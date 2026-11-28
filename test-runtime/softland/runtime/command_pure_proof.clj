@@ -137,13 +137,16 @@
            (= [{:why :flag-with-no-value :at "--lane"} {:why :flag-with-no-value :at "--model"} {:why :flag-with-no-value :at "--lane"}]
               (mapv why [["write" ":e" ":k" ":v" "--lane"] ["new-session" "--model"] ["write" ":e" ":k" ":v" "--lane" "--as" "file"]]))
            (mapv why [["write" ":e" ":k" ":v" "--lane"] ["new-session" "--model"] ["write" ":e" ":k" ":v" "--lane" "--as" "file"]]))
-    (check "A flag that the command does not take is not run, and the result names the flag: one that no command takes, `write e k v --lain l`; one that another command takes, `who --lane l` and `read e k --permission p`; and one that the other command of two words takes, `agent end uuid --out file`."
+    (check "A flag that the command does not take is not run, and the result names the flag: one that no command takes, `write e k v --lain l`; one that another command takes, `who --lane l` and `read e k --permission p`; one that the other command of two words takes, `agent end uuid --out file`; and one that stands last with no value after it, `who --help`."
            (= [{:why :flag-not-known :at "--lain"} {:why :flag-not-known :at "--lane"} {:why :flag-not-known :at "--permission"}
-               {:why :flag-not-known :at "--out"}]
+               {:why :flag-not-known :at "--out"} {:why :flag-not-known :at "--help"}]
               (mapv why [["write" ":e" ":k" ":v" "--lain" "l"] ["who" "--lane" "l"] ["read" ":e" ":k" "--permission" "p"]
-                         ["agent" "end" "a-uuid" "--out" "file"]]))
+                         ["agent" "end" "a-uuid" "--out" "file"] ["who" "--help"]]))
            (mapv why [["write" ":e" ":k" ":v" "--lain" "l"] ["who" "--lane" "l"] ["read" ":e" ":k" "--permission" "p"]
-                      ["agent" "end" "a-uuid" "--out" "file"]]))
+                      ["agent" "end" "a-uuid" "--out" "file"] ["who" "--help"]]))
+    (check "`give who lane what` with a third argument that is neither `see` nor `act` could not be read, before anything is connected."
+           (= {:why :argument-not-known :at "bogus"} (why ["give" "a-who" "a-lane" "bogus"]))
+           (read ["give" "a-who" "a-lane" "bogus"]))
     (check "A flag that is given twice is not run: of `write e k v --lane a --lane b` the command line cannot say which lane is meant."
            (= {:why :flag-given-twice :at "--lane"} (why ["write" ":e" ":k" ":v" "--lane" "a" "--lane" "b"]))
            (why ["write" ":e" ":k" ":v" "--lane" "a" "--lane" "b"]))
@@ -152,15 +155,16 @@
                                         (map (fn [[name & args]] (into [name "--as" "a-file"] args)) as-typed)))
            (remove left-to-run? (concat (map (fn [typed] (into typed ["--as" "a-file"])) as-typed)
                                         (map (fn [[name & args]] (into [name "--as" "a-file"] args)) as-typed))))
-    (check "A command that the command line does not know, and no command at all, could not be read, and the result names the commands, each once; `agent` with a word that is neither `new` nor `end`, or with none, says how the two commands of `agent` are typed."
+    (check "A command that the command line does not know, also with a flag after it, and no command at all, could not be read, and the result names the commands, each once; `agent` with a word that is neither `new` nor `end`, or with none, says how the two commands of `agent` are typed."
            (let [names "sign-in, who, write, read, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, sign-out"
                  agents "agent new name [--out file] | agent end uuid"]
              (= [{:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said names}
+                 {:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said agents}
                  {:could-not :read-the-command :why :command-not-known :said agents}]
-                [(read ["fly" "away"]) (read [nil]) (read ["agent" "rename" "importer"]) (read ["agent"])]))
-           [(read ["fly" "away"]) (read [nil]) (read ["agent" "rename" "importer"]) (read ["agent"])])
+                [(read ["fly" "away"]) (read ["bogus" "--lane"]) (read [nil]) (read ["agent" "rename" "importer"]) (read ["agent"])]))
+           [(read ["fly" "away"]) (read ["bogus" "--lane"]) (read [nil]) (read ["agent" "rename" "importer"]) (read ["agent"])])
     (check "A command that could not be read is not run: `run` gives the same result as the reading, and calls no command's function."
            (= (read ["write" ":e" ":k" ":v" "--lane"]) (command 'run "write" [":e" ":k" ":v" "--lane"]))
            (command 'run "write" [":e" ":k" ":v" "--lane"]))))
@@ -204,11 +208,13 @@
                   (whole? thrice 3) (= (:uuids twice) (subvec (:uuids thrice) 0 2))
                   (not (contains? (set (:uuids twice)) ((:uuids thrice) 2))))
              [twice twice-again thrice]))
-    (let [as-agent (journal agent (:sent first-run) acts)]
-      (check "The same acts sent by another who get new UUIDs, and the journal then keeps them under that who."
+    (let [as-agent (journal agent (:sent first-run) acts)
+          her-again (journal her (:sent as-agent) acts)]
+      (check "The same acts sent by another who get new UUIDs, the journal keeps both whos' entries, and when the first who sends the file again her acts keep their first UUIDs."
              (and (whole? as-agent 3) (empty? (filter (set uuids) (:uuids as-agent)))
-                  (= #{agent} (set (map :who (:sent as-agent)))))
-             as-agent))
+                  (= #{her agent} (set (map :who (:sent as-agent))))
+                  (= uuids (:uuids her-again)))
+             [as-agent her-again]))
     (let [earlier {:uuids uuids :session (UUID/randomUUID)}
           got (journal her (:sent earlier) acts)]
       (check "A journal in the earlier form, `{:uuids [...] :session s}`, holds no entry under `:sent`, so nothing of it is matched: each act gets a new UUID."
@@ -234,17 +240,21 @@
 (defn- status-checks []
   (let [status (fn [result] (command 'status-of result))
         could-not {:could-not :reach-the-runtime :said "the connection was closed"}
+        answer-could-not {:act-id [:lane (UUID/randomUUID)] :ack :gate-ran :answer {:could-not :read-the-answer}}
         accepted {:answer {:answer :accepted}}
         refused {:answer {:answer :refused}}]
     (check "A command that could not be read gives 2."
            (= 2 (status {:could-not :read-the-command :said "write e k v"}))
            (status {:could-not :read-the-command :said "write e k v"}))
-    (check "A result that holds `:could-not` gives 1."
-           (= 1 (status could-not)) (status could-not))
-    (check "A `send` one of whose results holds `:could-not` gives 1."
-           (= 1 (status {:results [accepted could-not]})) (status {:results [accepted could-not]}))
-    (check "A `send` that holds both a refusal and a \"could not\" gives 1: the run did not finish."
-           (= 1 (status {:results [refused could-not]})) (status {:results [refused could-not]}))
+    (check "A result that holds `:could-not`, or whose `:answer` holds `:could-not`, gives 1."
+           (= [1 1] [(status could-not) (status answer-could-not)])
+           [(status could-not) (status answer-could-not)])
+    (check "A `send` one of whose results or `:answer`s holds `:could-not` gives 1."
+           (= [1 1] [(status {:results [accepted could-not]}) (status {:results [accepted answer-could-not]})])
+           [(status {:results [accepted could-not]}) (status {:results [accepted answer-could-not]})])
+    (check "A `send` that holds both a refusal and a \"could not\" gives 1, also when the \"could not\" is under `:answer`: the run did not finish."
+           (= [1 1] [(status {:results [refused could-not]}) (status {:results [refused answer-could-not]})])
+           [(status {:results [refused could-not]}) (status {:results [refused answer-could-not]})])
     (check "A `watch` that ended with a word that holds `:could-not` gives 1."
            (= 1 (status {:ended could-not})) (status {:ended could-not}))
     (check "A `sign-in` whose ask ran out, `{:state :over}`, gives 1."

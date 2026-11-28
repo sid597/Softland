@@ -54,8 +54,9 @@
 
   It prints one EDN form, the result. The exit status is the first of
   these that holds. 2: the command could not be read. 1: a \"could not\":
-  the result holds `:could-not`, or a result of `send` or the word that a
-  `watch` ended with holds it, or the ask of `sign-in` ran out. 3: a
+  the result or its `:answer` holds `:could-not`, or a result of `send` or
+  its `:answer` or the word that a `watch` ended with holds it, or the ask
+  of `sign-in` ran out. 3: a
   refusal: a gate refused an act, one of `send` too, or she said no to the
   sign-in. 0: otherwise.
 
@@ -175,23 +176,28 @@
 ;; ------------------------------------------------------------- the arguments
 
 (defn- parsed
-  "What was typed after the command, as {:flags {flag value} :rest [plain
-  arguments]}, or {:fault why :at flag} at the first flag that cannot be
-  read: one with no value after it, where the next thing typed is another
-  flag or nothing, and one that was given before. Which flags a command
-  takes is `read-command`'s."
+  "What was typed after the command, as {:flags {flag value} :seen [each
+  flag in order, with any :fault] :rest [plain arguments]}. Which flags a
+  command takes is `read-command`'s."
   [args]
-  (loop [args args flags {} others []]
+  (loop [args args flags {} seen [] others []]
     (if-let [[arg & more] (seq args)]
       (if (str/starts-with? arg "--")
         (let [flag (keyword (subs arg 2))
-              value (first more)]
+              value (first more)
+              no-value? (or (nil? value) (str/starts-with? value "--"))
+              next-args (if no-value? more (rest more))]
           (cond
-            (or (nil? value) (str/starts-with? value "--")) {:fault :flag-with-no-value :at arg}
-            (contains? flags flag) {:fault :flag-given-twice :at arg}
-            :else (recur (rest more) (assoc flags flag value) others)))
-        (recur more flags (conj others arg)))
-      {:flags flags :rest others})))
+            (contains? flags flag)
+            (recur next-args flags (conj seen {:flag flag :at arg :fault :flag-given-twice}) others)
+
+            no-value?
+            (recur next-args flags (conj seen {:flag flag :at arg :fault :flag-with-no-value}) others)
+
+            :else
+            (recur next-args (assoc flags flag value) (conj seen {:flag flag :at arg}) others)))
+        (recur more flags seen (conj others arg)))
+      {:flags flags :seen seen :rest others})))
 
 (defn- begins-as-data?
   "Whether what is typed begins as EDN writes a thing that is no bare word:
@@ -221,10 +227,11 @@
   did not finish, and the refusal is in what is printed."
   [result]
   (let [each (cons result (:results result))
+        could-not? (fn [r] (or (:could-not r) (:could-not (:answer r))))
         refused? (fn [r] (= :refused (get-in r [:answer :answer])))]
     (cond
       (= :read-the-command (:could-not result)) 2
-      (or (some :could-not each) (:could-not (:ended result)) (= :over (:state result))) 1
+      (or (some could-not? each) (:could-not (:ended result)) (= :over (:state result))) 1
       (or (some refused? each) (= :no (:state result))) 3
       :else 0)))
 
@@ -409,41 +416,59 @@
   "A UUID belongs to its act and not to the act's place in the file: an act
   takes the UUID of a kept entry of the same who and the same act that no
   act before it took in this run, so two equal acts of one file are two
-  acts. Gives {:uuids, in the file's order, :sent, the entries to keep}.
+  acts. Entries of another who stay as they were. Gives {:uuids, in the
+  file's order, :sent, the entries to keep}.
 
   The `:session` is no part of what makes an act the same: a run that was
   cut off and is sent again after `new-session` keeps its UUIDs, so the
   store takes no act twice."
   [who entries acts make-uuid]
-  (let [sent (first (reduce (fn [[sent free] act]
+  (let [mine (first (reduce (fn [[sent free] act]
                               (let [[entry & others] (get free [who act])]
                                 [(conj sent (or entry {:who who :act act :uuid (make-uuid)}))
                                  (assoc free [who act] others)]))
                             [[] (group-by (juxt :who :act) entries)]
-                            acts))]
-    {:uuids (mapv :uuid sent) :sent sent}))
+                            acts))
+        others (filterv (fn [entry] (not= who (:who entry))) entries)]
+    {:uuids (mapv :uuid mine) :sent (into others mine)}))
 
 (defn- send-file!
   "The file holds EDN maps, one after another; each is an act without `:who`
   and `:session`, which are this program's. The UUID of each act is kept in
   `<file>.sent.edn`, with the act and who sent it, before anything is sent,
   so a run that was cut off sends the same acts again under the same UUIDs,
-  and the store takes each once."
+  and the store takes each once. A journal that is on disk and cannot be
+  read is not written over."
   [connection hello path]
   (let [file (io/file path)
         acts (with-open [reader (PushbackReader. (io/reader file))]
                (doall (take-while (fn [form] (not= ::end form))
                                   (repeatedly (fn [] (edn/read {:eof ::end} reader))))))
         journal (io/file (str path ".sent.edn"))
-        held (vec (:sent (kept journal)))
-        {:keys [uuids sent]} (journal-of (:who hello) held acts (fn [] (UUID/randomUUID)))]
-    (when (not= sent held)
-      (keep! journal {:sent sent}))
-    (client/say connection
-                {:word :send-all
-                 :acts (mapv (fn [act uuid]
-                               {:act (assoc act :who (:who hello) :session (:session hello)) :act-id uuid})
-                             acts uuids)})))
+        outcome (with-file-lock journal
+                  (fn []
+                    (let [exists? (.isFile journal)
+                          held-map (kept journal)
+                          raw-sent (:sent held-map)]
+                      (if (and exists?
+                               (or (nil? held-map)
+                                   (and (contains? held-map :sent)
+                                        (not (and (sequential? raw-sent)
+                                                  (every? (fn [e] (and (map? e) (uuid? (:uuid e)))) raw-sent))))))
+                        {:could-not :run-the-command
+                         :said (str "The journal could not be read: " (.getPath journal))}
+                        (let [held (vec raw-sent)
+                              {:keys [uuids sent]} (journal-of (:who hello) held acts (fn [] (UUID/randomUUID)))]
+                          (when (not= sent held)
+                            (keep! journal {:sent sent}))
+                          {:uuids uuids})))))]
+    (if (:could-not outcome)
+      outcome
+      (client/say connection
+                  {:word :send-all
+                   :acts (mapv (fn [act uuid]
+                                 {:act (assoc act :who (:who hello) :session (:session hello)) :act-id uuid})
+                               acts (:uuids outcome))}))))
 
 (defn- who!
   [flags _]
@@ -649,7 +674,7 @@
                       :says "one place, kept live until the program is stopped"}]
    ["send"           {:args [(text "file")] :does send!
                       :says "the acts of a file, sent in order, each once"}]
-   ["give"           {:args [(value "who") (value "lane") (text "see|act")] :flags {:permission (value "uuid")} :does give!
+   ["give"           {:args [(value "who") (value "lane") (assoc (text "see|act") :choices #{"see" "act"})] :flags {:permission (value "uuid")} :does give!
                       :says "gives a permission beneath the one that this program acts under; to a person, refused while it holds no :give"}]
    ["invite"         {:args [] :flags {:email (text "address")} :does invite!
                       :says "makes a person who waits for an account; prints the link for her, or names the email. Today only a person at a browser may say it: the runtime refuses it to a program"}]
@@ -701,18 +726,29 @@
 
 (defn- as-its-entry-says
   "The plain arguments and the flags of a command that is typed with the
-  arguments and the flags of its entry, each `value` among them read. Gives
-  {:flags :rest} with what was read in the place of what was typed, or
-  {:not-read name} at the first value that begins as data and does not
-  read: a plain argument by its name, a flag as it is typed."
+  arguments and the flags of its entry, each `value` among them read and
+  each fixed choice held. Gives {:flags :rest} with what was read in the
+  place of what was typed, or {:fault why :at where} at the first argument
+  or flag that does not fit."
   [entry flags plain]
-  (let [read (fn [spec typed] (if (:value? spec) (value-of typed) [:ok typed]))
+  (let [read (fn [spec typed]
+               (cond
+                 (and (:choices spec) (not (contains? (:choices spec) typed))) [:not-known typed]
+                 (:value? spec) (value-of typed)
+                 :else [:ok typed]))
         args (map (fn [spec typed] [(:named spec) (read spec typed)]) (:args entry) plain)
         given (map (fn [[flag typed]] [flag (read (get (:flags entry) flag) typed)]) flags)
-        not-read (or (some (fn [[named [outcome]]] (when (= :no outcome) named)) args)
-                     (some (fn [[flag [outcome]]] (when (= :no outcome) (str "--" (name flag)))) given))]
-    (if not-read
-      {:not-read not-read}
+        bad (or (some (fn [[named [outcome got]]]
+                        (case outcome
+                          :not-known [:argument-not-known got]
+                          :no [:value-does-not-read named]
+                          nil))
+                      args)
+                (some (fn [[flag [outcome]]]
+                        (when (= :no outcome) [:value-does-not-read (str "--" (name flag))]))
+                      given))]
+    (if bad
+      {:fault (first bad) :at (second bad)}
       {:flags (into {} (map (fn [[flag [_ v]]] [flag v])) given)
        :rest (mapv (fn [[_ [_ v]]] v) args)})))
 
@@ -722,21 +758,26 @@
   says, with each value of it read, or the result that says that it could
   not be read. Nothing is connected here."
   [command args]
-  (let [{:keys [fault at flags] plain :rest} (parsed args)
+  (let [{:keys [flags seen] plain :rest} (parsed args)
         two-words (when (and (string? command) (seq plain)) (str command " " (first plain)))
         [named plain] (cond
                         (contains? command-named command) [command plain]
                         (contains? command-named two-words) [two-words (vec (rest plain))])
         entry (get command-named named)
-        not-taken (first (remove (conj (set (keys (:flags entry))) :as) (keys flags)))]
+        taken (when entry (conj (set (keys (:flags entry))) :as))
+        flag-fault (when entry
+                     (some (fn [{:keys [flag at fault]}]
+                             (cond
+                               (not (contains? taken flag)) [:flag-not-known at]
+                               fault [fault at]))
+                           seen))]
     (cond
-      fault (could-not-read command fault at)
       (nil? entry) (could-not-read command :command-not-known nil)
-      not-taken (could-not-read named :flag-not-known (str "--" (name not-taken)))
+      flag-fault (could-not-read named (first flag-fault) (second flag-fault))
       (not= (count (:args entry)) (count plain)) (could-not-read named :wrong-number-of-arguments nil)
-      :else (let [{:keys [not-read] :as read} (as-its-entry-says entry flags plain)]
-              (if not-read
-                (could-not-read named :value-does-not-read not-read)
+      :else (let [{:keys [fault at] :as read} (as-its-entry-says entry flags plain)]
+              (if fault
+                (could-not-read named fault at)
                 (assoc read :does (:does entry)))))))
 
 (defn- run

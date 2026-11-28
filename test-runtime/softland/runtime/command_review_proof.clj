@@ -48,7 +48,8 @@
         before (value-at home ":chair-7" ":colour")
         slip (soft home "write" ":chair-7" ":colour")
         after (value-at home ":chair-7" ":colour")
-        nowhere (soft (io/file home "no-sign-in") "write" ":chair-7" ":colour")]
+        nowhere (soft (io/file home "no-sign-in") "write" ":chair-7" ":colour")
+        bad-give (soft (io/file home "no-sign-in") "give" ":agent.x" ":some-lane" "bogus")]
     (check "`write e k` with the value left out ends with 2 and says that the command could not be read; the place still reads as it did before."
            (and (= 0 (:exit wrote)) (= :green before)
                 (= 2 (:exit slip)) (= :read-the-command (:could-not (:out slip)))
@@ -81,9 +82,11 @@
                   (= [0 "hello world"] [(:exit words) words-there])
                   (= [0 {:a 1}] [(:exit a-map) map-there]))
              {:open-brace (seen open-brace) :nothing-there nothing-there :a-word word-there :words words-there :a-map map-there}))
-    (check "A command with an argument left out is turned away before the sign-in is looked for: in a home that holds no sign-in it ends with 2 too."
-           (and (= 2 (:exit nowhere)) (= :read-the-command (:could-not (:out nowhere))))
-           (seen nowhere))))
+    (check "A command with an argument left out, and `give` with an unknown third argument, are turned away before the sign-in is looked for: in a home that holds no sign-in each ends with 2."
+           (and (= [2 2] [(:exit nowhere) (:exit bad-give)])
+                (= :read-the-command (:could-not (:out nowhere)))
+                (= [:read-the-command :argument-not-known "bogus"] ((juxt :could-not :why :at) (:out bad-give))))
+           {:nowhere (seen nowhere) :bad-give (seen bad-give)})))
 
 (defn- a-file-edited-and-sent-again
   [{:keys [home hello lane]}]
@@ -107,7 +110,15 @@
                 (= (get (answers first-run) 0) (get (answers second-run) 0))
                 (= (get (answers first-run) 2) (get (answers second-run) 2))
                 (not= (get (answers first-run) 1) (get (answers second-run) 1)))
-           {:first (answers first-run) :second (answers second-run)})))
+           {:first (answers first-run) :second (answers second-run)})
+    (let [journal (io/file (str (.getPath file) ".sent.edn"))
+          _ (spit journal "{:sent [broken")
+          broken-run (soft home "send" (.getPath file))]
+      (check "A journal on disk that cannot be read ends `send` with 1, leaves the journal untouched, and sends no act under fresh UUIDs."
+             (and (= 1 (:exit broken-run))
+                  (= :run-the-command (:could-not (:out broken-run)))
+                  (= "{:sent [broken" (slurp journal)))
+             {:broken-run (seen broken-run) :journal (slurp journal)}))))
 
 (defn- a-file-sent-again-in-another-session
   [{:keys [home hello lane]}]
