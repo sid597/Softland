@@ -39,11 +39,13 @@
   returned. The system that said the word is owed its result all the same:
   without it, a sign-out that worked reads as a connection that was lost.
   So while the connection's thread does such a word
-  (`softland.wire.words/words`, `:can-end-its-connection`), an end that the
-  standing says waits for the word's result: the watches are left at once
-  and no further word is done, the result is written, and then the last
-  word and the close. An end for any other reason, and an end during any
-  other word, is not held.
+  (`softland.wire.words/words`, `:can-end-its-connection`, and for
+  `:end-sign-in` when it names the caller's own sign-in), an end that the
+  standing says waits for the word's result, and when the word itself
+  succeeds it ends the connection without waiting for the standing: the
+  watches are left, no further word is done, the result is written, and
+  then the last word and the close. An end for any other reason, and an end
+  during any other word, is not held.
 
   One word at a time. The words of one connection are done in the order in
   which they arrived, on one thread of the connection's own: two acts that
@@ -124,6 +126,14 @@
       (try ((.-close! connection) status reason) (catch Throwable _ nil))))
   nil)
 
+(defn- say-bye-and-end!
+  "Writes `{:bye word}` once at most, and ends the connection."
+  [^Connection connection word status reason]
+  (let [[before _] (swap-vals! (.-state connection) assoc :bye-sent? true)]
+    (when-not (or (:closed? before) (:bye-sent? before))
+      (say! connection {:bye word}))
+    (end! connection status reason)))
+
 (defn- end-with!
   "Says the last word and ends the connection. While the connection's
   thread does a word that can end its own connection, the end is kept for
@@ -138,8 +148,7 @@
                                    s)))]
     (cond
       (or (:closed? before) (not (:own-end? before)))
-      (do (say! connection {:bye word})
-          (end! connection status reason))
+      (say-bye-and-end! connection word status reason)
 
       (not (:end-waits before))
       (doseq [{:keys [leave]} (vals (:watches before))]
@@ -213,19 +222,30 @@
 
               :else
               (let [state (.-state connection)
-                    own-end? (boolean (get-in words/words [(:word word) :can-end-its-connection]))]
+                    caller (.-caller connection)
+                    own-end? (and (boolean (get-in words/words [(:word word) :can-end-its-connection]))
+                                  (or (not= :end-sign-in (:word word))
+                                      (= (:sign-in word) (:sign-in (seam/about caller)))))
+                    own-bye (fn [result]
+                              (when (and own-end? (not (:could-not result)))
+                                {:word (if (= :close-session (:word word))
+                                         (words/could-not :find-her-session {:why :closed})
+                                         (words/could-not :find-her-sign-in {:why :ended}))
+                                 :status 1008
+                                 :reason "the sign-in or the session ended"}))
+                    outcome (atom nil)]
                 (when own-end? (swap! state assoc :own-end? true))
                 (try
-                  (let [result (try (m/? (seam/call (.-the-seam connection) (.-caller connection) word))
+                  (let [result (try (m/? (seam/call (.-the-seam connection) caller word))
                                     (catch Throwable t
                                       (words/could-not :do-the-word {:threw (.getName (class t))})))]
+                    (reset! outcome (own-bye result))
                     (say! connection {:id id :gives result}))
                   (finally
                     (when own-end?
                       (let [[before _] (swap-vals! state dissoc :own-end? :end-waits)]
-                        (when-let [{:keys [word status reason]} (:end-waits before)]
-                          (say! connection {:bye word})
-                          (end! connection status reason))))))))))))))
+                        (when-let [{:keys [word status reason]} (or (:end-waits before) @outcome)]
+                          (say-bye-and-end! connection word status reason))))))))))))))
 
 (defn open
   "`:send!` takes a text and writes it as one frame; `:close!` takes a
@@ -272,8 +292,9 @@
   is ended."
   [^Connection connection text]
   (when-not (.offer ^LinkedBlockingQueue (.-queue connection) text)
-    (say! connection {:bye (words/could-not :take-more {:why :too-many-waiting :most max-waiting})})
-    (end! connection 1008 "too many words wait"))
+    (say-bye-and-end! connection
+                      (words/could-not :take-more {:why :too-many-waiting :most max-waiting})
+                      1008 "too many words wait"))
   nil)
 
 (defn closed!

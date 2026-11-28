@@ -298,7 +298,26 @@
                 (= {:ended bye} (last @seen))
                 (= bye after))
            {:watching? (boolean watching?) :ended ended :bye bye :seen (filterv :ended @seen) :after after})
-    (h/close-line! opened)))
+    (h/close-line! opened))
+  (let [leaving (drive/program url "a program that sends words behind sign-out" (fn [code] (drive/yes url cookie code {})))
+        raw (frames-of url (:credential leaving))
+        hello (:hello (frame-that raw :hello))
+        _ (send-frame! raw {:id 1 :word :sign-out})
+        _ (send-frame! raw {:id 2 :word :who-am-i})
+        _ (send-frame! raw (assoc (write-word hello :after-sign-out :nope) :id 3))
+        bye (frame-that raw :bye)
+        after-hello (vec (rest @(:frames raw)))
+        read-after (h/say me {:word :read :query {:asks [:place :after-sign-out :k]
+                                                  :asker (:who (:hello me))
+                                                  :lanes [(:own-lane hello)]}})]
+    (check "After `:sign-out` succeeds, words sent behind it on the same connection are not done: `:sign-out` gets its result, then `{:bye ...}` once, and neither `:who-am-i` nor `:send` behind it runs or writes."
+           (and bye
+                (= [{:id 1 :gives {:ended (:sign-in leaving)}}
+                    {:bye {:could-not :find-her-sign-in :why :ended}}]
+                   after-hello)
+                (= :no-fact-given (get-in read-after [:place :holds])))
+           {:after-hello after-hello :read-after read-after})
+    (.abort ^WebSocket (:socket raw))))
 
 ;; --------------------------------------------------------------- the command
 
