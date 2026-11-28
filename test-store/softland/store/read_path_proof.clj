@@ -1358,7 +1358,11 @@
            dave-count dave-after)
     (check "through three lanes, a permission is given in the nearest while the farther orders hold places: the lane that joins gives a whole answer anew with its own place in it, and the place that it moved is hidden; the screen is what a read asked once gives"
            [#{[:f-1 :parent] [:f-2 :parent] [:m-1 :parent]} true (:places erin-once) #{[:f-1 :parent] [:m-1 :parent] [:n-1 :parent]}]
-           [(set (keys (:places erin-now))) (every? :anew erin-later) (:places (screen erin)) (set (keys (:places erin-once)))])
+           [(set (keys (:places erin-now)))
+            (and (boolean (some #(and (:anew %) (= (:places erin-once) (get-in % [:anew :places]))) erin-later))
+                 (every? #(or (:anew %) (:changed %)) erin-later))
+            (:places (screen erin))
+            (set (keys (:places erin-once)))])
     (check "the base is closed to its members under the open read of an asker who holds no permission there: the base is left out, and she is given no fact"
            {:lanes [:base] :left-out [{:lane :base :why :may-not-see}] :place {:holds :no-fact-given}} (:anew frank-out))
     (check "an asker who holds a permission in the base is given an answer anew that says what it said"
@@ -1374,7 +1378,7 @@
            "| a key marked:" (pr-str (:orders (:anew after-mark))) "| a fact under it: one change | the mark off:" (pr-str (:orders (:anew after-off)))
            "| on again:" (pr-str (:orders (:anew after-on))))
     (shown "a list and a mark that are written in a lane that she may not see gave her" (- dave-after dave-count)
-           "calls | a lane that joins over farther orders gave" (count erin-later) "whole answers anew, the last with its own place and what a read asked once gives"
+           "calls | a lane that joins over farther orders gave" (count (keep :anew erin-later)) "whole answers anew, the last with its own place and what a read asked once gives"
            "| the base to members and back:" (pr-str (:left-out (:anew frank-out))) "then the fact again")))
 
 (deftest a-permission-ends-under-a-live-read
