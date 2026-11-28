@@ -1,6 +1,6 @@
 {:track      "permissions-2026-11-27"
- :summary    "Store permissions rebuild (Batches 1-4 unified across Rings 1-3) — COMPLETE"
+ :summary    "Store permissions rebuild (Slice 1, Loops 0a-5) — COMPLETE & merged on main"
  :status-dir "state"
- :waiting-on "Sid morning review (never auto-pushed)"
- :next       "Review state/loop-4.md, state/loop-5-break.md, and drafted src-store/README.md Decisions entry in state/loop-5.md; git push when ready"
- :notes      "Wave 1 + Wave 2 (Loops 0a-5) 100% DONE & green across store, gate-histories, wire, auth, server, and runtime behind cluster.lock"}
+ :waiting-on "Next slice: declared runs, sub-lane groups, two-way refer, and conflict raising (PERMISSIONS.md §6, §9, §12)"
+ :next       "Explore cross-lane runs + refer + conflict raising before Pieces 5-8"
+ :notes      "Decisions of 26 to 28 November landed in src-store/README.md; full stack proved on main"}

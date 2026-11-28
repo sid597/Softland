@@ -32,26 +32,25 @@ still plays it by hand, so that the store stays proven without the door.
 
 The read path is [read_path.clj](read_path.clj): a caller hands it a query
 written as data, and it gives the facts of the lanes that the asker may see,
-put together, the nearest lane that holds a fact first. In this build its
-proof is its only asker.
+put together, the nearest lane that holds a fact first. The runtime asks it
+([seam.clj](../../../src-runtime/softland/runtime/seam.clj)).
 
-## The state of this tree on 27 November 2026
+## The state of this tree on 28 November 2026
 
-The store is between two forms of a permission. The pure code of the act, of
-the door's declaration and digest, of the record's rows, of the gate and of an
-asker's rights in a lane ([read_path/lanes.clj](read_path/lanes.clj)) is in the
-form of the permission fix: a permission is a fact on an id of its own, and an
-act names it by that id
-(`src/proposal/permissions-2026-11-27/BUILD.md`). Its check is
-[permission_proof.clj](../../../test-store/softland/store/permission_proof.clj).
+All code and proofs of this tree are in the form of the 26 to 28 November 2026
+decisions ([the store source entry](../../README.md), "Decisions of 26 to 28
+November 2026" and "Decisions of 28 November 2026";
+`src/proposal/permissions-2026-11-27/CONTRACT.md`): a permission is a fact on a
+UUID of its own that an act names; each gate keeps a seventh PState,
+`permissions-by-holder`, and exposes the `"lane-rights"` query; a fact's key is
+an id (a readable keyword or a UUID); `:subjects` and `:claimed-when` are gone
+from an act; and an act-id is `[lane uuid]`.
 
-The rest is still in the form before it and does not load against that code:
-the module and its walk, the schemas of the tables, the door's client, the
-read path's client, and of the read path's pure code its query, sources,
-answers and acts. So is every other proof of the store. What this page and the
-maps of those folders say of a permission, a run's permission, a yes and who
-may see a lane, and the names of functions that they list for it, are of that
-earlier form until each is rebuilt.
+Where sections below still describe the earlier vector permission
+(`[who lane granted-in ...]`), `:softland.store/who-may-see`, the three
+permission keys, six PStates per gate, or the earlier permission reason words,
+that prose is from before 27 November and waits on the page cut
+(`src/proposal/lane-2026-11-25/OPEN.md`, item 3).
 
 ## The parts
 

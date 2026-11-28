@@ -1,6 +1,6 @@
 {:track      "runtime-2026-11-21"
- :summary    "Runtime spine + Store pieces 1-3 built; Pieces 5-8 held per Item 17"
+ :summary    "Runtime spine + Store pieces 1-3 + 28 Nov Auth/Sign-In/Act-Form overhaul merged on main; Pieces 5-8 held"
  :status     "HELD"
- :waiting-on "design-pitfalls-review-2026-11-26 + permissions-2026-11-27"
- :next       "Window B owns gate-histories/ in Loop 2A; Pieces 5-8 wait until fixes land"
- :notes      "Window A must never edit src/proposal/runtime-2026-11-21/gate-histories/"}
+ :waiting-on "Runs (F28/F16), two-way refer (F25), and conflict raising (F32) per Sid's gate (‹b8e1bdaf›)"
+ :next       "Pieces 5-8 start after runs/refer/conflict fixes land (unless Sid opens Piece 7 earlier)"
+ :notes      "Permissions Slice 1 and 28 Nov stored-forms stack are merged and proved on main"}

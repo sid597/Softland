@@ -2,14 +2,17 @@
 
 [Parent: store](../README.md) · [Store source entry](../../../README.md).
 
-On 27 November 2026 one file of this folder is in the form of the permission
-fix: [lanes.clj](lanes.clj), which reads an asker's rights in a lane from the
-permissions that she holds there. [query.clj](query.clj),
-[sources.clj](sources.clj), [answer.clj](answer.clj) and [acts.clj](acts.clj)
-are in the form before it and do not load against it; what this page says of
-a lane's setting "members" or "everyone", of her permission's row and of the
-rows above it is of that earlier form
-([the store's page](../README.md) says which code is in which).
+All files of this folder and [read_path.clj](../read_path.clj), with both of
+their proofs, are in the form of the 26 to 28 November 2026 builds
+([the store source entry](../../../README.md), "Decisions of 26 to 28 November
+2026" and "Decisions of 28 November 2026"): permissions are read on the lane's
+task through `"lane-rights"` and held live against `:read-set` stamps on `facts`
+and `permissions-by-holder`, `:range` names a range query, and `:no-fact-given`
+names a place where the read gives no fact. Where paragraphs and tables below
+still tell of `"members"` or `"everyone"` under `:softland.store/who-may-see`,
+`[:run session]`, or following chain rows one push at a time, they are from
+before 27 November and wait on the page cut
+(`src/proposal/lane-2026-11-25/OPEN.md`, item 3).
 
 The read path is [read_path.clj](../read_path.clj), one folder up, beside
 [door.clj](../door.clj) and [module.clj](../module.clj): the one piece of code by
@@ -27,7 +30,7 @@ All of this folder is pure code and loads with Clojure alone.
 | [sources.clj](sources.clj) | The sources of a read, as data: each row or run that the read path asks of Rama, with its table and its routing id, which says on which task a lane is read; which of them a read wants next; the calls of one round; the size rules of a run; which keys and places a change names. | None. |
 | [answer.clj](answer.clj) | What a read gives: the lanes put together, the nearest that holds a fact first; a place-answer; and what a change tells a live asker. | None. |
 | [acts.clj](acts.clj) | The read of a lane's acts by stamp: which sources it wants next, round by round; the one rule of who reads a decision whole; the page within its two bounds; and the answer. | None. |
-| [words.clj](words.clj) | Everything that the read path says in place of an answer, as data: its own ten words, why a live read ended, why a lane gave nothing. | None. |
+| [words.clj](words.clj) | Everything that the read path says in place of an answer, as data: its own eleven words, why a live read ended, why a lane gave nothing. | None. |
 
 ## How the files relate
 
@@ -366,7 +369,7 @@ over the store, `softland.store.line-statements`.
 | `:asks`, with `:place`, `:entity`, `:range`, `:points-at`, `:acts` | What is asked, and its five words. A range is every place of one lane between two ends; the word is not "run", which is a party, and in this page the neighbouring rows of one table that a source reads |
 | `:first`, `:last` | The two ends of a lane, as ends of a range |
 | `:asker`, `:not-signed-in` | Who asks |
-| `:session` | The run that the read is asked in, as an act names its `:session`. With an asker only. The asker then sees a lane that is open to its members under her permission for the lane, or under that run's when it names her as its holder; another holder's permission for a run of that id gives her nothing, and the read reads nothing above it |
+| `:session` | The login sitting that the read is asked in, as an act names its `:session`. With an asker only. The asker then sees a lane under her unscoped permissions, `:anyone` / `:anyone-signed-in` (for a person), or a permission scoped to that `:session` |
 | `:lanes`, `:from-lane` | Through which lanes; the lane to take the list from |
 | `:with`, with `:writer`, `:permission` and `:time` | The parts of a row that are asked for |
 | `:stores-own-facts` | Whether the store's own facts are asked for |
@@ -394,20 +397,20 @@ wrong: `:not-a-query`, `:part-not-known`, `:asks-no-word-known`,
 | `:holds`, `:value`, `:lane`, `:fact`, `:stamp`, `:writer`, `:permission`, `:time` | The parts of a place-answer. `:nothing-here`, `:value` and `:not-a-value` under `:holds` are the record's own. `:no-fact-given` is the read's: the read gives no fact at the place, which does not say that none was ever written there ([answer.clj](answer.clj), `no-fact-given`) |
 | `:could-not` | The name under which a result holds one of the read path's own words |
 
-**The read path's ten words.** Each reads after "the read path could not":
+**The read path's eleven words.** Each reads after "the read path could not":
 `:find-the-module`, `:read-the-query`, `:reach-the-store`,
 `:get-an-answer-within-its-wait`, `:read-inside-an-askers-function`,
 `:serve-a-read-that-large`, `:keep-more-reads-live`, `:keep-the-read-live`,
-`:find-the-line-whole`, `:keep-a-read-of-acts-live`. The
+`:find-the-line-whole`, `:keep-a-read-of-acts-live`, `:too-many-permissions`. The
 first is spelled as the
 door's word for its own opening and is the read path's own.
 [words.clj](words.clj) says what each is.
 
 | Word | What it is |
 |---|---|
-| `:because`, with `:the-store-ended-a-push`, `:a-step-did-not-settle`, `:a-run-grew-too-large`, `:a-read-it-came-to-need-failed`, `:no-room-for-a-push-it-came-to-need`, `:its-function-threw` | Why a live read ended |
+| `:because`, with `:the-store-ended-a-push`, `:a-step-did-not-settle`, `:a-run-grew-too-large`, `:a-read-it-came-to-need-failed`, `:no-room-for-a-push-it-came-to-need`, `:too-many-permissions`, `:its-function-threw` | Why a live read ended |
 | `:read-after` | In a source of a row above a permission of the asker's: the stamp of her row that names it, so that the row is read after hers |
-| `:why`, `:at`, `:what`, `:most`, `:waited-ms`, `:module`, `:threw`, `:said` | What a word carries |
+| `:why`, `:at`, `:what`, `:most`, `:lane`, `:stamp`, `:waited-ms`, `:module`, `:threw`, `:said` | What a word carries |
 | `:places-of-one-run`, `:checks-of-one-read`, `:pushes-under-one-routing-id` | What was too many: the first two for one read, the third for the read path |
 
 **Words of the explanations and of the code.**
@@ -452,9 +455,9 @@ others are.
 | `:put`, `:out`, `:all` | What a diff names: a key that was put, a key that went out, or no key |
 | `:own-close`, `:ended-by-the-store`, `:anew`, `:change` | The kind of a diff: the last call of a push that the read path closed; Rama ending a push; a whole value sent anew; a change |
 | `:push`, `:word`; `:late`, `:no-path`; `:returned`, `:threw` | What an opening ended in; two outcomes of a wait and of a call that was not made; and whether an asker's function returned or threw |
-| `:lanes-within-the-limit`, `:names-one-asker`, `:names-its-lanes-one-way`, `:ids-within-the-limit`, `:range-ends-in-order`, `:range-ends-are-ordered`, `:points-at-names-a-thing`, `:store-key-is-asked-for` | The eight rules of a query, each named for what it holds |
+| `:lanes-within-the-limit`, `:names-one-asker`, `:a-session-has-an-asker`, `:names-its-lanes-one-way`, `:acts-of-one-lane`, `:ids-within-the-limit`, `:range-ends-in-order`, `:range-ends-are-ordered`, `:points-at-names-a-thing`, `:store-key-is-asked-for` | The ten rules of a query, each named for what it holds |
 | `:range-end` | The shape of one end of a range, in the query's map of shapes |
-| `:from`, with `:open`, `:read-once`, `:read-live`, `:the-askers-function`; `:says` | In the table of the ten words: which call gives a word, and what it says |
+| `:from`, with `:open`, `:read-once`, `:read-live`, `:the-askers-function`; `:says` | In the table of the eleven words: which call gives a word, and what it says |
 | `:shape`, beside `:reason` | In the table of the five words of a query: the shape that `:asks` must have under that word, and the word when it does not fit |
 | `:line`, `:things`, `:task`; `:window`, `:last-stamp`, `:by-who` | The three tables that a read of acts reads beside the facts, and the three kinds of path of its sources |
 | `:holder`, `:visitor`, `:outside` | The kinds of an asker in a read of acts (`asker-kind`) |
