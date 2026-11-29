@@ -47,3 +47,7 @@ if active_next:
 for t in tracks:
     if t.get("next"):
         print(f"NEXT   {t['track']}: {t['next']}")
+open_file = PROP / "OPEN-FOR-SID.md"
+if open_file.exists():
+    ids = re.findall(r"^- \*\*([A-Z]\d+)\s+·", open_file.read_text(), re.M)
+    print(f"OPEN   src/proposal/OPEN-FOR-SID.md: {len(ids)} items ({', '.join(ids)})" if ids else "OPEN   src/proposal/OPEN-FOR-SID.md: 0 items")
