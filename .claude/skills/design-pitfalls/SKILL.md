@@ -14,7 +14,9 @@ conflations"). This page is how to hold a concrete thing against that rule.
 A session wrote this on Sid's word of 26 November 2026. The questions are a
 session's, each drawn from a case that happened in this repository. They are
 cases to check against, not laws, and each is his to turn. A question is
-added when a real mistake teaches one, with its case.
+added when a real mistake teaches one, with its case. The inventory's first
+line, the last sentence of question 7, question 11 and the last section were
+added on 30 November 2026 on his word; their wording is sessions'.
 
 ## When to run
 
@@ -27,6 +29,12 @@ added when a real mistake teaches one, with its case.
 Before any question, list from the thing under review:
 
 ```text
+what is being asked, without the code: who is trying to do what and what
+goes wrong, on one case
+  -> its kind (a defect, a default that can be turned, a policy someone
+     could set, a form kept for good: in an act, or shown to someone; a
+     table the gates rebuild is not), what forces an answer now, and whose
+     it is
 each id, key, word and record
   -> every job it does: what reads it, and to decide what
   -> for each job: decided when (at write, at read), can it change later,
@@ -51,10 +59,9 @@ A job that cannot be said in one plain sentence is a finding by itself.
    act is decided once by a gate, and its answer is kept.
 3. **Is a size, a kind or a limit built as a form where a value would do?**
    Case: a permission covers a lane, one run or one exact act, each as a form
-   of its own (`:permission-id` in `src-store/softland/store/act.clj`), so
-   each further size is another build. Sid: "providing spectrums of
-   possibilites and choosing a single defualt to start with" (‹45c7127b›, a
-   long prompt).
+   of its own, so each further size is another build. Sid: "providing
+   spectrums of possibilites and choosing a single defualt to start with"
+   (‹45c7127b›, a long prompt).
 4. **What does this fix for good, and does it have to be fixed now?** His
    test for what an act's order has to hold: "what does an act need to decide
    while it passes at "one present moment" through the system" (‹68b2b592›).
@@ -71,7 +78,8 @@ A job that cannot be said in one plain sentence is a finding by itself.
    point of, and the default. Case: whether one holder may have a second
    permission was framed as a yes or no, where how many a holder may have is
    a range: "why is it being presented as a binary decision? we are a
-   provider of spectrum" (‹6db69c3b›).
+   provider of spectrum" (‹6db69c3b›). Or do the options share something
+   that need not hold?
 8. **Does a name say more than the thing does?** Say in an example what the
    built thing is, and hold the name against it: is the thing the whole of
    what the name means, a part of it, or something that only matches it
@@ -84,6 +92,12 @@ A job that cannot be said in one plain sentence is a finding by itself.
     that rename took in the four pieces that come after it: "this is only
     related to what we already did and fixing that mistake anything we need
     to build on top of it is different" (‹f07c97d1›).
+11. **Is something fixed in code that someone inside Softland could set as a
+    fact?** Say which it is: a fact someone sets, still code until something
+    you name, or outside the land for good; and for the last, what breaks
+    otherwise. Case: how the command line reads a bare word (text or data)
+    was picked and put in its code. Sid: "why is it being done in code and
+    not code as data directly in softland?" (‹584f4bf4›, a long prompt).
 
 ## The brake
 
@@ -102,3 +116,16 @@ separate" is not a finding.
 - When nothing is found, say which questions were asked, and of what.
 - Rama's own traps are `rama-pitfalls`; what is written beside the store's
   code is `src-store/CLAUDE.md`. This page repeats neither.
+
+## When the thing is your own and is going to Sid
+
+The inventory and the questions come first, as in a review. Then:
+
+- Walk the leading option through one hostile case, step by step: a retry, a
+  late push, or a party who is not trusted. Say where it breaks, and whether
+  it breaks by refusing or by leaking.
+- Give the pick, what it costs, and the case in which the neighbouring pick
+  wins. Say whether that case holds today and quote the line or the number
+  that shows it, or say that you did not check.
+- "This is the wrong question", "this is not due yet" and "this is ours to
+  take, not Sid's" are picks too, and carry the same.
