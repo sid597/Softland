@@ -15,8 +15,9 @@ A session wrote this on Sid's word of 26 November 2026. The questions are a
 session's, each drawn from a case that happened in this repository. They are
 cases to check against, not laws, and each is his to turn. A question is
 added when a real mistake teaches one, with its case. The inventory's first
-line, the last sentence of question 7, question 11 and the last section were
-added on 30 November 2026 on his word; their wording is sessions'.
+line, question 7's sentence on what the options share, question 11 and the
+last section were added on 30 November 2026 on his word; their wording is
+sessions'.
 
 ## When to run
 
@@ -75,11 +76,11 @@ A job that cannot be said in one plain sentence is a finding by itself.
 6. **Is the finest grain kept?** "we can combine these to make a bigger one
    but can't decompose it to atomic units later on" (‹e36008e1›).
 7. **Is a choice of design treated as an either/or?** Say the range it is a
-   point of, and the default. Case: whether one holder may have a second
-   permission was framed as a yes or no, where how many a holder may have is
-   a range: "why is it being presented as a binary decision? we are a
-   provider of spectrum" (‹6db69c3b›). Or do the options share something
-   that need not hold?
+   point of, and the default. Or do the options share something that need
+   not hold? Case: whether one holder may have a second permission was
+   framed as a yes or no, where how many a holder may have is a range: "why
+   is it being presented as a binary decision? we are a provider of
+   spectrum" (‹6db69c3b›).
 8. **Does a name say more than the thing does?** Say in an example what the
    built thing is, and hold the name against it: is the thing the whole of
    what the name means, a part of it, or something that only matches it
@@ -112,7 +113,8 @@ separate" is not a finding.
   separate them now, and what it costs later (what will have been stored,
   shown or built on by then).
 - Quote the line or the code, and say what you read and what you did not.
-- Name no fix beyond the split. The design is its author's and Sid's.
+- In a review, name no fix beyond the split. The design is its author's and
+  Sid's.
 - When nothing is found, say which questions were asked, and of what.
 - Rama's own traps are `rama-pitfalls`; what is written beside the store's
   code is `src-store/CLAUDE.md`. This page repeats neither.
@@ -121,6 +123,8 @@ separate" is not a finding.
 
 The inventory and the questions come first, as in a review. Then:
 
+- What do all the offered options take as given? Say it in one sentence,
+  then say what the choice looks like without it.
 - Walk the leading option through one hostile case, step by step: a retry, a
   late push, or a party who is not trusted. Say where it breaks, and whether
   it breaks by refusing or by leaking.
