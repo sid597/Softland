@@ -32,7 +32,11 @@ say so in your first reply: what is new design, what is a removal or a small
 change, what you expect to restructure on the way. Write a part whole, then
 prove it. When something cannot be built as the page says, or hits a
 first-principles wall, bring it to him with your position; carry on with the
-parts that do not depend on it, and do not build around it.
+parts that do not depend on it, and do not build around it. When a mend
+meets a wall, go back to the finding it was mending and re-derive from there
+(`CLAUDE.md`, "Systemic repair and caching"). What reaches him is the
+finding, what was tried and where it stopped, with your position, and not a
+choice among patches.
 
 ## Before building from a page
 
@@ -51,8 +55,10 @@ When claiming that a capability works, show the meaningful action it enables
 and the evidence for that claim. Keep implementation presence, tested
 behavior, and usefulness to its inhabitant distinguishable. Report what you
 built and every change beyond the ask, the small ones too, listed from
-`git diff --stat` and not from memory. A session does not judge or defend its
-own build: a fresh session does that, from the diff.
+`git diff --stat` and not from memory. For each choice the build makes for
+someone who uses Softland, say what it chooses and where it lives: a fact
+someone can set, or code only we can change. A session does not judge or
+defend its own build: a fresh session does that, from the diff.
 
 ## Commits
 
