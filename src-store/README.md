@@ -1230,7 +1230,7 @@ it.
    different permisiion based on different uses it has or work so yes"
    (‹95754ddf›, item 1; entry 6 of 20 and 21 November); on an act naming the
    give's id instead of carrying the permission written out inside its digest,
-   "5. yeah" (‹d0f62e81›, item 5). It replaces the written-out vector
+   "5. yeah" (‹e14a5bd4›, item 5). It replaces the written-out vector
    permission of 6 October and 20–21 November, the one-permission-per-holder
    place `(lane, holder)`, and the separate keys
    `:softland.store/run-permission` and `:softland.store/act-permission`. What
@@ -1264,8 +1264,8 @@ it.
 3. **See and write are the two rights; passing to another person needs the
    right to give, while lending what you hold to an agent or a run comes with
    holding it.** Sid decided: on see and write as the two atoms, with what may
-   be given on composed inside the permission, "2. yeah this makes sense to me"
-   (‹d0f62e81›, item 2); on splitting lending to one's own agents and runs from
+   be given on composed inside the permission, "yeah we on the same page for all 7 .. so what are the next pending ones?"
+   (‹4fede476›, item 2); on splitting lending to one's own agents and runs from
    sharing with another person, "1. agree with your 2 split" (item 19); on
    keeping `Auth` `made-by` out of the gate and `seam` in this slice, "yeah
    confirm all 4 ..." and "yes" (item 24); on separating inviting named people
@@ -1286,7 +1286,7 @@ it.
 
 4. **A give to a person stands on its own unless lent; a give to an agent or a
    run is always lent, is capped at each moment by what its lenders hold, and
-   falls when any lender above it ends.** Sid decided: "5. yeah" (‹d0f62e81›,
+   falls when any lender above it ends.** Sid decided: "5. yeah" (‹e14a5bd4›,
    item 5). It replaces entry 1 of 20 and 21 November for people invited into a
    lane: a person whose permission stands on its own (`:lent-from nil`) stays
    when the one who let her in loses hers, whereas a lent permission (`:lent-from`
@@ -1315,8 +1315,8 @@ it.
 6. **Several permission changes in one act pass or fail as one; owning is a
    give apart from the maker; a lane always keeps a standing owner and can be
    handed over in one act.** Sid decided: on atomic multi-change acts and
-   one-act transfer, "7. yes" (‹d0f62e81›, item 7); on separating owner from
-   maker, "6. yes this was mistake, glad we caught it" (‹d0f62e81›, item 6); on
+   one-act transfer, "7. i was reading the part before this so when i got to this i thought it should ablso be idempotent that is passed and failed as one  so yes i think so too." (‹5e1eac98›, item 7); on separating owner from
+   maker, "6. yes owner is different from maker both can be same but also one is subset of another." (‹5e1eac98›, item 6); on
    multiple owners acting alone, keeping at least one owner, and handing over a
    lane in one act, "4. both yes" (‹e17932a7›) and "4. your recommendation"
    (item 21). It replaces entry 3 of 20 and 21 November ("only the layer's root

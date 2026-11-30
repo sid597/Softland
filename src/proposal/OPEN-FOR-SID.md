@@ -37,13 +37,6 @@
 >
 > i think it is important for you to first see my feedback from this meta pov and then go and see if you need to fix your approach and only then go to the individual responses i gave above and reply imo
 
-- **A1 · Four quotes of "Decisions of 26 to 28 November" in `src-store/README.md`, said not to be his exact lines:**
-  - *Source:* not found in this repository. Searched: the folders of the review of 26 November and of the permissions, the store's page, and the commit messages since 26 November. The sheet of 29 November gives the entry no tag.
-  - *From the sheet of 29 November, no source found:* "Four short quotes in "Decisions of 26 to 28 November" paraphrase session notes or cite the wrong record ID instead of my exact lines."
-  - *In the page today:* the section stands at `src-store/README.md:1208-1365`. It names `src/proposal/permissions-2026-11-27/PERMISSIONS.md`, section 6, as the page that holds his words (`src-store/README.md:1214-1216`).
-  - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`). What his word answers is not in the repository.
-    > a1: yes
-
 - **A2 · The lend's id is made from the sign-in, and the lend is held by the agent: one id, two jobs:**
   - *Source:* a review finding. `src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-program-sign-in.md:15-27`, 28 November 2026, a fresh subagent (Fable, high) that had seen none of the build, in the orchestrating session's shortened write-up; finding 1. On the sheet of 29 November this was A2a and A2b.
   - *Finding, as written* (`src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-program-sign-in.md:15-16`):
