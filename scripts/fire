@@ -49,5 +49,13 @@ for t in tracks:
         print(f"NEXT   {t['track']}: {t['next']}")
 open_file = PROP / "OPEN-FOR-SID.md"
 if open_file.exists():
-    ids = re.findall(r"^- \*\*([A-Z]\d+)\s+·", open_file.read_text(), re.M)
+    sheet = open_file.read_text()
+    ids = re.findall(r"^- \*\*([A-Z]\d+)\s+·", sheet, re.M)
     print(f"OPEN   src/proposal/OPEN-FOR-SID.md: {len(ids)} items ({', '.join(ids)})" if ids else "OPEN   src/proposal/OPEN-FOR-SID.md: 0 items")
+    # An entry carries its finding and no options (the sheet's header says why). An
+    # entry runs from its first line to the next entry's first line or the next
+    # heading; the header above the first entry is none.
+    entries = re.findall(r"^- \*\*([A-Z]\d+)\s+·(.*?)(?=^- \*\*[A-Z]\d+\s+·|^#|\Z)", sheet, re.M | re.S)
+    with_options = [i for i, body in entries if re.search(r"\bOptions\b|\(1\).*\(2\)", body, re.S)]
+    if with_options:
+        print(f"       entries with options: {', '.join(with_options)}")
