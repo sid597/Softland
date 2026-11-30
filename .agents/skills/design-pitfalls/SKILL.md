@@ -1,6 +1,6 @@
 ---
 name: design-pitfalls
-description: Use as an adversarial review of a concrete design, plan, stored shape or page of decisions BEFORE it is fixed or put to Sid. Looks for one id, key, word or record doing two jobs; for things fixed at write that could be drawn at read; for sizes built as kinds where a value would do; and for a fix that grew into new building. Complements rama-pitfalls (Rama's own foot-guns). Not for inventing a design, and not for code style.
+description: Use as an adversarial review of a concrete design, plan, stored shape or page of decisions BEFORE it is fixed or put to Sid. Looks for one id, key, word or record doing two jobs; for things fixed at write that could be drawn at read; for sizes built as kinds where a value would do; and for a fix that grew into new building. Also before putting a question or pick to Sid; the last section says how to put it. Complements rama-pitfalls (Rama's own foot-guns). Not for inventing a design, and not for code style.
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -119,7 +119,7 @@ separate" is not a finding.
 - Rama's own traps are `rama-pitfalls`; what is written beside the store's
   code is `src-store/CLAUDE.md`. This page repeats neither.
 
-## When the thing is your own and is going to Sid
+## When you are the one putting it to Sid
 
 The inventory and the questions come first, as in a review. Then:
 
