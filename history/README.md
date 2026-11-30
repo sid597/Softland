@@ -18,6 +18,7 @@ revisit an assumption, or understand recorded evidence.
 | Nine skills from `.agents/skills/`, retired 22 November 2026: the cross-model review loop (`ask-codex-for-feedback`, `ingest-codex-feedback`, `review-cross-model-artifact`), `deliver-like-a-staff-level-product-architect`, `investigation-fence`, `work-package`, `atomize`, `mvp-dev` and `pr-video` | [skills/](skills/) |
 | Three Rama skills from `.agents/skills/`, folded into `rama-pitfalls` and retired 22 November 2026: `think-in-rama`, `rama-retro` and `rama-retro-lens` | [skills/](skills/) |
 | Persona self-check skills (`am-i-losing-myself`, `second-order-mirror`, both lanes) and superseded `.claude/skills/reactive_master.md`, retired 22 November 2026 | [skills/](skills/) |
+| `src/proposal/due-diligence-lens-2026-11-30/`, Carbon's proposal to add four axes, an assumption-breaker and a closing demand to `design-pitfalls`, retired 30 November 2026 | [The proposal](proposals/due-diligence-lens-2026-11-30/PROPOSAL.md); what was landed in its place is in [design-pitfalls](../.agents/skills/design-pitfalls/SKILL.md) (commits `e524be09` and `936def69`). |
 
 [How we got here](../docs/how-we-got-here.md) provides a selective account of the
 questions and changes leading to Inland. The workflow experiment is preserved
