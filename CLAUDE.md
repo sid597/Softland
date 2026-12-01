@@ -92,6 +92,18 @@ explores, and the stop on caching.
 
 ## Who decides what
 
+Some choices are neither Sid's nor yours. How Softland is used is decided by
+those who use it: a person, a group, a lane, a tool. Where they could rightly
+want different answers, the choice is theirs, in the store and in the tools
+around it. We owe them the means to choose across the full spectrum, and one
+default that is said as a default: kept in Softland as data they can change,
+a value or a whole behaviour, and not fixed in our code. Where that cannot be
+built yet, our code keeps the smallest default and stops there. Such a choice
+does not go to Sid as a pick, and a session does not settle it for them. What
+is not theirs is the floor: what must hold when each fact is wrong, and what
+is needed before a first fact can be read. What is missing for them to choose
+is a finding, and it is sorted as below.
+
 Sid's alone. Get his word first; with it, the step is yours to take.
 
 - Spending money: paid runs, RunPod, paid APIs.

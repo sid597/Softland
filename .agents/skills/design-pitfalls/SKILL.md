@@ -1,6 +1,6 @@
 ---
 name: design-pitfalls
-description: Use as an adversarial review of a concrete design, plan, stored shape or page of decisions BEFORE it is fixed or put to Sid. Looks for one id, key, word or record doing two jobs; for things fixed at write that could be drawn at read; for sizes built as kinds where a value would do; and for a fix that grew into new building. Also before putting a question or pick to Sid; the last section says how to put it. Complements rama-pitfalls (Rama's own foot-guns). Not for inventing a design, and not for code style.
+description: Use as an adversarial review of a concrete design, plan, stored shape or page of decisions BEFORE it is fixed or put to Sid. Looks for one id, key, word or record doing two jobs; for things fixed at write that could be drawn at read; for sizes built as kinds where a value would do; and for a fix that grew into new building. Also before settling a pick of your own or putting a question or pick to Sid; the last section says how. Complements rama-pitfalls (Rama's own foot-guns). Not for inventing a design, and not for code style.
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -16,8 +16,9 @@ session's, each drawn from a case that happened in this repository. They are
 cases to check against, not laws, and each is his to turn. A question is
 added when a real mistake teaches one, with its case. The inventory's first
 line, question 7's sentence on what the options share, question 11 and the
-last section were added on 30 November 2026 on his word; their wording is
-sessions'.
+last section were added on 30 November 2026 on his word, and the third place
+to sort a choice to (those who use Softland) on 1 December 2026; their
+wording is sessions'.
 
 ## When to run
 
@@ -35,7 +36,8 @@ goes wrong, on one case
   -> its kind (a defect, a default that can be turned, a policy someone
      could set, a form kept for good: in an act, or shown to someone; a
      table the gates rebuild is not), what forces an answer now, and whose
-     it is
+     it is: theirs who use Softland, Sid's, or yours (`CLAUDE.md`, "Who
+     decides what")
 each id, key, word and record
   -> every job it does: what reads it, and to decide what
   -> for each job: decided when (at write, at read), can it change later,
@@ -94,11 +96,15 @@ A job that cannot be said in one plain sentence is a finding by itself.
     related to what we already did and fixing that mistake anything we need
     to build on top of it is different" (‹f07c97d1›).
 11. **Is something fixed in code that someone inside Softland could set as a
-    fact?** Say which it is: a fact someone sets, still code until something
-    you name, or outside the land for good; and for the last, what breaks
-    otherwise. Case: how the command line reads a bare word (text or data)
-    was picked and put in its code. Sid: "why is it being done in code and
-    not code as data directly in softland?" (‹584f4bf4›, a long prompt).
+    fact, or keep there as data and change?** Ask it of the rule, and of the
+    program that holds the rule. Say which it is: data someone in Softland
+    sets or shapes, still code until something you name, or outside the land
+    for good; and for the last, what breaks otherwise. While it is still
+    code, the code keeps the smallest thing that works, as a default: a
+    defect in it is mended, and no new rule is designed there. Case: how the
+    command line reads a bare word (text or data) was picked and put in its
+    code. Sid: "why is it being done in code and not code as data directly
+    in softland?" (‹584f4bf4›, a long prompt).
 
 ## The brake
 
@@ -119,7 +125,7 @@ separate" is not a finding.
 - Rama's own traps are `rama-pitfalls`; what is written beside the store's
   code is `src-store/CLAUDE.md`. This page repeats neither.
 
-## When you are the one putting it to Sid
+## When you settle a pick yourself, or put one to Sid
 
 The inventory and the questions come first, as in a review. Then:
 
@@ -130,6 +136,10 @@ The inventory and the questions come first, as in a review. Then:
   it breaks by refusing or by leaking.
 - Give the pick, what it costs, and the case in which the neighbouring pick
   wins. Say whether that case holds today and quote the line or the number
-  that shows it, or say that you did not check.
-- "This is the wrong question", "this is not due yet" and "this is ours to
-  take, not Sid's" are picks too, and carry the same.
+  that shows it, or say that you did not check. When the neighbouring pick
+  wins for someone who uses Softland, the choice is theirs (`CLAUDE.md`,
+  "Who decides what"): your pick is only the default, and what you bring is
+  whether they can turn it today, and what is missing if they cannot.
+- "This is the wrong question", "this is not due yet", "this is ours to
+  take, not Sid's" and "this is theirs who use Softland to choose" are picks
+  too, and carry the same.
