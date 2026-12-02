@@ -16,11 +16,17 @@
   (`softland.wire.words`) and plain data comes out. So where a face runs is
   no wall: a face in another process speaks the same words over the line.
 
-  The whole act arrives, with its `:who` and its `:session`. The seam writes
-  neither and holds them against the caller, and a query's `:asker` the
-  same. What is sent as another is refused `:send-as-another` and written
-  to no log: an act under a who that did not send it would be a false line
-  in a log that is never trimmed.
+  The whole act arrives, with its `:who`. The seam writes no part of it and
+  holds the who against the caller: the caller's own who, or the run of the
+  caller's session, `:run.<session>` (`run-of`), which acts as itself under
+  what is given to it. A query's `:asker` the same. What is sent as another
+  is refused `:send-as-another` and written to no log: an act under a who
+  that did not send it would be a false line in a log that is never
+  trimmed.
+
+  One act of the system's goes out from the seam itself: the making act of
+  `:make-lane`, built from the caller's root and the word's UUID alone
+  (`make-lane-now`).
 
   A browser's sign-in is taken from a cookie alone, and a program's from a
   header alone: a program that holds its own secret cannot say a person's
@@ -64,6 +70,7 @@
             [softland.auth.client :as auth]
             [softland.runtime.standing :as standing]
             [softland.store.door :as door]
+            [softland.store.door.declaration :as declaration]
             [softland.store.gate.first-act :as first-act]
             [softland.store.read-path :as read-path]
             [softland.wire.credential :as credential]
@@ -111,7 +118,11 @@
     :session-window-ms, :max-sessions-opened-per-sign-in
                   sessions opened under one sign-in in one copy: by a
                   connection that names none, by `:open-session`, or by a
-                  page"
+                  page
+    :lane-window-ms, :max-lanes-made-per-sign-in
+                  `:make-lane` said under one sign-in in one copy, the
+                  same word said again among them: each is an act in a log
+                  that is never trimmed"
   {:secret-ms (* 7 24 60 60 1000)
    :previous-ms 60000
    :session-ms (* 24 60 60 1000)
@@ -124,7 +135,9 @@
    :max-visitor-watches-per-connection 8
    :max-polls-per-ask 20
    :session-window-ms 60000
-   :max-sessions-opened-per-sign-in 30})
+   :max-sessions-opened-per-sign-in 30
+   :lane-window-ms 60000
+   :max-lanes-made-per-sign-in 10})
 
 ;; ------------------------------------------------------------------ the caller
 
@@ -165,6 +178,14 @@
   "Nil when the caller is in no session."
   [^Caller caller]
   (.-session caller))
+
+(defn run-of
+  "The run of the caller's session: the party `:run.<session>`, which a
+  program sends and asks as when it acts as that run. Nil when the caller is
+  in no session."
+  [^Caller caller]
+  (when-let [session (.-session caller)]
+    (keyword (str "run." session))))
 
 (defn own-lane-of
   [^Caller caller]
@@ -213,7 +234,7 @@
   [{:keys [door read-path auth standing numbers]}]
   (->Seam door read-path auth standing
           (merge default-numbers (select-keys numbers (keys default-numbers)))
-          {:sign-in (atom {}) :polls (atom {}) :sessions (atom {}) :watches (atom {})}
+          {:sign-in (atom {}) :polls (atom {}) :sessions (atom {}) :lanes (atom {}) :watches (atom {})}
           (Executors/newVirtualThreadPerTaskExecutor)
           ;; A timer that is cancelled leaves the queue at once: a timer of a
           ;; standing can be set hours ahead, and a cancelled one that stayed
@@ -323,7 +344,7 @@
                                           :until (+ now span) :at now}))
     until))
 
-(declare derived session-paced)
+(declare derived session-paced send-as-system)
 
 (defn- opened-in
   "`made` takes the session and its `:driven-by` and makes the caller. After
@@ -414,7 +435,9 @@
     (no-sign-in :no-credential)))
 
 (defn- needs-a-session
-  "An act names its session, so a caller that is in none sends no act."
+  "A word that the table marks `:in-a-session` is said in a session: what a
+  program sends, it sends in a sitting, as itself or as that sitting's run.
+  An act names no session since 2 December 2026."
   [^Caller caller]
   (when (nil? (.-session caller))
     (words/could-not :find-her-session {:why :not-known})))
@@ -440,28 +463,34 @@
   [x]
   (and (map? x) (not (record? x))))
 
+(defn- own-who?
+  "Whether `who` is the caller's own: its who, or the run of its session."
+  [^Caller caller who]
+  (boolean (and (some? who)
+                (or (= who (.-who caller))
+                    (= who (run-of caller))))))
+
 (defn- act-fault
-  "The caller must have a who and a session."
+  "The act's `:who` is the caller's who, or the run of the caller's
+  session. Nothing else of the act is the seam's to hold: the store judges
+  its form."
   [^Caller caller act]
   (cond
     (not (plain-map? act)) (words/could-not :read-the-word {:why :not-a-plain-map :at :act})
-    (not= (.-who caller) (get act :who)) (words/could-not :send-as-another {:at :who})
-    (not= (.-session caller) (get act :session)) (words/could-not :send-as-another {:at :session})))
+    (not (own-who? caller (get act :who))) (words/could-not :send-as-another {:at :who})))
 
 (defn- query-fault
+  "The query's `:asker` is the caller's who, or the run of the caller's
+  session; a visitor names none. Nothing else of the query is the seam's
+  to hold: the read path judges its form."
   [^Caller caller query]
   (cond
     (not (plain-map? query)) (words/could-not :read-the-word {:why :not-a-plain-map :at :query})
     (some? (.-who caller))
-    (cond
-      (not (and (= (.-who caller) (get query :asker))
-                (not (contains? query :not-signed-in))))
-      (words/could-not :send-as-another {:at :asker})
-
-      (and (some? (get query :session)) (not= (.-session caller) (get query :session)))
-      (words/could-not :send-as-another {:at :session}))
-    (contains? query :asker) (words/could-not :send-as-another {:at :asker})
-    (some? (get query :session)) (words/could-not :send-as-another {:at :session})))
+    (when-not (and (own-who? caller (get query :asker))
+                   (not (contains? query :not-signed-in)))
+      (words/could-not :send-as-another {:at :asker}))
+    (contains? query :asker) (words/could-not :send-as-another {:at :asker})))
 
 (def ^:private max-paced-keys
   "The most keys (addresses, asks, sign-ins) that one pacer tracks at once,
@@ -540,6 +569,13 @@
         limit (long (:max-sessions-opened-per-sign-in numbers))]
     (when-not (paced! (:sessions (.-ration-state seam)) sign-in limit (:session-window-ms numbers))
       (words/could-not :take-more {:why :sessions-paced :most limit}))))
+
+(defn- lanes-paced
+  [^Seam seam sign-in]
+  (let [numbers (.-numbers seam)
+        limit (long (:max-lanes-made-per-sign-in numbers))]
+    (when-not (paced! (:lanes (.-ration-state seam)) sign-in limit (:lane-window-ms numbers))
+      (words/could-not :take-more {:why :lanes-paced :most limit}))))
 
 (defn watches-per-connection
   [^Seam seam ^Caller caller]
@@ -721,6 +757,73 @@
       (words/could-not :find-the-agent {:why :not-beneath})
       :else (from-auth (auth/end-actor client {:root root :actor agent :at (now-ms)})))))
 
+;; ------------------------------------------------------------- a lane made
+
+(defn- making-of-a-lane
+  "The act by which the system makes a lane for a person at a word of her
+  agent's, in the form of `softland.store.gate.first-act/making-act?`: the
+  lane's depot; her first permission, an owner's; a lend to the agent of
+  seeing and writing, under that permission and lent from it, so that it
+  falls with it and she may end it; and the settings that the word names,
+  each only when the word names it."
+  [lane person agent lend-id builds-on marked-keys]
+  (let [first-id (first-act/first-permission-id lane)]
+    {:version 1
+     :who first-act/system
+     :lane lane
+     :facts (cond-> [{:e lane :k :softland.store/depot :v (first-act/depot-at-making lane)}
+                     {:e first-id
+                      :k declaration/permission-key
+                      :v {:holder person
+                          :allows declaration/owner-allows
+                          :covers [:default-group lane]
+                          :given-by first-act/system}}
+                     {:e lend-id
+                      :k declaration/permission-key
+                      :v {:holder agent
+                          :allows {:see true :write :all}
+                          :covers [:default-group lane]
+                          :given-by first-act/system
+                          :under first-id
+                          :lent-from first-id}}]
+              (some? builds-on) (conj {:e lane :k :softland.store/builds-on :v builds-on})
+              (some? marked-keys) (conj {:e lane :k :softland.store/marked-keys :v marked-keys}))}))
+
+(defn- make-lane-now
+  "A lane for the caller's person, made by the system in one act
+  (`making-of-a-lane`). The caller is an agent that its root person made:
+  Auth's `under` says who made each actor, and an agent that an agent made
+  is refused. The person herself is refused first, with no read and no
+  pace, since the caller says that she is no agent; every other caller is
+  paced by sign-in before Auth is read.
+
+  The lane's id, the act's UUID and the lend's id are derived from the root
+  and the word's UUID (`derived`): the word said twice sends one act under
+  one act-id, and the second gets the first answer, so it is one lane.
+  Gives `{:made lane :permission lend-id}` when the act is taken, else what
+  the send gave: a word of the runtime, or the receipt with the gate's
+  answer."
+  [^Seam seam ^Caller caller {:keys [uuid builds-on marked-keys]}]
+  (or (when (= (.-actor caller) (.-root caller))
+        (words/could-not :make-a-lane {:why :not-an-agent}))
+      (lanes-paced seam (.-sign-in caller))
+      (let [root (.-root caller)
+            actor (.-actor caller)
+            got (auth/under (.-client seam) root)
+            made-by (some (fn [a] (when (= actor (:actor a)) (:made-by a))) (:actors got))]
+        (cond
+          (:could-not got) (words/could-not :reach-auth {:got got})
+          (nil? made-by) (words/could-not :make-a-lane {:why :not-known})
+          (not= root made-by) (words/could-not :make-a-lane {:why :made-by-an-agent})
+          :else
+          (let [lane (derived :lane root uuid)
+                lend-id (derived :lane-lend root uuid)
+                act (making-of-a-lane lane (actor-party root root) (.-who caller) lend-id builds-on marked-keys)
+                sent (send-as-system seam act (derived :lane-act root uuid) words/default-wait-ms)]
+            (if (= :accepted (get-in sent [:answer :answer]))
+              {:made lane :permission lend-id}
+              sent))))))
+
 ;; ------------------------------------------------- invitations and accounts
 
 (defn email-hash
@@ -854,6 +957,8 @@
 
        :end-agent (end-agent-now seam caller word)
 
+       :make-lane (make-lane-now seam caller word)
+
        :under
        (let [got (auth/under client root)]
          (if (:could-not got)
@@ -884,9 +989,10 @@
   (on-its-own-thread seam (fn [] (call-now seam caller word))))
 
 (defn send-as-system
-  "No face calls it: `softland.runtime.sign-in` is the one caller, for the
-  making of a person's own lane and for a deployment's first acts, and the
-  pure proof reads the source to hold that."
+  "No face calls it. Two callers: `softland.runtime.sign-in`, for the making
+  of a person's own lane and for a deployment's first acts; and the seam's
+  own work of `:make-lane` (`make-lane-now`). The pure proof reads the
+  source to hold that."
   [^Seam seam act uuid wait-ms]
   (if-not (= first-act/system (get act :who))
     (words/could-not :send-as-another {:at :who})

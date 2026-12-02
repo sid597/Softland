@@ -69,7 +69,7 @@
                 (let [ended-in-time? (h/wait-for (fn [] (= :find-her-session (:could-not (client/bye (:line held)))))
                                                  1800)
                       act-after (h/say held {:word :send
-                                             :act {:version 1 :who who :session session
+                                             :act {:version 1 :who who
                                                    :lane lane :permission (perm/permission-id own)
                                                    :facts [{:e :after-close :k :v :v :took}]}
                                              :act-id (UUID/randomUUID)}

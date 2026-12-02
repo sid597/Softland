@@ -70,7 +70,7 @@
 ;; ------------------------------------------------------------------- the words
 
 (def ^:private an-act
-  {:version 1 :who :person.asha :session (UUID/randomUUID) :lane :notes :permission (UUID/randomUUID)
+  {:version 1 :who :person.asha :lane :notes :permission (UUID/randomUUID)
    :facts [{:e :chair-7 :k :colour :v :green}]})
 
 (def ^:private a-query {:asks [:place :chair-7 :colour] :asker :person.asha :lanes [:notes]})
@@ -97,6 +97,7 @@
               :make-agent {:word :make-agent :uuid uuid :label "importer" :hash a-hash}
               :end-agent {:word :end-agent :agent uuid}
               :under {:word :under}
+              :make-lane {:word :make-lane :uuid uuid :builds-on [:notes uuid] :marked-keys #{:tag}}
               :end-sign-in {:word :end-sign-in :sign-in uuid}}
         refused (fn [thing] (select-keys (words/check thing) [:refuse :at]))]
     (check "Every declared word has a case here, and each in its form passes the check and comes back as it went in."
@@ -107,7 +108,7 @@
               [(:wait-ms (:ok (words/check (dissoc (:send each) :wait-ms))))
                (:wait-ms (:ok (words/check (dissoc (:answer each) :wait-ms))))
                (:wait-ms (:ok (words/check (assoc (:send each) :wait-ms 999999999))))]))
-    (check "The act and the query come through the check as they arrived, with their who, their session and their asker: the check reads nothing inside them."
+    (check "The act and the query come through the check as they arrived, with their who and their asker: the check reads nothing inside them."
            (and (= an-act (:act (:ok (words/check (:send each)))))
                 (= a-query (:query (:ok (words/check (:read each)))))))
     (check "An act of a wrong form passes the check: a gate refuses it, and the log keeps it."
@@ -177,6 +178,24 @@
                          {:kind :model :model ""}
                          {:kind :model :model (apply str (repeat (inc words/max-text) "x"))}
                          "person"])))
+    (let [lane-word {:word :make-lane :uuid uuid}
+          given (fn [more] (merge lane-word more))]
+      (check "A `:make-lane` names a UUID, and may name what the lane builds on, a sequence of ids, and the keys that it marks, a set of ids: with neither it passes, each left out as nil, and a list of ids comes back as a vector. A UUID left out or of another kind; what it builds on given as a set, as one id, or with a text among the ids; the keys given as a vector or with a text among them; and a part that the word has not, are each turned away at that part, with the reason that the word's shape names."
+             (and (= {:ok {:word :make-lane :uuid uuid :builds-on nil :marked-keys nil}} (words/check lane-word))
+                  (= {:ok {:word :make-lane :uuid uuid :builds-on [:notes uuid] :marked-keys #{:tag uuid}}}
+                     (words/check (given {:builds-on (list :notes uuid) :marked-keys #{:tag uuid}})))
+                  (= [{:refuse :uuid-not-given :at :uuid} {:refuse :uuid-is-no-uuid :at :uuid}
+                      {:refuse :builds-on-has-no-form :at :builds-on} {:refuse :builds-on-has-no-form :at :builds-on}
+                      {:refuse :builds-on-has-no-form :at :builds-on}
+                      {:refuse :marked-keys-has-no-form :at :marked-keys} {:refuse :marked-keys-has-no-form :at :marked-keys}
+                      {:refuse :part-not-known :at :lane}]
+                     [(refused {:word :make-lane}) (refused (assoc lane-word :uuid (str uuid)))
+                      (refused (given {:builds-on #{:notes}})) (refused (given {:builds-on :notes}))
+                      (refused (given {:builds-on [:notes "a lane"]}))
+                      (refused (given {:marked-keys [:tag]})) (refused (given {:marked-keys #{"tag"}}))
+                      (refused (given {:lane :notes}))])
+                  (every? words/reasons [:uuid-not-given :uuid-is-no-uuid :builds-on-has-no-form :marked-keys-has-no-form]))
+             [(words/check lane-word) (refused (given {:builds-on #{:notes}})) (refused (given {:marked-keys [:tag]}))]))
     (check "Every reason that the check gave above is one of the declared reasons."
            (every? words/reasons
                    (keep :refuse [(words/check [:send]) (words/check {:word :fly})

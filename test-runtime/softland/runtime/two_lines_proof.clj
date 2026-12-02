@@ -2,10 +2,10 @@
   "The proof where the store's line (Pieces 1 and 2) and the spine (Piece 4)
   meet: a watch that is open on two copies of the runtime, when its
   permission in the store is ended — directly, via a permission above it in
-  the chain, or via a run-scoped permission — is told anew an answer that
-  leaves its lane out (`:may-not-see`) and holds no fact, and stays open:
-  the store's read path ends no watch for that, and a later write in the
-  lane reaches it not.
+  the chain, or as a give to a run, `:run.<session>`, by which the run
+  watches as itself — is told anew an answer that leaves its lane out
+  (`:may-not-see`) and holds no fact, and stays open: the store's read path
+  ends no watch for that, and a later write in the lane reaches it not.
 
   Runs either on an in-process cluster (no arguments) or against a real Rama
   cluster with two runtime processes (`--conductor HOST --conductor-port PORT`,
@@ -81,7 +81,6 @@
     (say opened {:word :send
                  :act {:version 1
                        :who (:who hello)
-                       :session (:session hello)
                        :lane lane
                        :permission (perm/permission-id perm)
                        :facts facts}
@@ -187,13 +186,17 @@
           (client/leave (:line cal-a) (:id cw-a))
           (client/leave (:line cal-b) (:id cw-b)))
 
-        ;; 3. Run-scoped permission ending across two copies sharing one session
+        ;; 3. A give to a run ending across two copies: the run of Cal's
+        ;; session, `:run.<session>`, is given seeing, lent from what Ada's
+        ;; program holds, and watches as itself on two connections in that
+        ;; session, one at each copy.
         (let [run-sess (:session (:hello cal-a))
               cal-b-same (line url-b cal-cred run-sess)
-              run-perm (perm/run-permission cal-who lane ada-own run-sess :see)
+              run-who (perm/run run-sess)
+              run-perm (perm/given-permission run-who lane ada-own :see)
               _ (send-facts! ada-a lane ada-own
                              [(perm/permission-fact run-perm)])
-              rq {:asks [:place :secret :note] :asker cal-who :session run-sess :lanes [lane]}
+              rq {:asks [:place :secret :note] :asker run-who :lanes [lane]}
               rw-a (watching cal-a rq)
               rw-b (watching cal-b-same rq)
               got-r-a (wait-for #(= "v3" (value-of @(:seen rw-a))) 10000)
@@ -207,7 +210,7 @@
               _ (send-facts! ada-a lane ada-own [{:e :secret :k :note :v "v4"}])
               ada-saw-v4 (wait-for #(= "v4" (value-of @(:seen ada-watch))) 10000)
               _ (Thread/sleep 600)]
-          (check "A watch held under a run-scoped permission on two copies of the runtime, when that run permission ends in the store, is told anew on both copies an answer that leaves the lane out (:may-not-see) and stays open with no end, and a later write in the lane reaches neither."
+          (check "A run's watch, asked as `:run.<session>` under a give to the run, on two copies of the runtime in that session, when the give ends in the store, is told anew on both copies an answer that leaves the lane out (:may-not-see) and stays open with no end, and a later write in the lane reaches neither."
                  (and got-r-a got-r-b
                       (= :accepted (get-in end-run [:answer :answer]))
                       r-rev-a r-rev-b

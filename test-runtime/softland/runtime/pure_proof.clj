@@ -13,9 +13,12 @@
   boundaries: which files may reach the store's door, its read path and
   Auth's client; that one place calls the door's `send-act`, and one its
   `send-acts`; that the
-  system's acts are sent from one file; that the wire and the command line
-  can open no cluster; and that nothing requires Electric, the rig, the
-  server of 20 November, the old server or Inland.
+  system's acts are sent from sign-in's file and from the seam's own work
+  of `:make-lane`, and that the seam writes no who into an act that a
+  caller sent; that the wire and the command line can open no cluster; and
+  that nothing requires Electric, the rig, the server of 20 November, the
+  old server or Inland. Some of it reads the source as forms, with the
+  reader, and some as text.
 
   Then it holds who may say each word: what the seam answers a visitor, an
   agent and a person, in a session and in none, for each word of the wire's
@@ -113,6 +116,34 @@
       (str/replace #"(?s)\"(?:\\.|[^\"\\])*\"" "\"\"")
       (str/replace #";[^\n]*" "")))
 
+(defn- forms-of
+  "Takes the path of a Clojure file and the symbol of its namespace, which
+  is loaded. Gives the file's top-level forms as the reader reads them,
+  with nothing evaluated."
+  [path ns-symbol]
+  (binding [*read-eval* false
+            *ns* (or (find-ns ns-symbol) *ns*)]
+    (with-open [reader (java.io.PushbackReader. (io/reader path))]
+      (doall (take-while (fn [form] (not= ::end form))
+                         (repeatedly (fn [] (read {:eof ::end} reader))))))))
+
+(defn- defined
+  "Takes top-level forms. Gives each function that they define by `defn`
+  or `defn-`, by its name, with its whole form."
+  [forms]
+  (into {} (keep (fn [form] (when (and (seq? form) ('#{defn defn-} (first form))) [(second form) form])))
+        forms))
+
+(defn- within
+  "Each form inside a form, the form itself among them."
+  [form]
+  (tree-seq coll? seq form))
+
+(defn- names?
+  "Whether a form holds a symbol or a keyword anywhere inside it."
+  [form thing]
+  (boolean (some #{thing} (within form))))
+
 (defn- source-checks []
   (let [runtime (source-files "src-runtime")
         wire (source-files "src-wire")
@@ -141,12 +172,44 @@
     (check "The runtime opens no table and no depot of Rama's itself: what it reads of the store, it reads through the read path, and what it keeps, it keeps through Auth's client."
            (empty? (holding runtime #"foreign-pstate|foreign-select|foreign-proxy|foreign-depot|foreign-append|foreign-query|foreign-invoke"))
            (holding runtime #"foreign-pstate|foreign-select|foreign-proxy|foreign-depot|foreign-append|foreign-query|foreign-invoke"))
-    (check "The acts and the reads of the system go out from one file beside the seam, the one that writes what sign-in writes: no face can send as the system. A face reaches the system's steps only by calling that file's functions."
-           (= (in "sign_in") (remove (set (in "seam")) (holding runtime #"send-as-system|read-as-system")))
-           (holding runtime #"send-as-system|read-as-system"))
-    (check "The seam writes no who and no session into an act, and no asker into a query: it holds no call that puts one of those parts into a map."
-           (empty? (re-seq #"assoc\s+\S+\s+:(?:who|session)\b|assoc\s+(?:act|query)\s+:asker" seam-code))
-           (re-seq #"assoc\s+\S+\s+:(?:who|session)\b|assoc\s+(?:act|query)\s+:asker" seam-code))
+    (let [seam-forms (forms-of "src-runtime/softland/runtime/seam.clj" 'softland.runtime.seam)
+          seam-defs (defined seam-forms)
+          callers (sort (keep (fn [[named form]] (when (and (not= 'send-as-system named) (names? form 'send-as-system)) named))
+                              seam-defs))
+          make-lane-now (get seam-defs 'make-lane-now)
+          its-args (first (filter vector? (drop 2 make-lane-now)))
+          derived-calls (filter (fn [form] (and (seq? form) (= 'derived (first form)))) (within make-lane-now))
+          bound (set (mapcat (fn [form] (when (vector? form) (partition 2 form))) (within make-lane-now)))
+          seen {:files (holding runtime #"send-as-system|read-as-system") :seam-callers callers
+                :derived derived-calls}]
+      (check "The acts and the reads of the system go out from the file that writes what sign-in writes, and from one function of the seam, `make-lane-now`, the work of `:make-lane`, which takes the ids of its making act, the lane's, the lend's and the act's UUID, from the caller's root and the word's UUID alone. No face names the system's steps: a face reaches them only by calling that file's functions or by saying the word."
+             (and (= (in "seam" "sign_in") (:files seen))
+                  (= '[make-lane-now] callers)
+                  (some (fn [arg] (and (map? arg) (some #{'uuid} (:keys arg)))) its-args)
+                  (contains? bound '[root (.-root caller)])
+                  (= #{:lane :lane-lend :lane-act} (set (map second derived-calls)))
+                  (every? (fn [call] (= '[root uuid] (vec (drop 2 call)))) derived-calls)
+                  (= 3 (count derived-calls)))
+             seen)
+      (let [parts #{:who :asker}
+            writes-a-part? (fn [form]
+                             (and (seq? form)
+                                  (contains? '#{assoc assoc-in update update-in merge into conj} (first form))
+                                  (some (fn [arg] (or (contains? parts arg)
+                                                      (and (vector? arg) (some parts arg))
+                                                      (and (map? arg) (some parts (keys arg)))))
+                                        (rest form))))
+            writing (filter writes-a-part? (within seam-forms))
+            acts-built (keep (fn [[named form]]
+                               (let [built (filter (fn [x] (and (map? x) (contains? x :facts))) (within form))]
+                                 (when (seq built) [named (mapv :who built)])))
+                             seam-defs)
+            queries-built (filter (fn [x] (and (map? x) (or (contains? x :asks) (contains? x :asker)))) (within seam-forms))]
+        (check "The seam writes no who into an act and no asker into a query that a caller sent: no call of it puts either part into a map, and it builds no query. The one act that it builds itself is the making act of `:make-lane`, whose who is the system."
+               (and (empty? writing)
+                    (empty? queries-built)
+                    (= '[[making-of-a-lane [first-act/system]]] acts-built))
+               {:writing writing :acts-built acts-built :queries-built queries-built})))
     (check "The wire and the command line require no Rama, nothing of the runtime and nothing of Auth: neither can open a cluster, and a program that holds them speaks to the runtime alone."
            (empty? (holding (concat wire command) #"com\.rpl|softland\.runtime|softland\.auth"))
            (holding (concat wire command) #"com\.rpl|softland\.runtime|softland\.auth"))
@@ -189,6 +252,7 @@
    :make-agent     [:find-her-sign-in nil                  nil               nil]
    :end-agent      [:find-her-sign-in nil                  nil               nil]
    :under          [:find-her-sign-in :do-that-as-an-agent nil               nil]
+   :make-lane      [:find-her-sign-in nil                  nil               nil]
    :end-sign-in    [:find-her-sign-in :do-that-as-an-agent nil               nil]})
 
 (defn- who-says-checks []
@@ -285,7 +349,7 @@
 
 (defn- series-checks []
   (let [act (fn [lane & {:as more}]
-              (merge {:version 1 :who :person.asha :session :sitting-1 :lane lane :facts [{:e :note :k :text :v 1}]} more))
+              (merge {:version 1 :who :person.asha :lane lane :facts [{:e :note :k :text :v 1}]} more))
         sent (fn [a] {:act a :act-id (UUID/randomUUID)})
         fault-at-two (series-run {} [(sent (act :lane-1)) (sent (act :lane-1 :who :person.ben)) (sent (act :lane-1))] false)
         thrown-at-two (series-run {:throw-at 1} [(sent (act :lane-1)) (sent (act :lane-1)) (sent (act :lane-1 :who :person.ben))] false)

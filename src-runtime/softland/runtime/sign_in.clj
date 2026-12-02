@@ -15,8 +15,10 @@
 
   Auth first, the store second. A first sign-in writes in two modules: the
   link in Auth, and the act that makes her own lane in the store. Auth
-  fixes the lane's id, and the UUID and the session of the act that makes
-  it, at the first `enter` of her account. The act is built from those and
+  fixes the lane's id and the UUID of the act that makes it at the first
+  `enter` of her account. Auth's record also holds a session for that act,
+  which it asks for; since 2 December 2026 no act carries one, and the
+  runtime gives it a random id that nothing reads. The act is built from those and
   from nothing else, so every copy of the runtime sends the same thing with
   the same digest, and a gate takes it once. When the answer says accepted,
   Auth is told that the lane is made. A break anywhere between leaves a
@@ -98,7 +100,7 @@
   its first permission says, its holder: a making act holds nothing else of
   her. When the lane is `first-act/base`, opens it to `:anyone` for reading
   in the making act."
-  [lane holder session]
+  [lane holder]
   (let [permission (first-permission holder lane first-act/system)
         facts (cond-> [{:e lane :k :softland.store/depot :v (first-act/depot-at-making lane)}
                        (permission-fact permission)]
@@ -112,7 +114,6 @@
                            :under (permission-id permission)}}))]
     {:version 1
      :who first-act/system
-     :session session
      :lane lane
      :facts facts}))
 
@@ -147,7 +148,7 @@
       :else
       (let [{:keys [person own-lane making]} entered
             sent (seam/send-as-system the-seam
-                                      (making-act own-lane (person-party person) (:session making))
+                                      (making-act own-lane (person-party person))
                                       (:uuid making)
                                       answer-wait-ms)]
         (if-not (accepted? sent)
@@ -200,7 +201,6 @@
                     {:word :send
                      :act {:version 1
                            :who who
-                           :session (seam/session-of caller)
                            :lane lane
                            :permission (permission-id (first-permission who lane))
                            :facts [{:e who :k name-key :v name}]}
@@ -332,7 +332,6 @@
                     {:word :send
                      :act {:version 1
                            :who who
-                           :session (seam/session-of caller)
                            :lane lane
                            :permission first-id
                            :facts [{:e (:permission ids)
@@ -420,15 +419,13 @@
       :else
       (let [base first-act/base
             system first-act/system
-            base-session (id-from-text "softland/setup-base-session")
             base-act-id (id-from-text "softland/setup-base-act")
-            give-session (id-from-text (str "softland/setup-give-session/" person))
             give-act-id (id-from-text (str "softland/setup-give-act/" person))
             give-perm-id (id-from-text (str "softland/setup-give-permission/" person))
             born (born? the-seam)
             made (cond
                    (true? born) :was-made
-                   (false? born) (seam/send-as-system the-seam (making-act base system base-session)
+                   (false? born) (seam/send-as-system the-seam (making-act base system)
                                                       base-act-id answer-wait-ms)
                    :else born)]
         (cond
@@ -441,7 +438,6 @@
                        the-seam
                        {:version 1
                         :who system
-                        :session give-session
                         :lane base
                         :permission above
                         :facts [{:e give-perm-id

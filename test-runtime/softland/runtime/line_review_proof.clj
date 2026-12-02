@@ -91,9 +91,9 @@
 
 (defn- write-word
   "A write in the hello's own lane, under what her yes lent the program."
-  [{:keys [who session own-lane] :as hello} e v]
+  [{:keys [who own-lane] :as hello} e v]
   {:word :send
-   :act {:version 1 :who who :session session :lane own-lane
+   :act {:version 1 :who who :lane own-lane
          :permission (perm/permission-id (perm/lent-at-yes hello own-lane))
          :facts [{:e e :k :k :v v}]}
    :act-id (UUID/randomUUID)})

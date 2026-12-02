@@ -157,7 +157,7 @@
   lent the program."
   [hello e k v]
   (let [lane (:own-lane hello)]
-    {:version 1 :who (:who hello) :session (:session hello) :lane lane
+    {:version 1 :who (:who hello) :lane lane
      :permission (perm/permission-id (perm/lent-at-yes hello lane))
      :facts [{:e e :k k :v v}]}))
 

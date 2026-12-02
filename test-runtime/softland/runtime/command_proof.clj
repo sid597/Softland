@@ -82,6 +82,16 @@
     (loop []
       (or (f) (when (< (System/currentTimeMillis) ends) (Thread/sleep 100) (recur))))))
 
+(defn- bytes-of
+  "The bytes of a file, as a vector, so that two reads compare by value."
+  [^File file]
+  (vec (Files/readAllBytes (.toPath file))))
+
+(defn- kept-session
+  "The session that the command line's file keeps."
+  [^File file]
+  (:session (second (frame/read-one (slurp file)))))
+
 (defn- sign-in!
   "Runs `sign-in` in a home folder and answers its ask at the page with a
   cookie. Takes the home, the runtime's address, her cookie, and the name
@@ -175,7 +185,7 @@
         (let [her (drive/browser-line url cookie)
               her-who (:who (:hello her))
               send! (fn [act] (client/say (:line her) {:word :send
-                                                       :act (merge {:version 1 :who her-who :session (:session (:hello her))} act)
+                                                       :act (merge {:version 1 :who her-who} act)
                                                        :act-id (UUID/randomUUID)}))
               make! (fn [l] (send! {:lane l :facts [{:e l :k :softland.store/depot :v (first-act/depot-at-making l)}
                                                     (perm/permission-fact (perm/first-permission her-who l))]}))
@@ -283,6 +293,63 @@
                       (every? (fn [r] (= :accepted (get-in r [:answer :answer]))) (:results (:out first-run)))
                       (= (map :answer (:results (:out first-run))) (map :answer (:results (:out second-run)))))
                  [(:out first-run) (:out second-run)]))
+        ;; ------------------------------------------------- a lane, and a run
+        ;; She reads, at her browser, what the making act of the new lane
+        ;; wrote of its settings.
+        (let [her (drive/browser-line url cookie)
+              her-who (:who (:hello her))
+              made (soft home "lane" "new" "--builds-on" (str lane) "--marked-keys" ":tag")
+              new-lane (get-in made [:out :made])
+              setting (fn [k] (:value (:place (client/say (:line her) {:word :read
+                                                                         :query {:asks [:place new-lane k] :asker her-who
+                                                                                 :lanes [new-lane] :stores-own-facts true}}))))
+              settings [(setting :softland.store/builds-on) (setting :softland.store/marked-keys)]
+              wrote (soft home "write" ":lamp-1" ":tag" ":amber" "--lane" (str new-lane))
+              stamp (get-in (soft home "read" ":lamp-1" ":tag" "--lane" (str new-lane)) [:out :place :stamp])
+              [one] (:acts (:out (soft home "acts" (str stamp) "1" "--lane" (str new-lane))))]
+          (client/close! (:line her))
+          (check "`lane new --builds-on <her own lane> --marked-keys :tag` says `:make-lane` under a new UUID and prints what the runtime gives, `{:made lane :permission id}`, and ends with 0; the lane builds on her own lane and marks `:tag`, as she reads it. A `write` into that lane with no `--permission` is then taken, and its act names the permission that `lane new` printed."
+                 (and (= 0 (:exit made))
+                      (= #{:made :permission} (set (keys (:out made))))
+                      (uuid? new-lane) (uuid? (get-in made [:out :permission]))
+                      (= [[lane] #{:tag}] settings)
+                      (= 0 (:exit wrote)) (= :accepted (get-in wrote [:out :answer :answer]))
+                      (= [who (get-in made [:out :permission])] ((juxt :who :permission) (:thing one))))
+                 {:made (:out made) :settings settings :wrote (:out wrote) :act one}))
+        (let [kept-before (bytes-of file)
+              opened (soft home "run" "new")
+              run (get-in opened [:out :run])
+              kept-after-new (bytes-of file)
+              gave (soft home "give" (str run) (str lane) "act")
+              given (get-in gave [:out :permission])
+              wrote (soft home "write" ":run-shelf" ":colour" ":teal" "--run" (str run))
+              stamp (get-in (soft home "read" ":run-shelf" ":colour") [:out :place :stamp])
+              [one] (:acts (:out (soft home "acts" (str stamp) "1")))
+              held (soft home "held" "--run" (str run))
+              kept-after (bytes-of file)]
+          (check "`run new` opens a run beside the program's own sitting and prints its who, `{:run :run.<session>}`, and `sign-in.edn` is byte for byte as it was. The program gives the run a permission in her lane, `give :run.<id> <lane> act`; `write … --run <id>` with no `--permission` is then taken, and the act that the store holds is the run's, its who the run, under that give; `held --run <id>` lists the give; and the file is still as it was."
+                 (and (= 0 (:exit opened)) (= #{:run} (set (keys (:out opened))))
+                      (keyword? run) (str/starts-with? (str run) ":run.")
+                      (= kept-before kept-after-new kept-after)
+                      (= 0 (:exit gave)) (= :accepted (get-in gave [:out :answer :answer]))
+                      (= 0 (:exit wrote)) (= :accepted (get-in wrote [:out :answer :answer]))
+                      (= [run given] ((juxt :who :permission) (:thing one)))
+                      (= 0 (:exit held)) (some #{given} (map :permission (get-in held [:out :held]))))
+                 {:opened (:out opened) :gave (:out gave) :wrote (:out wrote) :act one :held (:out held)
+                  :file-unchanged? (= kept-before kept-after-new kept-after)})
+          (let [session-before (kept-session file)
+                kept-before (bytes-of file)
+                ended (soft home "run" "end" (str run))
+                after (soft home "write" ":run-shelf" ":colour" ":plum" "--run" (str run))
+                own (soft home "who")
+                kept-after (bytes-of file)]
+            (check "`run end <id>` closes the run and ends with 0; a `write … --run <id>` after it gives `:find-her-session`, says that the run is not open, and ends with 1; `sign-in.edn` is byte for byte as it was, and the program's own commands go on in its own sitting."
+                   (and (= 0 (:exit ended)) (= {:closed (some-> run name (subs 4) UUID/fromString)} (:out ended))
+                        (= 1 (:exit after)) (= :find-her-session (:could-not (:out after)))
+                        (str/includes? (str (:said (:out after))) "The run is not open")
+                        (= kept-before kept-after)
+                        (= 0 (:exit own)) (= session-before (:session (:out own))))
+                   {:ended (:out ended) :after (:out after) :own (:out own) :file-unchanged? (= kept-before kept-after)})))
         (let [said {:invite (soft home "invite")
                     :invite-by-email (soft home "invite" "--email" "guest@example.com")
                     :under (soft home "under")

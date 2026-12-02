@@ -108,7 +108,7 @@
         own (perm/lent-at-yes hello lane)
         big-val (apply str (repeat 60000 "x"))
         _ (client/say me {:word :send
-                          :act {:version 1 :who who :session (:session hello) :lane lane
+                          :act {:version 1 :who who :lane lane
                                 :permission (perm/permission-id own)
                                 :facts [{:e :blob :k :data :v big-val}]}
                           :act-id (UUID/randomUUID)})

@@ -11,19 +11,21 @@
   runtime's page, entry 5).
 
   The whole form goes on the wire. An act is the store's own maker's act
-  (`softland.store.act`), with its `:who` and its `:session`; a query is
-  the read path's (`softland.store.read-path.query`), with its `:asker` or
-  with `:not-signed-in true`. The runtime holds those parts against the
-  caller and refuses a difference (`softland.runtime.seam`); it strips
-  nothing and writes nothing into them. The act-id is the maker's too: a
+  (`softland.store.act`), with its `:who`; a query is the read path's
+  (`softland.store.read-path.query`), with its `:asker` or with
+  `:not-signed-in true`. The who and the asker are the caller's own, or the
+  run of the caller's session, `:run.<session>`: the runtime holds them
+  against the caller and refuses a difference (`softland.runtime.seam`); it
+  strips nothing and writes nothing into them. The act-id is the maker's too: a
   random UUID, which the runtime completes with the act's lane. A
   maker that sends the same act under the same UUID a second time, after a
   break, sends the same thing, and a gate takes it once.
 
-  A system chooses no id but an act's UUID. `:invite` and `:make-agent`
-  carry a `:uuid` that the system made; the runtime derives the id of the
-  person or of the agent from it and from the caller's root, and the
-  person's from the claim too, and gives the id back
+  A system chooses no id but an act's UUID. `:invite`, `:make-agent` and
+  `:make-lane` carry a `:uuid` that the system made; the runtime derives the
+  id of the person, of the agent, or of the lane and its lend, from it and
+  from the caller's root, and the person's from the claim too, and gives the
+  id back
   (`softland.runtime.seam`). An email of a claim crosses the wire as the
   address; the runtime hashes it before Auth is given it.
 
@@ -126,6 +128,8 @@
                     :carries nil :who :an-actor}
    :under          {:says "the actors of the caller's root, and its sign-ins that are watched and whose time has not passed"
                     :carries nil :who :a-person}
+   :make-lane      {:says "makes a lane for the caller's person, in one act of the system's: she owns it, the caller is lent seeing and writing in it, and it builds on and marks what the word names; the same UUID makes one lane"
+                    :carries nil :who :an-actor}
    :end-sign-in    {:says "ends one sign-in of the caller's root"
                     :carries nil :who :a-person :can-end-its-connection true}})
 
@@ -187,6 +191,11 @@
                           [:word  [:enum :end-agent]]
                           [:agent :uuid {:absent :agent-not-named :reason :agent-is-no-uuid}]]
          :under          [:parts [:word [:enum :under]]]
+         :make-lane      [:parts
+                          [:word        [:enum :make-lane]]
+                          [:uuid        :uuid          {:absent :uuid-not-given :reason :uuid-is-no-uuid}]
+                          [:builds-on   [:seq-of :id]  {:optional true :reason :builds-on-has-no-form}]
+                          [:marked-keys [:set-of :id]  {:optional true :reason :marked-keys-has-no-form}]]
          :end-sign-in    [:parts
                           [:word    [:enum :end-sign-in]]
                           [:sign-in :uuid {:absent :sign-in-not-named :reason :sign-in-is-no-uuid}]]))
@@ -380,7 +389,7 @@
    {:says "the session that was named is not open under this sign-in; `:why` is `:not-known`, `:closed` or `:not-hers`"
     :status 401}
    :send-as-another
-   {:says "the act or the query names another who, session or asker than the caller's; `:at` is the part. Nobody acts for another"
+   {:says "the act or the query names another who or asker than the caller's own, or the run of its session; `:at` is the part. Nobody acts for another"
     :status 403}
    :do-that-as-an-agent
    {:says "the word is a person's own, said at a browser, and the caller is an agent: every program is one"
@@ -388,6 +397,9 @@
    :find-the-agent
    {:says "the agent that was named is not beneath the caller; `:why` is `:not-known` or `:not-beneath`"
     :status 404}
+   :make-a-lane
+   {:says "only an agent that its person made says `:make-lane`; `:why` is `:not-an-agent`, `:not-known` or `:made-by-an-agent`"
+    :status 403}
    :find-the-sign-in
    {:says "the sign-in that was named is not one of the caller's root"
     :status 404}
@@ -404,7 +416,7 @@
    {:says "Auth refused the thing; `:why` is Auth's word"
     :status 409}
    :take-more
-   {:says "a limit was reached, and the same thing can be done later; `:why` is `:sign-in-paced`, `:polls-paced`, `:sessions-paced`, `:too-many-watches`, `:too-many-watches-on-a-connection` or `:too-many-waiting`, and `:most` is the limit"
+   {:says "a limit was reached, and the same thing can be done later; `:why` is `:sign-in-paced`, `:polls-paced`, `:sessions-paced`, `:lanes-paced`, `:too-many-watches`, `:too-many-watches-on-a-connection` or `:too-many-waiting`, and `:most` is the limit"
     :status 429}
    :reach-auth
    {:says "a call of Auth threw, or Auth's watch was lost; a read that failed has not said that there is no sign-in"

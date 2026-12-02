@@ -14,7 +14,10 @@
 Each is a session's, kept and not decided.
 
 - **One sitting is one session.** The commands of one sign-in share a session
-  until `new-session`.
+  until `new-session`. **A run is a session beside it,** which `run new` opens
+  and `run end` closes, and which writes nothing into `sign-in.edn`; with
+  `--run id` a command connects in the run's session and acts and asks as the
+  run, `:run.<id>`, under what was given to the run.
 - **It keeps the credential and the session's id, and nothing else.** Who it is
   and where the person's own lane is come from the runtime's hello each time.
   Beside the file it keeps an empty `sign-in.edn.lock`, which a command holds
@@ -24,8 +27,9 @@ Each is a session's, kept and not decided.
   sign-in, so that a script can tell it from a command that could not be
   done, which ends with 1.
 - **With no `--permission`, `write` and `give` ask what this program holds,**
-  the store's read of `:held` in the act's lane, asked as itself in its
-  session, and the act names the oldest permission there that allows it.
+  the store's read of `:held` in the act's lane, asked as itself (as its
+  run, with `--run`), and the act names the oldest permission there that
+  allows it.
   When none does, nothing is sent: the command ends with 1 and the command
   line's own word, `:find-a-permission`. The program makes no permission's
   id, so an agent of hers signed in again from a new file finds the
@@ -39,8 +43,8 @@ Each is a session's, kept and not decided.
   run that was cut off is sent again as the same acts.
 - **An act that the store answers `:not-mine` ends the command with 1,**
   one of `send` too: the store took it from no sending of this one. A file
-  sent again after `new-session` so ends with 1 until `:session` leaves the
-  act.
+  sent again after `new-session` gets its first answers, since an act names
+  no session.
 - **`raised` reads each lane alone, one read after another on one line:**
   for n lanes, n reads of the place and at most n − 1 reads of one act. The
   first lane's own act is not read, since nothing is held against it. Its

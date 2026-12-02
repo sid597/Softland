@@ -109,7 +109,7 @@
   "Builds one act of one fact. Takes a hello, the lane, the permission
   that the act names, and the fact's three parts."
   [hello lane permission e k v]
-  {:version 1 :who (:who hello) :session (:session hello) :lane lane :permission (perm/permission-id permission)
+  {:version 1 :who (:who hello) :lane lane :permission (perm/permission-id permission)
    :facts [{:e e :k k :v v}]})
 
 (defn- place
@@ -445,18 +445,27 @@
           (let [uuid (UUID/randomUUID)
                 as-system (say me {:word :send :act (assoc (act-of hello lane own :chair-7 :colour :blue) :who :system)
                                    :act-id uuid})
-                as-session (say me {:word :send :act (assoc (act-of hello lane own :chair-7 :colour :blue) :session (UUID/randomUUID))
-                                    :act-id uuid})
                 unsent (say me {:word :answer :act-id [lane uuid] :digest (apply str (repeat 64 "0"))})
+                with-its-session (say me {:word :send :act (assoc (act-of hello lane own :chair-7 :colour :blue) :session (:session hello))
+                                          :act-id (UUID/randomUUID)})
                 as-asker (say me {:word :read :query {:asks [:place :chair-7 :colour] :asker :system :lanes [lane]}})
+                asked-with-its-session (say me {:word :read :query {:asks [:place :chair-7 :colour] :asker who :lanes [lane]
+                                                                    :session (:session hello)}})
                 visitor (line a nil nil)]
-            (check "An act that names another who than its sender, or another session than the one it is sent in, is refused by the runtime, and nothing is sent for it: nothing is under its UUID."
-                   (= [{:could-not :send-as-another :at :who} {:could-not :send-as-another :at :session} {:answer :nothing-yet}]
-                      [as-system as-session unsent])
-                   [as-system as-session unsent])
-            (check "A query that names another asker than its sender is refused, and a visitor's query that names any asker is refused."
-                   (= [{:could-not :send-as-another :at :asker} {:could-not :send-as-another :at :asker}]
-                      [as-asker (say visitor {:word :read :query {:asks [:place :chair-7 :colour] :asker who :lanes [lane]}})]))
+            (check "An act that names another who than its sender is refused by the runtime, and nothing is sent for it: nothing is under its UUID."
+                   (= [{:could-not :send-as-another :at :who} {:answer :nothing-yet}]
+                      [as-system unsent])
+                   [as-system unsent])
+            (check "An act that carries `:session`, a part that an act has not had since 2 December 2026, even the session that it is sent in, is sent all the same, since the runtime holds only its who: a gate refuses it `:unknown-part`, and the place holds what it held."
+                   (and (= [:refused :unknown-part] ((juxt :answer :reason) (:answer with-its-session)))
+                        (= :green (:value (:place (place me lane :chair-7 :colour)))))
+                   with-its-session)
+            (check "A query that names another asker than its sender is refused, and a visitor's query that names any asker is refused. A query that carries `:session`, even the session that it is asked in, is handed to the read path, which refuses it `:part-not-known`."
+                   (and (= [{:could-not :send-as-another :at :asker} {:could-not :send-as-another :at :asker}]
+                           [as-asker (say visitor {:word :read :query {:asks [:place :chair-7 :colour] :asker who :lanes [lane]}})])
+                        (= {:could-not :read-the-query :why :part-not-known :at :session}
+                           (select-keys asked-with-its-session [:could-not :why :at])))
+                   [as-asker asked-with-its-session])
             (check "A visitor sends no act, and reads her lane as somebody who may not see it."
                    (and (= :find-her-sign-in (:could-not (say visitor {:word :send :act (act-of hello lane own :a :b 1)
                                                                        :act-id (UUID/randomUUID)})))
@@ -466,6 +475,33 @@
                    (= :refused (get-in (say me {:word :send :act (assoc (act-of hello lane own :a :b 1) :version 99)
                                                 :act-id (UUID/randomUUID)})
                                        [:answer :answer]))))
+
+          ;; ------------------------------------------- the run of a connection
+          ;; The program gives the run of its session, `:run.<session>`, a
+          ;; permission lent from what her yes lent the program; the run then
+          ;; acts as itself under that give.
+          (let [run (perm/run (:session hello))
+                to-the-run (perm/given-permission run lane own :see-and-act)
+                gave (say me {:word :send
+                              :act {:version 1 :who who :lane lane :permission (perm/permission-id own)
+                                    :facts [(perm/permission-fact to-the-run)]}
+                              :act-id (UUID/randomUUID)})
+                as-the-run (say me {:word :send :act (assoc (act-of hello lane to-the-run :run-shelf :colour :teal) :who run)
+                                    :act-id (UUID/randomUUID)})
+                another-uuid (UUID/randomUUID)
+                as-another-run (say me {:word :send
+                                        :act (assoc (act-of hello lane to-the-run :run-shelf :colour :grey)
+                                                    :who (perm/run (UUID/randomUUID)))
+                                        :act-id another-uuid})
+                unsent (say me {:word :answer :act-id [lane another-uuid] :digest (apply str (repeat 64 "0"))})
+                written (:place (place me lane :run-shelf :colour))]
+            (check "A connection sends as :run.<its session> and it is taken; as another run, :send-as-another."
+                   (and (= :accepted (get-in gave [:answer :answer]))
+                        (= :accepted (get-in as-the-run [:answer :answer]))
+                        (= [:teal run] ((juxt :value :writer) written))
+                        (= {:could-not :send-as-another :at :who} as-another-run)
+                        (= {:answer :nothing-yet} unsent))
+                   [gave as-the-run as-another-run unsent written]))
 
           ;; ------------------------------------------------------- a series
           (let [acts (mapv (fn [n] {:act (act-of hello lane own :counter :n n) :act-id (UUID/randomUUID)}) (range 5))
@@ -532,7 +568,7 @@
                                    :act-id (UUID/randomUUID)})
                 given (perm/given-permission (:who agent-hello) lane own :see-and-act)
                 gave (say me {:word :send
-                              :act {:version 1 :who who :session (:session hello) :lane lane :permission (perm/permission-id own)
+                              :act {:version 1 :who who :lane lane :permission (perm/permission-id own)
                                     :facts [(perm/permission-fact given)]}
                               :act-id (UUID/randomUUID)})
                 after (say agent {:word :send :act (act-of agent-hello lane given :crate-1 :packed true)

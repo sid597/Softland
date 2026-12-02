@@ -32,7 +32,8 @@
   The permission of an act. No client makes a permission's id: with no
   `--permission`, `write` and `give` first ask the runtime what this
   program holds in the act's lane, the store's read of `:held` asked as
-  itself in its session, and name the oldest permission there that allows
+  itself (as its run, with `--run`), and name the oldest permission there
+  that allows
   the act: writing for `write`, seeing for `give … see`, seeing and
   writing for `give … act`. When none allows it, the act is not sent.
   `send` asks nothing: an act in a file names its own permission.
@@ -59,8 +60,14 @@
   then, never to what the command read when it started.
 
   One sitting is one session: the commands of one sign-in share it until
-  `new-session`. A run of an agent that wants a session of its own says
-  `new-session` first.
+  `new-session`. A run is a sitting of its own beside that one, and a party
+  of its own, `:run.<id>`, whose id is its session's: `run new` opens one
+  and prints its who, and writes nothing into the file; a command given
+  `--run id` (`write`, `give`, `send`, `held`, `read`, `entity`,
+  `points-at`, `acts`, `raised` and `watch`) connects in that session and
+  writes and asks as the run, under what is given to the run; `run end id`
+  closes it. An act names no session, so what one sitting sent is the same
+  act in another.
 
   It prints one EDN form, the result. The exit status is the first of
   these that holds. 2: the command could not be read. 1: a \"could not\":
@@ -68,9 +75,9 @@
   its `:answer`, a lane of `raised`, or the word that a `watch` ended with
   holds it, or the ask of `sign-in` ran out; or the store answered an act
   `:not-mine`, one of `send` too: it took that act from no sending of this
-  one. So a file that is sent again after `new-session` ends with 1 until
-  `:session` leaves the act: its acts go under the UUIDs that they had,
-  and the acts that the store holds under them name the first session. 3:
+  one. A file that is sent again after `new-session` gets its first
+  answers: its acts go under the UUIDs that they had, and are the acts
+  that the store holds under them, since an act names no session. 3:
   a refusal: a gate refused an act, one of `send` too, or she said no to
   the sign-in. 0: otherwise.
 
@@ -330,16 +337,26 @@
         {:connection conn :credential credential :promoted? false}))))
 
 (defn- with-line*
+  "Connects with the file's credential, in the file's session; with `--run`
+  (`:run` of the flags, the run's session), in the run's session, and the
+  file's session is not written. With `::leave-file` in the flags it writes
+  nothing into the file: `run new` and `run end` leave it alone."
   [flags f auto-replace?]
   (let [file (file-of flags)
-        {:keys [credential session] :as held} (kept file)]
+        {:keys [credential session] :as held} (kept file)
+        run-session (:run flags)
+        leave-file? (boolean (::leave-file flags))]
     (if-not (or credential (:next-credential held))
       {:could-not :find-a-credential :said "This program is not signed in. Run: sign-in"}
-      (let [{:keys [connection error promoted?] active-cred :credential} (connect-held held)]
+      (let [{:keys [connection error promoted?] active-cred :credential}
+            (connect-held (cond-> held run-session (assoc :session run-session)))]
         (if error
           (cond-> error
             (= :find-her-sign-in (:could-not error)) (assoc :said "The sign-in stands for nobody now. Run: sign-in")
-            (= :find-her-session (:could-not error)) (assoc :said "The session is not open. Run: new-session"))
+            (and (= :find-her-session (:could-not error)) run-session)
+            (assoc :said "The run is not open: it ended, or it is not of this sign-in. Run: run new")
+            (and (= :find-her-session (:could-not error)) (nil? run-session))
+            (assoc :said "The session is not open. Run: new-session"))
           (let [hello (client/hello connection)]
             (try
               (if (:could-not hello)
@@ -349,7 +366,8 @@
                   ;; connected is kept when it still waits there, and a new
                   ;; session when the file is still in the one read at the
                   ;; start, so another command's change is never written over.
-                  (when (or promoted? (not= session (:session hello)))
+                  (when (and (not leave-file?)
+                             (or promoted? (and (nil? run-session) (not= session (:session hello)))))
                     (update-kept! file
                                   (fn [now]
                                     (when now
@@ -357,9 +375,10 @@
                                         (and promoted? (= active-cred (:next-credential now)))
                                         (-> (assoc :credential active-cred) (dissoc :next-credential))
 
-                                        (and (not= session (:session hello)) (= session (:session now)))
+                                        (and (nil? run-session) (not= session (:session hello)) (= session (:session now)))
                                         (assoc :session (:session hello)))))))
                   (when (and auto-replace?
+                             (not leave-file?)
                              (:until hello)
                              (< (- (:until hello) (System/currentTimeMillis)) replace-under-ms))
                     (replace-on-line! file active-cred connection hello))
@@ -375,14 +394,24 @@
   [hello flags]
   (if (contains? flags :lane) (:lane flags) (:own-lane hello)))
 
+(defn- run-party
+  "The who of the run whose session is `session`."
+  [session]
+  (keyword (str "run." session)))
+
+(defn- who-of
+  "Who the command acts and asks as: this program's who, or with `--run`
+  the run of the session that it connected in."
+  [hello flags]
+  (if (contains? flags :run) (run-party (:session hello)) (:who hello)))
+
 (defn- act-of
   "The act names `permission`, which the command found before it: the one
   that `--permission` gives, or one that this program holds
-  (`permission-for`). It makes no permission's id."
+  (`permission-for`). It makes no permission's id, and names no session."
   [hello flags permission facts]
   {:version 1
-   :who (:who hello)
-   :session (:session hello)
+   :who (who-of hello flags)
    :lane (lane-of hello flags)
    :permission permission
    :facts facts})
@@ -394,17 +423,17 @@
 (defn- query-of
   [hello flags asks]
   {:asks asks
-   :asker (:who hello)
+   :asker (who-of hello flags)
    :lanes (lanes-of hello flags)})
 
 (defn- held-query
-  "What this program holds in a lane, asked as itself in its session, so
-  that a permission for this sitting is read beside those for any."
-  [hello lane]
-  {:asks [:held (:who hello)]
-   :asker (:who hello)
-   :lanes [lane]
-   :session (:session hello)})
+  "What this program holds in a lane, asked as itself, or as its run with
+  `--run`."
+  [hello flags lane]
+  (let [who (who-of hello flags)]
+    {:asks [:held who]
+     :asker who
+     :lanes [lane]}))
 
 (defn- allowing
   "The first permission of a read of what is held that allows each right
@@ -424,7 +453,7 @@
   [connection hello flags lane needs]
   (if (contains? flags :permission)
     [:ok (:permission flags)]
-    (let [answer (client/say connection {:word :read :query (held-query hello lane)})]
+    (let [answer (client/say connection {:word :read :query (held-query hello flags lane)})]
       (if (:could-not answer)
         [:no answer]
         (if-let [id (allowing answer needs)]
@@ -475,9 +504,10 @@
   acts. Entries of another who stay as they were. Gives {:uuids, in the
   file's order, :sent, the entries to keep}.
 
-  The `:session` is no part of what makes an act the same: a run that was
-  cut off and is sent again after `new-session` keeps its UUIDs, so the
-  store takes no act twice."
+  No session is part of what makes an act the same, since an act names
+  none: a sending that was cut off and is made again after `new-session`
+  keeps its UUIDs, the store takes no act twice, and the answers are the
+  first."
   [who entries acts make-uuid]
   (let [mine (first (reduce (fn [[sent free] act]
                               (let [[entry & others] (get free [who act])]
@@ -489,14 +519,16 @@
     {:uuids (mapv :uuid mine) :sent (into others mine)}))
 
 (defn- send-file!
-  "The file holds EDN maps, one after another; each is an act without `:who`
-  and `:session`, which are this program's. The UUID of each act is kept in
+  "The file holds EDN maps, one after another; each is an act without its
+  `:who`, which is this program's, or its run's with `--run`. The UUID of
+  each act is kept in
   `<file>.sent.edn`, with the act and who sent it, before anything is sent,
   so a run that was cut off sends the same acts again under the same UUIDs,
   and the store takes each once. A journal that is on disk and cannot be
   read is not written over."
-  [connection hello path]
-  (let [file (io/file path)
+  [connection hello flags path]
+  (let [who (who-of hello flags)
+        file (io/file path)
         acts (with-open [reader (PushbackReader. (io/reader file))]
                (doall (take-while (fn [form] (not= ::end form))
                                   (repeatedly (fn [] (edn/read {:eof ::end} reader))))))
@@ -514,7 +546,7 @@
                         {:could-not :run-the-command
                          :said (str "The journal could not be read: " (.getPath journal))}
                         (let [held (vec raw-sent)
-                              {:keys [uuids sent]} (journal-of (:who hello) held acts (fn [] (UUID/randomUUID)))]
+                              {:keys [uuids sent]} (journal-of who held acts (fn [] (UUID/randomUUID)))]
                           (when (not= sent held)
                             (keep! journal {:sent sent}))
                           {:uuids uuids})))))]
@@ -523,7 +555,7 @@
       (client/say connection
                   {:word :send-all
                    :acts (mapv (fn [act uuid]
-                                 {:act (assoc act :who (:who hello) :session (:session hello)) :act-id uuid})
+                                 {:act (assoc act :who who) :act-id uuid})
                                acts (:uuids outcome))}))))
 
 (defn- who!
@@ -545,7 +577,7 @@
   [flags _]
   (with-line flags
     (fn [connection hello]
-      (client/say connection {:word :read :query (held-query hello (lane-of hello flags))}))))
+      (client/say connection {:word :read :query (held-query hello flags (lane-of hello flags))}))))
 
 (defn- reads
   "A command that reads once: its query asks the word with the command's
@@ -592,7 +624,7 @@
   [flags [e k]]
   (with-line flags
     (fn [connection hello]
-      (let [read (fn [lane asks] (client/say connection {:word :read :query (query-of hello {:lanes [lane]} asks)}))
+      (let [read (fn [lane asks] (client/say connection {:word :read :query (query-of hello (assoc flags :lanes [lane]) asks)}))
             place-in (fn [lane]
                        (let [got (read lane [:place e k])]
                          (cond
@@ -630,7 +662,7 @@
 
 (defn- send!
   [flags [path]]
-  (with-line flags (fn [connection hello] (send-file! connection hello path))))
+  (with-line flags (fn [connection hello] (send-file! connection hello flags path))))
 
 (declare could-not-read)
 
@@ -654,14 +686,15 @@
             (if (= :no outcome)
               under
               (let [act (act-of hello (assoc flags :lane lane) under [])
+                    giver (:who act)
                     perm-id (UUID/randomUUID)
-                    lent? (or (act/borrower? (:who hello)) (act/borrower? who))
+                    lent? (or (act/borrower? giver) (act/borrower? who))
                     fact {:e perm-id
                           :k declaration/permission-key
                           :v (cond-> {:holder who
                                       :allows allows
                                       :covers [:default-group lane]
-                                      :given-by (:who hello)
+                                      :given-by giver
                                       :under under}
                                lent? (assoc :lent-from under))}
                     sent (client/say connection
@@ -763,6 +796,40 @@
             (do (when (= :find-her-session (:could-not closed)) (drop-session!))
                 (with-line flags (fn [_ hello] hello)))))))))
 
+(defn- lane-new!
+  "Says `:make-lane` under a new UUID: the runtime makes a lane for her, in
+  which she is the owner and this program is lent seeing and writing, and
+  which builds on and marks what the flags say."
+  [flags _]
+  (with-line flags
+    (fn [connection _hello]
+      (client/say connection (cond-> {:word :make-lane :uuid (UUID/randomUUID)}
+                               (contains? flags :builds-on) (assoc :builds-on (vec (:builds-on flags)))
+                               (contains? flags :marked-keys) (assoc :marked-keys (set (:marked-keys flags))))))))
+
+(defn- run-new!
+  "Opens a session beside the file's, and prints the run that it is, its
+  who. The file is left as it was: the program's own sitting stays its
+  sitting."
+  [flags _]
+  (with-line* (assoc flags ::leave-file true)
+    (fn [connection _hello _ _]
+      (let [opened (client/say connection (cond-> {:word :open-session}
+                                            (contains? flags :model)
+                                            (assoc :driven-by {:kind :model :model (:model flags)})))]
+        (if (:could-not opened)
+          opened
+          {:run (run-party (:open opened))})))
+    false))
+
+(defn- run-end!
+  "Connects in the run's session and closes it. The file is left as it was."
+  [flags [run-session]]
+  (with-line* (assoc flags :run run-session ::leave-file true)
+    (fn [connection _hello _ _]
+      (client/say connection {:word :close-session}))
+    false))
+
 (defn- sign-out!
   [flags _]
   (with-line flags (fn [connection _] (client/say connection {:word :sign-out}))))
@@ -779,6 +846,12 @@
   "An argument, or a flag's value, that is handed on as it was typed."
   [named]
   {:named named})
+
+(defn- run-id
+  "A run, named by its session's id: the UUID typed bare, or the run's who
+  as `run new` prints it, `:run.<uuid>`. The function is handed the UUID."
+  [named]
+  {:named named :run? true})
 
 (defn- values
   "A flag's value that is a list, typed with a comma between two items and
@@ -814,31 +887,31 @@
                       :says "asks the runtime, shows a link and a code, waits for her yes, and keeps the credential. She signs it in as a new agent or as one of hers; with `--agent` it asks her to call a new agent by that name"}]
    ["who"            {:args [] :does who!
                       :says "who this program is signed in as"}]
-   ["held"           {:args [] :flags {:lane (value "id")} :does held!
+   ["held"           {:args [] :flags {:lane (value "id") :run (run-id "id")} :does held!
                       :says "what this program holds in a lane: each permission that stands, oldest first, with what it allows now"}]
    ["write"          {:args [(value "e") (value "k") (value "v")]
-                      :flags {:lane (value "id") :permission (value "uuid")} :does write!
+                      :flags {:lane (value "id") :permission (value "uuid") :run (run-id "id")} :does write!
                       :note "a retract is typed with the value nil"
                       :says "one fact, written into a lane"}]
-   ["read"           {:args [(value "e") (value "k")] :flags {:lane (value "id") :lanes (values "id,id")}
+   ["read"           {:args [(value "e") (value "k")] :flags {:lane (value "id") :lanes (values "id,id") :run (run-id "id")}
                       :one-of [:lane :lanes] :does read!
                       :says "one place, read once, through one lane or through a list of lanes, nearest first"}]
-   ["entity"         {:args [(value "e")] :flags {:lane (value "id") :lanes (values "id,id")}
+   ["entity"         {:args [(value "e")] :flags {:lane (value "id") :lanes (values "id,id") :run (run-id "id")}
                       :one-of [:lane :lanes] :does entity!
                       :says "every place of one entity, read once"}]
-   ["points-at"      {:args [(value "k") (value "thing")] :flags {:lane (value "id") :lanes (values "id,id")}
+   ["points-at"      {:args [(value "k") (value "thing")] :flags {:lane (value "id") :lanes (values "id,id") :run (run-id "id")}
                       :one-of [:lane :lanes] :does points-at!
                       :says "the places under one key whose value is the thing, read once, in the lanes that mark the key; `:orders` says which do"}]
-   ["raised"         {:args [(value "e") (value "k")] :flags {:lanes (needed (values "id,id"))} :does raised!
+   ["raised"         {:args [(value "e") (value "k")] :flags {:lanes (needed (values "id,id")) :run (run-id "id")} :does raised!
                       :note "the first lane is the one that the others are held against"
                       :says "what each lane holds at one place, and for each lane after the first, the act's `:based-on` and whether the first lane's fact there is among it"}]
-   ["acts"           {:args [(value "start") (value "count")] :flags {:lane (value "id")} :does acts!
+   ["acts"           {:args [(value "start") (value "count")] :flags {:lane (value "id") :run (run-id "id")} :does acts!
                       :says "a lane's decisions from a stamp, at most a count, each with its answer, and the act whole where this program may read it"}]
-   ["watch"          {:args [(value "e") (value "k")] :flags {:lane (value "id")} :does watch!
+   ["watch"          {:args [(value "e") (value "k")] :flags {:lane (value "id") :run (run-id "id")} :does watch!
                       :says "one place, kept live until the program is stopped"}]
-   ["send"           {:args [(text "file")] :does send!
+   ["send"           {:args [(text "file")] :flags {:run (run-id "id")} :does send!
                       :says "the acts of a file, sent in order, each once"}]
-   ["give"           {:args [(value "who") (value "lane") (assoc (text "see|act") :choices #{"see" "act"})] :flags {:permission (value "uuid")} :does give!
+   ["give"           {:args [(value "who") (value "lane") (assoc (text "see|act") :choices #{"see" "act"})] :flags {:permission (value "uuid") :run (run-id "id")} :does give!
                       :says "gives a permission beneath the one that this program acts under; to a person, refused while it holds no :give"}]
    ["invite"         {:args [] :flags {:email (text "address")} :does invite!
                       :says "makes a person who waits for an account; prints the link for her, or names the email. Today only a person at a browser may say it: the runtime refuses it to a program"}]
@@ -854,6 +927,12 @@
                       :says "a new secret for this sign-in"}]
    ["new-session"    {:args [] :flags {:model (text "name")} :does new-session!
                       :says "leaves the session and starts another, optionally naming the model that drives it"}]
+   ["lane new"       {:args [] :flags {:builds-on (values "id,id") :marked-keys (values "key,key")} :does lane-new!
+                      :says "a lane made for her, in which she is the owner and this program is lent seeing and writing; it builds on and marks what the flags say. Prints the lane and the permission that this program holds there"}]
+   ["run new"        {:args [] :flags {:model (text "name")} :does run-new!
+                      :says "opens a run beside this program's own sitting, optionally naming the model that drives it, and prints its who; the file is left as it was. What the run may do is what is given to it"}]
+   ["run end"        {:args [(run-id "id")] :does run-end!
+                      :says "closes a run that `run new` opened"}]
    ["sign-out"       {:args [] :does sign-out!
                       :says "ends this program's sign-in"}]])
 
@@ -895,6 +974,14 @@
     (update :said str ". What is typed at " at " begins as data and does not read as one EDN form;"
             " a text that begins so is typed as EDN writes a string, in quotes")))
 
+(defn- session-of-run
+  "The UUID of a run's session from what was typed: a bare UUID, or
+  `:run.<uuid>`, or `run.<uuid>`. Nil for anything else."
+  [typed]
+  (let [text (str/replace (str typed) #"^:?run\." "")]
+    (when (re-matches #"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" text)
+      (UUID/fromString text))))
+
 (defn- as-its-entry-says
   "The plain arguments and the flags of a command that is typed with the
   arguments and the flags of its entry, each `value` among them read and
@@ -905,6 +992,7 @@
   (let [read (fn [spec typed]
                (cond
                  (and (:choices spec) (not (contains? (:choices spec) typed))) [:not-known typed]
+                 (:run? spec) (if-let [session (session-of-run typed)] [:ok session] [:not-known typed])
                  (:list? spec) (let [each (mapv value-of (str/split typed #"," -1))]
                                  (or (some (fn [[outcome :as got]] (when (= :no outcome) got)) each)
                                      [:ok (mapv second each)]))
@@ -919,7 +1007,10 @@
                           nil))
                       args)
                 (some (fn [[flag [outcome]]]
-                        (when (= :no outcome) [:value-does-not-read (str "--" (name flag))]))
+                        (case outcome
+                          :not-known [:argument-not-known (str "--" (name flag))]
+                          :no [:value-does-not-read (str "--" (name flag))]
+                          nil))
                       given))]
     (if bad
       {:fault (first bad) :at (second bad)}

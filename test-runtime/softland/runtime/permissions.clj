@@ -104,33 +104,6 @@
                      (id-from-text (str "softland/runtime-given-permission/" (pr-str [val (:salt opts)]))))]
      {:id perm-id :value val})))
 
-(defn run-permission
-  "A sitting-scoped permission beneath `parent` (`CONTRACT.md` §2.3 `:session`).
-  `opts` (optional): `{:granted-in lane, :given-by who, :id uuid, :lent-from uuid-or-nil, :salt any}`."
-  ([holder lane parent session]
-   (run-permission holder lane parent session :see-and-act nil))
-  ([holder lane parent session allows]
-   (run-permission holder lane parent session allows nil))
-  ([holder lane parent session allows opts]
-   (let [r-allows (cond
-                    (map? allows) allows
-                    (= :see allows) {:see true}
-                    :else {:see true :write :all})
-         parent-id (permission-id parent)
-         parent-holder (get (permission-value parent) :holder)
-         given-by (or (:given-by opts) parent-holder)
-         lent-id (if (contains? opts :lent-from) (permission-id (:lent-from opts)) parent-id)
-         val (cond-> {:holder holder
-                      :allows r-allows
-                      :covers [:default-group (:granted-in opts lane)]
-                      :session session
-                      :given-by given-by}
-               (some? parent-id) (assoc :under parent-id)
-               (some? lent-id) (assoc :lent-from lent-id))
-         perm-id (or (:id opts)
-                     (id-from-text (str "softland/runtime-run-permission/" (pr-str [val (:salt opts)]))))]
-     {:id perm-id :value val})))
-
 (defn lent-at-yes
   "The permission that her yes lends a program in her own lane, as the yes
   page writes it (`softland.runtime.sign-in/lend!`), with its id made from

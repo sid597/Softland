@@ -124,7 +124,7 @@
                 own (perm/lent-at-yes hello lane)
                 chunk (apply str (repeat 60000 "s"))
                 wrote (h/say healthy {:word :send
-                                      :act {:version 1 :who who :session (:session hello)
+                                      :act {:version 1 :who who
                                             :lane lane :permission (perm/permission-id own)
                                             :facts (mapv (fn [i] {:e :blob :k (keyword (str "p" i)) :v chunk})
                                                          (range 20))}

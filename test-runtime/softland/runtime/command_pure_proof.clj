@@ -46,7 +46,8 @@
    ["entity" ":chair-7"] ["points-at" ":colour" ":green"] ["raised" "--lanes" ":s,:d" ":chair-7" ":colour"]
    ["acts" "0" "10"] ["watch" ":chair-7" ":colour"] ["send" "acts.edn"] ["give" "a-who" "a-lane" "see"] ["invite"]
    ["agent" "new" "importer"] ["agent" "end" "a-uuid"] ["under"] ["end-sign-in" "a-uuid"]
-   ["replace-secret"] ["new-session"] ["sign-out"]])
+   ["replace-secret"] ["new-session"] ["lane" "new"] ["run" "new"] ["run" "end" "0d6ffa10-3c2e-4b9e-9a55-0f2f3c1b2a11"]
+   ["sign-out"]])
 
 (def ^:private how-each-is-typed
   "How each command is typed, written out here a second time as literals,
@@ -54,16 +55,16 @@
   command's arguments or flags is made in two places on purpose."
   ["sign-in [--url address] [--agent name]"
    "who"
-   "held [--lane id]"
-   "write e k v [--lane id] [--permission uuid]; a retract is typed with the value nil"
-   "read e k [--lane id | --lanes id,id]"
-   "entity e [--lane id | --lanes id,id]"
-   "points-at k thing [--lane id | --lanes id,id]"
-   "raised e k --lanes id,id; the first lane is the one that the others are held against"
-   "acts start count [--lane id]"
-   "watch e k [--lane id]"
-   "send file"
-   "give who lane see|act [--permission uuid]"
+   "held [--lane id] [--run id]"
+   "write e k v [--lane id] [--permission uuid] [--run id]; a retract is typed with the value nil"
+   "read e k [--lane id | --lanes id,id] [--run id]"
+   "entity e [--lane id | --lanes id,id] [--run id]"
+   "points-at k thing [--lane id | --lanes id,id] [--run id]"
+   "raised e k --lanes id,id [--run id]; the first lane is the one that the others are held against"
+   "acts start count [--lane id] [--run id]"
+   "watch e k [--lane id] [--run id]"
+   "send file [--run id]"
+   "give who lane see|act [--permission uuid] [--run id]"
    "invite [--email address]"
    "agent new name [--out file]"
    "agent end uuid"
@@ -71,6 +72,9 @@
    "end-sign-in uuid"
    "replace-secret"
    "new-session [--model name]"
+   "lane new [--builds-on id,id] [--marked-keys key,key]"
+   "run new [--model name]"
+   "run end id"
    "sign-out"])
 
 (defn- argument-checks []
@@ -85,7 +89,7 @@
            (mapv (fn [[named]] (command 'typed named)) commands))
     (check "Each entry of that list holds a function that does the command and says what the command does."
            (every? (fn [[_ entry]] (and (fn? (:does entry)) (string? (:says entry)) (vector? (:args entry)))) commands))
-    (check "Each command that is typed with its own number of plain arguments is left to run: sign-in 0, who 0, held 0, write 3, read 2, entity 1, points-at 2, raised 2 beside its lanes, acts 2, watch 2, send 1, give 3, invite 0, agent new 1, agent end 1, under 0, end-sign-in 1, replace-secret 0, new-session 0, sign-out 0."
+    (check "Each command that is typed with its own number of plain arguments is left to run: sign-in 0, who 0, held 0, write 3, read 2, entity 1, points-at 2, raised 2 beside its lanes, acts 2, watch 2, send 1, give 3, invite 0, agent new 1, agent end 1, under 0, end-sign-in 1, replace-secret 0, new-session 0, lane new 0, run new 0, run end 1, sign-out 0."
            (every? left-to-run? as-typed)
            (remove left-to-run? as-typed))
     (check "Each of them typed with one plain argument more, or with one fewer where it takes any, is not run: the result says that the command could not be read, and how the command is typed."
@@ -162,16 +166,33 @@
                                         (map (fn [[name & args]] (into [name "--as" "a-file"] args)) as-typed)))
            (remove left-to-run? (concat (map (fn [typed] (into typed ["--as" "a-file"])) as-typed)
                                         (map (fn [[name & args]] (into [name "--as" "a-file"] args)) as-typed))))
-    (check "A command that the command line does not know, also with a flag after it, and no command at all, could not be read, and the result names the commands, each once; `agent` with a word that is neither `new` nor `end`, or with none, says how the two commands of `agent` are typed."
-           (let [names "sign-in, who, held, write, read, entity, points-at, raised, acts, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, sign-out"
-                 agents "agent new name [--out file] | agent end uuid"]
+    (check "A command that the command line does not know, also with a flag after it, and no command at all, could not be read, and the result names the commands, each once; `agent` with a word that is neither `new` nor `end`, or with none, says how the two commands of `agent` are typed, `run` with none how its two are, and `lane` with none how `lane new` is."
+           (let [names "sign-in, who, held, write, read, entity, points-at, raised, acts, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, lane, run, sign-out"
+                 agents "agent new name [--out file] | agent end uuid"
+                 runs "run new [--model name] | run end id"
+                 lanes "lane new [--builds-on id,id] [--marked-keys key,key]"]
              (= [{:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said agents}
-                 {:could-not :read-the-command :why :command-not-known :said agents}]
-                [(read ["fly" "away"]) (read ["bogus" "--lane"]) (read [nil]) (read ["agent" "rename" "importer"]) (read ["agent"])]))
-           [(read ["fly" "away"]) (read ["bogus" "--lane"]) (read [nil]) (read ["agent" "rename" "importer"]) (read ["agent"])])
+                 {:could-not :read-the-command :why :command-not-known :said agents}
+                 {:could-not :read-the-command :why :command-not-known :said runs}
+                 {:could-not :read-the-command :why :command-not-known :said lanes}]
+                [(read ["fly" "away"]) (read ["bogus" "--lane"]) (read [nil]) (read ["agent" "rename" "importer"]) (read ["agent"])
+                 (read ["run"]) (read ["lane"])]))
+           [(read ["fly" "away"]) (read ["bogus" "--lane"]) (read [nil]) (read ["agent" "rename" "importer"]) (read ["agent"])
+            (read ["run"]) (read ["lane"])])
+    (let [session (UUID/fromString "0d6ffa10-3c2e-4b9e-9a55-0f2f3c1b2a11")
+          typed-as ["0d6ffa10-3c2e-4b9e-9a55-0f2f3c1b2a11" ":run.0d6ffa10-3c2e-4b9e-9a55-0f2f3c1b2a11"
+                    "run.0d6ffa10-3c2e-4b9e-9a55-0f2f3c1b2a11"]
+          not-a-run ["a-run" ":agent.0d6ffa10-3c2e-4b9e-9a55-0f2f3c1b2a11" ":run.a-run"]]
+      (check "A run is named by its session's UUID, typed bare or as `run new` prints the run, `:run.<uuid>`, or as `run.<uuid>`: `run end` and the `--run` of a command are each handed the UUID. Anything else typed there is not run, and the result names the argument or the flag."
+             (and (every? (fn [typed] (= {:flags {} :rest [session]} (dissoc (read ["run" "end" typed]) :does))) typed-as)
+                  (every? (fn [typed] (= {:flags {:run session} :rest [:e :k :v]} (dissoc (read ["write" ":e" ":k" ":v" "--run" typed]) :does)))
+                          typed-as)
+                  (every? (fn [typed] (= [:argument-not-known typed] ((juxt :why :at) (read ["run" "end" typed])))) not-a-run)
+                  (every? (fn [typed] (= [:argument-not-known "--run"] ((juxt :why :at) (read ["held" "--run" typed])))) not-a-run))
+             (mapv (fn [typed] [(read ["run" "end" typed]) (read ["held" "--run" typed])]) (concat typed-as not-a-run))))
     (check "A command that could not be read is not run: `run` gives the same result as the reading, and calls no command's function."
            (= (read ["write" ":e" ":k" ":v" "--lane"]) (command 'run "write" [":e" ":k" ":v" "--lane"]))
            (command 'run "write" [":e" ":k" ":v" "--lane"]))))
@@ -359,17 +380,23 @@
                      {:permission later :allows {:see true :write :all} :given-by :person.asha :stamp 6}]}
         chosen [(command 'allowing held #{:write}) (command 'allowing held #{:see}) (command 'allowing held #{:see :write})
                 (command 'allowing (update held :held subvec 0 1) #{:write})]
-        query (command 'held-query hello :a-lane)
+        query (command 'held-query hello {} :a-lane)
+        run (keyword (str "run." (:session hello)))
+        as-the-run (command 'held-query hello {:run (:session hello)} :a-lane)
         by-default (command 'act-of hello {} both [])
+        by-the-run (command 'act-of hello {:run (:session hello)} both [])
         elsewhere (command 'act-of hello {:lane :a-lane} both [])
         by-flag (command 'permission-for nil hello {:permission named} :a-lane #{:write})]
-    (check "With no `--permission`, an act names a permission that the read of what this program holds gives, the oldest there that allows the act: writing for `write`, seeing for `give … see`, seeing and writing for `give … act`, and none when none allows it. That read is asked as the program itself, in its session, of the act's lane; the act goes into her own lane unless `--lane` names another. With the flag, it names the permission that the flag gives, and nothing is read."
+    (check "With no `--permission`, an act names a permission that the read of what this program holds gives, the oldest there that allows the act: writing for `write`, seeing for `give … see`, seeing and writing for `give … act`, and none when none allows it. That read is asked as the program itself, of the act's lane, and names no session; the act goes into her own lane unless `--lane` names another, and its who is the program's. With `--run`, the read asks what the run holds, as the run, `:run.<session>` of the session that the command connected in, and the act's who is the run. No act names a session. With the flag, it names the permission that the flag gives, and nothing is read."
            (and (= [writes sees both nil] chosen)
-                (= {:asks [:held who] :asker who :lanes [:a-lane] :session (:session hello)} query)
-                (= [both (:own-lane hello)] [(:permission by-default) (:lane by-default)])
+                (= {:asks [:held who] :asker who :lanes [:a-lane]} query)
+                (= {:asks [:held run] :asker run :lanes [:a-lane]} as-the-run)
+                (= [both (:own-lane hello) who] [(:permission by-default) (:lane by-default) (:who by-default)])
+                (= run (:who by-the-run))
+                (not-any? (fn [act] (contains? act :session)) [by-default by-the-run elsewhere])
                 (= :a-lane (:lane elsewhere))
                 (= [:ok named] by-flag))
-           [chosen query by-default by-flag])))
+           [chosen query as-the-run by-default by-the-run by-flag])))
 
 ;; ------------------------------------------------------------ the exit status
 
@@ -400,7 +427,7 @@
            [(status refused) (status {:results [accepted refused]})])
     (check "Her no to the sign-in, `{:state :no}`, gives 3."
            (= 3 (status {:state :no})) (status {:state :no}))
-    (check "A `send` one of whose results the store answered `:not-mine` gives 1, also beside acts that were accepted: the store took that act from no sending of this one. A file sent again after `new-session` so ends with 1, while an act names its `:session`."
+    (check "A `send` one of whose results the store answered `:not-mine` gives 1, also beside acts that were accepted: the store took that act from no sending of this one."
            (= [1 1] [(status {:results [accepted {:answer {:answer :not-mine}}]})
                      (status {:results [{:answer {:answer :not-mine}} {:answer {:answer :not-mine}}]})])
            [(status {:results [accepted {:answer {:answer :not-mine}}]})])
