@@ -41,7 +41,7 @@
 
 (def ^:private as-typed
   "Each command with as many plain arguments as it takes."
-  [["sign-in"] ["who"] ["write" ":chair-7" ":colour" ":green"] ["read" ":chair-7" ":colour"]
+  [["sign-in"] ["who"] ["held"] ["write" ":chair-7" ":colour" ":green"] ["read" ":chair-7" ":colour"]
    ["watch" ":chair-7" ":colour"] ["send" "acts.edn"] ["give" "a-who" "a-lane" "see"] ["invite"]
    ["agent" "new" "importer"] ["agent" "end" "a-uuid"] ["under"] ["end-sign-in" "a-uuid"]
    ["replace-secret"] ["new-session"] ["sign-out"]])
@@ -52,6 +52,7 @@
   command's arguments or flags is made in two places on purpose."
   ["sign-in [--url address] [--agent name]"
    "who"
+   "held [--lane id]"
    "write e k v [--lane id] [--permission uuid]; a retract is typed with the value nil"
    "read e k [--lane id]"
    "watch e k [--lane id]"
@@ -78,7 +79,7 @@
            (mapv (fn [[named]] (command 'typed named)) commands))
     (check "Each entry of that list holds a function that does the command and says what the command does."
            (every? (fn [[_ entry]] (and (fn? (:does entry)) (string? (:says entry)) (vector? (:args entry)))) commands))
-    (check "Each command that is typed with its own number of plain arguments is left to run: sign-in 0, who 0, write 3, read 2, watch 2, send 1, give 3, invite 0, agent new 1, agent end 1, under 0, end-sign-in 1, replace-secret 0, new-session 0, sign-out 0."
+    (check "Each command that is typed with its own number of plain arguments is left to run: sign-in 0, who 0, held 0, write 3, read 2, watch 2, send 1, give 3, invite 0, agent new 1, agent end 1, under 0, end-sign-in 1, replace-secret 0, new-session 0, sign-out 0."
            (every? left-to-run? as-typed)
            (remove left-to-run? as-typed))
     (check "Each of them typed with one plain argument more, or with one fewer where it takes any, is not run: the result says that the command could not be read, and how the command is typed."
@@ -156,7 +157,7 @@
            (remove left-to-run? (concat (map (fn [typed] (into typed ["--as" "a-file"])) as-typed)
                                         (map (fn [[name & args]] (into [name "--as" "a-file"] args)) as-typed))))
     (check "A command that the command line does not know, also with a flag after it, and no command at all, could not be read, and the result names the commands, each once; `agent` with a word that is neither `new` nor `end`, or with none, says how the two commands of `agent` are typed."
-           (let [names "sign-in, who, write, read, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, sign-out"
+           (let [names "sign-in, who, held, write, read, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, sign-out"
                  agents "agent new name [--out file] | agent end uuid"]
              (= [{:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said names}
@@ -224,16 +225,28 @@
 ;; ------------------------------------------- the permission that an act names
 
 (defn- permission-checks []
-  (let [hello {:who (keyword (str "agent." (UUID/randomUUID))) :root (UUID/randomUUID) :sign-in (UUID/randomUUID)
+  (let [who (keyword (str "agent." (UUID/randomUUID)))
+        hello {:who who :root (UUID/randomUUID) :sign-in (UUID/randomUUID)
                :session (UUID/randomUUID) :own-lane (UUID/randomUUID)}
-        named (UUID/randomUUID)
-        by-default (command 'act-of hello {} [])
-        by-flag (command 'act-of hello {:permission named} [])]
-    (check "With no `--permission`, an act of the command line names the permission that her yes lent this sign-in, whose id is made from her root and the sign-in, and goes into her own lane; with the flag, it names the permission that the flag gives."
-           (and (= (:permission (credential/lent-at-yes (:root hello) (:sign-in hello))) (:permission by-default))
-                (= (:own-lane hello) (:lane by-default))
-                (= named (:permission by-flag)))
-           [by-default by-flag])))
+        [sees writes both later named] (repeatedly 5 #(UUID/randomUUID))
+        held {:lanes [:a-lane] :left-out []
+              :held [{:permission sees :allows {:see true} :given-by :person.asha :stamp 3}
+                     {:permission writes :allows {:write :all} :given-by :person.asha :stamp 4}
+                     {:permission both :allows {:see true :write :all} :given-by :person.asha :stamp 5}
+                     {:permission later :allows {:see true :write :all} :given-by :person.asha :stamp 6}]}
+        chosen [(command 'allowing held #{:write}) (command 'allowing held #{:see}) (command 'allowing held #{:see :write})
+                (command 'allowing (update held :held subvec 0 1) #{:write})]
+        query (command 'held-query hello :a-lane)
+        by-default (command 'act-of hello {} both [])
+        elsewhere (command 'act-of hello {:lane :a-lane} both [])
+        by-flag (command 'permission-for nil hello {:permission named} :a-lane #{:write})]
+    (check "With no `--permission`, an act names a permission that the read of what this program holds gives, the oldest there that allows the act: writing for `write`, seeing for `give … see`, seeing and writing for `give … act`, and none when none allows it. That read is asked as the program itself, in its session, of the act's lane; the act goes into her own lane unless `--lane` names another. With the flag, it names the permission that the flag gives, and nothing is read."
+           (and (= [writes sees both nil] chosen)
+                (= {:asks [:held who] :asker who :lanes [:a-lane] :session (:session hello)} query)
+                (= [both (:own-lane hello)] [(:permission by-default) (:lane by-default)])
+                (= :a-lane (:lane elsewhere))
+                (= [:ok named] by-flag))
+           [chosen query by-default by-flag])))
 
 ;; ------------------------------------------------------------ the exit status
 

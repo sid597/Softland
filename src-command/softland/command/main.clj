@@ -23,9 +23,15 @@
   Every command takes `--as file`, the file that holds the sign-in, when
   it is not the default. A command that writes or reads takes `--lane id`,
   the lane, when it is not the person's own; one that writes takes
-  `--permission uuid`, the permission that the act names, when it is not
-  the one that her yes lent this sign-in
-  (`softland.wire.credential/lent-at-yes`).
+  `--permission uuid`, the permission that the act names.
+
+  The permission of an act. No client makes a permission's id: with no
+  `--permission`, `write` and `give` first ask the runtime what this
+  program holds in the act's lane, the store's read of `:held` asked as
+  itself in its session, and name the oldest permission there that allows
+  the act: writing for `write`, seeing for `give … see`, seeing and
+  writing for `give … act`. When none allows it, the act is not sent.
+  `send` asks nothing: an act in a file names its own permission.
 
   Values. `e`, `k`, `v`, a who, a lane, a permission and an id are read as
   EDN; a UUID is typed bare, or as EDN writes one. Plain words stay text:
@@ -60,13 +66,15 @@
   refusal: a gate refused an act, one of `send` too, or she said no to the
   sign-in. 0: otherwise.
 
-  Three of the words that hold `:could-not` are the command line's own:
-  `:read-the-command`, `:run-the-command` and `:find-a-credential`.
-  `:read-the-command` says how the command is typed under `:said`, and why
-  it was not read under `:why`: `:command-not-known`,
+  Four of the words that hold `:could-not` are the command line's own:
+  `:read-the-command`, `:run-the-command`, `:find-a-credential` and
+  `:find-a-permission`. `:read-the-command` says how the command is typed
+  under `:said`, and why it was not read under `:why`: `:command-not-known`,
   `:wrong-number-of-arguments`, `:argument-not-known`, `:flag-not-known`,
   `:flag-with-no-value`, `:flag-given-twice` or `:value-does-not-read`,
-  with the argument or the flag under `:at`."
+  with the argument or the flag under `:at`. `:find-a-permission` names
+  the lane in which no permission that this program holds allows the act,
+  under `:lane`, and what it holds there, under `:held`."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -352,28 +360,61 @@
   ([flags f auto-replace?]
    (with-line* flags (fn [connection hello _ _] (f connection hello)) auto-replace?)))
 
+(defn- lane-of
+  [hello flags]
+  (if (contains? flags :lane) (:lane flags) (:own-lane hello)))
+
 (defn- act-of
-  "With no `--permission`, the act names the permission that her yes lent
-  this sign-in, which covers her own lane alone. A sign-in that her yes
-  lent nothing (an agent signed in again with no box ticked, which holds
-  what it held) and one that `agent new` began name one with
-  `--permission`."
-  [hello flags facts]
-  (let [lane (if (contains? flags :lane) (:lane flags) (:own-lane hello))]
-    {:version 1
-     :who (:who hello)
-     :session (:session hello)
-     :lane lane
-     :permission (if (contains? flags :permission)
-                   (:permission flags)
-                   (:permission (credential/lent-at-yes (:root hello) (:sign-in hello))))
-     :facts facts}))
+  "The act names `permission`, which the command found before it: the one
+  that `--permission` gives, or one that this program holds
+  (`permission-for`). It makes no permission's id."
+  [hello flags permission facts]
+  {:version 1
+   :who (:who hello)
+   :session (:session hello)
+   :lane (lane-of hello flags)
+   :permission permission
+   :facts facts})
 
 (defn- query-of
   [hello flags e k]
   {:asks [:place e k]
    :asker (:who hello)
-   :lanes [(if (contains? flags :lane) (:lane flags) (:own-lane hello))]})
+   :lanes [(lane-of hello flags)]})
+
+(defn- held-query
+  "What this program holds in a lane, asked as itself in its session, so
+  that a permission for this sitting is read beside those for any."
+  [hello lane]
+  {:asks [:held (:who hello)]
+   :asker (:who hello)
+   :lanes [lane]
+   :session (:session hello)})
+
+(defn- allowing
+  "The first permission of a read of what is held that allows each right
+  of `needs`, which is the oldest: the read gives them oldest first. Nil
+  when none does."
+  [answer needs]
+  (some (fn [{:keys [permission allows]}]
+          (when (every? (fn [right] (contains? allows right)) needs) permission))
+        (:held answer)))
+
+(defn- permission-for
+  "The permission that an act names: the one that `--permission` gives;
+  else the oldest that this program holds in `lane` and that allows each
+  right of `needs`, read from the runtime. Gives [:ok id], or [:no result]
+  with what the command gives in place of sending: the read's word, or
+  `:find-a-permission`."
+  [connection hello flags lane needs]
+  (if (contains? flags :permission)
+    [:ok (:permission flags)]
+    (let [answer (client/say connection {:word :read :query (held-query hello lane)})]
+      (if (:could-not answer)
+        [:no answer]
+        (if-let [id (allowing answer needs)]
+          [:ok id]
+          [:no {:could-not :find-a-permission :lane lane :held (vec (:held answer))}])))))
 
 ;; ---------------------------------------------------------------- the commands
 
@@ -478,9 +519,18 @@
   [flags [e k v]]
   (with-line flags
     (fn [connection hello]
-      (client/say connection {:word :send
-                              :act (act-of hello flags [{:e e :k k :v v}])
-                              :act-id (UUID/randomUUID)}))))
+      (let [[outcome got] (permission-for connection hello flags (lane-of hello flags) #{:write})]
+        (if (= :no outcome)
+          got
+          (client/say connection {:word :send
+                                  :act (act-of hello flags got [{:e e :k k :v v}])
+                                  :act-id (UUID/randomUUID)}))))))
+
+(defn- held!
+  [flags _]
+  (with-line flags
+    (fn [connection hello]
+      (client/say connection {:word :read :query (held-query hello (lane-of hello flags))}))))
 
 (defn- read!
   [flags [e k]]
@@ -510,32 +560,39 @@
   [flags [who lane what]]
   (with-line flags
     (fn [connection hello]
-      (let [act (act-of hello (assoc flags :lane lane) [])
-            allows (case what
+      (let [allows (case what
                      "see" {:see true}
                      "act" (if (act/borrower? who)
                              {:see true :write :all}
                              {:see true :write :all :give #{:see :write :give}})
-                     nil)]
+                     nil)
+            needs (case what
+                    "see" #{:see}
+                    "act" #{:see :write}
+                    nil)]
         (if-not allows
           (could-not-read "give" :argument-not-known what)
-          (let [perm-id (UUID/randomUUID)
-                lent? (or (act/borrower? (:who hello)) (act/borrower? who))
-                fact {:e perm-id
-                      :k declaration/permission-key
-                      :v (cond-> {:holder who
-                                  :allows allows
-                                  :covers [:default-group lane]
-                                  :given-by (:who hello)
-                                  :under (:permission act)}
-                           lent? (assoc :lent-from (:permission act)))}
-                sent (client/say connection
-                                 {:word :send
-                                  :act (assoc act :facts [fact])
-                                  :act-id (UUID/randomUUID)})]
-            (if (:could-not sent)
-              sent
-              (assoc sent :permission perm-id))))))))
+          (let [[outcome under] (permission-for connection hello flags lane needs)]
+            (if (= :no outcome)
+              under
+              (let [act (act-of hello (assoc flags :lane lane) under [])
+                    perm-id (UUID/randomUUID)
+                    lent? (or (act/borrower? (:who hello)) (act/borrower? who))
+                    fact {:e perm-id
+                          :k declaration/permission-key
+                          :v (cond-> {:holder who
+                                      :allows allows
+                                      :covers [:default-group lane]
+                                      :given-by (:who hello)
+                                      :under under}
+                               lent? (assoc :lent-from under))}
+                    sent (client/say connection
+                                     {:word :send
+                                      :act (assoc act :facts [fact])
+                                      :act-id (UUID/randomUUID)})]
+                (if (:could-not sent)
+                  sent
+                  (assoc sent :permission perm-id))))))))))
 
 (defn- invite!
   [flags _]
@@ -664,6 +721,8 @@
                       :says "asks the runtime, shows a link and a code, waits for her yes, and keeps the credential. She signs it in as a new agent or as one of hers; with `--agent` it asks her to call a new agent by that name"}]
    ["who"            {:args [] :does who!
                       :says "who this program is signed in as"}]
+   ["held"           {:args [] :flags {:lane (value "id")} :does held!
+                      :says "what this program holds in a lane: each permission that stands, oldest first, with what it allows now"}]
    ["write"          {:args [(value "e") (value "k") (value "v")]
                       :flags {:lane (value "id") :permission (value "uuid")} :does write!
                       :note "a retract is typed with the value nil"

@@ -140,7 +140,8 @@
   a yes as herself, which the page no longer offers and refuses; with none
   of the three, a new agent called `default-agent`, as the page offers
   first. `:see` and `:write` say whether each box is ticked: both for a new
-  agent and neither for one of hers when left out, as the page shows them."
+  agent when left out, as the page shows them. The form of an agent of
+  hers has no box, so a box of one of hers is ticked only by hand."
   [code {:keys [say agent mine as-herself see write]}]
   (let [ticked? (fn [given by-default] (if (some? given) given by-default))
         agent (when-not (or mine as-herself) (or agent default-agent))]

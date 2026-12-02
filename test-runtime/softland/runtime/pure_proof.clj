@@ -22,7 +22,7 @@
   table, against a list that is written out here a second time, and that a
   program's sign-in of her root, kept from before, makes no caller. Then the
   hash by which Auth is handed an email, and that no address is handed it
-  under `:email`. And who
+  under `:email`. Then the ids of what one yes writes. And who
   may end an agent, against a list of actors in which whose ending ends an
   agent is not who made it.
 
@@ -40,6 +40,7 @@
             [softland.runtime.google :as google]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.seam :as seam]
+            [softland.runtime.sign-in :as sign-in]
             [softland.store.door :as door]
             [softland.store.door.digest :as digest]
             [softland.wire.credential :as credential]
@@ -360,6 +361,19 @@
            (= [nil nil] (mapv keyed ["src-runtime/softland/runtime/sign_in.clj" "src-runtime/softland/runtime/seam.clj"]))
            (mapv keyed ["src-runtime/softland/runtime/sign_in.clj" "src-runtime/softland/runtime/seam.clj"]))))
 
+(defn- yes-ids-checks []
+  (let [root (UUID/randomUUID)
+        sign-in (UUID/randomUUID)
+        ids (sign-in/ids-of-a-yes root sign-in)]
+    (check "The ids of what one yes writes are made from her root and the sign-in that the yes begins, and from nothing else: the same two give the same ids, another sign-in or another root other ones, and the permission's id is not the act's. For one root and sign-in they are the ids that the wire's `lent-at-yes` gave before the function moved here, written as values that it gave."
+           (and (= ids (sign-in/ids-of-a-yes root sign-in))
+                (uuid? (:permission ids)) (uuid? (:act ids)) (not= (:permission ids) (:act ids))
+                (not= ids (sign-in/ids-of-a-yes root (UUID/randomUUID)))
+                (not= ids (sign-in/ids-of-a-yes (UUID/randomUUID) sign-in))
+                (= {:permission #uuid "7ce3058b-8893-8391-91d4-d2920a6b50b4" :act #uuid "027edcbf-d530-8cb6-ba1c-aec2ec5b262a"}
+                   (sign-in/ids-of-a-yes #uuid "00000000-0000-4000-8000-000000000001"
+                                         #uuid "00000000-0000-4000-8000-000000000002"))))))
+
 (defn- who-ends-an-agent-checks []
   (let [[person a1 a2 a3] (repeatedly 4 #(UUID/randomUUID))
         ;; No write of Auth points an agent at another actor than its maker,
@@ -382,5 +396,6 @@
   (series-checks)
   (kept-program-sign-in-checks)
   (email-checks)
+  (yes-ids-checks)
   (who-ends-an-agent-checks)
   (finish))

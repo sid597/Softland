@@ -20,10 +20,10 @@
   and a link. She opens the link where she is signed in, sees the code
   again, and says yes, as a new agent with a name or as an agent of hers
   signed in again, or no. A yes never names her: only she, at a browser,
-  is she. She ticks what the agent is lent in her own lane, to see and to
-  write: both for a new agent, neither for one of hers, which keeps what it
-  holds. After a yes the page says what the agent is lent by it, read as
-  it stands. The
+  is she. For a new agent she ticks what it is lent in her own lane, to see
+  and to write, both by default; an agent of hers signed in again is lent
+  nothing, and keeps what it holds. After a yes the page says what the
+  agent holds in her own lane, read as it stands. The
   program asks for the ask's state with its code and its secret for asking
   until she has answered, and puts its credential together from what it is
   told and the other secret, which it has sent nowhere until then. An ask
@@ -509,7 +509,7 @@
                                             (str "<p><label><input type=\"radio\" name=\"agent\" value=\"" (:actor a) "\"> "
                                                  (escaped (:label a)) " <code>" (subs (str (:actor a)) 0 8) "</code></label></p>"))
                                           agents))
-                          "<p>It keeps what it holds. It is lent besides, in your own lane: " (lend-boxes false) "</p>"
+                          "<p>It keeps what it holds.</p>"
                           "<button name=\"say\" value=\"yes\">Yes, as this agent</button></form>")
 
                      :else
@@ -528,12 +528,21 @@
         see? (assoc :see true)
         write? (assoc :write :all)))))
 
-(defn- lent-words
-  [allows]
-  (case [(boolean (:see allows)) (boolean (:write allows))]
-    [true true] "to see and to write"
-    [true false] "to see"
-    [false true] "to write"))
+(defn- holds-words
+  "What an agent holds in her own lane, said from the store's read of what
+  it holds (`softland.runtime.sign-in/held-now`): what its permissions there
+  allow now, all together, or that the read failed."
+  [held]
+  (if (or (:could-not held) (not (sequential? (:held held))))
+    "what it holds in your own lane could not be read"
+    (let [allows (map :allows (:held held))
+          may (cond-> []
+                (some :see allows) (conj "see")
+                (some :write allows) (conj "write")
+                (some :give allows) (conj "give"))]
+      (if (empty? may)
+        "it holds nothing in your own lane"
+        (str "in your own lane it may " (str/join " and " may))))))
 
 (defn- yes!
   "POST /yes. The post must come from this runtime's own page and rest on a
@@ -541,12 +550,14 @@
   holds.
 
   Auth first, then the lend. A yes is written in Auth; when the program is
-  signed in as the agent that she chose and she ticked a box, her act that
-  lends it what she ticked is sent after. Then the page reads the lend as
-  it stands and says what the agent is lent by it, whatever the send
-  answered: 200 when that is what she ticked; else 503 when sending again
-  may lend it, and 409 when it cannot, since the same post again sends the
-  same act."
+  signed in as the new agent that she named and she ticked a box, her act
+  that lends it what she ticked is sent after. An agent of hers signed in
+  again is lent nothing, and a box on that post is not read. Then the page
+  reads what the agent holds in her own lane, as her, and says it,
+  whatever the send answered. For a new agent that she lent to: 200 when
+  the permission at this yes's id allows what she ticked; else 503 when
+  sending again may lend it, and 409 when it cannot, since the same post
+  again sends the same act."
   [{:keys [the-seam] :as options} request]
   (let [form (form-of request)
         code (credential/of-shown (get form "code"))
@@ -584,8 +595,8 @@
             ;; Auth gives the answer that stands: this one, or an earlier one.
             actor-matches? (and mine? yes? (= (:actor-named got) (:actor standing)))]
         (cond
-          (and actor-matches? allows)
-          (let [ids (credential/lent-at-yes (:root standing) (:sign-in standing))
+          (and actor-matches? new? allows)
+          (let [ids (sign-in/ids-of-a-yes (:root standing) (:sign-in standing))
                 ;; The session is left open: the same post again must find it,
                 ;; to send the same act. It ends when its time passes.
                 in-session (cookie-caller options request (:act ids))
@@ -596,10 +607,10 @@
                 ;; a page that was lent before is answered from the first
                 ;; act, and one from her other browser is in a session that
                 ;; is not its own.
-                stands (sign-in/lent-now the-seam caller standing)
-                holds (cond (:could-not stands) "what it is lent could not be read"
-                            (:allows stands) (str "it is lent " (lent-words (:allows stands)) " in your own lane")
-                            :else "this page has lent it nothing")
+                held (sign-in/held-now the-seam caller standing)
+                at-this-yes (some (fn [entry] (when (= (:permission ids) (:permission entry)) entry))
+                                  (when (sequential? (:held held)) (:held held)))
+                holds (holds-words held)
                 ;; A send that was answered cannot lend it when it is sent
                 ;; again: the same act is answered as it was first, after an
                 ;; end too, another content under its UUID is not this act,
@@ -608,25 +619,24 @@
                 for-good? (or (contains? #{:accepted :refused :not-mine} (get-in sent [:answer :answer]))
                               (= :find-her-session (:could-not sent)))]
             (cond
-              (= allows (:allows stands))
-              (page 200 (str "<p>Done. The program is signed in as " (escaped named) ", and it is lent "
-                             (lent-words allows) " in your own lane; go back to it.</p>"))
+              (= allows (:allows at-this-yes))
+              (page 200 (str "<p>Done. The program is signed in as " (escaped named) ": " holds "; go back to it.</p>"))
 
               for-good?
               (page 409 (str "<p>The program is signed in as " (escaped named) ", but what you ticked was not lent: "
-                             holds ". To change it, start the program's sign-in again as this agent.</p>"))
+                             holds ". Signed in again as this agent, it keeps what it holds and is lent nothing.</p>"))
 
               :else
               (page 503 (str "<p>The program is signed in as " (escaped named) ", but what you ticked could not be lent: "
                              holds ". Send this page again; if it is still not lent, start the program's sign-in "
-                             "again as this agent and tick again.</p>"))))
+                             "again as a new agent.</p>"))))
 
           actor-matches?
-          (page 200 (if new?
-                      (str "<p>Done. The program is signed in as " (escaped named)
-                           ", and it holds nothing; go back to it.</p>")
-                      (str "<p>Done. The program is signed in as " (escaped named)
-                           ", which keeps what it holds; go back to it.</p>")))
+          (let [holds (holds-words (sign-in/held-now the-seam caller standing))]
+            (page 200 (if new?
+                        (str "<p>Done. The program is signed in as " (escaped named) ": " holds "; go back to it.</p>")
+                        (str "<p>Done. The program is signed in as " (escaped named)
+                             ", which keeps what it holds: " holds "; go back to it.</p>"))))
 
           mine?
           (page 409

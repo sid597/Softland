@@ -2,8 +2,11 @@
   "The checks of the runtime as a system outside it meets it: over real
   requests to its pages, and over the line with the command line's own
   client, as a program and, for the words that only she may say there, as
-  her browser. It requires the client library, the wire's forms and the proofs'
-  driver, and nothing of the runtime: it is handed addresses.
+  her browser. It requires the client library, the wire's forms, the proofs'
+  driver and the command line's program, and nothing of the runtime: it is
+  handed addresses. The proofs' helper of permissions takes from the
+  runtime's sign-in the ids of what a yes writes, so that a check can name
+  what the page wrote.
 
   Two proofs run these same checks. `softland.runtime.proof` starts three
   copies of the runtime in its own process, on Rama's in-process cluster.
@@ -31,8 +34,10 @@
 
   State. It writes people, lanes and acts into the store and Auth that the
   copies stand on."
-  (:require [clojure.string :as str]
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
             [softland.command.client :as client]
+            [softland.command.main]
             [softland.runtime.drive :as drive]
             [softland.runtime.permissions :as perm]
             [softland.wire.credential :as credential]
@@ -40,6 +45,8 @@
             [softland.wire.proof :refer [check]]
             [softland.wire.words :as words])
   (:import [java.net.http WebSocket]
+           [java.nio.file Files]
+           [java.nio.file.attribute FileAttribute]
            [java.util UUID]
            [java.util.concurrent CompletableFuture]))
 
@@ -224,7 +231,7 @@
         (let [her (drive/browser-line a cookie)
               her-who (:who (:hello her))
               her-lane (:own-lane (:hello her))
-              lend-of (fn [p] (:permission (credential/lent-at-yes (:root p) (:sign-in p))))
+              lend-of (fn [p] (perm/permission-id (perm/lent-at-yes p her-lane)))
               post-yes (fn [code answer] (drive/request :post (str a "/yes")
                                                         {:cookie cookie :origin a :form (drive/yes-form code answer)}))
               pages (atom {})
@@ -271,11 +278,11 @@
                           :act-id (UUID/randomUUID)})
               tried (into {} (map (fn [[k p n]] [k (try-it p n)])) [[:both both 1] [:looker looker 2] [:writer writer 3] [:idle idle 4]])
               body (fn [asks] (:body (get @pages asks)))]
-          (check "A program that she approves as a new agent, with both boxes ticked as the page offers them, writes in her own lane under the agent's own who and the permission that her yes lent it, and sees her lane; the page says what it was lent."
+          (check "A program that she approves as a new agent, with both boxes ticked as the page offers them, writes in her own lane under the agent's own who and the permission that her yes lent it, and sees her lane; the page says what it holds."
                  (and (= (perm/agent (:actor both)) (:who (:both tried))) (not= her-who (:who (:both tried)))
                       (= :accepted (:wrote (:both tried))) (= :green (:seen (:both tried)))
                       (= (:who (:both tried)) (:writer (:place (place her her-lane :lent-1 :v))))
-                      (str/includes? (body "a program lent both") "lent to see and to write"))
+                      (str/includes? (body "a program lent both") "in your own lane it may see and write"))
                  [(:both tried) (body "a program lent both")])
           (check "With a box unticked the program cannot do that thing: lent to see alone, its write is refused and it sees; lent to write alone, it writes and sees nothing; lent nothing, it is signed in, its write is refused and it sees nothing, and the page says that it holds nothing."
                  (and (= [:refused :green] ((juxt :wrote :seen) (:looker tried)))
@@ -294,10 +301,10 @@
                            (:value of-looker))
                         (= her-who (:writer of-looker))
                         (nil? (:value (:place (read-it idle)))))))
-          (check "Her page posted twice lends once: both posts say that the program is lent what she ticked, and the program writes under that one lend."
+          (check "Her page posted twice lends once: both posts say that the program holds what she ticked, and the program writes under that one lend."
                  (let [[one two] (:twice @pages)]
                    (and (= [200 200] [(:status one) (:status two)])
-                        (str/includes? (:body two) "lent to see and to write")
+                        (str/includes? (:body two) "in your own lane it may see and write")
                         (= :accepted (:wrote (try-it twice 5)))))
                  (mapv #(select-keys % [:status :body]) (:twice @pages)))
           (let [[lent-first posted-again] (:changed @pages)
@@ -309,13 +316,13 @@
                                  :act-id (UUID/randomUUID)})
                 after-end (post-yes @changed-code {:agent "changed" :write false})
                 bodies (map :body [posted-again from-elsewhere after-end])]
-            (check "After her yes the page says what her lend holds as it stands, whatever the send answered: the same page posted again with another box ticked is answered 409, with what the agent is lent, to see, and how to change it, and its write is still refused; posted again from her other browser sign-in, 200, lent to see and to write; posted again after she ended the lend, 409, lent nothing. No answer says to lend it later."
+            (check "After her yes the page says what the agent holds as it stands, whatever the send answered: the same page posted again with another box ticked is answered 409, with what the agent holds, to see, and that signed in again as this agent it is lent nothing, and its write is still refused; posted again from her other browser sign-in, 200, to see and to write; posted again after she ended the lend, 409, nothing. No answer says to lend it later."
                    (and (= [200 409 200 409] (mapv :status [lent-first posted-again from-elsewhere after-end]))
-                        (str/includes? (:body posted-again) "it is lent to see in your own lane")
-                        (str/includes? (:body posted-again) "start the program's sign-in again as this agent")
+                        (str/includes? (:body posted-again) "in your own lane it may see.")
+                        (str/includes? (:body posted-again) "Signed in again as this agent, it keeps what it holds and is lent nothing")
                         (= [:refused :green] ((juxt :wrote :seen) tried-changed))
-                        (str/includes? (:body from-elsewhere) "lent to see and to write")
-                        (str/includes? (:body after-end) "this page has lent it nothing")
+                        (str/includes? (:body from-elsewhere) "in your own lane it may see and write")
+                        (str/includes? (:body after-end) "it holds nothing in your own lane")
                         (not-any? #(str/includes? % "later") bodies))
                    [(mapv #(select-keys % [:status :body]) [lent-first posted-again from-elsewhere after-end]) tried-changed]))
           (let [looked-at (let [shown (atom nil)]
@@ -325,8 +332,22 @@
                             @shown)
                 page (:body (drive/request :get (str a "/yes?code=" looked-at) {:cookie cookie}))
                 again (signed "the agent that was lent both, again" {:mine (:actor both)})
-                woken (signed "the idle agent, again, lent to see" {:mine (:actor idle) :see true})
-                tried-again (try-it again 6 (lend-of both))
+                ;; Signed in again from a file of its own, as a program that
+                ;; knows no permission's id: the command line's `write` with
+                ;; no --permission, run in this process.
+                again-file (io/file (str (Files/createTempDirectory "softland-checks-again" (make-array FileAttribute 0)))
+                                    "sign-in.edn")
+                _ (spit again-file (str (frame/write {:url a :credential (:credential again)}) "\n"))
+                wrote-again (#'softland.command.main/run "write" [":again-shelf" ":colour" ":blue"
+                                                               "--lane" (str her-lane) "--as" (.getPath again-file)])
+                written-again (:place (say her {:word :read :query {:asks [:place :again-shelf :colour] :asker her-who
+                                                                     :lanes [her-lane] :with #{:writer :permission}}}))
+                third (signed "the agent that was lent both, a third time, with both boxes ticked by hand"
+                              {:mine (:actor both) :see true :write true})
+                fourth (signed "the agent that was lent both, a fourth time, with a box ticked by hand"
+                               {:mine (:actor both) :see true})
+                held-by-both (say her {:word :read :query {:asks [:held (perm/agent (:actor both))] :asker her-who
+                                                           :lanes [her-lane]}})
                 first-stands (line a (:credential both) nil)
                 named-lent-both (fn [] (count (filter #(= "lent both" (:label %)) (:actors (say her {:word :under})))))
                 before (named-lent-both)
@@ -357,25 +378,30 @@
                                 (:cannot @pages))
                         (= :waiting (:state cannot)))
                    [(mapv #(select-keys % [:status :body]) (:cannot @pages)) cannot])
-            (check "The yes page lists her live agents by name, each to be signed in again, with both boxes unticked, and says that such an agent keeps what it holds."
+            (check "The yes page lists her live agents by name, each to be signed in again with no box, and says that such an agent keeps what it holds: the two boxes, both ticked, are the new agent's alone."
                    (and (str/includes? page (str "value=\"" (:actor both) "\""))
                         (str/includes? page "lent both")
                         (str/includes? page "It keeps what it holds")
                         (str/includes? page "name=\"as\" value=\"my-agent\"")
-                        (= 4 (count (re-seq #"type=\"checkbox\"" page)))
+                        (= 2 (count (re-seq #"type=\"checkbox\"" page)))
                         (= 2 (count (re-seq #"value=\"yes\" checked>" page))))
                    page)
-            (check "The same agent signed in a second time, with no box ticked, is a new sign-in of that agent that holds what the agent held: it writes under the first lend, the page says that it keeps what it holds, and the first sign-in stands."
+            (check "An agent signed in again with no box, from a new credential file, writes with no --permission and is accepted under the give of its first yes: it is a new sign-in of the same agent, the page says that it keeps what it holds, and the first sign-in stands."
                    (and (= (:actor both) (:actor again)) (not= (:sign-in both) (:sign-in again))
-                        (= (:who (:both tried)) (:who tried-again)) (= :accepted (:wrote tried-again))
+                        (= :accepted (get-in wrote-again [:answer :answer]))
+                        (= [:blue (:who (:both tried)) (lend-of both)]
+                           ((juxt :value :writer :permission) written-again))
                         (str/includes? (body "the agent that was lent both, again") "keeps what it holds")
                         (uuid? (:session (:hello first-stands))))
-                   [tried-again (body "the agent that was lent both, again") (:hello first-stands)])
-            (check "An agent of hers signed in again with a box ticked is lent that besides what it holds: the agent that was lent nothing then sees her lane, under the second lend."
-                   (let [opened (line a (:credential woken) nil)
-                         seen (:value (:place (place opened her-lane :lend-shelf :colour)))]
-                     (close-line! opened)
-                     (and (= (:actor idle) (:actor woken)) (= :green seen)))))
+                   [wrote-again written-again (body "the agent that was lent both, again") (:hello first-stands)])
+            (check "Three yeses as one existing agent leave one key in its run: signed in again three times, twice with boxes ticked by hand, the agent holds one permission, its first yes's, and each page says that it keeps what it holds."
+                   (and (= #{(:actor both)} (set (map :actor [again third fourth])))
+                        (= [(lend-of both)] (mapv :permission (:held held-by-both)))
+                        (every? #(str/includes? (body %) "keeps what it holds")
+                                ["the agent that was lent both, again"
+                                 "the agent that was lent both, a third time, with both boxes ticked by hand"
+                                 "the agent that was lent both, a fourth time, with a box ticked by hand"]))
+                   [held-by-both (body "the agent that was lent both, a third time, with both boxes ticked by hand")]))
           (close-line! her))
 
         (let [me (line a (:credential mine) nil)

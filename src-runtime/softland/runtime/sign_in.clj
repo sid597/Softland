@@ -291,10 +291,31 @@
   [id]
   (keyword (str "agent." id)))
 
+(defn ids-of-a-yes
+  "The ids of what one yes writes, made from her root and the sign-in that
+  the yes begins: `:permission`, the id of the permission that it lends,
+  and `:act`, the UUID of the act that writes it. Her page posted twice,
+  and a copy of the runtime that was cut off, send the same act. No client
+  makes them: a program finds what it holds by asking (the store's read of
+  `:held`). The first 16 bytes of a SHA-256, marked as a UUID of version 8.
+  The text that is hashed keeps the prefix that it had under the wire's
+  `lent-at-yes`, so a page posted before the move and again after writes
+  at the same ids."
+  [root sign-in]
+  (let [id (fn [kind]
+             (let [digest (.digest (MessageDigest/getInstance "SHA-256")
+                                   (.getBytes (str "softland/lent-at-yes/" kind "/" root "/" sign-in)
+                                              StandardCharsets/UTF_8))
+                   buffer (ByteBuffer/wrap digest)
+                   high (-> (.getLong buffer) (bit-and (unchecked-long 0xFFFFFFFFFFFF0FFF)) (bit-or 0x8000))
+                   low (-> (.getLong buffer) (bit-and 0x3FFFFFFFFFFFFFFF) (bit-or (unchecked-long 0x8000000000000000)))]
+               (UUID. high low)))]
+    {:permission (id "permission") :act (id "act")}))
+
 (defn lend!
   "What her yes lends to the agent that it signed in: her own act, sent for
   her as she posts the page, in the session of her browser, which the seam
-  derives from the act's UUID (`softland.wire.credential/lent-at-yes`), so
+  derives from the act's UUID (`ids-of-a-yes`), so
   that a page posted twice is one act in one session. Its one fact is a
   permission in her own lane, held by the agent, that allows `allows`,
   covers her lane's default group, is given by her, and is under and lent
@@ -306,7 +327,7 @@
         lane (seam/own-lane-of caller)
         first-id (first-act/first-permission-id lane)
         agent (agent-party (:actor standing))
-        ids (credential/lent-at-yes (:root standing) (:sign-in standing))]
+        ids (ids-of-a-yes (:root standing) (:sign-in standing))]
     (m/? (seam/call the-seam caller
                     {:word :send
                      :act {:version 1
@@ -325,24 +346,17 @@
                      :act-id (:act ids)
                      :wait-ms answer-wait-ms}))))
 
-(defn lent-now
-  "What the permission at the id of the lend of `standing` allows the agent
-  as it stands now, read as her in her own lane: `{:allows allows}`, with
-  nil when it holds nothing for that agent (never written, or ended), or the
-  read path's word when the read failed."
+(defn held-now
+  "What the agent that `standing` signed in holds in her own lane as it
+  stands now: the store's read of `:held`, asked as her about the agent.
+  Gives the read's answer, each permission there that stands with what it
+  allows now, or the read path's word when the read failed."
   [the-seam caller standing]
-  (let [who (seam/who-of caller)
-        id (:permission (credential/lent-at-yes (:root standing) (:sign-in standing)))
-        answer (m/? (seam/call the-seam caller
-                               {:word :read
-                                :query {:asks [:place id declaration/permission-key]
-                                        :asker who
-                                        :lanes [(seam/own-lane-of caller)]
-                                        :stores-own-facts true}}))
-        value (get-in answer [:place :value])]
-    (if (:could-not answer)
-      answer
-      {:allows (when (= (agent-party (:actor standing)) (:holder value)) (:allows value))})))
+  (m/? (seam/call the-seam caller
+                  {:word :read
+                   :query {:asks [:held (agent-party (:actor standing))]
+                           :asker (seam/who-of caller)
+                           :lanes [(seam/own-lane-of caller)]}})))
 
 ;; ------------------------------------------------------- a deployment's birth
 

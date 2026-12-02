@@ -169,6 +169,7 @@
               agent (:made (:out made))
               agent-who (perm/agent agent)
               as-agent (:out (soft agent-home "who"))
+              nothing (soft agent-home "write" ":crate-1" ":packed" "true" "--lane" (str lane))
               before (soft agent-home "write" ":crate-1" ":packed" "true" "--lane" (str lane)
                            "--permission" (pr-str (perm/permission-id (perm/first-permission agent-who lane))))
               gave (soft home "give" (str agent-who) (str lane) "act")
@@ -179,6 +180,10 @@
                  (and (= 0 (:exit made)) (uuid? agent) (not= who agent-who)
                       (= agent-who (:who as-agent)) (= (:root (:out signed)) (:root as-agent)))
                  [(:out made) as-agent])
+          (check "An agent made with agent new and given nothing: write is not sent and ends with 1. It holds nothing in her lane, so no permission allows the act: the result is the command line's own word, `:find-a-permission`, with the lane and what it holds there, and no answer of a gate."
+                 (and (= 1 (:exit nothing))
+                      (= {:could-not :find-a-permission :lane lane :held []} (:out nothing)))
+                 (:out nothing))
           (check "An agent's write is refused by a gate before it is given a permission, and accepted after the command line's `give`, which lends it from what her yes lent the command line."
                  (and (= 3 (:exit before)) (= 0 (:exit gave)) (= 0 (:exit after))
                       (= :accepted (get-in after [:out :answer :answer])))

@@ -23,12 +23,15 @@ Each is a session's, kept and not decided.
 - **A refusal ends with status 3,** a gate's of an act or her no to a
   sign-in, so that a script can tell it from a command that could not be
   done, which ends with 1.
-- **With no `--permission`, an act names the permission that her yes lent
-  this sign-in,** whose id the program makes from its root and its sign-in
-  (`softland.wire.credential/lent-at-yes`): the command line is an agent of
-  hers, and that lend is what it holds in her own lane. A sign-in that her
-  yes lent nothing, an agent of hers signed in again with no box ticked or
-  one that `agent new` made, names what it holds with `--permission`.
+- **With no `--permission`, `write` and `give` ask what this program holds,**
+  the store's read of `:held` in the act's lane, asked as itself in its
+  session, and the act names the oldest permission there that allows it.
+  When none does, nothing is sent: the command ends with 1 and the command
+  line's own word, `:find-a-permission`. The program makes no permission's
+  id, so an agent of hers signed in again from a new file finds the
+  permission of its first yes, and one that `agent new` made finds what was
+  given it. `held` prints that read. `send` asks nothing: an act in a file
+  names its own permission.
 - **`give` to a person is refused by a gate today.** Passing a permission to
   a person needs `:give`; what her yes lends holds none, and no page lends
   it. A `give` to an agent or a run lends beneath what the program holds.
