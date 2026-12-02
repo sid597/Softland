@@ -186,8 +186,7 @@
   ([door who lane permission facts] (send! door who lane permission facts nil))
   ([door who lane permission facts act-id]
    (door/send-act door
-                  (cond-> {:version 1 :who who :lane lane
-                           :session :gate-measures :facts facts}
+                  (cond-> {:version 1 :who who :lane lane :facts facts}
                     (some? permission) (assoc :permission (perm/permission-id permission)))
                   act-id)))
 

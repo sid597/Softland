@@ -220,7 +220,7 @@
 (def shapes
   "The door's map of shapes: each entry of `softland.store.act/shapes`, and
   more in the same language. `:arrived-act` is the two parts that the
-  door adds and then the eight parts of the maker's `:act`, read from
+  door adds and then the six parts of the maker's `:act`, read from
   `act.clj`'s map in its order and with its options. `:lane-list` and
   `:key-set` say no limit: a rule holds each, with a word of its own. A
   value is never a list, so what fits `:lane-list` is a vector.
@@ -241,9 +241,8 @@
   and `:everyone` when she may give or raise a permission held by everyone;
   and `:owner`. `:covers` is the default group of a lane, or one exact act
   by the digest of the act as its maker made it
-  (`softland.store.door.digest/hex-for-a-yes`). `:session`, when it is
-  there, makes the permission good for the acts and the reads of one login
-  sitting. `:given-by` is the author of the act that gave it and `:under`
+  (`softland.store.door.digest/hex-for-a-yes`). `:given-by` is the author
+  of the act that gave it and `:under`
   the permission that that act named; both stay as they are when the
   permission is changed. `:lent-from`, when it is there, is the permission
   that this one falls with and never allows more than; without it the
@@ -263,7 +262,6 @@
           [:holder    :holder-party]
           [:allows    :allows]
           [:covers    :covers]
-          [:session   :id            {:optional true :left-out true}]
           [:given-by  :author-party]
           [:under     :uuid          {:optional true :left-out true}]
           [:lent-from :uuid          {:optional true :left-out true}]]
@@ -413,12 +411,12 @@
 
 (defn- permission-value-ids
   "Each id that what a permission says holds, of which a key of a row is
-  made: its holder, its giver, its sitting, and the lane whose default
-  group it covers. A UUID prints to 36 characters and is not among them."
+  made: its holder, its giver, and the lane whose default group it
+  covers. A UUID prints to 36 characters and is not among them."
   [v]
   (when (map? v)
     (let [[kind what] (:covers v)]
-      (remove nil? [(:holder v) (:given-by v) (:session v)
+      (remove nil? [(:holder v) (:given-by v)
                     (when (= :default-group kind) what)]))))
 
 (defn- ids-of
@@ -429,9 +427,8 @@
   characters. What must hold: the rules of the store keys' values passed."
   [act]
   (let [lane-of (fn [act-id] (when act-id [(nth act-id 0)]))]
-    (concat [(:who act) (:lane act) (:session act)]
+    (concat [(:who act) (:lane act)]
             (lane-of (:act-id act))
-            (lane-of (:because-of act))
             (mapcat (fn [[act-id _]] (lane-of act-id)) (keys (:based-on act)))
             (mapcat (fn [fact]
                       (concat [(:e fact) (:k fact)]
@@ -461,8 +458,8 @@
    :depot-fact-holds-a-depot-word
    (fn [act] (value-fits-its-key? :softland.store/depot act))
 
-   ;; A permission's id is a UUID: a holder, a sitting and a lane are named
-   ;; by ids of other kinds, so no permission lands on the place of one.
+   ;; A permission's id is a UUID: a holder and a lane are named by ids of
+   ;; other kinds, so no permission lands on the place of one.
    :permission-fact-sits-on-an-id
    (fn [act] (each-fact? (fn [fact] (or (not= permission-key (:k fact))
                                         (uuid? (:e fact))))

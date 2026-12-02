@@ -26,12 +26,11 @@ The first two, the fifth and the eighth need local Clojure and nothing else: the
 alias `:store` puts Clojure alone on the classpath. They start no browser,
 connect to no cluster and call no provider.
 
-On 27 November 2026 the eighth, the proof of the permission rules, is the one
-that holds: the store's pure code is in the form of the permission fix, and the
-other seven, with the module and the clients that they run, are still in the
-form before it ([the store's page](../src-store/softland/store/README.md) says
-which code is in which). They fail or do not load until they are brought to the
-new form.
+All eight are in the form of the act of six parts, of 2 December 2026: no act
+that a proof means to be taken carries `:session` or `:because-of`, a
+permission says no sitting, and a run acts as its own who
+([the store's page](../src-store/softland/store/README.md), "The state of this
+tree").
 
 The third, the fourth, the sixth and the seventh need Rama, which the alias
 `:store-module`

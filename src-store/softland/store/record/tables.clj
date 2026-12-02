@@ -7,7 +7,7 @@
 
   Why flat maps and not one PState keyed by the lane. An answer is found by
   an act's uuid, a fact by its place, a row of the facts by value by the
-  digest of its value, a permission by holder by its holder and sitting:
+  digest of its value, a permission by holder by its holder:
   they share no key. With the lane as the top-level key and subindexed maps
   under it, each row would cost two seeks to read and one more to write,
   where each costs one here.
@@ -91,7 +91,7 @@
   "For each permission that covers a lane's default group and has not been
   ended, its key by holder (`softland.store.record.rows/by-holder-key`) to
   the stamp of the last decision that gave it or changed it in place.
-  Removed via `NONE>` on end. Top-level `{String Long}` so a holder-sitting
+  Removed via `NONE>` on end. Top-level `{String Long}` so a holder's
   prefix is one sorted range scan and one reactive push."
   []
   {String Long})

@@ -12,9 +12,10 @@
   so that it can be read in one place, printed and shown.
 
   Who acts is a party, and a party's id says what it is: `:person.<id>`,
-  `:agent.<id>`, `:run.<id>`, or `:system`. A permission is held by a party
-  or by everyone: `:anyone`, which is anyone at all, and
-  `:anyone-signed-in`. Those two hold and never act: an act needs an
+  `:agent.<id>`, `:run.<id>`, or `:system`. A run acts as itself: it is
+  the act's who, and what it may do is what was given to it. A permission
+  is held by a party or by everyone: `:anyone`, which is anyone at all,
+  and `:anyone-signed-in`. Those two hold and never act: an act needs an
   author.
 
   An act names the permission that it acts under by that permission's id, a
@@ -62,9 +63,7 @@
     [:who          :author-party                      {:reason :who-not-a-party}]
     [:lane        :id]
     [:permission   :uuid                              {:optional true :reason :permission-not-an-id}]
-    [:session      :id                                {:absent :no-session}]
     [:based-on     [:map-of :fact-id :carried-stamp]  {:optional true :default {}}]
-    [:because-of   :act-id                            {:optional true}]
     [:facts        [:seq-of :fact]                    {:empty :empty-act}]]
 
    ;; A fact with no value is a retract. Its key is an id, as its entity
@@ -414,9 +413,8 @@
   An act that carries an act-id or a time is refused `:unknown-part`: those
   two are the door's.
 
-  Limits. It reads no clock. It has no rule about a session beyond its
-  shape. Of the permission that the act
-  names it examines that it is an id, and nothing of what that id holds.
+  Limits. It reads no clock. Of the permission that the act names it
+  examines that it is an id, and nothing of what that id holds.
   Facts that are a sequence with no end do not come back from it."
   [x]
   (try (parse* x)

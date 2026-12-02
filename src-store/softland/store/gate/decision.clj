@@ -65,7 +65,7 @@
 (def owners-key
   "Under this key `rows` holds how many owner permissions of the act's lane
   stand on their own: those that allow owning, cover the lane's default
-  group in every sitting, are lent from nothing, and were not ended. A gate
+  group, are lent from nothing, and were not ended. A gate
   keeps them as a set for each lane and reads its size. The check of the
   whole asks for it only for an act that takes an owner away and makes
   none."
@@ -116,16 +116,12 @@
 
 ;; ----------------------------------------------------------------- standing
 
-(defn- holder-or-sitting-fault
+(defn- holder-fault
   "What the act's permission says against the act, read from the act and
   the one row."
   [act says]
-  (cond
-    (not (chain/held-by? (:holder says) (:who act)))
-    :who-not-the-permissions-holder
-
-    (and (some? (:session says)) (not= (:session says) (:session act)))
-    :permission-for-another-sitting))
+  (when-not (chain/held-by? (:holder says) (:who act))
+    :who-not-the-permissions-holder))
 
 (defn- ends-only-her-own?
   "True for an act all of whose facts end a permission whose holder is the
@@ -146,8 +142,8 @@
   the lane's depot, when that place is empty, to tell a lane that is not
   made from a permission that was never given; and the rows above the
   permission, one at a time, since each names the next. No row above is
-  wanted when the first row already refuses the act for its holder or its
-  sitting. For an act that names none: the lane's depot; and, in a lane
+  wanted when the first row already refuses the act for its holder. For an
+  act that names none: the lane's depot; and, in a lane
   that is made, the place of each fact when every fact is an end, to learn
   whether the ended permissions are its author's own."
   [act rows]
@@ -158,7 +154,7 @@
           (not (contains? rows k)) [k]
           (nil? (get rows k)) (missing rows [(depot-place act)])
           :else (let [says (record/held-permission (get rows k))]
-                  (if (or (nil? says) (holder-or-sitting-fault act says))
+                  (if (or (nil? says) (holder-fault act says))
                     []
                     (missing rows [(:wants (chain/climb lane id rows))])))))
       (let [depot (depot-place act)]
@@ -215,11 +211,9 @@
   gets that word whoever sent it. Then, for a place that holds what a
   permission says: `:who-not-the-permissions-holder`, when the act's
   author is not its holder and does not hold it through everyone
-  (`softland.store.gate.chain/held-by?`);
-  `:permission-for-another-sitting`, for a permission that is good for one
-  sitting and an act that carries another; `:act-not-the-one-permitted`,
+  (`softland.store.gate.chain/held-by?`); `:act-not-the-one-permitted`,
   for a permission that covers one exact act and an act that is not that
-  act, part for part, its who and its session among them;
+  act, part for part, its who among them;
   `:permission-above-ended`, when a permission that it is lent from,
   however far up, holds no permission any more.
 
@@ -236,8 +230,10 @@
   that act once: the accept writes its use at its place (`writes`), and
   from then it covers nothing, also the same act under another act-id. A
   try that is refused writes no use, and is sent again under a new act-id,
-  since an act-id keeps its first answer. The session and the who are what
-  the sending program said: a gate checks no sender.
+  since an act-id keeps its first answer. The who is what the sending
+  program said: a gate checks no sender. A run is a who like any other: a
+  give for one run is a give whose holder is the run, and so its acts are
+  held to that give, its end among them.
 
   An act that was taken under a permission stays taken when the permission
   ends. An act that is decided after the end is refused, the holder's own
@@ -260,7 +256,7 @@
           (record/used? row) :permission-used-up
           (nil? says) :permission-never-given
           :else
-          (or (holder-or-sitting-fault act says)
+          (or (holder-fault act says)
               (let [[kind hex] (:covers says)]
                 (when (and (= :exact-act kind) (not= hex hex-of-the-act))
                   :act-not-the-one-permitted))
@@ -278,14 +274,13 @@
 (defn- within-scope?
   "True when what one permission covers reaches no further than what
   another covers: the same cover, or one exact act where the other is a
-  default group; and the other's sitting, when the other is good for one."
+  default group."
   [inner outer]
   (let [[inner-kind :as inner-covers] (:covers inner)
         [outer-kind :as outer-covers] (:covers outer)]
     (boolean (and inner-covers outer-covers
                   (or (= inner-covers outer-covers)
-                      (and (= :default-group outer-kind) (= :exact-act inner-kind)))
-                  (or (nil? (:session outer)) (= (:session inner) (:session outer)))))))
+                      (and (= :default-group outer-kind) (= :exact-act inner-kind)))))))
 
 (defn- allows-within?
   "True when one set of rights allows nothing that another does not."
@@ -387,8 +382,7 @@
                 (:owner (:allows says))
                 (not (contains? act/everyone (:holder says)))
                 (nil? (:lent-from says))
-                (= [:default-group lane] (:covers says))
-                (nil? (:session says)))))
+                (= [:default-group lane] (:covers says)))))
 
 ;; ------------------------------------------------------------------- places
 
@@ -512,13 +506,12 @@
   in an act under one that stands on its own; the permission covers no
   more than the act's own; and the act's own lets its author pass on what
   is added (`may-pass?`). Without the first two a holder would move what a
-  permission for one sitting, or a lent one, allows her into a permission
-  that is good in every sitting, or that outlives the lender. A change
-  that does both needs both.
+  lent permission allows her into a permission that outlives the lender.
+  A change that does both needs both.
 
-  Not built: a change of what a permission covers, or of its sitting. What
-  is lent from it would have to be capped by what it covers at each
-  moment, and its key by holder moved. A change that changes nothing is
+  Not built: a change of what a permission covers. What is lent from it
+  would have to be capped by what it covers at each moment, and its key by
+  holder put in or taken out. A change that changes nothing is
   refused: it would write a row, and name a new writer of it, for one who
   was held to nothing."
   [act acts-own target fact rows]
@@ -528,7 +521,7 @@
       (not= (mapv #(get target %) kept) (mapv #(get says %) kept))
       :a-change-keeps-holder-giver-and-lender
 
-      (not= [(:covers target) (:session target)] [(:covers says) (:session says)])
+      (not= (:covers target) (:covers says))
       :changing-what-a-permission-covers-not-built
 
       (= (:allows target) (:allows says))
@@ -797,7 +790,7 @@
                       (let [row (get rows (place-of act fact))
                             was (record/held-permission row)
                             is (:v fact)
-                            by-holder (fn [says] (record/by-holder-key lane (:holder says) (:session says) (:e fact)))
+                            by-holder (fn [says] (record/by-holder-key lane (:holder says) (:e fact)))
                             in-a-group? (fn [says] (= :default-group (first (:covers says))))
                             was-owner? (owner-of-the-lane? lane was)
                             is-owner? (owner-of-the-lane? lane is)]

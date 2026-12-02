@@ -256,8 +256,7 @@
 (defn act-ids-for
   "The act-ids of a series in one lane, before the first of them is sent.
   A maker may use an id of the series in a later act of it before anything
-  is sent: as `:because-of`, and as the act-id of a fact id in `:replaces`
-  and `:based-on`.
+  is sent: as the act-id of a fact id in `:replaces` and `:based-on`.
 
   No round trip, as `act-id-for`. `send-acts` sends such a series with one
   read of the lane's depot.

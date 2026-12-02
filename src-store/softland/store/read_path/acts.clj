@@ -321,7 +321,7 @@
 (defn reading
   "What a read of acts wants now, or its answer. `known` is a map from a
   source to the value that a select gave; `snapshot` is what `lane-rights`
-  gave for `[lane lane :acts asker session]`, or nil while not asked yet.
+  gave for `[lane lane :acts asker]`, or nil while not asked yet.
   Gives `{:wanted :missing}` (with `:needs-rights true` when `lane-rights`
   is needed) while the read needs more; else that with `:answer`, `:fault`,
   or `:too-many-permissions`.

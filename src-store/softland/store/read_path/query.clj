@@ -7,10 +7,9 @@
   data.
 
   `:lanes` is nearest first; `:from-lane` takes the list from the lane.
-  `:session` is the login sitting that the read is asked in, as an act names
-  its `:session`. `:asker` is a party that can act (`:person.<id>`,
-  `:agent.<id>`, `:run.<id>` or `:system`), when the asker is signed in: who
-  asks is what the caller says.
+  `:asker` is a party that can act (`:person.<id>`, `:agent.<id>`,
+  `:run.<id>` or `:system`), when the asker is signed in: who asks is what
+  the caller says. A run asks as itself, `:run.<id>`, as it acts.
 
   A range is every place of one lane from one end to the other, both ends
   in the range, in the order in which the table keeps its keys: the printed
@@ -143,7 +142,6 @@
                    [:asks             :value          {:absent :asks-no-word-known :reason :asks-no-word-known}]
                    [:asker            :author-party   {:optional true :reason :asker-not-a-party}]
                    [:not-signed-in    [:enum true]    {:optional true :reason :no-one-asker}]
-                   [:session          :id             {:optional true :reason :session-is-no-id}]
                    [:lanes           [:seq-of :id]   {:optional true :reason :lanes-not-a-list-of-lanes}]
                    [:from-lane       :id             {:optional true :reason :from-lane-is-no-lane}]
                    [:with             [:set-of [:enum :writer :permission :time] {:max 3}]
@@ -155,7 +153,6 @@
   "What a query must also keep, with the reason word for each, in the order
   in which they are examined.
 
-  `:a-session-has-an-asker`: a login sitting is somebody's.
   `:acts-of-one-lane`: two lines
   have no order between them. `:held-of-one-lane`: what a holder holds is
   read on one lane's task, in one turn. `:store-key-is-asked-for`: a `:points-at`
@@ -170,7 +167,6 @@
   cannot lose a place."
   [[:lanes-within-the-limit  :too-many-lanes]
    [:names-one-asker          :no-one-asker]
-   [:a-session-has-an-asker   :session-with-no-asker]
    [:names-its-lanes-one-way :lanes-not-named-one-way]
    [:acts-of-one-lane        :acts-not-of-one-lane]
    [:held-of-one-lane        :held-not-of-one-lane]
@@ -238,9 +234,6 @@
    :names-one-asker
    (fn [q] (when (= (some? (:asker q)) (some? (:not-signed-in q))) :asker))
 
-   :a-session-has-an-asker
-   (fn [q] (when (and (some? (:session q)) (nil? (:asker q))) :session))
-
    :names-its-lanes-one-way
    (fn [q] (when (or (= (some? (:lanes q)) (some? (:from-lane q)))
                      (and (some? (:lanes q)) (empty? (:lanes q))))
@@ -258,7 +251,6 @@
    (fn [q]
      (cond
        (and (some? (:asker q)) (not (declaration/usable-id? (:asker q)))) :asker
-       (and (some? (:session q)) (not (declaration/usable-id? (:session q)))) :session
        (not-every? declaration/usable-id? (:lanes q)) :lanes
        (and (some? (:from-lane q)) (not (declaration/usable-id? (:from-lane q)))) :from-lane
        (not (asks-usable? (:asks q))) :asks
@@ -349,8 +341,8 @@
   The one form. Each part is there: one that was left out holds nil, or the
   default that its shape gives. `:asks` is a plain vector in the shape of
   its word, its thing in its one normal form. `:asker` is nil for a person
-  who is not signed in. `:session` is nil for a read that is asked in no
-  login sitting. One of `:lanes`, a plain vector, and `:from-lane` is nil.
+  who is not signed in. One of `:lanes`, a plain vector, and `:from-lane`
+  is nil.
 
   It is the test that must come before any key is made
   (`softland.store.record.rows`): after it, each id that a caller gave is an

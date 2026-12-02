@@ -397,7 +397,7 @@
   "A maker's act, as she hands it to the door: no act-id and no time."
   [lane who permission facts]
   {:version 1 :who who :lane lane :permission (when (some? permission) (perm/permission-id permission))
-   :session :proof-session :facts (vec facts)})
+   :facts (vec facts)})
 
 (defn- arrived
   "A thing as it arrives with no door, but for its time: a maker's act with
@@ -410,7 +410,7 @@
 (defn- arrived-making
   "A making act as it arrives with no door, but for its time."
   [lane who holder]
-  (assoc (perm/making-act lane who holder :proof-session)
+  (assoc (perm/making-act lane who holder)
          :act-id [lane (UUID/randomUUID)]))
 
 (defn- with-the-hands-clock
@@ -592,6 +592,14 @@
    {:e entity :k :map :v {:a [1 #{2}] "b c" 1.5}}
    {:e entity :k :as-given :v {:b 1.50M :a [1 2N]}}])
 
+(defn- with-a-sitting
+  "Takes a permission. Gives it with a sitting in what it says, under
+  `:session`, which a permission said up to 2 December 2026: the
+  declaration takes such a value for no permission, so a give of it is
+  refused `:permission-fact-not-a-permission`."
+  [permission]
+  (assoc-in permission [:value :session] :proof-session))
+
 ;; ------------------------------------------- what is sent: a thing of each kind
 
 (defn- sends-to-the-streaming-gate!
@@ -608,7 +616,7 @@
         of-the-old-form (assoc (arrived :alice (person :alice) alice-own [{:e :note-7 :k :text :v "a stray"}])
                                :act-id [:alice :microbatch (UUID/randomUUID)])]
     ;; the first act of the lane
-    (by-door! (perm/making-act :alice (person :alice) (person :alice) :proof-session))
+    (by-door! (perm/making-act :alice (person :alice) (person :alice)))
     ;; a value of several kinds
     (apply door! (person :alice) alice-own (of-kinds :kinds))
     ;; a mark, a fact under it, replaced
@@ -636,8 +644,8 @@
     (by-hand! :streaming 5)
     (by-hand! :streaming of-the-old-form)
     (by-hand! :streaming of-the-old-form)
-    ;; a thing that the declaration refuses
-    (by-hand! :streaming (dissoc (arrived :alice (person :alice) alice-own [{:e :note-9 :k :text :v "no session"}]) :session))
+    ;; a thing that the declaration refuses: a give whose value says a sitting
+    (hand! (person :alice) alice-own (perm/permission-fact (with-a-sitting (perm/given-permission (person :dan) :alice alice-own :see))))
     nil))
 
 (defn- opens-the-base!
@@ -733,8 +741,8 @@
     (alone! of-the-old-form)
     ;; a stray in one batch with an act
     (in-one-batch! [9 (alice {:e :thing-12 :k :name :v "in a batch with a stray"})])
-    ;; a thing that the declaration refuses
-    (alone! (dissoc (alice {:e :thing-11 :k :name :v "no session"}) :session))
+    ;; a thing that the declaration refuses: a give whose value says a sitting
+    (alone! (alice (perm/permission-fact (with-a-sitting (perm/given-permission (person :dan) :base alice-in-base :see)))))
     nil))
 
 ;; ------------------------------- what is sent: the order, the time, and a load
@@ -928,14 +936,14 @@
 
 (defn- with-each-optional-part!
   "Sends by the hand, to the depot of the gate given, one act that holds
-  each part that an act can leave out: what it is because of, and what it
-  is based on, with a carried stamp. Takes the gate, a lane that it has
-  made, a maker, her permission, and the key of the fact. Waits for the
-  microbatch gate when the thing is its. Gives the thing with no time."
+  each part that an act can leave out: the permission that it acts under,
+  and what it is based on, with a carried stamp. Takes the gate, a lane
+  that it has made, a maker, her permission, and the key of the fact.
+  Waits for the microbatch gate when the thing is its. Gives the thing with
+  no time."
   [gate lane who permission k]
   (let [another [lane (UUID/randomUUID)]
         thing (assoc (arrived lane who permission [{:e :each-part :k k :v "an act with each optional part"}])
-                     :because-of another
                      :based-on {[another 0] 1})]
     (by-hand! gate thing)
     (when (= :microbatch gate) (settle!))
@@ -1048,45 +1056,46 @@
 (def ^:private words-of-what-a-permission-covers
   "The words that a gate gives the things of `a-permission-covers!`, in the
   order in which they are sent."
-  [:accepted :accepted :permission-for-another-sitting :permission-covers-more-than-the-acts-own
+  [:accepted :accepted :who-not-the-permissions-holder :permission-gives-more-than-its-giver-may
    :accepted :accepted :permission-used-up
    :accepted :act-not-the-one-permitted :accepted
    :accepted :permission-ended])
 
 (defn- a-permission-covers!
   "Sends by the hand, to the depot of the gate given, a line of acts under
-  a permission that covers one run and under yeses for one act. Takes the
-  gate, a lane that it has made, a holder who may act in the lane under
-  a permission that covers the lane, her permission there, and the key of
-  the facts. In this order: the holder gives Ivy a permission for the run
-  `:run-i`; Ivy acts in that run, which is taken, and in another run, which
-  is not; Ivy gives under it, which is refused; the holder gives Ivy a yes
-  for one act on an id of its own, and Ivy sends that act under an act-id
-  of hers, which is taken and uses the yes up, and the same act again
-  under another act-id, which is refused; the holder gives Ivy a second yes
-  for the same act, and Ivy sends under it an act with another value,
-  which is refused, and then the act, which is taken; the holder ends the
-  run's permission, and Ivy's next act in the run is refused. The digest
-  that a yes holds is of the act as its maker made it, without its act-id,
-  its depot, its time and its permission, so neither the act-id that the
-  hand makes nor its clock at the send changes it. Waits for the
-  microbatch gate when the things are its. Gives the things as they were
-  built; `words-of-what-a-permission-covers` holds the word of each."
+  a give to one run and under yeses for one act. Takes the gate, a lane
+  that it has made, a holder who may act in the lane under a permission
+  that covers the lane, her permission there, and the key of the facts. A
+  run is the who of its acts: a give for one run is a give whose holder is
+  the run, lent from the holder's own. In this order: the holder gives the
+  run `:run.run-i` seeing and writing; the run acts under it, which is
+  taken, and another run, `:run.run-j`, acts under it, which is not; the
+  run passes seeing under it to Ivy, a person, which is refused, since its
+  give holds no right to give; the holder gives Ivy a yes for one act on
+  an id of its own, and Ivy sends that act under an act-id of hers, which
+  is taken and uses the yes up, and the same act again under another
+  act-id, which is refused; the holder gives Ivy a second yes for the same
+  act, and Ivy sends under it an act with another value, which is
+  refused, and then the act, which is taken; the holder ends the run's
+  give, and the run's next act is refused. The digest that a yes holds is
+  of the act as its maker made it, without its act-id, its time and its
+  permission, so neither the act-id that the hand makes nor its clock at
+  the send changes it. Waits for the microbatch gate when the things are
+  its. Gives the things as they were built;
+  `words-of-what-a-permission-covers` holds the word of each."
   [gate lane who permission k]
-  (let [for-run (perm/run-permission (person :ivy) lane permission :run-i :see-and-act)
-        ivys (fn [held session entity says]
-               (assoc (arrived lane (person :ivy) held [{:e entity :k k :v says}]) :session session))
-        x (ivys nil :run-i :covers-3 "the act that was said yes to")
+  (let [run-i (run :run-i)
+        for-run (perm/run-permission :run-i lane permission)
+        mine (fn [maker held entity says] (arrived lane maker held [{:e entity :k k :v says}]))
+        x (mine (person :ivy) nil :covers-3 "the act that was said yes to")
         yes-for (fn [id] (perm/act-permission (person :ivy) lane permission id (digest/hex-for-a-yes x)))
         [ya yb] (map yes-for (repeatedly 2 #(UUID/randomUUID)))
-        x-under (fn [a-yes] (assoc (ivys nil :run-i :covers-3 "the act that was said yes to") :permission (perm/permission-id a-yes)))
+        x-under (fn [a-yes] (mine (person :ivy) a-yes :covers-3 "the act that was said yes to"))
         give-yes (fn [a-yes] (arrived lane who permission [(perm/permission-fact a-yes)]))
         things [(arrived lane who permission [(perm/permission-fact for-run)])
-                (ivys for-run :run-i :covers-1 "in her run")
-                (ivys for-run :run-j :covers-2 "in another run")
-                (assoc (arrived lane (person :ivy) for-run
-                                [(perm/permission-fact (perm/given-permission (person :ivy) lane for-run))])
-                       :session :run-i)
+                (mine run-i for-run :covers-1 "by the run")
+                (mine (run :run-j) for-run :covers-2 "by another run")
+                (arrived lane run-i for-run [(perm/permission-fact (perm/given-permission (person :ivy) lane for-run :see))])
                 (give-yes ya)
                 (x-under ya)
                 (x-under ya)
@@ -1094,7 +1103,7 @@
                 (assoc (x-under yb) :facts [{:e :covers-4 :k k :v "another act than the one said yes to"}])
                 (x-under yb)
                 (arrived lane who permission [(perm/end-fact for-run)])
-                (ivys for-run :run-i :covers-5 "after the end of her run's permission")]]
+                (mine run-i for-run :covers-5 "after the end of the run's give")]]
     (run! (fn [thing] (by-hand! gate thing)) things)
     (when (= :microbatch gate) (settle!))
     things))
@@ -1269,15 +1278,16 @@
   "The words that a gate gives the things of `keys-that-are-ids-and-parts-that-left!`,
   in the order in which they are sent."
   [:accepted :accepted :accepted :accepted :accepted
-   :unknown-part :unknown-part :unknown-part])
+   :unknown-part :unknown-part :unknown-part :unknown-part :unknown-part])
 
 (defn- keys-that-are-ids-and-parts-that-left!
   "Sends by the hand, to the depot of the gate given, what the form of an
   act of 28 November 2026 changed: a mark of a key that is a UUID
   (`key-that-is-an-id`), and under it a first write, the replace of it, the
-  retract of that, and a fact on another entity that stays; then three
+  retract of that, and a fact on another entity that stays; then five
   things that each carry a part that left the act, `:depot`, `:subjects`
-  and `:claimed-when`. Takes the gate, a lane that it has made, the holder
+  and `:claimed-when` on 28 November 2026, `:session` and `:because-of` on
+  2 December 2026. Takes the gate, a lane that it has made, the holder
   who writes its marks and her permission, the keys that the lane marks
   already, a maker and her permission, and a plain key of the lane. Waits
   for the microbatch gate when the things are its. Gives the things in the
@@ -1293,8 +1303,41 @@
         things [mark first-write replaced retract stays
                 (assoc (mine :left-1 "a depot on the thing") :depot gate)
                 (assoc (mine :left-2 "whom the act is about") :subjects #{who})
-                (assoc (mine :left-3 "the maker's own clock") :claimed-when 1700000000000)]]
+                (assoc (mine :left-3 "the maker's own clock") :claimed-when 1700000000000)
+                (assoc (mine :left-4 "the sitting that it was sent in") :session :proof-session)
+                (assoc (mine :left-5 "the act that it is because of") :because-of [lane (UUID/randomUUID)])]]
     (run! (fn [thing] (if (= :microbatch gate) (alone! thing) (by-hand! :streaming thing))) things)
+    things))
+
+(def ^:private lane-made-with-a-lend
+  "The lane of `a-lane-made-with-a-lend!`: its id, its first holder, the
+  agent that its making act lends to, what it builds on, and the key that
+  it marks at its making."
+  {:lane :dana :holder (person :dana) :borrower (agent :scribe) :builds-on [:base] :marked :topic})
+
+(def ^:private words-of-a-lane-made-with-a-lend
+  "The words that the streaming gate gives the things of
+  `a-lane-made-with-a-lend!`, in the order in which they are sent."
+  [:accepted :accepted])
+
+(defn- a-lane-made-with-a-lend!
+  "Sends by the hand, to the streaming depot, what the system's making act
+  for a person may hold since 2 December 2026, and an act that rests on
+  it: the making act of Dana's lane, by the system, with one lend to an
+  agent of seeing and writing, lent from her first permission, and the
+  lane's two settings, what it builds on and the keys that it marks; then
+  the agent's act under the lend, a fact under the key marked at the
+  making. Only the streaming gate makes such a lane: every lane but the
+  base starts on its depot. Gives the things in the order sent;
+  `words-of-a-lane-made-with-a-lend` holds the word of each."
+  []
+  (let [{:keys [lane holder borrower builds-on marked]} lane-made-with-a-lend
+        lend (perm/lend-at-making borrower lane)
+        making (assoc (perm/making-act lane :system holder {:lend lend :builds-on builds-on :marked-keys #{marked}})
+                      :act-id [lane (UUID/randomUUID)])
+        by-the-agent (arrived lane borrower lend [{:e :topic-1 :k marked :v "written under the lend"}])
+        things [making by-the-agent]]
+    (run! (fn [thing] (by-hand! :streaming thing)) things)
     things))
 
 (defn- plays-the-hand!
@@ -1319,15 +1362,18 @@
        (`strays-of-each-word!`), acts refused for several reasons
        (`refused-for-several-reasons!`), a line in which a permission
        ends and is given again (`a-permission-ends!`), and a line under
-       a permission for one run and under yeses for one act
+       a give to one run and under yeses for one act
        (`a-permission-covers!`), and a line that writes who may read the
        lane's acts, by its first holder (`who-may-read-acts!`)
     7. seven more streaming lanes, with their acts in turn (`rooms!`)
     8. the load (`load!`), and two acts that write one place
        (`two-acts-on-one-place!`)
-    9. in each gate: facts under a key that is a UUID, and three things
+    9. in each gate: facts under a key that is a UUID, and five things
        that carry a part that left the act
        (`keys-that-are-ids-and-parts-that-left!`)
+   10. in the streaming gate: a lane that the system makes for a person
+       with a lend to an agent and both settings, and the agent's act
+       under the lend (`a-lane-made-with-a-lend!`)
 
   Gives the cases by name, each with the things as they were sent or with
   what the door gave: `what-the-cases-gave` reads a store's tables for
@@ -1368,9 +1414,11 @@
         keyed {:streaming (keys-that-are-ids-and-parts-that-left! :streaming :alice (person :alice) alice-own #{:text :title}
                                                                  (person :alice) alice-own :text)
                :microbatch (keys-that-are-ids-and-parts-that-left! :microbatch :base :system system-own #{:kind :colour}
-                                                                  (person :alice) alice-in-base :name)}]
+                                                                  (person :alice) alice-in-base :name)}
+        made-with-a-lend (a-lane-made-with-a-lend!)]
     {:numbers numbers
      :keyed keyed
+     :made-with-a-lend made-with-a-lend
      :before-made {:streaming alices-before :microbatch base-before}
      :other-gate {:on-the-streaming-depot-before [:streaming base-on-streaming-before]
                   :on-the-streaming-depot-after [:streaming base-on-streaming-after]
@@ -1766,6 +1814,17 @@
                                                            [k _] rows
                                                            :when (str/includes? k (str " " id-text " "))]
                                                        k)))})))
+     ;; of the lane made with a lend: the word of each thing in the order sent, and how many rows of the
+     ;; streaming gate's facts by value are under the key marked at the making, since the making act's stamp
+     :made-with-a-lend (let [[making :as things] (:made-with-a-lend cases)
+                             {:keys [lane marked]} lane-made-with-a-lend
+                             since (stamp-held held :streaming making)
+                             from (str (declaration/id-text lane) " " (declaration/id-text marked) " " since " ")]
+                         {:words (mapv (fn [thing] (word :streaming thing)) things)
+                          :by-value (count (distinct (for [rows (vals (get-in held [:streaming :facts-by-value]))
+                                                           [k _] rows
+                                                           :when (and (some? since) (str/starts-with? k from))]
+                                                       k)))})
      ;; of one gate: how many answers and line rows, and the key of each answer whose line row, at its
      ;; stamp, is not there or holds another uuid, word, time or digest
      :line (in-each (fn [gate]
@@ -1833,17 +1892,20 @@
    [:ends (str "the line in which a permission ends and is given again, by gate, the word of each thing in the order sent: "
                "two gives and an act beneath them; the end, then an act of its holder and one of the holder beneath; the "
                "second give, then an act of each; the second give of the one beneath, and his act; his end of his own, and his act")]
-   [:covers (str "the line under a permission for one run and yeses for one act, by gate, the word of each thing in the order sent: "
-                 "the give for a run, an act in that run, one in another run, a give under it; a yes for one act, that act, "
-                 "and the same act again; a second yes, another act under it, and the act; the end of the run's permission, "
-                 "and an act in the run")]
+   [:covers (str "the line under a give to one run and yeses for one act, by gate, the word of each thing in the order sent: "
+                 "the give to a run, an act of that run under it, one of another run under it, a give by the run to a person "
+                 "under it; a yes for one act, that act, and the same act again; a second yes, another act under it, and the "
+                 "act; the end of the run's give, and an act of the run under it")]
    [:reads-acts (str "the line that writes who may read the lane's acts, by gate, the word of each thing in the order sent: "
                      "everyone by the first holder, a give, the setting by the holder of the give, on another entity, with "
                      "no value, with a word that is neither, and members again")]
    [:keyed (str "facts under a key that is a UUID, by gate: the word of each thing in the order sent, the mark of the key, "
-                "a first write, its replace, the retract of that, and a fact that stays, then three things that carry "
-                "`:depot`, `:subjects` and `:claimed-when`; whether the fact that stays holds its value and the retracted one "
-                "a value; and how many rows of the facts by value are under that key")]
+                "a first write, its replace, the retract of that, and a fact that stays, then five things that carry "
+                "`:depot`, `:subjects`, `:claimed-when`, `:session` and `:because-of`; whether the fact that stays holds its "
+                "value and the retracted one a value; and how many rows of the facts by value are under that key")]
+   [:made-with-a-lend (str "the streaming gate's words for the system's making act of a person's lane with a lend to an agent "
+                           "and both settings, and for the agent's act under the lend, a fact under the key marked at the making; "
+                           "and how many rows of the facts by value are under that key since the making act's stamp")]
    [:line (str "each gate's line against its answers: how many answers, how many line rows, and the answers whose line "
                "row at their stamp is not there or says another uuid, word, time or digest")]
    [:strays "the strays that each gate keeps: how many digests under each word"]
@@ -2334,7 +2396,6 @@
           an-act (fn [lane n] {:act-id [lane (uuid-of-number n)] :lane lane
                                 :version 1 :who (person :alice)
                                 :permission (perm/permission-id (perm/first-permission (person :alice) lane))
-                                :session :proof-session
                                 :facts [{:e :place :k :text :v (str "act " n)}]})
           [a b c d] (mapv (fn [n] (an-act :line n)) [1 2 3 4])
           [x y] (mapv (fn [n] (an-act :other n)) [5 6])
@@ -2484,6 +2545,9 @@
          (is (= {:streaming words-of-keys-and-parts-that-left :microbatch words-of-keys-and-parts-that-left}
                 (into {} (map (fn [[gate got]] [gate (:words got)])) (:keyed gave-first))
                 (into {} (map (fn [[gate got]] [gate (:words got)])) (:keyed gave-again))))
+         (is (= words-of-a-lane-made-with-a-lend
+                (get-in gave-first [:made-with-a-lend :words])
+                (get-in gave-again [:made-with-a-lend :words])))
          (shown "of the" (count met)
                 "places that the load's acts of the system write from several first entities, the two modules hold the fact of two different acts at"
                 (count (filter (fn [k] (not= (:by-act (row-held first-held :microbatch :facts k))
@@ -3270,7 +3334,7 @@
       (each-gate? (fn [gate] (= :accepted (get-in gave [:each-part gate]))))]
      ["in the line in which a permission ends: after the end the holder's act is refused :permission-ended and the act of the holder beneath :permission-above-ended; after the second give the holder's act is accepted and the one beneath is still refused; after his own second give his act is accepted; after he ends his own his act is refused, in each gate"
       (each-gate? (fn [gate] (= words-of-a-permission-that-ends (get-in gave [:ends gate]))))]
-     ["in the line under a permission for one run and yeses for one act: an act in the run is accepted and one in another run refused; a give under the run's permission is refused; the act under its yes is accepted and uses it up, so the same act again is refused; under a second yes another act is refused and the act accepted; after the end of the run's permission an act in the run is refused, in each gate"
+     ["in the line under a give to one run and yeses for one act: the run's act under the give is accepted, and another run's is refused :who-not-the-permissions-holder; the run's give of seeing to a person under it is refused :permission-gives-more-than-its-giver-may; the act under its yes is accepted and uses it up, so the same act again is refused; under a second yes another act is refused and the act accepted; after the end of the run's give the run's act under it is refused :permission-ended, in each gate"
       (each-gate? (fn [gate] (= words-of-what-a-permission-covers (get-in gave [:covers gate]))))]
      ["in the line that writes who may read the lane's acts: an owner writes everyone; a holder who is no owner is refused; on another entity, with no value, and with a word that is neither, each is refused; members again is accepted, in each gate"
       (each-gate? (fn [gate] (= words-of-who-may-read-acts (get-in gave [:reads-acts gate]))))]
@@ -3290,9 +3354,11 @@
                                (and (pos? lanes) (empty? not-counted)))))]
      ["the place that X wrote and then Y holds the fact of Y"
       (= "Y" (:x-and-y gave))]
-     ["under a key that is a UUID, a lane marks the key, and a first write, its replace, the retract of that and a fact that stays are each accepted; the fact that stays holds its value, the retracted place holds none, and the facts by value hold one row under the key; a thing that carries :depot, :subjects or :claimed-when is refused :unknown-part, in each gate"
+     ["under a key that is a UUID, a lane marks the key, and a first write, its replace, the retract of that and a fact that stays are each accepted; the fact that stays holds its value, the retracted place holds none, and the facts by value hold one row under the key; a thing that carries :depot, :subjects, :claimed-when, :session or :because-of is refused :unknown-part, in each gate"
       (each-gate? (fn [gate] (= {:words words-of-keys-and-parts-that-left :stays true :retracted false :by-value 1}
-                                (get-in gave [:keyed gate]))))]]))
+                                (get-in gave [:keyed gate]))))]
+     ["the system's making act of a person's lane with a lend to an agent and both settings is accepted, and so is the agent's act under the lend, a fact under the key marked at the making; the facts by value hold one row under that key, since the making act's stamp"
+      (= {:words words-of-a-lane-made-with-a-lend :by-value 1} (:made-with-a-lend gave))]]))
 
 (defn- makes-the-fixture!
   "Makes the fixture. Takes the folder to write into. Launches `Store` with

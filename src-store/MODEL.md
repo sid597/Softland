@@ -38,15 +38,15 @@ store, with one total order in each lane and overlay reads, built on Rama.
 | lane | A home for facts, with its own line of acts in one order. | namespace |
 | depot | Where a lane's acts arrive: `:streaming`, each act decided as it arrives, or `:microbatch`, acts decided in batches. The base is the one microbatch lane. A lane's depot is written in a fact of its own, `[lane :softland.store/depot]`, by its making act. | write mode; log |
 | stack | The lanes that one read looks through, nearest first. | overlay view |
-| permission | A give on a UUID of its own under `:softland.store/permission`, holding `:holder` (a party or `:anyone` / `:anyone-signed-in`), `:allows` (`:see`, `:write`, `:give`, `:owner`), `:covers` (`[:default-group lane]` or `[:exact-act digest]`), `:given-by`, and optional `:session`, `:under` and `:lent-from`. An act names the UUID it acts under (`nil` on a making act or self-end). A lent permission (`:lent-from`, mandatory for agents and runs) is capped at each moment by what its lenders hold and falls when any of them ends; a standing permission to a person stays when her inviter leaves. | grant; capability; scope; revocation |
+| permission | A give on a UUID of its own under `:softland.store/permission`, holding `:holder` (a party or `:anyone` / `:anyone-signed-in`), `:allows` (`:see`, `:write`, `:give`, `:owner`), `:covers` (`[:default-group lane]` or `[:exact-act digest]`), `:given-by`, and optional `:under` and `:lent-from`. An act names the UUID it acts under (`nil` on a making act or self-end). A lent permission (`:lent-from`, mandatory for agents and runs) is capped at each moment by what its lenders hold and falls when any of them ends; a standing permission to a person stays when her inviter leaves. | grant; capability; scope; revocation |
 | a yes | A permission whose `:covers` is `[:exact-act digest]`: on a UUID of its own, for the act as its maker made it, and used up by the act that is taken under it. | one-time grant; approval |
-| session | What an act names today as its `:session`: a login sitting, until declared runs replace it. A permission can carry `:session` to cover that sitting alone. | sitting |
+| run | A party, `:run.<id>`: one sitting of a program, which acts and asks as itself. A give for one run is a give whose holder is the run, lent by its instance, the agent whose run it is; when the instance ends that give, the run's next act is refused. An act carries no sitting. | session; sitting |
 | stamp | An act's number in its lane's order, with no gaps. A refused act gets one too. | per-lane sequence number |
 | mark | A key that a lane indexes by value, so that a read can ask what points at a value. | secondary index |
 | the base | The one lane that everyone subscribes to. | |
-| the system | The id that makes the base, and each personal lane for its person. | |
+| the system | The id that makes the base, and each lane for a person: her own, and one that a program of hers asks for. | |
 
-An id (an entity, a who, a lane, a session, a fact's key) is a readable
+An id (an entity, a who, a lane, a fact's key) is a readable
 keyword or a UUID ([act.clj](softland/store/act.clj), `leaves`). The store's
 own keys are keywords. A value is nil, a boolean, a string, a readable keyword, a UUID, an
 integer of any width, a finite double, a big integer, a decimal, or a plain map,
@@ -101,7 +101,11 @@ chair-7's colour is red and that its material is oak.
    ([store/README.md](softland/store/README.md#what-the-gate-does-not-check-said-plainly)).
    A new lane has no `:anyone` permission unless one is written in the log, and
    reads as building on nothing and marking nothing until a fact says otherwise
-   (`starts-with`).
+   (`starts-with`). When the system makes a lane for a person, the same act may
+   lend to one agent or run some of seeing and writing, under her first
+   permission and lent from it, and write what the lane builds on and the keys
+   that it marks: a lane that a program asks for is born as it means it, with
+   what it may do there.
 2. **She says what it builds on.** A lane has three settings that take a second
    write, each a fact on the lane's own entity: who may read its acts whole, the
    lanes that it builds on in order, and the keys that it marks. A setting can
@@ -111,12 +115,13 @@ chair-7's colour is red and that its material is oak.
    ([door/declaration.clj](softland/store/door/declaration.clj), `store-keys`).
    Opening a lane to everyone is a permission in the log to `:anyone` (`:see`
    only) or `:anyone-signed-in` (`:see` and `:write`).
-3. **She writes a fact:** chair-7, colour, green. The act names her `:who`, her
-   `:session` and the permission that it writes under. It can also carry
-   `:based-on`, the facts that she read, each with that fact's stamp as her read
-   gave it; and `:because-of`, the one act that it answers
-   ([act.clj](softland/store/act.clj), `shapes`). The depot keeps all
-   of it, and no read gives those two back
+3. **She writes a fact:** chair-7, colour, green. The act names her `:who` and
+   the permission that it writes under. It can also carry `:based-on`, the
+   facts that she read, each with that fact's stamp as her read gave it
+   ([act.clj](softland/store/act.clj), `shapes`): six parts in all, with
+   `:version`, `:lane` and `:facts`. An act that carries any other part, a
+   sitting or an act that it answers among them, is refused `:unknown-part`.
+   The depot keeps all of it, and no read gives `:based-on` back
    ([below](#what-cannot-be-got-back-said-plainly)). Whom an act is about, and
    when its maker says that it was made, are no parts of the act: a maker who
    wants either kept says it as a fact of the act.
@@ -199,9 +204,11 @@ chair-7's colour is red and that its material is oak.
     so. Giving again after an end is a new permission on a new UUID
     ([gate/chain.clj](softland/store/gate/chain.clj);
     [gate/decision.clj](softland/store/gate/decision.clj)).
-13. **Asha lends for one sitting, and says yes for one act.** Her agent,
-    `:agent.bio`, borrows from Asha (`:lent-from` set). She can scope a borrow
-    to one `:session`, or grant a yes on a fresh UUID whose `:covers` is
+13. **Asha's agent lends to its run, and Asha says yes for one act.** Her
+    agent, `:agent.bio`, borrows from Asha (`:lent-from` set). It lends to one
+    run of its own, `:run.<id>`, a give whose holder is the run and which is
+    lent from its own; the run acts as itself under it until the agent ends
+    it. Asha can also grant a yes on a fresh UUID whose `:covers` is
     `[:exact-act digest]`, with the digest of the act as `:agent.bio` made it
     before the act has an act-id or a permission
     ([door/digest.clj](softland/store/door/digest.clj), `hex-for-a-yes`).
@@ -260,10 +267,8 @@ the proof is named in the [verification map](../test-store/README.md)).
 - **Its lanes,** as a list nearest first, or as one lane and its builds-on list
   ([read_path/lanes.clj](softland/store/read_path/lanes.clj)). A lane that the
   asker may not see is left out, and the answer says so. An asker who is not
-  signed in sees only the lanes where `:anyone` holds `:see`. A read can name
-  the `:session` that it is asked in: the asker then sees a lane under her
-  unscoped permissions, `:anyone` / `:anyone-signed-in` (for a person), or a
-  permission scoped to that `:session`.
+  signed in sees only the lanes where `:anyone` holds `:see`. A run asks as
+  itself, `:asker :run.<id>`, and sees what is given to it.
 - **What every answer names.** For each place: the lane that won, the fact id,
   and the stamp of that fact. A writer names that fact id in `:replaces` and
   carries that stamp in `:based-on`. On request the answer also gives the
@@ -295,8 +300,8 @@ the proof is named in the [verification map](../test-store/README.md)).
   its bytes and, under a marked key, hashes it (`with-texts`).
 - **The standing:** the permission UUID that the act names stands in the record
   for the act's `:who` (or `:anyone-signed-in` for a signed-in person), covers
-  the act (`[:default-group lane]` or an unused `[:exact-act digest]`, matching
-  `:session` when scoped), every lender above it on `:lent-from` stands, and the
+  the act (`[:default-group lane]` or an unused `[:exact-act digest]`), every
+  lender above it on `:lent-from` stands, and the
   effective `:allows` permits what the act writes
   ([gate/decision.clj](softland/store/gate/decision.clj);
   [gate/chain.clj](softland/store/gate/chain.clj)); or `:permission` is `nil`
@@ -346,8 +351,8 @@ of a tool.
 ## What cannot be got back, said plainly
 
 - **What an act carried besides its facts,** for an act over its bound, or
-  for an asker who may not read it whole. The depot holds its `:session`,
-  `:because-of`, `:based-on` and `:version`; the
+  for an asker who may not read it whole. The depot holds its `:based-on` and
+  `:version`; the
   line holds the act whole when the gate kept it
   ([record/tables.clj](softland/store/record/tables.clj), `things`), and the
   read of a lane's acts gives it to whoever may read it whole. An act over
@@ -392,8 +397,8 @@ Each is said in full where its code is.
 - How far a read walks from a lane: its own list and no further is a working
   answer ([read_path/lanes.clj](softland/store/read_path/lanes.clj),
   `in-order`).
-- Groups of acts smaller than a lane, declared runs as parties replacing login
-  `:session` on an act, two-way multi-target references (`refer`), and keeping
+- Groups of acts smaller than a lane, two-way multi-target references
+  (`refer`), and keeping
   concurrent replacements of one fact to raise the conflict at read
   (`src/proposal/permissions-2026-11-27/PERMISSIONS.md`, sections 6, 9 and 12).
 - Changing a made lane's depot, or starting a lane on the other depot

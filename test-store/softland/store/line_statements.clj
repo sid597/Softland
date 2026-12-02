@@ -39,9 +39,11 @@
     :answer-of    `softland.store.door/answer-of`
     :read-line    `softland.store.read-path/read-once` of the query
                   `{:asks [:acts start most] :from-lane lane}` with the
-                  asker, or `:not-signed-in`, and the session; read by a
-                  read path whose bound on the weight of one read's things
-                  is the judge's `:max-bytes`. The answer is put in the
+                  asker, or `:not-signed-in`; read by a read path whose
+                  bound on the weight of one read's things is the judge's
+                  `:max-bytes`. A query names no sitting since 2 December
+                  2026, so a `:session` in the judge's read has no part of
+                  the query to go to and is left out. The answer is put in the
                   judge's form: `:left-out` the word or nil, `:next-stamp`
                   the answer's `:next`, and each decision given with a
                   `:status` of `:whole`, `:withheld` or `:too-large`
@@ -70,7 +72,15 @@
   gave what the judge's model gives. That the model says what the spec
   says is the judge's own claim, with the broken copies that its own run
   catches. A history whose play threw is a break of its own, named
-  `:the-run-threw`, with what threw."
+  `:the-run-threw`, with what threw.
+
+  The judge's model is older than the act of six parts, and than changes of
+  the store before it: it refuses an act with no `:session`
+  (`piece3-statements.model`), which the store refuses `:unknown-part` since
+  2 December 2026; its whos are bare keywords, which are no parties; its
+  act-ids have three slots. This namespace mends neither side. A run of 2
+  December 2026, one history of seed 1, failed the probe and broke at the
+  history's first step, `:L5/door-answer-agreement`."
   (:require [com.rpl.rama :as rama]
             [com.rpl.rama.test :as rtest]
             [piece3-statements.run :as judge-run]
@@ -99,12 +109,12 @@
   "Takes a read of the judge's: {:lane :start :max-count :asker
   :not-signed-in :session}. Gives the query of the read by stamp. What the
   judge gave is passed as it is, so that a read that is wrong is turned
-  away by the read path's own check."
-  [{:keys [lane start max-count asker not-signed-in session]}]
+  away by the read path's own check; but its `:session`, which no part of
+  the query takes, is left out."
+  [{:keys [lane start max-count asker not-signed-in]}]
   (cond-> {:asks [:acts start max-count] :from-lane lane}
     (some? asker) (assoc :asker asker)
-    (some? not-signed-in) (assoc :not-signed-in not-signed-in)
-    (some? session) (assoc :session session)))
+    (some? not-signed-in) (assoc :not-signed-in not-signed-in)))
 
 (defn- in-the-judges-form
   "Takes what the read path gave: an answer of a read of acts, or a word.

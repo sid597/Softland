@@ -199,19 +199,19 @@
         res))))
 
 (defn- holder-perm-ids
-  [tables gate lane holder session]
-  (let [[from to] (rows/by-holder-run lane holder session)]
+  [tables gate lane holder]
+  (let [[from to] (rows/by-holder-run lane holder)]
     (vec (keep rows/permission-of-by-holder-key
                (keys (subseq (table tables gate :permissions-by-holder) >= from < to))))))
 
 (defn- standing-holder-perm
-  [tables gate lane holder session]
+  [tables gate lane holder]
   (let [facts (table tables gate :facts)]
     (some (fn [id]
             (let [{:keys [values whole?]} (climb-in-facts lane id facts)]
               (when whole?
                 [id (first values) (chain/allows-now values)])))
-          (holder-perm-ids tables gate lane holder session))))
+          (holder-perm-ids tables gate lane holder))))
 
 (defn- grant-perm
   [tables gate lane giver under-id perm-id perm-val stamp]
@@ -221,7 +221,7 @@
                     (fact-row* lane giver under-id perm-id declaration/permission-key v stamp))]
     (if (= :default-group (first (:covers v)))
       (put tables gate :permissions-by-holder
-           (rows/by-holder-key lane (:holder v) (:session v) perm-id)
+           (rows/by-holder-key lane (:holder v) perm-id)
            (long stamp))
       tables)))
 
@@ -236,7 +236,7 @@
                         (fact-row* lane ender under-id perm-id declaration/permission-key nil stamp))]
         (if (= :default-group (first (:covers was)))
           (drop-key tables gate :permissions-by-holder
-                    (rows/by-holder-key lane (:holder was) (:session was) perm-id))
+                    (rows/by-holder-key lane (:holder was) perm-id))
           tables)))))
 
 (defn- write
@@ -253,7 +253,7 @@
     (case kind
       :make (let [[stamp] more] (own :softland.store/depot gate stamp))
       :open (let [[stamp] more]
-              (if (standing-holder-perm tables gate lane :anyone nil)
+              (if (standing-holder-perm tables gate lane :anyone)
                 tables
                 (let [id0 (first-act/first-anyone-id lane)
                       id (if (nil? (get facts (chain/place lane id0))) id0 (uuid-of [:open lane stamp]))
@@ -270,10 +270,10 @@
                (reduce (fn [t id]
                          (end-perm t gate lane ender (standing-perm-id lane ender) id stamp))
                        tables
-                       (holder-perm-ids tables gate lane :anyone nil)))
+                       (holder-perm-ids tables gate lane :anyone)))
       :list (let [[listed stamp] more] (own :softland.store/builds-on listed stamp))
       :permission (let [[holder stamp] more]
-                    (if (standing-holder-perm tables gate lane holder nil)
+                    (if (standing-holder-perm tables gate lane holder)
                       tables
                       (let [id0 (standing-perm-id lane holder)
                             id (if (nil? (get facts (chain/place lane id0)))
@@ -286,7 +286,7 @@
                                      :given-by holder}
                                     stamp))))
       :give (let [[holder giver stamp opts] more]
-              (if-let [[giver-id _ giver-allows] (standing-holder-perm tables gate lane giver nil)]
+              (if-let [[giver-id _ giver-allows] (standing-holder-perm tables gate lane giver)]
                 (if (or (:see giver-allows) (:write giver-allows))
                   (let [id (or (:id opts) (uuid-of [:give lane holder giver stamp (dissoc opts :id)]))
                         lent-id (if (= false (:lent? opts)) nil giver-id)
@@ -299,23 +299,22 @@
                                      :covers (or (:covers opts) [:default-group lane])
                                      :given-by giver
                                      :under giver-id}
-                              (:session opts) (assoc :session (:session opts))
                               lent-id (assoc :lent-from lent-id))]
                     (if (get facts (chain/place lane id))
                       tables
                       (grant-perm tables gate lane giver giver-id id val stamp)))
                   tables)
                 tables))
-      :give-run (let [[session holder giver stamp opts] more]
-                  (if-let [[giver-id _ giver-allows] (standing-holder-perm tables gate lane giver nil)]
+      :give-run (let [[run-id giver stamp opts] more
+                      holder (run run-id)]
+                  (if-let [[giver-id _ giver-allows] (standing-holder-perm tables gate lane giver)]
                     (if (or (:see giver-allows) (:write giver-allows))
-                      (let [id (or (:id opts) (uuid-of [:give-run lane session holder giver stamp (dissoc opts :id)]))
+                      (let [id (or (:id opts) (uuid-of [:give-run lane holder giver stamp (dissoc opts :id)]))
                             lent-id (if (= false (:lent? opts)) nil giver-id)
                             allows (or (:allows opts) {:see true})
                             val (cond-> {:holder holder
                                          :allows allows
                                          :covers [:default-group lane]
-                                         :session session
                                          :given-by giver
                                          :under giver-id}
                                   lent-id (assoc :lent-from lent-id))]
@@ -343,7 +342,7 @@
                                :under under-id}
                               stamp)))
       :give-act (let [[yes holder giver stamp] more]
-                  (if-let [[giver-id _ _] (standing-holder-perm tables gate lane giver nil)]
+                  (if-let [[giver-id _ _] (standing-holder-perm tables gate lane giver)]
                     (let [p (perm/act-permission holder lane {:id giver-id :value {:holder giver}}
                                                  yes (apply str (repeat 64 "a")))
                           {:keys [e v]} (perm/permission-fact p)]
@@ -359,29 +358,23 @@
       :end-id (let [[perm-id stamp] more
                     ender (person :maker)]
                 (end-perm tables gate lane ender (standing-perm-id lane ender) perm-id stamp))
-      :end-run (let [[session a b] more
-                     [holder stamp] (if (some? b) [a b] [nil a])
-                     ender (person :maker)
-                     ids (if holder
-                           (holder-perm-ids tables gate lane holder session)
-                           (let [l-prefix (str (declaration/id-text lane) " ")
-                                 l-end (str (declaration/id-text lane) "!")
-                                 s-text (declaration/id-text session)]
-                             (keep (fn [[k _]]
-                                     (let [parts (str/split k #" ")]
-                                       (when (and (= 4 (count parts)) (= s-text (nth parts 2)))
-                                         (rows/permission-of-by-holder-key k))))
-                                   (subseq (table tables gate :permissions-by-holder) >= l-prefix < l-end))))]
-                 (reduce (fn [t id]
-                           (end-perm t gate lane ender (standing-perm-id lane ender) id stamp))
-                         tables
-                         ids))
+      :end-run (let [[run-id stamp] more]
+                 (write tables [:end lane (run run-id) stamp]))
+      :end-lent (let [[holder lender stamp] more
+                      ender (person :maker)
+                      lenders (set (holder-perm-ids tables gate lane lender))]
+                  (reduce (fn [t id]
+                            (if (contains? lenders (:lent-from (rows/held-permission (get facts (chain/place lane id)))))
+                              (end-perm t gate lane ender (standing-perm-id lane ender) id stamp)
+                              t))
+                          tables
+                          (holder-perm-ids tables gate lane holder)))
       :end (let [[holder stamp] more
                  ender (person :maker)]
              (reduce (fn [t id]
                        (end-perm t gate lane ender (standing-perm-id lane ender) id stamp))
                      tables
-                     (holder-perm-ids tables gate lane holder nil)))
+                     (holder-perm-ids tables gate lane holder)))
       :marks (let [[marked stamp] more
                    before (rows/marked-keys-of (get facts (rows/place-key lane lane :softland.store/marked-keys)))
                    since-by-key (into {} (map (fn [k] [k (get before k stamp)])) marked)]
@@ -417,12 +410,12 @@
   "Runs one single-turn `lane-rights` query on `tables`, bounded at
   `max-holder-permissions + 1` entries per holder scan just as
   `softland.store.module.door-reads/read-lane-rights` runs on the task."
-  ([tables lane asker session]
-   (run-rights tables lane :see asker session))
-  ([tables lane question asker session]
+  ([tables lane asker]
+   (run-rights tables lane :see asker))
+  ([tables lane question asker]
    (let [gate (first-act/depot-at-making lane)
          limit (inc lanes/max-holder-permissions)]
-     (loop [state (lanes/rights-begin lane question asker session)]
+     (loop [state (lanes/rights-begin lane question asker)]
        (if-let [reads (seq (lanes/rights-reads state))]
          (recur (lanes/rights-resume
                  state
@@ -441,10 +434,10 @@
 (defn- rights-state
   "Runs `rights-begin`/`rights-resume` to completion on `tables` and returns
   `(lanes/rights state)` (`{:made? :sees? :standing}`)."
-  [tables lane asker session]
+  [tables lane asker]
   (let [gate (first-act/depot-at-making lane)
         limit (inc lanes/max-holder-permissions)]
-    (loop [state (lanes/rights-begin lane :see asker session)]
+    (loop [state (lanes/rights-begin lane :see asker)]
       (if-let [reads (seq (lanes/rights-reads state))]
         (recur (lanes/rights-resume
                 state
@@ -515,7 +508,7 @@
              :answer :did-not-settle}
             (let [snaps (into {}
                               (map (fn [[_routing-id lane]]
-                                     [lane (run-rights tables lane :see (:asker query) (:session query))]))
+                                     [lane (run-rights tables lane :see (:asker query))]))
                               needs-rights)]
               (recur sel-round
                      (inc ask-round)
@@ -746,7 +739,7 @@
     :handle (handle world source fault)
     :arrive (arrive world source fault)
     :serve-rights (let [query (:query world)
-                        snap (run-rights (:tables world) source :see (:asker query) (:session query))]
+                        snap (run-rights (:tables world) source :see (:asker query))]
                     (assoc-in world [:rights source :in-flight] {:phase :served :snapshot snap}))
     :arrive-rights (arrive-rights world source fault)))
 
@@ -785,7 +778,7 @@
         (seq needs-rights)
         (let [snaps (into {}
                           (map (fn [[_routing-id lane]]
-                                 [lane (run-rights tables lane :see (:asker query) (:session query))]))
+                                 [lane (run-rights tables lane :see (:asker query))]))
                           needs-rights)]
           (recur (reduce (fn [w [lane snap]]
                            (assoc-in w [:rights lane] {:snapshot snap :dirty? false}))
@@ -987,69 +980,82 @@
                             writes)]
     (open-live tables writes (q {:asks asks :asker (person :ann) :lanes [:near :far]}))))
 
+(def ^:private far-for-run-7
+  "The farther lane of the worlds of a run: open to everyone, which lets no
+  run see, so it also holds a give to `:run.run-7`, which lets it see."
+  [[:make :far 1] [:open :far 2] [:permission :far (person :root) 2] [:give-run :far :run-7 (person :root) 3]])
+
 (defn- run-world
-  "A world for one place through two lanes, for an asker who asks in sitting
-  `:run-7`, holding a sitting-scoped permission lent from `:bea`."
+  "A world for one place through two lanes, for a run, `:run.run-7`, that
+  asks as itself and holds a give in `:near` lent from `:bea`."
   [writes asks]
   (let [tables (reduce write {}
-                       [[:make :near 1] [:make :far 1] [:open :far 2]
-                        [:permission :near (person :root) 2] [:give :near (person :bea) (person :root) 3]
-                        [:give-run :near :run-7 (person :ann) (person :bea) 4]
-                        [:fact :near (person :maker) :p :text "n0" 10] [:fact :far (person :maker) :p :text "f0" 11]])
+                       (concat
+                        far-for-run-7
+                        [[:make :near 1]
+                         [:permission :near (person :root) 2] [:give :near (person :bea) (person :root) 3]
+                         [:give-run :near :run-7 (person :bea) 4]
+                         [:fact :near (person :maker) :p :text "n0" 10] [:fact :far (person :maker) :p :text "f0" 11]]))
         writes (map-indexed (fn [i [kind]]
                               (case kind
-                                :end-run    [:end-run :near :run-7 (person :ann) (+ 100 i)]
-                                :give-run   [:give-run :near :run-7 (person :ann) (person :bea) (+ 100 i)]
+                                :end-run    [:end-run :near :run-7 (+ 100 i)]
+                                :give-run   [:give-run :near :run-7 (person :bea) (+ 100 i)]
                                 :end-above  [:end :near (person :bea) (+ 100 i)]
                                 :give-above [:give :near (person :bea) (person :root) (+ 100 i)]
-                                :give-own   [:give :near (person :ann) (person :root) (+ 100 i)]
-                                :end-own    [:end :near (person :ann) (+ 100 i)]
-                                :give-run-to-another [:give-run :near :run-7 (person :dov) (person :bea) (+ 100 i)]
+                                :give-from-root [:give-run :near :run-7 (person :root) (+ 100 i)]
+                                :end-from-root  [:end-lent :near (run :run-7) (person :root) (+ 100 i)]
+                                :give-another-run [:give-run :near :run-8 (person :bea) (+ 100 i)]
                                 :near       [:fact :near (person :maker) :p :text (str "n" i) (+ 100 i)]))
                             writes)]
-    (open-live tables writes (q {:asks asks :asker (person :ann) :session :run-7 :lanes [:near :far]}))))
+    (open-live tables writes (q {:asks asks :asker (run :run-7) :lanes [:near :far]}))))
 
 (defn- unseen-world
-  "A world for one place through two lanes, for an asker who may not see
-  `:near` while `:dov` is given and loses permissions in sitting `:run-7`."
+  "A world for one place through two lanes, for a run, `:run.run-7`, that
+  may not see `:near` while another run, `:run.run-8`, is given a give
+  there and loses it."
   [writes]
   (let [tables (reduce write {}
-                       [[:make :near 1] [:make :far 1] [:open :far 2]
-                        [:permission :near (person :root) 2] [:give :near (person :bea) (person :root) 3]
-                        [:fact :near (person :maker) :p :text "n0" 10] [:fact :far (person :maker) :p :text "f0" 11]])
+                       (concat
+                        far-for-run-7
+                        [[:make :near 1]
+                         [:permission :near (person :root) 2] [:give :near (person :bea) (person :root) 3]
+                         [:fact :near (person :maker) :p :text "n0" 10] [:fact :far (person :maker) :p :text "f0" 11]]))
         writes (map-indexed (fn [i [kind]]
                               (case kind
-                                :give-run-to-another [:give-run :near :run-7 (person :dov) (person :bea) (+ 100 i)]
-                                :end-run    [:end-run :near :run-7 (person :dov) (+ 100 i)]
+                                :give-another-run [:give-run :near :run-8 (person :bea) (+ 100 i)]
+                                :end-another-run  [:end-run :near :run-8 (+ 100 i)]
                                 :end-above  [:end :near (person :bea) (+ 100 i)]
                                 :give-above [:give :near (person :bea) (person :root) (+ 100 i)]
                                 :near       [:fact :near (person :maker) :p :text (str "n" i) (+ 100 i)]))
                             writes)]
-    (open-live tables writes (q {:asks [:place :p :text] :asker (person :ann) :session :run-7 :lanes [:near :far]}))))
+    (open-live tables writes (q {:asks [:place :p :text] :asker (run :run-7) :lanes [:near :far]}))))
 
 (defn- own-unseen-world
-  "A world for one place through two lanes, for an asker who may not see
-  `:near`, and whose own holder runs there receive write-only permissions
-  (`{:write :all}`) and ends that never allow seeing."
+  "A world for one place through two lanes, for a run, `:run.run-7`, that
+  may not see `:near`, and whose own holder run there receives write-only
+  gives (`{:write :all}`) from two lenders, and ends, that never allow
+  seeing."
   [writes]
   (let [tables (reduce write {}
-                       [[:make :near 1] [:make :far 1] [:open :far 2]
-                        [:permission :near (person :root) 2] [:give :near (person :bea) (person :root) 3] [:give :near (person :cal) (person :root) 4]
-                        [:fact :near (person :maker) :p :text "n0" 10] [:fact :far (person :maker) :p :text "f0" 11]])
+                       (concat
+                        far-for-run-7
+                        [[:make :near 1]
+                         [:permission :near (person :root) 2] [:give :near (person :bea) (person :root) 3] [:give :near (person :cal) (person :root) 4]
+                         [:fact :near (person :maker) :p :text "n0" 10] [:fact :far (person :maker) :p :text "f0" 11]]))
         writes (map-indexed (fn [i [kind]]
                               (case kind
-                                :bea-write-only         [:give :near (person :ann) (person :bea) (+ 100 i) {:allows {:write :all}}]
-                                :cal-run-write-only     [:give-run :near :run-7 (person :ann) (person :cal) (+ 100 i) {:allows {:write :all}}]
-                                :root-ends-hers         [:end :near (person :ann) (+ 100 i)]
-                                :root-ends-the-run      [:end-run :near :run-7 (person :ann) (+ 100 i)]
+                                :bea-write-only         [:give-run :near :run-7 (person :bea) (+ 100 i) {:allows {:write :all}}]
+                                :cal-write-only         [:give-run :near :run-7 (person :cal) (+ 100 i) {:allows {:write :all}}]
+                                :root-ends-its-gives    [:end-run :near :run-7 (+ 100 i)]
+                                :root-ends-bea          [:end :near (person :bea) (+ 100 i)]
                                 :near                   [:fact :near (person :maker) :p :text (str "n" i) (+ 100 i)]))
                             writes)]
-    (open-live tables writes (q {:asks [:place :p :text] :asker (person :ann) :session :run-7 :lanes [:near :far]}))))
+    (open-live tables writes (q {:asks [:place :p :text] :asker (run :run-7) :lanes [:near :far]}))))
 
 (defn- every-small-own-unseen
   []
   (let [tells (atom 0)
-        options [[:bea-write-only] [:cal-run-write-only] [:root-ends-hers] [:root-ends-the-run] [:near]]
+        options [[:bea-write-only] [:cal-write-only] [:root-ends-its-gives] [:root-ends-bea] [:near]]
         played (with-redefs [told (let [told* told]
                                     (fn [world tell]
                                       (when tell (swap! tells inc))
@@ -1063,24 +1069,23 @@
 
 (defn- stale-chain-world
   "A world for one place through two lanes, where `:ann`'s earlier lent
-  permissions fell when `:dave`'s ended before `\"the secret\"` was written,
+  permission fell when `:dave`'s ended before `\"the secret\"` was written,
   and `:bea` then receives a new permission from `:root`."
   [writes]
   (let [tables (reduce write {}
                        [[:make :near 1] [:make :far 1] [:open :far 2]
                         [:permission :near (person :root) 2] [:give :near (person :dave) (person :root) 3] [:give :near (person :bea) (person :dave) 4]
-                        [:give :near (person :ann) (person :bea) 5] [:give-run :near :run-7 (person :ann) (person :bea) 6] [:end :near (person :dave) 7]
+                        [:give :near (person :ann) (person :bea) 5] [:end :near (person :dave) 7]
                         [:fact :near (person :maker) :p :text "the secret" 8] [:fact :far (person :maker) :p :text "f0" 9]
                         [:give :near (person :bea) (person :root) 10]])
         writes (map-indexed (fn [i [kind]]
                               (case kind
                                 :bea-write-only     [:give :near (person :ann) (person :bea) (+ 100 i) {:allows {:write :all}}]
-                                :bea-run-write-only [:give-run :near :run-7 (person :ann) (person :bea) (+ 100 i) {:allows {:write :all}}]
                                 :bea-again          [:give :near (person :bea) (person :root) (+ 100 i)]
                                 :near               [:fact :near (person :maker) :p :text (str "n" i) (+ 100 i)]
                                 :bea-gives          [:give :near (person :ann) (person :bea) (+ 100 i)]))
                             writes)]
-    (open-live tables writes (q {:asks [:place :p :text] :asker (person :ann) :session :run-7 :lanes [:near :far]}))))
+    (open-live tables writes (q {:asks [:place :p :text] :asker (person :ann) :lanes [:near :far]}))))
 
 (defn- every-small-stale-chain
   [options]
@@ -1105,7 +1110,7 @@
 (defn- every-small-unseen
   []
   (let [tells (atom 0)
-        options [[:give-run-to-another] [:end-run] [:end-above] [:give-above] [:near]]
+        options [[:give-another-run] [:end-another-run] [:end-above] [:give-above] [:near]]
         played (with-redefs [told (let [told* told]
                                     (fn [world tell]
                                       (when tell (swap! tells inc))
@@ -1119,7 +1124,7 @@
 
 (defn- every-small-run
   [n asks fault]
-  (let [options [[:end-run] [:give-run] [:end-above] [:give-above] [:give-own] [:end-own] [:give-run-to-another] [:near]]
+  (let [options [[:end-run] [:give-run] [:end-above] [:give-above] [:give-from-root] [:end-from-root] [:give-another-run] [:near]]
         played (for [writes (lists-up-to n options)]
                  (assoc (every-order (run-world writes asks) fault) :is writes))]
     {:lists (count played)
@@ -1174,13 +1179,16 @@
 
 (def ^:private chains
   "Tables in which each permission of the asker's is lent two deep beneath
-  `:root`, and her sitting `:run-7` holds one lent beneath `:cal`."
+  `:root`: in each lane she holds a give lent from `:bea` and one lent from
+  `:cal`. The first has the smaller id, so it comes first in her holder run
+  and a walk climbs it first."
   (reduce write {}
           (concat
-           (for [l [:start :mid :far :extra]
+           (for [[i l] (map-indexed vector [:start :mid :far :extra])
                  w [[:make l 1] [:permission l (person :root) 3] [:give l (person :bea) (person :root) 4]
-                    [:give l (person :cal) (person :root) 5] [:give l (person :ann) (person :bea) 6]
-                    [:give-run l :run-7 (person :ann) (person :cal) 7]
+                    [:give l (person :cal) (person :root) 5]
+                    [:give l (person :ann) (person :bea) 6 {:id (UUID. 1 i)}]
+                    [:give l (person :ann) (person :cal) 7 {:id (UUID. 2 i)}]
                     [:marks l #{:parent} 8]]]
              w)
            [[:list :start [:mid :far] 9]
@@ -1218,7 +1226,7 @@
           (seq needs-rights)
           (let [snaps (into {}
                             (map (fn [[_ lane]]
-                                   [lane (run-rights tables lane :see (:asker query) (:session query))]))
+                                   [lane (run-rights tables lane :see (:asker query))]))
                             needs-rights)]
             (recur tables sel-round (inc ask-round) known fact-epochs
                    (reduce (fn [m [lane snap]]
@@ -1250,7 +1258,7 @@
         (seq needs-rights)
         (let [snaps (into {}
                           (map (fn [[_ lane]]
-                                 [lane (run-rights tables lane :see (:asker query) (:session query))]))
+                                 [lane (run-rights tables lane :see (:asker query))]))
                           needs-rights)]
           (recur tables held (merge snapshots snaps) (inc round) at-round))
         :else round))))
@@ -1283,7 +1291,7 @@
                "what points at a thing under a key that is a UUID" {:asks [:points-at (UUID. 0 9) :chair-7] :asker (person :alice) :lanes [:team]}
                "a lane's acts by stamp"  {:asks [:acts 0 100] :asker (person :alice) :from-lane :team}
                "a lane's acts, named as a list of one" {:asks [:acts 7 1] :not-signed-in true :lanes [:base]}
-               "what one holder holds"   {:asks [:held (agent :ada)] :asker (agent :ada) :lanes [:team] :session :run-7}
+               "what one holder holds"   {:asks [:held (agent :ada)] :asker (agent :ada) :lanes [:team]}
                "what everyone holds, from a lane" {:asks [:held :anyone] :not-signed-in true :from-lane :base}}
         faults [["no map"                          5                                                [:not-a-query nil]]
                 ["a record"                        (->Thing [:place :note-41 :text] (person :alice) [:team]) [:not-a-query nil]]
@@ -1314,8 +1322,7 @@
                 ["no asker"                        (dissoc good :asker)                             [:no-one-asker :asker]]
                 ["an asker, and not signed in"     (assoc good :not-signed-in true)                 [:no-one-asker :asker]]
                 ["not signed in, said with false"  (assoc (dissoc good :asker) :not-signed-in false) [:no-one-asker :not-signed-in]]
-                ["a session that is no id"         (assoc good :session "run-7")                    [:session-is-no-id :session]]
-                ["a session, and not signed in"    (assoc (dissoc good :asker) :not-signed-in true :session :run-7) [:session-with-no-asker :session]]
+                ["a session, which the form does not hold: a run asks as itself" (assoc good :session :run-7) [:part-not-known :session]]
                 ["lanes that are no list"         (assoc good :lanes :team)                       [:lanes-not-a-list-of-lanes :lanes]]
                 ["a lane that is no id"           (assoc good :lanes [:team "base"])              [:lanes-not-a-list-of-lanes :lanes]]
                 ["a start lane that is no id"     (assoc (dissoc good :lanes) :from-lane 7)      [:from-lane-is-no-lane :from-lane]]
@@ -1351,7 +1358,7 @@
     (doseq [[what thing] forms]
       (check (str "a query is taken: " what) true (some? (q thing))))
     (check "the one form of a query: each part there, an asker of nil for a person who is not signed in, one of the two ways of naming lanes nil, a set, true or false"
-           {:asks [:range :first :last] :asker nil :not-signed-in true :session nil :lanes [:base] :from-lane nil :with #{} :stores-own-facts false}
+           {:asks [:range :first :last] :asker nil :not-signed-in true :lanes [:base] :from-lane nil :with #{} :stores-own-facts false}
            (q (get forms "a whole lane")))
     (check "a :with that asks for each of the three parts of a row, the writer, the permission and the time, is a known query, and its one form keeps the three"
            #{:writer :permission :time} (:with (q (get forms "a place, with each part of a row"))))
@@ -1398,7 +1405,7 @@
 
 (deftest the-lanes
   (let [own (fn [lane] (table-value traces (sources/own-rows-source lane lane)))
-        standing-in (fn [tables lane asker session] (lanes/standing (rights-state tables lane asker session)))
+        standing-in (fn [tables lane asker] (lanes/standing (rights-state tables lane asker)))
         from (q {:asks [:place :note-41 :text] :asker (person :alice) :from-lane :alice-notes})
         points (q {:asks [:points-at :parent :canvas-1] :asker (person :bob) :lanes [:team]})
         with-list-on (fn [lane listed stamp]
@@ -1439,15 +1446,15 @@
                       [:permission :lab (person :root) 2]
                       [:give :lab (person :bea) (person :root) 3 {:id bea-id :lent? false}]
                       [:give :lab (person :cal) (person :bea) 4]]
-                 of (fn [more] (standing-in (reduce write {} (concat lab more)) :lab (person :cal) nil))]
+                 of (fn [more] (standing-in (reduce write {} (concat lab more)) :lab (person :cal)))]
              [(of [])
               (of [[:end :lab (person :bea) 5]])
               (of [[:end :lab (person :bea) 5] [:give :lab (person :bea) (person :root) 6]])
               (of [[:end :lab (person :bea) 5] [:give :lab (person :bea) (person :root) 6] [:give :lab (person :cal) (person :bea) 7]])
               (of [[:change :lab bea-id {:write :all} 5]])
               (of [[:change :lab bea-id {:write :all} 5] [:change :lab bea-id perm/member-allows 6]])
-              (standing-in (reduce write {} (concat lab [[:end :lab (person :root) 5]])) :lab (person :bea) nil)
-              (lanes/standing (lanes/rights (lanes/rights-begin :lab (person :cal) nil)))]))
+              (standing-in (reduce write {} (concat lab [[:end :lab (person :root) 5]])) :lab (person :bea))
+              (lanes/standing (lanes/rights (lanes/rights-begin :lab (person :cal))))]))
     (check "lane-rights unions across multiple permissions of a holder, reads :anyone first on :see, lets a person and no agent see through :anyone-signed-in, lets an agent see when lent from :anyone, and returns :too-many-permissions past the 32 holder-scan or lent-chain bound"
            [:yes true :yes :may-not-see :yes :yes :too-many-permissions :too-many-permissions [true false false]]
            (let [multi (reduce write {}
@@ -1488,38 +1495,36 @@
                                  (write t [:give :lab (agent :ada) (person :root) (+ 10 i) {:allows {:write :all}}]))
                                (reduce write {} [[:make :lab 1] [:permission :lab (person :root) 2]])
                                (range 33))]
-             [(standing-in multi :lab (person :cal) nil)
-              (= (run-rights open-lab :lab :see (person :cal) :sit-1)
-                 (run-rights open-lab :lab :see nil nil))
-              (standing-in signed-in-lab :lab (person :cal) nil)
-              (standing-in signed-in-lab :lab (agent :ada) nil)
-              (standing-in agent-lent :lab (agent :ada) nil)
-              (standing-in (deep-chain 32) :lab (agent :ada) nil)
-              (standing-in (deep-chain 33) :lab (agent :ada) nil)
-              (standing-in flood :lab (agent :ada) nil)
-              [(lanes/valid-rights-query? :team :base :see (person :alice) :s1)
-               (lanes/valid-rights-query? :alice-notes :team :see (person :alice) :s1)
-               (lanes/valid-rights-query? :team :team :unknown (person :alice) nil)]]))
-    (check "an asker who asks in a sitting: she sees the lane under a permission for that sitting when it is hers and stands; not in no sitting or another sitting; not under another holder's sitting permission; not when ended or when its lender ended; and under her any-sitting permission whatever the sitting holds"
-           [:yes :may-not-see :may-not-see :may-not-see :may-not-see :may-not-see :yes :not-known-yet]
+             [(standing-in multi :lab (person :cal))
+              (= (run-rights open-lab :lab :see (person :cal))
+                 (run-rights open-lab :lab :see nil))
+              (standing-in signed-in-lab :lab (person :cal))
+              (standing-in signed-in-lab :lab (agent :ada))
+              (standing-in agent-lent :lab (agent :ada))
+              (standing-in (deep-chain 32) :lab (agent :ada))
+              (standing-in (deep-chain 33) :lab (agent :ada))
+              (standing-in flood :lab (agent :ada))
+              [(lanes/valid-rights-query? :team :base :see (person :alice))
+               (lanes/valid-rights-query? :alice-notes :team :see (person :alice))
+               (lanes/valid-rights-query? :team :team :unknown (person :alice))]]))
+    (check "a run asks as itself: it sees the lane under a give that it holds while the give and the one it is lent from stand, and another run does not; not once the give is ended, or its lender; and a new give lent to it from another lender lets it see again"
+           [:yes :may-not-see :may-not-see :may-not-see :yes :not-known-yet]
            (let [lab [[:make :lab 1] [:permission :lab (person :root) 2] [:give :lab (person :bea) (person :root) 3]
-                      [:give-run :lab :run-7 (person :cal) (person :bea) 4]]
-                 of (fn [more asker session]
-                      (standing-in (reduce write {} (concat lab more)) :lab asker session))]
-             [(of [] (person :cal) :run-7)
-              (of [] (person :cal) nil)
-              (of [] (person :cal) :run-8)
-              (of [] (person :dov) :run-7)
-              (of [[:end-run :lab :run-7 (person :cal) 5]] (person :cal) :run-7)
-              (of [[:end :lab (person :bea) 5]] (person :cal) :run-7)
-              (of [[:end-run :lab :run-7 (person :cal) 5] [:give :lab (person :cal) (person :root) 6]] (person :cal) :run-7)
-              (sources/lane-standing :lab :lab :live {:lab (run-rights (reduce write {} lab) :lab :see (person :cal) :run-7)} {})]))
+                      [:give-run :lab :run-7 (person :bea) 4]]
+                 of (fn [more asker]
+                      (standing-in (reduce write {} (concat lab more)) :lab asker))]
+             [(of [] (run :run-7))
+              (of [] (run :run-8))
+              (of [[:end-run :lab :run-7 5]] (run :run-7))
+              (of [[:end :lab (person :bea) 5]] (run :run-7))
+              (of [[:end-run :lab :run-7 5] [:give :lab (run :run-7) (person :root) 6]] (run :run-7))
+              (sources/lane-standing :lab :lab :live {:lab (run-rights (reduce write {} lab) :lab :see (run :run-7))} {})]))
     (check "the standing and live read-set validation: the five outcomes of standing, and live standing holds only while open pushes match :read-set stamps entry for entry"
            [[:not-known-yet :not-made :too-many-permissions :yes :may-not-see]
             [:yes :not-known-yet :not-known-yet]]
-           (let [snap (run-rights traces :base :see (person :alice) nil)
+           (let [snap (run-rights traces :base :see (person :alice))
                  own-src (sources/own-rows-source :base :base)
-                 anyone-holders (sources/holders-source :base :base ":base :anyone * " ":base :anyone *!")
+                 anyone-holders (sources/holders-source :base :base ":base :anyone " ":base :anyone!")
                  anyone-perm (sources/permission-row-source :base :base (chain/place :base (first-act/first-anyone-id :base)))
                  known-ok {own-src (table-value traces own-src)
                            anyone-holders (table-value traces anyone-holders)
@@ -1542,9 +1547,9 @@
             (lanes/marked-since (own :alice-notes) :alice-notes :parent)])
     (check "a person who is not signed in sees the base and no members lane; the system is a who like any other"
            [:yes :may-not-see :may-not-see]
-           [(standing-in traces :base nil nil)
-            (standing-in traces :team nil nil)
-            (standing-in traces :team :system nil)])
+           [(standing-in traces :base nil)
+            (standing-in traces :team nil)
+            (standing-in traces :team :system)])
     (check "a list that is written again with the same lanes: the row differs, and its meaning does not"
            [false true]
            (let [again (with-list-on :alice-notes [:team :base] 900)]
@@ -1569,14 +1574,14 @@
     (check "closing an open lane invalidates the snapshot that rested on everyone, turning live meaning to not-known-yet, while a fresh snapshot for a member keeps her standing yes"
            [false :not-known-yet :yes]
            (let [open-team (write traces [:open :team 800])
-                 snap-open (run-rights open-team :team :see (person :bob) nil)
+                 snap-open (run-rights open-team :team :see (person :bob))
                  closed-team (write open-team [:close :team 900])
                  known-closed (into {}
                                     (map (fn [s] [s (table-value closed-team s)]))
                                     (conj (sources/read-set-sources :team :team (:read-set snap-open))
                                           (sources/own-rows-source :team :team)))
                  st-stale (sources/lane-standing :team :team :live {:team snap-open} known-closed)
-                 st-fresh (standing-in closed-team :team (person :bob) nil)]
+                 st-fresh (standing-in closed-team :team (person :bob))]
              [(= (lanes/meaning points :team (table-value open-team (sources/own-rows-source :team :team)) :yes)
                  (lanes/meaning points :team (table-value closed-team (sources/own-rows-source :team :team)) st-stale))
               st-stale
@@ -1588,8 +1593,8 @@
     (shown "lane-rights: reads :anyone first on :see, unions across multiple permissions, walks lent chains up to 32, caps rights by lenders, returns :too-many-permissions past 32, and holds live standing to entry-for-entry :read-set stamp equality")))
 
 (deftest what-one-holder-holds
-  (let [held-of (fn [tables lane holder asker session] (run-rights tables lane [:held holder] asker session))
-        standing-in (fn [tables lane asker] (lanes/standing (rights-state tables lane asker nil)))
+  (let [held-of (fn [tables lane holder asker] (run-rights tables lane [:held holder] asker))
+        standing-in (fn [tables lane asker] (lanes/standing (rights-state tables lane asker)))
         listed (fn [snap] (mapv (juxt :permission :allows :stamp) (:held snap)))
         lab [[:make :lab 1]
              [:permission :lab (person :root) 2]
@@ -1601,9 +1606,9 @@
             {:lanes [:lab] :left-out [{:lane :lab :why :may-not-see}] :held []}
             [:held [[writes-id {:write :all} 3]]]]
            (let [t (reduce write {} lab)
-                 cal (held-of t :lab (agent :ada) (person :cal) nil)
-                 [from to] (rows/by-holder-run :lab (agent :ada) nil)
-                 root (held-of t :lab (agent :ada) (person :root) nil)]
+                 cal (held-of t :lab (agent :ada) (person :cal))
+                 [from to] (rows/by-holder-run :lab (agent :ada))
+                 root (held-of t :lab (agent :ada) (person :root))]
              [(:standing cal) (contains? cal :held) (contains? (:read-set cal) [:holders from to])
               (lanes/held-answer :lab cal)
               [(:standing root) (listed root)]]))
@@ -1622,34 +1627,32 @@
                  after (reduce write before [[:end-id :lab (uuid-of [:bea]) 7]
                                              [:change :lab (uuid-of [:cal]) {:see true} 8]])
                  says (rows/held-permission (get (table after :streaming :facts) (chain/place :lab (uuid-of [:from-cal]))))]
-             [(listed (held-of before :lab (agent :ada) (agent :ada) nil))
-              (listed (held-of after :lab (agent :ada) (agent :ada) nil))
+             [(listed (held-of before :lab (agent :ada) (agent :ada)))
+              (listed (held-of after :lab (agent :ada) (agent :ada)))
               (:allows says)]))
     (check "33 gives in one run give :too-many-permissions: the holder that asks of itself is given no list, where with 32 it is given each of the 32, oldest first"
            [:too-many-permissions false [:held 32 (vec (range 10 42))]]
            (let [flood (fn [n] (reduce (fn [t i] (write t [:give :lab (agent :ada) (person :root) (+ 10 i) {:allows {:write :all}}]))
                                        (reduce write {} (take 2 lab))
                                        (range n)))
-                 over (held-of (flood 33) :lab (agent :ada) (agent :ada) nil)
-                 at (held-of (flood 32) :lab (agent :ada) (agent :ada) nil)]
+                 over (held-of (flood 33) :lab (agent :ada) (agent :ada))
+                 at (held-of (flood 32) :lab (agent :ada) (agent :ada))]
              [(:standing over) (contains? over :held)
               [(:standing at) (count (:held at)) (mapv :stamp (:held at))]]))
-    (check "What is held is read in the holder's own runs and kept to it exactly: asked by itself in a sitting, an agent is told its give for any sitting and its give for that sitting, oldest first, the second with its sitting; in no sitting, or asked by another in a sitting of hers, the first alone; in a lane that is open, a person who asks what she holds is told nothing of the permission to everyone; a lane that is not made is :not-made"
-           [[[writes-id {:write :all} 3] [(uuid-of [:ada-run]) {:see true} 4]]
-            [:run-7 (person :root) root-id]
-            [[writes-id {:write :all} 3]]
+    (check "What is held is read in the holder's own run and kept to it exactly: a run that asks of itself is told the give that it holds, with its giver and its lender, and the agent beside it in the lane is told its own give alone; in a lane that is open, a person who asks what she holds is told nothing of the permission to everyone; a lane that is not made is :not-made"
+           [[[(uuid-of [:a-run]) {:see true} 4]]
+            [(person :root) root-id]
             [[writes-id {:write :all} 3]]
             [:yes []]
             [:not-made {:lanes [:nowhere] :left-out [{:lane :nowhere :why :not-made}] :held []}]]
-           (let [t (reduce write {} (into lab [[:give-run :lab :run-7 (agent :ada) (person :root) 4 {:id (uuid-of [:ada-run])}]]))
-                 in-run (held-of t :lab (agent :ada) (agent :ada) :run-7)
+           (let [t (reduce write {} (into lab [[:give-run :lab :run-7 (person :root) 4 {:id (uuid-of [:a-run])}]]))
+                 in-run (held-of t :lab (run :run-7) (run :run-7))
                  open (write t [:open :lab 5])
-                 nowhere (held-of {} :nowhere (agent :ada) (agent :ada) nil)]
+                 nowhere (held-of {} :nowhere (agent :ada) (agent :ada))]
              [(listed in-run)
-              ((juxt :session :given-by :lent-from) (second (:held in-run)))
-              (listed (held-of t :lab (agent :ada) (agent :ada) nil))
-              (listed (held-of t :lab (agent :ada) (person :root) :run-7))
-              [(standing-in open :lab (person :cal)) (listed (held-of open :lab (person :cal) (person :cal) nil))]
+              ((juxt :given-by :lent-from) (first (:held in-run)))
+              (listed (held-of t :lab (agent :ada) (agent :ada)))
+              [(standing-in open :lab (person :cal)) (listed (held-of open :lab (person :cal) (person :cal)))]
               [(:standing nowhere) (lanes/held-answer :nowhere nowhere)]]))
     (shown "what one holder holds: the holder is told with no test of seeing; another, only in a lane that she may see; each give that stands, at what its lenders allow now, oldest first; past 32 in a run, :too-many-permissions")))
 
@@ -1659,7 +1662,7 @@
         ;; joins her own permission watches, tells nothing yet, and owes the whole answer.
         world (standing-world true true [[:close] [:near]] [:place :p :text])
         after-writes (-> world (move [:write] nil) (move [:write] nil))
-        anyone-holders (sources/holders-source :near :near ":near :anyone * " ":near :anyone *!")
+        anyone-holders (sources/holders-source :near :near ":near :anyone " ":near :anyone!")
         anyone-perm (sources/permission-row-source :near :near (chain/place :near (first-act/first-anyone-id :near)))
         fact (sources/place-source :near :near :p :text)
         ann-perm (sources/permission-row-source :near :near (chain/place :near (standing-perm-id :near (person :ann))))
@@ -1716,15 +1719,15 @@
             (sources/own-rows-source :base :base)])
     (check "a holder run in permissions-by-holder and a permission row on its own UUID: in a streaming lane under the lane, and in the base under the home"
            [{:gate :streaming :table :permissions-by-holder :lane :team :routing-id :team
-             :path [:holders ":team :person.alice * " ":team :person.alice *!"]}
+             :path [:holders ":team :person.alice " ":team :person.alice!"]}
             {:gate :microbatch :table :permissions-by-holder :lane :base :routing-id :team
-             :path [:holders ":base :anyone * " ":base :anyone *!"]}
+             :path [:holders ":base :anyone " ":base :anyone!"]}
             {:gate :streaming :table :facts :lane :team :routing-id :team
              :path [:row (chain/place :team alice-team-id)]}
             {:gate :microbatch :table :facts :lane :base :routing-id :team
              :path [:row (chain/place :base alice-base-id)]}]
-           [(apply sources/holders-source :alice-notes :team (rows/by-holder-run :team (person :alice) nil))
-            (apply sources/holders-source :team :base (rows/by-holder-run :base :anyone nil))
+           [(apply sources/holders-source :alice-notes :team (rows/by-holder-run :team (person :alice)))
+            (apply sources/holders-source :team :base (rows/by-holder-run :base :anyone))
             (sources/permission-row-source :alice-notes :team (chain/place :team alice-team-id))
             (sources/permission-row-source :team :base (chain/place :base alice-base-id))])
     (check "a place: the lane routes a streaming lane, the home a microbatch lane, and never the entity"
@@ -1773,7 +1776,7 @@
            [true true true true true true true]
            (mapv (fn [make] (apply = (map make [:team :alice-notes :base :nowhere])))
                  [#(sources/own-rows-source % :team)
-                  #(apply sources/holders-source % :team (rows/by-holder-run :team (person :alice) nil))
+                  #(apply sources/holders-source % :team (rows/by-holder-run :team (person :alice)))
                   #(sources/permission-row-source % :team (chain/place :team alice-team-id))
                   #(sources/place-source % :team :note-41 :text)
                   #(sources/check-source % :team :block-1 :parent)
@@ -1829,9 +1832,9 @@
     (check "which sources are a lane's rights, and which a check, in a streaming lane and in the base under a home"
            [:own-rows :holders :permission nil true false false :own-rows :holders :permission nil true false false]
            (let [points (q (merge alice {:asks [:points-at :parent :canvas-1] :lanes [:team :base]}))
-                 team-holders (apply sources/holders-source :team :team (rows/by-holder-run :team (person :alice) nil))
+                 team-holders (apply sources/holders-source :team :team (rows/by-holder-run :team (person :alice)))
                  team-perm (sources/permission-row-source :team :team (chain/place :team alice-team-id))
-                 base-holders (apply sources/holders-source :team :base (rows/by-holder-run :base :anyone nil))
+                 base-holders (apply sources/holders-source :team :base (rows/by-holder-run :base :anyone))
                  base-perm (sources/permission-row-source :team :base (chain/place :base alice-base-id))]
              [(sources/rights-kind points (sources/own-rows-source :team :team))
               (sources/rights-kind points team-holders)
@@ -1928,26 +1931,20 @@
 (deftest the-rounds-of-a-read-are-the-chains-of-its-sources
   (let [rounds-once (fn [tables query] (:rounds (play-once tables query)))
         rounds-live (fn [tables query] (:rounds (open-live tables [] query)))
-        asking (fn [parts] (q (merge {:asker (person :ann) :session :run-7} parts)))
+        asking (fn [parts] (q (merge {:asker (person :ann)} parts)))
         place-given (asking {:asks [:place :b1 :parent] :lanes [:start :mid :far]})
         place-from (asking {:asks [:place :b1 :parent] :from-lane :start})
         points-given (asking {:asks [:points-at :parent :canvas-1] :lanes [:start :mid :far]})
         points-from (asking {:asks [:points-at :parent :canvas-1] :from-lane :start})
-        writes [[:list :start [:mid :far :extra] 30] [:end :start (person :bea) 30] [:end-run :mid :run-7 (person :ann) 30]
+        writes [[:list :start [:mid :far :extra] 30] [:end :start (person :bea) 30] [:end-lent :mid (person :ann) (person :cal) 30]
                 [:open :far 30] [:end :far (person :ann) 30] [:fact :far (person :maker) :b4 :parent :canvas-1 30]]
         runs (reduce write {}
-                     (concat
-                      (for [l [:solo :given]
-                            w [[:make l 1] [:permission l (person :root) 3]
-                               [:give l (person :bea) (person :root) 4] [:give l (person :cal) (person :root) 5]
-                               [:fact l (person :maker) :p :text "p0" 10]]]
-                        w)
-                      [[:give-run :solo :run-7 (person :ann) (person :bea) 11]
-                       [:give-run :solo :run-8 (person :dov) (person :bea) 12]
-                       [:give :given (person :ann) (person :bea) 11]
-                       [:give-run :given :run-7 (person :ann) (person :cal) 12]]))
-        in (fn [lane & session] (q (cond-> {:asks [:place :p :text] :asker (person :ann) :lanes [lane]}
-                                     (seq session) (assoc :session (first session)))))]
+                     [[:make :solo 1] [:permission :solo (person :root) 3]
+                      [:give :solo (person :bea) (person :root) 4] [:give :solo (person :cal) (person :root) 5]
+                      [:fact :solo (person :maker) :p :text "p0" 10]
+                      [:give-run :solo :run-7 (person :bea) 11]
+                      [:give-run :solo :run-8 (person :bea) 12]])
+        in (fn [asker] (q {:asks [:place :p :text] :asker asker :lanes [:solo]}))]
     (check "asked once, where every permission of the asker's is lent: lane-rights climbs the chain in one turn on the task, so a place settles in 1 select round (2 from a lane) and what points at a thing in 3 (4 from a lane)"
            [1 2 3 4]
            (mapv #(rounds-once chains %) [place-given place-from points-given points-from]))
@@ -1964,27 +1961,19 @@
             (open-live-while-written chains points-from 8 [:end :start (person :bea) 30])
             (every? (fn [[w r]] (<= (open-live-while-written chains points-from r w) 15))
                     (for [w writes r (range 9)] [w r]))])
-    (check "in a sitting where another holder holds a permission, lane-rights never reads that holder's run or chain; in her own sitting it climbs her sitting permission in the same single turn"
+    (check "where two runs hold gives in a lane, a run asks as itself: a person who holds nothing there may not see; a run that holds a give there climbs it in the same single turn; a run that holds none may not see, and lane-rights reads the lane's depot and that run's own holder run alone, nothing of the other runs'"
            [[1 [1] [1] :may-not-see]
             [1 [1] [1] :yes]
             [1 [1] [1] :may-not-see]
-            false]
-           (let [r-none (play-once runs (in :solo))
-                 r-7 (play-once runs (in :solo :run-7))
-                 r-8 (play-once runs (in :solo :run-8))
-                 dov-run [:holders ":solo :person.dov :run-8 " ":solo :person.dov :run-8!"]]
+            #{[:fact (rows/place-key :solo :solo :softland.store/depot)]
+              (into [:holders] (rows/by-holder-run :solo (run :run-9)))}]
+           (let [r-none (play-once runs (in (person :ann)))
+                 r-7 (play-once runs (in (run :run-7)))
+                 r-9 (play-once runs (in (run :run-9)))]
              [[(:rounds r-none) (:calls r-none) (:rights-calls r-none) (get-in r-none [:reading :standing :solo])]
               [(:rounds r-7) (:calls r-7) (:rights-calls r-7) (get-in r-7 [:reading :standing :solo])]
-              [(:rounds r-8) (:calls r-8) (:rights-calls r-8) (get-in r-8 [:reading :standing :solo])]
-              (contains? (get-in r-8 [:snapshots :solo :read-set]) dov-run)]))
-    (check "when her any-sitting permission already stands and allows seeing, lane-rights stops there without scanning her sitting run; when it does not, her sitting run is scanned in the same turn"
-           [[false :yes] [true :yes]]
-           (let [snap-standing (run-rights runs :given :see (person :ann) :run-7)
-                 ended-any (write runs [:end :given (person :ann) 20])
-                 snap-sitting (run-rights ended-any :given :see (person :ann) :run-7)
-                 sit-run (into [:holders] (rows/by-holder-run :given (person :ann) :run-7))]
-             [[(contains? (:read-set snap-standing) sit-run) (:standing snap-standing)]
-              [(contains? (:read-set snap-sitting) sit-run) (:standing snap-sitting)]]))
+              [(:rounds r-9) (:calls r-9) (:rights-calls r-9) (get-in r-9 [:reading :standing :solo])]
+              (set (keys (get-in r-9 [:snapshots :solo :read-set])))]))
     (shown "the rounds of a read do not grow with permission chain depth: asked once, at most 4 select rounds; kept live, at most 8 on unchanging tables, and at most 15 of 24 under any single write while opening")))
 
 (deftest the-checks-of-nearer-lanes
@@ -2257,43 +2246,40 @@
   (let [now (every-small-unseen)
         alone (fn [writes] (every-order (unseen-world writes) nil))
         joined (fn [world] (set (map :path (filter #(= :near (:lane %)) (:held world)))))
-        dov-id (uuid-of [:dov-sit])
-        bea-id (uuid-of [:bea-sit])
+        other-id (uuid-of [:run-8-give])
+        bea-id (uuid-of [:bea-give])
         given (open-live (reduce write {}
-                                 [[:make :near 1] [:make :far 1] [:open :far 2]
-                                  [:permission :near (person :root) 2]
-                                  [:give :near (person :bea) (person :root) 3 {:id bea-id}]
-                                  [:fact :near (person :maker) :p :text "n0" 10]
-                                  [:fact :far (person :maker) :p :text "f0" 11]])
-                         [[:give-run :near :run-7 (person :dov) (person :bea) 100 {:id dov-id}]]
-                         (q {:asks [:place :p :text] :asker (person :ann) :session :run-7 :lanes [:near :far]}))
+                                 (concat
+                                  far-for-run-7
+                                  [[:make :near 1]
+                                   [:permission :near (person :root) 2]
+                                   [:give :near (person :bea) (person :root) 3 {:id bea-id}]
+                                   [:fact :near (person :maker) :p :text "n0" 10]
+                                   [:fact :far (person :maker) :p :text "f0" 11]]))
+                         [[:give-run :near :run-8 (person :bea) 100 {:id other-id}]]
+                         (q {:asks [:place :p :text] :asker (run :run-7) :lanes [:near :far]}))
         after-give (-> given (move [:write] nil))]
-    (check "a live read in a sitting, of a lane that she may not see, is handed nothing in any order of up to three writes there: another holder's sitting permission, its end, the end of the one above it and its new give, a fact; and each order ends on the screen that a read asked once gives"
+    (check "a run's live read of a lane that it may not see is handed nothing in any order of up to three writes there: a give to another run, its end, the end of the one above it and its new give, a fact; and each order ends on the screen that a read asked once gives"
            [155 0 []]
            [(:lists now) (:tells now) (:wrong now)])
-    (check "her read holds the lane's own rows and the six holder runs of everyone and herself, and never another holder's sitting run or permission rows"
+    (check "the run's read holds the lane's own rows and its own holder run alone, and never another run's holder run or permission rows"
            [#{[:own-rows ":near :near :softland.store/" ":near :near :softland.store0"]
-              [:holders ":near :anyone * " ":near :anyone *!"]
-              [:holders ":near :anyone :run-7 " ":near :anyone :run-7!"]
-              [:holders ":near :anyone-signed-in * " ":near :anyone-signed-in *!"]
-              [:holders ":near :anyone-signed-in :run-7 " ":near :anyone-signed-in :run-7!"]
-              [:holders ":near :person.ann * " ":near :person.ann *!"]
-              [:holders ":near :person.ann :run-7 " ":near :person.ann :run-7!"]}
+              [:holders ":near :run.run-7 " ":near :run.run-7!"]}
             []
             false
             false]
            [(joined after-give)
             (vec (moves-of after-give))
-            (contains? (joined after-give) [:row (chain/place :near dov-id)])
+            (contains? (joined after-give) [:row (chain/place :near other-id)])
             (contains? (joined after-give) [:row (chain/place :near bea-id)])])
-    (check "another holder's sitting permission in permissions-by-holder produces zero push callbacks on her read, even without unseen-lanes"
+    (check "a give to another run in permissions-by-holder produces zero push callbacks on the run's read, even without unseen-lanes"
            0
            (:tells (with-redefs [softland.store.read-path.answer/unseen-lanes (constantly #{})]
                      (every-small-unseen))))
-    (check "one order of the review's history alone: the sitting give to another holder and its end hand her nothing"
+    (check "one order of the review's history alone: a give to another run and its end hand the run nothing"
            nil
-           (:wrong (alone [[:give-run-to-another] [:end-run]])))
-    (shown "an asker who may not see a lane is told nothing of it while she asks in a sitting: in" (:lists now) "lists of up to three writes," (:states now) "worlds, no step handed her anything, and another holder's sitting run is never watched")))
+           (:wrong (alone [[:give-another-run] [:end-another-run]])))
+    (shown "a run that may not see a lane is told nothing of it: in" (:lists now) "lists of up to three writes," (:states now) "worlds, no step handed it anything, and another run's holder run is never watched")))
 
 (deftest an-asker-whose-own-permission-does-not-stand-is-told-nothing
   (let [now (every-small-own-unseen)
@@ -2323,16 +2309,16 @@
                                                            (fn [world tell] (when tell (swap! tells inc)) (told* world tell)))]
                                         (every-order (own-unseen-world writes) nil))]
                            [@tells (:wrong played)]))]
-    (check "a live read in a sitting, of a lane that she may not see, where write-only permissions are given to her and her sitting and ended: in every order of every list of up to three such writes and a fact, no step hands her anything, and each order ends on what a read asked once gives"
+    (check "a run's live read of a lane that it may not see, where write-only gives are lent to it by two lenders, and its gives or a lender are ended: in every order of every list of up to three such writes and a fact, no step hands it anything, and each order ends on what a read asked once gives"
            [155 0 []] [(:lists now) (:tells now) (:wrong now)])
-    (check "a write-only give to her and its end by the first holder, alone, hand her nothing"
-           [[0 nil] [0 nil]] [(one [[:bea-write-only]]) (one [[:bea-write-only] [:root-ends-hers]])])
+    (check "a write-only give to the run and its end by the first holder, alone, hand it nothing"
+           [[0 nil] [0 nil]] [(one [[:bea-write-only]]) (one [[:bea-write-only] [:root-ends-its-gives]])])
     (check "the player can fail: without unseen-lanes, joining and leaving write-only permission watches in a lane she may not see hands her answers; and without mark-of remembering her standing, two rights pushes taken before either is handled leak an answer on an unseen lane"
            [true true] [(pos? (:tells without-the-rule)) (pos? leak-without-memory)])
     (shown "an asker whose permissions in a lane never allow seeing is told nothing of the lane: in" (:lists now) "lists of up to three writes," (:states now) "worlds, no step handed her anything; without unseen-lanes or mark-of, steps did")))
 
 (deftest a-row-above-hers-is-read-after-her-own
-  (let [unseen [[:bea-write-only] [:bea-run-write-only] [:bea-again] [:near]]
+  (let [unseen [[:bea-write-only] [:bea-again] [:near]]
         now (every-small-stale-chain unseen)
         with-a-give (every-small-stale-chain [[:bea-gives] [:bea-write-only] [:near]])
         ;; One-act transfer (`BUILD.md` Batch 4 line 4): `old-id` ended and `new-id` granted in one act.
@@ -2376,15 +2362,17 @@
                                (run-swap))
         root-id (standing-perm-id :lab (person :root))
         bea-id (uuid-of [:bea-dedup])
-        ann-id (uuid-of [:ann-dedup])
-        ann-sit-id (uuid-of [:ann-sit-dedup])
+        ;; The write-only give's id is the smaller, so it comes first in the
+        ;; run's holder run, and the walk climbs it before the one that sees.
+        writes-id (uuid-of [:run-dedup-1])
+        sees-id (uuid-of [:run-dedup-2])
         tables (reduce write {} [[:make :lab 1] [:permission :lab (person :root) 2]
                                  [:give :lab (person :bea) (person :root) 3 {:id bea-id}]
-                                 [:give :lab (person :ann) (person :bea) 4 {:id ann-id :allows {:write :all}}]
-                                 [:give-run :lab :run-7 (person :ann) (person :bea) 5 {:id ann-sit-id :allows {:see true}}]])
-        snap (run-rights tables :lab :see (person :ann) :run-7)]
+                                 [:give-run :lab :run-7 (person :bea) 4 {:id writes-id :allows {:write :all}}]
+                                 [:give-run :lab :run-7 (person :bea) 5 {:id sees-id :allows {:see true}}]])
+        snap (run-rights tables :lab :see (run :run-7))]
     (check "an asker who holds a live read open on a lane after an ancestor's end, while new write-only gives, giver grants and facts arrive, is handed nothing in every list of up to three writes, and each order ends on what a read asked once gives"
-           [84 0 #{} []] [(:lists now) (:tells now) (:given now) (:wrong now)])
+           [39 0 #{} []] [(:lists now) (:tells now) (:given now) (:wrong now)])
     (check "a permission transfer in one act never shows a live viewer a state in between: every callback order keeps the nearer lane throughout, whereas treating a mismatched :read-set as :may-not-see instead of :not-known-yet exposes the farther lane in between"
            [[#{[:near []]} nil] true]
            [[swap-seen swap-wrong] (contains? unvalidated-seen [:far [{:lane :near :why :may-not-see}]])])
@@ -2396,16 +2384,15 @@
             (get (:read-set snap) [:fact (rows/place-key :lab :lab :softland.store/depot)])
             (get (:read-set snap) [:fact (chain/place :lab root-id)])
             (get (:read-set snap) [:fact (chain/place :lab bea-id)])
-            (get (:read-set snap) [:fact (chain/place :lab ann-id)])
-            (get (:read-set snap) [:fact (chain/place :lab ann-sit-id)])])
+            (get (:read-set snap) [:fact (chain/place :lab writes-id)])
+            (get (:read-set snap) [:fact (chain/place :lab sees-id)])])
     (shown "read-set stamp validation: in" (:lists now) "unseen lists no step handed her anything, and across a 1-act permission swap zero callback orders showed an intermediate state")))
 
 (deftest a-yes-for-one-act-lets-nobody-see
   (let [yes (UUID. 0 77)
         tables (reduce write {} [[:make :near 1] [:permission :near (person :root) 2] [:give :near (person :bea) (person :root) 3]
                                  [:give-act :near yes (person :ann) (person :bea) 4] [:fact :near (person :maker) :p :text "n0" 10]])
-        asks [{:asks [:place :p :text] :asker (person :ann) :lanes [:near]}
-              {:asks [:place :p :text] :asker (person :ann) :session yes :lanes [:near]}]
+        asks [{:asks [:place :p :text] :asker (person :ann) :lanes [:near]}]
         left-out {:lanes [:near] :left-out [{:lane :near :why :may-not-see}] :place {:holds :no-fact-given}}
         yes-row (get (table tables :streaming :facts) (chain/place :near yes))]
     (check "the yes is where the gate keeps it: on its own id under the permission key, out of permissions-by-holder, covering one exact act for the asker"
@@ -2415,95 +2402,100 @@
              [(:holder held) (first (:covers held)) (:allows held)
               (into {} (subseq by-holder >= ":near :person.ann " < ":near :person.ann!"))
               (boolean (some #(= yes (rows/permission-of-by-holder-key %)) (keys by-holder)))]))
-    (check "a holder whose one permission in a lane that is open to its members is a yes for one act may not see it: asked once and kept live, in no run and in a run whose id is the yes's own"
-           [left-out left-out left-out left-out]
+    (check "a holder whose one permission in a lane that is open to its members is a yes for one act may not see it: asked once and kept live"
+           [left-out left-out]
            (into (mapv #(:answer (play-once tables (q %))) asks)
                  (mapv #(:screen (open-live tables [] (q %))) asks)))
     (check "neither a read asked once nor a live read watches the row of a permission for one exact act"
            [false false]
            (let [yes-src (sources/permission-row-source :near :near (chain/place :near yes))]
-             [(contains? (:wanted (:reading (play-once tables (q (second asks))))) yes-src)
-              (contains? (:held (open-live tables [] (q (second asks)))) yes-src)]))
-    (shown "a yes for one act lets nobody see (R8): its holder, asking once or live, in no run or in a run whose id is the yes's, is left out with :may-not-see")))
+             [(contains? (:wanted (:reading (play-once tables (q (first asks))))) yes-src)
+              (contains? (:held (open-live tables [] (q (first asks)))) yes-src)]))
+    (shown "a yes for one act lets nobody see (R8): its holder, asking once or live, is left out with :may-not-see")))
 
 (deftest the-reviews-probe-of-the-read-path-written-again
   (let [rounds-live (fn [tables query] (:rounds (open-live tables [] query)))
         once (fn [tables query] (let [{:keys [rounds calls rights-calls]} (play-once tables query)] [rounds calls rights-calls]))
         probe-3 (reduce write {}
                         [[:make :start 1] [:permission :start (person :root) 2] [:list :start [:mid :far] 3]
-                         [:give-run :start :run-7 (person :cal) (person :root) 4]
-                         [:make :mid 1] [:permission :mid (person :root) 2] [:give-run :mid :run-7 (person :cal) (person :root) 3]
+                         [:give :start (person :cal) (person :root) 4]
+                         [:make :mid 1] [:permission :mid (person :root) 2] [:give :mid (person :cal) (person :root) 3]
                          [:make :far 1] [:open :far 2] [:marks :far #{:parent} 3]
                          [:fact :far (person :root) :item-1 :parent :target 4]])
         probe-6b (reduce write {}
                          [[:make :start 1] [:permission :start (person :root) 2] [:list :start [:mid :far] 3]
-                          [:give-run :start :run-7 (person :cal) (person :root) 4]
-                          [:make :mid 1] [:permission :mid (person :root) 2] [:give-run :mid :run-7 (person :cal) (person :root) 3]
+                          [:give :start (person :cal) (person :root) 4]
+                          [:make :mid 1] [:permission :mid (person :root) 2] [:give :mid (person :cal) (person :root) 3]
                           [:make :far 1] [:permission :far (person :root) 2] [:marks :far #{:parent} 3]
-                          [:give-run :far :run-7 (person :cal) (person :root) 4]
+                          [:give :far (person :cal) (person :root) 4]
                           [:fact :far (person :root) :item-1 :parent :canvas-1 10]])
-        in-run-7 (fn [thing] (q {:asks [:points-at :parent thing] :asker (person :cal) :session :run-7 :from-lane :start}))
+        cal-from (fn [thing] (q {:asks [:points-at :parent thing] :asker (person :cal) :from-lane :start}))
         probe-4 (reduce write {}
-                        [[:make :near 1] [:permission :near (person :root) 2] [:give :near (person :bea) (person :root) 3]
-                         [:fact :near (person :root) :p :text "secret" 4]
-                         [:make :far 1] [:open :far 2] [:fact :far (person :root) :p :text "public" 3]])
+                        (concat
+                         [[:make :far 1] [:open :far 2] [:permission :far (person :root) 2] [:give-run :far :run-7 (person :root) 2]
+                          [:fact :far (person :root) :p :text "public" 3]]
+                         [[:make :near 1] [:permission :near (person :root) 2] [:give :near (person :bea) (person :root) 3]
+                          [:fact :near (person :root) :p :text "secret" 4]]))
         tells (atom 0)
         probe-4-played (with-redefs [told (let [told* told]
                                             (fn [world tell] (when tell (swap! tells inc)) (told* world tell)))]
-                         (every-order (open-live probe-4 [[:give-run :near :run-7 (person :dov) (person :bea) 100]
-                                                          [:end-run :near :run-7 (person :dov) 101]]
-                                                 (q {:asks [:place :p :text] :asker (person :ann) :session :run-7 :lanes [:near :far]}))
+                         (every-order (open-live probe-4 [[:give-run :near :run-8 (person :bea) 100]
+                                                          [:end-run :near :run-8 101]]
+                                                 (q {:asks [:place :p :text] :asker (run :run-7) :lanes [:near :far]}))
                                       nil))
         cal-id (uuid-of [:cal-probe-5])
+        from-root-id (uuid-of [:run-7-probe-5])
         base-tables (reduce write {}
-                            [[:make :near 1] [:make :far 1] [:open :far 2]
-                             [:marks :near #{:parent} 3] [:marks :far #{:parent} 3]
-                             [:permission :near (person :root) 4] [:give :near (person :bea) (person :root) 5]
-                             [:give :near (person :cal) (person :bea) 6 {:id cal-id}]
-                             [:give :near (person :ann) (person :root) 7]
-                             [:fact :near (person :root) :p1 :parent :canvas-x 10] [:fact :far (person :root) :p1 :parent :canvas-1 11]
-                             [:fact :near (person :root) :p2 :parent :canvas-1 12]])
+                            (concat
+                             far-for-run-7
+                             [[:make :near 1]
+                              [:marks :near #{:parent} 3] [:marks :far #{:parent} 3]
+                              [:permission :near (person :root) 4] [:give :near (person :bea) (person :root) 5]
+                              [:give :near (person :cal) (person :bea) 6 {:id cal-id}]
+                              [:give-run :near :run-7 (person :root) 7 {:id from-root-id}]
+                              [:fact :near (person :root) :p1 :parent :canvas-x 10] [:fact :far (person :root) :p1 :parent :canvas-1 11]
+                              [:fact :near (person :root) :p2 :parent :canvas-1 12]]))
         scenarios [[base-tables
-                    [[:give-run :near :run-7 (person :ann) (person :cal) 100] [:end :near (person :ann) 101] [:fact :near (person :root) :p1 :parent :canvas-1 102]]
-                    {:asks [:points-at :parent :canvas-1] :asker (person :ann) :session :run-7 :lanes [:near :far]}]
+                    [[:give-run :near :run-7 (person :cal) 100] [:end-id :near from-root-id 101] [:fact :near (person :root) :p1 :parent :canvas-1 102]]
+                    {:asks [:points-at :parent :canvas-1] :asker (run :run-7) :lanes [:near :far]}]
                    [base-tables
-                    [[:give-run :near :run-7 (person :ann) (person :cal) 100] [:end :near (person :ann) 101] [:end :near (person :bea) 102]
+                    [[:give-run :near :run-7 (person :cal) 100] [:end-id :near from-root-id 101] [:end :near (person :bea) 102]
                      [:fact :far (person :root) :p3 :parent :canvas-1 103]]
-                    {:asks [:points-at :parent :canvas-1] :asker (person :ann) :session :run-7 :lanes [:near :far]}]
+                    {:asks [:points-at :parent :canvas-1] :asker (run :run-7) :lanes [:near :far]}]
                    [(write base-tables [:list :near [:far] 8])
-                    [[:end :near (person :ann) 100] [:give-run :near :run-7 (person :ann) (person :cal) 101] [:fact :near (person :root) :p1 :parent :canvas-1 102]]
-                    {:asks [:points-at :parent :canvas-1] :asker (person :ann) :session :run-7 :from-lane :near}]
+                    [[:end-id :near from-root-id 100] [:give-run :near :run-7 (person :cal) 101] [:fact :near (person :root) :p1 :parent :canvas-1 102]]
+                    {:asks [:points-at :parent :canvas-1] :asker (run :run-7) :from-lane :near}]
                    [base-tables
-                    [[:give-run :near :run-7 (person :ann) (person :cal) 100] [:end :near (person :ann) 101] [:end :near (person :cal) 102]]
-                    {:asks [:place cal-id :softland.store/permission] :asker (person :ann) :session :run-7
+                    [[:give-run :near :run-7 (person :cal) 100] [:end-id :near from-root-id 101] [:end :near (person :cal) 102]]
+                    {:asks [:place cal-id :softland.store/permission] :asker (run :run-7)
                      :lanes [:near :far] :stores-own-facts true}]
                    [(reduce write {} [[:make :near 1] [:make :far 1] [:open :far 2]
+                                      [:permission :far (person :root) 2] [:give-run :far :near (person :root) 3]
                                       [:permission :near (person :root) 3] [:give :near (person :bea) (person :root) 4]
                                       [:fact :far (person :root) :near :note "far-note" 10]])
-                    [[:give-run :near :near (person :ann) (person :bea) 100] [:end-run :near :near (person :ann) 101] [:give-run :near :near (person :ann) (person :bea) 102]]
-                    {:asks [:entity :near] :asker (person :ann) :session :near :lanes [:near :far] :stores-own-facts true}]]
+                    [[:give-run :near :near (person :bea) 100] [:end-run :near :near 101] [:give-run :near :near (person :bea) 102]]
+                    {:asks [:entity :near] :asker (run :near) :lanes [:near :far] :stores-own-facts true}]]
         probe-5 (mapv (fn [[tables writes query]] (every-order (open-live tables writes (q query)) nil)) scenarios)
-        m-run (reduce write {} [[:make :m-run 1] [:permission :m-run (person :ada) 2] [:give-run :m-run :run-9 (person :cal) (person :ada) 3]
+        m-run (reduce write {} [[:make :m-run 1] [:permission :m-run (person :ada) 2] [:give-run :m-run :run-9 (person :ada) 3]
                                 [:fact :m-run (person :ada) :note :text "from m-run" 4]])
         m-run-bea (reduce write {} [[:make :m-run 1] [:permission :m-run (person :ada) 2] [:give :m-run (person :bea) (person :ada) 3]
-                                    [:give-run :m-run :run-9 (person :dov) (person :bea) 4] [:fact :m-run (person :ada) :note :text "from m-run" 5]])
-        note (fn [who & session] (q (cond-> {:asks [:place :note :text] :asker who :lanes [:m-run]}
-                                       (seq session) (assoc :session (first session)))))]
-    (check "the review's probe 3, a live read from a start lane in a sitting with the farthest lane open to everyone: 8 rounds, within the 24 that a live read is given"
-           8 (rounds-live probe-3 (in-run-7 :target)))
+                                    [:give-run :m-run :run-9 (person :bea) 4] [:fact :m-run (person :ada) :note :text "from m-run" 5]])
+        note (fn [who] (q {:asks [:place :note :text] :asker who :lanes [:m-run]}))]
+    (check "the review's probe 3, a live read from a start lane with the farthest lane open to everyone: 8 rounds, within the 24 that a live read is given"
+           8 (rounds-live probe-3 (cal-from :target)))
     (check "the review's probe 6B, the same with the farthest lane closed to its members: 8 rounds, since open and closed lanes take the same rounds through lane-rights"
-           8 (rounds-live probe-6b (in-run-7 :canvas-1)))
-    (check "the review's probe 4: an asker who may not see the nearer lane, asking in her sitting, while another holder's permission for that sitting is given and ended there: no step hands her anything, in any order, and each order ends on what a read asked once gives"
+           8 (rounds-live probe-6b (cal-from :canvas-1)))
+    (check "the review's probe 4: a run that may not see the nearer lane, while a give to another run is given and ended there: no step hands it anything, in any order, and each order ends on what a read asked once gives"
            [0 nil] [@tells (:wrong probe-4-played)])
     (check "the review's probe 5: its five worlds, every order of the callbacks, and none ends wrong"
            [nil nil nil nil nil] (mapv :wrong probe-5))
-    (check "the review's probe 6A, asked once: Cal in no sitting and in her sitting, and Ada in a sitting where Dov holds a permission, each settle in one select call and one lane-rights query, and Dov's chain is never read"
+    (check "the review's probe 6A, asked once: a person who holds nothing and a run that holds a give; the lane's holder, and a run that holds nothing where another run holds a give: each settles in one select call and one lane-rights query"
            [[1 [1] [1]] [1 [1] [1]] [1 [1] [1]] [1 [1] [1]]]
-           [(once m-run (note (person :cal))) (once m-run (note (person :cal) :run-9))
-            (once m-run-bea (note (person :ada))) (once m-run-bea (note (person :ada) :run-9))])
-    (shown "the review's probe of the read path: probe 3 opens in" (rounds-live probe-3 (in-run-7 :target))
-           "rounds and 6B in" (rounds-live probe-6b (in-run-7 :canvas-1))
-           "| probe 4 hands her nothing over" (:states probe-4-played) "worlds | probe 5's five worlds:" (pr-str (mapv :states probe-5)) "worlds, none wrong")))
+           [(once m-run (note (person :cal))) (once m-run (note (run :run-9)))
+            (once m-run-bea (note (person :ada))) (once m-run-bea (note (run :run-8)))])
+    (shown "the review's probe of the read path: probe 3 opens in" (rounds-live probe-3 (cal-from :target))
+           "rounds and 6B in" (rounds-live probe-6b (cal-from :canvas-1))
+           "| probe 4 hands the run nothing over" (:states probe-4-played) "worlds | probe 5's five worlds:" (pr-str (mapv :states probe-5)) "worlds, none wrong")))
 
 (deftest every-order-of-the-callbacks
   (let [played (mapv (fn [[what k marks facts seen writes]]
@@ -2598,10 +2590,10 @@
               (boolean (some #(= :near (:lane %)) (get-in chain-ended [:screen :left-out])))
               (contains? (:held chain-ended) fact)
               (holder-runs chain-ended)]))
-    (check "a place through a lane that the asker sees under the permission of the sitting she asks in: every list of up to two writes of the end of the sitting permission, a new sitting give, the end of its lender and a new give to the lender, a lane permission given to her and ended, a sitting give to another holder, and a fact, 72 lists, none with an order that ends wrong; the same for what points at a thing under a key that no lane marks"
+    (check "a place through a lane that a run sees under a give lent to it: every list of up to two writes of the end of its gives, a new give from the same lender, the end of that lender and a new give to the lender, a give to it from another lender and the end of that give, a give to another run, and a fact, 72 lists, none with an order that ends wrong; the same for what points at a thing under a key that no lane marks"
            [[72 []] [72 []]] [[(:lists run-place) (:wrong run-place)] [(:lists run-points) (:wrong run-points)]])
-    (check "such a read watches the six holder runs and the three climbed permission rows of her sitting permission; when the sitting permission ends, the read leaves the lane's fact and the permission rows while keeping the six holder runs, and her screen gives the farther lane's fact"
-           [[3 0 6 6] ["n0" :near] ["f0" :far] true]
+    (check "such a read watches the run's own holder run and the three climbed permission rows of its give; when the give ends, the read leaves the lane's fact and the permission rows while keeping the holder run, and the run's screen gives the farther lane's fact"
+           [[3 0 1 1] ["n0" :near] ["f0" :far] true]
            (let [perm-rows (fn [world] (count (filter #(and (= :near (:lane %))
                                                             (= :permission (sources/rights-kind (:query world) %)))
                                                       (:held world))))
@@ -2668,7 +2660,7 @@
     (shown "a lent permission two beneath the lane's first, in every order of the callbacks: a place,"
            (:lists chain-place) "lists and" (:states chain-place) "states; an entity," (:lists chain-entity) "lists; what points at a thing,"
            (:lists chain-points) "lists, none wrong")
-    (shown "an asker who asks in a sitting, while her sitting permission, its lender and her lane permission change, in every order of the callbacks: a place,"
+    (shown "a run that asks as itself, while its gives and their lenders change, in every order of the callbacks: a place,"
            (:lists run-place) "lists and" (:states run-place) "states; what points at a thing," (:lists run-points) "lists and" (:states run-points) "states, none wrong")
     (shown "that Rama's client delivers in these ways and no other is not shown here: the probes of this build ran it, in-process")))
 
@@ -2884,7 +2876,7 @@
            (let [t (tables-at round)
                  fetched (into {} (map (fn [s] [s (acts-value t s)])) missing)
                  snap (when needs-rights
-                        (run-rights t lane :acts (:asker query) (:session query)))
+                        (run-rights t lane :acts (:asker query)))
                  round-sources (cond-> (set missing)
                                  needs-rights
                                  (conj {:gate (first-act/depot-at-making lane)
@@ -2898,12 +2890,10 @@
                     (conj read round-sources)))))))))
 
 (defn- acts-of
-  ([lane start most asker] (acts-of lane start most asker nil))
-  ([lane start most asker session]
-   (q (cond-> {:asks [:acts start most] :from-lane lane}
-        asker (assoc :asker asker)
-        (nil? asker) (assoc :not-signed-in true)
-        session (assoc :session session)))))
+  [lane start most asker]
+  (q (cond-> {:asks [:acts start most] :from-lane lane}
+       asker (assoc :asker asker)
+       (nil? asker) (assoc :not-signed-in true))))
 
 (defn- given
   [answer]
@@ -2993,11 +2983,11 @@
               (given (:answer (play-acts open (acts-of :lab 0 10 (person :bo)))))
               (given (:answer (play-acts open (acts-of :lab 0 10 (agent :ada)))))
               (:too-many-permissions (play-acts flood (acts-of :lab 0 10 (agent :ada))))]))
-    (check "the permission of the run that she asks in lets a holder of no permission of her own read the acts whole; a yes for one act lets nobody read them"
+    (check "a give that a run holds lets the run, asking as itself, read the acts whole; a yes for one act lets nobody read them"
            [all-whole [[2 :whole] [5 :too-heavy]]]
-           (let [run (lab-world [:give-run :lab :run-1 (person :cy) (person :ann) 7])
+           (let [a-run (lab-world [:give-run :lab :run-1 (person :ann) 7])
                  yes (lab-world [:give-act :lab (UUID. 9 9) (person :cy) (person :ann) 7])]
-             [(given (:answer (play-acts run (acts-of :lab 0 10 (person :cy) :run-1))))
+             [(given (:answer (play-acts a-run (acts-of :lab 0 10 (run :run-1)))))
               (given (:answer (play-acts yes (acts-of :lab 0 10 (person :cy)))))]))
     (check "in a lane that is not made, the who that a refused thing names reads it whole, and nobody else is given anything of the lane"
            [[[0 :whole] [2 :whole]] [{:lane :void :why :not-made}] [] [{:lane :void :why :not-made}]]

@@ -7,7 +7,10 @@
   is of the thing as it arrived: it holds the act-id and the maker's
   syntax, so that a maker tells her own answer from another thing's under
   the same act-id. It holds no depot: a thing names none, so the digest of
-  a thing does not change with the depot that its lane is on. The digest
+  a thing does not change with the depot that its lane is on. It holds no
+  sitting either: an act names none, so one act sent again from another
+  sitting, under its act-id, is the same thing and reads its first
+  answer. The digest
   by which a permission for one exact act names its act, `hex-for-a-yes`,
   is of the act as its maker made it, in the one form that
   `softland.store.act/parse` gives, without the act-id, the time and the

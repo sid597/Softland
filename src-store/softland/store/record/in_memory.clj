@@ -75,10 +75,9 @@
 (defn may-see
   "Whether an asker may see a lane, read once from the record: what
   `softland.store.read-path.lanes/standing` says of her rights. `asker` is
-  nil for one who is not signed in; `session` is the sitting that she asks
-  in, or nil."
-  [record lane asker session]
-  (loop [state (lanes/rights-begin lane asker session)]
+  nil for one who is not signed in."
+  [record lane asker]
+  (loop [state (lanes/rights-begin lane asker)]
     (if-let [reads (seq (lanes/rights-reads state))]
       (recur (lanes/rights-resume state (into {} (map (fn [read] [read (read-one record read)])) reads)))
       (lanes/standing (lanes/rights state)))))

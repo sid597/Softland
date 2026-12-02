@@ -8,8 +8,9 @@
   (`softland.store.gate.walk`), against a record held as a map
   (`softland.store.record.in-memory`), and reads what the gate answered and
   who may see the lane. The checks are told in the order of the lines of
-  `src/proposal/permissions-2026-11-27/BUILD.md`, batches 1 to 4, and each
-  sentence says what must hold.
+  `src/proposal/permissions-2026-11-27/BUILD.md`, batches 1 to 4, then
+  those of Sid's decision of 2 December 2026 that a run is the who of its
+  own acts; each sentence says what must hold.
 
   What it does not reach. A gate's module that drives the walk against its
   tables, and a read that is kept live: both need a cluster, and are proved
@@ -68,6 +69,8 @@
 (def ^:private zed :person.zed)
 (def ^:private ada :agent.ada)
 (def ^:private bot :agent.bot)
+(def ^:private run-7 :run.r7)
+(def ^:private run-8 :run.r8)
 
 (defn- g "The id of the n-th permission of a check." [n] (UUID. 71 (long n)))
 (def ^:private g0 "The id of the lane's first permission." (g 0))
@@ -80,7 +83,7 @@
 
 (defn- says
   "What a permission says: to whom, what it allows, who gave it and under
-  which permission; and of `more`, `:lent-from`, `:session` and `:covers`."
+  which permission; and of `more`, `:lent-from` and `:covers`."
   [holder allows giver under & {:as more}]
   (cond-> (merge {:holder holder :allows allows :covers [:default-group lane] :given-by giver} more)
     under (assoc :under under)))
@@ -93,7 +96,7 @@
   "A maker's act: who sends it, the permission that it names or nil, and
   its facts."
   [who permission & facts]
-  (cond-> {:version act/version :who who :lane lane :session :sit-1 :facts (vec facts)}
+  (cond-> {:version act/version :who who :lane lane :facts (vec facts)}
     permission (assoc :permission permission)))
 
 (def ^:private making
@@ -131,8 +134,8 @@
   (:record (played (cons making makers))))
 
 (defn- sees
-  ([record who] (sees record who nil))
-  ([record who session] (memory/may-see record lane who session)))
+  [record who]
+  (memory/may-see record lane who))
 
 (defn- says-at "What the permission at an id says, from its row." [record id]
   (record/held-permission (get (:facts record) (chain/place lane id))))
@@ -154,15 +157,17 @@
                       (by asha g0 {:e (g 1) :k :softland.store/act-permission :v (says ben see asha g0)})
                       (by asha g0 {:e lane :k :softland.store/who-may-see :v :everyone})))
      [:permission-not-an-id :who-not-a-party :store-key-not-known :store-key-not-known :store-key-not-known]]
-    ["a permission sits on a UUID, and says who holds it, what it allows and covers, and who gave it: anything else is refused by the declaration"
+    ["a permission sits on a UUID, and says who holds it, what it allows and covers, and who gave it: anything else is refused by the declaration, a :session among it"
      (fn [] (verdicts (by asha g0 (gives :person.ben (says ben see asha g0)))
                       (by asha g0 (gives (g 1) (dissoc (says ben see asha g0) :given-by)))
                       (by asha g0 (gives (g 1) (says ben {} asha g0)))
                       (by asha g0 (gives (g 1) (says ben {:see true :give #{}} asha g0)))
                       (by asha g0 (gives (g 1) (says :ben see asha g0)))
-                      (by asha g0 (gives (g 1) (assoc (says ben see asha g0) :uses 3)))))
+                      (by asha g0 (gives (g 1) (assoc (says ben see asha g0) :uses 3)))
+                      (by asha g0 (gives (g 1) (assoc (says ben see asha g0) :session :sit-7)))))
      [:permission-fact-not-on-an-id :permission-fact-not-a-permission :permission-fact-not-a-permission
-      :permission-fact-not-a-permission :permission-fact-not-a-permission :permission-fact-not-a-permission]]
+      :permission-fact-not-a-permission :permission-fact-not-a-permission :permission-fact-not-a-permission
+      :permission-fact-not-a-permission]]
     ["an act names one permission by its id, and a row holds that id and no text of a permission: who gave a permission, under what, and what it is lent from are in what it says"
      (fn [] (let [record (after (by asha g0 (gives (g 1) (says ben member asha g0)))
                                 (by ben (g 1) (gives (g 2) (says ada see ben (g 1) :lent-from (g 1)))))]
@@ -171,7 +176,7 @@
                (contains? (get (:facts record) (chain/place lane g0)) :permission)]))
      [(str (g 1)) {:given-by ben :under (g 1) :lent-from (g 1)} false]]
     ["a part of what a permission says that is given as nil is left out, so two values that say the same have one text"
-     (fn [] (says-at (after (by asha g0 (gives (g 1) (assoc (says ben see asha g0) :lent-from nil :session nil))))
+     (fn [] (says-at (after (by asha g0 (gives (g 1) (assoc (says ben see asha g0) :lent-from nil))))
                      (g 1)))
      (says ben see asha g0)]]))
 
@@ -245,25 +250,16 @@
 
 (deftest what-batch-1-keeps-as-today
   (holds
-   [["a permission that is good for one login sitting takes an act only in that sitting, and lets its holder see only when she asks in it"
-     (fn [] (let [given (by asha g0 (gives (g 1) (says ben see-write asha g0 :session :sit-7)))
-                  record (after given)]
-              [(verdicts given
-                         (assoc (by ben (g 1) (note :thing-1 "in it")) :session :sit-7)
-                         (assoc (by ben (g 1) (note :thing-1 "in another")) :session :sit-8))
-               (sees record ben :sit-7) (sees record ben :sit-8) (sees record ben)]))
-     [[:accepted :accepted :permission-for-another-sitting] :yes :may-not-see :may-not-see]]
-    ["a permission for one exact act takes that act and no other, part for part, its who and its sitting among them, and lets nobody see the lane"
+   [["a permission for one exact act takes that act and no other, part for part, its who among them, and lets nobody see the lane"
      (fn [] (let [the-act (by ben nil (note :thing-1 "the one act"))
                   yes (by asha g0 (gives (g 1) (says ben {:see true :write :all} asha g0
                                                      :covers [:exact-act (digest/hex-for-a-yes the-act)])))]
               [(verdicts yes
                          (by ben (g 1) (note :thing-1 "another act"))
-                         (assoc (by ben (g 1) (note :thing-1 "the one act")) :session :sit-2)
                          (by cal (g 1) (note :thing-1 "the one act"))
                          (by ben (g 1) (note :thing-1 "the one act")))
                (sees (after yes) ben)]))
-     [[:accepted :act-not-the-one-permitted :act-not-the-one-permitted :who-not-the-permissions-holder :accepted]
+     [[:accepted :act-not-the-one-permitted :who-not-the-permissions-holder :accepted]
       :may-not-see]]
     ["an act under an act-id that has an answer is not decided again and writes nothing, whether it is the same act or another"
      (fn [] (let [{:keys [record]} (played [making (by asha g0 (note :thing-1 "first"))])
@@ -334,12 +330,13 @@
                       (by asha g0 (gives (g 3) (says dee see asha g0)))
                       (by dee (g 3) (gives (g 4) (says ada see-write dee (g 3) :lent-from (g 3))))))
      [:accepted :permission-gives-more-than-its-giver-may :accepted :permission-gives-more-than-its-giver-may]]
-    ["a give covers no more than the permission it is made under: not another lane, and not every sitting under a permission for one"
-     (fn [] (verdicts (by asha g0 (gives (g 1) (says ben member asha g0 :covers [:default-group :elsewhere])))
-                      (by asha g0 (gives (g 2) (says ben member asha g0 :session :sit-1)))
-                      (by ben (g 2) (gives (g 3) (says cal see ben (g 2))))
-                      (by ben (g 2) (gives (g 4) (says cal see ben (g 2) :session :sit-1)))))
-     [:permission-covers-more-than-the-acts-own :accepted :permission-covers-more-than-the-acts-own :accepted]]
+    ["a give covers no more than the permission it is made under: not another lane, and not the lane's default group under a permission for one exact act"
+     (fn [] (let [the-give (by ben nil (gives (g 3) (says cal see ben (g 2))))]
+              (verdicts (by asha g0 (gives (g 1) (says ben member asha g0 :covers [:default-group :elsewhere])))
+                        (by asha g0 (gives (g 2) (says ben member asha g0
+                                                       :covers [:exact-act (digest/hex-for-a-yes the-give)])))
+                        (assoc the-give :permission (g 2)))))
+     [:permission-covers-more-than-the-acts-own :accepted :permission-covers-more-than-the-acts-own]]
     ["a chain of lent permissions holds 32 at most"
      (fn [] (let [lends (for [n (range 1 33)]
                           (by (if (= 1 n) asha (if (even? n) ada bot)) (g (dec n))
@@ -466,14 +463,14 @@
                     (by asha g0 (gives (g 6) (says dee member asha g0 :lent-from g0)))
                     (by dee (g 6) (gives (g 4) (says dee member asha g0)))))
        [:accepted :accepted :made-under-a-lent-permission-is-lent :accepted :made-under-a-lent-permission-is-lent]]
-      ["a raise under a permission for one sitting adds nothing to a permission that is good in every sitting"
-       (fn [] (then (by asha g0 (gives (g 4) (says dee see asha g0)))
-                    (by asha g0 (gives (g 5) (says dee owner asha g0 :session :sit-7)))
-                    (assoc (by dee (g 5) (gives (g 4) (says dee owner asha g0))) :session :sit-7)
-                    (assoc (by dee (g 5) (gives (g 4) (says dee member asha g0))) :session :sit-7)
-                    (assoc (by dee (g 4) (note :thing-1 "in another sitting")) :session :sit-9)))
-       [:accepted :accepted :permission-covers-more-than-the-acts-own :permission-covers-more-than-the-acts-own
-        :permission-does-not-allow-writing]]
+      ["a raise under a permission for one exact act adds nothing to a permission that covers the lane's default group"
+       (fn [] (let [the-raise (by dee nil (gives (g 4) (says dee member asha g0)))]
+                (then (by asha g0 (gives (g 4) (says dee see asha g0)))
+                      (by asha g0 (gives (g 5) (says dee member asha g0
+                                                     :covers [:exact-act (digest/hex-for-a-yes the-raise)])))
+                      (assoc the-raise :permission (g 5))
+                      (by dee (g 4) (note :thing-1 "under the one she held before")))))
+       [:accepted :accepted :permission-covers-more-than-the-acts-own :permission-does-not-allow-writing]]
       ["a holder lowers her own: lowering needs what ending needs, and she may end it"
        (fn [] (then (by ben (g 1) (gives (g 1) (says ben see asha g0)))))
        [:accepted]]
@@ -486,12 +483,10 @@
        [[:accepted :accepted :permission-does-not-allow-writing :accepted :accepted]
         :yes :yes
         (says ada see-write ben (g 1) :lent-from (g 1))]]
-      ["not built, and refused: a change of what a permission covers or of its sitting; and a change that changes nothing"
-       (fn [] (then (by asha g0 (gives (g 1) (says ben member asha g0 :session :sit-1)))
-                    (by asha g0 (gives (g 1) (says ben member asha g0 :covers [:exact-act (apply str (repeat 64 "0"))])))
+      ["not built, and refused: a change of what a permission covers; and a change that changes nothing"
+       (fn [] (then (by asha g0 (gives (g 1) (says ben member asha g0 :covers [:exact-act (apply str (repeat 64 "0"))])))
                     (by asha g0 (gives (g 1) (says ben member asha g0)))))
-       [:changing-what-a-permission-covers-not-built :changing-what-a-permission-covers-not-built
-        :change-changes-nothing]]])))
+       [:changing-what-a-permission-covers-not-built :change-changes-nothing]]])))
 
 (deftest owners-and-the-hand-over
   (let [settings (fn [who permission]
@@ -668,7 +663,7 @@
                             (gives base-first (base-says :system owner :system nil)))
         open-base (base-act :system base-first
                             (gives (first-act/first-anyone-id base) (base-says :anyone see :system base-first)))
-        base-sees (fn [record who] (memory/may-see record base who nil))]
+        base-sees (fn [record who] (memory/may-see record base who))]
     (holds
      [["the base is the system's, as today: its making act is taken only with the system as its first holder"
        (fn [] [(:verdicts (played [make-base]))
@@ -695,11 +690,10 @@
 
 (deftest what-a-decision-reads-and-writes
   (holds
-   [["a give puts the permission in the order by holder with the decision's stamp, an in-place change writes the new decision's stamp there, an end takes it out, and a permission for one sitting has its sitting in the key"
-     (fn [] (let [k1 (record/by-holder-key lane ben nil (g 1))
-                  k2 (record/by-holder-key lane ben :sit-7 (g 2))
+   [["a give puts the permission in the order by holder under the key \"<lane> <holder> <id>\" with the decision's stamp, a give to a run under the run as its holder; an in-place change writes the new decision's stamp there, and an end takes it out"
+     (fn [] (let [k1 (record/by-holder-key lane ben (g 1))
                   acts [(by asha g0 (gives (g 1) (says ben see asha g0)))
-                        (by asha g0 (gives (g 2) (says ben see asha g0 :session :sit-7)))]
+                        (by asha g0 (gives (g 2) (says run-7 see asha g0 :lent-from g0)))]
                   r-given (apply after acts)
                   r-changed (apply after (conj acts (by asha g0 (gives (g 1) (says ben member asha g0)))))
                   r-ended (apply after (conj acts
@@ -709,13 +703,13 @@
                (get (:by-holder r-given) k1)
                (get (:by-holder r-changed) k1)
                (vec (keys (:by-holder r-ended)))]))
-     [[(record/by-holder-key lane asha nil g0)
-       (record/by-holder-key lane ben nil (g 1))
-       (record/by-holder-key lane ben :sit-7 (g 2))]
+     [[(str ":lab :person.asha " g0)
+       (str ":lab :person.ben " (g 1))
+       (str ":lab :run.r7 " (g 2))]
       1
       3
-      [(record/by-holder-key lane asha nil g0)
-       (record/by-holder-key lane ben :sit-7 (g 2))]]]
+      [(str ":lab :person.asha " g0)
+       (str ":lab :run.r7 " (g 2))]]]
     ["the use of a permission for one exact act is a row with no value that no fact wrote, where an end is a row that a fact wrote"
      (fn [] (let [the-act (by ben nil (note :thing-1 "the one act"))
                   record (after (by asha g0 (gives (g 1) (says ben {:write :all} asha g0
@@ -728,8 +722,8 @@
               [(record/used? use) (record/ended? use) (contains? use :by-index)
                (record/ended? end) (record/used? end) (contains? end :by-index)
                (keys (:by-holder record))]))
-     [true false false true false true [(record/by-holder-key lane asha nil g0)]]]
-    ["the walk asks for the rows above a permission one at a time, and reads nothing above a permission that its holder or its sitting refuses"
+     [true false false true false true [(record/by-holder-key lane asha g0)]]]
+    ["the walk asks for the rows above a permission one at a time, and reads nothing above a permission that its holder refuses"
      (fn [] (let [record (after (by asha g0 (gives (g 1) (says ben member asha g0)))
                                 (by ben (g 1) (gives (g 2) (says ada see-write ben (g 1) :lent-from (g 1))))
                                 (by ada (g 2) (gives (g 3) (says bot see-write ada (g 2) :lent-from (g 2)))))
@@ -798,25 +792,25 @@
       [true true true false]]]
     ["lane-rights snapshots read :anyone first on :see, distinguish :holder, :visitor and :outside on :acts, return :too-many-permissions at the 32 holder-scan or chain bound, and gate live standing on entry-for-entry read-set stamp equality"
      (fn []
-       (let [run-snapshot (fn [record question who session]
-                            (loop [st (read-lanes/rights-begin lane question who session)]
+       (let [run-snapshot (fn [record question who]
+                            (loop [st (read-lanes/rights-begin lane question who)]
                               (if-let [rs (seq (read-lanes/rights-reads st))]
                                 (recur (read-lanes/rights-resume st (into {} (map (fn [r] [r (memory/read-one record r)])) rs)))
                                 (read-lanes/rights-snapshot st))))
              open-rec (after (by asha g0 (gives (g 1) (says :anyone see asha g0))))
-             see-asha (run-snapshot open-rec :see asha :sit-1)
-             see-anon (run-snapshot open-rec :see nil nil)
-             acts-asha (run-snapshot open-rec :acts asha :sit-1)
-             acts-zed (run-snapshot open-rec :acts zed :sit-1)
-             acts-ada (run-snapshot open-rec :acts ada :sit-1)
+             see-asha (run-snapshot open-rec :see asha)
+             see-anon (run-snapshot open-rec :see nil)
+             acts-asha (run-snapshot open-rec :acts asha)
+             acts-zed (run-snapshot open-rec :acts zed)
+             acts-ada (run-snapshot open-rec :acts ada)
              flood-rec (apply after (for [i (range 1 34)]
                                       (by asha g0 (gives (g i) (says ada {:write :all} asha g0 :lent-from g0)))))
-             flood-snap (run-snapshot flood-rec :see ada :sit-1)
+             flood-snap (run-snapshot flood-rec :see ada)
              own-src (read-sources/own-rows-source lane lane)
              known-match {own-src {(record/place-key lane lane :softland.store/depot)
                                    (get (:facts open-rec) (record/place-key lane lane :softland.store/depot))}
-                          (read-sources/holders-source lane lane (str lane " :anyone * ") (str lane " :anyone *!"))
-                          {(record/by-holder-key lane :anyone nil (g 1)) 1}
+                          (read-sources/holders-source lane lane (str lane " :anyone ") (str lane " :anyone!"))
+                          {(record/by-holder-key lane :anyone (g 1)) 1}
                           (read-sources/permission-row-source lane lane (chain/place lane (g 1)))
                           (get (:facts open-rec) (chain/place lane (g 1)))}
              known-stale (assoc-in known-match
@@ -833,13 +827,45 @@
           (read-sources/lane-standing lane lane :live {lane see-asha} known-stale)
           (:refuse (read-query/check {:asks [:place :thing-1 :note] :asker :anyone :lanes [lane]}))
           (:refuse (read-query/check {:asks [:place :thing-1 :note] :asker :asha :lanes [lane]}))
-          (read-lanes/valid-rights-query? lane lane :see :anyone nil)
-          (read-lanes/valid-rights-query? lane lane :see :anyone-signed-in nil)
-          (read-lanes/valid-rights-query? lane lane :see :asha nil)
+          (read-lanes/valid-rights-query? lane lane :see :anyone)
+          (read-lanes/valid-rights-query? lane lane :see :anyone-signed-in)
+          (read-lanes/valid-rights-query? lane lane :see :asha)
           (:who-may-read-acts acts-zed)
           (some? ok)]))
      [true :yes :holder :visitor :outside :too-many-permissions :yes :not-known-yet
       :asker-not-a-party :asker-not-a-party false false false :members true]]]))
+
+;; ------------------------------------- since 2 December 2026: a run is the who
+
+(deftest a-run-is-the-who-of-its-acts
+  (holds
+   [["a give whose holder is a run takes that run's acts and lets that run see the lane; an act of another run under it is refused, and another run does not see by it"
+     (fn [] (let [given (by asha g0 (gives (g 1) (says run-7 see-write asha g0 :lent-from g0)))
+                  record (after given)]
+              [(verdicts given
+                         (by run-7 (g 1) (note :thing-1 "the run itself"))
+                         (by run-8 (g 1) (note :thing-1 "another run")))
+               (sees record run-7) (sees record run-8)]))
+     [[:accepted :accepted :who-not-the-permissions-holder] :yes :may-not-see]]
+    ["A run writes under a give that its instance lent it; after the instance ends that give, the run's next act is refused :permission-ended."
+     (fn [] (verdicts (by asha g0 (gives (g 1) (says ada see-write asha g0 :lent-from g0)))
+                      (by ada (g 1) (gives (g 2) (says run-7 see-write ada (g 1) :lent-from (g 1))))
+                      (by run-7 (g 2) (note :thing-1 "the run writes"))
+                      (by ada (g 1) (ends (g 2)))
+                      (by run-7 (g 2) (note :thing-1 "after the end"))))
+     [:accepted :accepted :accepted :accepted :permission-ended]]
+    ["{:who :run.x} under a give held by :agent.y is refused :who-not-the-permissions-holder."
+     (fn [] (verdicts (by asha g0 (gives (g 1) (says :agent.y see-write asha g0 :lent-from g0)))
+                      (by :run.x (g 1) (note :thing-1 "not its give"))))
+     [:accepted :who-not-the-permissions-holder]]
+    ["One act that gives a lane's holder a second owner permission and ends the first: every give lent from the first falls (decision.clj, `whole-fault`)."
+     (fn [] (verdicts (by asha g0 (gives (g 1) (says ada see-write asha g0 :lent-from g0)))
+                      (by asha g0 (gives (g 2) (says run-7 see-write asha g0 :lent-from g0)))
+                      (by asha g0 (gives (g 3) (says asha owner asha g0)) (ends g0))
+                      (by ada (g 1) (note :thing-1 "the agent, after"))
+                      (by run-7 (g 2) (note :thing-1 "the run, after"))
+                      (by asha (g 3) (note :thing-1 "she, under her second"))))
+     [:accepted :accepted :accepted :permission-above-ended :permission-above-ended :accepted]]]))
 
 (defn test-ns-hook
   "Runs the checks in the order in which the proof tells them."
@@ -857,7 +883,8 @@
   (owners-and-the-hand-over)
   (seen-by-everyone-is-a-permission)
   (no-access-from-a-setting-or-from-code)
-  (what-a-decision-reads-and-writes))
+  (what-a-decision-reads-and-writes)
+  (a-run-is-the-who-of-its-acts))
 
 (defn -main
   "Runs the proof and exits: status 0 when each check holds. It takes no

@@ -204,7 +204,7 @@
           :accepted? (= :accepted (:answer answer))}))))
   ([who lane facts]
    (act! {:version 1 :who who :lane lane :permission (perm/permission-id (perm who lane))
-          :session :read-path-proof :facts facts})))
+          :facts facts})))
 
 (defn- put!
   "Sends one act that must be accepted, and holds that it was. Gives what
@@ -215,7 +215,7 @@
      got))
   ([who lane facts]
    (put! {:version 1 :who who :lane lane :permission (perm/permission-id (perm who lane))
-          :session :read-path-proof :facts facts})))
+          :facts facts})))
 
 (defonce ^{:private true
            :doc "A count for minting a fresh permission id each time a helper
@@ -232,7 +232,7 @@
      (swap! permissions assoc [holder lane] own)
      (when open?
        (swap! permissions assoc [:anyone lane] (perm/open-permission lane holder own)))
-     (put! (perm/making-act lane holder holder :read-path-proof opts)))))
+     (put! (perm/making-act lane holder holder opts)))))
 
 (defn- give!
   "A holder of a lane gives another who a permission in it, lent from her
@@ -637,7 +637,7 @@
 (deftest a-part-of-a-row-is-given-only-when-asked
   (let [place (fn [with] (:place (ask {:asks [:place :note-41 :text] :asker (person :alice) :lanes [:main] :with with})))
         _ (swap! permissions assoc [(person :dora) :dora] (perm/first-permission (person :dora) :dora {:given-by :system}))
-        made (let [sent (door/send-act (the-door) (perm/making-act :dora :system (person :dora) :read-path-proof))]
+        made (let [sent (door/send-act (the-door) (perm/making-act :dora :system (person :dora)))]
                (door/answer-of (the-door) (:act-id sent) (:digest sent)))
         depot (:place (ask {:asks [:place :dora :softland.store/depot] :asker (person :dora) :lanes [:dora]
                             :stores-own-facts true :with #{:writer :permission}}))]
@@ -1452,35 +1452,36 @@
         _ (setting! :t-run (person :ada) :everyone)
         _ (put! (person :ada) :t-run [(fact :note :text "from t-run")])
         _ (put! (person :ada) :m-run [(fact :note :text "from m-run")])
-        for-run (fn [who session]
-                  (perm/run-permission who :m-run (perm (person :ada) :m-run) session :see {:salt (swap! give-salt inc)}))
+        for-run (fn [run-id]
+                  (perm/run-permission run-id :m-run (perm (person :ada) :m-run) :see {:salt (swap! give-salt inc)}))
         give-run! (fn [p] (put! (person :ada) :m-run [(perm/permission-fact p)]))
-        run-9 (for-run (person :cal) :run-9)
+        run-9 (for-run :run-9)
         _ (give-run! run-9)
-        query (fn [who session] (cond-> {:asks [:place :note :text] :asker who :lanes [:m-run :t-run]}
-                                  session (assoc :session session)))
+        query (fn [who] {:asks [:place :note :text] :asker who :lanes [:m-run :t-run]})
         seen (fn [answer] [(:left-out answer) ((juxt :lane :value) (:place answer))])
         left-out [{:lane :m-run :why :may-not-see}]
-        once (mapv (fn [[who session]] (seen (ask (query who session))))
-                   [[(person :cal) :run-9] [(person :cal) nil] [(person :cal) :run-8] [(person :dov) :run-9]])
+        t-run-out [{:lane :t-run :why :may-not-see}]
+        both-out [{:lane :m-run :why :may-not-see} {:lane :t-run :why :may-not-see}]
+        once (mapv (fn [who] (seen (ask (query who))))
+                   [(run :run-9) (person :cal) (run :run-8)])
         place-of (fn [read] ((juxt :lane :value) (:place (screen read))))
-        cal (live (query (person :cal) :run-9))
-        cal-now (:now cal)
+        a-run (live (query (run :run-9)))
+        run-now (:now a-run)
         _ (put! (person :ada) :m-run [(perm/end-fact run-9)])
-        _ (wait-until #(seq (:left-out (screen cal))))
-        cal-left (last (changes cal))
-        _ (give-run! (for-run (person :cal) :run-9))
-        _ (wait-until #(= :m-run (first (place-of cal))))
-        cal-back (last (changes cal))
-        _ (leave! cal)]
-    (check "a read asked once in a run, through a lane open to its members: the asker sees the lane under the permission of the run that she asks in; not when she names no run, or another run; and another who that asks in that run is given nothing by it"
-           [[[] [:m-run "from m-run"]] [left-out [:t-run "from t-run"]] [left-out [:t-run "from t-run"]] [left-out [:t-run "from t-run"]]]
+        _ (wait-until #(= both-out (:left-out (screen a-run))))
+        run-left (last (changes a-run))
+        _ (give-run! (for-run :run-9))
+        _ (wait-until #(= :m-run (first (place-of a-run))))
+        run-back (last (changes a-run))
+        _ (leave! a-run)]
+    (check "a read asked once by a run, as itself, through a lane open to its members and then one open to everyone: the run sees the first under the give that it holds, and the lane open to everyone is left out, since a run never sees through everyone; a person who holds nothing there sees only the lane open to everyone; another run sees neither"
+           [[t-run-out [:m-run "from m-run"]] [left-out [:t-run "from t-run"]] [both-out [nil nil]]]
            once)
-    (check "a live read asked in a run: the lane is in; the run's permission ends, and she is told a whole answer that leaves the lane out; the run is given one again, and the lane joins with its fact"
-           [[[] [:m-run "from m-run"]] [left-out [:t-run "from t-run"]] [[] [:m-run "from m-run"]]]
-           [(seen cal-now) (seen (:anew cal-left)) (seen (:anew cal-back))])
-    (shown "a read asked in a run: once, in the run, in no run, in another run, and by another who in that run:" (pr-str (mapv first once))
-           "| live, at the end of the run's permission:" (pr-str (:left-out (:anew cal-left))))))
+    (check "a live read asked by a run: the lane is in; the run's give ends, and it is told a whole answer that leaves the lane out, with the lane open to everyone; the run is given one again, and the lane joins with its fact"
+           [[t-run-out [:m-run "from m-run"]] [both-out [nil nil]] [t-run-out [:m-run "from m-run"]]]
+           [(seen run-now) (seen (:anew run-left)) (seen (:anew run-back))])
+    (shown "a read asked by a run: once, by the run, by a person, by another run:" (pr-str (mapv first once))
+           "| live, at the end of the run's give:" (pr-str (:left-out (:anew run-left))))))
 
 (deftest the-reviews-cluster-probe-written-again
   (let [perm-key declaration/permission-key
@@ -1492,7 +1493,7 @@
         ;; receipt 1: a yes ended, a try while it is ended, and a yes given again
         _ (make! :c-lab (person :asha))
         root (perm (person :asha) :c-lab)
-        x {:version 1 :who (person :ben) :lane :c-lab :session :run-1 :facts [(fact :exp-1 :dose "5 mg")]}
+        x {:version 1 :who (person :ben) :lane :c-lab :facts [(fact :exp-1 :dose "5 mg")]}
         hex-x (digest/hex-for-a-yes x)
         [u1 u2] (repeatedly 2 #(UUID/randomUUID))
         pa1 (perm/act-permission (person :ben) :c-lab root u1 hex-x)
@@ -1501,7 +1502,7 @@
         attempt-1 (send! (assoc x :permission (perm/permission-id pa1)) nil)
         _ (give! :c-lab (person :asha) (person :cal) :see-and-act)
         cal-perm (perm (person :cal) :c-lab)
-        cals (fn [facts] {:version 1 :who (person :cal) :lane :c-lab :permission (perm/permission-id cal-perm) :session :s0 :facts facts})
+        cals (fn [facts] {:version 1 :who (person :cal) :lane :c-lab :permission (perm/permission-id cal-perm) :facts facts})
         again-at-u1 (send! (cals [(perm/permission-fact (perm/act-permission (person :ben) :c-lab cal-perm u1 hex-x))]) nil)
         pa2 (perm/act-permission (person :ben) :c-lab cal-perm u2 hex-x)
         re-grant (send! (cals [(perm/permission-fact pa2)]) nil)
@@ -1512,7 +1513,7 @@
         ida (perm (person :ida) :c-studio)
         _ (give! :c-studio (person :ida) (person :cal) :see)
         cal-see (perm (person :cal) :c-studio)
-        joes {:version 1 :who (person :joe) :lane :c-studio :session :run-1 :facts [(fact :secret :dose "5 mg")]}
+        joes {:version 1 :who (person :joe) :lane :c-studio :facts [(fact :secret :dose "5 mg")]}
         u (UUID/randomUUID)
         pa (perm/act-permission (person :joe) :c-studio ida u (digest/hex-for-a-yes joes))
         _ (put! (person :ida) :c-studio [(perm/permission-fact pa)])
@@ -1520,41 +1521,44 @@
         found (first (keep (fn [[[e k] a]]
                              (when (and (= perm-key k) (= :exact-act (first (:covers (:value a))))) e))
                            (:places cal-saw)))
-        cal-under-it (send! {:version 1 :who (person :cal) :lane :c-studio :permission (perm/permission-id cal-see) :session :s-cal
+        cal-under-it (send! {:version 1 :who (person :cal) :lane :c-studio :permission (perm/permission-id cal-see)
                              :facts [(fact :x :y 1)]}
                             [:c-studio found])
         joe-res (send! (assoc joes :permission (perm/permission-id pa)) nil)
         secret (ask {:asks [:place :secret :dose] :asker (person :ida) :lanes [:c-studio]})
-        ;; receipt 3: a live read in a sitting, of a lane that she may not see, while another holder's
-        ;; permission for that sitting is given and ended; a witness holds that permission's place
+        ;; receipt 3: a run's live read of a lane that it may not see, while a give to another run
+        ;; is given and ended there; a witness holds that give's place. The farther lane is open to
+        ;; everyone, which lets no run see, so the run is given a give there too.
         _ (make! :c-near (person :root))
         _ (give! :c-near (person :root) (person :bea))
         _ (put! (person :root) :c-near [(fact :p :text "secret")])
         _ (make! :c-far (person :root))
         _ (setting! :c-far (person :root) :everyone)
-        _ (put! (person :root) :c-far [(fact :p :text "public")])
-        ann (live {:asks [:place :p :text] :asker (person :ann) :session :run-7 :lanes [:c-near :c-far]})
-        dovs (perm/run-permission (person :dov) :c-near (perm (person :bea) :c-near) :run-7 :see {:salt (swap! give-salt inc)})
-        witness (live {:asks [:place (perm/permission-id dovs) perm-key] :asker (person :root) :lanes [:c-near] :stores-own-facts true})
-        _ (put! (person :bea) :c-near [(perm/permission-fact dovs)])
+        _ (put! (person :root) :c-far [(fact :p :text "public")
+                                       (perm/permission-fact (perm/run-permission :run-7 :c-far (perm (person :root) :c-far) :see
+                                                                                  {:salt (swap! give-salt inc)}))])
+        run-7 (live {:asks [:place :p :text] :asker (run :run-7) :lanes [:c-near :c-far]})
+        run-8s (perm/run-permission :run-8 :c-near (perm (person :bea) :c-near) :see {:salt (swap! give-salt inc)})
+        witness (live {:asks [:place (perm/permission-id run-8s) perm-key] :asker (person :root) :lanes [:c-near] :stores-own-facts true})
+        _ (put! (person :bea) :c-near [(perm/permission-fact run-8s)])
         _ (wait-until #(= :value (:holds (:place (screen witness)))))
-        bea-or-dov-held? (let [pushes (:pushes (held (the-rp)))
-                               bea-row (sources/permission-row-source
-                                        :c-near :c-near
-                                        (rows/place-key :c-near (perm/permission-id (perm (person :bea) :c-near)) perm-key))
-                               [d-from d-to] (rows/by-holder-run :c-near (person :dov) :run-7)
-                               dov-holders (sources/holders-source :c-near :c-near d-from d-to)]
-                           (or (contains? pushes bea-row) (contains? pushes dov-holders)))
-        _ (put! (person :bea) :c-near [(perm/end-fact dovs)])
+        bea-or-run-8-held? (let [pushes (:pushes (held (the-rp)))
+                                 bea-row (sources/permission-row-source
+                                          :c-near :c-near
+                                          (rows/place-key :c-near (perm/permission-id (perm (person :bea) :c-near)) perm-key))
+                                 [r-from r-to] (rows/by-holder-run :c-near (run :run-8))
+                                 run-8-holders (sources/holders-source :c-near :c-near r-from r-to)]
+                             (or (contains? pushes bea-row) (contains? pushes run-8-holders)))
+        _ (put! (person :bea) :c-near [(perm/end-fact run-8s)])
         _ (wait-until #(= :nothing-here (:holds (:place (screen witness)))))
         _ (settled)
-        ann-changes (changes ann)
-        _ (leave! ann)
+        run-7-changes (changes run-7)
+        _ (leave! run-7)
         _ (leave! witness)
-        ;; receipt 4: the longest live read, with one write while it opens
+        ;; receipt 4: the longest live read, a run's, with one write while it opens
         runs-of (fn [lane]
                   (perm/permission-fact
-                   (perm/run-permission (person :cal) lane (perm (person :root) lane) :run-7 :see {:salt (swap! give-salt inc)})))
+                   (perm/run-permission :run-7 lane (perm (person :root) lane) :see {:salt (swap! give-salt inc)})))
         _ (make! :c-start (person :root))
         _ (put! (person :root) :c-start [(fact :c-start :softland.store/builds-on [:c-mid :c-far2]) (runs-of :c-start)])
         _ (make! :c-mid (person :root))
@@ -1573,7 +1577,7 @@
                                    (put! (person :root) :c-far2 [(fact :item-2 :parent :canvas-1)])
                                    (Thread/sleep 100))
                                  fut))]
-                 (read-path/read-live (the-rp) {:asks [:points-at :parent :canvas-1] :asker (person :cal) :session :run-7
+                 (read-path/read-live (the-rp) {:asks [:points-at :parent :canvas-1] :asker (run :run-7)
                                                 :from-lane :c-start}
                                       (fn [_])))
         _ (when (:leave-with opened) (read-path/leave (the-rp) (:leave-with opened)))]
@@ -1583,15 +1587,15 @@
     (check "the review's receipt 2, written again: a holder who may only see reads the yes's id among the store's own facts and sends under an act-id that holds it, and is refused; the holder's act under the yes, under an act-id of the door's, is taken and its fact is in the store"
            [u :permission-does-not-allow-writing :accepted [:value "5 mg"]]
            [found (word cal-under-it) (word joe-res) ((juxt :holds :value) (:place secret))])
-    (check "the review's receipt 3, written again: a live read in a sitting, of a lane that she may not see, is handed nothing while another holder's permission for that sitting is given and ended, as a witness of that permission's place was told both; and the read path holds no push of that holder's run or of the permission above it"
+    (check "the review's receipt 3, written again: a run's live read of a lane that it may not see is handed nothing while a give to another run is given and ended there, as a witness of that give's place was told both; and the read path holds no push of that other run's holder run or of the permission above its give"
            [1 false]
-           [(count ann-changes) bea-or-dov-held?])
-    (check "the review's receipt 4: the longest live read, from a start lane through two more in a sitting, with one write while it opens, opens with an answer, within the rounds that it is given"
+           [(count run-7-changes) bea-or-run-8-held?])
+    (check "the review's receipt 4: the longest live read, a run's, from a start lane through two more, with one write while it opens, opens with an answer, within the rounds that it is given"
            [true true]
            [(some? (:now opened)) @wrote?])
     (shown "the review's cluster probe, written again: receipt 1" (pr-str (mapv word [attempt-1 again-at-u1 re-grant attempt-2]))
            "| receipt 2" (pr-str [(= u found) (word cal-under-it) (word joe-res)])
-           "| receipt 3, the calls of her function:" (count ann-changes)
+           "| receipt 3, the calls of the run's function:" (count run-7-changes)
            "| receipt 4:" (if (:now opened) "opened" (pr-str opened)))))
 
 (deftest the-second-reviews-cluster-probe-written-again
@@ -1600,21 +1604,21 @@
         other-rp (read-path/open (:ipc @round) (:module @round))
         ;; the review's P1, on a lane open to its members: Ann's lent chain through Bea ended above,
         ;; a fact written after that, Bea given a new permission on a new id, and one act of Bea's
-        ;; that tries to lend Ann (or Ann's sitting) a permission beneath her new one and end her own
+        ;; that tries to lend Ann (or a run) a permission beneath her new one and end her own
         stale-chain!
         (fn [lane run?]
           (let [_ (make! lane (person :root))
                 _ (give! lane (person :root) (person :dave))
                 _ (give! lane (person :dave) (person :bea))
                 given-perm (fn [] (if run?
-                                    (perm/run-permission (person :ann) lane (perm (person :bea) lane) :run-7 :see
+                                    (perm/run-permission :run-7 lane (perm (person :bea) lane) :see
                                                          {:salt (swap! give-salt inc)})
                                     (perm/given-permission (person :ann) lane (perm (person :bea) lane)
                                                            {:allows :see :salt (swap! give-salt inc)})))
                 _ (put! (person :bea) lane [(perm/permission-fact (given-perm))])
                 _ (put! (person :root) lane [(perm/end-fact (perm (person :dave) lane))])
                 _ (put! (person :root) lane [(fact :rx :dose "the secret")])
-                query (cond-> {:asks [:place :rx :dose] :asker (person :ann) :lanes [lane :c-open]} run? (assoc :session :run-7))
+                query {:asks [:place :rx :dose] :asker (if run? (run :run-7) (person :ann)) :lanes [lane :c-open]}
                 root-read (live {:asks [:place :rx :dose] :asker (person :root) :lanes [lane]})
                 ann (live query)
                 ann-alone (live other-rp query)
@@ -1635,49 +1639,52 @@
              :once ((juxt :left-out (comp :value :place)) once)}))
         _ (make! :c-open (person :root))
         _ (setting! :c-open (person :root) :everyone)
-        _ (put! (person :root) :c-open [(fact :rx :dose "public")])
+        ;; Open to everyone, which lets no run see: the run is given a give there.
+        _ (put! (person :root) :c-open [(fact :rx :dose "public")
+                                        (perm/permission-fact (perm/run-permission :run-7 :c-open (perm (person :root) :c-open) :see
+                                                                                   {:salt (swap! give-salt inc)}))])
         of-hers (stale-chain! :c-stale false)
-        of-her-run (stale-chain! :c-stale-run true)
+        of-a-run (stale-chain! :c-stale-run true)
         ;; the review's P2 and its P3 of the yes's use, through the door
         _ (make! :c-yes (person :asha))
         root (perm (person :asha) :c-yes)
-        m1 {:version 1 :who (person :ben) :lane :c-yes :session :s1 :facts [(fact :x :v 1)]}
-        m2 {:version 1 :who (person :ben) :lane :c-yes :session :s1 :facts [(fact :x :v 2)]}
+        m1 {:version 1 :who (person :ben) :lane :c-yes :facts [(fact :x :v 1)]}
+        m2 {:version 1 :who (person :ben) :lane :c-yes :facts [(fact :x :v 2)]}
         [y1 y2 y-never] (repeatedly 3 #(UUID/randomUUID))
         pa1 (perm/act-permission (person :ben) :c-yes root y1 (digest/hex-for-a-yes m1))
         pa2 (perm/act-permission (person :ben) :c-yes root y2 (digest/hex-for-a-yes m1))
-        run-p (perm/run-permission (person :ben) :c-yes root :run-1 :see-and-act {:salt (swap! give-salt inc)})
+        run-p (perm/run-permission :run-1 :c-yes root :see-and-act {:salt (swap! give-salt inc)})
         _ (put! (person :asha) :c-yes [(perm/permission-fact pa1) (perm/permission-fact pa2) (perm/permission-fact run-p)])
         send! (fn [an-act] (let [sent (door/send-act (the-door) an-act)]
                              {:answer (door/answer-of (the-door) (:act-id sent) (:digest sent))}))
         wrong-act (send! (assoc m2 :permission (perm/permission-id pa2)))
-        wrong-run (send! (assoc m1 :permission (perm/permission-id run-p) :session :run-2))
+        wrong-run (send! (assoc m1 :who (run :run-2) :permission (perm/permission-id run-p)))
         taken (send! (assoc m1 :permission (perm/permission-id pa1)))
         _ (put! (person :asha) :c-yes [(perm/end-fact run-p)])
         words [(word wrong-act)
                (word (send! (assoc m2 :permission (perm/permission-id pa1))))
                (word (send! (assoc m1 :permission y-never)))
                (word wrong-run)
-               (word (send! (assoc m1 :permission (perm/permission-id run-p) :session :run-2)))]
+               (word (send! (assoc m1 :who (run :run-2) :permission (perm/permission-id run-p))))]
         use-read (:place (ask {:asks [:place y1 perm-key] :asker (person :asha) :lanes [:c-yes] :stores-own-facts true
                                :with #{:writer}}))]
     (check "the review's P1 on the cluster: an asker who holds a live read on a lane that she may not see, through a lent chain whose permission above ended, is handed nothing when the giver beneath it is given a new permission and then, in one act, tries to lend the asker one beneath it and end her own, which the gate refuses; another asker holds the lane's fact open on the same read path, and a read path of its own is played too; a read asked once leaves the lane out"
            {:word :permission-lent-from-one-the-act-ends
             :calls [1 1] :secret? false :once [[{:lane :c-stale :why :may-not-see}] "public"]}
            of-hers)
-    (check "the same for the asker's sitting: the giver tries to lend her sitting a permission beneath hers and end hers in one act, which the gate refuses, and the asker who asks in that sitting is handed nothing"
+    (check "the same for a run: the giver tries to lend the run a give beneath hers and end hers in one act, which the gate refuses, and the run, asking as itself, is handed nothing"
            {:word :permission-lent-from-one-the-act-ends
             :calls [1 1] :secret? false :once [[{:lane :c-stale-run :why :may-not-see}] "public"]}
-           of-her-run)
-    (check "the review's P2 through the door, written again: an act whose digest is not a standing yes's is refused as not the act permitted; under the used yes, as used up; under an id never given, as never given; in another sitting under a standing sitting permission, as for another sitting; once ended, as ended"
+           of-a-run)
+    (check "the review's P2 through the door, written again: an act whose digest is not a standing yes's is refused as not the act permitted; under the used yes, as used up; under an id never given, as never given; an act of another run under a standing give to a run, as not the permission's holder; once ended, as ended"
            [:accepted [:act-not-the-one-permitted :permission-used-up :permission-never-given
-                       :permission-for-another-sitting :permission-ended]]
+                       :who-not-the-permissions-holder :permission-ended]]
            [(word taken) words])
     (check "the review's P3 of the yes's use, read back: the used yes's place says nothing here, with the stamp of the act that used it and who sent it, and names no fact"
            [:nothing-here (person :ben) false]
            [(:holds use-read) (:writer use-read) (contains? use-read :fact)])
     (shown "the second review's cluster probe, written again: the asker's calls, on the shared read path and on one of its own:"
-           (pr-str (:calls of-hers)) "and in her run" (pr-str (:calls of-her-run))
+           (pr-str (:calls of-hers)) "and the run's" (pr-str (:calls of-a-run))
            "| the words through the door:" (pr-str words) "| the used yes's place:" (pr-str (dissoc use-read :writer)))))
 
 (deftest a-step-that-does-not-settle-ends-its-read
@@ -1686,9 +1693,9 @@
         place (sources/place-source :l0 :l0 :p :v)
         open-p (perm/open-permission :l0 :system)
         open-id (perm/permission-id open-p)
-        [a-from a-to] (rows/by-holder-run :l0 :anyone nil)
+        [a-from a-to] (rows/by-holder-run :l0 :anyone)
         anyone-holders (sources/holders-source :l0 :l0 a-from a-to)
-        anyone-holders-val {(rows/by-holder-key :l0 :anyone nil open-id) 1}
+        anyone-holders-val {(rows/by-holder-key :l0 :anyone open-id) 1}
         anyone-row-key (rows/place-key :l0 open-id declaration/permission-key)
         anyone-row-src (sources/permission-row-source :l0 :l0 anyone-row-key)
         anyone-row-val (rows/fact-row {:e open-id :k declaration/permission-key :text (pr-str (perm/permission-value open-p))}
@@ -2397,7 +2404,7 @@
         m (:module @round)
         place-key (rows/place-key :base :twice :text)
         send (fn [facts] (door/send-act (the-door) {:version 1 :who :system :lane :base :permission (perm/permission-id system-own)
-                                                    :session :read-path-proof :facts facts}))
+                                                    :facts facts}))
         answer (fn [sent] (wait-until 90000 #(let [a (door/answer-of (the-door) (:act-id sent) (:digest sent))]
                                                (when (= :accepted (:answer a)) a))))
         notes-before (count @attempts)
@@ -2457,14 +2464,13 @@
 
 (defn- acts-read
   "Reads a lane's acts once: from a stamp, at most a count, by an asker, an
-  id or nil for one who is not signed in, and with a session when one is
-  given; through the read path of most checks, or through the one given."
-  ([lane start most asker] (acts-read (the-rp) lane start most asker nil))
-  ([rp lane start most asker session]
+  id or nil for one who is not signed in; through the read path of most
+  checks, or through the one given."
+  ([lane start most asker] (acts-read (the-rp) lane start most asker))
+  ([rp lane start most asker]
    (ask rp (cond-> {:asks [:acts start most] :from-lane lane}
              asker (assoc :asker asker)
-             (nil? asker) (assoc :not-signed-in true)
-             session (assoc :session session)))))
+             (nil? asker) (assoc :not-signed-in true)))))
 
 (defn- given-of
   "Takes an answer of a read of acts. Gives each decision given as [stamp
@@ -2480,7 +2486,7 @@
   it arrived on the depot: the act as the proof made it, with the door's
   two additions."
   [got who lane facts]
-  (assoc {:version 1 :who who :lane lane :permission (perm/permission-id (perm who lane)) :session :read-path-proof :facts facts}
+  (assoc {:version 1 :who who :lane lane :permission (perm/permission-id (perm who lane)) :facts facts}
          :act-id (:act-id got) :door-time (:time (:answer got))))
 
 (defn- every-page
@@ -2488,7 +2494,7 @@
   the last ended, until a page begins past the last stamp. Gives the pages."
   [rp lane most asker]
   (loop [start 0 pages []]
-    (let [a (acts-read rp lane start most asker nil)]
+    (let [a (acts-read rp lane start most asker)]
       (if (or (:could-not a) (> start (long (:last-stamp a))) (< 40 (count pages)))
         (conj pages a)
         (recur (:next a) (conj pages a))))))
@@ -2501,7 +2507,7 @@
         taken (put! (person :ann) lane note)
         cy-sent (door/send-act (the-door) {:version 1 :who (person :cy) :lane lane
                                            :permission (perm/permission-id (perm/first-permission (person :cy) lane))
-                                           :session :read-path-proof :facts [(fact :note :n 2)]})
+                                           :facts [(fact :note :n 2)]})
         cy-answer (door/answer-of (the-door) (:act-id cy-sent) (:digest cy-sent))
         no-time {:act-id [lane (UUID. 51 1)] :version 1 :who (person :cy) :lane lane
                  :facts [(fact :x :n 3)]}
@@ -2568,7 +2574,7 @@
           small (read-path/open (:ipc @round) (:module @round)
                                 {:max-thing-weight-of-one-read (+ (:weight (digest/weighed (:thing (entry ann 0)) 100000))
                                                                   (:weight (digest/weighed (:thing (entry ann 1)) 100000)))})
-          two (acts-read small lane 0 100 (person :ann) nil)]
+          two (acts-read small lane 0 100 (person :ann))]
       (check "a read of a holder's acts is four select rounds of one call each, and one query of the rights: the last stamp, the own rows and rights, the line, the things"
              [[1 1 1 1] 1] [(:rounds counted) (:queries counted)])
       (check "a read gives `most` decisions at most, cut to the read path's number, and the pages joined from stamp 0 give each decision once, in order; with a bound on weight that no thing fits in, each kept thing is given as heavier than the read, and the line goes on past it"
@@ -2602,7 +2608,7 @@
           _ (put! (person :ann) far [(fact :note :n 1)])
           sent (door/send-act (the-door) {:version 1 :who far-who :lane far
                                           :permission (perm/permission-id (perm/first-permission far-who far))
-                                          :session :read-path-proof :facts [(fact :note :n 2)]})
+                                          :facts [(fact :note :n 2)]})
           _ (door/answer-of (the-door) (:act-id sent) (:digest sent))
           _ (put! (person :ann) far [(fact :note :n 3)])
           holder-pages (every-page (the-rp) far 1 (person :ann))
@@ -2623,7 +2629,7 @@
         _ (make! lane (person :ann))
         given (give! lane (person :ann) (agent :ada) {:write :all})
         held-by (fn [holder asker more] (ask (merge {:asks [:held holder] :asker asker :lanes [lane]} more)))
-        ada (held-by (agent :ada) (agent :ada) {:session :read-path-proof})
+        ada (held-by (agent :ada) (agent :ada) {})
         ada-sees (ask {:asks [:place :note :n] :asker (agent :ada) :lanes [lane]})
         system-id (perm/permission-id (perm :system :base))
         in-the-base (ask {:asks [:held :system] :asker :system :lanes [:base]})]
@@ -2734,7 +2740,7 @@
                                        {:allows :see :salt (swap! give-salt inc)})
         _ (put! (person :alice) :xfer-stream [(perm/permission-fact p-vera-1)])
         _ (put! {:version 1 :who (person :vera) :lane :xfer-stream :permission (perm/permission-id p-vera-1)
-                 :session :xfer :facts [(perm/permission-fact p-bot-1)]})
+                 :facts [(perm/permission-fact p-bot-1)]})
         vera-stream (live {:asks [:place :doc :text] :asker (person :vera) :lanes [:xfer-stream]})
         bot-stream (live {:asks [:place :doc :text] :asker (agent :vera-bot) :lanes [:xfer-stream]})
         ;; 5 back-to-back 1-act borrow transfers for the agent viewer under p-vera-1
@@ -2744,7 +2750,6 @@
                                                                 :salt (swap! give-salt inc)})]
                                 (put! {:version 1 :who (person :vera) :lane :xfer-stream
                                        :permission (perm/permission-id p-vera-1)
-                                       :session :xfer
                                        :facts [(perm/end-fact prev) (perm/permission-fact nxt)]})
                                 (when (zero? idx)
                                   (wait-until #(watches-perm? :xfer-stream :xfer-stream nxt)))
@@ -2791,7 +2796,7 @@
         _ (wait-until #(watches-perm? :xfer-handover :xfer-handover p-bob-owner))
         alice-after-handover (act! (person :alice) :xfer-handover [(fact :doc :text "refused")])
         _ (put! {:version 1 :who (person :bob) :lane :xfer-handover :permission (perm/permission-id p-bob-owner)
-                 :session :xfer :facts [(fact :doc :text "h1")]})
+                 :facts [(fact :doc :text "h1")]})
         _ (wait-until #(= "h1" (get-in (screen bob-handover) [:place :value])))
         _ (settled)
         handover-changes (changes bob-handover)
@@ -2820,7 +2825,7 @@
                                                 {:allows :see :salt (swap! give-salt inc)})
                 _ (put! :system :base [(perm/permission-fact p-vera-b1)])
                 _ (put! {:version 1 :who (person :vera) :lane :base :permission (perm/permission-id p-vera-b1)
-                         :session :xfer :facts [(perm/permission-fact p-bot-b1)]})
+                         :facts [(perm/permission-fact p-bot-b1)]})
                 ;; Close :base to :anyone so standing genuinely comes from p-vera-b* / p-bot-b*
                 _ (setting! :base :system :members)
                 _ (wait-until 30000
@@ -2837,7 +2842,7 @@
                 p-bot-b2 (perm/given-permission (agent :vera-bot) :base p-vera-b1
                                                 {:allows :see-and-act :salt (swap! give-salt inc)})
                 _ (put! {:version 1 :who (person :vera) :lane :base :permission (perm/permission-id p-vera-b1)
-                         :session :xfer :facts [(perm/end-fact p-bot-b1) (perm/permission-fact p-bot-b2)]})
+                         :facts [(perm/end-fact p-bot-b1) (perm/permission-fact p-bot-b2)]})
                 _ (wait-until 30000 #(watches-perm? viewer-home :base p-bot-b2))
                 _ (put! :system :base [(fact :xfer-base-doc :text "b1")])
                 _ (wait-until 30000 #(every? (fn [v] (= "b1" (get-in (screen v) [:place :value])))
@@ -2917,7 +2922,7 @@
                     (let [sent (door/send-act (the-door) an-act)]
                       {:sent sent :answer (door/answer-of (the-door) (:act-id sent) (:digest sent))}))
         reason-of (fn [got] (:reason (:answer got)))
-        ;; Build a multi-party history exercising making, gives, lends, sitting scope, exact-act yes,
+        ;; Build a multi-party history exercising making, gives, lends, a give to a run, exact-act yes,
         ;; public :anyone-signed-in, in-place lowering/capping, own-end with nil :permission,
         ;; owner hand-over, and refused acts across failure modes.
         _ (make! lane (person :alice))
@@ -2930,8 +2935,9 @@
                                        {:allows :see :lent-from nil :salt (swap! give-salt inc)})
         p-wren (perm/given-permission (person :wren) lane p-alice
                                       {:allows {:write :all} :lent-from nil :salt (swap! give-salt inc)})
-        p-sit (perm/run-permission (person :sid-sit) lane p-alice :sit-1 :see-and-act {:lent-from nil :salt (swap! give-salt inc)})
-        yan-act {:version 1 :who (person :yan) :lane lane :session :s-yan :facts [(fact :doc-yan :title "by-yes")]}
+        ;; A run only borrows: its give is lent from Alice's first permission, so it falls when hers ends.
+        p-sit (perm/run-permission :sit-1 lane p-alice :see-and-act {:salt (swap! give-salt inc)})
+        yan-act {:version 1 :who (person :yan) :lane lane :facts [(fact :doc-yan :title "by-yes")]}
         y-id (UUID/randomUUID)
         p-yes (perm/act-permission (person :yan) lane p-alice y-id (digest/hex-for-a-yes yan-act) {:lent-from nil})
         p-eve (perm/given-permission (person :eve) lane p-alice
@@ -2943,58 +2949,62 @@
         p-bob-run (perm/given-permission (run :bob-job) lane p-bob
                                          {:allows :see :salt (swap! give-salt inc)})
         _ (put! {:version 1 :who (person :bob) :lane lane :permission (perm/permission-id p-bob)
-                 :session :s-bob :facts [(perm/permission-fact p-bob-bot) (perm/permission-fact p-bob-run)]})
+                 :facts [(perm/permission-fact p-bob-bot) (perm/permission-fact p-bob-run)]})
         p-carol-bot (perm/given-permission (agent :carol-bot) lane p-carol
                                            {:allows :see :salt (swap! give-salt inc)})
         _ (put! {:version 1 :who (person :carol) :lane lane :permission (perm/permission-id p-carol)
-                 :session :s-carol :facts [(perm/permission-fact p-carol-bot)]})
-        ;; Accepted writes under lent agent, write-only holder, sitting permission, and exact-act yes
+                 :facts [(perm/permission-fact p-carol-bot)]})
+        ;; Accepted writes under lent agent, write-only holder, a give to a run, and exact-act yes
         _ (put! {:version 1 :who (agent :bob-bot) :lane lane :permission (perm/permission-id p-bob-bot)
-                 :session :s-bot :facts [(fact :doc-bot :title "by-bob-bot")]})
+                 :facts [(fact :doc-bot :title "by-bob-bot")]})
         wren-wrote (put! {:version 1 :who (person :wren) :lane lane :permission (perm/permission-id p-wren)
-                          :session :s-wren :facts [(fact :doc-wren :title "by-wren")]})
-        _ (put! {:version 1 :who (person :sid-sit) :lane lane :permission (perm/permission-id p-sit)
-                 :session :sit-1 :facts [(fact :doc-sit :title "by-sit")]})
+                          :facts [(fact :doc-wren :title "by-wren")]})
+        _ (put! {:version 1 :who (run :sit-1) :lane lane :permission (perm/permission-id p-sit)
+                 :facts [(fact :doc-sit :title "by-sit")]})
+        run-sees-now (fn [who] (let [r (ask {:asks [:range :first :last] :lanes [lane] :asker who})]
+                                 [(empty? (:left-out r)) (pos? (count (:places r)))]))
+        sit-1-before-the-hand-over (run-sees-now (run :sit-1))
+        sit-2-before-the-hand-over (run-sees-now (run :sit-2))
         yan-taken (put! (assoc yan-act :permission (perm/permission-id p-yes)))
         ;; Public writing via :anyone-signed-in: person acts directly, agent is refused directly and enters via person's lend
         p-asi (perm/given-permission :anyone-signed-in lane p-bob
                                      {:allows {:write :all} :lent-from nil :salt (swap! give-salt inc)})
         _ (put! {:version 1 :who (person :bob) :lane lane :permission (perm/permission-id p-bob)
-                 :session :s-bob :facts [(perm/permission-fact p-asi)]})
+                 :facts [(perm/permission-fact p-asi)]})
         zoe-wrote (put! {:version 1 :who (person :zoe) :lane lane :permission (perm/permission-id p-asi)
-                         :session :s-zoe :facts [(fact :doc-zoe :title "by-zoe-via-everyone")]})
+                         :facts [(fact :doc-zoe :title "by-zoe-via-everyone")]})
         zoe-bot-direct (send-act! {:version 1 :who (agent :zoe-bot) :lane lane :permission (perm/permission-id p-asi)
-                                   :session :s-zbot :facts [(fact :doc-zbot :title "no-direct-everyone")]})
+                                   :facts [(fact :doc-zbot :title "no-direct-everyone")]})
         p-zoe-bot (perm/given-permission (agent :zoe-bot) lane p-asi
                                          {:allows {:write :all} :given-by (person :zoe) :salt (swap! give-salt inc)})
         _ (put! {:version 1 :who (person :zoe) :lane lane :permission (perm/permission-id p-asi)
-                 :session :s-zoe :facts [(perm/permission-fact p-zoe-bot)]})
+                 :facts [(perm/permission-fact p-zoe-bot)]})
         zoe-bot-wrote (put! {:version 1 :who (agent :zoe-bot) :lane lane :permission (perm/permission-id p-zoe-bot)
-                             :session :s-zbot :facts [(fact :doc-zbot :title "by-zoe-bot-lent")]})
+                             :facts [(fact :doc-zbot :title "by-zoe-bot-lent")]})
         _ (put! {:version 1 :who (person :bob) :lane lane :permission (perm/permission-id p-bob)
-                 :session :s-bob :facts [(perm/end-fact p-asi)]})
+                 :facts [(perm/end-fact p-asi)]})
         ;; Lower Bob in place to {:write :all}: caps p-bob-bot and p-bob-run out of :see without ending them
         p-bob-lowered (assoc-in p-bob [:value :allows] {:write :all})
         _ (put! (person :alice) lane [(perm/permission-fact p-bob-lowered)])
         ;; Clause 1c: Eve (see-only) ends her own give with :permission nil
-        eve-own-end (put! {:version 1 :who (person :eve) :lane lane :session :s-eve
+        eve-own-end (put! {:version 1 :who (person :eve) :lane lane
                            :facts [(perm/end-fact p-eve)]})
         ;; Refused acts across failure modes (recorded on the lane's line)
         ref-never (send-act! {:version 1 :who (person :outsider) :lane lane :permission (UUID/randomUUID)
-                              :session :s-out :facts [(fact :bad :n 1)]})
+                              :facts [(fact :bad :n 1)]})
         ref-ended (send-act! {:version 1 :who (person :eve) :lane lane :permission (perm/permission-id p-eve)
-                              :session :s-eve :facts [(fact :bad :n 2)]})
+                              :facts [(fact :bad :n 2)]})
         ref-used (send-act! (assoc yan-act :permission (perm/permission-id p-yes)))
-        ref-sitting (send-act! {:version 1 :who (person :sid-sit) :lane lane :permission (perm/permission-id p-sit)
-                                :session :sit-2 :facts [(fact :bad :n 3)]})
+        ref-other-run (send-act! {:version 1 :who (run :sit-2) :lane lane :permission (perm/permission-id p-sit)
+                                  :facts [(fact :bad :n 3)]})
         ref-see-write (send-act! {:version 1 :who (person :carol) :lane lane :permission (perm/permission-id p-carol)
-                                  :session :s-carol :facts [(fact :bad :n 4)]})
-        ref-nil-perm (send-act! {:version 1 :who (person :outsider) :lane lane :session :s-out
+                                  :facts [(fact :bad :n 4)]})
+        ref-nil-perm (send-act! {:version 1 :who (person :outsider) :lane lane
                                  :facts [(perm/end-fact p-carol)]})
         ref-above (send-act! {:version 1 :who (agent :zoe-bot) :lane lane :permission (perm/permission-id p-zoe-bot)
-                              :session :s-zbot :facts [(fact :bad :n 5)]})
+                              :facts [(fact :bad :n 5)]})
         ref-no-owner (send-act! {:version 1 :who (person :alice) :lane lane :permission (perm/permission-id p-alice)
-                                 :session :s-alice :facts [(perm/end-fact p-alice)]})
+                                 :facts [(perm/end-fact p-alice)]})
         ;; Hand over ownership from Alice to Dana in one act (ending first-permission p-alice)
         p-dana (perm/given-permission (person :dana) lane p-alice
                                       {:allows :owner :lent-from nil :salt (swap! give-salt inc)})
@@ -3030,8 +3040,6 @@
                      held-before? (boolean
                                    (and under-info
                                         (chain/held-by? (:holder (:says under-info)) who)
-                                        (or (nil? (:session (:says under-info)))
-                                            (= (:session parsed) (:session (:says under-info))))
                                         (every? (fn [f]
                                                   (cond
                                                     (= perm-key (:k f)) true
@@ -3086,17 +3094,16 @@
                                 (recur u (inc hops))))))
                   created))
         ;; Clause 2 + Named Exceptions 1 & 2 on the private lane (:who-may-read-acts defaults to :members)
-        plain-read (fn [who session]
+        plain-read (fn [who]
                      (ask (cond-> {:asks [:range :first :last] :lanes [lane]}
                             who (assoc :asker who)
-                            (nil? who) (assoc :not-signed-in true)
-                            session (assoc :session session))))
+                            (nil? who) (assoc :not-signed-in true))))
         own-facts-read (fn [who]
                          (ask (cond-> {:asks [:range :first :last] :lanes [lane] :stores-own-facts true}
                                 who (assoc :asker who)
                                 (nil? who) (assoc :not-signed-in true))))
-        sees-plain? (fn [who session]
-                      (let [r (plain-read who session)]
+        sees-plain? (fn [who]
+                      (let [r (plain-read who)]
                         [(empty? (:left-out r)) (pos? (count (:places r)))]))
         all-stamps (mapv :stamp (:acts full-log))
         refused-stamps (mapv :stamp (filter #(= :refused (:verdict (:answer %))) (:acts full-log)))
@@ -3105,21 +3112,21 @@
         whole-stamps-of (fn [acts-ans]
                           (mapv :stamp (filter #(contains? % :thing) (:acts acts-ans))))
         ;; Uncap Bob by raising p-bob back to publisher, then open lane & test :who-may-read-acts :everyone
-        private-sees {:dana (sees-plain? (person :dana) nil)
-                      :carol (sees-plain? (person :carol) nil)
-                      :carol-bot (sees-plain? (agent :carol-bot) nil)
-                      :sid-in-sit1 (sees-plain? (person :sid-sit) :sit-1)
-                      :sid-no-sit (sees-plain? (person :sid-sit) nil)
-                      :sid-sit2 (sees-plain? (person :sid-sit) :sit-2)
-                      :wren-write-only (sees-plain? (person :wren) nil)
-                      :bob-lowered (sees-plain? (person :bob) nil)
-                      :bob-bot-capped (sees-plain? (agent :bob-bot) nil)
-                      :bob-run-capped (sees-plain? (run :bob-job) nil)
-                      :zoe-after-end (sees-plain? (person :zoe) nil)
-                      :alice-handed-over (sees-plain? (person :alice) nil)
-                      :eve-ended (sees-plain? (person :eve) nil)
-                      :outsider (sees-plain? (person :outsider) nil)
-                      :not-signed-in (sees-plain? nil nil)}
+        private-sees {:dana (sees-plain? (person :dana))
+                      :carol (sees-plain? (person :carol))
+                      :carol-bot (sees-plain? (agent :carol-bot))
+                      :run-sit-1-before-the-hand-over sit-1-before-the-hand-over
+                      :run-sit-2-before-the-hand-over sit-2-before-the-hand-over
+                      :run-sit-1-after-its-lender-ended (sees-plain? (run :sit-1))
+                      :wren-write-only (sees-plain? (person :wren))
+                      :bob-lowered (sees-plain? (person :bob))
+                      :bob-bot-capped (sees-plain? (agent :bob-bot))
+                      :bob-run-capped (sees-plain? (run :bob-job))
+                      :zoe-after-end (sees-plain? (person :zoe))
+                      :alice-handed-over (sees-plain? (person :alice))
+                      :eve-ended (sees-plain? (person :eve))
+                      :outsider (sees-plain? (person :outsider))
+                      :not-signed-in (sees-plain? nil)}
         private-acts {:dana (whole-stamps-of (acts-read lane 0 1000 (person :dana)))
                       :carol-see-only (whole-stamps-of (acts-read lane 0 1000 (person :carol)))
                       :carol-bot (whole-stamps-of (acts-read lane 0 1000 (agent :carol-bot)))
@@ -3139,19 +3146,19 @@
                            :not-signed-in (store-key-set (own-facts-read nil))}
         ;; Raise Bob back: uncaps Bob, Bob's agent, and Bob's run without touching their rows
         _ (put! {:version 1 :who (person :dana) :lane lane :permission (perm/permission-id p-dana)
-                 :session :s-dana :facts [(perm/permission-fact p-bob)]})
-        uncapped-sees [(sees-plain? (person :bob) nil)
-                       (sees-plain? (agent :bob-bot) nil)
-                       (sees-plain? (run :bob-job) nil)]
+                 :facts [(perm/permission-fact p-bob)]})
+        uncapped-sees [(sees-plain? (person :bob))
+                       (sees-plain? (agent :bob-bot))
+                       (sees-plain? (run :bob-job))]
         ;; Open lane to :anyone and flip :who-may-read-acts from :members to :everyone
         p-open (perm/given-permission :anyone lane p-dana
                                       {:allows :see :lent-from nil :salt (swap! give-salt inc)})
         _ (put! {:version 1 :who (person :dana) :lane lane :permission (perm/permission-id p-dana)
-                 :session :s-dana :facts [(perm/permission-fact p-open)]})
+                 :facts [(perm/permission-fact p-open)]})
         open-members-visitor (acts-read lane 0 1000 (person :outsider))
         open-members-anon (acts-read lane 0 1000 nil)
         _ (put! {:version 1 :who (person :dana) :lane lane :permission (perm/permission-id p-dana)
-                 :session :s-dana :facts [(fact lane :softland.store/who-may-read-acts :everyone)]})
+                 :facts [(fact lane :softland.store/who-may-read-acts :everyone)]})
         open-anon-own-facts (store-key-set (own-facts-read nil))
         open-everyone-visitor (acts-read lane 0 1000 (person :outsider))
         open-everyone-anon (acts-read lane 0 1000 nil)
@@ -3183,21 +3190,21 @@
     (check "clause 1 of the statement to prove: across a multi-party history, every accepted act named a standing uncapped give held by its author (directly or via :anyone-signed-in for a person) allowing its writes, or was the lane's making act, or named nil and ended only gives its author held; every violation was refused"
            [true true true true
             [:who-not-the-permissions-holder :permission-never-given :permission-ended :permission-used-up
-             :permission-for-another-sitting :permission-does-not-allow-writing :no-permission
+             :who-not-the-permissions-holder :permission-does-not-allow-writing :no-permission
              :permission-above-ended :lane-would-have-no-owner]]
            [(:clause1-ok? audit) (:accepted? wren-wrote) (:accepted? zoe-wrote) (:accepted? eve-own-end)
-            (mapv reason-of [zoe-bot-direct ref-never ref-ended ref-used ref-sitting
+            (mapv reason-of [zoe-bot-direct ref-never ref-ended ref-used ref-other-run
                              ref-see-write ref-nil-perm ref-above ref-no-owner])])
     (check "clause 3 of the statement to prove: every accepted give in the streaming lane and in the base traces back, give by give through :under, to the making act's first permission, and each giver held what she gave when she gave it"
            [true true true]
            [(:clause3-ok? audit) traces-to-making? base-lineage-ok?])
-    (check "clause 2 of the statement to prove: plain facts are shown if and only if the asker currently holds a standing, uncapped give allowing :see over the lane's default group in the sitting asked; raising a lowered lender uncaps its borrowers at once"
+    (check "clause 2 of the statement to prove: plain facts are shown if and only if the asker currently holds a standing, uncapped give allowing :see over the lane's default group; a run sees under the give that the run itself holds, another run does not, and the run's give falls when the permission it is lent from ends; raising a lowered lender uncaps its borrowers at once"
            [{:dana [true true]
              :carol [true true]
              :carol-bot [true true]
-             :sid-in-sit1 [true true]
-             :sid-no-sit [false false]
-             :sid-sit2 [false false]
+             :run-sit-1-before-the-hand-over [true true]
+             :run-sit-2-before-the-hand-over [false false]
+             :run-sit-1-after-its-lender-ended [false false]
              :wren-write-only [false false]
              :bob-lowered [false false]
              :bob-bot-capped [false false]
@@ -3241,14 +3248,13 @@
 (deftest a-read-of-acts-reads-standing-and-setting-at-one-moment
   (let [lane :acts-one-moment
         alice (person :alice)
-        _ (put! (perm/making-act lane alice alice :s-acts))
+        _ (put! (perm/making-act lane alice alice))
         p-owner (perm/first-permission alice lane)
         _ (put! {:version 1 :who alice :lane lane :permission (perm/permission-id p-owner)
-                 :session :s-acts
                  :facts [{:e lane :k :softland.store/who-may-read-acts :v :everyone}
                          {:e :vault :k :secret :v "private-era-thing"}]})
         lr-query (rama/foreign-query (:ipc @round) (:module @round) "lane-rights")
-        bad-askers (mapv #(rama/foreign-invoke-query lr-query lane lane :see % nil)
+        bad-askers (mapv #(rama/foreign-invoke-query lr-query lane lane :see %)
                          [:anyone :anyone-signed-in :asha (UUID. 0 99)])
         p-open (perm/given-permission :anyone lane p-owner
                                       {:allows :see :lent-from nil :salt (swap! give-salt inc)})
@@ -3261,7 +3267,6 @@
                            (get [_]
                              (Thread/sleep 40)
                              (put! {:version 1 :who alice :lane lane :permission (perm/permission-id p-owner)
-                                    :session :s-acts
                                     :facts [{:e lane :k :softland.store/who-may-read-acts :v :members}
                                             (perm/permission-fact p-open)]})
                              (.get ^CompletableFuture (apply real-invoke q args))))))]
@@ -3328,6 +3333,27 @@
     (shown "a fact's key that is a UUID, through the door, each gate and the read path: written and read back by place, in its entity and in a range; marked, and found by what points at a thing; replaced, a stale replace refused"
            (pr-str (:reason (:answer stale))) "; retracted | a range goes by the printed text, so of one entity the keys that are UUIDs stand on both sides of the keyword keys")))
 
+(deftest a-lane-born-with-a-lend-and-settings
+  (let [lane (UUID/fromString "5a1e0000-0000-4000-8000-000000000001")
+        pia (person :pia)
+        helper (agent :pia-helper)
+        own (perm/first-permission pia lane {:given-by :system})
+        lend (perm/lend-at-making helper lane)
+        _ (swap! permissions assoc [pia lane] own [helper lane] lend)
+        made (act! (perm/making-act lane :system pia {:lend lend :builds-on [:base] :marked-keys #{:topic}}))
+        wrote (act! helper lane [(fact :note-1 :topic :moss)])
+        points (ask {:asks [:points-at :topic :moss] :asker helper :lanes [lane]})
+        builds-on (:place (ask {:asks [:place lane :softland.store/builds-on] :asker pia :lanes [lane] :stores-own-facts true}))]
+    (check "A making act with a lend and settings is taken; the agent then writes; a key marked at birth is found by :points-at."
+           [:accepted :accepted
+            {[:note-1 :topic] {:holds :value :value :moss :lane lane :fact [(:act-id wrote) 0] :stamp (:stamp wrote)}}
+            (:stamp made)]
+           [(:answer (:answer made)) (:answer (:answer wrote)) (:places points) (:level-since (first (:orders points)))])
+    (shown "a lane that the system makes for a person, in one act, with a lend to an agent and the two settings: the making"
+           (pr-str (:answer (:answer made))) "at stamp" (:stamp made) "| the agent's act under the lend" (pr-str (:answer (:answer wrote)))
+           "| what points at :moss under :topic, level since" (:level-since (first (:orders points)))
+           "| what the lane builds on, read by its person:" (pr-str (:value builds-on)))))
+
 (defn- the-checks-of-the-first-cluster
   "Runs the checks in the order in which the proof tells them. Later checks
   build on the lanes that earlier ones made. The checks that count the
@@ -3371,6 +3397,7 @@
   (the-statement-to-prove-with-its-named-exceptions)
   (a-read-of-acts-reads-standing-and-setting-at-one-moment)
   (a-key-that-is-a-uuid)
+  (a-lane-born-with-a-lend-and-settings)
   (the-first-thing-a-function-is-given)
   (the-module-is-started-again))
 

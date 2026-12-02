@@ -35,7 +35,7 @@ written as data, and it gives the facts of the lanes that the asker may see,
 put together, the nearest lane that holds a fact first. The runtime asks it
 ([seam.clj](../../../src-runtime/softland/runtime/seam.clj)).
 
-## The state of this tree on 28 November 2026
+## The state of this tree on 2 December 2026
 
 All code and proofs of this tree are in the form of the 26 to 28 November 2026
 decisions ([the store source entry](../../README.md), "Decisions of 26 to 28
@@ -44,7 +44,13 @@ November 2026" and "Decisions of 28 November 2026";
 UUID of its own that an act names; each gate keeps a seventh PState,
 `permissions-by-holder`, and exposes the `"lane-rights"` query; a fact's key is
 an id (a readable keyword or a UUID); `:subjects` and `:claimed-when` are gone
-from an act; and an act-id is `[lane uuid]`.
+from an act; and an act-id is `[lane uuid]`. Since 2 December 2026 an act
+has six parts, `:version :who :lane :permission :based-on :facts`: an act that
+carries `:session` or `:because-of` is refused `:unknown-part`, a permission
+says no sitting, a query names none, and a run is the who of its own acts,
+`:run.<id>`. The system's making act for a person can also hold one lend to
+an agent or a run and the lane's two settings of what it builds on and the
+keys that it marks ([first_act.clj](gate/first_act.clj), `making-act?`).
 
 Where sections below still describe the earlier vector permission
 (`[who lane granted-in ...]`), `:softland.store/who-may-see`, the three
@@ -261,8 +267,10 @@ shape must hold when each fact is wrong.
   `:system`, an act can make any lane but the base, for any holder. Any
   program that can send can name `:system`. That only the system's own steps do
   is the sending program's to hold, which is not built; who may act as the
-  system is an open row of the queue (K9). The gate cannot tell a person from a
-  session or an agent.
+  system is an open row of the queue (K9). As `:system` for a person, the act
+  can also lend to one agent or run and write the lane's two settings. The
+  gate cannot tell which program sent an act that names a person, an agent or
+  a run: the who is what the sender wrote.
 - **Where a thing sits on its depot.** Each depot's partitioner puts a thing on
   its lane's task, and neither gate makes a hop before it decides. Every
   client's append goes through that partitioner. A topology can append to the
@@ -1274,7 +1282,7 @@ order, and "digest" is this store's word since its module.
 | the use of a yes, `used-up?`, `use-of-its-yes`, `use-row` | In [decision.clj](gate/decision.clj) and [rows.clj](record/rows.clj): the end at a yes's place that the accept of its act writes, which names the act that used it, no fact of it, and the yes as its act's permission; the test of a row for it; the write; its row |
 | `use-of-another-yes?` | In [decision.clj](gate/decision.clj): whether a yes's place holds the use of another yes than the one that an act names, which was then never given there |
 | `permission-keys` | In [declaration.clj](door/declaration.clj): the three store keys under which a permission is given and ended |
-| a run | What an act names as its `:session`: one sitting of a person, or one run of an agent |
+| a run | Until 2 December 2026, what an act named as its `:session`. Since then a party, `:run.<id>`, the who of its own acts: a give for one run is a give whose holder is the run, lent by its instance |
 | `held-permission`, `ended?` | In [rows.clj](record/rows.clj): the permission that the row at a permission's place holds, and whether that row is an end |
 | an end | A fact with no value under one of the three keys of a permission, at a place that holds a permission: its row holds no value. The use of a yes is an end too |
 | the first holder | The holder of a lane's first permission, the one with nothing above it |

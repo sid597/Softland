@@ -97,8 +97,8 @@
   `:who` is an object of the proof's own, and a call made on a thread whose
   interrupt mark the proof set. The proof never destroys the module to make
   a call throw: the close of the cluster then throws. Two things of a
-  maker's act are the proof's own objects: a `:session` that throws when it
-  is read, and a `:who` that throws when it is hashed.
+  maker's act are the proof's own objects: a `:based-on` that throws when
+  it is read, and a `:who` that throws when it is hashed.
 
   State. The proof starts one in-process cluster with four tasks and two
   workers, launches the module `Store` in it, and closes it at the end; the
@@ -107,10 +107,10 @@
   100 ms; one more for the count of the handles that an opening fetches;
   two in the check of the opener's number; one that reads each 5 ms, to
   time an act of the base; and one near the end, which stands for the door
-  of another process. It pauses the microbatch gate with Rama's test tool,
-  and lets it go on each time. It owns three atoms: the lines
-  that it showed; each result that a door gave it; and what later checks
-  come back to. It reads two clocks of its JVM and sets neither: `nanoTime`
+  of another process, and so for another sitting. It pauses the microbatch
+  gate with Rama's test tool, and lets it go on each time. It owns three
+  atoms: the lines that it showed; each result that a door gave it; and
+  what later checks come back to. It reads two clocks of its JVM and sets neither: `nanoTime`
   to time a wait, and `currentTimeMillis`, the clock that the door reads
   for the time on an act, round a call of the door.
 
@@ -550,7 +550,7 @@
   "The making act of a personal lane, as a maker gives it: by the system,
   for the person, with the depot that the lane starts with."
   [who]
-  (perm/making-act who :system (person who) :door-proof))
+  (perm/making-act who :system (person who)))
 
 (defn- act-of
   "An act of a person into her own lane, as a maker gives it: plain values,
@@ -558,7 +558,7 @@
   faults."
   ([who facts] (act-of who facts {}))
   ([who facts more]
-   (merge {:version 1 :who (person who) :lane who :permission (perm/permission-id (own who)) :session :door-proof :facts facts}
+   (merge {:version 1 :who (person who) :lane who :permission (perm/permission-id (own who)) :facts facts}
           more)))
 
 (defn- value
@@ -579,12 +579,12 @@
 (defn- system-act
   "The system's act into the base, as a maker gives it."
   [facts]
-  {:version 1 :who :system :lane :base :permission (perm/permission-id system-own) :session :door-proof :facts facts})
+  {:version 1 :who :system :lane :base :permission (perm/permission-id system-own) :facts facts})
 
 (defn- base-act-of
   "An act into the base of a who under a permission, as a maker gives it."
   [who permission facts]
-  {:version 1 :who who :lane :base :permission (perm/permission-id permission) :session :door-proof :facts facts})
+  {:version 1 :who who :lane :base :permission (perm/permission-id permission) :facts facts})
 
 (defn- by-hand!
   "Appends a maker's act to a depot with the proof's own handle, as an
@@ -798,7 +798,7 @@
   (let [d (the-door)
         made? (make-lane! d :dora)
         v {:b 1.50M :a [1 2N]}
-        first-act (act-of :dora [(value :note-1 v)] {:session :doras-session})
+        first-act (act-of :dora [(value :note-1 v)])
         logs-before (log-counts)
         clock-before (clock)
         landed (decide! d first-act)
@@ -880,7 +880,7 @@
            [:accepted (digest/hex-of hand-thing) hand-time]
            [(:verdict hand-answer) (:digest hand-answer) (:time hand-answer)])
     (check "the door's record in the log, with the uuid of its act-id and its time set aside, is the maker's act with the door's two additions, written out here"
-           {:version 1 :who (person :erin) :lane :erin :permission (perm/permission-id (own :erin)) :session :door-proof
+           {:version 1 :who (person :erin) :lane :erin :permission (perm/permission-id (own :erin))
             :facts [{:e :note-1 :k :text :v {:n 1 :tags #{:a}}}
                     {:e :note-2 :k :text}
                     {:e :erin :k :softland.store/who-may-read-acts :v :members}]
@@ -975,8 +975,8 @@
           (mapv (fn [depot] (said (send! d (alice [(value :n 1)]) [:alice depot (UUID/randomUUID)]))) [:streaming :microbatch])
           (vec (repeat 2 (could-not :make-an-act-id :act-id)))]
          ["an act-id given back that is of another lane" (said (send! d (alice [(value :n 1)]) [:carol (UUID/randomUUID)])) (could-not :make-an-act-id :act-id)]
-         ["a :session that throws when it is read, which the door meets in the walk for its digest"
-          (said (send! d (alice [(value :n 1)] {:session throws-when-read}))) (could-not :read-the-act)]]
+         ["a :based-on that throws when it is read, which the door meets in the walk for its digest"
+          (said (send! d (alice [(value :n 1)] {:based-on throws-when-read}))) (could-not :read-the-act)]]
         ;; a who that the door does not read, and that Rama's client cannot write
         no-hash (reify Object (hashCode [_] (throw (ex-info "the proof made this who throw when it is hashed" {}))))
         unhashed-id (act-id-for! d :alice)
@@ -1164,7 +1164,7 @@
         ;; a who under a permission that was never given
         id (act-id-for! d :alice)
         mallorys (perm/given-permission (person :mallory) :alice (own :alice))
-        mallorys-act {:version 1 :who (person :mallory) :lane :alice :permission (perm/permission-id mallorys) :session :door-proof
+        mallorys-act {:version 1 :who (person :mallory) :lane :alice :permission (perm/permission-id mallorys)
                       :facts [(value :m-1 "a value of a who with no permission")]}
         logs-before (log-counts)
         clock-before (clock)
@@ -1208,7 +1208,7 @@
         veras (perm/given-permission (person :vera) :alice (own :alice) :see)
         gave (decide! d (act-of :alice [(perm/permission-fact veras)]))
         id (act-id-for! d :alice)
-        veras-act {:version 1 :who (person :vera) :lane :alice :permission (perm/permission-id veras) :session :door-proof
+        veras-act {:version 1 :who (person :vera) :lane :alice :permission (perm/permission-id veras)
                    :facts [(value :v-1 "a value of a holder of see")]}
         logs-before (log-counts)
         clock-before (clock)
@@ -1217,7 +1217,7 @@
         logs-after (log-counts)
         answer (answer! d id (:digest sent))
         round-the-door (answer-round id)
-        no-value (decide! d {:version 1 :who (person :vera) :lane :alice :permission (perm/permission-id veras) :session :door-proof
+        no-value (decide! d {:version 1 :who (person :vera) :lane :alice :permission (perm/permission-id veras)
                              :facts [{:e :v-1 :k :text}]})]
     (check "Alice gives, through the door, a permission in her lane that says see: a fact under a store key, and it is accepted"
            true (accepted? gave))
@@ -1235,16 +1235,16 @@
            (pr-str (dissoc answer :stamp)) "| its value is plain in the log, and no row is at its place")
     (shown "her act with no value goes in and is refused under its own act-id:" (told no-value))))
 
-(deftest a-permission-for-a-run-and-a-yes-for-one-act-through-the-door
+(deftest a-give-to-a-run-and-a-yes-for-one-act-through-the-door
   (let [d (the-door)
-        wills-run (perm/run-permission (person :will) :alice (own :alice) :run-w :see-and-act)
-        wills (fn [permission session facts]
-                {:version 1 :who (person :will) :lane :alice :permission (some-> permission perm/permission-id) :session session :facts facts})
-        give-run (decide! d (act-of :alice [(perm/permission-fact wills-run)]))
-        in-run (decide! d (wills wills-run :run-w [(value :w-1 "in his run")]))
-        in-another-run (decide! d (wills wills-run :run-v [(value :w-2 "in another run")]))
+        runs-give (perm/run-permission :run-w :alice (own :alice))
+        into-alices (fn [who permission facts]
+                      {:version 1 :who who :lane :alice :permission (some-> permission perm/permission-id) :facts facts})
+        give-run (decide! d (act-of :alice [(perm/permission-fact runs-give)]))
+        in-run (decide! d (into-alices (run :run-w) runs-give [(value :w-1 "by the run")]))
+        in-another-run (decide! d (into-alices (run :run-v) runs-give [(value :w-2 "by another run")]))
         ;; a yes for one act: the maker's act, with no permission yet, and its digest
-        the-act (wills nil :run-w [(value :w-3 "the act said yes to")])
+        the-act (into-alices (person :will) nil [(value :w-3 "the act said yes to")])
         hex (digest/hex-for-a-yes the-act)
         [y1 y2] (repeatedly 2 #(UUID/randomUUID))
         yes-1 (perm/act-permission (person :will) :alice (own :alice) y1 hex)
@@ -1259,11 +1259,11 @@
         another-told (answer! d id (:digest another-under-id))
         give-yes-2 (decide! d (act-of :alice [(perm/permission-fact yes-2)]))
         another-act (decide! d (assoc the-act :permission (perm/permission-id yes-2) :facts [(value :w-3 "another value")]))
-        written-another-way (decide! d (assoc the-act :permission (perm/permission-id yes-2) :because-of nil :based-on {}
+        written-another-way (decide! d (assoc the-act :permission (perm/permission-id yes-2) :based-on {}
                                               :facts (list (value :w-3 "the act said yes to"))))
         [yes-1-row yes-2-row] (map #(let [{:keys [e k]} (perm/permission-fact %)] (row-of :alice e k)) [yes-1 yes-2])]
-    (check "through the door, Alice gives Will a permission for his run; his act in that run is taken, and in another run refused"
-           [true :accepted [:refused :permission-for-another-sitting]]
+    (check "through the door, Alice lends a run a give from her own permission: the run's act under it is taken, and another run's act under it is refused :who-not-the-permissions-holder"
+           [true :accepted [:refused :who-not-the-permissions-holder]]
            [(accepted? give-run) (:answer (:answer in-run))
             [(:answer (:answer in-another-run)) (:reason (:answer in-another-run))]])
     (check "a maker makes the digest that a yes names of her act as she made it, before it has an act-id or a permission: the door's one call for it, which the gate makes of the thing that arrives; Alice gives the yes on an id of its own, and it is accepted"
@@ -1273,14 +1273,14 @@
            [(:answer (:answer taken)) [(:answer (:answer again)) (:reason (:answer again))]])
     (check "under the act-id of the taken act, the same thing sent again is told that it was taken, and another thing is told that the answer is not its own: an act-id names one act"
            [:accepted :not-mine] [(:answer same-again-told) (:answer another-told)])
-    (check "a second yes for the same act: another act under it is refused; the act written another way, its facts a list and its empty parts given, is the same act and is taken"
+    (check "a second yes for the same act: another act under it is refused; the act written another way, its facts a list and its empty :based-on given, is the same act and is taken"
            [true [:refused :act-not-the-one-permitted] :accepted]
            [(accepted? give-yes-2) [(:answer (:answer another-act)) (:reason (:answer another-act))]
             (:answer (:answer written-another-way))])
     (check "each yes's place holds its use: an end, written by the act that used it"
            [[true (nth (:act-id (:sent taken)) 1)] [true (nth (:act-id (:sent written-another-way)) 1)]]
            [[(record/used? yes-1-row) (:by-act yes-1-row)] [(record/used? yes-2-row) (:by-act yes-2-row)]])
-    (shown "a permission for a run and a yes for one act, through the door: in his run" (told in-run)
+    (shown "a give to a run and a yes for one act, through the door: the run's act" (told in-run) "| another run's act under it:" (told in-another-run)
            "| the act under its yes:" (told taken) "| again under another act-id:" (told again)
            "| under the taken act's act-id, the same thing and another:" (pr-str [(:answer same-again-told) (:answer another-told)])
            "| written another way under a second yes:" (told written-another-way))))
@@ -1482,7 +1482,7 @@
         logs-after-other (log-counts)
         other-kept (gates-answer :streaming (:act-id other))
         other-told (answer! d (:act-id other) (digest/hex-of other))
-        making (perm/making-act :base :system :system :door-proof)
+        making (perm/making-act :base :system :system)
         made-sent (send! d making)
         made-answer (answer! d (:act-id made-sent) (:digest made-sent) wait-ms)
         made-time (time-sent made-sent)
@@ -1923,6 +1923,7 @@
         other-digest (answer! d2 id (apply str (repeat 64 "0")))
         again (send! d2 act id)
         again-answer (answer! d2 id (:digest again))
+        [first-record second-record :as under-the-id] (records-of id)
         base-by-the-second (when-not (:could-not base-sent) (answer! d2 (:act-id base-sent) (:digest base-sent) wait-ms))
         through-the-second (decide! d2 (act-of :alice [(value :after-the-second-door "a value")]))]
     (check "an act with a value that the first door sent is accepted" [true :accepted] [(hex64? (:digest sent)) (:answer by-the-first)])
@@ -1931,13 +1932,20 @@
            [(:could-not d2) (:result by-the-second) [(:appends by-the-second) (:queries by-the-second)]])
     (check "the second door gives not mine for the same act-id with another digest: an answer is a maker's by her digest, and by nothing that a door keeps"
            {:answer :not-mine} other-digest)
-    (check "the same act sent again through the second door under the same act-id has the digest that the first door gave, and reads the same answer"
-           [(:digest sent) by-the-first] [(:digest again) again-answer])
+    (check "One act sent a second time in another sitting has the same digest and gets its first answer."
+           [:accepted nil (:digest sent) by-the-first 2 true (time-on first-record)]
+           [(:answer by-the-first) (:could-not again) (:digest again) again-answer
+            (count under-the-id)
+            (boolean (and (int? (time-on first-record)) (int? (time-on second-record))
+                          (<= (time-on first-record) (time-on second-record))))
+            (:time again-answer)])
     (check "an act of the base that the first door sent is read through the second, by a wait: accepted" :accepted (:answer base-by-the-second))
     (check "a value act through the second door is accepted" true (accepted? through-the-second))
     (shown "a second door, opened on the module, read the answer of an act that the first door sent, by the act-id and the digest alone:"
            (pr-str (:result by-the-second)) "with" (:queries by-the-second)
-           "query | the same act sent again through it had the same digest | the proof counted the query by standing in for Rama's client call with a function that counts and then calls Rama")))
+           "query | the same act sent again through it, under the same act-id, had the same digest and read" (pr-str again-answer)
+           "| the times on the two records under that act-id:" (pr-str (mapv time-on under-the-id))
+           "| the proof counted the query by standing in for Rama's client call with a function that counts and then calls Rama")))
 
 (deftest each-word-and-no-stray
   (let [given (set (keep :could-not @results))
@@ -1965,7 +1973,7 @@
   (the-answer-back)
   (a-maker-who-may-not-act)
   (a-holder-of-see)
-  (a-permission-for-a-run-and-a-yes-for-one-act-through-the-door)
+  (a-give-to-a-run-and-a-yes-for-one-act-through-the-door)
   (reads-that-throw)
   (the-openers-numbers)
   (an-append-that-threw)

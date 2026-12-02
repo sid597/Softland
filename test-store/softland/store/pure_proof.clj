@@ -266,15 +266,15 @@
   optional part."
   [n & facts]
   {:act-id (act-id n) declaration/time-part now
-   :version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own) :session :alice-s1
+   :version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own)
    :facts (vec facts)})
 
 (defn- one-form
   "The one form on arrival of `arrived` for facts that are in their one form."
   [n & facts]
   {:act-id (act-id n) declaration/time-part now
-   :version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own) :session :alice-s1
-   :based-on {} :because-of nil
+   :version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own)
+   :based-on {}
    :facts (vec facts)})
 
 (def ^:private good
@@ -520,9 +520,7 @@
     [:who :author-party {:reason :who-not-a-party}]
     [:lane :id]
     [:permission :uuid {:optional true :reason :permission-not-an-id}]
-    [:session :id {:absent :no-session}]
     [:based-on [:map-of :fact-id :carried-stamp] {:optional true :default {}}]
-    [:because-of :act-id {:optional true}]
     [:facts [:seq-of :fact] {:empty :empty-act}]]
    :depot-word [:enum :streaming :microbatch]
    :who-may-read-acts-word [:enum :members :everyone]
@@ -533,7 +531,6 @@
     [:holder :holder-party]
     [:allows :allows]
     [:covers :covers]
-    [:session :id {:optional true :left-out true}]
     [:given-by :author-party]
     [:under :uuid {:optional true :left-out true}]
     [:lent-from :uuid {:optional true :left-out true}]]
@@ -566,10 +563,10 @@
    [:ids-within-the-limit :id-too-long]])
 
 (def ^:private declared-reasons
-  "Each word with which the check refuses: `act.clj`'s seven and the door's
-  nineteen, the word of the time's part and the two of the last step among
+  "Each word with which the check refuses: `act.clj`'s six and the door's
+  eighteen, the word of the time's part and the two of the last step among
   them."
-  #{:malformed :unknown-part :unknown-version :who-not-a-party :permission-not-an-id :no-session :empty-act
+  #{:malformed :unknown-part :unknown-version :who-not-a-party :permission-not-an-id :empty-act
     :no-door-time :too-many-facts :too-many-based-on
     :store-key-not-known
     :depot-fact-not-a-depot-word :permission-fact-not-on-an-id :permission-fact-not-a-permission
@@ -586,7 +583,7 @@
   [["the door's map of shapes holds each shape of act.clj as act.clj declares it"
     (fn [] (= act/shapes (select-keys declaration/shapes (keys act/shapes))))
     true]
-   ["the eight shapes that the door adds: what arrives, the act-id and the time on the act and then the maker's eight parts, with no depot, whose facts are the maker's own; a depot word; the three shapes of what a permission says; and the values of the three settings that take a second write"
+   ["the eight shapes that the door adds: what arrives, the act-id and the time on the act and then the maker's six parts, with no depot, whose facts are the maker's own; a depot word; the three shapes of what a permission says; and the values of the three settings that take a second write"
     (fn [] (apply dissoc declaration/shapes (keys act/shapes)))
     declared-shapes]
    ["the name of the part that holds the time on the act is the one that the shape of what arrives holds, and that shape takes any fixed-width integer not below zero: it has no bound above"
@@ -682,33 +679,37 @@
      (fn [] [(declaration/stray-reason (without-time good)) (verdict (declaration/check (without-time good)))])
      [nil :no-door-time]]]))
 
+(def ^:private bobs-alone
+  "Bob's permission in Alice's lane, given under hers and lent from
+  nothing: it stands on its own."
+  (perm/given-permission (person :bob) :alice alice-own {:lent-from nil}))
+
 (def ^:private whole
   "A thing with each part, given with subvectors, narrow integers and a list
   of facts: a value that is not in its normal form, a retract, a permission
-  given with a nil optional key. Its time is a narrow integer too."
+  given with a nil optional key, its :lent-from. Its time is a narrow
+  integer too."
   {:act-id (subvec (into [:x] (act-id 9)) 1)
    declaration/time-part (int 1700001)
    :version (int 1)
    :who (person :alice) :lane :alice
    :permission (perm/permission-id alice-own)
-   :session :alice-s1
    :based-on {[(act-id 2) (int 0)] (int 41)}
-   :because-of (act-id 2)
    :facts (list {:e :note-1 :k :text :v (sorted-map :b 1.50M :a (subvec [0 (int 1) 2N] 1))
                  :replaces [(act-id 2) (short 0)]}
                 {:e :note-2 :k :text}
-                {:e (perm/permission-id bobs) :k :softland.store/permission
-                 :v (assoc (perm/permission-value bobs) :session nil)})})
+                {:e (perm/permission-id bobs-alone) :k :softland.store/permission
+                 :v (assoc (perm/permission-value bobs-alone) :lent-from nil)})})
 
 (def ^:private whole-form
   "The one form on arrival of `whole`."
   {:act-id (act-id 9) declaration/time-part 1700001
-   :version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own) :session :alice-s1
-   :based-on {[(act-id 2) 0] 41} :because-of (act-id 2)
+   :version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own)
+   :based-on {[(act-id 2) 0] 41}
    :facts [{:e :note-1 :k :text :v nil :replaces [(act-id 2) 0] :text "{:a [1 2] :b 1.5M}"}
            {:e :note-2 :k :text :v nil :replaces nil :text nil}
-           (assoc (perm/permission-fact bobs) :replaces nil
-                  :text (text/text (perm/permission-value bobs)))]})
+           (assoc (perm/permission-fact bobs-alone) :replaces nil
+                  :text (text/text (perm/permission-value bobs-alone)))]})
 
 (def ^:private tools-own-keys
   "Keys that are a tool's own, though each looks like one of the store's: the
@@ -780,11 +781,11 @@
               (select-keys (first (:facts (act-of (arrived 1 (value-at :note-1 k))))) [:k :v :text])
               (declaration/store-key? k)]))
     [:ok :ok {:k (uuid 77) :v nil :text "\"a text\""} false]]
-   ["each of the five store keys is known: a fact under each, with a right value, passes; a permission sits on its own uuid, whether for the lane's default group, for one sitting, or for one exact act"
+   ["each of the five store keys is known: a fact under each, with a right value, passes; a permission sits on its own uuid, whether for the lane's default group, held by a person or by a run, or for one exact act"
     (fn [] [(verdict (declaration/check (arrived 1 {:e :alice :k :softland.store/depot :v :streaming})))
             (verdict (declaration/check (arrived 1 (perm/permission-fact bobs))))
             (verdict (declaration/check (arrived 1 (perm/permission-fact
-                                                    (perm/run-permission (person :bob) :alice alice-own :run-7 :see)))))
+                                                    (perm/run-permission :run-7 :alice alice-own :see)))))
             (verdict (declaration/check (arrived 1 (perm/permission-fact
                                                     (perm/act-permission (person :bob) :alice alice-own
                                                                          (uuid 9) (apply str (repeat 64 "a")))))))
@@ -838,6 +839,8 @@
   "One thing for each word of act.clj: the least thing with one fault of the
   maker's form."
   [["a part that neither the maker nor the door names" (assoc good :owner :alice) :unknown-part]
+   ["a :session, a part that left the act on 2 December 2026: a run is the act's who" (assoc good :session :alice-s1) :unknown-part]
+   ["a :because-of, a part that left the act on 2 December 2026" (assoc good :because-of (act-id 2)) :unknown-part]
    ["a fact with a part that the form does not name" (arrived 1 (assoc (value-at :note-1 :text) :lane :bob)) :unknown-part]
    ["a fact with a value that carries :sealed: a fact has no such part" (arrived 1 (assoc (value-at :note-1 :text) :sealed (bytes-of 3))) :unknown-part]
    ["a fact with a value that carries :lock-id" (arrived 1 (assoc (value-at :note-1 :text) :lock-id [(act-id 50) 0])) :unknown-part]
@@ -845,7 +848,6 @@
    ["a fact whose :sealed is nil: the part is there" (arrived 1 (assoc (value-at :note-1 :text) :sealed nil)) :unknown-part]
    ["a version that the code does not know" (assoc good :version 2) :unknown-version]
    ["a permission that is no uuid" (assoc good :permission [(person :alice) :alice :alice]) :permission-not-an-id]
-   ["no session" (dissoc good :session) :no-session]
    ["no fact" (assoc good :facts []) :empty-act]
    ["a who that is a bare keyword with no party kind" (assoc good :who :alice) :who-not-a-party]
    ["a who that is a string" (assoc good :who "alice") :who-not-a-party]
@@ -892,10 +894,9 @@
    ["a fact under the removed who-may-see store key" (arrived 1 {:e :alice :k :softland.store/who-may-see :v :everyone}) :store-key-not-known]
    ["a depot fact whose value is no depot word" (arrived 1 {:e :alice :k :softland.store/depot :v :fast}) :depot-fact-not-a-depot-word]
    ["a permission fact that sits on a party keyword and no uuid" (arrived 1 {:e (person :bob) :k :softland.store/permission :v (perm/permission-value bobs)}) :permission-fact-not-on-an-id]
-   ["a permission fact for one sitting that sits on the sitting keyword and no uuid"
-    (arrived 1 {:e :run-7 :k :softland.store/permission
-                :v (perm/permission-value (perm/run-permission (person :bob) :alice alice-own :run-7 :see-and-act))})
-    :permission-fact-not-on-an-id]
+   ["a permission fact whose value carries :session, a part that left what a permission says on 2 December 2026: it is no permission"
+    (arrived 1 {:e (uuid 9) :k :softland.store/permission :v (assoc (perm/permission-value bobs) :session :run-7)})
+    :permission-fact-not-a-permission]
    ["a permission fact whose value is no permission" (arrived 1 {:e (uuid 9) :k :softland.store/permission :v [(person :bob) :alice]}) :permission-fact-not-a-permission]
    ["a permission fact whose holder is no party"
     (arrived 1 {:e (uuid 9) :k :softland.store/permission :v (assoc (perm/permission-value bobs) :holder :bob)})
@@ -939,12 +940,8 @@
   (let [long (long-id 257)
         long-who (perm/long-person 257)]
     [["who" (assoc good :who long-who)]
-     ["the session" (assoc good :session long)]
      ["an entity" (arrived 1 (value-at long :text))]
      ["a fact's key" (arrived 1 (value-at :note-1 long))]
-     ["the sitting, in a permission that is given"
-      (arrived 1 (perm/permission-fact (perm/run-permission (person :bob) :alice alice-own long :see-and-act)))]
-     ["the lane of the act-id in because-of" (assoc good :because-of [long (uuid 2)])]
      ["the lane of a fact id in based-on" (assoc good :based-on {[[long (uuid 2)] 0] 1})]
      ["the lane of a replaced fact" (arrived 1 (assoc (value-at :note-1 :text) :replaces [[long (uuid 2)] 0]))]
      ["the holder in a permission that is given"
@@ -981,10 +978,10 @@
               [(try (get string-keys declaration/time-part) :read (catch ClassCastException _ :threw))
                (mapv declaration/usable-time [string-keys (throwing) (at-time (throwing))])]))
      [:threw [nil nil nil]]]
-    ["the time's word stands after the word of a part that the form does not know, and before the word of each of the maker's own parts: of the things of `makers-rows` with the time taken off, the first, whose fault is such a part of the thing itself, keeps its word, and each of the other sixteen, whose fault is in a part of the maker's, gets the time's"
+    ["the time's word stands after the word of a part that the form does not know, and before the word of each of the maker's own parts: of the things of `makers-rows` with the time taken off, the first three, whose fault is such a part of the thing itself, :session and :because-of among them, keep their word, and each of the other fifteen, whose fault is in a part of the maker's, gets the time's"
      (fn [] (let [given (mapv (fn [[_ x _]] (verdict (declaration/check (without-time x)))) makers-rows)]
-              [(first given) (frequencies (rest given))]))
-     [:unknown-part {:no-door-time 16}]]
+              [(take 3 given) (frequencies (drop 3 given))]))
+     [[:unknown-part :unknown-part :unknown-part] {:no-door-time 15}]]
     ["the time's word stands before each rule: of the things of `doors-rows` with the time taken off, the first, which holds a part that the form does not name, keeps that word, and each of the other thirty-one, whose fault a rule finds, gets the time's"
      (fn [] (let [given (mapv (fn [[_ x _]] (verdict (declaration/check (without-time x)))) doors-rows)]
               [(first given) (frequencies (rest given))]))
@@ -1015,7 +1012,7 @@
         who (perm/long-person 256)
         value at-the-bound]
     {:act-id [id (uuid 1)] declaration/time-part now
-     :version 1 :who who :lane id :permission (perm/permission-id (perm/first-permission who id)) :session :alice-s1
+     :version 1 :who who :lane id :permission (perm/permission-id (perm/first-permission who id))
      :facts (mapv (fn [i] {:e (keyword (str "note-" i)) :k :text
                            :v (if (= i 255) (str value (apply str (repeat more "a"))) value)})
                   (range 256))}))
@@ -1031,8 +1028,8 @@
         who (perm/long-person 256)
         perm-id (perm/permission-id (perm/first-permission who id))]
     {:act-id [id (uuid 1)] declaration/time-part now
-     :version 1 :who who :lane id :permission perm-id :session :alice-s1
-     :based-on {} :because-of nil
+     :version 1 :who who :lane id :permission perm-id
+     :based-on {}
      :facts (mapv (fn [i] {:e (keyword (str "note-" i)) :k :text :replaces nil
                            :v (cond (< i 286) at-the-bound
                                     (= i 286) (text-of-bytes 30000)
@@ -1109,8 +1106,8 @@
     (assoc (arrived 1 (value-at :note-1 :text over-the-bound)) declaration/time-part -1) :no-door-time]   ["a wrong version, and facts that are no sequence" (assoc good :version 2 :facts 5) :unknown-version]
    ["a wrong version, and facts that throw when they are read" (assoc good :version 2 :facts (throwing)) :unknown-version]
    ["a good version, and facts that throw when they are read" (assoc good :facts (throwing)) :malformed]
-   ["no session, and a value over the bound: the shape comes before the last step"
-    (dissoc (arrived 1 (value-at :note-1 :text over-the-bound)) :session) :no-session]
+   ["a :session, a part that left the act, and a value over the bound: the part that the form does not know comes before the last step"
+    (assoc (arrived 1 (value-at :note-1 :text over-the-bound)) :session :alice-s1) :unknown-part]
    ["a fact that is no map, and another that carries :sealed: the first fact's"
     (assoc good :facts [5 (assoc (value-at :note-1 :text) :sealed (bytes-of 3))]) :malformed]
    ["the same two, the other way round"
@@ -1184,10 +1181,10 @@
     (arrived 1 (perm/permission-fact (perm/given-permission (person :bob) :alice (deep-permission (person :bob) :alice 31) :see))) :ok]
    ["a permission fact whose value is 33 collections deep: it is no value of the form, so the shape's word and not the rule's"
     (arrived 1 {:e (uuid 9) :k :softland.store/permission :v (nested 33)}) :malformed]
-   ["ids that hold UUIDs: a person's party id, the lane, the permission, the session, an entity"
+   ["ids that hold UUIDs: a person's party id, the lane, the permission, an entity"
     (let [who (person (uuid 31)) lane (uuid 32)]
       {:act-id [lane (uuid 1)] declaration/time-part now :version 1 :who who :lane lane
-       :permission (perm/permission-id (perm/first-permission who lane)) :session (uuid 33)
+       :permission (perm/permission-id (perm/first-permission who lane))
        :facts [{:e (uuid 34) :k :text :v "a text"}]})
     :ok]])
 
@@ -1250,7 +1247,7 @@
         {:keys [e k v]} (perm/permission-fact permission)
         depot (first-act/depot-at-making lane)]
     {:act-id [lane (uuid 1)] declaration/time-part now :version 1 :who who :lane lane
-     :permission nil :session :s1 :based-on {} :because-of nil
+     :permission nil :based-on {}
      :facts [(arrived-fact lane :softland.store/depot depot)
              (arrived-fact e k v)]}))
 
@@ -1282,7 +1279,7 @@
      ["no permission fact" :streaming (assoc group :facts [(fact group 0) (arrived-fact :note :text)]) false]
      ["one fact only" :streaming (assoc group :facts [(fact group 0)]) false]
      ["a third fact under a plain key beside the two" :streaming (update group :facts conj (arrived-fact :note :text)) false]
-     ["a third fact that writes a setting: nothing is written at the making but the depot, the first permission, and an optional permission to anyone at all"
+     ["a third fact that writes a setting, in a lane that a person makes for herself: nothing is written at her making but the depot, the first permission, and an optional permission to anyone at all"
       :streaming (update group :facts conj (arrived-fact :team :softland.store/who-may-read-acts :everyone)) false]
      ["the depot microbatch for a lane that is not the base" :streaming (assoc-in group [:facts 0 :v] :microbatch) false]
      ["a depot fact on an entity that is not the lane" :streaming (assoc-in group [:facts 0 :e] :other) false]
@@ -1320,7 +1317,7 @@
      [:system :base]]
     ["the making acts of these cases are in the one form on arrival: each is what the declaration's check gives for the same act as its maker sends it"
      (fn [] (mapv (fn [form] (= form (act-of (-> form
-                                                 (dissoc :permission :based-on :because-of)
+                                                 (dissoc :permission :based-on)
                                                  (update :facts (fn [facts] (mapv #(select-keys % [:e :k :v]) facts)))))))
                   [(making :alice :system (person :alice)) (making :team (person :alice) (person :alice)) (making :base :system :system)]))
      [true true true]]
@@ -1448,20 +1445,22 @@
      ["the row of a retract: no value, and the row is there; it holds who retracted, under which permission id and at what time, and no other field"
       (fn [] retract-row)
       (merge {:by-act u :by-index 1 :stamp 900 :time now} written-by-alice)]
-     ["who wrote a row and the id of the permission that its act named are each the printed text of an id: who reads back as that party keyword and the permission as a UUID; nothing for no row, for a row with neither, and for a text that is no id or no UUID"
+     ["who wrote a row and the id of the permission that its act named are each the printed text of an id: who reads back as that party keyword and the permission as a UUID; a key by holder is the lane, the holder and the permission's id, a run's as a person's, and gives the id back, while a key of four parts gives none; nothing for no row, for a row with neither, and for a text that is no id or no UUID"
       (fn [] [(record/who-of value-row) (record/permission-of value-row)
               (:who by-uuid) (record/who-of by-uuid) (record/permission-of by-uuid)
-              (record/by-holder-key :alice (person :bob) nil uuid-perm)
-              (record/by-holder-key :alice (person :bob) :sit-7 uuid-perm)
-              (record/permission-of-by-holder-key (record/by-holder-key :alice (person :bob) :sit-7 uuid-perm))
+              (record/by-holder-key :alice (person :bob) uuid-perm)
+              (record/by-holder-key :alice (run :run-7) uuid-perm)
+              (record/permission-of-by-holder-key (record/by-holder-key :alice (run :run-7) uuid-perm))
+              (record/permission-of-by-holder-key (str ":alice :person.bob * " uuid-perm))
               (record/who-of nil) (record/permission-of nil) (record/who-of (row-holding "x")) (record/permission-of (row-holding "x"))
               (record/who-of {:who "\"alice\""}) (record/who-of {:who "(((("}) (record/who-of {:who ""})
               (record/permission-of {:permission ":person.alice"}) (record/permission-of {:permission "[:alice :alice]"})])
       [(person :alice) (perm/permission-id alice-own)
        ":person.00000000-0000-0000-0000-00000000004d" uuid-party uuid-perm
-       (str ":alice :person.bob * " uuid-perm)
-       (str ":alice :person.bob :sit-7 " uuid-perm)
+       (str ":alice :person.bob " uuid-perm)
+       (str ":alice :run.run-7 " uuid-perm)
        uuid-perm
+       nil
        nil nil nil nil nil nil nil nil nil]]
      ["which fact wrote a row: the one named, by its lane, its act's uuid and its index; not another index, uuid or lane; and a fact id with a depot word in it names no fact"
       (fn [] (mapv #(record/written-by? :alice value-row %)
@@ -1684,7 +1683,7 @@
   under its own permission in the base, with one fact that has a value. It
   is no stray on that depot, and the declaration's check takes it."
   {:act-id [:base (uuid 1)] declaration/time-part now
-   :version 1 :who :system :lane :base :permission (perm/permission-id (perm/first-permission :system :base)) :session :s1
+   :version 1 :who :system :lane :base :permission (perm/permission-id (perm/first-permission :system :base))
    :facts [(value-at :doc-1 :note)]})
 
 (def ^:private standing-rows
@@ -1854,7 +1853,7 @@
                 (chain/above? :alice (perm/permission-id alice-own) (perm/permission-id carols-here)
                               (assoc rmap bobs-place (end-row bobs 3)))]))
       [true true false false false]]
-     ["the rows that the standing wants one step at a time: the permission's place, then each lent-from above it, or the depot when empty, and none when holder or sitting already refuses"
+     ["the rows that the standing wants one step at a time: the permission's place, then each lent-from above it, or the depot when empty, and none when the holder already refuses"
       (fn [] [(decision/standing-wanted carols-act {})
               (decision/standing-wanted carols-act {carols-place (permission-row carols-here 2)})
               (decision/standing-wanted carols-act {carols-place (permission-row carols-here 2) bobs-place (permission-row bobs 1)})
@@ -2266,7 +2265,7 @@
         {:value ":streaming" :by-act (uuid 1) :by-index 0 :stamp stamp :time now :who ":person.alice"}]
        [:fact (chain/place :team (perm/permission-id team-own))
         {:value (text/text (perm/permission-value team-own)) :by-act (uuid 1) :by-index 1 :stamp stamp :time now :who ":person.alice"}]
-       [:holder-permission (record/by-holder-key :team (person :alice) nil (perm/permission-id team-own)) stamp]
+       [:holder-permission (record/by-holder-key :team (person :alice) (perm/permission-id team-own)) stamp]
        [:owner (perm/permission-id team-own) true]
        [:answer (record/answer-key :team (uuid 1)) {:stamp stamp :time now :digest digest}]
        [:last-stamp nil stamp]]]
@@ -2283,7 +2282,7 @@
       [[:fact note-place (merge {:by-index 0 :time now} written-by-alice)]
        [:fact (chain/place :alice (perm/permission-id bobs))
         (merge {:value (text/text (perm/permission-value bobs)) :by-index 1 :time now} written-by-alice)]
-       [:holder-permission (record/by-holder-key :alice (person :bob) nil (perm/permission-id bobs)) stamp]
+       [:holder-permission (record/by-holder-key :alice (person :bob) (perm/permission-id bobs)) stamp]
        [:answer answer-key {:time now :digest digest}]
        [:last-stamp nil stamp]]]
      ["a give of see writes the permission value's one text at the permission's own id, and puts its key in the order by holder with the decision's stamp"
@@ -2293,7 +2292,7 @@
       [(chain/place :alice (perm/permission-id bobs-see))
        (text/text (perm/permission-value bobs-see))
        (perm/permission-value bobs-see)
-       (record/by-holder-key :alice (person :bob) nil (perm/permission-id bobs-see))
+       (record/by-holder-key :alice (person :bob) (perm/permission-id bobs-see))
        stamp]]
      ["an in-place change writes the new decision's stamp in the order by holder, and an end writes nil there and updates owners when an owner ends"
       (fn [] (let [bobs-place (chain/place :alice (perm/permission-id bobs))
@@ -2303,8 +2302,8 @@
                    ended (decision/writes (act-id 2) (act-of (arrived 2 (perm/end-fact alice-own)))
                                           nil stamp now digest {:place-rows {alices-place (permission-row alice-own)}})]
                [(second changed) (subvec ended 1 3)]))
-      [[:holder-permission (record/by-holder-key :alice (person :bob) nil (perm/permission-id bobs)) stamp]
-       [[:holder-permission (record/by-holder-key :alice (person :alice) nil (perm/permission-id alice-own)) nil]
+      [[:holder-permission (record/by-holder-key :alice (person :bob) (perm/permission-id bobs)) stamp]
+       [[:holder-permission (record/by-holder-key :alice (person :alice) (perm/permission-id alice-own)) nil]
         [:owner (perm/permission-id alice-own) nil]]]]
      ["a write of the marked keys: the row holds the set that the maker wrote and, derived at the write, the stamp of each key; a newly marked key gets the number under :level-from, here 500, which is not the stamp of the act, so that the two are told apart"
       (fn [] (let [[[which k row] & more] (decision/writes (act-id 1) (marking #{:on :tool/parent}) nil stamp now digest
@@ -2510,7 +2509,7 @@
                [(which-keys record) (keys-of record)]))
       [[[:fact ":alice :b1 :text" true]
         [:fact (chain/place :alice (perm/permission-id bobs)) true]
-        [:holder-permission (record/by-holder-key :alice (person :bob) nil (perm/permission-id bobs)) true]]
+        [:holder-permission (record/by-holder-key :alice (person :bob) (perm/permission-id bobs)) true]]
        #{}]]
      ["which acts read the lane's marked keys: one with a fact under a plain key, or under the marked keys; not a give, a setting or a list; and the rows before that are still to be read"
       (fn [] [(mapv (fn [facts] (decision/reads-marked-keys? (act-of (apply arrived 1 facts))))
@@ -2551,7 +2550,7 @@
   it and these facts."
   [n who permission & facts]
   {:act-id (base-id n) declaration/time-part now
-   :version 1 :who who :lane :base :permission (perm/permission-id permission) :session :s1
+   :version 1 :who who :lane :base :permission (perm/permission-id permission)
    :facts (vec facts)})
 
 (def ^:private base-writer
@@ -2609,7 +2608,7 @@
   holder and its owner set."
   [[:facts ":base :base :softland.store/depot" base-depot-row]
    [:facts (chain/place :base (perm/permission-id system-own)) (base-permission-row system-own)]
-   [:by-holder (record/by-holder-key :base :system nil (perm/permission-id system-own)) 0]
+   [:by-holder (record/by-holder-key :base :system (perm/permission-id system-own)) 0]
    [:owners ":base" #{(perm/permission-id system-own)}]])
 
 (def ^:private base-standing-rows
@@ -2672,7 +2671,7 @@
   were, so a making act still names the depot that its lane starts with."
   [form]
   (-> form
-      (dissoc :permission :based-on :because-of)
+      (dissoc :permission :based-on)
       (update :facts (fn [facts] (mapv #(select-keys % [:e :k :v]) facts)))))
 
 (def ^:private other-gate-rows
@@ -2785,93 +2784,166 @@
         (map (fn [[k row]] [(.getLeastSignificantBits (UUID/fromString (subs k (- (count k) 36)))) (or (:refused row) :accepted)]))
         (:answers record)))
 
-(def ^:private covers-cases
-  "The cases of what a permission covers: one sitting (`:session` on a
-  permission value); a yes for one act has its own cases (`yes-cases`). The
-  line is a lane's acts walked in memory, each against the rows that the
-  acts before it wrote."
-  (let [thing (fn [n who permission session & facts]
+(def ^:private making-for-a-person-cases
+  "The cases of the making act by which the system makes a lane for a
+  person with one lend and the lane's two settings (Sid's decisions of 2
+  December 2026): which acts have its form, what it writes beside what an
+  owner's act in the made lane writes, and that no check of a fact is asked
+  of it. Each act is decided in memory, against the rows that the acts
+  before it in the lane wrote."
+  (let [lane :ada-notes
+        ada (person :ada)
+        bot (agent :bot)
+        marked :tool/parent
+        first-id (first-act/first-permission-id lane)
+        thing (fn [n act] (assoc act :act-id [lane (uuid n)] declaration/time-part now))
+        verdict-on (fn [record x] (get-in (memory/decide record :streaming x) [:outcome :verdict]))
+        lend (perm/lend-at-making bot lane)
+        lend-by-her (assoc-in lend [:value :given-by] ada)
+        ;; the form: one lend under the system, and four acts that are not of it
+        one-lend (thing 1 (perm/making-act lane :system ada {:lend lend}))
+        two-lends (thing 2 (update (perm/making-act lane :system ada {:lend lend}) :facts conj
+                                   (perm/permission-fact (perm/lend-at-making (run :r1) lane))))
+        lends-giving (thing 3 (perm/making-act lane :system ada
+                                               {:lend (perm/lend-at-making bot lane {:see true :write :all :give #{:see}})}))
+        lends-owning (thing 4 (perm/making-act lane :system ada {:lend (perm/lend-at-making bot lane declaration/owner-allows)}))
+        by-her (thing 5 (perm/making-act lane ada ada {:lend lend-by-her}))
+        not-of-the-form [two-lends lends-giving lends-owning by-her]
+        ;; the writes: born with the lend and the settings, or given them by her after a plain making
+        settings [{:e lane :k :softland.store/builds-on :v [:base]}
+                  {:e lane :k :softland.store/marked-keys :v #{marked}}]
+        born (thing 10 (perm/making-act lane :system ada {:lend lend :builds-on [:base] :marked-keys #{marked}}))
+        plain (thing 11 (perm/making-act lane :system ada))
+        owners (thing 12 {:version 1 :who ada :lane lane :permission first-id
+                          :facts (into [(perm/permission-fact lend-by-her)] settings)})
+        made-born (walked-line empty-task :streaming [born])
+        made-later (walked-line empty-task :streaming [plain owners])
+        lend-key (record/by-holder-key lane bot (perm/permission-id lend))
+        held-by (fn [record holder] (memory/read-one record (into [:holders] (record/by-holder-run lane holder))))
+        what-was-written (fn [record act-n]
+                           (let [row-at (fn [k] (get-in record [:facts (record/place-key lane lane k)]))]
+                             {:stamp (:stamp (get-in record [:answers (record/answer-key lane (uuid act-n))]))
+                              :lend-key-stamp (get (:by-holder record) lend-key)
+                              :keys-by-holder (set (keys (:by-holder record)))
+                              :settings (mapv #(:value (row-at %)) [:softland.store/builds-on :softland.store/marked-keys])
+                              :marks (record/marked-keys-of (row-at :softland.store/marked-keys))
+                              :lend (dissoc (record/held-permission (get-in record [:facts (chain/place lane (perm/permission-id lend))]))
+                                            :given-by)}))
+        written (fn [stamp]
+                  {:stamp stamp
+                   :lend-key-stamp stamp
+                   :keys-by-holder #{lend-key (record/by-holder-key lane ada first-id)}
+                   :settings ["[:base]" "#{:tool/parent}"]
+                   :marks {marked stamp}
+                   :lend (dissoc (perm/permission-value lend) :given-by)})]
+    [["With two lends, with a lend that allows :give or :owner, or with a lend and a :who that is not :system, it is no making act."
+      (fn [] [(mapv #(first-act/making-act? :streaming (act-of %)) not-of-the-form)
+              (first-act/making-act? :streaming (act-of one-lend))
+              (mapv #(verdict-on empty-task %) not-of-the-form)
+              (verdict-on empty-task one-lend)])
+      [[false false false false] true (vec (repeat 4 :lane-not-made)) :accepted]]
+     ["the system's making act for a person, with a lend to an agent and both settings, writes what her own act writes, after a plain making act, for the same lend given by her and the same settings: the lend's key by holder, the same values in the two settings' rows, and the marked key in the marks row, each with the stamp of the act that wrote it, 0 for the making act and 1 for hers"
+      (fn [] [(what-was-written made-born 10) (what-was-written made-later 12)])
+      [(written 0) (written 1)]]
+     ["a making act is held to no check of its facts, so :only-an-owner-writes-a-setting is not asked of it: the system, which holds no permission in the lane that it makes for a person, writes both settings in that act and the act is taken; in the made lane the system, naming no permission, is refused :no-permission, and the agent under the lend, which is no owner, is refused :only-an-owner-writes-a-setting for the same setting"
+      (fn [] [(verdict-on empty-task born)
+              (held-by made-born :system)
+              (verdict-on made-born (thing 20 {:version 1 :who :system :lane lane :facts [(first settings)]}))
+              (verdict-on made-born (thing 21 {:version 1 :who bot :lane lane :permission (perm/permission-id lend)
+                                               :facts [(first settings)]}))])
+      [:accepted {} :no-permission :only-an-owner-writes-a-setting]]]))
+
+(def ^:private gives-to-a-run-cases
+  "The cases of a give to a run (Sid's decision of 2 December 2026: a run is
+  the who). Its holder is the run, `:run.<id>`, and it is lent from the
+  permission of whoever lent it, so the run acts as itself under it, and
+  what is lent to it falls with what it is lent from. A yes for one act has
+  its own cases (`yes-cases`). The line is a lane's acts walked in memory,
+  each against the rows that the acts before it wrote."
+  (let [thing (fn [n who permission & facts]
                 {:act-id (act-id n) declaration/time-part now
-                 :version 1 :who who :lane :alice :permission (perm/permission-id permission) :session session
+                 :version 1 :who who :lane :alice :permission (perm/permission-id permission)
                  :facts (vec facts)})
         note (fn [n] {:e (keyword (str "covered-" n)) :k :text :v (str "act " n)})
-        for-run (fn [who session allows] (perm/run-permission who :alice alice-own session allows))
         gives (fn [n giver held given]
-                (thing n giver held :alice-s1 (perm/permission-fact given)))
-        r7 (for-run (person :bob) :run-7 :see-and-act)
-        r7-2 (perm/run-permission (person :bob) :alice alice-own :run-7 :see-and-act {:salt 2})
-        r8 (for-run (person :bob) :run-8 :see-and-act)
-        rb-bot (perm/run-permission (agent :bot) :alice r7 :run-7 :see-and-act)
-        bobs-standing-see (perm/given-permission (person :bob) :alice alice-own :see)
+                (thing n giver held (perm/permission-fact given)))
+        r7 (perm/run-permission :run-7 :alice alice-own)
+        r7-2 (perm/run-permission :run-7 :alice alice-own :see-and-act {:salt 2})
+        r8 (perm/run-permission :run-8 :alice alice-own)
+        rb-bot (perm/given-permission (agent :bot) :alice r7 :see-and-act)
         carols (perm/given-permission (person :carol) :alice alice-own)
-        rc (for-run (person :carol) :run-c :see-and-act)
+        rc (perm/run-permission :run-c :alice carols)
         daves (perm/given-permission (person :dave) :alice alice-own)
-        re (perm/run-permission (person :erin) :alice daves :run-e :see-and-act)
-        rf (for-run (person :frank) :run-f :see)
-        line [(apply thing 1 (person :alice) nil :alice-s1 (perm/making-facts :alice (person :alice)))
+        re (perm/run-permission :run-e :alice daves)
+        rf (perm/run-permission :run-f :alice alice-own :see)
+        line [(apply thing 1 (person :alice) nil (perm/making-facts :alice (person :alice)))
               (gives 2 (person :alice) alice-own r7)
-              (thing 3 (person :bob) r7 :run-7 (note 3))
-              (thing 4 (person :bob) r7 :run-8 (note 4))
-              (thing 5 (person :carol) r7 :run-7 (note 5))
-              (thing 6 (person :bob) r7 :run-7 (perm/permission-fact (perm/given-permission (person :bob) :alice r7 {:allows :see})))
-              (thing 7 (person :bob) r7 :run-7 {:e :alice :k :softland.store/who-may-read-acts :v :everyone})
-              (gives 8 (person :alice) alice-own bobs-standing-see)
-              (thing 9 (person :bob) bobs-standing-see :run-7 (note 9))
-              (thing 10 (person :bob) r7 :run-7 (note 10))
+              (thing 3 (run :run-7) r7 (note 3))
+              (thing 4 (run :run-8) r7 (note 4))
+              (thing 5 (person :alice) r7 (note 5))
+              (thing 6 (run :run-7) r7 (perm/permission-fact (perm/given-permission (person :bob) :alice r7 {:allows :see})))
+              (thing 7 (run :run-7) r7 {:e :alice :k :softland.store/who-may-read-acts :v :everyone})
               (gives 11 (person :alice) alice-own r8)
-              (thing 60 (person :bob) r7 :run-7 (perm/permission-fact rb-bot))
-              (thing 12 (agent :bot) rb-bot :run-7 (perm/end-fact r7))
-              (thing 13 (person :bob) r7 :run-7 (perm/end-fact r7))
-              (thing 14 (person :bob) r7 :run-7 (note 14))
-              (thing 15 (person :bob) r8 :run-8 (note 15))
+              (thing 60 (run :run-7) r7 (perm/permission-fact rb-bot))
+              (thing 12 (agent :bot) rb-bot (perm/end-fact r7))
+              (thing 13 (run :run-7) r7 (perm/end-fact r7))
+              (thing 14 (run :run-7) r7 (note 14))
+              (thing 15 (run :run-8) r8 (note 15))
               (gives 16 (person :alice) alice-own r7-2)
-              (thing 17 (person :bob) r7-2 :run-7 (note 17))
-              (thing 18 (person :alice) alice-own :alice-s1 (perm/end-fact r8))
-              (thing 19 (person :bob) r8 :run-8 (note 19))
+              (thing 17 (run :run-7) r7-2 (note 17))
+              (thing 18 (person :alice) alice-own (perm/end-fact r8))
+              (thing 19 (run :run-8) r8 (note 19))
               (gives 40 (person :alice) alice-own carols)
-              (gives 41 (person :alice) alice-own rc)
-              (thing 42 (person :carol) carols :carol-s1 (perm/end-fact rc))
-              (thing 43 (person :carol) rc :run-c (note 43))
+              (gives 41 (person :carol) carols rc)
+              (thing 53 (run :run-c) rc (note 53))
+              (thing 42 (person :carol) carols (perm/end-fact rc))
+              (thing 43 (run :run-c) rc (note 43))
               (gives 44 (person :alice) alice-own daves)
               (gives 45 (person :dave) daves re)
-              (thing 46 (person :erin) re :run-e (note 46))
-              (thing 47 (person :alice) alice-own :alice-s1 (perm/end-fact daves))
-              (thing 48 (person :erin) re :run-e (note 48))
-              (gives 49 (person :alice) alice-own (for-run (person :carol) :run-7 :see-and-act))
+              (thing 46 (run :run-e) re (note 46))
+              (thing 47 (person :alice) alice-own (perm/end-fact daves))
+              (thing 48 (run :run-e) re (note 48))
               (gives 50 (person :alice) alice-own rf)
-              (thing 51 (person :frank) rf :run-f (note 51))
-              (thing 52 (person :frank) rf :run-f (perm/end-fact rf))]
+              (thing 51 (run :run-f) rf (note 51))
+              (thing 52 (run :run-f) rf (perm/end-fact rf))]
         after (walked-line empty-task :streaming line)]
-    [["what a permission covers, its sitting scope, and what it allows are fields of its value map"
-      (fn [] [(mapv (comp (juxt :covers :session) perm/permission-value) [alice-own bobs bobs-see r7])
-              (mapv (comp :allows perm/permission-value) [r7 rf])])
-      [[[[:default-group :alice] nil] [[:default-group :alice] nil] [[:default-group :alice] nil] [[:default-group :alice] :run-7]]
-       [{:see true :write :all} {:see true}]]]
-     ["every permission sits on its own uuid under :softland.store/permission, and is indexed by holder and sitting"
+    [["who holds a permission, what it covers and what it allows are fields of its value map: a give to a run is held by the run, over the lane's default group, and lent from its giver's own; a value that carries :session is no permission value"
+      (fn [] [(mapv (comp (juxt :holder :covers :lent-from) perm/permission-value) [alice-own bobs r7 rc])
+              (mapv (comp :allows perm/permission-value) [r7 rf])
+              (declaration/permission-value (assoc (perm/permission-value r7) :session :run-7))])
+      [[[(person :alice) [:default-group :alice] nil]
+        [(person :bob) [:default-group :alice] (perm/permission-id alice-own)]
+        [:run.run-7 [:default-group :alice] (perm/permission-id alice-own)]
+        [:run.run-c [:default-group :alice] (perm/permission-id carols)]]
+       [{:see true :write :all} {:see true}]
+       nil]]
+     ["every permission sits on its own uuid under :softland.store/permission, and is in the order by holder under the lane, its holder and its id, a run's as a person's"
       (fn [] [(mapv #(chain/place :alice (perm/permission-id %)) [bobs r7])
-              (record/by-holder-key :alice (person :bob) nil (perm/permission-id bobs))
-              (record/by-holder-key :alice (person :bob) :run-7 (perm/permission-id r7))])
+              (record/by-holder-key :alice (person :bob) (perm/permission-id bobs))
+              (record/by-holder-key :alice (run :run-7) (perm/permission-id r7))])
       [(mapv #(str ":alice " (perm/permission-id %) " :softland.store/permission") [bobs r7])
-       (str ":alice :person.bob * " (perm/permission-id bobs))
-       (str ":alice :person.bob :run-7 " (perm/permission-id r7))]]
-     ["a line of a lane's acts: a sitting permission covers the acts of that sitting by its holder, and no other sitting or who; it cannot widen its sitting scope or write a setting, while it may lend to an agent; it stands beside her permission for the lane; an agent beneath it cannot end it, while its holder ends it, leaving her other sitting standing; a new sitting permission on a new id is taken, and two holders can hold permissions for one sitting at once; a lent sitting permission falls with the permission above it; a sitting permission that says see cannot write, and still ends itself"
+       (str ":alice :person.bob " (perm/permission-id bobs))
+       (str ":alice :run.run-7 " (perm/permission-id r7))]]
+     ["a line of a lane's acts under gives to runs: a give to a run covers the acts whose who is that run, and no act of another run or of the person who lent it; under it the run may not pass a permission on to a person, having no right to give, nor write a setting, while it may lend to an agent; the agent cannot end the run's give, while the run ends it, and its next act under it is refused as ended; another run's give stands after that end, and a new give to the run on a new id is taken; the person who lent a give to a run ends it, the lane's owner and a member alike, and the run's next act is refused as ended; a give to a run falls with the permission it is lent from; a run whose give says see writes nothing, and still ends it"
       (fn [] (words-by-number after))
       {1 :accepted
-       2 :accepted 3 :accepted 4 :permission-for-another-sitting 5 :who-not-the-permissions-holder
-       6 :permission-covers-more-than-the-acts-own 7 :only-an-owner-writes-a-setting
-       8 :accepted 9 :permission-does-not-allow-writing 10 :accepted
+       2 :accepted 3 :accepted 4 :who-not-the-permissions-holder 5 :who-not-the-permissions-holder
+       6 :permission-gives-more-than-its-giver-may 7 :only-an-owner-writes-a-setting
        11 :accepted 60 :accepted 12 :may-not-end-the-permission 13 :accepted 14 :permission-ended 15 :accepted
        16 :accepted 17 :accepted 18 :accepted 19 :permission-ended
-       40 :accepted 41 :accepted 42 :accepted 43 :permission-ended
+       40 :accepted 41 :accepted 53 :accepted 42 :accepted 43 :permission-ended
        44 :accepted 45 :accepted 46 :accepted 47 :accepted 48 :permission-above-ended
-       49 :accepted
        50 :accepted 51 :permission-does-not-allow-writing 52 :accepted}]
-     ["after that line a holder has a permission for the lane and one for each of two runs, each on its own place: Bob's for the lane and for the run :run-7 stand, and his for :run-8 is an end"
-      (fn [] (let [facts (:facts after)]
-               [(record/held-permission (get facts (chain/place :alice (perm/permission-id bobs-standing-see))))
-                (record/held-permission (get facts (chain/place :alice (perm/permission-id r7-2))))
-                (record/ended? (get facts (chain/place :alice (perm/permission-id r8))))]))
-      [(perm/permission-value bobs-standing-see) (perm/permission-value r7-2) true]]]))
+     ["after that line each give is on its own place, and the order by holder holds the gives that stand: of the run :run.run-7, its second give and not its first, which is an end; of the run :run.run-8, none, its give being an end"
+      (fn [] (let [facts (:facts after)
+                   held-by (fn [holder] (set (keys (memory/read-one after (into [:holders] (record/by-holder-run :alice holder))))))]
+               [(record/held-permission (get facts (chain/place :alice (perm/permission-id r7-2))))
+                (mapv #(record/ended? (get facts (chain/place :alice (perm/permission-id %)))) [r7 r8])
+                (held-by (run :run-7))
+                (held-by (run :run-8))]))
+      [(perm/permission-value r7-2) [true true]
+       #{(record/by-holder-key :alice (run :run-7) (perm/permission-id r7-2))}
+       #{}]]]))
 
 (declare copies-of-as-written)
 
@@ -2884,31 +2956,31 @@
   against the rows that the acts before it wrote. Alice is the lane's first
   holder; she gives Bob and Erin a permission for the lane, and Bob gives
   Dan one beneath his. Each yes is for Erin: for her act X, a fact of one
-  value under a plain key in her run :run-x, unless a case says other. A
-  number is the uuid of an act-id, and of a yes's id from 201 on."
-  (let [thing (fn [n who permission session & facts]
+  value under a plain key, unless a case says other. A number is the uuid
+  of an act-id, and of a yes's id from 201 on."
+  (let [thing (fn [n who permission & facts]
                 {:act-id (act-id n) declaration/time-part now
-                 :version 1 :who who :lane :alice :permission (perm/permission-id permission) :session session
+                 :version 1 :who who :lane :alice :permission (perm/permission-id permission)
                  :facts (vec facts)})
-        maker (fn [who session & facts] {:version 1 :who who :lane :alice :session session :facts (vec facts)})
+        maker (fn [who & facts] {:version 1 :who who :lane :alice :facts (vec facts)})
         under (fn [n permission maker-act]
                 (merge maker-act {:act-id (act-id n) declaration/time-part now
                                   :permission (perm/permission-id permission)}))
         yes (fn [n holder above maker-act]
               (perm/act-permission holder :alice above (uuid n) (digest/hex-for-a-yes maker-act)))
         give (fn [n giver held given]
-               (thing n giver held :giver-s1 (perm/permission-fact given)))
-        end-yes (fn [n who held a-yes] (thing n who held :ender-s1 (perm/end-fact a-yes)))
+               (thing n giver held (perm/permission-fact given)))
+        end-yes (fn [n who held a-yes] (thing n who held (perm/end-fact a-yes)))
         erins (perm/given-permission (person :erin) :alice alice-own)
         bobs-2 (perm/given-permission (person :bob) :alice alice-own {:salt 2})
         dans (perm/given-permission (person :dan) :alice bobs)
-        x (maker (person :erin) :run-x {:e :experiment-3 :k :dose :v 5})
-        x-another-way {:version 1 :who (person :erin) :lane :alice :session :run-x :based-on {}
-                       :because-of nil :facts (list {:e :experiment-3 :k :dose :v 5N :replaces nil})}
-        x-changed (maker (person :erin) :run-x {:e :experiment-3 :k :dose :v 50})
-        x-in-another-run (maker (person :erin) :run-y {:e :experiment-3 :k :dose :v 5})
-        end-of-dans (maker (person :erin) :run-x (perm/end-fact dans))
-        its-own-end (maker (person :erin) :run-x (perm/end-act-id-fact (uuid 210)))
+        x (maker (person :erin) {:e :experiment-3 :k :dose :v 5})
+        x-another-way {:version 1 :who (person :erin) :lane :alice :based-on {}
+                       :facts (list {:e :experiment-3 :k :dose :v 5N :replaces nil})}
+        x-changed (maker (person :erin) {:e :experiment-3 :k :dose :v 50})
+        x-by-her-run (maker (run :run-x) {:e :experiment-3 :k :dose :v 5})
+        end-of-dans (maker (person :erin) (perm/end-fact dans))
+        its-own-end (maker (person :erin) (perm/end-act-id-fact (uuid 210)))
         ya (yes 201 (person :erin) bobs x)
         yb (yes 202 (person :erin) alice-own x)
         yc (yes 203 (person :erin) bobs x)
@@ -2920,19 +2992,19 @@
         yk (yes 209 (person :erin) alice-own end-of-dans)
         yl (yes 210 (person :erin) alice-own its-own-end)
         ym (yes 211 (person :erin) dans x)
-        a-give (maker (person :erin) :run-x
+        a-give (maker (person :erin)
                       (perm/permission-fact (perm/act-permission (person :fay) :alice {:id (uuid 212) :value {:holder (person :erin)}}
                                                                  (uuid 299) (digest/hex-for-a-yes x))))
         yn (yes 212 (person :erin) alice-own a-give)
         yes-ids (set (map perm/permission-id [ya yb yc yd ye yg yh yi yk yl ym yn]))
-        line [(apply thing 1 (person :alice) nil :alice-s1 (perm/making-facts :alice (person :alice)))
+        line [(apply thing 1 (person :alice) nil (perm/making-facts :alice (person :alice)))
               (give 2 (person :alice) alice-own bobs)
               (give 3 (person :alice) alice-own erins)
               (give 4 (person :bob) bobs dans)
               (under 5 ya x)
               (give 6 (person :bob) bobs ya)
               (under 7 ya x-changed)
-              (under 8 ya x-in-another-run)
+              (under 8 ya x-by-her-run)
               (under 5 ya x)
               (under 10 ya x-another-way)
               (under 11 ya x)
@@ -2961,7 +3033,7 @@
               (give 34 (person :alice) alice-own yn)
               (under 35 yn a-give)
               (give 36 (person :dan) dans ym)
-              (thing 37 (person :alice) alice-own :alice-s1 (perm/end-fact bobs))
+              (thing 37 (person :alice) alice-own (perm/end-fact bobs))
               (under 38 ym x)
               (give 39 (person :alice) alice-own bobs-2)
               (under 40 ym x)
@@ -2987,14 +3059,15 @@
       (fn [] [(= (digest/act-for-a-yes x) (dissoc (:ok (act/parse (assoc x :permission (perm/permission-id ya)))) :permission))
               (= (digest/act-for-a-yes x-another-way) (digest/act-for-a-yes x))])
       [true true]]
-     ["another act has another digest: another value, another who, another session, another lane, an act that it is because of, a fact that it is based on"
+     ["another act has another digest: another value, another who, her run as the who, another lane, a fact that it is based on"
       (fn [] (mapv #(= hex (digest/hex-for-a-yes %))
-                   [x-changed (assoc x :who (person :bob)) x-in-another-run (assoc x :lane :other)
-                    (assoc x :because-of (act-id 1)) (assoc x :based-on {[(act-id 1) 0] 3})]))
-      [false false false false false false]]
-     ["no digest of what is no act: no map, a part that the form does not name, a fact that is wrong"
-      (fn [] (mapv digest/hex-for-a-yes [nil 5 (assoc x :sealed 1) (assoc x :facts [{:e :x :k "no key"}])]))
-      [nil nil nil nil]]
+                   [x-changed (assoc x :who (person :bob)) x-by-her-run (assoc x :lane :other)
+                    (assoc x :based-on {[(act-id 1) 0] 3})]))
+      [false false false false false]]
+     ["no digest of what is no act: no map, a part that the form does not name, :session and :because-of among them, a fact that is wrong"
+      (fn [] (mapv digest/hex-for-a-yes [nil 5 (assoc x :sealed 1) (assoc x :session :run-x) (assoc x :because-of (act-id 1))
+                                          (assoc x :facts [{:e :x :k "no key"}])]))
+      [nil nil nil nil nil nil]]
      ["the gate makes the digest of a thing under a yes as the maker makes it of her act, and makes none for an act under another permission"
       (fn [] (let [ya-place (chain/place :alice (perm/permission-id ya))]
                [(= hex (decision/hex-for-its-permission (under 10 ya x-another-way)
@@ -3002,10 +3075,10 @@
                                                         {ya-place (permission-row ya 1)}))
                 (decision/hex-for-its-permission good (act-of good) {alices-place (permission-row alice-own)})]))
       [true nil]]
-     ["a line of a lane's acts under yeses for one act: a try before the yes lands, one with another value and one in another run are refused and use nothing; the same thing again under its act-id is not decided; the act written another way is taken under any act-id of its maker's and uses the yes up, so the same act again is refused and the used yes has nothing to end; its id takes no permission again. Two yeses for one act stand at once, and each is used once. A yes is ended by its giver, by a lender above it, by an owner, and by its holder; under a yes she cannot end another's permission, while a yes whose act is its own end ends itself. A yes covers only its own act, so giving another permission under it is refused and uses nothing. A lent yes falls when a permission above it ends, does not come back when a new one is given, and its holder ends it all the same"
+     ["a line of a lane's acts under yeses for one act: a try before the yes lands, one with another value and one whose who is her run, which holds no yes, are refused and use nothing; the same thing again under its act-id is not decided; the act written another way is taken under any act-id of its maker's and uses the yes up, so the same act again is refused and the used yes has nothing to end; its id takes no permission again. Two yeses for one act stand at once, and each is used once. A yes is ended by its giver, by a lender above it, by an owner, and by its holder; under a yes she cannot end another's permission, while a yes whose act is its own end ends itself. A yes covers only its own act, so giving another permission under it is refused and uses nothing. A lent yes falls when a permission above it ends, does not come back when a new one is given, and its holder ends it all the same"
       (fn [] (words-by-number after))
       {1 :accepted 2 :accepted 3 :accepted 4 :accepted
-       5 :permission-never-given 6 :accepted 7 :act-not-the-one-permitted 8 :act-not-the-one-permitted
+       5 :permission-never-given 6 :accepted 7 :act-not-the-one-permitted 8 :who-not-the-permissions-holder
        10 :accepted 11 :permission-used-up 12 :permission-already-used 13 :a-permission-id-takes-one-permission
        14 :accepted 15 :accepted 16 :accepted 17 :accepted 18 :permission-used-up
        19 :accepted 20 :accepted 21 :permission-ended 22 :a-permission-id-takes-one-permission
@@ -3052,11 +3125,11 @@
   acts and order, with the yes on an id of its own and its digest of the act
   as its maker made it; the act goes under an act-id of its maker's. Walked
   in memory, each act against the rows that the acts before it wrote."
-  (let [thing (fn [lane n who permission session & facts]
+  (let [thing (fn [lane n who permission & facts]
                 {:act-id [lane (uuid n)] declaration/time-part now
-                 :version 1 :who who :lane lane :permission (perm/permission-id permission) :session session :facts (vec facts)})
+                 :version 1 :who who :lane lane :permission (perm/permission-id permission) :facts (vec facts)})
         making (fn [lane who]
-                 (apply thing lane 1 who nil :s0 (perm/making-facts lane who)))
+                 (apply thing lane 1 who nil (perm/making-facts lane who)))
         under (fn [lane n permission maker-act]
                 (merge maker-act {:act-id [lane (uuid n)]
                                   declaration/time-part now :permission (perm/permission-id permission)}))
@@ -3066,54 +3139,54 @@
                                        line)))
         ;; 1A: Asha's lane; Ben's yes, ended, a try while it is ended, Cal given a permission, a yes again
         lab-root (perm/first-permission (person :asha) :lab)
-        x {:version 1 :who (person :ben) :lane :lab :session :run-1 :facts [{:e :exp-1 :k :dose :v "5 mg"}]}
+        x {:version 1 :who (person :ben) :lane :lab :facts [{:e :exp-1 :k :dose :v "5 mg"}]}
         pa1 (perm/act-permission (person :ben) :lab lab-root (uuid 301) (digest/hex-for-a-yes x))
         cal-perm (perm/given-permission (person :cal) :lab lab-root :see-and-act)
         pa2-same-id (perm/act-permission (person :ben) :lab cal-perm (uuid 301) (digest/hex-for-a-yes x))
         pa2 (perm/act-permission (person :ben) :lab cal-perm (uuid 302) (digest/hex-for-a-yes x))
         history-1a [(making :lab (person :asha))
-                    (thing :lab 2 (person :asha) lab-root :s0 (perm/permission-fact pa1))
-                    (thing :lab 3 (person :asha) lab-root :s0 (perm/end-fact pa1))
+                    (thing :lab 2 (person :asha) lab-root (perm/permission-fact pa1))
+                    (thing :lab 3 (person :asha) lab-root (perm/end-fact pa1))
                     (under :lab 4 pa1 x)
-                    (thing :lab 5 (person :asha) lab-root :s0 (perm/permission-fact cal-perm))
-                    (thing :lab 6 (person :cal) cal-perm :s0 (perm/permission-fact pa2-same-id))
-                    (thing :lab 7 (person :cal) cal-perm :s0 (perm/permission-fact pa2))
+                    (thing :lab 5 (person :asha) lab-root (perm/permission-fact cal-perm))
+                    (thing :lab 6 (person :cal) cal-perm (perm/permission-fact pa2-same-id))
+                    (thing :lab 7 (person :cal) cal-perm (perm/permission-fact pa2))
                     (under :lab 8 pa2 x)]
         ;; 1B: Ida's lane; Cal may only see; Joe's yes; Cal sends under an act-id whose uuid is the yes's id
         ida-own (perm/first-permission (person :ida) :studio)
         cal-see (perm/given-permission (person :cal) :studio ida-own :see)
-        joes {:version 1 :who (person :joe) :lane :studio :session :run-1 :facts [{:e :secret-exp :k :dose :v "5 mg"}]}
+        joes {:version 1 :who (person :joe) :lane :studio :facts [{:e :secret-exp :k :dose :v "5 mg"}]}
         pa (perm/act-permission (person :joe) :studio ida-own (uuid 399) (digest/hex-for-a-yes joes))
         history-1b [(making :studio (person :ida))
-                    (thing :studio 2 (person :ida) ida-own :s0 (perm/permission-fact cal-see))
-                    (thing :studio 3 (person :ida) ida-own :s0 (perm/permission-fact pa))
-                    (thing :studio 399 (person :cal) cal-see :cal-s {:e :anything :k :v :v 1})
-                    (thing :studio 398 (person :zed) (perm/given-permission (person :zed) :studio ida-own) :zed-s {:e :anything :k :v :v 2})
+                    (thing :studio 2 (person :ida) ida-own (perm/permission-fact cal-see))
+                    (thing :studio 3 (person :ida) ida-own (perm/permission-fact pa))
+                    (thing :studio 399 (person :cal) cal-see {:e :anything :k :v :v 1})
+                    (thing :studio 398 (person :zed) (perm/given-permission (person :zed) :studio ida-own) {:e :anything :k :v :v 2})
                     (under :studio 5 pa joes)]
-        ;; 6C: Ben's yes for the act that ends it, and his run's permission that says see
+        ;; 6C: Ben's yes for the act that ends it, and a give to a run that says see
         u50 (uuid 350)
-        ends-itself {:version 1 :who (person :ben) :lane :lab6 :session :run-1 :facts [(perm/end-act-id-fact u50)]}
-        a-doc {:version 1 :who (person :ben) :lane :lab6 :session :run-1 :facts [{:e :doc :k :v :v 1}]}
+        ends-itself {:version 1 :who (person :ben) :lane :lab6 :facts [(perm/end-act-id-fact u50)]}
+        a-doc {:version 1 :who (person :ben) :lane :lab6 :facts [{:e :doc :k :v :v 1}]}
         root6 (perm/first-permission (person :asha) :lab6)
         pa-doc (perm/act-permission (person :ben) :lab6 root6 (uuid 351) (digest/hex-for-a-yes a-doc))
         pa-end (perm/act-permission (person :ben) :lab6 root6 u50 (digest/hex-for-a-yes ends-itself))
-        r-see (perm/run-permission (person :ben) :lab6 root6 :run-1 :see)
+        r-see (perm/run-permission :run-1 :lab6 root6 :see)
         history-6c [(making :lab6 (person :asha))
-                    (thing :lab6 2 (person :asha) root6 :s0
+                    (thing :lab6 2 (person :asha) root6
                            (perm/permission-fact pa-doc) (perm/permission-fact pa-end)
                            (perm/permission-fact r-see))
                     (under :lab6 3 pa-doc (assoc a-doc :facts [(perm/end-fact pa-doc)]))
                     (under :lab6 4 pa-end ends-itself)
                     (under :lab6 5 pa-end ends-itself)
-                    (thing :lab6 6 (person :ben) r-see :run-1 (perm/end-fact r-see))]
+                    (thing :lab6 6 (run :run-1) r-see (perm/end-fact r-see))]
         ;; 2 and 6D: the maker's act, the thing that the door appends, the act written another way
-        maker-act {:version 1 :who (person :joe) :lane :studio :session :run-1 :facts [{:e :exp :k :dose :v "5 mg"}]}
+        maker-act {:version 1 :who (person :joe) :lane :studio :facts [{:e :exp :k :dose :v "5 mg"}]}
         door-id [:studio (uuid 77)]
         appended (fn [an-act permission]
                    (:thing (additions/thing-to-append (additions/reading (assoc an-act :permission (perm/permission-id permission)) door-id)
                                                       door-id now)))
-        a1 {:version 1 :who (person :ben) :lane :lab :session :s1 :facts [{:e :x :k :n :v 5}]}
-        a2 {:version 1 :who (person :ben) :lane :lab :session :s1 :because-of nil :based-on {} :facts (list {:e :x :k :n :v 5N})}]
+        a1 {:version 1 :who (person :ben) :lane :lab :facts [{:e :x :k :n :v 5}]}
+        a2 {:version 1 :who (person :ben) :lane :lab :based-on {} :facts (list {:e :x :k :n :v 5N})}]
     [["probe 1A, a yes given again after an end and a refused try: the try under the ended yes is refused and uses nothing; a give at the ended yes's id is refused, a yes's id taking one give; a yes on an id of its own, given by Cal beneath his permission, is taken, and so is Ben's act under it"
       (fn [] (words :lab history-1a))
       [:accepted :accepted :accepted :permission-ended :accepted :a-permission-id-takes-one-permission :accepted :accepted]]
@@ -3134,10 +3207,10 @@
                                                          (permission-row permission)}))
                 (contains? thing :act-id)]))
       [true true]]
-     ["probe 6C, a holder ends her yes or her sitting permission: a yes for another act cannot end itself, its act being another; a yes for the act that ends it does, and the same end again is refused as ended; a sitting's permission that says see still lets its holder end her own permission"
+     ["probe 6C, a holder ends her yes, and a run ends its give: a yes for another act cannot end itself, its act being another; a yes for the act that ends it does, and the same end again is refused as ended; a give to a run that says see still lets the run end it"
       (fn [] (words :lab6 history-6c))
       [:accepted :accepted :act-not-the-one-permitted :accepted :permission-ended :accepted]]
-     ["probe 6D, the act written two ways, 5 and 5N, a vector and a list, empty parts left out and given: one act in its one form, and one digest"
+     ["probe 6D, the act written two ways, 5 and 5N, a vector and a list, an empty part left out and given: one act in its one form, and one digest"
       (fn [] [(= (dissoc (:ok (act/parse (assoc a1 :permission (perm/permission-id (perm/first-permission (person :ben) :lab))))) :permission)
                  (dissoc (:ok (act/parse (assoc a2 :permission (perm/permission-id (perm/first-permission (person :ben) :lab))))) :permission))
               (= (digest/hex-for-a-yes a1) (digest/hex-for-a-yes a2))])
@@ -3149,15 +3222,15 @@
   P2 and two of its P3), written as cases of the store's own."
   (let [root (perm/first-permission (person :asha) :lab)
         cal-p (perm/given-permission (person :cal) :lab root :see-and-act)
-        thing (fn [n who permission session & facts]
+        thing (fn [n who permission & facts]
                 {:act-id [:lab (uuid n)] declaration/time-part now
-                 :version 1 :who who :lane :lab :permission (perm/permission-id permission) :session session :facts (vec facts)})
-        maker (fn [session & facts] {:version 1 :who (person :ben) :lane :lab :session session :facts (vec facts)})
+                 :version 1 :who who :lane :lab :permission (perm/permission-id permission) :facts (vec facts)})
+        maker (fn [& facts] {:version 1 :who (person :ben) :lane :lab :facts (vec facts)})
         under (fn [n permission maker-act]
                 (merge maker-act {:act-id [:lab (uuid n)]
                                   declaration/time-part now :permission (perm/permission-id permission)}))
-        act-a (maker :run-1 {:e :doc :k :v :v "act-A"})
-        act-b (maker :run-1 {:e :doc :k :v :v "act-B"})
+        act-a (maker {:e :doc :k :v :v "act-A"})
+        act-b (maker {:e :doc :k :v :v "act-B"})
         hex-a (digest/hex-for-a-yes act-a)
         y-used (uuid 501)
         y-ended (uuid 502)
@@ -3165,40 +3238,40 @@
         pa-used (perm/act-permission (person :ben) :lab root y-used hex-a)
         pa-ended (perm/act-permission (person :ben) :lab root y-ended hex-a)
         pa-live (perm/act-permission (person :ben) :lab root y-live hex-a)
-        run-p (perm/run-permission (person :ben) :lab root :run-1 :see-and-act)
-        run-live (perm/run-permission (person :ben) :lab root :run-1 :see-and-act {:salt 2})
-        setup [(apply thing 1 (person :asha) nil :s0 (perm/making-facts :lab (person :asha)))
-               (thing 2 (person :asha) root :s0 (perm/permission-fact cal-p)
+        run-p (perm/run-permission :run-1 :lab root)
+        run-live (perm/run-permission :run-1 :lab root :see-and-act {:salt 2})
+        setup [(apply thing 1 (person :asha) nil (perm/making-facts :lab (person :asha)))
+               (thing 2 (person :asha) root (perm/permission-fact cal-p)
                       (perm/permission-fact pa-used) (perm/permission-fact pa-ended)
                       (perm/permission-fact pa-live) (perm/permission-fact run-p)
                       (perm/permission-fact run-live))
                (under 3 pa-used act-a)
-               (thing 4 (person :asha) root :s0 (perm/end-fact pa-ended) (perm/end-fact run-p))]
+               (thing 4 (person :asha) root (perm/end-fact pa-ended) (perm/end-fact run-p))]
         tries [(under 10 pa-used act-b)
                (under 11 pa-ended act-b)
-               (thing 12 (person :ben) run-p :run-2 {:e :doc :k :v :v "x"})
+               (thing 12 (run :run-2) run-p {:e :doc :k :v :v "x"})
                (under 13 pa-live act-b)
-               (thing 14 (person :ben) run-live :run-2 {:e :doc :k :v :v "x"})
+               (thing 14 (run :run-2) run-live {:e :doc :k :v :v "x"})
                (under 15 (uuid 599) act-a)]
         word-of (fn [x] (let [after (walked-line empty-task :streaming (conj setup x))]
                           (or (:refused (get-in after [:answers (record/answer-key :lab (nth (:act-id x) 1))])) :accepted)))
         long-id (keyword (apply str (repeat 260 \a)))
-        refused-makers [(apply maker :s1 (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 257)))
-                        (maker :s1 {:e :doc :k :body :v (apply str (repeat 70000 \x))})
-                        (maker :s1 {:e :doc :k :v :v 1} {:e :doc :k :v :v 2})
-                        (maker :s1 {:e :doc :k :softland.store/not-a-key :v 1})
-                        (maker :s1 {:e long-id :k :v :v 1})]
-        at-the-limits [(apply maker :s1 (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 256)))
-                       (maker :s1 {:e :doc :k :body :v (apply str (repeat 65000 \x))})
-                       (maker :s1 {:e :doc :k :v :v 1 :replaces [[:lab (java.util.UUID. 0 0)] 0]})]
+        refused-makers [(apply maker (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 257)))
+                        (maker {:e :doc :k :body :v (apply str (repeat 70000 \x))})
+                        (maker {:e :doc :k :v :v 1} {:e :doc :k :v :v 2})
+                        (maker {:e :doc :k :softland.store/not-a-key :v 1})
+                        (maker {:e long-id :k :v :v 1})]
+        at-the-limits [(apply maker (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 256)))
+                       (maker {:e :doc :k :body :v (apply str (repeat 65000 \x))})
+                       (maker {:e :doc :k :v :v 1 :replaces [[:lab (java.util.UUID. 0 0)] 0]})]
         after (walked-line empty-task :streaming setup)
         use-row (get-in after [:facts (chain/place :lab (perm/permission-id pa-used))])]
-    [["a yes or a sitting permission whose place holds a use or an end is answered from that row first: used up, and ended"
+    [["a yes, or a give to a run, whose place holds a use or an end is answered from that row first, before who acts is read: used up, and ended, also for an act by another run under a run's ended give"
       (fn [] (mapv word-of (take 3 tries)))
       [:permission-used-up :permission-ended :permission-ended]]
-     ["while a yes or a sitting permission stands, another act or sitting is refused for what the row says, and an id never given is answered as never given"
+     ["while a yes, or a give to a run, stands, another act, or an act by another run, is refused for what the row says, and an id never given is answered as never given"
       (fn [] (mapv word-of (drop 3 tries)))
-      [:act-not-the-one-permitted :permission-for-another-sitting :permission-never-given]]
+      [:act-not-the-one-permitted :who-not-the-permissions-holder :permission-never-given]]
      ["the maker's digest of an act that the declaration refuses under every yes is none: too many facts, a value over its bound, a place named twice, a key of the store's that is no store key, an id over its limit; the gate's digest of a thing that its declaration took still holds such an act's text, and is asked of no such act"
       (fn [] [(mapv digest/hex-for-a-yes refused-makers) (mapv #(some? (digest/hex-of-the-act %)) refused-makers)])
       [[nil nil nil nil nil] [true true true true true]]]
@@ -3289,9 +3362,9 @@
       (base-thing 14 :system system-own {:e :p2 :k :twice})
       ;; two acts for lanes of the other gate
       {:act-id [:alice (uuid 15)] declaration/time-part now :version 1 :who (person :alice) :lane :alice
-       :permission (perm/permission-id alice-own) :session :s1 :facts [{:e :p1 :k :stranger}]}
+       :permission (perm/permission-id alice-own) :facts [{:e :p1 :k :stranger}]}
       {:act-id [:nobody (uuid 16)] declaration/time-part now :version 1 :who (person :alice) :lane :nobody
-       :permission (perm/permission-id (perm/first-permission (person :alice) :nobody)) :session :s1 :facts [{:e :p2 :k :stranger}]}
+       :permission (perm/permission-id (perm/first-permission (person :alice) :nobody)) :facts [{:e :p2 :k :stranger}]}
       ;; a plain value under a plain key, and two strays
       (base-thing 17 :system system-own {:e :p1 :k :plain :v "a plain value"})
       5
@@ -3344,7 +3417,7 @@
             [[:facts (chain/place :base (perm/permission-id carols-see))
               (let [{:keys [e k v]} (perm/permission-fact carols-see)]
                 (fact-row base-writer (arrived-fact e k v) (uuid 806) 0 before time-before-the-line))]
-             [:by-holder (record/by-holder-key :base (person :carol) nil (perm/permission-id carols-see)) before]
+             [:by-holder (record/by-holder-key :base (person :carol) (perm/permission-id carols-see)) before]
              [:facts base-marks-place (base-marks-row {:on since :gone since})]
              [:facts ":base :base :softland.store/builds-on"
               (fact-row base-writer (arrived-fact :base :softland.store/builds-on [:older-base]) (uuid 804) 0 before time-before-the-line)]
@@ -3489,7 +3562,7 @@
   marks, and an act that is refused."
   (let [alice-made (task-with [[:facts ":alice :alice :softland.store/depot" depot-row]
                                [:facts alices-place (permission-row alice-own)]
-                               [:by-holder (record/by-holder-key :alice (person :alice) nil (perm/permission-id alice-own)) 0]
+                               [:by-holder (record/by-holder-key :alice (person :alice) (perm/permission-id alice-own)) 0]
                                [:owners ":alice" #{(perm/permission-id alice-own)}]
                                [:facts ":alice :note-1 :text" (row-by 7 0)]]
                               {":alice" 200})
@@ -3572,7 +3645,7 @@
         bases (bases-at times)
         alice-made (task-with [[:facts ":alice :alice :softland.store/depot" depot-row]
                                [:facts alices-place (permission-row alice-own)]
-                               [:by-holder (record/by-holder-key :alice (person :alice) nil (perm/permission-id alice-own)) 0]
+                               [:by-holder (record/by-holder-key :alice (person :alice) (perm/permission-id alice-own)) 0]
                                [:owners ":alice" #{(perm/permission-id alice-own)}]]
                               {":alice" 0})
         base-is-made (task-with base-made {":base" before-the-line})
@@ -4005,7 +4078,7 @@
 (def ^:private makers-act
   "Alice's act as a maker gives it, with no facts: the parts that the form
   asks for, plain."
-  {:version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own) :session :alice-s1})
+  {:version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own)})
 
 (defn- maker
   "Alice's act as a maker gives it, with these facts as a vector."
@@ -4262,17 +4335,17 @@
                [(same? three) (same? (apply list three)) (same? lazy) @walked (realized? lazy)]))
       [true true true 0 false]]
      ["the thing is the maker's map with two parts more, the act-id and the time: each part that the maker gave is the maker's own object, a part that the form does not know too, and nothing is filled in"
-      (fn [] (let [act (assoc (mixed three) :because-of (act-id 6) :based-on {[(act-id 5) 0] 7} :note {:a 1})
+      (fn [] (let [act (assoc (mixed three) :based-on {[(act-id 5) 0] 7} :note {:a 1})
                    thing (:thing (built act))]
                [(every? (fn [part] (identical? (get act part) (get thing part)))
-                        [:version :who :lane :permission :session :because-of :based-on :note :facts])
+                        [:version :who :lane :permission :based-on :note :facts])
                 (sort (remove (set (keys act)) (keys thing)))
                 (select-keys thing doors-parts)
-                (sort (remove (set (keys (:thing (built (maker value-fact))))) [:based-on :because-of]))]))
+                (sort (remove (set (keys (:thing (built (maker value-fact))))) [:based-on]))]))
       [true (sort doors-parts) {:act-id (act-id 70) declaration/time-part now}
-       [:based-on :because-of]]]
+       [:based-on]]]
      ["the thing to append is the maker's map with the two parts added and nothing else changed: with the two taken off again it is equal to the maker's map; it names no depot; the time is the number that the door hands, under the name that the declaration holds. No clock is read: two calls with one time give one thing, and a call with another time gives a thing that differs in that part alone"
-      (fn [] (let [act (assoc (mixed three) :because-of (act-id 6) :note {:a 1})
+      (fn [] (let [act (assoc (mixed three) :based-on {[(act-id 5) 0] 7} :note {:a 1})
                    reading (additions/reading act nil)
                    made (additions/thing-to-append reading given 1234)
                    thing-at (fn [t] (:thing (additions/thing-to-append reading given t)))]
@@ -4550,7 +4623,7 @@
   optional parts, a thing that is no act, one with a run of bytes and a time,
   one with no time, and values of each kind."
   [good
-   (assoc good :based-on {[(act-id 9) 0] 3} :because-of (act-id 8))
+   (assoc good :based-on {[(act-id 9) 0] 3})
    {:act-id (act-id 2) :lane :alice}
    {:act-id (act-id 3) :lane :alice :bytes (byte-array [1 2 3]) declaration/time-part 7}
    (without-time good)
@@ -4648,7 +4721,6 @@
                   [nil :permission-above-ended :permission-above-ended false]
                   [nil :permission-used-up :permission-used-up false]
                   [nil :who-not-the-permissions-holder :who-not-the-permissions-holder false]
-                  [nil :permission-for-another-sitting :permission-for-another-sitting false]
                   [nil :act-not-the-one-permitted :act-not-the-one-permitted false]
                   [nil :no-permission :no-permission false]
                   [nil :lane-not-made :lane-not-made false]
@@ -4656,7 +4728,7 @@
                   [:malformed :malformed :malformed false]
                   [:no-door-time :no-door-time :no-door-time false]]))
     [33554432 33554432 33554432 33554432
-     262144 262144 262144 262144 262144 262144 262144 262144 262144 262144 262144 262144 262144]]])
+     262144 262144 262144 262144 262144 262144 262144 262144 262144 262144 262144 262144]]])
 
 (def ^:private line-key-cases
   "The keys of the line and of the rows by who."
@@ -4981,7 +5053,7 @@
                                 [["a part that the form does not know" #(assoc % :owner 1)]
                                  ["a depot on the thing" #(assoc % :depot :streaming)]
                                  ["a wrong version" #(assoc % :version 2)]
-                                 ["no session" #(dissoc % :session)]
+                                 ["a who that is a string" #(assoc % :who "alice")]
                                  ["no fact" #(assoc % :facts [])]]))
            "| the test for a stray reads no time: the least thing with no time is"
            (pr-str (or (declaration/stray-reason (without-time good)) "no stray")))))
@@ -5013,6 +5085,9 @@
 
 (deftest the-first-act
   (holds first-act-cases)
+  (let [n (holds making-for-a-person-cases)]
+    (shown "the system's making act for a person with one lend and the lane's two settings," n
+           "cases: its form, what it writes, and that it is held to no check of a fact"))
   (shown "the form of a making act:"
          (str/join " | " (map (fn [[what gate-depot _ expected]] (str what " [" (name gate-depot) " gate] " expected)) first-act-rows)))
   (shown "a lane that starts with the other gate's depot, as [gate's depot, lane, the answer]:"
@@ -5046,7 +5121,7 @@
   (holds early-cases)
   (holds standing-cases)
   (holds chain-cases)
-  (holds covers-cases)
+  (holds gives-to-a-run-cases)
   (holds yes-cases)
   (holds review-cases)
   (holds second-review-cases)

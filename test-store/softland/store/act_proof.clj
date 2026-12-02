@@ -9,8 +9,8 @@
   is not zero when a check fails.
 
   The form that it checks is the maker's act, with plain values, as the
-  decisions of 6 October 2026 and 27 November 2026 give it. The proof makes
-  no act-id and opens nothing.
+  decisions of 6 October 2026, 27 November 2026 and 2 December 2026 give
+  it. The proof makes no act-id and opens nothing.
 
   Approach. Each check is a case: what it is about, a function of no
   argument that calls the act's code, and what that function must give.
@@ -106,21 +106,21 @@
 (defrecord Thing [e k])
 
 (defn- act-of
-  "Alice's act into her own lane, in her session, with these facts and her
-  first permission's id."
+  "Alice's act into her own lane, with these facts and her first
+  permission's id."
   [& facts]
-  {:version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own) :session :alice-s1
+  {:version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own)
    :facts (vec facts)})
 
 (defn- one-form
   "The one form of `act-of` for facts that are in their one form."
   [& facts]
-  {:version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own) :session :alice-s1
-   :based-on {} :because-of nil :facts (vec facts)})
+  {:version 1 :who (person :alice) :lane :alice :permission (perm/permission-id alice-own)
+   :based-on {} :facts (vec facts)})
 
 (def ^:private good
-  "An act with version, who, lane, permission, session and one fact. Each
-  refused act differs from it in one thing."
+  "An act with version, who, lane, permission and one fact. Each refused
+  act differs from it in one thing."
   (act-of a-fact))
 
 (defn- nested
@@ -149,9 +149,7 @@
          [:who :author-party {:reason :who-not-a-party}]
          [:lane :id]
          [:permission :uuid {:optional true :reason :permission-not-an-id}]
-         [:session :id {:absent :no-session}]
          [:based-on [:map-of :fact-id :carried-stamp] {:optional true :default {}}]
-         [:because-of :act-id {:optional true}]
          [:facts [:seq-of :fact] {:empty :empty-act}]]
    :fact [:parts
           [:e :id]
@@ -169,11 +167,14 @@
     (fn [] act/shapes) declared]
    ["the maker's act has no rule: what a permission id holds is a gate's question"
     (fn [] act/rules) []]
-   ["the eight parts of an act"
+   ["the six parts of an act"
     (fn [] act/act-parts)
-    #{:version :who :lane :permission :session :based-on :because-of :facts}]
+    #{:version :who :lane :permission :based-on :facts}]
    ["whom an act is about and a maker's own clock are no parts: an act that carries :subjects or :claimed-when is refused as any act with a part that the form does not name"
     (fn [] (mapv #(act/parse (assoc (act-of a-fact) %1 %2)) [:subjects :claimed-when] [#{(person :alice)} 1700000]))
+    [{:refuse :unknown-part} {:refuse :unknown-part}]]
+   ["An act with :session, and one with :because-of, is refused :unknown-part."
+    (fn [] (mapv #(act/parse (assoc (act-of a-fact) %1 %2)) [:session :because-of] [:alice-s1 earlier-act-id]))
     [{:refuse :unknown-part} {:refuse :unknown-part}]]
    ["the four parts of a fact"
     (fn [] act/fact-parts) #{:e :k :v :replaces}]
@@ -182,9 +183,9 @@
                  [act/act-parts act/act-parts act/act-parts act/fact-parts act/fact-parts act/fact-parts act/fact-parts]
                  [:act-id :depot declaration/time-part :sealed :lock-id :lane :mark]))
     [false false false false false false false]]
-   ["the seven reason words, read from the two declarations"
+   ["the six reason words, read from the two declarations"
     (fn [] act/reasons)
-    #{:malformed :unknown-part :unknown-version :who-not-a-party :permission-not-an-id :no-session :empty-act}]
+    #{:malformed :unknown-part :unknown-version :who-not-a-party :permission-not-an-id :empty-act}]
    ["the version that this code knows, and the one limit: collections. A carried stamp has no limit of its own: no gate reads it, so its form is its one bound"
     (fn [] [act/version act/max-depth])
     [1 32]]
@@ -201,9 +202,7 @@
    :permission (perm/permission-id
                 (perm/given-permission (person :alice) :alice
                                        (perm/first-permission (person :operator) :alice)))
-   :session :alice-s1
    :based-on {[(subvec (into [:x] earlier-act-id) 1) (int 0)] (int 41)}
-   :because-of (subvec (into [:x] earlier-act-id) 1)
    :facts (list {:e :note-1 :k :note :v {:count (int 2) :path (subvec [0 1 2] 1)}
                  :replaces [earlier-act-id (short 0)]}
                 {:e :note-2 :k :note})})
@@ -214,9 +213,7 @@
    :permission (perm/permission-id
                 (perm/given-permission (person :alice) :alice
                                        (perm/first-permission (person :operator) :alice)))
-   :session :alice-s1
    :based-on {[earlier-act-id 0] 41}
-   :because-of earlier-act-id
    :facts [{:e :note-1 :k :note :v {:count 2 :path [1 2]} :replaces [earlier-act-id 0]}
            {:e :note-2 :k :note :v nil :replaces nil}]})
 
@@ -225,8 +222,8 @@
 (def ^:private passing-rows
   "Acts that the check takes, from the least act to one with each optional
   part, each with its one form."
-  (let [w (person (uuid 11)) l (uuid 12) p (uuid 15) s (uuid 13) e (uuid 14)]
-    [["the least act: version, who, lane, session and one fact, with no permission"
+  (let [w (person (uuid 11)) l (uuid 12) p (uuid 15) e (uuid 14)]
+    [["the least act: version, who, lane and one fact, with no permission"
       (dissoc good :permission)
       (assoc (one-form {:e :note-1 :k :note :v "a text" :replaces nil}) :permission nil)]
      ["a retract: a fact with no :v"
@@ -237,10 +234,10 @@
       (one-form {:e :note-1 :k :note :v "a text" :replaces nil}
                 {:e :alice-s1 :k :tally :v {:count 1} :replaces nil}
                 {:e :note-2 :k :link :v (uuid 5) :replaces nil})]
-     ["an act whose party is a person with a UUID, and whose lane, permission, session and entity are UUIDs; its second fact is under a key that is a UUID, which is in the one form as it was given"
-      {:version 1 :who w :lane l :permission p :session s
+     ["an act whose party is a person with a UUID, and whose lane, permission and entity are UUIDs; its second fact is under a key that is a UUID, which is in the one form as it was given"
+      {:version 1 :who w :lane l :permission p
        :facts [{:e e :k :note :v 1} {:e e :k (uuid 16) :v 2}]}
-      {:version 1 :who w :lane l :permission p :session s :based-on {} :because-of nil
+      {:version 1 :who w :lane l :permission p :based-on {}
        :facts [{:e e :k :note :v 1 :replaces nil} {:e e :k (uuid 16) :v 2 :replaces nil}]}]
      ["an act under the id of a given permission"
       (assoc good :who (person :bob) :permission (perm/permission-id (perm/given-permission (person :bob) :alice alice-own)))
@@ -253,11 +250,11 @@
      ["an act with nil in :permission: the same one form as leaving :permission out"
       (assoc good :permission nil)
       (assoc (one-form {:e :note-1 :k :note :v "a text" :replaces nil}) :permission nil)]
-     ["an act that replaces a fact, says what it was based on and what it came from"
+     ["an act that replaces a fact and says what it was based on"
       (assoc (act-of (assoc a-fact :replaces [earlier-act-id 0]))
-             :based-on {[earlier-act-id 0] 41 [other-act-id 1] 7} :because-of other-act-id)
+             :based-on {[earlier-act-id 0] 41 [other-act-id 1] 7})
       (assoc (one-form {:e :note-1 :k :note :v "a text" :replaces [earlier-act-id 0]})
-             :based-on {[earlier-act-id 0] 41 [other-act-id 1] 7} :because-of other-act-id)]
+             :based-on {[earlier-act-id 0] 41 [other-act-id 1] 7})]
      ["an act with each optional part, given with subvectors, narrow integers and a list of facts"
       whole
       whole-form]]))
@@ -268,7 +265,7 @@
   (let [[fact-id stamp] (first (:based-on ok))
         fact (first (:facts ok))]
     (mapv #(.getSimpleName (class %))
-          [(:version ok) (:because-of ok)
+          [(:version ok)
            fact-id (first fact-id) (second fact-id) stamp
            (:replaces fact) (second (:replaces fact))
            (get-in fact [:v :count]) (get-in fact [:v :path]) (:facts ok)])))
@@ -278,7 +275,7 @@
   (into (mapv (fn [[what x form]] [what (fn [] (act/parse x)) {:ok form}]) passing-rows)
         [["in the one form of the act with each optional part, each vector is plain and each number is a long"
           (fn [] (classes-of (:ok (act/parse whole))))
-          ["Long" "PersistentVector" "PersistentVector" "PersistentVector" "Long"
+          ["Long" "PersistentVector" "PersistentVector" "Long"
            "Long" "PersistentVector" "Long" "Long" "PersistentVector" "PersistentVector"]]
          ["to parse a one form again gives the same"
           (fn [] (mapv (fn [[_ x _]] (let [ok (:ok (act/parse x))] (= {:ok ok} (act/parse ok)))) passing-rows))
@@ -316,17 +313,11 @@
    ["a permission that is a map" (assoc good :permission (:value alice-own)) :permission-not-an-id]
    ["a permission that is a list" (assoc good :permission (list (uuid 1))) :permission-not-an-id]
    ["a permission that is an integer" (assoc good :permission 42) :permission-not-an-id]
-   ;; the session
-   ["no session" (dissoc good :session) :no-session]
-   ["a session that is a string" (assoc good :session "s1") :malformed]
    ;; based on
    [":based-on that is no map" (assoc good :based-on [[earlier-act-id 0] 1]) :malformed]
    ["a key of :based-on that is no fact id" (assoc good :based-on {[:alice 0] 1}) :malformed]
    ["a carried stamp that is a double" (assoc good :based-on {[earlier-act-id 0] 1.5}) :malformed]
-   ;; because of
-   ["a :because-of that is no act-id" (assoc good :because-of [:alice 0]) :malformed]
-   ["a :because-of with a depot word in it, three slots: an act-id is a lane and a uuid" (assoc good :because-of [:alice :streaming (uuid 2)]) :malformed]
-   ["a :because-of with no uuid" (assoc good :because-of [:alice nil]) :malformed]
+   ;; an act-id inside an act
    ["a fact that names what it replaces by an act-id with a depot word in it" (act-of (assoc a-fact :replaces [[:alice :streaming (uuid 2)] 0])) :malformed]
    ;; the facts
    ["no facts" (dissoc good :facts) :malformed]
@@ -369,9 +360,8 @@
     (assoc good :version 2 :permission :not-an-id) :unknown-version]
    ["a :who that is a string, and a permission that is no id"
     (assoc good :who "alice" :permission :not-an-id) :who-not-a-party]
-   ["a permission that is no id, and no session"
-    (-> good (assoc :permission :not-an-id) (dissoc :session)) :permission-not-an-id]
-   ["no session, and no fact" (-> good (dissoc :session) (assoc :facts [])) :no-session]
+   ["a permission that is no id, and a :based-on that is no map: permission comes before based-on"
+    (assoc good :permission :not-an-id :based-on []) :permission-not-an-id]
    ["a :based-on that is no map, and no fact: based-on comes before facts" (assoc good :based-on [] :facts []) :malformed]
    ["no lane, and a permission that is no id: lane comes before permission"
     (-> good (dissoc :lane) (assoc :permission :not-an-id)) :malformed]
@@ -446,11 +436,10 @@
   keyword or a UUID, and a fact's key is an id."
   [["who as a raw UUID is no party" (assoc good :who (uuid 7)) :who-not-a-party]
    ["the lane as a UUID, with a permission UUID" (assoc good :lane (uuid 8) :permission (perm/permission-id (perm/first-permission (person :alice) (uuid 8)))) :ok]
-   ["the session as a UUID" (assoc good :session (uuid 9)) :ok]
    ["an entity as a UUID" (act-of (assoc a-fact :e (uuid 9))) :ok]
    ["who as a string" (assoc good :who "alice") :who-not-a-party]
    ["an entity as a string" (act-of (assoc a-fact :e "note-1")) :malformed]
-   ["an id as a keyword that does not read back" (assoc good :session (keyword "a b")) :malformed]
+   ["an id as a keyword that does not read back" (assoc good :lane (keyword "a b")) :malformed]
    ["a key as a keyword" (act-of (assoc a-fact :k :note)) :ok]
    ["a key as a UUID: a fact's key is an id, as its entity is" (act-of (assoc a-fact :k (uuid 9))) :ok]
    ["a key as a string" (act-of (assoc a-fact :k "note")) :malformed]

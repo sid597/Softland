@@ -71,7 +71,7 @@
     (source-of home lane :facts [:own-rows from to])))
 
 (defn holders-source
-  "A holder-sitting prefix run in `permissions-by-holder`."
+  "A holder's prefix run in `permissions-by-holder`."
   [home lane from to]
   (source-of home lane :permissions-by-holder [:holders from to]))
 

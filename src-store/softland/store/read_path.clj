@@ -200,11 +200,11 @@
       (attempt (fn [] (rama/foreign-select-async the-path pstate {:pkey (:routing-id source)}))))))
 
 (defn- invoke-rights-raw
-  [^ReadPath read-path routing-id lane question asker session]
+  [^ReadPath read-path routing-id lane question asker]
   (attempt (fn []
              (rama/foreign-invoke-query-async
               (.-lane-rights-query read-path)
-              routing-id lane question asker session))))
+              routing-id lane question asker))))
 
 (defn- close-push!
   [push]
@@ -250,11 +250,11 @@
 (defn- query-rights-now
   "Invokes `lane-rights` in parallel for `pairs` (`[[routing-id lane] ...]`)
   and waits up to `deadline`."
-  [^ReadPath read-path pairs question asker session deadline]
+  [^ReadPath read-path pairs question asker deadline]
   (if (empty? pairs)
     [:ok {}]
     (let [sent (mapv (fn [[routing-id lane]]
-                       (invoke-rights-raw read-path routing-id lane question asker session))
+                       (invoke-rights-raw read-path routing-id lane question asker))
                      pairs)
           [outcome got] (gather read-path sent deadline)]
       (cond
@@ -335,7 +335,7 @@
           (<= (:once max-rounds) round) (late read-path)
           :else
           (let [rights-fut (when needs-rights
-                             (invoke-rights-raw read-path lane lane :acts (:asker query) (:session query)))
+                             (invoke-rights-raw read-path lane lane :acts (:asker query)))
                 [sel-out sel-got] (if (seq missing)
                                     (select-now read-path (sources/calls-for-once missing numbers) deadline)
                                     [:ok {}])
@@ -360,7 +360,7 @@
   (let [deadline (+ (now-ms) (:wait-ms (.-numbers read-path)))
         lane (lanes/home query)
         [outcome got] (gather read-path
-                              [(invoke-rights-raw read-path lane lane (:asks query) (:asker query) (:session query))]
+                              [(invoke-rights-raw read-path lane lane (:asks query) (:asker query))]
                               deadline)
         snapshot (when (= :ok outcome) (first got))]
     (cond
@@ -675,7 +675,7 @@
   [^ReadPath read-path id routing-id lane query]
   (let [numbers (.-numbers read-path)
         out (CompletableFuture.)
-        [outcome fut] (invoke-rights-raw read-path routing-id lane :see (:asker query) (:session query))]
+        [outcome fut] (invoke-rights-raw read-path routing-id lane :see (:asker query))]
     (case outcome
       :ok (.whenComplete ^CompletableFuture fut
                          (reify BiConsumer
@@ -1011,7 +1011,7 @@
           (if (<= max-ask ask-round)
             (late read-path)
             (let [pairs (:needs-rights reading)
-                  [outcome snaps] (query-rights-now read-path pairs :see (:asker query) (:session query) deadline)]
+                  [outcome snaps] (query-rights-now read-path pairs :see (:asker query) deadline)]
               (if (= :word outcome)
                 snaps
                 (recur sel-round
@@ -1109,7 +1109,7 @@
             (seq (:needs-rights reading))
             (let [prev-snaps (some-> (read-of read-path id) snapshots-of)
                   [outcome snaps] (query-rights-now read-path (:needs-rights reading)
-                                                    :see (:asker query) (:session query) deadline)]
+                                                    :see (:asker query) deadline)]
               (if (= :word outcome)
                 (give-up snaps)
                 (let [same-all? (and (seq snaps)

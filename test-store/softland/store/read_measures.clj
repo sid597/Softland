@@ -131,8 +131,7 @@
   permission (or none when `permission` is nil). Gives what `send-act` gave."
   [who lane permission facts]
   (door/send-act (:door @round)
-                 (cond-> {:version 1 :who who :lane lane
-                          :session :read-measures :facts facts}
+                 (cond-> {:version 1 :who who :lane lane :facts facts}
                    (some? permission) (assoc :permission (perm/permission-id permission)))))
 
 (defn- accepted!

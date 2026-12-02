@@ -13,7 +13,7 @@
     answer-by-act-id  [routing-id act-id] -> the recorded answer, or nil
     depot-of-lane     [lane] -> what the lane's depot fact says, or nil for
                       a lane that is not made
-    lane-rights       [routing-id lane question asker session] ->
+    lane-rights       [routing-id lane question asker] ->
                       {:standing (:yes | :may-not-see | :holder | :visitor |
                                   :outside | :too-many-permissions)
                        :read-set {read-key expected-stamp-or-run-stamps ...}}
@@ -50,9 +50,9 @@
   `rights-resume`, `rights-snapshot`) on one task with zero partitioners and
   zero yields. Holder scans are bounded at `max-holder-permissions + 1` so a
   planted flood of permissions never scans unbounded keys on the task."
-  [$$facts $$permissions-by-holder *lane *question *asker *session]
+  [$$facts $$permissions-by-holder *lane *question *asker]
   (inc lanes/max-holder-permissions :> *scan-limit)
-  (lanes/rights-begin *lane *question *asker *session :> *state0)
+  (lanes/rights-begin *lane *question *asker :> *state0)
   (loop<- [*state *state0
            :> *done-state]
     (lanes/rights-reads *state :> *wanted)
@@ -135,17 +135,17 @@
     (depot-said $$streaming-facts $$microbatch-facts *lane :> *depot)
     (|origin))
 
-  (<<query-topology topologies "lane-rights" [*routing-id *lane *question *asker *session :> *snapshot]
+  (<<query-topology topologies "lane-rights" [*routing-id *lane *question *asker :> *snapshot]
     (|hash *routing-id)
     (<<cond
-      (case> (not (lanes/valid-rights-query? *routing-id *lane *question *asker *session)))
+      (case> (not (lanes/valid-rights-query? *routing-id *lane *question *asker)))
       (identity nil :> *snapshot)
 
       (case> (= :microbatch (first-act/depot-at-making *lane)))
       (read-lane-rights $$microbatch-facts $$microbatch-permissions-by-holder
-                        *lane *question *asker *session :> *snapshot)
+                        *lane *question *asker :> *snapshot)
 
       (default>)
       (read-lane-rights $$streaming-facts $$streaming-permissions-by-holder
-                        *lane *question *asker *session :> *snapshot))
+                        *lane *question *asker :> *snapshot))
     (|origin)))

@@ -12,7 +12,10 @@ names a place where the read gives no fact. Where paragraphs and tables below
 still tell of `"members"` or `"everyone"` under `:softland.store/who-may-see`,
 `[:run session]`, or following chain rows one push at a time, they are from
 before 27 November and wait on the page cut
-(`src/proposal/lane-2026-11-25/OPEN.md`, item 3).
+(`src/proposal/lane-2026-11-25/OPEN.md`, item 3). Since 2 December 2026 a
+query names no sitting: a permission is good in every sitting, and a run asks
+as itself, `:asker :run.<id>`; prose below that tells of a read asked in a
+sitting or of a run's permission on a session is from before then.
 
 The read path is [read_path.clj](../read_path.clj), one folder up, beside
 [door.clj](../door.clj) and [module.clj](../module.clj): the one piece of code by
@@ -370,8 +373,7 @@ over the store, `softland.store.line-statements`.
 |---|---|
 | `:asks`, with `:place`, `:entity`, `:range`, `:points-at`, `:acts`, `:held` | What is asked, and its six words. A range is every place of one lane between two ends; the word is not "run", which is a party, and in this page the neighbouring rows of one table that a source reads |
 | `:first`, `:last` | The two ends of a lane, as ends of a range |
-| `:asker`, `:not-signed-in` | Who asks |
-| `:session` | The login sitting that the read is asked in, as an act names its `:session`. With an asker only. The asker then sees a lane under her unscoped permissions, `:anyone` / `:anyone-signed-in` (for a person), or a permission scoped to that `:session` |
+| `:asker`, `:not-signed-in` | Who asks. A run asks as itself, `:run.<id>` |
 | `:lanes`, `:from-lane` | Through which lanes; the lane to take the list from |
 | `:with`, with `:writer`, `:permission` and `:time` | The parts of a row that are asked for |
 | `:stores-own-facts` | Whether the store's own facts are asked for |
@@ -380,7 +382,7 @@ over the store, `softland.store.line-statements`.
 wrong: `:not-a-query`, `:part-not-known`, `:asks-no-word-known`,
 `:place-not-named`, `:entity-not-named`, `:range-not-named`,
 `:points-at-not-named`, `:asker-is-no-id`, `:no-one-asker`,
-`:session-is-no-id`, `:session-with-no-asker`, `:acts-not-named`,
+`:acts-not-named`,
 `:held-not-named`, `:lanes-not-a-list-of-lanes`, `:from-lane-is-no-lane`,
 `:acts-not-of-one-lane`, `:held-not-of-one-lane`,
 `:lanes-not-named-one-way`, `:too-many-lanes`, `:part-of-a-row-not-known`,
@@ -434,7 +436,7 @@ door's word for its own opening and is the read path's own.
 | a lane that waits | One that she was told she may not see, whose standing a change of her rights has left not known yet, until its rows are given |
 | `:run-start-places`, `:max-places-of-one-run`, `:max-checks-of-one-read`, `:max-checks-of-one-live-read`, `:max-pushes-under-one-routing-id`, `:max-paths-in-one-call`, `:wait-ms`, `:max-acts-of-one-read`, `:max-thing-weight-of-one-read` | The nine numbers that an opener can give |
 | `:acts`, `:next`, `:last-stamp`, `:thing`, `:no-thing` with `:heavier-than-the-read`; `:stamp`, `:act-id`, `:answer` | The parts of an answer of a read of acts, and of a decision given; `:too-heavy` and `:not-weighed` under `:no-thing` are the gate's |
-| `:held`, with `:permission`, `:allows`, `:given-by`, `:lent-from`, `:session`, `:stamp` | The part of an answer of a read of what one holder holds: each permission of the holder that stands, oldest first, with what it allows now under its lenders, who gave it, what it is lent from and the sitting that it is good for when it has them, and the stamp of its give or latest change |
+| `:held`, with `:permission`, `:allows`, `:given-by`, `:lent-from`, `:stamp` | The part of an answer of a read of what one holder holds: each permission of the holder that stands, oldest first, with what it allows now under its lenders, who gave it, what it is lent from when it is lent, and the stamp of its give or latest change |
 | a holder, a visitor, outside | What an asker is in a lane, for a read of its acts: her permission there stands; she may see the lane, which is open to everyone, and is no holder; she may not see it, or it is not made |
 | withheld | A decision given as its stamp alone |
 
@@ -460,7 +462,7 @@ others are.
 | `:put`, `:out`, `:all` | What a diff names: a key that was put, a key that went out, or no key |
 | `:own-close`, `:ended-by-the-store`, `:anew`, `:change` | The kind of a diff: the last call of a push that the read path closed; Rama ending a push; a whole value sent anew; a change |
 | `:push`, `:word`; `:late`, `:no-path`; `:returned`, `:threw` | What an opening ended in; two outcomes of a wait and of a call that was not made; and whether an asker's function returned or threw |
-| `:lanes-within-the-limit`, `:names-one-asker`, `:a-session-has-an-asker`, `:names-its-lanes-one-way`, `:acts-of-one-lane`, `:held-of-one-lane`, `:ids-within-the-limit`, `:range-ends-in-order`, `:range-ends-are-ordered`, `:points-at-names-a-thing`, `:store-key-is-asked-for` | The eleven rules of a query, each named for what it holds |
+| `:lanes-within-the-limit`, `:names-one-asker`, `:names-its-lanes-one-way`, `:acts-of-one-lane`, `:held-of-one-lane`, `:ids-within-the-limit`, `:range-ends-in-order`, `:range-ends-are-ordered`, `:points-at-names-a-thing`, `:store-key-is-asked-for` | The ten rules of a query, each named for what it holds |
 | `:range-end` | The shape of one end of a range, in the query's map of shapes |
 | `:from`, with `:open`, `:read-once`, `:read-live`, `:the-askers-function`; `:says` | In the table of the twelve words: which call gives a word, and what it says |
 | `:shape`, beside `:reason` | In the table of the six words of a query: the shape that `:asks` must have under that word, and the word when it does not fit |

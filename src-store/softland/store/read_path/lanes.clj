@@ -9,8 +9,9 @@
   holder, bounded at `max-holder-permissions`; and the rows above each that
   is lent, bounded at `softland.store.gate.chain/max-lent-depth`. For `:see`
   it reads `:anyone` first and stops at the first permission that stands,
-  allows seeing now, and covers the lane's default group in the sitting
-  asked, so public viewers share pushes. For `:acts` it reads the asker's
+  allows seeing now, and covers the lane's default group, so public
+  viewers share pushes. A run asks as itself, as it acts: what it sees is
+  what is given to it. For `:acts` it reads the asker's
   own runs first (`:holder`), and then everyone's (`:visitor`), else
   `:outside`. For `[:held holder]` it reads every permission of that
   holder's runs and keeps each that stands, in the same turn; an asker who
@@ -98,7 +99,7 @@
   "The test at the head of the `lane-rights` query topology: nil/false when
   any argument is outside the declared domain or routes a streaming lane to
   another task. It never throws."
-  [routing-id lane question asker session]
+  [routing-id lane question asker]
   (try
     (boolean
      (and (declaration/usable-id? routing-id)
@@ -106,8 +107,7 @@
           (or (= :microbatch (first-act/depot-at-making lane))
               (= routing-id lane))
           (or (contains? #{:see :acts} question) (held-question? question))
-          (or (nil? asker) (and (act/author-party? asker) (declaration/id-within-the-limit? asker)))
-          (or (nil? session) (declaration/usable-id? session))))
+          (or (nil? asker) (and (act/author-party? asker) (declaration/id-within-the-limit? asker)))))
     (catch Throwable _ false)))
 
 (defn own-row
@@ -153,45 +153,39 @@
 ;; ------------------------------------------------------ an asker's rights
 
 (defn- holder-plan
-  "Ordered `[holder sitting match-standing]` triples for one turn of
-  `lane-rights`. On `:see`, `:anyone` comes first (with `nil` sitting before
-  `session`) so all viewers of an open lane short-circuit on the same shared
-  runs; `:anyone-signed-in` comes next for a person, then `asker`. On
-  `:acts`, `asker` comes first (`:holder`), then everyone (`:visitor`), so
-  a member of an open lane is never mistaken for a visitor.
+  "Ordered `[holder match-standing]` pairs for one turn of `lane-rights`.
+  On `:see`, `:anyone` comes first, so all viewers of an open lane
+  short-circuit on the same shared run; `:anyone-signed-in` comes next for
+  a person, then `asker`. On `:acts`, `asker` comes first (`:holder`), then
+  everyone (`:visitor`), so a member of an open lane is never mistaken for
+  a visitor.
 
-  On `[:held holder]`, the holder's own runs come last, marked `:held`:
-  its run for any sitting, and the run of `session` only when the holder
-  is the asker, since a sitting is the asker's. An asker who is not the
-  holder has the runs of `:see` before them, so she is told what another
-  holds only in a lane that she may see; the holder is told with no test
-  of seeing, since what it holds is its own."
-  [question asker session]
-  (let [sittings (if (and (some? asker) (some? session)) [nil session] [nil])
-        runs-of (fn [holders match]
-                  (for [h holders
-                        s (if (and (= :anyone h) (nil? asker)) [nil] sittings)]
-                    [h s match]))]
+  On `[:held holder]`, the holder's own run comes last, marked `:held`. An
+  asker who is not the holder has the runs of `:see` before it, so she is
+  told what another holds only in a lane that she may see; the holder is
+  told with no test of seeing, since what it holds is its own."
+  [question asker]
+  (let [runs-of (fn [holders match] (mapv (fn [h] [h match]) holders))]
     (if (held-question? question)
       (let [holder (nth question 1)
-            own (vec (for [s (if (= holder asker) sittings [nil])] [holder s :held]))]
+            own [[holder :held]]]
         (if (= holder asker)
           own
-          (into (holder-plan :see asker session) own)))
+          (into (holder-plan :see asker) own)))
       (case question
         :see
         (cond
-          (nil? asker) (vec (runs-of [:anyone] :yes))
-          (= :person (act/party-kind asker)) (vec (runs-of [:anyone :anyone-signed-in asker] :yes))
-          (act/author-party? asker) (vec (runs-of [asker] :yes))
+          (nil? asker) (runs-of [:anyone] :yes)
+          (= :person (act/party-kind asker)) (runs-of [:anyone :anyone-signed-in asker] :yes)
+          (act/author-party? asker) (runs-of [asker] :yes)
           :else [])
 
         :acts
         (cond
-          (nil? asker) (vec (runs-of [:anyone] :visitor))
-          (= :person (act/party-kind asker)) (into (vec (runs-of [asker] :holder))
+          (nil? asker) (runs-of [:anyone] :visitor)
+          (= :person (act/party-kind asker)) (into (runs-of [asker] :holder)
                                                    (runs-of [:anyone :anyone-signed-in] :visitor))
-          (act/author-party? asker) (vec (runs-of [asker] :holder))
+          (act/author-party? asker) (runs-of [asker] :holder)
           :else [])
 
         []))))
@@ -206,24 +200,21 @@
 
 (defn- sees-under?
   "True when the permission whose chain these values are lets the asker see
-  the lane, asked in this sitting. `values` is
-  `softland.store.gate.chain/climb`'s, of a chain that is whole."
-  [lane asker session values]
+  the lane. `values` is `softland.store.gate.chain/climb`'s, of a chain
+  that is whole."
+  [lane asker values]
   (let [says (first values)]
     (boolean (and (chain/held-by? (:holder says) asker)
                   (= [:default-group lane] (:covers says))
-                  (or (nil? (:session says)) (= session (:session says)))
                   (:see (chain/allows-now values))))))
 
 (defn- holds?
-  "True when what a permission says is held by this holder itself, covers
-  the lane's default group, and is good in any sitting or in `sitting`, the
-  one sitting whose run was read. `chain/held-by?` is not asked: a
+  "True when what a permission says is held by this holder itself and
+  covers the lane's default group. `chain/held-by?` is not asked: a
   permission to everyone is not one that an agent holds."
-  [lane holder sitting says]
+  [lane holder says]
   (and (= holder (:holder says))
-       (= [:default-group lane] (:covers says))
-       (or (nil? (:session says)) (= sitting (:session says)))))
+       (= [:default-group lane] (:covers says))))
 
 (defn- held-entry
   "What a read of what is held says of one permission that stands. `values`
@@ -236,8 +227,7 @@
              :allows (chain/allows-now values)
              :given-by (:given-by says)
              :stamp stamp}
-      (some? (:lent-from says)) (assoc :lent-from (:lent-from says))
-      (some? (:session says)) (assoc :session (:session says)))))
+      (some? (:lent-from says)) (assoc :lent-from (:lent-from says)))))
 
 (defn- finish-rights
   [state made? sees? standing-word]
@@ -268,7 +258,7 @@
   `:held` it does not stop at a permission that stands: it walks every id,
   and keeps each that the holder holds."
   [state]
-  (loop [{:keys [lane question asker session ids plan seen-ids cut-chain? rows match-standing] :as st} state]
+  (loop [{:keys [lane question asker ids plan seen-ids cut-chain? rows match-standing] :as st} state]
     (if-let [id (first ids)]
       (cond
         (and (not (contains? seen-ids id))
@@ -285,36 +275,35 @@
             (assoc st :ids ids :reads [[:fact wants]])
 
             (= :held match-standing)
-            (let [holder (nth question 1)
-                  sitting (when (= holder asker) session)]
+            (let [holder (nth question 1)]
               (recur (cond-> (assoc st
                                     :ids (subvec ids 1)
                                     :cut-chain? (or cut-chain? chain-cut?))
-                       (and whole? (holds? lane holder sitting (first values)))
+                       (and whole? (holds? lane holder (first values)))
                        (update :held conj (held-entry id values (get (:stamps st) id))))))
 
             ;; She may see the lane: what the holder holds is read next, its
             ;; runs counted anew under the bound.
-            (and whole? (sees-under? lane asker session values) (held-question? question))
+            (and whole? (sees-under? lane asker values) (held-question? question))
             (recur (assoc st
                           :ids []
-                          :plan (filterv #(= :held (nth % 2)) plan)
+                          :plan (filterv #(= :held (nth % 1)) plan)
                           :match-standing :held
                           :seen-ids #{}
                           :cut-chain? false))
 
-            (and whole? (sees-under? lane asker session values))
+            (and whole? (sees-under? lane asker values))
             (finish-rights st true true match-standing)
 
             :else
             (recur (assoc st
                           :ids (subvec ids 1)
                           :cut-chain? (or cut-chain? chain-cut?))))))
-      (if-let [[holder sitting next-match] (first plan)]
+      (if-let [[holder next-match] (first plan)]
         (if (and (= :held next-match) (= :yes match-standing))
           ;; The runs of seeing are all read, and none let her see.
           (finish-rights st true false (if cut-chain? :too-many-permissions :may-not-see))
-          (let [[from to] (rows/by-holder-run lane holder sitting)]
+          (let [[from to] (rows/by-holder-run lane holder)]
             (assoc st
                    :match-standing next-match
                    :plan (subvec plan 1)
@@ -331,32 +320,29 @@
   wants nothing `rights` and `rights-snapshot` say what she holds and which
   rows and holder runs the answer rests on.
 
-  `question` is `:see` (default in the 3-argument form), `:acts`, or
-  `[:held holder]`. `asker` is nil for one who is not signed in; `session`
-  is the sitting that she asks in, or nil.
+  `question` is `:see` (default in the 2-argument form), `:acts`, or
+  `[:held holder]`. `asker` is nil for one who is not signed in.
 
   A read is `[:fact key]`, a row of the facts, or `[:holders from to]`, a
   run of the order by holder, `to` not in it, which gives `{key stamp}`."
-  ([lane asker session]
-   (rights-begin lane :see asker session))
-  ([lane question asker session]
-   (let [effective-session (when (some? asker) session)]
-     (cond-> {:lane lane
-              :question question
-              :asker asker
-              :session effective-session
-              :stage :depot
-              :reads (if (= :acts question)
-                       [(depot-read lane) (acts-setting-read lane)]
-                       [(depot-read lane)])
-              :plan (holder-plan question asker effective-session)
-              :ids []
-              :match-standing nil
-              :seen-ids #{}
-              :cut-chain? false
-              :rows {}
-              :read-set {}}
-       (held-question? question) (assoc :held [] :stamps {})))))
+  ([lane asker]
+   (rights-begin lane :see asker))
+  ([lane question asker]
+   (cond-> {:lane lane
+            :question question
+            :asker asker
+            :stage :depot
+            :reads (if (= :acts question)
+                     [(depot-read lane) (acts-setting-read lane)]
+                     [(depot-read lane)])
+            :plan (holder-plan question asker)
+            :ids []
+            :match-standing nil
+            :seen-ids #{}
+            :cut-chain? false
+            :rows {}
+            :read-set {}}
+     (held-question? question) (assoc :held [] :stamps {}))))
 
 (defn rights-reads
   "What the read of an asker's rights wants read now. Empty when it is

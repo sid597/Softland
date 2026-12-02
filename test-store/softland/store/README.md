@@ -387,7 +387,7 @@ thing whose `:who` is an object of the proof's own; and
 a call on a thread whose interrupt mark the proof set. The proof never destroys
 the module to make a call throw, because the close of the cluster then throws.
 
-Two parts of a maker's act are objects of the proof's own making: a `:session`
+Two parts of a maker's act are objects of the proof's own making: a `:based-on`
 that throws when it is read, and a `:who` that throws when it is hashed.
 
 ### What it changes outside the door

@@ -471,29 +471,18 @@
 
 ;; ------------------------------------------------ the permissions by holder
 
-(def any-sitting
-  "What stands in a key by holder where a sitting would, for a permission
-  that is good in every sitting. The printed text of an id begins with a
-  colon or is a UUID's, so no sitting has this text."
-  "*")
-
 (defn by-holder-key
   "The key of a permission in the order by holder: the lane, the holder,
-  the one sitting that the permission is good for or `any-sitting`, and the
-  permission's own id. So the permissions of one holder in one lane are
-  neighbours, those for any sitting in one run and those for each sitting
-  in a run of its own, and a read finds them without knowing an id."
-  [lane holder session permission]
-  (str (declaration/id-text lane) " " (declaration/id-text holder) " "
-       (if (some? session) (declaration/id-text session) any-sitting) " "
-       permission))
+  and the permission's own id. So the permissions of one holder in one lane
+  are neighbours, and a read finds them without knowing an id."
+  [lane holder permission]
+  (str (declaration/id-text lane) " " (declaration/id-text holder) " " permission))
 
 (defn by-holder-run
-  "The keys of the permissions that one holder has in a lane for one
-  sitting, or with nil for any sitting; `to` is not in the run."
-  [lane holder session]
-  (let [run (str (declaration/id-text lane) " " (declaration/id-text holder) " "
-                 (if (some? session) (declaration/id-text session) any-sitting))]
+  "The keys of the permissions that one holder has in a lane; `to` is not
+  in the run."
+  [lane holder]
+  (let [run (str (declaration/id-text lane) " " (declaration/id-text holder))]
     [(str run " ") (str run "!")]))
 
 (defn permission-of-by-holder-key
@@ -503,8 +492,8 @@
   [k]
   (try
     (let [parts (parts-of-key k)]
-      (when (= 4 (count parts))
-        (let [id (id-of-text (nth parts 3))]
+      (when (= 3 (count parts))
+        (let [id (id-of-text (nth parts 2))]
           (when (uuid? id) id))))
     (catch Throwable _ nil)))
 

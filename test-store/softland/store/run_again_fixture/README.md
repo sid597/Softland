@@ -33,10 +33,15 @@ make-fixture".
 
 ## How it was made, and how it is made
 
-This fixture was made on 28 November 2026. It is the twelfth making. It
-replaced the eleventh, of the same day, so that the kept acts hold what the
-form of an act of 28 November 2026 changed: facts under a key that is a UUID,
-and things that carry a part that left the act. The eleventh replaced the
+This fixture was made on 2 December 2026. It is the thirteenth making. It
+replaced the twelfth, of 28 November 2026, for the form of an act and the
+rules of a permission changed on purpose, on Sid's decisions of 2 December
+2026: an act has six parts, so a thing that carries `:session` or
+`:because-of` is refused, and every kept act of the twelfth but two carried
+a `:session`. The twelfth replaced the eleventh, of the same day, so that the
+kept acts hold what the form of an act of 28 November 2026 changed: facts
+under a key that is a UUID, and things that carry a part that left the
+act. The eleventh replaced the
 tenth for the form of an act, changed on purpose on Sid's
 decisions of 28 November 2026 (`src-store/README.md`, "Decisions of 28 November
 2026 — the form of an act"). The tenth was made on 28 November 2026 (27
@@ -346,6 +351,92 @@ place that was retracted and the one that stays), one row of the facts by
 value more and eight rows more of the task's table. The run of the proof on it
 passed, 49 checks: one more than on the eleventh, check 1's hold of the
 words of these things in both modules.
+
+The thirteenth making ran on 2 December 2026 at 17:11 IST, and replaced the
+twelfth for the form of an act and the rules of a permission changed on
+purpose, on Sid's decisions of 2 December 2026: an act has six parts;
+`:session` and `:because-of` leave; a run is the who; the system's making
+act for a person may hold one lend and the lane's two settings
+(`src-store/softland/store/README.md`, its opening section;
+`softland.store.gate.first-act/making-act?`):
+
+- an act is `:version :who :lane :permission :based-on :facts`, and a thing
+  that carries `:session` or `:because-of` is refused `:unknown-part`. The
+  word `:no-session` is gone;
+- a permission says no sitting: a value that carries `:session` is no
+  permission, and its give is refused `:permission-fact-not-a-permission`.
+  The word `:permission-for-another-sitting` is gone. A give for one run is
+  a give whose holder is the run, `:run.<id>`, lent from its giver's own,
+  and the run is the who of its acts;
+- the system's making act of a person's lane may hold one lend to an agent
+  or a run, of seeing, writing or both, lent from the lane's first
+  permission, and the lane's settings `:softland.store/builds-on` and
+  `:softland.store/marked-keys`.
+
+The hand changed with the rules. No act that it means to be taken carries
+`:session` or `:because-of`, and the act with each optional part holds what
+it is based on and no longer what it is because of. In each gate the line
+under a permission for one run is now a line under a give to the run
+`:run.run-i`, lent from the holder's own: the run's act under it is
+taken; an act of another run, `:run.run-j`, under it is refused
+`:who-not-the-permissions-holder`, where an act in another sitting was
+refused `:permission-for-another-sitting`; the run's give of seeing to Ivy,
+a person, under it is refused `:permission-gives-more-than-its-giver-may`,
+where Ivy's give under her permission for a run was refused
+`:permission-covers-more-than-the-acts-own`; and after the holder ends the
+give the run's act is refused `:permission-ended`. The yeses for one act
+are as before. The thing that each gate's declaration refuses was an act
+with no session, refused `:no-session`; it is now a give whose value says a
+sitting, refused `:permission-fact-not-a-permission`. Beside the three
+things of the twelfth making that carry a part that left the act, each gate
+gets two more, with `:session` and with `:because-of`, each refused
+`:unknown-part`. And at the hand's end, in the streaming gate, the system
+makes Dana's lane `:dana` with a lend of seeing and writing to the agent
+`:agent.scribe`, `[:base]` as what it builds on and `#{:topic}` as its marked
+keys, and the agent writes a fact under `:topic` under the lend: each is
+accepted. The making holds the word of each of these things, and that the
+facts by value hold one row under `:topic` since the stamp of the making act.
+
+On the twelfth making the proof failed in checks 2 and 3 alone: the naming
+rule, check 1 on the new hand and check 4 passed, 44 checks of 50. Of the
+twelfth making's acts, all but the two with no session carry `:session`:
+this build refuses each `:unknown-part`, or `:unknown-version` for the act
+of another version, the making act of every lane among them, so no lane is
+made and the two acts with no session are refused `:lane-not-made`. Of
+1,807 rows, 986 differed, the same with 4 tasks and with 8. In the
+streaming gate 177 of 182 answers and 177 line rows differed in their word
+alone, and none of the 77 facts, 31 facts by value and 13 permissions by
+holder was written, nor the 8 rows of the task's table that hold a lane's
+owners; in the microbatch gate 204 of 209 answers and 204 line rows in
+their word, none of the 80 facts, 7 facts by value and 7 permissions by
+holder, and the one row of the base's owners. Five answers in each gate
+kept their word, each a refusal for what the thing carries: one
+`:unknown-version` and four `:unknown-part`. The things, the stamp of every
+answer and line row, the rows by who, the last stamps and the strays were
+the same. Each task's copy of the microbatch gate's three copied tables
+differed at each of their 94 rows (376 rows with 4 tasks, 752 with 8), and
+placement at 892 of 1,705 rows. It was made again for the rules, and not to
+make the proof pass.
+
+It wrote `acts.edn`, 122,481 bytes, 421 records (the streaming depot's four
+partitions 175, 0, 17 and 5; the microbatch depot's 5, 0, 219 and 0), and
+`tables.edn`, 365,715 bytes, 1,842 rows: in the streaming gate 186 answers,
+83 facts, 32 facts by value, 15 permissions by holder, 186 line rows, 186
+things and 209 rows of the task's table; in the microbatch gate 211, 80, 7,
+7, 211, 211 and 218. Against the twelfth: four records more in the streaming
+gate, the two things with `:session` and `:because-of` and the two acts of
+Dana's lane, and two more in the microbatch gate, the two things; in the
+streaming gate four answers, line rows and things more, six facts more (the
+five of the making act and the agent's), one row of the facts by value
+more, two permissions by holder more (Dana's and the agent's) and six rows
+more of the task's table (Dana's lane's last stamp and its owners, and four
+rows by who); in the microbatch gate two answers, line rows, things and
+rows by who more. `acts.edn` is smaller for six records more: no kept act
+carries `:session`, but the two that are refused `:unknown-part` for it, and
+no give says it, but the two that are refused
+`:permission-fact-not-a-permission` for it. The run of the proof on it
+passed, 50 checks: one more than on the twelfth, check 1's hold of the words
+of the two acts of Dana's lane in both modules.
 
 From the repository root, behind the lock of this machine's cluster runs:
 

@@ -7,8 +7,9 @@
   party is, since a party's id says it (`softland.store.act/party-kind`):
   a lane's first permission is held by a person, or by the system.
 
-  The system makes a personal lane for its person: that act's `:who` is
-  `system`, and the lane's first permission is the person's."
+  The system makes a lane for a person: her own lane, and any lane that
+  she or a program of hers asks for. That act's `:who` is `system`, and
+  the lane's first permission is the person's."
   (:require [softland.store.act :as act]
             [softland.store.door.declaration :as declaration])
   (:import [java.nio ByteBuffer]
@@ -95,9 +96,8 @@
 
 (defn- first-permission?
   "True for what a lane's first permission says: an owner's, over the
-  lane's default group, good in every sitting, standing on its own, given
-  by the act's author under nothing, to a person or to the system. The base
-  is the system's."
+  lane's default group, standing on its own, given by the act's author
+  under nothing, to a person or to the system. The base is the system's."
   [act v]
   (let [v (declaration/permission-value v)
         lane (:lane act)
@@ -109,7 +109,6 @@
           (or (= (:who act) holder) (= (:who act) system))
           (= declaration/owner-allows (:allows v))
           (= [:default-group lane] (:covers v))
-          (nil? (:session v))
           (= (:who act) (:given-by v))
           (nil? (:under v))
           (nil? (:lent-from v))))))
@@ -117,32 +116,74 @@
 (defn- opening-permission?
   "True for what the permission says by which a maker opens her lane as she
   makes it: seeing and nothing more, to anyone at all, over the lane's
-  default group, in every sitting, standing on its own, given by the
-  lane's first holder under the first permission that the same act makes."
+  default group, standing on its own, given by the lane's first holder
+  under the first permission that the same act makes."
   [act first-fact v]
   (boolean
    (and (= (:who act) (:holder (:v first-fact)))
         (= :anyone (:holder v))
         (= {:see true} (:allows v))
         (= [:default-group (:lane act)] (:covers v))
-        (nil? (:session v))
         (= (:who act) (:given-by v))
         (= (:e first-fact) (:under v))
         (nil? (:lent-from v)))))
+
+(def ^:private lend-rights
+  "What a making act's lend may allow: some of seeing and writing. No right
+  to give and no owning: those stay with the lane's first holder."
+  {:see true :write :all})
+
+(defn- lend-at-making?
+  "True for what the permission says that a making act lends when the
+  system makes a lane for a person: to an agent or a run, some of seeing
+  and writing, over the lane's default group, given by the system under
+  the lane's first permission and lent from it. So it falls with her first
+  permission, and she, its holder and the lane's owner, may end it."
+  [act first-fact v]
+  (let [v (declaration/permission-value v)
+        allows (:allows v)]
+    (boolean
+     (and v
+          (act/borrower? (:holder v))
+          (seq allows)
+          (= allows (select-keys lend-rights (keys allows)))
+          (= [:default-group (:lane act)] (:covers v))
+          (= system (:given-by v))
+          (= (:e first-fact) (:under v))
+          (= (:e first-fact) (:lent-from v))))))
+
+(def ^:private settings-at-making
+  "The settings that the system may write as it makes a lane for a person.
+  The declaration holds each value to the rule of its own key."
+  #{:softland.store/builds-on :softland.store/marked-keys})
+
+(defn- setting-at-making?
+  [act fact]
+  (and (contains? settings-at-making (:k fact))
+       (= (:lane act) (:e fact))
+       (some? (:v fact))))
 
 (defn making-act?
   "True says only that the act has the form. It reads no record: the caller
   must also know that the record holds nothing for the lane.
 
   A making act names no permission. It holds the lane's depot and the
-  lane's first permission (`first-permission?`), and nothing else but, when
-  its maker opens the lane as she makes it, the permission to anyone at all
-  (`opening-permission?`). That is the one give that is under a permission
-  of its own act: every other give is under the permission that its act
-  names, which stood before the act.
+  lane's first permission (`first-permission?`), and nothing else but one
+  of these two:
 
-  The act's `:who` is the first holder, or `system`, making a personal lane
-  for its person. Whoever makes a lane for another holds nothing over it
+  - when its maker opens the lane as she makes it, the permission to
+    anyone at all (`opening-permission?`). That is a give under a
+    permission of its own act: every other give but the lend below is
+    under the permission that its act names, which stood before the act;
+  - when its `:who` is `system` and the first holder is a person: one lend
+    to an agent or a run (`lend-at-making?`), and the lane's settings of
+    what it builds on and of the keys that it marks, each on the lane
+    (`settings-at-making`). So a lane that a program asks for is born with
+    what the program may do in it, and as the program means it, in one
+    act.
+
+  The act's `:who` is the first holder, or `system`, making a lane for its
+  person. Whoever makes a lane for another holds nothing over it
   afterwards.
 
   A making act that names something to replace is stale at the gate's check
@@ -153,19 +194,26 @@
         facts (:facts act)
         depot-facts (filter #(= :softland.store/depot (:k %)) facts)
         gives (filter #(and (= declaration/permission-key (:k %)) (some? (:v %))) facts)
+        settings (filter #(contains? settings-at-making (:k %)) facts)
         first-fact (first (filter #(nil? (:under (:v %))) gives))
-        others (remove #(identical? first-fact %) gives)]
+        others (remove #(identical? first-fact %) gives)
+        for-a-person? (and (= system (:who act))
+                           (= :person (act/party-kind (:holder (:v first-fact)))))]
     (boolean
      (and (= gate-depot starts-as)
           (nil? (:permission act))
-          (= (count facts) (+ (count depot-facts) (count gives)))
+          (= (count facts) (+ (count depot-facts) (count gives) (count settings)))
           (= 1 (count depot-facts))
           (= {:e lane :k :softland.store/depot :v starts-as}
              (select-keys (first depot-facts) [:e :k :v]))
           first-fact
           (first-permission? act (:v first-fact))
           (<= (count others) 1)
-          (every? #(opening-permission? act first-fact (:v %)) others)))))
+          (if for-a-person?
+            (and (every? #(lend-at-making? act first-fact (:v %)) others)
+                 (every? #(setting-at-making? act %) settings))
+            (and (empty? settings)
+                 (every? #(opening-permission? act first-fact (:v %)) others)))))))
 
 (defn starts-with
   "What a lane reads as under a store key while its place holds no fact; nil
