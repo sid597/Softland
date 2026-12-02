@@ -122,6 +122,8 @@ session read the photographs and wrote down a mark for each question
    `:claimed-when` is an integer, the maker's own clock, a claim. Expected
    versions are not a part: `:based-on` and `:replaces` carry them. On
    28 November 2026 `:claimed-when` left the act (entry 2 of that day).
+   On 2 December 2026 `:session` and `:because-of` left the act (entries 2
+   and 3 of that day).
 5. **The class and the act-id are not parts of the act.** A session's
    default, Sid's to turn: a session's reading of the photographs, as for
    entry 4. The
@@ -1254,12 +1256,17 @@ it.
      permission's `[lane, holder, session-or-*, id]` key to the stamp of its
      latest grant or change, and removing it on end.
 
+   Since 2 December 2026 a permission holds no `:session`, and the key of
+   `permissions-by-holder` is lane, holder, permission (entry 2 of that day).
+
 2. **A party's id in the store says what kind of party it is.** Sid decided:
    "1a" (item 22), choosing visible party prefixes in the store while Auth
    keeps plain UUIDs and login `:session` is not renamed into a run. An author
    or an asker is `:person.<id>`, `:agent.<id>`, `:run.<id>`, or `:system`; a
    permission's `:holder` is one of those or everyone (`:anyone`,
    `:anyone-signed-in`), and everyone holds and never acts or asks.
+   Since 2 December 2026 a run is the who of its own acts, and its id is the
+   id of a session in Auth (entry 2 of that day).
 
 3. **See and write are the two rights; passing to another person needs the
    right to give, while lending what you hold to an agent or a run comes with
@@ -1283,6 +1290,9 @@ it.
      (items 8 and 11), write narrowed by kind of act, and checking whose agent
      an agent is at the store boundary. Today's login sitting stays on
      `:session` until runs land.
+
+   Since 2 December 2026 a run acts as itself under a give lent to it, and an
+   act carries no `:session` (entry 2 of that day).
 
 4. **A give to a person stands on its own unless lent; a give to an agent or a
    run is always lent, is capped at each moment by what its lenders hold, and
@@ -1333,6 +1343,9 @@ it.
      standing owner remains (`PERMISSIONS.md` section 12, open question 4;
      flagged and kept on 28 November, item 27).
 
+   Since 2 December 2026 no permission is for a sitting, so every owner
+   permission is "non-sitting" in the sense above (entry 2 of that day).
+
 7. **"Seen by everyone" is a permission in the log to `:anyone` or
    `:anyone-signed-in`, and live views read permissions as one atomic unit.**
    Sid decided: on everyone as a holder in the log rather than a lane setting
@@ -1363,6 +1376,9 @@ it.
      lane, runs as parties and taking `:session` off the act, `refer`, conflict
      raising on two replacements of one fact (item 10), and who sees refused
      acts and the store's own facts (items 11 and 12 of section 12).
+
+   Since 2 December 2026 a run is a party and `:session` is off the act
+   (entry 2 of that day).
 
 ## Decisions of 28 November 2026 — the form of an act
 
@@ -1439,6 +1455,9 @@ that a digest is taken of.
      for a key that it marks, so the lane must mark `:subjects` first. The
      form by which a person's acts are found is open, and Sid's to turn.
 
+   Since 2 December 2026 the form has six parts (entries 2 and 3 of that
+   day).
+
 3. **A lane's speed is to be changeable after the lane is made, and the depot
    word leaves an act's id. Changing a lane's speed is not built.** The
    question (4c, «59efa1cb»): "should a lane's speed be changeable after it is
@@ -1497,3 +1516,252 @@ that a digest is taken of.
      looked for in the other record, and where a copy was put there, its
      maker would read `:lane-belongs-to-the-other-gate` as the answer to an
      act that was accepted.
+
+## Decisions of 2 December 2026 — a run is the who, lanes that an agent makes, and the log kept for good
+
+Sid made these on 2 December 2026, before any act was kept for good, in two
+chats side by side: a Claude Code session, whose texts the record holds, and
+an Antigravity session, whose replies the record does not keep. He carried
+texts between the two as pastes. The questions are the Claude Code
+session's, in three texts: «ed4c8a42» (five questions, numbered 1 to 5,
+which his lines call Q1 to Q5), «9e09b0c5» (five calls, with the session's
+picks) and «37e071a8» (the same five put shorter, which ‹cb89b70c›
+answers). His answers are ‹23c5e100›, ‹f63fde16› and ‹32ef864d›, typed in
+the Antigravity chat (the first was then pasted into the Claude Code one,
+in ‹45b62e17›), and ‹cb89b70c›. Words in quotation marks for his answers
+are his, as he typed them; the record's `who` reads each as typed by him.
+Each question is given in the session's words. His yes covers each call as
+the question put it. What a session drew from an answer, every name and
+shape in the code, and the two calls that he handed to the session
+(entry 6) are a session's and his to turn.
+
+They are built on `main` in `8c9cf57d` (the store) and `71881418` (the
+runtime, the wire and the command line), from the session's spec
+(«8d5bcbc5»). A review of the branch («6a636b38») gave eight findings, none
+a fault in the store's new code; what it leaves open is at the end.
+Entries 2 and 3 are one change to the form, since each changes the bytes
+that a digest is taken of: an act has six parts, `:version`, `:who`,
+`:lane`, `:permission`, `:based-on` and `:facts`. The count is a session's:
+"The act comes down to six parts." («9e09b0c5»). The `:held` read, built
+the same morning for A2 (`e6f756ae`, `a0040f4f`), is not in this section.
+
+1. **The experiments' logs are kept for good, so the act's form is settled
+   before their first act.** The question (Q1, «ed4c8a42»): "Are the
+   experiments' logs thrown away afterwards? I say yes. If they are kept,
+   the rename of `:session` and the fate of `:because-of` come first, since
+   a log is never trimmed." His answer (‹23c5e100›): "Q1: no never why the
+   fuck would i do that? the whole value of experiments is the log of
+   experiments so it can be evaluated in future as well its a study in of
+   itself." He also answered two questions of the Antigravity session,
+   whose words the record does not keep (‹f63fde16›): "1. No they will run
+   in the live depot" and "2. The act is the shape that needs to exist
+   right now we only work after that is all set. the question is what is
+   still pending and why?" It stands beside entry 3 of 12 October: the log
+   is kept whole. A session's: from the experiments' first act, a change in
+   what a gate accepts meets A5 (entry 6).
+
+2. **A run is the who of its own acts, and `:session` leaves the act.** The
+   question (1, «9e09b0c5»): "The run: the who (my pick) or a part?" The
+   two shapes, as it set them out: "A part: `{:who :agent.X :run r7}`. Then
+   `:run.<id>` has to leave the kinds of who, which changes entry 2 of 26 to
+   28 November." and "The who: `{:who :run.r7}`, with no part in the place
+   of `:session`." His answer (‹cb89b70c›): "1. the who". It builds item 8
+   of the permissions page
+   (`src/proposal/permissions-2026-11-27/PERMISSIONS.md`), asked as
+   "Decision 8, restated: is a run a party of its own, declared by a start
+   act and closed by an end act, with whom it acts for answered per give? I
+   say yes." and answered "yes to 8 as you say the decision." (‹d0f62e81›).
+   What comes with it, a session's:
+   - An act that carries `:session` is refused `:unknown-part` (`:act` in
+     `softland/store/act.clj`). No part and no key takes its place.
+   - A run writes as `{:who :run.<id> …}` under a give whose holder is the
+     run, lent by its instance: the lend rule of entry 4 of 26 to
+     28 November. In a lane, that give is where the run starts, and its end
+     is where the run ends there («9e09b0c5»). A give to a person for one
+     sitting can no longer be said («8d5bcbc5»).
+   - A permission holds no `:session`: a value with one is no permission
+     (`:permission-value` in `softland/store/door/declaration.clj`), and
+     `:permission-for-another-sitting` is gone. A permission for one exact
+     act holds the act to its who.
+   - The key of `permissions-by-holder` is lane, holder, permission
+     (`by-holder-key` in `softland/store/record/rows.clj`). A read takes no
+     sitting: a run asks as itself, `:asker :run.<id>`, and a query that
+     carries `:session` is refused `:part-not-known`.
+   - The runtime takes a connection's acts and questions as its caller's
+     who, or as `:run.<its session>` (`run-of` in
+     `softland/runtime/seam.clj` under `src-runtime/`), and as no other: an
+     act as another run is refused `:send-as-another`. So a run's id is the
+     id of a session in Auth. The command line's `run new` opens one and
+     prints `{:run :run.<id>}`, `run end` closes it, and `--run` writes and
+     asks as the run (`softland/command/main.clj` under `src-command/`).
+   - An act sent again in another sitting has the same digest and gets its
+     first answer.
+   - The run-again fixture was made again, its thirteenth making, for a
+     rule changed on purpose (`test-store/softland/store/run_again_fixture/`).
+
+3. **`:because-of` leaves the act; what set an act off is said as a
+   reference fact.** Before the question he asked (‹32ef864d›): "but
+   because-of i think was initially used to carry the dependency relations
+   between different acts how do we do that now?" The question (2,
+   «9e09b0c5»): "`:because-of`: goes, with what set an act off said as a
+   reference fact (my pick), or stays?" Its grounds: "As a part: only the
+   act's maker says it, once. It holds one act, and no read can find it."
+   and "As a reference fact (`:ref/as :set-off-by`): it takes many, has a
+   kind, and is found from both ends." «37e071a8» put it as "`:because-of`:
+   goes or stays." His answer (‹cb89b70c›): "2. yes agree". That his yes
+   takes the pick of «9e09b0c5» is a session's reading. What comes with it,
+   a session's:
+   - An act that carries `:because-of` is refused `:unknown-part`.
+   - No form of a reference is built, and no gate or read takes a fact as
+     one; `:ref/as :set-off-by` is a sketch. It is the road that `:subjects`
+     took (entry 2 of 28 November).
+
+4. **An agent of his may make lanes for him, as drafts. For now a draft is
+   never taken over: work enters his lane by an act there that refers to
+   the draft's act. Taking a draft over in one act comes later.** The
+   question (Q3, «ed4c8a42»): "May an agent of yours make lanes that you
+   own, when your yes lent it that? It needs one more box on the yes page
+   and one new word on the wire." His answer (‹23c5e100›): "Q3: yes it can
+   make the lanes and its like a proposal from the agent to me", and "What
+   I am not able to differentiate now is that the agent would essentiall
+   have the same permissions as me on anything henceforth. not only until
+   it creates, workts and presents to me. Once i accept the lane as mine
+   the auth is not requestioned. Whereas the prompte a lane as mine should
+   have its permissions re checked and presented or revoked automatically
+   so as not to have a backdoor entry once its mine." The session traced
+   that backdoor and gave three ways («9e09b0c5»): "A. A draft is never
+   taken over. Work enters S by an act in S that refers to the draft's act.
+   No agent of the run ever holds anything in S."; "B. Take over in one
+   act. You give yourself a second owner permission and end F1 in the same
+   act. Every lend made from F1 falls with it."; "C. Today. Each lend
+   stands until somebody ends it." And: "So you need two instances of
+   yours: your terminal, which holds write in S, and the orchestrator,
+   which makes draft lanes and holds nothing in S." The question (3,
+   «37e071a8»): "Draft lanes: A now and B later, the making act carrying
+   the asker's lend and the lane's settings, and two instances of yours
+   (terminal and orchestrator)." His answer (‹cb89b70c›): "3. yes to all
+   three". The making act is entry 5. What comes with it, a session's:
+   - The word `:make-lane` (`softland/wire/words.clj` under `src-wire/`):
+     `{:word :make-lane :uuid u :builds-on [...] :marked-keys #{...}}`. The
+     runtime sends, as the system, one act that makes the lane, with its
+     first permission, the owner's, to his person, and a lend of seeing and
+     writing to the agent that asked (`make-lane-now` in `seam.clj`). The
+     lane's id, the act's UUID and the lend's id are derived from his root
+     and the word's UUID, so the word said twice makes one lane. The
+     command line's `lane new` says it.
+   - Who may say it, as a guard against an agent that makes lanes without
+     end. The Antigravity session raised that case, and he met it with
+     "very cool yesss" (‹026d88d8›). Only an agent that he made himself may
+     say it, by Auth's `:made-by`: he himself is refused `:not-an-agent`,
+     and an agent that an agent made is refused `:made-by-an-agent`. It is
+     paced at ten for each sign-in in sixty seconds, in each copy of the
+     runtime (`:max-lanes-made-per-sign-in`, `:lane-window-ms`), a default
+     in code.
+   - A is how lanes are used: nothing in the store moves work from a draft
+     into his lane. B's rules are built (entry 6 of 26 to 28 November), and
+     since `8c9cf57d` a proof holds that one act that gives a second owner
+     permission and ends the first lets every give lent from the first
+     fall. The page for that act of his is not built, and neither is the
+     read that lists every give in a lane, which the page needs to show
+     what falls.
+   - No code knows a terminal or an orchestrator: the two instances are his
+     to make.
+
+5. **The act that makes a lane may also lend to the agent that asked, and
+   say the lane's settings.** The question (Q4, «ed4c8a42»): "In a lane
+   made that way, is the agent also lent the lane's settings (marked keys,
+   what it builds on)? Without it no program can mark `:ref/to`." His
+   answer (‹23c5e100›): "Q4: The agents can at max lend the settings that
+   it was given over the builds on it has, note its the max it can give not
+   have to give always and yes same settings are lent as they were to the
+   agent". The session found no right of settings in what a give allows,
+   and gave two ways: "A new right in what a give allows. Your "at most
+   what it was given" then holds by the lend rule that is already built."
+   and "Settings said at birth. The making act carries the lane's marked
+   keys and what it builds on." Then: "My pick is at birth, with the right
+   left open." («9e09b0c5»). The question (3, «9e09b0c5»): "And may the
+   making act carry the asker's lend and the lane's settings? That is a
+   gate rule, to land before the first kept act." His answer is the "3. yes
+   to all three" of entry 4. What comes with it, a session's:
+   - When a making act's `:who` is `:system` and its first holder is a
+     person, it may also hold one lend to an agent or a run, of some of
+     `{:see true :write :all}`, under the first permission and lent from
+     it. It may also hold the lane's `:softland.store/builds-on` and
+     `:softland.store/marked-keys` (`making-act?` in
+     `softland/store/gate/first_act.clj`). With two lends, a lend that
+     allows giving or owning, or a lend in an act whose `:who` is not
+     `:system`, it is no making act. Its rows are those of the same facts
+     in a made lane, and `:only-an-owner-writes-a-setting` is not asked of
+     it.
+   - After the making act, a setting is an owner's alone, as before. What
+     his Q4 line asks, an agent that lends on at most the settings it was
+     given, is not built: the right is left open.
+
+6. **Two calls that he handed to the session: A5, and how the experiments'
+   runs are written.** The questions (4 and 5, «37e071a8»): "A5: settled
+   before Experiment 1, or a freeze on gate rules until it is." and "What a
+   Mira Layer is to you, and Q2." Q2 is «ed4c8a42»'s "One run is one agent
+   on day 1, with who and run as one id until the run across lanes is
+   designed. Yes or no." His answers (‹cb89b70c›): "4.bro i am spent i
+   don't have in me to make any more decisions what is pending on a5 that
+   might require later on to fix it i would rather do it now", and "about
+   q2 same as 4". The session took both («8d5bcbc5»); each is a session's
+   and his to turn:
+   - A5: "Nothing that has to be done now, and nothing written during the
+     experiments will need fixing for it." Its picks: "`:version` stays
+     what `act.clj` says: the edition of the list of parts."; "No gate rule
+     changes after the first kept act until the way to mark the rules'
+     edition is built."; "Nothing is added to a thing for it now." By their
+     titles only, it named what the freeze holds back, entries of
+     `src/proposal/OPEN-FOR-SID.md`: B4, B5a, B7a, C4 and "both kept in one
+     lane".
+   - Q2: "Runs are built with this change, so the same agent run N times is
+     written as N runs. An agent can still act as itself."
+   - His fifth answer gives the store nothing to keep: "5. mira layes is
+     just the mira schema that is to be used in experiment 2" (‹cb89b70c›).
+
+Not built, and open:
+
+- **The end of a run.** `run end` closes the run's session in Auth and
+  writes nothing in the store: what was lent to the run stands until a
+  lender above it ends it. And a run, like any holder, may lend what it
+  holds to another person's agent without the right to give (entry 3 of 26
+  to 28 November; B5 in `src/proposal/OPEN-FOR-SID.md`). The review asks
+  for his word on this before the first kept act («6a636b38», finding 1;
+  B8 in that file).
+- **A run is a name, not a wall.** A connection that may act as the run may
+  also act as its agent, with all that the agent holds. The command line's
+  own words for `run new`, "What the run may do is what is given to it",
+  say more than the code does. Two of the runtime's refusals have no proof:
+  of another sign-in's session, and of a closed one, named as the run. The
+  review would have mended both before the merge («6a636b38», findings 2
+  and 3).
+- **One id for a run and for a session in Auth** (`run-of`). Entry 2 of 26
+  to 28 November says, in a session's reading of his "1a", that a login
+  `:session` is not renamed into a run.
+- **What still holds a session.** Auth's `:making-session`, kept in Auth's
+  log at each first sign-in, which nothing reads; a page's `:session-for`;
+  `:in-a-session` on `:send`; and `:driven-by` (F16, under C1 in
+  `src/proposal/OPEN-FOR-SID.md`). The review asks for his word on
+  `:making-session` before the first person enters («6a636b38», finding 5;
+  A9 in that file).
+- **`src-server/`** still writes `:session` on its acts, which a gate now
+  refuses, so its proofs cannot pass on `main`. Where that tree goes is his
+  («6a636b38», finding 4).
+- **Depots from before.** A second run refuses a making act that carried
+  `:session`, so a store's depots and Auth's log from before this build are
+  thrown away together («6a636b38», finding 6).
+- **What the system may write.** At the store, nothing ties the agent of a
+  making act's lend to the lane's person; the runtime does. The runtime
+  sends the agent's `:builds-on` and `:marked-keys` unchecked, so a bad
+  value leaves a refused act of the system in the log («6a636b38», finding
+  7).
+- **Not built:** the form of a reference (C2 in `OPEN-FOR-SID.md`), a right
+  of settings (entry 5), taking a draft over and the read and page that it
+  needs (entry 4), and a count of lanes made that lasts, by person and not
+  by sign-in.
+- **A5** (entry 6), and the rules' edition with it.
+- **Real data.** Entry 5 of 12 October holds three machines, three copies
+  and Rama's own backups "when real data is kept". Whether the experiments'
+  log is that data, and where that list stands before Experiment 1's first
+  act, was not checked.

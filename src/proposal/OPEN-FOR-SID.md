@@ -37,29 +37,6 @@
 >
 > i think it is important for you to first see my feedback from this meta pov and then go and see if you need to fix your approach and only then go to the individual responses i gave above and reply imo
 
-- **A2 · The lend's id is made from the sign-in, and the lend is held by the agent: one id, two jobs:**
-  - *Source:* a review finding. `src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-program-sign-in.md:15-27`, 28 November 2026, a fresh subagent (Fable, high) that had seen none of the build, in the orchestrating session's shortened write-up; finding 1. On the sheet of 29 November this was A2a and A2b.
-  - *Finding, as written* (`src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-program-sign-in.md:15-16`):
-    > **1. The lend's id was made from the sign-in, and the lend is held by the agent: one id, two jobs.**
-  - *Ran* (`src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-program-sign-in.md:17-21`):
-    > an agent lent both boxes, signed in again with no box. The command line's default permission (`main.clj`, `lent-at-yes` of *this* sign-in) names a permission that nobody wrote: its write is refused; under the first lend it is accepted. The new program cannot compute the first lend's id.
-  - *Read, not run* (`src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-program-sign-in.md:24-27`):
-    > to get a default that works she must tick boxes at every sign-in; each adds a permission to the same holder and nothing ends the old ones. Above 32 in one holder's run the store answers that agent's reads `:too-many-permissions` (read_path/lanes.clj).
-  - *In the code today:* the id is made from the root and the sign-in (`src-wire/softland/wire/credential.clj:94-105`, `lent-at-yes`); the page writes the lend at it (`src-runtime/softland/runtime/sign_in.clj:309`); the command line computes the same id for its default permission (`src-command/softland/command/main.clj:369`).
-  - *Tried since, and where it stopped* (`src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-program-sign-in.md:29-49`):
-    - One permission for each agent, its id made from root and agent, set in place by each yes that ticks a box. Stopped (`src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-program-sign-in.md:33-34`):
-      > the store refuses any value at the id of a permission that was ended, `:a-permission-id-takes-one-permission`
-    - The wall in the code today: `src-store/softland/store/gate/decision.clj:613-615`.
-    - The lend left as built, with the command line finding its default by reading what its own party holds. Stopped (`src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-program-sign-in.md:44-48`):
-      > no read lets an agent learn what it holds in a lane unless it may also see that lane. […] an agent lent only "to write" finds nothing, even at the exact place of its own lend (`:left-out :may-not-see`, read_path/lanes.clj `sees-under?`).
-    - The wall in the code today: `sees-under?`, `src-store/softland/store/read_path/lanes.clj:180-190`.
-  - *What the store's page already says* (`src-store/README.md:1249-1251`):
-    > An id takes one permission for good: a permission never given, one that ended, and one for an exact act that was used are answered apart, and giving again after an end or a use is a new permission on a new UUID.
-  - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`):
-    > a2: why is this question being presented and being decided right now. this is a case of usage and access control that different groups lanes, people, tools will have to decide for themselfves we in code have to provide the affordances for the full spectrum above it can be build but this particular I don't understand how does it fit in? why can't this be code as data? why does it have to be in code
-    >
-    > which brings me to the meta question like what else is written down in code that should not have been in code. Note this is my opinion so if you have counters or reasons state them i would like that instead of folding to what i said
-
 - **A3 · A run can say again what it said, and then an old answer agrees with a state in between:**
   - *Source:* a finding of a model run, not of a reviewer: the judge of the permission rules, which plays a model of the live read in every order of seven small histories and in sampled orders. `src/proposal/runtime-2026-11-21/gate-histories/README.md:326-364`, 28 November 2026, the session that wrote the judge ("Two questions that the model raises", question 1).
   - *Finding, as written* (`src/proposal/runtime-2026-11-21/gate-histories/README.md:332-337`):
@@ -71,9 +48,9 @@
   - *Read, not run* (`src/proposal/runtime-2026-11-21/gate-histories/README.md:352-354`):
     > It needs an answer older than the run's earlier state to be still held, so a read that was opened while the lane was open never shows it.
   - *In the code today:* at an end the gate writes `[:holder-permission key nil]` (`src-store/softland/store/gate/decision.clj:806`, docstring `:781-787`), and the walk removes the key (`NONE>`, `src-store/softland/store/module/walk.clj:106-107`).
-  - *What the store's page already says* (`src-store/README.md:1252-1255`):
+  - *What the store's page already says* (`src-store/README.md:1254-1257`):
     > Each gate keeps a seventh table, `permissions-by-holder` (copied to every task in the base's gate), mapping each standing or changed default-group permission's `[lane, holder, session-or-*, id]` key to the stamp of its latest grant or change, and removing it on end.
-  - *What the store's page already says* (`src-store/README.md:1355-1361`):
+  - *What the store's page already says* (`src-store/README.md:1368-1374`):
     > Each gate exposes the single-turn query topology `"lane-rights"`, which returns `{:standing ... :read-set ...}` (and `:who-may-read-acts` for a read of `:acts`). A live read holds that standing only while its open Rama pushes match `:read-set` entry for entry (`:not-known-yet` otherwise), so a one-act permission transfer never shows a live viewer an intermediate `:may-not-see` state, on a streaming lane or on `:base` read from another task.
   - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`):
     > a3: why is this a question present like this, i wonder do you guys even understand the system we are building? and how to use it? the best practices and if there is a question how to answer it by yourself?
@@ -96,7 +73,7 @@
     > Note: `read-once` does **not** leak (`2b` & `2c` `[PASS]`, because `read-once` asks `"lane-rights"` strictly after fact selects), […]
   - *From the sheet of 29 November, no source found:* "separate plain pushes (`0.14 ms`)". Loop 0d's own receipt gives `6–9ms` for 900 plain run pushes (`src/proposal/permissions-2026-11-27/state/loop-0d.md:10`).
   - *In the code today:* facts are read straight from the gates' PStates, rights are read as one unit by `lane-rights`, and a live read trusts that standing only while its open pushes match the `:read-set` stamps entry for entry (`src-store/softland/store/read_path.clj:11-15`).
-  - *What the store's page already says* (`src-store/README.md:1355-1358`):
+  - *What the store's page already says* (`src-store/README.md:1368-1371`):
     > Each gate exposes the single-turn query topology `"lane-rights"`, which returns `{:standing ... :read-set ...}` (and `:who-may-read-acts` for a read of `:acts`). A live read holds that standing only while its open Rama pushes match `:read-set` entry for entry (`:not-known-yet` otherwise), […]
   - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`):
     > a4: is it following idempotency? my first reaction is, should a user be able to group them both together? why? and yeah since the spectrum philophy says they should be but by defult why should we have this case? and your porposal will set it in stone or is it about askign a default?
@@ -109,7 +86,7 @@
     > On F22 and F26 Sid has doubts (‹996c8c18›, 26 November, gatherer): […] of the version, "why will it be forever on version 1 if we find the v1 on old one bad we can update it as a system security update".
   - *In the code today:* `version` still reads "The edition of the list of parts. This code knows this one version only." (`src-store/softland/store/act.clj:30-32`). The case handled by hand at `declaration.clj:288-294` (at `e7f5ca33`, a thing refused `:store-key-not-known` while who may read a lane's acts was no store key) is no longer in `src-store/softland/store/door/declaration.clj`; its lines 288-289 now read the part marked `:edition`. Since 28 November an act of another version is refused `:unknown-version` also when it holds a part that the form does not name (F13, `27ae8327`; `src-store/softland/store/act.clj:47-51`); that build's hand-off calls the change of answer for old things "E5's matter" (`src/proposal/design-pitfalls-review-2026-11-26/HANDOFF-fixes-2026-11-28.md:117-120`).
   - *From the sheet of 29 November, no source found:* "rerunning gates over historical depots must not break later accepted acts whose `:replaces` depended on an earlier accepted act."
-  - *What the store's page already says* (`src-store/README.md:991-1003`):
+  - *What the store's page already says* (`src-store/README.md:993-1005`):
     > 6. **A change in what a gate accepts is a new version of the act. The old version's rules stay in the code.** The prompt's words, with: "This starts with the first real record. Until then the fixture is made again only when a rule is changed on purpose, and the receipt says so. In this build it means the rule on the page and the fixture; the code still knows one version." A session proposed the rule to him that day, as the answer to what a second run does with an old act when a rule of a gate has changed since («3a711556»), and the rule is in the prompt that he pasted, as its decision 6. A session's default, Sid's to turn: no line of his says it (`src/proposal/design-pitfalls-review-2026-11-26/run-5-pages-that-say-decided.md`, its inventory of 13 October). What comes with it, a session's: a second run decides an act under the rules of the act's own version, so a fault in an old rule stays the answer of the acts that it answered; the correction is a new version, from then on.
   - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`):
     > a5: I think this is similar to what i said above like versioning is very important there are seperate concerns here (design pitfall) like what is the policy for when this scenerio happens vs how do we know the latest version of some work because it could also be a code dependency some sort of artifact needed for computation. because note that softland can be anything and some acts do require to have the version attached. But also why store the version on the act itself vs query .. my preference is on the store at act side because a act in itself is harmless it has to be porcessed by the etl and then shown in pstate where it will be consumed by the outer world (inner as well) .. i do think there are many things hiding here its making my design pitfall go off.
@@ -132,18 +109,6 @@
   - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`):
     > a6: is this not like an ingestor type code why is it being done in code and not code as data directly in softland? how much are we doing about cli in the codebase directly why?
 
-- **A7 · A file sent again after `new-session`: each act answers `:not-mine`, and the command ends with 0 (`F8`, second half):**
-  - *Source:* a review finding, half mended by a build, whose hand-off raised the rest. `src/proposal/design-pitfalls-review-2026-11-26/run-4-what-crosses-the-wire.md:210-219`, 26 November 2026, the reviewer of run 4 (Fable, xhigh), finding 2; then `src/proposal/design-pitfalls-review-2026-11-26/HANDOFF-fixes-2026-11-27.md:72-75`, 27 November 2026, the session that built F8.
-  - *Finding, as written* (`src/proposal/design-pitfalls-review-2026-11-26/run-4-what-crosses-the-wire.md:215`):
-    > **What follows:** a file that was edited but kept its count, or a re-run after `new-session`, sends different acts under the old UUIDs.
-  - *What was built* (`src/proposal/design-pitfalls-review-2026-11-26/HANDOFF-fixes-2026-11-27.md:44-45`):
-    > **F8.** What makes an act of a file the same act is who sends it and the act as the file holds it. The `:session` is not part of it.
-  - *What the hand-off raised* (`src/proposal/design-pitfalls-review-2026-11-26/HANDOFF-fixes-2026-11-27.md:72-75`):
-    > **A file sent again in another session (F8, second half).** Example: she sends a file, types `new-session`, and sends it again. Today each act answers `:not-mine`, nothing is written twice, and the command ends with 0; a sentence of `command_review_proof.clj` holds that.
-  - *In the code today:* `journal-of` keeps a UUID by who and act, and its docstring says "The `:session` is no part of what makes an act the same" (`src-command/softland/command/main.clj:415-425`); each act is sent with the present `:session` (`:470`); `status-of` gives 0 to a result that is neither a "could not" nor a refusal, `:not-mine` among them (`:225-236`). The check that holds it: `test-runtime/softland/runtime/command_review_proof.clj:134`. After the review of 28 November found four other cases of the journal (`src/proposal/design-pitfalls-review-2026-11-26/HANDOFF-stored-forms-2026-11-28.md:434-446`), commit `9d556d90` changed the journal ("keep other whos in send's journal, lock and guard it"); the `:session` rule above is as it was.
-  - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`). What his word answers is not in the repository.
-    > a7: a
-
 - **A8 · A watch that is not opened still answers two ways (`F11`):**
   - *Source:* a review finding. `src/proposal/design-pitfalls-review-2026-11-26/run-4-what-crosses-the-wire.md:296-305`, 26 November 2026, the reviewer of run 4, finding 9 ("A related case"); then, after the build of 27 November, `src/proposal/design-pitfalls-review-2026-11-26/HANDOFF-stored-forms-2026-11-28.md:447-455`, 28 November 2026, a fresh subagent (Fable, high) that saw none of the building.
   - *Finding, as written* (`src/proposal/design-pitfalls-review-2026-11-26/run-4-what-crosses-the-wire.md:302`):
@@ -157,6 +122,25 @@
   - *In the code today:* `watch` (`src-runtime/softland/runtime/seam.clj:1052-1058`) says "A query that names another asker than the caller, and a read that could not be opened, give `{:ended word}` and nothing else"; its faults go out as `{:ended fault}` (`:1093-1100`), and a read that could not be opened as `{:ended got}` (`:1107`). The line's docstring says `{:id n :ended word}` is only the last message of a watch that the line opened (`src-runtime/softland/runtime/line.clj:30-34`), and the line opens the seam's watch at `:184`.
   - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`):
     > a8: i don't understand what is being asked
+
+- **A9 · Three things still hold a session with no reason:**
+  - *Source:* a review finding. The review of the branch `claude/gallant-gates-5k6lip` before its merge, 2 December 2026, a session that read the branch and ran nothing; in the record as «6a636b38», finding 5. The F28 line of the register that it reads is under C1 (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:335`).
+  - *Finding, as written* («6a636b38», finding 5):
+    > The register's F28 line says `:session-for`, the making act's session and the two writes under `open-session` go with `:session`. The spec asked the build to say for each whether it went; the commit does not.
+    >
+    > - **`:making-session`:** a part with no reader, written into Auth's log at each first sign-in.
+    > - **`:session-for`:** each page post still opens a session in Auth, for an act that names none.
+    > - **`:in-a-session` on `:send`:** an agent that acts as itself must still hold a session.
+  - *Case, as written* («6a636b38», finding 5):
+    ```text
+    tick 1  first enter: sign_in.clj sends :making {:uuid (random) :session (random)}
+    tick 2  Auth keeps it for good (schema.clj:392 refuses the event without it)
+    tick 3  enter! reads (:uuid making). Nothing reads the session.     <- breaks here
+    ```
+  - *Read, not run:* the review says "I ran nothing: every finding is from reading". On when: "Before the merge: no. Before the first real person enters: yes for `:making-session`, since Auth's log is kept too."
+  - *In the code today:* Auth refuses the event of a first enter that holds no `:making-session` (`src-auth/softland/auth/schema.clj:392`); a page's `:session-for` (`src-runtime/softland/runtime/seam.clj:412-414`); the wire's table marks `:send` and `:send-all` `:in-a-session` (`src-wire/softland/wire/words.clj:96-99`). The branch was merged as it was, on 2 December 2026 (`71881418`).
+  - *What the store's page already says* (`src-store/README.md:1742-1747`):
+    > **What still holds a session.** Auth's `:making-session`, kept in Auth's log at each first sign-in, which nothing reads; a page's `:session-for`; `:in-a-session` on `:send`; and `:driven-by` (F16, under C1 in `src/proposal/OPEN-FOR-SID.md`). The review asks for his word on `:making-session` before the first person enters («6a636b38», finding 5; A9 in that file).
 
 ---
 
@@ -204,7 +188,7 @@
   - *Case, a check that runs:* Asha, an owner, gives Ben an owner's permission; Ben ends Asha's, accepted; Ben then ends his own, the last, `:lane-would-have-no-owner` (`test-store/softland/store/permission_proof.clj:538-542`).
   - *In the code today:* an owner over what a permission covers may end it (`owner-over?`, `src-store/softland/store/gate/decision.clj:335-341`, used at `:357`), another owner's among them; an act that would leave the lane with no owner is refused (`:650-651`).
   - *From the sheet of 29 November, no source found:* "non-`:owner` bundles `{:see true :write :all :give #{:see :write :give :everyone}}` already give full admin/publish powers without `:owner`". The contract names that bundle `publisher` (`src/proposal/permissions-2026-11-27/CONTRACT.md:67`).
-  - *What the store's page already says* (`src-store/README.md:1332-1334`):
+  - *What the store's page already says* (`src-store/README.md:1342-1344`):
     > One owner may end or lower another owner's permission while at least one standing owner remains (`PERMISSIONS.md` section 12, open question 4; flagged and kept on 28 November, item 27).
 
 - **B5 · A lend to any `:agent.<id>`, with no check of whose agent it is (`B5a`), and the words that only a person at a browser may say (`B5b`):**
@@ -212,9 +196,9 @@
     - *As the build sheet says it* (`src/proposal/permissions-2026-11-27/BUILD.md:105-109`):
       > Whoever holds see or write may lend it to an agent or a run, with no right to give. His words are "her own agents and runs". The store cannot tell whose an agent is, so a session reads it thus: an agent or a run that holds a give lent from hers acts for her under it (item 8). Say so if the code can tell more.
     - *In the code today:* `may-pass?` (`src-store/softland/store/gate/decision.clj:310-334`) passes see or write to any holder that `act/borrower?` takes for an agent or a run, when she holds it; the gate reads nothing of Auth. Read, not run: a holder of see alone may lend see to any `:agent.<id>` she is given.
-    - *What the store's page already says* (`src-store/README.md:1266-1271`):
+    - *What the store's page already says* (`src-store/README.md:1273-1278`):
       > Sid decided: […] on splitting lending to one's own agents and runs from sharing with another person, "1. agree with your 2 split" (item 19); on keeping `Auth` `made-by` out of the gate and `seam` in this slice, "yeah confirm all 4 ..." and "yes" (item 24); […]
-    - *What the store's page already says* (`src-store/README.md:1282-1284`):
+    - *What the store's page already says* (`src-store/README.md:1289-1291`):
       > Not built in this slice: […] and checking whose agent an agent is at the store boundary.
   - **B5b.** *Source:* no review finding: a side effect of a build (F15, no program is a person), held open by the register. `src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:224-226` (O1), 27 November 2026, the review session.
     - *As the register says it* (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:224-226`):
@@ -234,11 +218,11 @@
     - *The question, as written* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:1311-1314`):
       > 12. Who sees a refused act. […] Who sees it is not.
     - *In the code today:* a lane with no fact under `:softland.store/who-may-read-acts` reads as `:members` (`src-store/softland/store/gate/first_act.clj:181`; `src-store/softland/store/read_path/lanes.clj:110-121`). `reads-whole?` (`src-store/softland/store/read_path/acts.clj:108-131`): a holder reads every decision whole; an asker reads her own decisions whole; "A taken act is held to the same rule as a refused thing". A holder is one whose own permission in the lane stands and allows seeing now (`:91-98`), so a holder of see alone too. A gate keeps a thing a second time up to 256 KiB when its sender has no standing in the lane or the declaration refused it, and up to 32 MiB otherwise (`src-store/softland/store/gate/decision.clj:883-896`).
-    - *What the store's page already says* (`src-store/README.md:1182-1190`):
+    - *What the store's page already says* (`src-store/README.md:1184-1192`):
       > 9. **A layer's acts can be read by stamp, a refused one by its own who and by whoever holds a permission in the layer.** Sid typed "5.2 B I think" (‹93a88844›): each refused act can be read. Carbon then narrowed it: a visitor of a layer that everyone may see cannot read a refused act unless the layer turns that on, since anyone can send an act that will be refused. He agreed on the phone, in a line that the record does not hold: "We agree on 1,4,5,6,7". It serves his three uses of 12 October (entry 7 of that day). Not built; the spec of the build is `src/proposal/runtime-2026-11-21/store-piece-3/SPEC.md`.
-    - *What the store's page already says* (`src-store/README.md:1338-1343`):
+    - *What the store's page already says* (`src-store/README.md:1351-1356`):
       > Sid decided: […] on leaving `:softland.store/who-may-read-acts` in place for now (written by any owner), "yes" (item 25); […]
-  - *What the store's page already says* (`src-store/README.md:1362-1365`):
+  - *What the store's page already says* (`src-store/README.md:1375-1378`):
     > Open (`PERMISSIONS.md` section 9 and section 12): […] and who sees refused acts and the store's own facts (items 11 and 12 of section 12).
 
 - **B7 · Two rows under one act-id across the two gates (`B7a`), and a person's acts not found by her id (`B7b`):**
@@ -248,25 +232,50 @@
     - *Finding, as written* (`src/proposal/design-pitfalls-review-2026-11-26/HANDOFF-act-form-2026-11-28.md:213-222`):
       > **6. Two rows under one answer key have a consequence that nobody had named.** The same thing, bit for bit, can now be answered by both gates under one key with one digest (before, the copy on the other gate's depot had another id and so another digest), and the door tells whose answer a row is by digest alone. And the read by act-id picks its record by the lane's depot as the fact says it now. So on the day a lane's speed changes, every earlier act's answer is looked for in the other record, and where a copy was put there the maker reads `:lane-belongs-to-the-other-gate` as the answer to an act that was accepted. Nothing reaches this today.
     - *In the code today:* the other gate refuses `:lane-belongs-to-the-other-gate` (`src-store/softland/store/gate/decision.clj:247-252`, `:270`); the door's `answer` compares two digests (`src-store/softland/store/door/words.clj:89-99`); `answer-by-act-id` reads the lane's depot fact to pick its record (`src-store/softland/store/module/door_reads.clj:112-118`).
-    - *What the store's page already says* (`src-store/README.md:1475-1499`):
+    - *What the store's page already says* (`src-store/README.md:1494-1518`):
       > What a change of speed would still have to build, besides the handing over itself. […] And what to do with a thing that an appender other than the door put on the other gate's depot: that gate refuses it `:lane-belongs-to-the-other-gate` and keeps the refusal in its own record, under the same answer key as the lane's own gate keeps the lane's answers (`answer-key` in `softland/store/record/rows.clj`). The digest no longer tells the two rows apart: when a thing carried its depot word in its act-id, a copy on the other gate's depot carried another act-id and so had another digest; now the same thing, bit for bit, can be answered by both gates under one answer key with one digest, and the door's test of whose answer a row is, by its digest (`answer` in `softland/store/door/words.clj`), cannot tell that refusal from the accept. And the read by act-id picks its record by the lane's depot as the fact says it now (`answer-by-act-id` in `door_reads.clj`), while an answer stays in the record of the gate that wrote it: after a change of speed, every earlier act's answer would be looked for in the other record, and where a copy was put there, its maker would read `:lane-belongs-to-the-other-gate` as the answer to an act that was accepted.
   - **B7b.** *Source:* a review finding. `src/proposal/design-pitfalls-review-2026-11-26/HANDOFF-act-form-2026-11-28.md:226-232`, 28 November 2026, the same reviewer, finding 9.
     - *Finding, as written* (`src/proposal/design-pitfalls-review-2026-11-26/HANDOFF-act-form-2026-11-28.md:226-232`):
       > **9. The fact that stands in for `:subjects` does not find a person's acts.** `{:e <the act's uuid> :k :subjects :v #{…}}` is found by the act's id; by a person's id only when the value is that one id, since a read of what points at a thing matches the whole value; and the lane must mark the key first. […] No code writes such a fact.
     - *In the code today:* a value's key is the digest of the whole value (`value-digest-of`, `src-store/softland/store/record/rows.clj:289-294`, used by `by-value-key` at `:296`); `:subjects` is no part of an act (`src-store/softland/store/act.clj:59-68`), and a thing that holds a part the list does not name is refused `:unknown-part` (`:47-48`).
-    - *What the store's page already says* (`src-store/README.md:1426-1440`):
+    - *What the store's page already says* (`src-store/README.md:1442-1456`):
       > Where an act's own facts do not say whom it is about, its maker says it as a fact of the act: `{:e <the act's own uuid> :k :subjects :v #{…}}`. `:subjects` there is a maker's key and no store key: no gate reads it. No code writes such a fact today. […] What a read finds with this form: the fact, by the act's id, as a place. Not, in general, the acts about a person by her id: a read of what points at a value matches the whole value, by its digest (`by-value-key` and `holds-this-value?` in `softland/store/record/rows.clj`), so it finds an act whose value is her one id and not one whose value is a set that holds her among others; one place holds one value; and a lane keeps that order only for a key that it marks, so the lane must mark `:subjects` first. The form by which a person's acts are found is open, and Sid's to turn.
+
+- **B8 · A run lends to another person's agent, and `run end` does not stop it:**
+  - *Source:* a review finding. The review of the branch `claude/gallant-gates-5k6lip` before its merge, 2 December 2026, a session that read the branch and ran nothing; in the record as «6a636b38», finding 1.
+  - *Finding, as written* («6a636b38», finding 1):
+    > Setup: your agent A holds the lend of `:make-lane` in lane L and gives one run see and write.
+    >
+    > Meaning: the limit "to another person needs `:give`" is passed by naming her agent, and A has no read that lists what its run lent.
+  - *Case, as written* («6a636b38», finding 1):
+    ```text
+    start   L: F (Sid, owner). P1 -> :agent.A {see write} lent from F.
+            R1 -> :run.S1 {see write} lent from P1. A chose: this one run.
+    tick 1  S1's connection sends {:who :run.S1 :lane L :permission R1 :facts
+              [{:e R2 :k permission :v {:holder :agent.B1 :allows {:see true :write :all}
+                :given-by :run.S1 :under R1 :lent-from R1}}]}
+            may-pass?: R1 holds see and write, :agent.B1 is a borrower, no :give asked
+            -> :accepted                                        <- breaks here
+    tick 2  B1, another person's agent: {:who :agent.B1 :permission R2 ...} -> :accepted
+    tick 3  `run end S1`: Auth closes S1. The store gets no act; R1 and R2 stand.
+    tick 4  B1 writes again -> :accepted, until A ends R1 or you end P1.
+    ```
+  - *Read, not run:* the review says "I ran nothing: every finding is from reading". On when: "Before the merge: no. `may-pass?` is main's rule, unchanged; the branch only makes it reachable by a run. It is a gate rule, so your word is due before the first kept act."
+  - *In the code today:* `may-pass?` (`src-store/softland/store/gate/decision.clj:305`) is the rule of B5a. `run end` connects in the run's session and says `:close-session` (`src-command/softland/command/main.clj:825-831`); that the store then gets no act is the review's reading. The branch was merged as it was, on 2 December 2026 (`71881418`).
+  - *What the store's page already says* (`src-store/README.md:1725-1731`):
+    > **The end of a run.** `run end` closes the run's session in Auth and writes nothing in the store: what was lent to the run stands until a lender above it ends it. And a run, like any holder, may lend what it holds to another person's agent without the right to give (entry 3 of 26 to 28 November; B5 in `src/proposal/OPEN-FOR-SID.md`). The review asks for his word on this before the first kept act («6a636b38», finding 1; B8 in that file).
 
 ---
 
 ### Group C — Shaping the Next Slice: Runs, `refer`, Conflicts & Sub-Lane Groups
 
-- **C1 · A run across lanes, and `:session` leaving the act (`F28` + `F16`):**
+- **C1 · A run across lanes, and `:driven-by` (`F28` + `F16`):**
   - *Source:* no finding: a design not made yet. `src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:248-251` (E1), `:323` (F16), `:335` (F28), 27 November 2026, the review session; `src/proposal/permissions-2026-11-27/PERMISSIONS.md:424-434` (item 8). The findings behind F28 and F16 are the merge's finding 1 and run 1's finding 4 (`src/proposal/design-pitfalls-review-2026-11-26/merge.md:26-40`; `src/proposal/design-pitfalls-review-2026-11-26/run-1-who-is-acting.md:184-189`).
   - *Decided* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:430-433`):
     > Asked again as: "Decision 8, restated: is a run a party of its own, declared by a start act and closed by an end act, with whom it acts for answered per give? I say yes." Sid (‹d0f62e81›): "yes to 8 as you say the decision."
   - *The fix it leads to, in the register* (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:335`):
     > `:session` leaves the act and the run takes its place. With it go `:session-for`, the making act's session, and the two writes under `open-session`. Needs E1.
+  - *Built on 2 December 2026* (`8c9cf57d`, `71881418`; `src-store/README.md:1563-1600`, Decisions of 2 December 2026, entry 2): `:session` left the act, and a run is the who of its own acts, under a give whose holder is the run, lent by its instance. What the F28 line names besides and is still in the code is A9.
   - *F16 in the register* (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:323`):
     > `:driven-by` goes from Auth's session, the wire and the command.
   - The register marks F16 REPORTED: carbon's sheet says Sid answered so, and carbon was to give his line (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:188-196`). No line of his for it is in this repository.
@@ -274,9 +283,10 @@
     > E1. A run across lanes. Every act sits in one lane and a gate reads only its own lane. Say where a run's start and end acts are written, what each lane's gate reads to know the run is live, what an act of a run carries, and who checks that this agent may use that run. Blocks F28.
   - *Stated by a session, not decided* (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:210`):
     > A person's own acts carry no run.
-  - *What the store's page says is built* (`src-store/README.md:1282-1285`):
-    > Not built in this slice: runs as declared parties with start/end acts (items 8 and 11), […]. Today's login sitting stays on `:session` until runs land.
-  - *In the code today:* `:session` is a part that every act must carry (`src-store/softland/store/act.clj:65`); Auth still keeps `:driven-by` on the opening of a session and on its record (`src-auth/softland/auth/schema.clj:97`, `:122`).
+  - *Tried since:* the build of 2 December answers E1 by a session's design («9e09b0c5»): in each lane, a run starts with the give to it there and ends with that give's end; a gate reads only the give in its own lane; an act of a run carries `{:who :run.<id>}`; and the runtime lets a connection act as `:run.<its session>` and as no other run (`run-of`, `src-runtime/softland/runtime/seam.clj:182-187`). The review of the branch found that `run end` writes nothing in the store (B8), and that a connection that may act as the run may also act as its agent («6a636b38», finding 2).
+  - *What the store's page says* (`src-store/README.md:1294-1295`):
+    > Since 2 December 2026 a run acts as itself under a give lent to it, and an act carries no `:session` (entry 2 of that day).
+  - *In the code today:* the parts of an act are `:version`, `:who`, `:lane`, `:permission`, `:based-on` and `:facts` (`src-store/softland/store/act.clj:60-67`), and a thing that holds a part that the list does not name is refused `:unknown-part` (`:47-49`); Auth still keeps `:driven-by` on the opening of a session and on its record (`src-auth/softland/auth/schema.clj:97`, `:122`).
 
 - **C2 · References between acts that go both ways and take more than one (`refer`, `F25`):**
   - *Source:* no finding: a design not made yet. `src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:340` (F25), 27 November 2026; `src/proposal/permissions-2026-11-27/PERMISSIONS.md:436-448` (item 9). The register gives run 2's finding 3 as its detail (`src/proposal/design-pitfalls-review-2026-11-26/run-2-the-act-as-kept.md:156-168`).
@@ -289,7 +299,7 @@
   - *His words on refer, as the page quotes them* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:1290-1292`):
     > Record: ‹e14a5bd4›, "ok there is a permission type "refer" how does it compose? its not specifically write access, its an access to what can be done over it right so is it atomic and a new type/".
   - *Not designed yet:* which references show at a target is open (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:851`, section 9, item 12), and "the table of what points at an act" is listed as engineering not done (`:867`).
-  - *In the code today:* `:because-of` is one optional act-id (`src-store/softland/store/act.clj:67`); no gate and no read reads it, beyond the declaration's bound on the length of an id (`src-store/softland/store/door/declaration.clj:434`).
+  - *In the code today:* since 2 December 2026 an act holds no `:because-of`: the list of parts does not name it, so a thing that carries it is refused `:unknown-part` (`src-store/softland/store/act.clj:47-49`, `:60-67`; `src-store/README.md:1602-1617`, Decisions of 2 December 2026, entry 3). No form of a reference is built, and no gate or read takes a fact as one.
 
 - **C3 · Two acts written from the same fact: both kept, and the conflict raised (`F32`):**
   - *Source:* no finding: a design not made yet. `src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:252-255` (E2) and `:339` (F32), 27 November 2026; `src/proposal/permissions-2026-11-27/PERMISSIONS.md:450-465` (item 10).
@@ -302,33 +312,31 @@
   - *In the code today:* a stale `:replaces` is refused `:replaced-fact-not-current` (`src-store/softland/store/gate/decision.clj:452-458`); an act names a place once (`:place-named-once`, `src-store/softland/store/door/declaration.clj:502-503`).
 
 - **C4 · Groups smaller than a lane (`Q6`), and what a writer holds over her own act (`Q5`):**
-  - *Source:* no finding: a design not made yet, and two questions put to Sid on 27 November. `src-store/README.md:1128-1181` (Decisions of 20 and 21 November, entries 4 and 8), `src-store/README.md:1203-1206` (Decisions of 25 November); `src/proposal/permissions-2026-11-27/PERMISSIONS.md:1277-1287` (section 12, questions 5 and 6).
-  - *Decided* (`src-store/README.md:1203-1205`):
+  - *Source:* no finding: a design not made yet, and two questions put to Sid on 27 November. `src-store/README.md:1130-1183` (Decisions of 20 and 21 November, entries 4 and 8), `src-store/README.md:1205-1208` (Decisions of 25 November); `src/proposal/permissions-2026-11-27/PERMISSIONS.md:1277-1287` (section 12, questions 5 and 6).
+  - *Decided* (`src-store/README.md:1205-1207`):
     > What one gate puts in order is a lane. "Layer" stays Sid's word, for a group of acts of any size; the store gives it no meaning.
-  - *Decided* (`src-store/README.md:1175-1179`):
+  - *Decided* (`src-store/README.md:1177-1181`):
     > 8. **Readers with the same clearance see the same thing.** His lean, put as a question: "iff the readers have same level of clearence they will all see the same thing and the permissions check should not be done on each individiaual entity/act that exists in a layer just because its granular", and "we only need to match the top ones or no???" (‹45c7127b›).
-  - *Decided* (`src-store/README.md:1133-1137`):
+  - *Decided* (`src-store/README.md:1135-1139`):
     > His cases: […] and an audit or a benchmark, "where it should be possible to not give access to data to model or students so that we tell them answer eixists but we are testing you".
   - *Open, as put to Sid* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:1277-1282`):
     > 5. What a writer holds over her own act (section 8, c). […] Record: ‹071290dc› (12 October), on a refused writer, "if they have it in the log, we can send them back, hey, this was rejected"; ‹6ce6e4dd› (21 November), "having who did what where etc. stamped is quite esseential data".
   - *Open, as put to Sid* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:1283-1287`):
     > 6. Putting an act into a group (section 8, d). […] Record: ‹af5a942e› (17 September), his own question whether groups "can be infinitely compositional or is the definition more strict here".
-  - *Not designed yet:* "the stored form of a group, by rule and by list" is listed as engineering not done (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:865`); nothing is built of a boundary smaller than a lane (`src-store/README.md:1173-1174`).
+  - *Not designed yet:* "the stored form of a group, by rule and by list" is listed as engineering not done (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:865`); nothing is built of a boundary smaller than a lane (`src-store/README.md:1175-1176`).
   - *From the sheet of 29 November, no source found* as an open question: "(c) separating organizational tagging from access-granting group membership."
 
-- **C5 · How an agent's work enters a person's lane (`Q9`/`Q10`), and where an agent's authority may end (`Q14`):**
-  - *Source:* no finding: a design not made yet, and three questions put to Sid on 27 November. `src/proposal/permissions-2026-11-27/PERMISSIONS.md:379-393` (item 5), `:1298-1307` and `:1324-1329` (section 12, questions 9, 10 and 14).
+- **C5 · Which runs a give to an agent reaches (`Q9`), and where an agent's authority may end (`Q14`):**
+  - *Source:* no finding: a design not made yet, and two questions put to Sid on 27 November. `src/proposal/permissions-2026-11-27/PERMISSIONS.md:379-393` (item 5), `:1298-1302` and `:1324-1329` (section 12, questions 9 and 14). A third, question 10, how an agent's work enters his lane, was answered on 2 December 2026 (`src-store/README.md:1619-1668`, Decisions of 2 December 2026, entry 4).
   - *Decided* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:382-383`):
     > "Decision 5: (a) may an agent or a run ever hold authority that is not lent from a person? I say never.
   - *His reply* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:392`):
     > Sid (‹e14a5bd4›): "5. yeah"
   - *Open, as put to Sid* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:1298-1302`):
     > 9. Which runs a give to an agent reaches (section 8, g). […] Record: ‹95754ddf› (21 November), "each instance can have different permisiion based on different uses it has or work so yes".
-  - *Open, as put to Sid* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:1303-1307`):
-    > 10. How an agent's work enters his lane (section 8, h). […] Record: ‹93a88844› item 4 (20 November), "This is a tough one i see both uses for different cases [...] what is the one that gives the most spectrum hmmm".
+  - *Tried since:* in the build of 2 December a give held by an agent reaches no run by itself: a run acts under a give whose holder is the run, lent by its instance, and the same agent run N times is written as N runs. A session's pick, on a question that Sid handed to it (`src-store/README.md:1563-1721`, Decisions of 2 December 2026, entries 2 and 6).
   - *Open, as put to Sid* (`src/proposal/permissions-2026-11-27/PERMISSIONS.md:1324-1329`):
     > 14. Where an agent's authority may end (reopens item 5, a). […] Record, two lines that differ: ‹ddf13d17› (6 October), "a group can have its own agents"; ‹f3f530b8› (7 October), "it ties back to a single individual". The company agent that outlives an employee was not put to him before.
-  - *From the sheet of 29 November, no source found:* "branch-lane `refer`/`promote` and direct in-lane `:write` lending fit together across CLI and MCP agents".
 
 - **C6 · What has to be done before Pieces 5 to 8 (`7a`):**
   - *Source:* no finding: a design not made yet. `src/proposal/permissions-2026-11-27/PERMISSIONS.md:502-504` (item 17), `:973-979` ("The order"), `:1330-1331` (section 12, question 15); `src/proposal/runtime-2026-11-21/PROPOSAL.md:375-388` and `:425`, the runtime's page. The tag `7a` was not found in any source.
