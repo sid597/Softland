@@ -131,8 +131,8 @@
         fresh (soft home "new-session")
         second-run (soft home "send" (.getPath file))
         results (fn [run] (:results (:out run)))]
-    (check "A file that is sent, and sent again after `new-session`, goes under the same UUIDs, and the store takes no act of it a second time: each result of the second run carries the act-id of the first run and the answer `:not-mine`, and the run ends with 0."
-           (and (= 0 (:exit first-run)) (= 0 (:exit fresh)) (= 0 (:exit second-run))
+    (check "A file that is sent, and sent again after `new-session`, goes under the same UUIDs, and the store takes no act of it a second time: each result of the second run carries the act-id of the first run and the answer `:not-mine`, and the run ends with 1, since the acts that the store holds name the first session and not this one."
+           (and (= 0 (:exit first-run)) (= 0 (:exit fresh)) (= 1 (:exit second-run))
                 (= 2 (count (results first-run)) (count (results second-run)))
                 (every? (fn [result] (= :accepted (get-in result [:answer :answer]))) (results first-run))
                 (= (map :act-id (results first-run)) (map :act-id (results second-run)))

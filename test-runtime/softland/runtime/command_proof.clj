@@ -20,18 +20,21 @@
   command line's file, under the JVM's temporary folder."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
+            [softland.command.client :as client]
             [softland.runtime.drive :as drive]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.jetty :as jetty]
             [softland.runtime.main :as main]
             [softland.runtime.permissions :as perm]
             [softland.runtime.sign-in :as sign-in]
+            [softland.store.gate.first-act :as first-act]
             [softland.wire.frame :as frame]
             [softland.wire.proof :refer [check finish]])
   (:import [java.io Closeable File]
            [java.net ServerSocket]
            [java.nio.file Files]
            [java.nio.file.attribute PosixFilePermissions]
+           [java.util UUID]
            [java.util.concurrent TimeUnit]))
 
 (defn- command-sdeps
@@ -165,6 +168,84 @@
                       (has ":changed") (has "true"))
                  (str seen))
           (.destroyForcibly watching))
+        ;; ------------------------------------------------ reads through lanes
+        ;; What only she may do is done at her browser, `her`: she makes four
+        ;; lanes, lets the command line see three of them, and writes; the
+        ;; command line reads.
+        (let [her (drive/browser-line url cookie)
+              her-who (:who (:hello her))
+              send! (fn [act] (client/say (:line her) {:word :send
+                                                       :act (merge {:version 1 :who her-who :session (:session (:hello her))} act)
+                                                       :act-id (UUID/randomUUID)}))
+              make! (fn [l] (send! {:lane l :facts [{:e l :k :softland.store/depot :v (first-act/depot-at-making l)}
+                                                    (perm/permission-fact (perm/first-permission her-who l))]}))
+              write! (fn write! ([l facts] (write! l facts nil))
+                       ([l facts based-on]
+                        (send! (cond-> {:lane l :permission (perm/permission-id (perm/first-permission her-who l)) :facts facts}
+                                 based-on (assoc :based-on based-on)))))
+              place-of (fn [l e k] (:place (client/say (:line her) {:word :read :query {:asks [:place e k] :asker her-who :lanes [l]}})))
+              [s d1 d2 d3] (repeatedly 4 #(UUID/randomUUID))
+              made (mapv make! [s d1 d2 d3])
+              given (mapv (fn [l] (write! l [(perm/permission-fact (perm/given-permission who l (perm/first-permission her-who l) :see))]))
+                          [s d1 d2])
+              drafted (write! s [{:e :motion-4 :k :stance :v :draft}])
+              s-before (place-of s :motion-4 :stance)
+              opposed (write! d2 [{:e :motion-4 :k :stance :v :opposed}] {(:fact s-before) (:stamp s-before)})
+              opened (write! s [{:e :motion-4 :k :stance :v :open :replaces (:fact s-before)}])
+              s-now (place-of s :motion-4 :stance)
+              supported (write! d1 [{:e :motion-4 :k :stance :v :supported}] {(:fact s-now) (:stamp s-now)})
+              withdrawn (write! d3 [{:e :motion-4 :k :stance :v :withdrawn}] {(:fact s-now) (:stamp s-now)})
+              all-accepted? (every? (fn [r] (= :accepted (get-in r [:answer :answer])))
+                                    (concat made given [drafted opposed opened supported withdrawn]))
+              raised (soft home "raised" ":motion-4" ":stance" "--lanes" (str/join "," [s d1 d2 d3]))
+              [on-s on-d1 on-d2 on-d3] (:lanes (:out raised))]
+          (check "`raised e k --lanes S,D1,D2,D3` holds each lane after the first against S. She makes four lanes and lets the command line see three; S says :draft, D2 says :opposed based on that fact, S then says :open, and D1 says :supported based on the fact of :open. It prints S's fact as a read of S alone gives it; D1 with the `:based-on` of the act that wrote its fact and `:stale? false`; D2 with its own and `:stale? true`, since S's fact now is not among it; D3, which the command line may not see, as left out and nothing else; and it ends with 0."
+                 (and all-accepted? (= 0 (:exit raised))
+                      (= [:motion-4 :stance] (:place (:out raised))) (= s (:against (:out raised)))
+                      (= [s d1 d2 d3] (map :lane (:lanes (:out raised))))
+                      (= (assoc s-now :lane s) on-s)
+                      (= [:supported {(:fact s-now) (:stamp s-now)} false] ((juxt :value :based-on :stale?) on-d1))
+                      (= [:opposed {(:fact s-before) (:stamp s-before)} true] ((juxt :value :based-on :stale?) on-d2))
+                      (= {:lane d3 :left-out :may-not-see} on-d3))
+                 {:accepted? all-accepted? :raised (select-keys raised [:exit :out :err])})
+          (let [near-d1 (soft home "read" ":motion-4" ":stance" "--lanes" (str d1 "," s))
+                near-s (soft home "read" ":motion-4" ":stance" "--lanes" (str s "," d1))
+                near-d3 (soft home "read" ":motion-4" ":stance" "--lanes" (str d3 "," s))]
+            (check "`read e k --lanes a,b` reads through the lanes in the order typed, nearest first: through D1 then S it gives D1's :supported, through S then D1 S's :open; and through D3 then S, S's :open, with D3 left out as one that the command line may not see."
+                   (and (= [0 0 0] (mapv :exit [near-d1 near-s near-d3]))
+                        (= [[:supported d1] [:open s] [:open s]]
+                           (mapv (fn [run] ((juxt :value :lane) (:place (:out run)))) [near-d1 near-s near-d3]))
+                        (= [d1 s] (:lanes (:out near-d1)))
+                        (= [{:lane d3 :why :may-not-see}] (:left-out (:out near-d3))))
+                   (mapv :out [near-d1 near-s near-d3])))
+          (let [entity (soft home "entity" ":chair-7")
+                at-chair (soft home "read" ":chair-7" ":colour")
+                {[[_ act-uuid] _ :as fact] :fact stamp :stamp} (:place (:out at-chair))
+                acts (soft home "acts" (str stamp) "1")
+                [one] (:acts (:out acts))]
+            (check "`entity e` gives every place of the entity in her own lane: of :chair-7, :colour :green and :label \"oak\", which the command line wrote above."
+                   (and (= 0 (:exit entity))
+                        (= {[:chair-7 :colour] :green [:chair-7 :label] "oak"} (update-vals (:places (:out entity)) :value)))
+                   (:out entity))
+            (check "`acts start count` gives a lane's decisions from a stamp, at most a count: from the stamp of the fact at [:chair-7 :colour], one decision, that of the act that wrote the fact, given whole, its fact first among its facts; and `:next` is the stamp after it."
+                   (and (= 0 (:exit acts)) (= 1 (count (:acts (:out acts))))
+                        (= [stamp [lane act-uuid] who] [(:stamp one) (:act-id one) (:who (:thing one))])
+                        (= {:e :chair-7 :k :colour :v :green} (first (:facts (:thing one))))
+                        (= 0 (second fact)) (= (inc stamp) (:next (:out acts))))
+                   (:out acts)))
+          (let [marked (write! lane [{:e lane :k :softland.store/marked-keys :v #{:shade}}])
+                wrote (mapv (fn [[e v]] (soft home "write" e ":shade" v)) [[":lamp-9" ":amber"] [":lamp-10" ":amber"] [":lamp-11" ":blue"]])
+                amber (soft home "points-at" ":shade" ":amber")
+                green (soft home "points-at" ":colour" ":green")]
+            (check "`points-at k thing` on a key that she marked in her own lane gives the places under the key whose value is the thing, and not one whose value is another, and says since which stamp her lane keeps the key by value. On a key that nobody marked it gives no place, though [:chair-7 :colour] holds :green, and says that her lane does not mark the key."
+                   (and (= :accepted (get-in marked [:answer :answer])) (= [0 0 0] (mapv :exit wrote))
+                        (= [0 0] (mapv :exit [amber green]))
+                        (= #{[:lamp-9 :shade] [:lamp-10 :shade]} (set (keys (:places (:out amber)))))
+                        (= [lane] (map :lane (:orders (:out amber)))) (int? (:level-since (first (:orders (:out amber)))))
+                        (= {} (:places (:out green)))
+                        (= [{:lane lane :not-marked true}] (:orders (:out green))))
+                   {:marked marked :amber (:out amber) :green (:out green)}))
+          (client/close! (:line her)))
         (let [made (soft home "agent" "new" "importer" "--out" (.getPath (io/file agent-home "sign-in.edn")))
               agent (:made (:out made))
               agent-who (perm/agent agent)

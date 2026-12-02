@@ -37,5 +37,14 @@ Each is a session's, kept and not decided.
   it. A `give` to an agent or a run lends beneath what the program holds.
 - **`send` keeps the UUIDs of a file's acts before it sends any,** so that a
   run that was cut off is sent again as the same acts.
+- **An act that the store answers `:not-mine` ends the command with 1,**
+  one of `send` too: the store took it from no sending of this one. A file
+  sent again after `new-session` so ends with 1 until `:session` leaves the
+  act.
+- **`raised` reads each lane alone, one read after another on one line:**
+  for n lanes, n reads of the place and at most n − 1 reads of one act. The
+  first lane's own act is not read, since nothing is held against it. Its
+  `:stale?` reads `:based-on`, a label that no gate checks, so an act whose
+  maker wrote none reads as stale.
 - **The JVM stops at its first compiler** (`-XX:TieredStopAtLevel=1`, on the
   alias): a command is a short run.

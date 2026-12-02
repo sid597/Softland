@@ -40,9 +40,11 @@
 ;; ------------------------------------------------- how a command is typed
 
 (def ^:private as-typed
-  "Each command with as many plain arguments as it takes."
+  "Each command with as many plain arguments as it takes, and the flag that
+  it cannot go without, before them."
   [["sign-in"] ["who"] ["held"] ["write" ":chair-7" ":colour" ":green"] ["read" ":chair-7" ":colour"]
-   ["watch" ":chair-7" ":colour"] ["send" "acts.edn"] ["give" "a-who" "a-lane" "see"] ["invite"]
+   ["entity" ":chair-7"] ["points-at" ":colour" ":green"] ["raised" "--lanes" ":s,:d" ":chair-7" ":colour"]
+   ["acts" "0" "10"] ["watch" ":chair-7" ":colour"] ["send" "acts.edn"] ["give" "a-who" "a-lane" "see"] ["invite"]
    ["agent" "new" "importer"] ["agent" "end" "a-uuid"] ["under"] ["end-sign-in" "a-uuid"]
    ["replace-secret"] ["new-session"] ["sign-out"]])
 
@@ -54,7 +56,11 @@
    "who"
    "held [--lane id]"
    "write e k v [--lane id] [--permission uuid]; a retract is typed with the value nil"
-   "read e k [--lane id]"
+   "read e k [--lane id | --lanes id,id]"
+   "entity e [--lane id | --lanes id,id]"
+   "points-at k thing [--lane id | --lanes id,id]"
+   "raised e k --lanes id,id; the first lane is the one that the others are held against"
+   "acts start count [--lane id]"
    "watch e k [--lane id]"
    "send file"
    "give who lane see|act [--permission uuid]"
@@ -79,7 +85,7 @@
            (mapv (fn [[named]] (command 'typed named)) commands))
     (check "Each entry of that list holds a function that does the command and says what the command does."
            (every? (fn [[_ entry]] (and (fn? (:does entry)) (string? (:says entry)) (vector? (:args entry)))) commands))
-    (check "Each command that is typed with its own number of plain arguments is left to run: sign-in 0, who 0, held 0, write 3, read 2, watch 2, send 1, give 3, invite 0, agent new 1, agent end 1, under 0, end-sign-in 1, replace-secret 0, new-session 0, sign-out 0."
+    (check "Each command that is typed with its own number of plain arguments is left to run: sign-in 0, who 0, held 0, write 3, read 2, entity 1, points-at 2, raised 2 beside its lanes, acts 2, watch 2, send 1, give 3, invite 0, agent new 1, agent end 1, under 0, end-sign-in 1, replace-secret 0, new-session 0, sign-out 0."
            (every? left-to-run? as-typed)
            (remove left-to-run? as-typed))
     (check "Each of them typed with one plain argument more, or with one fewer where it takes any, is not run: the result says that the command could not be read, and how the command is typed."
@@ -157,7 +163,7 @@
            (remove left-to-run? (concat (map (fn [typed] (into typed ["--as" "a-file"])) as-typed)
                                         (map (fn [[name & args]] (into [name "--as" "a-file"] args)) as-typed))))
     (check "A command that the command line does not know, also with a flag after it, and no command at all, could not be read, and the result names the commands, each once; `agent` with a word that is neither `new` nor `end`, or with none, says how the two commands of `agent` are typed."
-           (let [names "sign-in, who, held, write, read, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, sign-out"
+           (let [names "sign-in, who, held, write, read, entity, points-at, raised, acts, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, sign-out"
                  agents "agent new name [--out file] | agent end uuid"]
              (= [{:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said names}
@@ -169,6 +175,123 @@
     (check "A command that could not be read is not run: `run` gives the same result as the reading, and calls no command's function."
            (= (read ["write" ":e" ":k" ":v" "--lane"]) (command 'run "write" [":e" ":k" ":v" "--lane"]))
            (command 'run "write" [":e" ":k" ":v" "--lane"]))))
+
+;; ------------------------------------------------------------ a list of lanes
+
+(def ^:private a-uuid
+  (UUID/fromString "0d6ffa10-3c2e-4b9e-9a55-0f2f3c1b2a11"))
+
+(defn- lanes-checks []
+  (let [read (fn [[name & args]] (command 'read-command name args))
+        why (fn [typed] (let [got (read typed)] (when (map? got) (select-keys got [:could-not :why :at]))))
+        not-read (fn [why at] {:could-not :read-the-command :why why :at at})
+        lanes-typed (str ":near," a-uuid ",:far")]
+    (check "`--lanes a,b,c` is read as a list of lanes in the order typed, nearest first, each read as a value as `--lane` is: of `read :e :k --lanes :near,<uuid>,:far`, of `entity :e` and of `points-at :colour :green` with the same flag, the function is handed the keyword, the UUID and the keyword."
+           (= (repeat 3 [:near a-uuid :far])
+              (map (fn [typed] (get-in (read typed) [:flags :lanes]))
+                   [["read" ":e" ":k" "--lanes" lanes-typed] ["entity" ":e" "--lanes" lanes-typed]
+                    ["points-at" ":colour" ":green" "--lanes" lanes-typed]]))
+           (mapv read [["read" ":e" ":k" "--lanes" lanes-typed] ["entity" ":e" "--lanes" lanes-typed]]))
+    (check "A list of lanes one of which begins as data and does not read is not run, and the result names `--lanes`."
+           (= (not-read :value-does-not-read "--lanes") (why ["read" ":e" ":k" "--lanes" ":a,[:b"]))
+           (read ["read" ":e" ":k" "--lanes" ":a,[:b"]))
+    (check "`--lane` and `--lanes` together are not run: of `read`, `entity` and `points-at` the command line cannot say which lanes are meant. The result names the second of the two as it was typed."
+           (= [(not-read :flags-not-together "--lanes") (not-read :flags-not-together "--lanes")
+               (not-read :flags-not-together "--lanes") (not-read :flags-not-together "--lane")]
+              (mapv why [["read" ":e" ":k" "--lane" ":a" "--lanes" ":a,:b"] ["entity" ":e" "--lane" ":a" "--lanes" ":a,:b"]
+                         ["points-at" ":k" ":v" "--lane" ":a" "--lanes" ":a,:b"] ["read" ":e" ":k" "--lanes" ":a,:b" "--lane" ":a"]]))
+           (mapv why [["read" ":e" ":k" "--lane" ":a" "--lanes" ":a,:b"] ["read" ":e" ":k" "--lanes" ":a,:b" "--lane" ":a"]]))
+    (check "`raised e k` with no `--lanes` is not run, since it has no lane to hold the others against, and the result names `--lanes`; `raised` takes no `--lane`."
+           (= [(not-read :flag-not-given "--lanes") (not-read :flag-not-known "--lane")]
+              (mapv why [["raised" ":e" ":k"] ["raised" ":e" ":k" "--lane" ":a"]]))
+           (mapv why [["raised" ":e" ":k"] ["raised" ":e" ":k" "--lane" ":a"]]))
+    (check "`acts start count` is handed the start and the count as numbers, and takes one lane, by `--lane`: `--lanes` is a flag that it does not take."
+           (and (= {:flags {:lane :l} :rest [0 5]} (dissoc (read ["acts" "0" "5" "--lane" ":l"]) :does))
+                (= (not-read :flag-not-known "--lanes") (why ["acts" "0" "5" "--lanes" ":a,:b"])))
+           [(read ["acts" "0" "5" "--lane" ":l"]) (why ["acts" "0" "5" "--lanes" ":a,:b"])])))
+
+;; -------------------------------------------------- reads on a stand-in line
+
+(defn- on-a-stand-in-line
+  "Runs a command as typed with the line stood in for: `with-line` hands the
+  command the hello given and no connection, and the library's `say` keeps
+  each word that the command says and answers it with `answer`, a function
+  of the word. Gives {:said [each word] :result what the command gave}."
+  [hello answer [name & args]]
+  (let [said (atom [])
+        say (fn ([_ word] (swap! said conj word) (answer word))
+              ([_ word _] (swap! said conj word) (answer word)))
+        line (fn ([_ f] (f nil hello)) ([_ f _] (f nil hello)))]
+    (with-redefs-fn {(ns-resolve 'softland.command.main 'with-line) line
+                     #'client/say say}
+      (fn [] (let [result (command 'run name args)] {:said @said :result result})))))
+
+(defn- read-checks []
+  (let [who (keyword (str "agent." (UUID/randomUUID)))
+        own (UUID/randomUUID)
+        hello {:who who :root (UUID/randomUUID) :sign-in (UUID/randomUUID) :session (UUID/randomUUID) :own-lane own}
+        nothing (fn [_] {:lanes [] :left-out []})
+        said (fn [typed] (:said (on-a-stand-in-line hello nothing typed)))
+        read-of (fn [asks lanes] {:word :read :query {:asks asks :asker who :lanes lanes}})]
+    (check "Each read says one word, a read as this program: `read e k` asks [:place e k], `entity e` [:entity e], `points-at k thing` [:points-at k thing] and `acts start count` [:acts start count]. Its `:lanes` is the list that `--lanes` gives, in its order; or the one lane of `--lane`; or, with neither, her own lane."
+           (= [[(read-of [:place :chair-7 :colour] [:near :far])] [(read-of [:entity :chair-7] [:near :far])]
+               [(read-of [:points-at :colour :green] [:near :far])] [(read-of [:acts 3 10] [:l])]
+               [(read-of [:place :chair-7 :colour] [own])] [(read-of [:entity :chair-7] [:l])]
+               [(read-of [:points-at :colour :green] [own])] [(read-of [:acts 0 1] [own])]]
+              (mapv said [["read" ":chair-7" ":colour" "--lanes" ":near,:far"] ["entity" ":chair-7" "--lanes" ":near,:far"]
+                          ["points-at" ":colour" ":green" "--lanes" ":near,:far"] ["acts" "3" "10" "--lane" ":l"]
+                          ["read" ":chair-7" ":colour"] ["entity" ":chair-7" "--lane" ":l"]
+                          ["points-at" ":colour" ":green"] ["acts" "0" "1"]]))
+           (mapv said [["read" ":chair-7" ":colour" "--lanes" ":near,:far"] ["acts" "3" "10" "--lane" ":l"]]))
+    (let [[s d1 d2 d3 d4 d5] [:s :d1 :d2 :d3 :d4 :d5]
+          fact (fn [lane n] [[lane (UUID/nameUUIDFromBytes (.getBytes (str lane n)))] 0])
+          [s-now s-before] [(fact s 2) (fact s 1)]
+          place {s  {:holds :value :value :open :lane s :fact s-now :stamp 4}
+                 d1 {:holds :value :value :supported :lane d1 :fact (fact d1 1) :stamp 12}
+                 d2 {:holds :value :value :opposed :lane d2 :fact (fact d2 1) :stamp 9}
+                 d4 {:holds :nothing-here :lane d4 :fact (fact d4 1) :stamp 7}
+                 d5 {:holds :value :value :open :lane d5 :fact (fact d5 1) :stamp 3}}
+          act {d1 {:acts [{:stamp 12 :act-id (first (fact d1 1)) :answer {} :thing {:based-on {s-now 4}}}]}
+               d2 {:acts [{:stamp 9 :act-id (first (fact d2 1)) :answer {} :thing {:based-on {s-before 2}}}]}
+               d4 {:acts [{:stamp 7}]}
+               d5 {:could-not :reach-the-runtime :said "the proof's own word"}}
+          answer (fn [{{[word] :asks [lane] :lanes} :query}]
+                   (case word
+                     :place (cond
+                              (= d3 lane) {:lanes [lane] :left-out [{:lane lane :why :may-not-see}] :place {:holds :no-fact-given}}
+                              (= :s-holds-none lane) {:lanes [lane] :left-out [] :place {:holds :no-fact-given}}
+                              :else {:lanes [lane] :left-out [] :place (get place lane {:holds :no-fact-given})})
+                     :acts (get act lane {:lanes [lane] :left-out [] :acts []})))
+          {:keys [said result]} (on-a-stand-in-line hello answer ["raised" ":chair-7" ":colour" "--lanes" ":s,:d1,:d2,:d3,:d4,:d5,:d6"])
+          asked (mapv (fn [{{:keys [asks lanes]} :query}] [asks lanes]) said)
+          none (:result (on-a-stand-in-line hello answer ["raised" ":chair-7" ":colour" "--lanes" ":s-holds-none,:d1"]))]
+      (check "`raised e k --lanes S,D1,…` reads the place in each lane alone, in the order typed, and for each lane after the first whose place holds a fact, one act of that lane, from that fact's stamp; it asks nothing else."
+             (= [[[:place :chair-7 :colour] [s]] [[:place :chair-7 :colour] [d1]] [[:acts 12 1] [d1]]
+                 [[:place :chair-7 :colour] [d2]] [[:acts 9 1] [d2]] [[:place :chair-7 :colour] [d3]]
+                 [[:place :chair-7 :colour] [d4]] [[:acts 7 1] [d4]] [[:place :chair-7 :colour] [d5]] [[:acts 3 1] [d5]]
+                 [[:place :chair-7 :colour] [:d6]]]
+                asked)
+             asked)
+      (check "`raised` gives each lane what it holds at the place, and for each lane after the first, the `:based-on` of the act that wrote its fact, and `:stale?`: true when the first lane's fact there is not a key of it. A lane whose act is withheld says `:based-on :not-readable` and no `:stale?`; so does one whose read of the act could not be done, with that read's word. A lane that she may not see says so, and one that holds no fact there says that."
+             (= {:place [:chair-7 :colour] :against s
+                 :lanes [{:lane s :holds :value :value :open :fact s-now :stamp 4}
+                         {:lane d1 :holds :value :value :supported :fact (fact d1 1) :stamp 12 :based-on {s-now 4} :stale? false}
+                         {:lane d2 :holds :value :value :opposed :fact (fact d2 1) :stamp 9 :based-on {s-before 2} :stale? true}
+                         {:lane d3 :left-out :may-not-see}
+                         {:lane d4 :holds :nothing-here :fact (fact d4 1) :stamp 7 :based-on :not-readable}
+                         {:lane d5 :holds :value :value :open :fact (fact d5 1) :stamp 3 :based-on :not-readable
+                          :could-not :reach-the-runtime :said "the proof's own word"}
+                         {:lane :d6 :holds :no-fact-given}]}
+                result)
+             result)
+      (check "When the first lane holds no fact at the place, no lane says `:stale?`: there is no fact to hold the others against."
+             (= [{:lane :s-holds-none :holds :no-fact-given}
+                 {:lane d1 :holds :value :value :supported :fact (fact d1 1) :stamp 12 :based-on {s-now 4}}]
+                (:lanes none))
+             none)
+      (check "A `raised` one of whose lanes holds a read's word that holds `:could-not` gives 1."
+             (= 1 (command 'status-of result))
+             (command 'status-of result)))))
 
 ;; --------------------------------------------------------------- the journal
 
@@ -277,12 +400,17 @@
            [(status refused) (status {:results [accepted refused]})])
     (check "Her no to the sign-in, `{:state :no}`, gives 3."
            (= 3 (status {:state :no})) (status {:state :no}))
-    (check "Everything else gives 0: an act that was accepted, a `send` whose every act was accepted, a hello, a place that was read; and an answer of `:nothing-yet` or `:not-mine`, which is neither a \"could not\" nor a refusal."
+    (check "A `send` one of whose results the store answered `:not-mine` gives 1, also beside acts that were accepted: the store took that act from no sending of this one. A file sent again after `new-session` so ends with 1, while an act names its `:session`."
+           (= [1 1] [(status {:results [accepted {:answer {:answer :not-mine}}]})
+                     (status {:results [{:answer {:answer :not-mine}} {:answer {:answer :not-mine}}]})])
+           [(status {:results [accepted {:answer {:answer :not-mine}}]})])
+    (check "Everything else gives 0: an act that was accepted, a `send` whose every act was accepted, a hello, a place that was read, a read through lanes one of which is left out; and an answer of `:nothing-yet`, which is neither a \"could not\" nor a refusal."
            (every? (fn [result] (= 0 (status result)))
                    [accepted {:results [accepted accepted]} {:who (UUID/randomUUID) :session (UUID/randomUUID)}
-                    {:place {:value :green}} {:answer {:answer :nothing-yet}} {:answer {:answer :not-mine}}])
+                    {:place {:value :green}} {:lanes [:a :b] :left-out [{:lane :b :why :may-not-see}] :place {:holds :no-fact-given}}
+                    {:answer {:answer :nothing-yet}}])
            (mapv status [accepted {:results [accepted accepted]} {:who (UUID/randomUUID)}
-                         {:place {:value :green}} {:answer {:answer :nothing-yet}} {:answer {:answer :not-mine}}]))))
+                         {:place {:value :green}} {:answer {:answer :nothing-yet}}]))))
 
 ;; ------------------------------------------- what crosses before her yes
 
@@ -342,6 +470,8 @@
   "Runs every check, prints the counts, and ends the process with a status."
   [& _]
   (argument-checks)
+  (lanes-checks)
+  (read-checks)
   (journal-checks)
   (permission-checks)
   (status-checks)

@@ -23,7 +23,11 @@
   Every command takes `--as file`, the file that holds the sign-in, when
   it is not the default. A command that writes or reads takes `--lane id`,
   the lane, when it is not the person's own; one that writes takes
-  `--permission uuid`, the permission that the act names.
+  `--permission uuid`, the permission that the act names. `read`, `entity`
+  and `points-at` take `--lanes a,b,c` in its place: a list of lanes,
+  nearest first, which is the query's `:lanes`. With both, the command is
+  not run. `raised` is not run without `--lanes`. `acts` takes `--lane`
+  alone, since a read of acts is of one lane.
 
   The permission of an act. No client makes a permission's id: with no
   `--permission`, `write` and `give` first ask the runtime what this
@@ -61,18 +65,23 @@
   It prints one EDN form, the result. The exit status is the first of
   these that holds. 2: the command could not be read. 1: a \"could not\":
   the result or its `:answer` holds `:could-not`, or a result of `send` or
-  its `:answer` or the word that a `watch` ended with holds it, or the ask
-  of `sign-in` ran out. 3: a
-  refusal: a gate refused an act, one of `send` too, or she said no to the
-  sign-in. 0: otherwise.
+  its `:answer`, a lane of `raised`, or the word that a `watch` ended with
+  holds it, or the ask of `sign-in` ran out; or the store answered an act
+  `:not-mine`, one of `send` too: it took that act from no sending of this
+  one. So a file that is sent again after `new-session` ends with 1 until
+  `:session` leaves the act: its acts go under the UUIDs that they had,
+  and the acts that the store holds under them name the first session. 3:
+  a refusal: a gate refused an act, one of `send` too, or she said no to
+  the sign-in. 0: otherwise.
 
   Four of the words that hold `:could-not` are the command line's own:
   `:read-the-command`, `:run-the-command`, `:find-a-credential` and
   `:find-a-permission`. `:read-the-command` says how the command is typed
   under `:said`, and why it was not read under `:why`: `:command-not-known`,
   `:wrong-number-of-arguments`, `:argument-not-known`, `:flag-not-known`,
-  `:flag-with-no-value`, `:flag-given-twice` or `:value-does-not-read`,
-  with the argument or the flag under `:at`. `:find-a-permission` names
+  `:flag-with-no-value`, `:flag-given-twice`, `:flags-not-together`,
+  `:flag-not-given` or `:value-does-not-read`, with the argument or the
+  flag under `:at`. `:find-a-permission` names
   the lane in which no permission that this program holds allows the act,
   under `:lane`, and what it holds there, under `:held`."
   (:require [clojure.edn :as edn]
@@ -232,10 +241,12 @@
 
 (defn- status-of
   "A `send` that holds both a \"could not\" and a refusal gives 1: the run
-  did not finish, and the refusal is in what is printed."
+  did not finish, and the refusal is in what is printed. The `:lanes` of
+  `raised` are maps; those of a read's answer are ids, and are passed by."
   [result]
-  (let [each (cons result (:results result))
-        could-not? (fn [r] (or (:could-not r) (:could-not (:answer r))))
+  (let [each (concat [result] (:results result) (filter map? (:lanes result)))
+        could-not? (fn [r] (or (:could-not r) (:could-not (:answer r))
+                               (= :not-mine (get-in r [:answer :answer]))))
         refused? (fn [r] (= :refused (get-in r [:answer :answer])))]
     (cond
       (= :read-the-command (:could-not result)) 2
@@ -376,11 +387,15 @@
    :permission permission
    :facts facts})
 
+(defn- lanes-of
+  [hello flags]
+  (if (contains? flags :lanes) (:lanes flags) [(lane-of hello flags)]))
+
 (defn- query-of
-  [hello flags e k]
-  {:asks [:place e k]
+  [hello flags asks]
+  {:asks asks
    :asker (:who hello)
-   :lanes [(lane-of hello flags)]})
+   :lanes (lanes-of hello flags)})
 
 (defn- held-query
   "What this program holds in a lane, asked as itself in its session, so
@@ -532,18 +547,81 @@
     (fn [connection hello]
       (client/say connection {:word :read :query (held-query hello (lane-of hello flags))}))))
 
-(defn- read!
+(defn- reads
+  "A command that reads once: its query asks the word with the command's
+  plain arguments after it, so `entity e` asks [:entity e]."
+  [word]
+  (fn [flags args]
+    (with-line flags
+      (fn [connection hello]
+        (client/say connection {:word :read :query (query-of hello flags (into [word] args))})))))
+
+(def ^:private read! (reads :place))
+
+(def ^:private entity! (reads :entity))
+
+(def ^:private points-at! (reads :points-at))
+
+(def ^:private acts! (reads :acts))
+
+(defn- based-on-of
+  "The `:based-on` of the act that wrote `fact`, from a read of one act of
+  the fact's lane at the fact's stamp; `:not-readable` when that act is
+  not given whole: withheld, given with no thing, or another act. An act
+  that names none holds the act form's default, none."
+  [got fact]
+  (let [entry (first (:acts got))]
+    (if (and (contains? entry :thing) (= (first fact) (:act-id entry)))
+      (get (:thing entry) :based-on {})
+      :not-readable)))
+
+(defn- raised!
+  "What each lane of `--lanes` holds at the place, the first lane and each
+  other held against it: each read in that lane alone. For each lane after
+  the first whose place holds a fact, the `:based-on` of the act that wrote
+  it, and `:stale?`, true when the first lane's fact at the place is not a
+  key of it. The first lane's own act is not read.
+
+  No `:stale?` when the act is not readable, nor when the first lane gives
+  no fact at the place: there is nothing to hold against. A lane that the
+  program may not see, or that is not made, says only that it is left
+  out. A read that could not be done puts its word in the lane's entry.
+
+  `:based-on` is a label that no gate checks (`softland.store.act`,
+  `:carried-stamp`): an act whose maker wrote none reads as stale."
   [flags [e k]]
   (with-line flags
     (fn [connection hello]
-      (client/say connection {:word :read :query (query-of hello flags e k)}))))
+      (let [read (fn [lane asks] (client/say connection {:word :read :query (query-of hello {:lanes [lane]} asks)}))
+            place-in (fn [lane]
+                       (let [got (read lane [:place e k])]
+                         (cond
+                           (:could-not got) (into {:lane lane} got)
+                           (seq (:left-out got)) {:lane lane :left-out (:why (first (:left-out got)))}
+                           :else (into {:lane lane} (dissoc (:place got) :lane)))))
+            [against & others] (:lanes flags)
+            held (place-in against)]
+        {:place [e k]
+         :against against
+         :lanes (into [held]
+                      (map (fn [lane]
+                             (let [here (place-in lane)]
+                               (if-let [fact (:fact here)]
+                                 (let [got (read lane [:acts (:stamp here) 1])
+                                       based-on (if (:could-not got) :not-readable (based-on-of got fact))]
+                                   (cond-> (assoc here :based-on based-on)
+                                     (:could-not got) (into got)
+                                     (and (map? based-on) (:fact held))
+                                     (assoc :stale? (not (contains? based-on (:fact held))))))
+                                 here))))
+                      others)}))))
 
 (defn- watch!
   [flags [e k]]
   (with-line flags
     (fn [connection hello]
       (let [ended (promise)
-            sent (client/watch connection (query-of hello flags e k)
+            sent (client/watch connection (query-of hello flags [:place e k])
                                (fn [message]
                                  (println (frame/write message))
                                  (flush)
@@ -702,14 +780,29 @@
   [named]
   {:named named})
 
+(defn- values
+  "A flag's value that is a list, typed with a comma between two items and
+  no space: each item is read as a `value`, and the function is handed the
+  vector of them in the order typed. So no item can hold a comma, which no
+  lane's id does."
+  [named]
+  {:named named :value? true :list? true})
+
+(defn- needed
+  "A flag that the command is not run without."
+  [spec]
+  (assoc spec :needed? true))
+
 (def ^:private commands
   "Every command, in the order in which they are named to somebody who
   typed none. A command is one word, or two.
 
     :args   its plain arguments, each a `value` or a `text` with its name:
             a command is typed with exactly that many
-    :flags  the flags that it takes beside `--as`, each with a `value` or a
-            `text` that names what follows the flag
+    :flags  the flags that it takes beside `--as`, each with a `value`, a
+            `values` or a `text` that names what follows the flag, and
+            `needed` when the command is not run without it
+    :one-of flags of which one at most is given
     :note   what else is to be known of how it is typed
     :says   what it does
     :does   the function that does it, which is handed the flags and the
@@ -727,8 +820,20 @@
                       :flags {:lane (value "id") :permission (value "uuid")} :does write!
                       :note "a retract is typed with the value nil"
                       :says "one fact, written into a lane"}]
-   ["read"           {:args [(value "e") (value "k")] :flags {:lane (value "id")} :does read!
-                      :says "one place, read once"}]
+   ["read"           {:args [(value "e") (value "k")] :flags {:lane (value "id") :lanes (values "id,id")}
+                      :one-of [:lane :lanes] :does read!
+                      :says "one place, read once, through one lane or through a list of lanes, nearest first"}]
+   ["entity"         {:args [(value "e")] :flags {:lane (value "id") :lanes (values "id,id")}
+                      :one-of [:lane :lanes] :does entity!
+                      :says "every place of one entity, read once"}]
+   ["points-at"      {:args [(value "k") (value "thing")] :flags {:lane (value "id") :lanes (values "id,id")}
+                      :one-of [:lane :lanes] :does points-at!
+                      :says "the places under one key whose value is the thing, read once, in the lanes that mark the key; `:orders` says which do"}]
+   ["raised"         {:args [(value "e") (value "k")] :flags {:lanes (needed (values "id,id"))} :does raised!
+                      :note "the first lane is the one that the others are held against"
+                      :says "what each lane holds at one place, and for each lane after the first, the act's `:based-on` and whether the first lane's fact there is among it"}]
+   ["acts"           {:args [(value "start") (value "count")] :flags {:lane (value "id")} :does acts!
+                      :says "a lane's decisions from a stamp, at most a count, each with its answer, and the act whole where this program may read it"}]
    ["watch"          {:args [(value "e") (value "k")] :flags {:lane (value "id")} :does watch!
                       :says "one place, kept live until the program is stopped"}]
    ["send"           {:args [(text "file")] :does send!
@@ -758,10 +863,17 @@
 (defn- typed
   "How a command of `commands` is typed, as one line."
   [named]
-  (let [{:keys [args flags note]} (get command-named named)]
+  (let [{:keys [args flags one-of note]} (get command-named named)
+        flag-text (fn [flag] (str "--" (name flag) " " (:named (get flags flag))))
+        shown (fn [[flag spec]]
+                (cond
+                  (= flag (first one-of)) (str " [" (str/join " | " (map flag-text one-of)) "]")
+                  (some #{flag} one-of) ""
+                  (:needed? spec) (str " " (flag-text flag))
+                  :else (str " [" (flag-text flag) "]")))]
     (str named
          (apply str (map (fn [arg] (str " " (:named arg))) args))
-         (apply str (map (fn [[flag value]] (str " [--" (name flag) " " (:named value) "]")) flags))
+         (apply str (map shown flags))
          (when note (str "; " note)))))
 
 (defn- how
@@ -793,6 +905,9 @@
   (let [read (fn [spec typed]
                (cond
                  (and (:choices spec) (not (contains? (:choices spec) typed))) [:not-known typed]
+                 (:list? spec) (let [each (mapv value-of (str/split typed #"," -1))]
+                                 (or (some (fn [[outcome :as got]] (when (= :no outcome) got)) each)
+                                     [:ok (mapv second each)]))
                  (:value? spec) (value-of typed)
                  :else [:ok typed]))
         args (map (fn [spec typed] [(:named spec) (read spec typed)]) (:args entry) plain)
@@ -829,10 +944,17 @@
                              (cond
                                (not (contains? taken flag)) [:flag-not-known at]
                                fault [fault at]))
-                           seen))]
+                           seen))
+        one-of (set (:one-of entry))
+        together (when (and (seq one-of) (every? (fn [flag] (contains? flags flag)) one-of))
+                   (:at (last (filter (fn [{:keys [flag]}] (contains? one-of flag)) seen))))
+        not-given (some (fn [[flag spec]] (when (and (:needed? spec) (not (contains? flags flag))) flag))
+                        (:flags entry))]
     (cond
       (nil? entry) (could-not-read command :command-not-known nil)
       flag-fault (could-not-read named (first flag-fault) (second flag-fault))
+      together (could-not-read named :flags-not-together together)
+      not-given (could-not-read named :flag-not-given (str "--" (name not-given)))
       (not= (count (:args entry)) (count plain)) (could-not-read named :wrong-number-of-arguments nil)
       :else (let [{:keys [fault at] :as read} (as-its-entry-says entry flags plain)]
               (if fault
