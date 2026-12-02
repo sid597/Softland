@@ -2618,6 +2618,32 @@
     (shown "a lane's acts by stamp, read by each kind of asker: a holder" (pr-str (given-of ann))
            "| an asker who may not see the lane" (pr-str (given-of cy)) "| one who is not signed in" (pr-str (given-of nobody)))))
 
+(deftest what-one-holder-holds
+  (let [lane :held-lab
+        _ (make! lane (person :ann))
+        given (give! lane (person :ann) (agent :ada) {:write :all})
+        held-by (fn [holder asker more] (ask (merge {:asks [:held holder] :asker asker :lanes [lane]} more)))
+        ada (held-by (agent :ada) (agent :ada) {:session :read-path-proof})
+        ada-sees (ask {:asks [:place :note :n] :asker (agent :ada) :lanes [lane]})
+        system-id (perm/permission-id (perm :system :base))
+        in-the-base (ask {:asks [:held :system] :asker :system :lanes [:base]})]
+    (check "An agent lent only to write reads what it holds: asked by itself through the read path on the cluster, in a lane that it may not see, the read gives its one give, at what it allows now, given by its giver, lent from her permission, at the stamp of the act that gave it"
+           [{:lanes [lane] :left-out [] :held [{:permission (perm/permission-id (perm (agent :ada) lane))
+                                                :allows {:write :all}
+                                                :given-by (person :ann)
+                                                :lent-from (perm/permission-id (perm (person :ann) lane))
+                                                :stamp (:stamp given)}]}
+            [{:lane lane :why :may-not-see}]]
+           [ada (:left-out ada-sees)])
+    (check "a read of what one holder holds is asked once: kept live it is turned away with a word of its own, with no call to Rama; asked of two lanes it is a query that is turned away; in the base it is read in the microbatch gate's tables, where the system is told the permission that it holds there, which allows everything"
+           [:keep-a-read-of-what-is-held-live [:read-the-query :held-not-of-one-lane] [true declaration/owner-allows]]
+           [(:could-not (read-path/read-live (the-rp) {:asks [:held (agent :ada)] :asker (agent :ada) :lanes [lane]} (fn [_])))
+            ((juxt :could-not :why) (ask {:asks [:held (agent :ada)] :asker (agent :ada) :lanes [lane :base]}))
+            (let [entry (first (filter #(= system-id (:permission %)) (:held in-the-base)))]
+              [(some? entry) (:allows entry)])])
+    (shown "what one holder holds, through the cluster: an agent lent only to write" (pr-str (mapv :allows (:held ada)))
+           "| the system in the base" (pr-str (count (:held in-the-base))) "permission(s)")))
+
 ;; -------------------------------------- the permission fix: batches 1 to 4
 
 (deftest the-pushes-a-live-viewer-holds
@@ -3337,6 +3363,7 @@
   (one-reader-in-the-source)
   (the-order-of-the-tables-keys)
   (a-lanes-acts-by-stamp)
+  (what-one-holder-holds)
   (a-function-that-leaves-or-asks-inside-its-call)
   (the-opening)
   (the-pushes-a-live-viewer-holds)

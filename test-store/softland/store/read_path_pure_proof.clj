@@ -1282,7 +1282,9 @@
                "a run between two keys of one entity, a UUID and a keyword" {:asks [:range [:e (UUID. 0 9)] [:e :m]] :asker (person :alice) :lanes [:team]}
                "what points at a thing under a key that is a UUID" {:asks [:points-at (UUID. 0 9) :chair-7] :asker (person :alice) :lanes [:team]}
                "a lane's acts by stamp"  {:asks [:acts 0 100] :asker (person :alice) :from-lane :team}
-               "a lane's acts, named as a list of one" {:asks [:acts 7 1] :not-signed-in true :lanes [:base]}}
+               "a lane's acts, named as a list of one" {:asks [:acts 7 1] :not-signed-in true :lanes [:base]}
+               "what one holder holds"   {:asks [:held (agent :ada)] :asker (agent :ada) :lanes [:team] :session :run-7}
+               "what everyone holds, from a lane" {:asks [:held :anyone] :not-signed-in true :from-lane :base}}
         faults [["no map"                          5                                                [:not-a-query nil]]
                 ["a record"                        (->Thing [:place :note-41 :text] (person :alice) [:team]) [:not-a-query nil]]
                 ["a part that the form does not hold" (assoc good :live true)                     [:part-not-known :live]]
@@ -1301,6 +1303,9 @@
                 ["a read of acts of no count"      (assoc good :asks [:acts 0 0])                   [:acts-not-named :asks]]
                 ["a read of acts from a start that is no whole number" (assoc good :asks [:acts 1.5 5]) [:acts-not-named :asks]]
                 ["a read of acts of two lanes"    (assoc good :asks [:acts 0 5] :lanes [:team :base]) [:acts-not-of-one-lane :lanes]]
+                ["what a holder holds, of no holder" (assoc good :asks [:held "ada"])             [:held-not-named :asks]]
+                ["what a holder holds, of a bare keyword" (assoc good :asks [:held :ada])         [:held-not-named :asks]]
+                ["what a holder holds in two lanes" (assoc good :asks [:held (agent :ada)] :lanes [:team :base]) [:held-not-of-one-lane :lanes]]
                 ["an asker that is no party"       (assoc good :asker "alice")                      [:asker-not-a-party :asker]]
                 ["an asker that is a bare keyword" (assoc good :asker :asha)                        [:asker-not-a-party :asker]]
                 ["anyone as the asker"             (assoc good :asker :anyone)                      [:asker-not-a-party :asker]]
@@ -1383,11 +1388,12 @@
     (shown "the check never throws: a thing that throws when it is read gives :not-a-query, and a list of lanes with no end gives :too-many-lanes after 66 are counted")))
 
 (deftest a-word-is-declared-in-three-places
-  (check "the words of a query that read facts, what each reads in one lane, and how its rows are put together have the same keys; the word of a lane's acts is in the first map alone, since `softland.store.read-path.acts` reads it and puts it together"
-         [#{:place :entity :range :points-at :acts} true true false false]
-         (let [of-facts (disj (set (keys query/words)) :acts)]
+  (check "the words of a query that read facts, what each reads in one lane, and how its rows are put together have the same keys; the word of a lane's acts and the word of what one holder holds are in the first map alone, since `softland.store.read-path.acts` reads the first and puts it together, and `softland.store.read-path.lanes` the second"
+         [#{:place :entity :range :points-at :acts :held} true true false false false false]
+         (let [of-facts (disj (set (keys query/words)) :acts :held)]
            [(set (keys query/words)) (= of-facts (set (keys sources/of-word))) (= of-facts (set (keys answer/of-word)))
-            (contains? sources/of-word :acts) (contains? answer/of-word :acts)]))
+            (contains? sources/of-word :acts) (contains? answer/of-word :acts)
+            (contains? sources/of-word :held) (contains? answer/of-word :held)]))
   (shown "a word of a query is declared in three maps or in none:" (pr-str (sort (keys query/words)))))
 
 (deftest the-lanes
@@ -1580,6 +1586,72 @@
     (shown "the lanes: a list gives each lane once at its first place; from a lane the read looks in the lane and then in the lanes of its own fact, and no further; a start lane that she may not see gives itself alone")
     (shown "the home of a read is the lane that it starts from, read from the query alone: the first lane of :lanes, or :from-lane, whatever is asked, whoever asks and whatever the tables hold of that lane")
     (shown "lane-rights: reads :anyone first on :see, unions across multiple permissions, walks lent chains up to 32, caps rights by lenders, returns :too-many-permissions past 32, and holds live standing to entry-for-entry :read-set stamp equality")))
+
+(deftest what-one-holder-holds
+  (let [held-of (fn [tables lane holder asker session] (run-rights tables lane [:held holder] asker session))
+        standing-in (fn [tables lane asker] (lanes/standing (rights-state tables lane asker nil)))
+        listed (fn [snap] (mapv (juxt :permission :allows :stamp) (:held snap)))
+        lab [[:make :lab 1]
+             [:permission :lab (person :root) 2]
+             [:give :lab (agent :ada) (person :root) 3 {:id (uuid-of [:ada-writes]) :allows {:write :all}}]]
+        root-id (standing-perm-id :lab (person :root))
+        writes-id (uuid-of [:ada-writes])]
+    (check "[:held X] asked by another who may not see the lane gives :may-not-see and no entry: the walk stops at her own runs and reads none of the holder's, and the answer leaves the lane out with nothing said to be held; one who may see it is told what X holds"
+           [:may-not-see false false
+            {:lanes [:lab] :left-out [{:lane :lab :why :may-not-see}] :held []}
+            [:held [[writes-id {:write :all} 3]]]]
+           (let [t (reduce write {} lab)
+                 cal (held-of t :lab (agent :ada) (person :cal) nil)
+                 [from to] (rows/by-holder-run :lab (agent :ada) nil)
+                 root (held-of t :lab (agent :ada) (person :root) nil)]
+             [(:standing cal) (contains? cal :held) (contains? (:read-set cal) [:holders from to])
+              (lanes/held-answer :lab cal)
+              [(:standing root) (listed root)]]))
+    (check "A give whose lender has ended is not in :held, and :allows is what its lender still allows: of two gives to an agent, the one lent from a permission that ended is left out, and the one lent from a permission lowered to seeing allows seeing alone, though it says seeing and writing"
+           [[[(uuid-of [:from-bea]) {:see true :write :all} 5] [(uuid-of [:from-cal]) {:see true :write :all} 6]]
+            [[(uuid-of [:from-cal]) {:see true} 6]]
+            {:see true :write :all}]
+           (let [both {:see true :write :all}
+                 given [[:make :lab 1]
+                        [:permission :lab (person :root) 2]
+                        [:give :lab (person :bea) (person :root) 3 {:id (uuid-of [:bea]) :allows both}]
+                        [:give :lab (person :cal) (person :root) 4 {:id (uuid-of [:cal]) :allows both}]
+                        [:give :lab (agent :ada) (person :bea) 5 {:id (uuid-of [:from-bea]) :allows both}]
+                        [:give :lab (agent :ada) (person :cal) 6 {:id (uuid-of [:from-cal]) :allows both}]]
+                 before (reduce write {} given)
+                 after (reduce write before [[:end-id :lab (uuid-of [:bea]) 7]
+                                             [:change :lab (uuid-of [:cal]) {:see true} 8]])
+                 says (rows/held-permission (get (table after :streaming :facts) (chain/place :lab (uuid-of [:from-cal]))))]
+             [(listed (held-of before :lab (agent :ada) (agent :ada) nil))
+              (listed (held-of after :lab (agent :ada) (agent :ada) nil))
+              (:allows says)]))
+    (check "33 gives in one run give :too-many-permissions: the holder that asks of itself is given no list, where with 32 it is given each of the 32, oldest first"
+           [:too-many-permissions false [:held 32 (vec (range 10 42))]]
+           (let [flood (fn [n] (reduce (fn [t i] (write t [:give :lab (agent :ada) (person :root) (+ 10 i) {:allows {:write :all}}]))
+                                       (reduce write {} (take 2 lab))
+                                       (range n)))
+                 over (held-of (flood 33) :lab (agent :ada) (agent :ada) nil)
+                 at (held-of (flood 32) :lab (agent :ada) (agent :ada) nil)]
+             [(:standing over) (contains? over :held)
+              [(:standing at) (count (:held at)) (mapv :stamp (:held at))]]))
+    (check "What is held is read in the holder's own runs and kept to it exactly: asked by itself in a sitting, an agent is told its give for any sitting and its give for that sitting, oldest first, the second with its sitting; in no sitting, or asked by another in a sitting of hers, the first alone; in a lane that is open, a person who asks what she holds is told nothing of the permission to everyone; a lane that is not made is :not-made"
+           [[[writes-id {:write :all} 3] [(uuid-of [:ada-run]) {:see true} 4]]
+            [:run-7 (person :root) root-id]
+            [[writes-id {:write :all} 3]]
+            [[writes-id {:write :all} 3]]
+            [:yes []]
+            [:not-made {:lanes [:nowhere] :left-out [{:lane :nowhere :why :not-made}] :held []}]]
+           (let [t (reduce write {} (into lab [[:give-run :lab :run-7 (agent :ada) (person :root) 4 {:id (uuid-of [:ada-run])}]]))
+                 in-run (held-of t :lab (agent :ada) (agent :ada) :run-7)
+                 open (write t [:open :lab 5])
+                 nowhere (held-of {} :nowhere (agent :ada) (agent :ada) nil)]
+             [(listed in-run)
+              ((juxt :session :given-by :lent-from) (second (:held in-run)))
+              (listed (held-of t :lab (agent :ada) (agent :ada) nil))
+              (listed (held-of t :lab (agent :ada) (person :root) :run-7))
+              [(standing-in open :lab (person :cal)) (listed (held-of open :lab (person :cal) (person :cal) nil))]
+              [(:standing nowhere) (lanes/held-answer :nowhere nowhere)]]))
+    (shown "what one holder holds: the holder is told with no test of seeing; another, only in a lane that she may see; each give that stands, at what its lenders allow now, oldest first; past 32 in a run, :too-many-permissions")))
 
 (deftest a-step-that-joins-or-leaves-a-source-owes-the-whole-answer
   (let [;; `:near` starts open to `:anyone` while `:ann` also holds her own permission;
@@ -2698,16 +2770,20 @@
 (deftest the-words
   (let [each (keys words/words)
         made (words/word :serve-a-read-that-large {:what :places-of-one-run :most 20000 :places {:a 1} :lanes [:l]})]
-    (check "the read path's own eleven words"
+    (check "the read path's own twelve words"
            #{:find-the-module :read-the-query :reach-the-store :get-an-answer-within-its-wait
              :read-inside-an-askers-function :serve-a-read-that-large :keep-more-reads-live :keep-the-read-live
-             :find-the-line-whole :keep-a-read-of-acts-live :too-many-permissions}
+             :find-the-line-whole :keep-a-read-of-acts-live :keep-a-read-of-what-is-held-live :too-many-permissions}
            (set each))
     (check "the word of the read path's own bound on its pushes is given by a read that is kept live, and by no read asked once"
            #{:read-live} (:from (get words/words :keep-more-reads-live)))
     (check "the two words of a read of a lane's acts: a line that is not whole, given by a read asked once; and the read of acts kept live, which is turned away"
            [#{:read-once} #{:read-live}]
            [(:from (get words/words :find-the-line-whole)) (:from (get words/words :keep-a-read-of-acts-live))])
+    (check "the word of a read of what one holder holds kept live, which is turned away, is given by a read kept live alone; a word drops the list of what is held, as any part of an answer"
+           [#{:read-live} {:could-not :too-many-permissions :lane :lab :most 32}]
+           [(:from (get words/words :keep-a-read-of-what-is-held-live))
+            (words/word :too-many-permissions {:lane :lab :most 32 :held []})])
     (check "the word of a lane that passed the bound on permissions is given by both calls, carries the lane and the bound, and drops parts of an answer"
            [#{:read-once :read-live} {:could-not :too-many-permissions :lane :lab :most 32}]
            [(:from (get words/words :too-many-permissions))
@@ -2734,7 +2810,7 @@
            [#{} #{} #{}]
            [(set (filter act/reasons query/reasons)) (set (filter declaration/reasons query/reasons))
             (set (filter (set (keys door-words/words)) query/reasons))])
-    (shown "the read path's eleven words are declared, each with what it says:" (pr-str (sort each))
+    (shown "the read path's twelve words are declared, each with what it says:" (pr-str (sort each))
            "| none is a gate's reason or a word of a stray; one, :find-the-module, is spelled as the door's word for its own opening")))
 
 ;; ------------------------------------------------- a lane's acts by stamp
@@ -3036,6 +3112,7 @@
   (the-form-of-a-query)
   (a-word-is-declared-in-three-places)
   (the-lanes)
+  (what-one-holder-holds)
   (the-sources)
   (the-loop-ends)
   (the-rounds-of-a-read-are-the-chains-of-its-sources)

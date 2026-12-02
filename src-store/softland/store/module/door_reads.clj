@@ -17,6 +17,12 @@
                       {:standing (:yes | :may-not-see | :holder | :visitor |
                                   :outside | :too-many-permissions)
                        :read-set {read-key expected-stamp-or-run-stamps ...}}
+                      and for the question [:held holder], what that holder
+                      holds in the lane:
+                      {:standing (:held | :may-not-see | :not-made |
+                                  :too-many-permissions)
+                       :held [{:permission :allows :given-by :stamp ...} ...]
+                       :read-set {...}}
 
   Each query begins with `(|hash ...)` on its first argument, holds zero
   intermediate partitioners and zero yields, and ends with `(|origin)`. So

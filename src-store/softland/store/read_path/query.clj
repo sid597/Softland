@@ -32,7 +32,8 @@
 
   A query of `:acts` names one lane and is read once. Its `:with` and its
   `:stores-own-facts` say what of a fact's row a read gives, and it gives
-  none.
+  none. So does a query of `:held`, which asks what one holder holds in
+  the lane: its permissions there that stand.
 
   `check` never throws."
   (:require [softland.store.act :as act]
@@ -117,17 +118,20 @@
   "What can be asked, each word with the shape of the whole of `:asks`, in
   the language of `softland.store.act/shapes`, and its reason word.
   `:points-at` gives the places under one key whose value is the thing.
-  `:acts` reads a lane's line and no facts.
+  `:acts` reads a lane's line and no facts. `:held` reads the permissions
+  that one holder holds in a lane, and no facts: its thing is the holder,
+  a party or one of everyone (`softland.store.act/holder-party?`).
 
   A new word of facts, such as finding by text or looking back, is one entry
   here and one in each of `softland.store.read-path.sources/of-word` and
   `softland.store.read-path.answer/of-word`. The read path's pure proof
-  holds that the three have the same keys, but for `:acts`."
+  holds that the three have the same keys, but for `:acts` and `:held`."
   {:place     {:shape [:tuple [:enum :place] :id :id]         :reason :place-not-named}
    :entity    {:shape [:tuple [:enum :entity] :id]            :reason :entity-not-named}
    :range     {:shape [:tuple [:enum :range] :range-end :range-end] :reason :range-not-named}
    :points-at {:shape [:tuple [:enum :points-at] :id :value]  :reason :points-at-not-named}
-   :acts      {:shape [:tuple [:enum :acts] [:int {:min 0}] [:int {:min 1}]] :reason :acts-not-named}})
+   :acts      {:shape [:tuple [:enum :acts] [:int {:min 0}] [:int {:min 1}]] :reason :acts-not-named}
+   :held      {:shape [:tuple [:enum :held] :holder-party]    :reason :held-not-named}})
 
 (def shapes
   "`softland.store.act/shapes` with the query's two. The shape holds `:asks`
@@ -153,7 +157,8 @@
 
   `:a-session-has-an-asker`: a login sitting is somebody's.
   `:acts-of-one-lane`: two lines
-  have no order between them. `:store-key-is-asked-for`: a `:points-at`
+  have no order between them. `:held-of-one-lane`: what a holder holds is
+  read on one lane's task, in one turn. `:store-key-is-asked-for`: a `:points-at`
   under one of the store's own keys is turned away either way, since no lane
   can mark it.
 
@@ -168,6 +173,7 @@
    [:a-session-has-an-asker   :session-with-no-asker]
    [:names-its-lanes-one-way :lanes-not-named-one-way]
    [:acts-of-one-lane        :acts-not-of-one-lane]
+   [:held-of-one-lane        :held-not-of-one-lane]
    [:ids-within-the-limit     :id-over-the-limit]
    [:range-ends-in-order      :range-ends-out-of-order]
    [:range-ends-are-ordered   :range-end-not-ordered]
@@ -209,6 +215,7 @@
     :range     (and (end-usable? a) (end-usable? b))
     :points-at (declaration/usable-id? a)
     :acts      true
+    :held      (declaration/usable-id? a)
     false))
 
 (defn- end-ordered?
@@ -241,6 +248,10 @@
 
    :acts-of-one-lane
    (fn [q] (when (and (= :acts (first (:asks q))) (some? (:lanes q)) (not= 1 (count (:lanes q))))
+             :lanes))
+
+   :held-of-one-lane
+   (fn [q] (when (and (= :held (first (:asks q))) (some? (:lanes q)) (not= 1 (count (:lanes q))))
              :lanes))
 
    :ids-within-the-limit

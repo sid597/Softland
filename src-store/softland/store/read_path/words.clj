@@ -54,6 +54,10 @@
    {:from #{:read-live}
     :says "a read of a lane's acts is asked once and is not kept live; the caller asks again from where the last read ended"}
 
+   :keep-a-read-of-what-is-held-live
+   {:from #{:read-live}
+    :says "a read of what one holder holds in a lane is asked once and is not kept live; the caller asks again"}
+
    :too-many-permissions
    {:from #{:read-once :read-live}
     :says "a lane of the read holds more permissions for one holder or in one chain than one read examines, so the read stopped at its bound rather than say that the asker may not see"}})
@@ -103,5 +107,5 @@
   and `:could-not` cannot be given: a word is never an answer."
   [the-word carries]
   (when (contains? words the-word)
-    (assoc (dissoc (or carries {}) :lanes :left-out :place :places :orders :acts :next :last-stamp)
+    (assoc (dissoc (or carries {}) :lanes :left-out :place :places :orders :acts :next :last-stamp :held)
            :could-not the-word)))

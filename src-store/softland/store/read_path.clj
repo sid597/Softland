@@ -352,6 +352,23 @@
                      (merge known sel-got)
                      (if rights-fut (first r-vals) snapshot)))))))))
 
+(defn- read-held-once
+  "The body of `read-once` for a query of `:held`: one query of `lane-rights`
+  on the lane's task, which reads what the holder holds in one turn, and
+  its answer (`softland.store.read-path.lanes/held-answer`)."
+  [^ReadPath read-path query]
+  (let [deadline (+ (now-ms) (:wait-ms (.-numbers read-path)))
+        lane (lanes/home query)
+        [outcome got] (gather read-path
+                              [(invoke-rights-raw read-path lane lane (:asks query) (:asker query) (:session query))]
+                              deadline)
+        snapshot (when (= :ok outcome) (first got))]
+    (cond
+      (= :word outcome) got
+      (= :too-many-permissions (:standing snapshot)) (too-many-perms lane)
+      :else (or (lanes/held-answer lane snapshot)
+                (words/word :reach-the-store {:said "lane-rights gave nothing"})))))
+
 ;; ------------------------------------------------- the pushes, and their sharing
 
 (declare on-callback)
@@ -1015,14 +1032,16 @@
 
 (defn read-once
   "Gives an answer (`softland.store.read-path.answer`; of a lane's acts,
-  `softland.store.read-path.acts`), or one of the read path's words. It
-  never throws, and it holds nothing when it returns."
+  `softland.store.read-path.acts`; of what one holder holds,
+  `softland.store.read-path.lanes/held-answer`), or one of the read path's
+  words. It never throws, and it holds nothing when it returns."
   [^ReadPath read-path query]
   (try
     (let [[outcome query] (checked query)]
       (cond
         (= :word outcome) query
         (= :acts (first (:asks query))) (read-acts-once read-path query)
+        (= :held (first (:asks query))) (read-held-once read-path query)
         :else (read-once* read-path query)))
     (catch Throwable t
       (words/word :reach-the-store (what-threw t)))))
@@ -1148,14 +1167,16 @@
 (defn read-live
   "Gives `{:now answer, :leave-with handle}`, or one of the read path's
   words. A query of a lane's acts is not kept live: it gives
-  `:keep-a-read-of-acts-live` at once, with no call to Rama. It never
-  throws."
+  `:keep-a-read-of-acts-live` at once, with no call to Rama; nor is a
+  query of what one holder holds, which gives
+  `:keep-a-read-of-what-is-held-live`. It never throws."
   [^ReadPath read-path query f]
   (try
     (let [[outcome query] (checked query)]
       (cond
         (= :word outcome) query
         (= :acts (first (:asks query))) (words/word :keep-a-read-of-acts-live nil)
+        (= :held (first (:asks query))) (words/word :keep-a-read-of-what-is-held-live nil)
         :else (read-live* read-path query f)))
     (catch Throwable t
       (words/word :reach-the-store (what-threw t)))))
