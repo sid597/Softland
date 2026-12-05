@@ -68,7 +68,7 @@ section { display: flex; flex-direction: column; gap: 22px; }
 .card > h3 + .sub { margin-top: -8px; }
 .sub { color: var(--ink-2); font-size: 14px; max-width: 80ch; }
 .src { color: var(--ink-2); font: 400 12px/1.4 var(--mono); overflow-wrap: anywhere; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 20px; align-items: start; }
 ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
 .findings { counter-reset: f; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 .findings li { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
@@ -76,7 +76,7 @@ ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .findings .how { color: var(--ink-2); font-size: 13px; }
 
 /* bars */
-.bars { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; column-gap: 14px; row-gap: 10px; align-items: center; }
+.bars { display: grid; grid-template-columns: minmax(110px, 34%) 1fr; column-gap: 14px; row-gap: 10px; align-items: center; }
 .bars .name { font-size: 14px; }
 .bars .name small { display: block; color: var(--ink-2); font-size: 12px; }
 .bars .track { position: relative; height: 22px; display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -122,6 +122,7 @@ td .note { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 2
 .tabs button:focus-visible, .part:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .filegrid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; }
 @media (max-width: 760px) { .filegrid { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 34px; } }
+@media (max-width: 560px) { .bars { grid-template-columns: minmax(0, 1fr); row-gap: 3px; --bf: 0.58; --sf: 0.68; } .bars .name { margin-top: 9px; } }
 pre { margin: 0; font: 400 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .filetext { display: flex; flex-direction: column; gap: 2px; }
 .part { text-align: left; font: inherit; color: inherit; background: none; border: 0; border-left: 3px solid var(--hair); padding: 6px 0 6px 12px; cursor: pointer; width: 100%; }
@@ -191,7 +192,7 @@ function bars(rows, opt = {}) {
   const g = el("div", { class: "bars" });
   for (const r of rows) {
     const bar = el("div", { class: "bar" + (r.quiet ? " quiet" : "") });
-    bar.style.width = "calc(" + (100 * r.value / max).toFixed(2) + "% * 0.78)";
+    bar.style.width = "calc(" + (100 * r.value / max).toFixed(2) + "% * var(--bf, " + (opt.factor || 0.72) + "))";
     const row = el("div", { class: "row", tabindex: "0" },
       el("div", { class: "name" }, r.name, r.small ? el("small", { text: r.small }) : null),
       el("div", { class: "track" }, bar, el("span", { class: "val", text: r.label != null ? r.label : fmt(r.value) })));
@@ -201,11 +202,12 @@ function bars(rows, opt = {}) {
   return g;
 }
 /* stacked bars, each row a whole of 100: rows [{name, segs:[{v, cls, label}], end}] */
-function stacks(rows, legend) {
+function stacks(rows, legend, opt = {}) {
   const g = el("div", { class: "bars" });
   for (const r of rows) {
     const st = el("div", { class: "stack" });
     for (const s of r.segs) { if (!s.v) continue; const sp = el("span", { class: s.cls }); sp.style.flex = s.v + " 1 0"; st.append(sp); }
+    if (opt.max) { const tot = r.segs.reduce((a, s) => a + s.v, 0); st.style.flex = "0 0 calc(" + (100 * tot / opt.max).toFixed(2) + "% * var(--sf, " + (opt.factor || 0.8) + "))"; }
     const row = el("div", { class: "row", tabindex: "0" }, el("div", { class: "name" }, r.name, r.small ? el("small", { text: r.small }) : null),
       el("div", { class: "track" }, st, el("span", { class: "val", text: r.end })));
     hover(row, r.segs.map((s) => [s.label, s.name]));
@@ -294,7 +296,7 @@ for (const B of D.blocks || []) {
   for (const F of B.figures || []) {
     let body = null;
     if (F.type === "bars") body = bars(F.rows, F.opt);
-    else if (F.type === "stacks") body = stacks(F.rows, F.legend);
+    else if (F.type === "stacks") body = stacks(F.rows, F.legend, F.opt);
     else if (F.type === "table") body = table(F.head, F.rows);
     else if (F.type === "list") body = el("ul", { class: "plain" }, F.items.map((t) => el("li", { text: t })));
     else if (F.type === "pre") body = el("pre", { text: F.text });
