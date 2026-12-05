@@ -2248,3 +2248,42 @@ The subject's second run, made in the first queue for its `SHOWN`
 lines: 252 s for the whole command (258 s test by test at 22:15, 272.7
 s in builder 8's set), and 447,661, 202,114 and 164,628 worlds in the
 three tests.
+
+## 23:38 The page and the report after the last runs
+
+The report took in the history, the sampler's count and the run at
+7f75eee: the answer's point on the store's slowest check, two points
+under the sheet's fourth line, the judged first step, rows 28 and 29 of
+the guesses, one more line under what tonight cannot show, and a
+paragraph under research that says the last hour's finding is none.
+
+The page got three figures from the kept files (the proof at eleven
+commits, the worlds on either side of the step, the sampler's cut) and
+guess rows 28 and 29. Built with `python3 -I page/build.py`; nothing
+runs over the edge at 360, 390 and 1280 px; looked at in a browser at
+1280. Published again at 23:38 as the same artifact, version
+`1796513881-b0c1`.
+
+A second builder was set on the numbers of everything that went in
+after 22:40 ([briefs/auditor-2.md](briefs/auditor-2.md)), read-only as
+the first. What it finds is a claim to check, and goes in below.
+
+## 23:39 Two late readings that the report's sentences stand on
+
+Read, after the sentence was written and before it was sent: the
+store's own step. `softland.store.read-path/settle!` says of itself
+"Recomputes `known` and `reading` (re-checking `:read-set` equality on
+every step)", and calls `sources/reading` with the read's query, what
+it knows, its sources and its snapshots, and no earlier result. So the
+report's "worked out from nothing in each step" holds by the source and
+not only by the proof's docstring, which is where the session had it
+from.
+
+Read from the proof's own print at the subject: "the thirteen scenarios
+of what points at a thing, 2019 states and 13 ends". It is the one line
+that prints ends beside worlds. The five kept runs from e7f1f6c on print
+it so; the runs at 9541425, 9d08cf5 and ca33cd0 print 1,755 worlds and
+13 ends for the same thirteen scenarios, so this play grew by 15% in
+the step where the plays of lists of writes multiplied. The report's
+judged first step now gives the line as the measure of the worlds in
+between for one play. No other play prints its ends.

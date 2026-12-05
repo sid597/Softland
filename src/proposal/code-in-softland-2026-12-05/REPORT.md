@@ -1101,8 +1101,12 @@ of what each would save:
    world once however many orders lead to it, since it keeps a set of
    the worlds seen. What such a way would spare is the worlds in
    between, where one of two such moves is made and the other not yet.
-   Whether the player's moves are of that kind was not looked at, and a
-   proof that walks fewer worlds must show why the ones left out cannot
+   One line that the proof prints at the subject gives their measure
+   for one of its plays: the thirteen scenarios of what points at a
+   thing met 2,019 worlds and came to 13 ends. Whether the player's
+   moves are of that kind was not looked at. And that the order does
+   not matter is the very thing this proof shows, so a proof that walks
+   fewer worlds must show by other means why the ones left out cannot
    differ. The sampler says how much
    each could save. The player was making the next world in 73% of its
    samples and looking a world up in its set of worlds seen in 21%, and
@@ -1569,6 +1573,13 @@ two parts of one file, which a check by file stops and a check by part
 lets through, and the build is broken. And its numbers counted files
 inside one pair of sides, where the sentence counts pairs.
 
+The last hour's finding about the slow proof is no research either. That
+the worlds of an exhaustive check multiply with each thing that can be
+in flight is the textbook trouble of model checking, and its answers
+are known outside this repository. What is Softland's own in it is only
+where the word of a check could be kept: beside the act that it
+checked, as facts (under the sheet's last line).
+
 The procedure left a place for your guesses beside the session's. The
 session's own were wrong often enough tonight to show what they are for.
 
@@ -1590,6 +1601,9 @@ session's own were wrong often enough tonight to show what they are for.
 - Whether that proof has to walk every order at its present size, and
   whether its moves are of the kind where the order of two cannot
   matter. The session read the player and did not judge it.
+- What the store's `reading` costs a live read in the product. The
+  sampler's two fifths are of a proof whose worlds hold a handful of
+  rows, and nothing was sampled in the runtime. The profile is one run.
 - Whether the key names and shapes are right. They were made in an hour to
   get the runs going.
 - How often each two-writer case happens in real work, and whether what git
@@ -1623,6 +1637,13 @@ where it stands. They are sorted by whose each is, as the root page asks:
 yours (a rule of the store, one of the store's own forms, spending);
 theirs (whoever writes code into a lane, with a default that Softland
 owes them as data they can change); and what you have decided already.
+
+Two small things from the last hour are in none of the three lists. By
+the root page they are a session's own to do, and tonight's procedure
+kept its hands off the store's tree: the sentence on time in the proofs'
+page, which was true on 12 October, and a check that holds the slow
+proof's own count of worlds. Both are under the sheet's fourth line, in
+point 1 of the judged answer.
 
 ### Yours
 
