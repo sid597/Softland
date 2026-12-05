@@ -1338,3 +1338,150 @@ If it is spread evenly, the proof is slow by its size and only running
 fewer proofs for a change helps; if it is in two or three tests, those are
 the first thing to look at, and that is Sid's proof to change, not this
 experiment's.
+
+## 22:11 The change count held against age: what ran (guess 23)
+
+`runs/change-rate/by_age.py`, run at 22:07, a minute after the guess was
+pushed (`3392881`). What it printed is kept beside it as `by-age.txt`. Its
+four checks hold: no row without a living part; no age below zero; 2,799
+changes, as in the result file; and the parts alive at the end are the
+stock at the subject, class by class (1,226). Git calls 14 files moved,
+and their parts' lives were carried along.
+
+| | guessed | ran | |
+|---|---|---|---|
+| (a) a table against a function, mean age at the last commit | at least 1.25 | 31.0 against 19.8 days: 1.57 | held |
+| (a) tables against computation, by part and commit lived | 2.0 to 2.9 | 2.21 (87.1 against 39.5 of each 1,000) | held |
+| (b) the same, by byte and commit lived | 0.8 to 1.2 | 1.09 | held |
+| (c) a function in its first week against one past its 30th day | at least 2 | 1.06 (41.8 against 39.5) | not held |
+| (d) tables against computation past the 30th day | at least 3 | 2.44 (1.21 by byte) | not held |
+| (d) the same in the first week | at most 2 | 1.77 (0.99 by byte) | held |
+
+What it says. Tables are older, so the count over the parts at the subject
+gave them too high a rate: 3.04 becomes 2.21. With size taken out as well,
+1.09. Counting changes of code alone (the script prints these too) it is
+3.75 by part and 1.86 by byte: more than half of the changes to functions
+are to their prose and three quarters of the changes to tables are to
+their code.
+
+Age shows nothing, as the entry before the count said it would mean if (c)
+failed. The dates say why: 37 of the 96 commits are from 6 to 16 October,
+none from 17 October to 17 November, 59 from 18 November to 2 December. A
+part is of this burst or of the last one: 3,860 of the 62,574 part-commits
+of the four classes lie between the 8th and the 30th day. The band's 6.59
+for tables rests on 7 changes and is no number. So the sentence that the
+entry held ready, "a table goes on being changed after a function of its
+age has settled", has no ground here: functions do not settle in this code
+base.
+
+One doubt of the session's own, checked: "2.07 for changes of code, byte
+for byte" was held against bytes that include docstrings. Against bytes
+without them it is 2.02 (docstrings are 25.4% of a table's bytes and 27.5%
+of computation's). `by_byte.py` now prints that line too.
+
+Not done: a renamed definition, or one moved to another file, begins a new
+life in this count (the rows give it as one removed and one added). That
+makes parts look younger than they are, in every class.
+
+## 22:12 The turn's times on a quiet machine: what ran (guess 22)
+
+Builder 8, 21:58 to 22:07, handed back at 22:08. The load was 0.01 before
+its first command; its own runtime and JVMs then held it at 1.6 to 3.1 on
+four cores. Its result is section 6b of `runs/pass-d/RESULT.md`, with a
+line for each number in `runs/pass-d/quiet.edn`. Checked by the session
+before the commit: its copy of the loop program differs from builder 2's in
+the namespace's name, the scratch folder and the port, and in nothing else;
+no JVM was left; its files hold no name of a model and no address but the
+stand-in's.
+
+| | guessed | ran | |
+|---|---|---|---|
+| (a) a turn, whole tree out and the smallest proof | 6 to 10 s | 4.9 to 5.4 s | not held: faster |
+| (b) the proof and its JVM, of the turn | 55 to 75% | 44 to 49% | not held: less |
+| (b) guess 4's "over 80%" still fails, "under 15 s" holds | | both so | held |
+| (c) whole tree out | 2 to 4 s | 2.5 to 2.9 s | held |
+| (c) one file out | 0.5 to 1 s | 0.6 to 0.9 s | held |
+| (c) the act | under 100 ms | 22 to 24 ms | held |
+| (d) the pure proof that sees the change, in a JVM of its own | 15 to 40 s | 5.7 to 7.6 s | not held: faster |
+| (e) in a JVM that stays up, all loaded again, then the checks | under 8 s | 1.08 + 2.79 s | held |
+| (e) only the changed namespace loaded again, then the checks | under 2 s | 0.04 + 2.65 s | not held: the checks alone take 2.7 s |
+| (e) six checks fail as they should | | 775 pass, 6 fail | held |
+
+(a) failed low and not high, so the entry's line "the cost of a turn was
+never the load" does not apply: the first set's 14 to 19 s were mostly the
+load, 2 to 5 times the quiet numbers, part by part.
+
+What the session had wrong, and it is its own error and not the builder's:
+pass D's result page says of the read path's pure proof "274 to 486 s
+against tens of seconds on a quiet machine". Nobody had run it on a quiet
+machine. Alone, with nothing beside it, it took 272.7 s. The other three
+pure proofs took 1.6, 5.7 and 2.2 s. The report never carried the "tens
+of seconds"; it did say that the whole check was "about five minutes" of
+every task in the trial without saying what the five minutes were. They
+were this one proof.
+
+Builder 8's reload times are by subtraction: its timer was read after the
+checks. It says so in its result. The script of part C lay in scratch and
+is not kept.
+
+## 22:15 Where the slow proof's time goes: what ran (guess 24)
+
+The session's own run, 22:10 to 22:14, in the repository's checkout, one
+JVM, load 0.07 before. Kept: `runs/pass-d/slow-proof-each-test.clj` and
+what it printed, `runs/pass-d/slow-proof-times.txt`. The proof has 22
+tests and not 23, as the entry before the run said: the session had
+counted the lines that hold the word.
+
+258 s by the clock (builder 8's run of the same proof, from a tree out of
+the store and with its own load beside it, took 272.7 s). 297 checks
+passed, none failed, as in every other run of the night.
+
+| test | seconds | assertions |
+|---|---:|---:|
+| `the-reviews-probe-of-the-read-path-written-again` | 122.7 | 5 |
+| `an-asker-whose-own-permission-does-not-stand-is-told-nothing` | 64.1 | 3 |
+| `every-order-of-the-callbacks` | 59.5 | 67 |
+| `a-row-above-hers-is-read-after-her-own` | 8.7 | 4 |
+| the other 18 tests together | 1.1 | 218 |
+| the JVM's start and the loading of the proof | 1.9 | |
+
+The guess (at least 80% in at most three tests): held. Three tests take
+246.3 of the 258.3 s, 95%. Read in the proof's source, not measured
+further: each of the three calls `every-order`, which walks every order
+of the moves of a small world and compares each end with what a read
+asked once gives. So the time is the number of worlds, and the proof is
+slow because it is exhaustive, not because something in it waits.
+
+What the session does not know and did not try: how the time divides
+inside those three tests, and whether the worlds can be walked faster. The
+proof is Sid's and was not touched.
+
+## 22:15 Which changes can reach the slow proof (guess 25), before the count
+
+If one proof is nearly all of the whole check, the next question for
+"optimise for building" is how often a change needs it. A proof can be
+moved by a change only in a file that it loads. What it loads is its
+`require`s and theirs, and those are kept as edges
+(`runs/relations/edges.edn.gz`, builder 2's, read from the `ns` forms by
+clj-kondo). A count, by the session, from that file and builder 4's rows;
+nothing is run.
+
+Said before the count:
+
+- "Can reach" means: the commit adds, removes or changes a part, other
+  than in its docstring or its comments alone, in a source file that the
+  proof loads, directly or through another file.
+- Not seen by this: code loaded by other means than `require`. The
+  session looks for those by a search of the text and says what it finds.
+
+The guesses:
+
+(a) The read path's pure proof loads 40 to 60% of the kept source's 48
+    files, all of them the store's, and none of the wire, the command
+    line, the runtime or Auth.
+(b) 50 to 70% of the 96 commits can reach it. So for three to five in ten
+    commits the 258 s could be left out with no loss.
+(c) Of the trial's three tasks, the second (a new command) changed no
+    file that the proof loads; the first and third did. If so, the
+    session's own whole check made both agents wait four and a half
+    minutes on a proof that could not see the second task's change.

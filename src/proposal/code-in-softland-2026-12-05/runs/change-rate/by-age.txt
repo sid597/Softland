@@ -1,0 +1,44 @@
+checks
+  commits 96; files that git calls moved, with a life carried along: 14
+  rows that found no living part: none
+  ages below zero (a commit dated before the one that added the part), counted as zero: 0
+  changes counted: 2,799
+  parts alive at the end, by class, equal to the stock at the subject: yes (1,226 parts)
+
+| class | parts at the subject | mean age at the last commit, days | part-commits | changes | per 1,000 part-commits | million byte-commits | per million byte-commits | code alone, per million byte-commits |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ns forms | 48 | 31.0 | 3,128 | 403 | 128.8 | 12.40 | 32.5 | 8.2 |
+| values | 101 | 24.9 | 5,803 | 205 | 35.3 | 2.85 | 71.9 | 26.3 |
+| tables | 14 | 31.0 | 976 | 85 | 87.1 | 1.46 | 58.2 | 43.9 |
+| computation | 1,041 | 19.8 | 52,667 | 2,079 | 39.5 | 39.02 | 53.3 | 23.6 |
+
+tables against computation, by part and commit lived:        2.21
+the same, changes of code alone:                             3.75
+tables against computation, by byte and commit lived:        1.09
+the same, changes of code alone:                             1.86
+values against computation, by part and commit lived:        0.89
+values against computation, by byte and commit lived:        1.35
+mean age, a table against a function:                        1.57
+
+| age of the part | class | part-commits | changes | per 1,000 part-commits | per million byte-commits | of them code |
+|---|---|---:|---:|---:|---:|---:|
+| the first week | ns forms | 1,541 | 242 | 157.0 | 44.0 | 64 |
+| the first week | values | 3,292 | 96 | 29.2 | 86.5 | 25 |
+| the first week | tables | 420 | 31 | 73.8 | 59.3 | 24 |
+| the first week | computation | 32,971 | 1,377 | 41.8 | 60.2 | 641 |
+| the 8th to the 30th day | ns forms | 197 | 25 | 126.9 | 38.0 | 5 |
+| the 8th to the 30th day | values | 409 | 9 | 22.0 | 64.8 | 8 |
+| the 8th to the 30th day | tables | 69 | 7 | 101.4 | 70.4 | 7 |
+| the 8th to the 30th day | computation | 3,185 | 49 | 15.4 | 24.0 | 40 |
+| after the 30th day | ns forms | 1,390 | 136 | 97.8 | 21.8 | 33 |
+| after the 30th day | values | 2,102 | 100 | 47.6 | 62.4 | 42 |
+| after the 30th day | tables | 487 | 47 | 96.5 | 56.1 | 33 |
+| after the 30th day | computation | 16,511 | 653 | 39.5 | 46.3 | 239 |
+
+the first week: tables against computation 1.77 by part, 0.99 by byte; values against computation 0.70 by part, 1.44 by byte
+the 8th to the 30th day: tables against computation 6.59 by part, 2.93 by byte; values against computation 1.43 by part, 2.70 by byte
+after the 30th day: tables against computation 2.44 by part, 1.21 by byte; values against computation 1.20 by part, 1.35 by byte
+ns forms: the first week against after the 30th day, by part and commit: 1.61
+values: the first week against after the 30th day, by part and commit: 0.61
+tables: the first week against after the 30th day, by part and commit: 0.76
+computation: the first week against after the 30th day, by part and commit: 1.06

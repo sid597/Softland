@@ -19,9 +19,10 @@ import collections, gzip, re
 
 summary = open("runs/pass-e/summary.edn", encoding="utf-8").read()
 all_part = summary[: summary.index(":by-tree")]
-stock = {}
-for cls, forms, size in re.findall(r":([a-z-]+) \{:forms (\d+), :bytes (\d+), :doc-bytes \d+\}", all_part):
+stock, doc = {}, {}
+for cls, forms, size, d in re.findall(r":([a-z-]+) \{:forms (\d+), :bytes (\d+), :doc-bytes (\d+)\}", all_part):
     stock[cls] = (int(forms), int(size))
+    doc[cls] = int(d)
 
 changed, code, events, by_part = (collections.Counter() for _ in range(4))
 with gzip.open("runs/change-rate/changes.tsv.gz", "rt", encoding="utf-8") as f:
@@ -52,6 +53,10 @@ print()
 print(f"tables against computation, part for part:          {per_part['table'] / per_part['computation']:.2f}")
 print(f"tables against computation, byte for byte:          {per_kb['table'] / per_kb['computation']:.2f}")
 print(f"the same, for changes of code alone:                {code_kb['table'] / code_kb['computation']:.2f}")
+no_doc = {c: code[c] / (stock[c][1] - doc[c]) for c in ("table", "computation")}
+print(f"the same, held against bytes without docstrings:    {no_doc['table'] / no_doc['computation']:.2f}"
+      f"   (docstrings are {100 * doc['table'] / stock['table'][1]:.1f}% of a table's bytes, "
+      f"{100 * doc['computation'] / stock['computation'][1]:.1f}% of computation's)")
 top = by_part.most_common(2)
 print(f"the two most-changed tables: {top[0][0]} {top[0][1]}, {top[1][0]} {top[1][1]}: "
       f"{top[0][1] + top[1][1]} of {changed['table']}")
