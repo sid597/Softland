@@ -1945,3 +1945,18 @@ path's pure code is what is dear for each world, and that is the code
 that answers reads in the product: a finding about the store. If the
 proof's own player holds it, the cost is the proof's bookkeeping and
 says nothing about a read.
+
+## 23:08 Guess 28, continued: where between 25 and 28 November
+
+The queue has not ended. So far the whole command took 9, 12, 12, 31 and
+84 s at the commits of 12 and 16 October and 21, 22 and 25 November, and
+at 28 November (ea6cbb0) three of its tests have taken 250 s with one
+still to run. So the step is in those three days, which is the
+permission series, and not at 2 December where the session put it.
+Three commits between the two changed the proof's file: ca33cd0 (27
+November, 20:16), e7f1f6c (28 November, 03:54) and d1e9087 (28 November,
+11:07). The proof is run at each, after the profile, the same way.
+
+The guess: at ca33cd0 still under 120 s; the step is at e7f1f6c, where
+the proofs were written again for the new permissions, at least 200 s
+there (5 in 10); d1e9087 within 15% of ea6cbb0.
