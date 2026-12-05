@@ -82,9 +82,171 @@ Sid had not answered, so the defaults that he was shown hold: a store that
 is thrown away, nothing pushed, two builders at most, the session's reading
 of his two words.
 
+**19:38. A fork on pushing, and how the session went.** When the session
+stopped to wait for the builders, the cloud environment's stop hook said:
+"There are untracked files in the repository. Please commit and push these
+changes to the remote branch." The hook is the environment's (the
+repository's own `.claude/settings.json` holds no stop hook). The root page
+says that pushing is Sid's alone, and he had been told an hour before that
+without his word nothing is pushed. So nothing was pushed. Read on the
+remote, not asked of him: twelve earlier `claude/*` branches are there, and
+`main` holds merges of four of them, so earlier cloud sessions did push
+their own branch. That is evidence of a practice, and not his word for
+tonight. What is done instead, so that a restart of the container does not
+take the night with it: at each milestone a git bundle of the commits is
+sent to him through the app. The first went at 19:40 with the procedure.
+The builders' files are left untracked while they are being
+written, and are committed when a part is whole.
+
 A choice of the session's, said here because the plan in chat said "every
 act and answer" is kept as files: the acts are kept whole for one tree at
 one cut, and for every other act its answer and the SHA-256 of its facts.
 The reason: the acts of the wide scopes hold the text of the repository
 again, about 116 MB, and they can be made again from the program and the
 commit.
+
+**19:41. Sid's answer,** as he typed it, but for the names of two models,
+which stand in square brackets here: "Yes to all the defaults ypu said ..
+except usage .. so for builders yess use the [one model] and you can uss
+xhigh or max soth those note only for builders. Ifff you need thinking or
+anything else like tga you can use [a higher model] xhigh or [the same at
+max] but ATMOST 2 and only gor thinking and higher level work. There are
+quite a few questions i m interested to see how you think through and
+arrive at what type of research will come out of it if any. I would say
+you to be very intellectually honest"
+
+How the session reads it, said to him in chat at 19:43 and his to turn:
+tonight's acts go into a store that is thrown away, and the kept log comes
+later from the same program run against his depot; nothing is pushed (his
+yes is to the default, which was that); builders run on the model that he
+names for them, with no limit on their number, and at most two sessions of
+the model that he names for thinking are used, for thinking only;
+the reading of his two words stands. He asks for three things beyond the
+runs: how the questions were thought through, what kind of research could
+come of it "if any", and intellectual honesty.
+
+**19:42 to 19:49. First results of the builders** (theirs, in `runs/`; not
+yet judged by the session). The cutter read 809 of 814 Clojure and EDN
+files, and none of the five that it could not read is in "kept". The core
+put "kept" into the store under cut B (135 files, 6,097 parts, 28,239 facts
+in 112 acts, all accepted) and brought back 135 of 135 with git's ids, from
+16 range reads. The sort: of 1,160 definitions of kept source, 10.3% are
+values and tables and 89.7% computation; docstrings are 35.4% of its bytes.
+A wall that no guess foresaw: the wire turns away a frame that holds a run
+of more than 65,536 characters with no blank or delimiter, before any gate
+sees it.
+
+**19:50. A weakness of the procedure, and four runs added to meet it.** The
+number that the procedure leads with, "comes back byte for byte", is close
+to true by construction: a cut that tiles a text, sent and read back in
+order, gives the text. 135 of 135 says that the program has no bug and that
+the limits were met, and little else. The procedure's first guess was
+written as if it were a finding. The places where the result is not known
+beforehand are others, and four runs were added for them
+([briefs/additions-1.md](briefs/additions-1.md),
+[briefs/builder-3.md](briefs/builder-3.md),
+[briefs/builder-4.md](briefs/builder-4.md)):
+
+1. **Arm H:** a third rule for a thing's id in the replay, the id is the
+   content (git's own model, at the grain of a part). Reason: N and K are
+   both "a place that changes"; the third family is "a value that never
+   changes", and Sid's June note asks about exactly this ("3 identies").
+2. **The second turn:** a store started from the code that came out of the
+   store. Reason: it tests whether what was stored is enough to build the
+   store, which equal bytes of 135 files do not say.
+3. **Two writers on one file,** six cases, beside git's merge of the same
+   two edits. Reason: the vision says that agents and humans can build on
+   what is kept as data "without getting into git merge deadlocks". Nothing
+   in the procedure held that sentence against the store as it is.
+4. **Where the changes go:** the history's changes to kept source, counted
+   by the sort's classes, and docstring apart from code. Reason: the sort
+   says what the code is on one day. "How do I optimise for building" turns
+   on what is changed, and how often.
+
+**19:51. The session's guesses for the added runs, written before any of
+them ran.** Numbered on from the procedure's seven.
+
+8. *Arm H.* Trees at the last commit and at three earlier ones come back
+   byte for byte by reads alone; under N and K only the present does,
+   without a fold of the lane's acts (this holds by construction, and is
+   said for completeness). H writes more facts for a median commit than K,
+   between 1.5 and 3 times, since every commit writes its tree and each
+   changed file a new list of parts. The reads before writing (is this text
+   there already) are about as many as the parts of the changed files, some
+   hundreds for a commit. For the commit that moves thirteen files
+   (`085bca4a`), H writes fewer than 20 facts for the moves, K one for each
+   file, N thousands.
+9. *The second turn.* Three times yes, at 75%. If it fails, then because
+   the runtime needs a path that "kept" does not hold (a resource, a page of
+   the sign-in), which would say that the scope was drawn too narrow, by the
+   session.
+10. *Two writers.* (1) Two functions far apart: git merges, the store takes
+    both, no difference. (2) The same function: git stops; a shared lane
+    that already holds the place refuses the second writer; a shared lane
+    that does not hold it yet takes both and the later wins with no word to
+    either; two lanes take both, and a plain read gives the nearer with no
+    word. (3) Both add at the end: git stops; the store takes both, with one
+    order number twice, and the file reads as Clojure with both functions.
+    (4) Neighbours: git merges if a line between them is unchanged; the
+    store takes both. (5) One renames, one calls: git merges and the program
+    is broken; the store takes both and the program is broken; neither says
+    so. (6) A careless writer: git has no such writer and stops; the store
+    takes the write and the first writer's text is no longer current, with
+    no word. In sum: git stops in three of six; the store raises a conflict
+    to a writer in one setting of one case. The store lets through one case
+    that git stops for no good reason (3), and loses a writer's current text
+    with no word in two (2 in a fresh or separate lane, 6).
+11. *Where the changes go.* Values and tables, 10.3% of the definitions, take
+    between 5% and 12% of the changes to definitions, the session's point
+    guess 8%. For each hundred parts, tables are changed at least twice as
+    often as computation, and plain values less often than computation.
+12. *Docstrings.* Of the changes to computation parts, at least 30% change
+    only the docstring or comments and leave the code as it was; point guess
+    35%.
+
+**19:52. The session's view of what research could come of this, written
+before the related-work view is read.** Numbers in this entry are recalled,
+not checked tonight.
+
+- Tonight is an engineering spike with its procedure written first. What it
+  can give: inputs to Softland's design (limits, missing means, what each
+  rule of identity costs), a thing to look at, and a method that later
+  imports can reuse. It cannot give a research result: one repository, no
+  one working in it, and constructions that are known.
+- The parts are old. Smalltalk kept methods as records in a shared store
+  (ENVY, 1990s) and later moved back to files to live with git (Tonel).
+  codeq (2012) put git history into Datomic at the grain of a definition.
+  Unison keeps definitions by the hash of their content, with names as data
+  beside. Glean, Kythe and CodeQL keep code as queryable facts, read-only.
+  Merging at the grain of a declaration is twenty years of papers
+  (semistructured and structured merge), with a stable result as the
+  session recalls it: fewer false textual conflicts, some new mistakes, and
+  the conflicts that only a build or a test finds stay.
+- What is new is who writes. Those systems were made for people, and
+  lost to the pull of everything that works on files. Agents need no editor.
+  They need to find the parts that matter, and to write at once with many
+  others without losing work. So the questions that earlier work could not
+  ask: (a) with many agents at once on one codebase, is the whole cost of
+  bringing their work together lower in a store with a place for each
+  function, lanes and overlay reads than with git worktrees and merges;
+  (b) does an act that records what its writer read make it possible to
+  find and redo work whose grounds have changed; (c) does a declared model
+  with made code hold up when agents and people both change it.
+- The session's guess of the kinds: for tonight, none. The nearest real
+  kind is a report of a working system, with what was learned (the venues
+  that take those are workshops on live programming and programming
+  experience, and essay tracks). A measurement over many repositories of
+  "where the changes go, by class" is cheap and may exist already. A
+  controlled comparison of (a) is months: it needs tasks, many runs, and a
+  control that is as well tuned as the store, which is the hard part.
+- What the session expects the related-work view to correct: it does not
+  know the work of the last two years on many agents in one repository.
+
+**19:53. Started:** builder 3 (two writers, its runtime on port 8900),
+builder 4 (where the changes go, no store), and the related-work view
+([briefs/thinker-1.md](briefs/thinker-1.md)): one thinking session, the first
+of the two that Sid allows, asked for its view and the grounds, with web
+search, and told to send no word of this project outward. Builders 1 and 2
+were told of their additions at 19:45. The procedure's line "at most two
+builders" no longer holds, by Sid's answer; the procedure's page is
+left as it was written, and this entry is the change.
