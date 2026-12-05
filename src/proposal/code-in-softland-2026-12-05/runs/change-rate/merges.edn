@@ -1,0 +1,379 @@
+;; every merge of the fetched history (rev-list --merges --all); made by x1.b4.merges
+{:merges-in-all 9,
+ :merges
+ [{:date "2026-11-28T23:13:52+05:30",
+   :first-parent-of-subject true,
+   :merge "e2409d97",
+   :clj-files-b 44,
+   :clj-files-a 0,
+   :files [],
+   :b "9f2c56d0",
+   :merge-tree nil,
+   :base "a4f92dfe",
+   :subject "Store and stack: the form of an act",
+   :both-changed 0,
+   :a "c49e28a0"}
+  {:date "2026-11-28T23:13:52+05:30",
+   :first-parent-of-subject true,
+   :merge "c49e28a0",
+   :clj-files-b 31,
+   :clj-files-a 0,
+   :files [],
+   :b "a4f92dfe",
+   :merge-tree nil,
+   :base "0f2024f7",
+   :subject
+   "Sign-in: no program is a person, the yes page's lend, and 22 Nov marks",
+   :both-changed 0,
+   :a "b6c3f5de"}
+  {:date "2026-11-28T23:13:52+05:30",
+   :first-parent-of-subject true,
+   :merge "b6c3f5de",
+   :clj-files-b 29,
+   :clj-files-a 0,
+   :files [],
+   :b "0f2024f7",
+   :merge-tree nil,
+   :base "de68997d",
+   :subject
+   "Auth: stored forms, emails as hashes, accounts and invitations",
+   :both-changed 0,
+   :a "b28da7cc"}
+  {:date "2026-11-28T21:44:38+05:30",
+   :first-parent-of-subject false,
+   :merge "cc7c1b1c",
+   :clj-files-b 39,
+   :clj-files-a 44,
+   :files
+   [{:path "src-command/softland/command/main.clj",
+     :status-b "M",
+     :status-a "M",
+     :case 1,
+     :same-part-changes [],
+     :b
+     {:changed
+      {[:ns "softland.command.main" 0] :code,
+       [:def "commands" 0] :code,
+       [:defn- "act-of" 0] :code,
+       [:defn- "sign-in!" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false},
+     :same-parts [],
+     :flags #{:both-touched-forms},
+     :a
+     {:changed {[:defn- "give!" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false}}
+    {:path "src-runtime/softland/runtime/seam.clj",
+     :status-b "M",
+     :status-a "M",
+     :case 1,
+     :same-part-changes [],
+     :b
+     {:changed
+      {[:defn- "call-now" 0] :code,
+       [:defn "person?" 0] :code,
+       [:defn- "end-agent-now" 0] :docstring-only,
+       [:defn- "seems-gone?" 0] :docstring-only,
+       [:def "default-numbers" 0] :code,
+       [:defn "standing" 0] :docstring-only,
+       [:defn- "beneath?" 0] :code,
+       [:ns "softland.runtime.seam" 0] :docstring-only,
+       [:defn- "caller-now" 0] :code,
+       [:defn- "derived" 0] :code},
+      :added
+      [[:defn "email-hash" 0]
+       [:defn- "claim-of" 0]
+       [:defn- "invite-now" 0]
+       [:defn- "take-back-now" 0]],
+      :removed [],
+      :gaps-changed true},
+     :same-parts [],
+     :flags #{:both-touched-forms},
+     :a
+     {:changed
+      {[:defn- "send-all-now" 0] :code,
+       [:defn- "act-id-of" 0] :code,
+       [:defn- "sent" 0] :code},
+      :added [[:defn- "answered" 0]],
+      :removed [],
+      :gaps-changed true}}
+    {:path "src-runtime/softland/runtime/sign_in.clj",
+     :status-b "M",
+     :status-a "M",
+     :case 2,
+     :same-part-changes
+     [{:part [:defn "setup!" 0], :a :code, :b :code}],
+     :b
+     {:changed
+      {[:defn "answer!" 0] :code,
+       [:defn "setup!" 0] :code,
+       [:defn "ask!" 0] :code,
+       [:ns "softland.runtime.sign-in" 0] :code,
+       [:defn "enter!" 0] :code,
+       [:defn "asked" 0] :code},
+      :added
+      [[:defn- "agent-party" 0]
+       [:defn "lend!" 0]
+       [:defn "lent-now" 0]],
+      :removed [],
+      :gaps-changed true},
+     :same-parts [[:defn "setup!" 0]],
+     :flags
+     #{:case-4-parts-follow :both-touched-forms :case-2-same-part},
+     :a
+     {:changed
+      {[:defn "setup!" 0] :code,
+       [:defn- "making-act" 0] :code,
+       [:defn "name!" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false}}
+    {:path "src-wire/softland/wire/words.clj",
+     :status-b "M",
+     :status-a "M",
+     :case 2,
+     :same-part-changes
+     [{:part [:ns "softland.wire.words" 0],
+       :a :docstring-only,
+       :b :docstring-only}],
+     :b
+     {:changed
+      {[:def "could-nots" 0] :code,
+       [:defn- "own-fault" 0] :code,
+       [:def "reasons" 0] :code,
+       [:def "shapes" 0] :code,
+       [:ns "softland.wire.words" 0] :docstring-only,
+       [:def "words" 0] :code},
+      :added [[:defn "account?" 0]],
+      :removed [],
+      :gaps-changed true},
+     :same-parts [[:ns "softland.wire.words" 0]],
+     :flags #{:both-touched-forms :case-2-same-part},
+     :a
+     {:changed {[:ns "softland.wire.words" 0] :docstring-only},
+      :added [],
+      :removed [],
+      :gaps-changed false}}
+    {:path "test-runtime/softland/runtime/checks.clj",
+     :status-b "M",
+     :status-a "M",
+     :case 2,
+     :same-part-changes [{:part [:defn "run!" 0], :a :code, :b :code}],
+     :b
+     {:changed
+      {[:defn "run!" 0] :code,
+       [:ns "softland.runtime.checks" 0] :code,
+       [:def "short-numbers" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false},
+     :same-parts [[:defn "run!" 0]],
+     :flags #{:both-touched-forms :case-2-same-part},
+     :a
+     {:changed {[:defn "run!" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false}}
+    {:path "test-runtime/softland/runtime/command_pure_proof.clj",
+     :status-b "M",
+     :status-a "M",
+     :case 2,
+     :same-part-changes
+     [{:part [:ns "softland.runtime.command-pure-proof" 0],
+       :a :code,
+       :b :code}],
+     :b
+     {:changed
+      {[:defn "-main" 0] :code,
+       [:ns "softland.runtime.command-pure-proof" 0] :code},
+      :added
+      [[:defn- "permission-checks" 0]
+       [:defn- "stand-in" 0]
+       [:defn- "sign-in-checks" 0]],
+      :removed [],
+      :gaps-changed true},
+     :same-parts [[:ns "softland.runtime.command-pure-proof" 0]],
+     :flags #{:both-touched-forms :case-2-same-part},
+     :a
+     {:changed
+      {[:ns "softland.runtime.command-pure-proof" 0] :code,
+       [:defn- "argument-checks" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false}}
+    {:path "test-runtime/softland/runtime/pure_proof.clj",
+     :status-b "M",
+     :status-a "M",
+     :case 2,
+     :same-part-changes
+     [{:part [:defn "-main" 0], :a :code, :b :code}
+      {:part [:ns "softland.runtime.pure-proof" 0],
+       :a :code,
+       :b :code}],
+     :b
+     {:changed
+      {[:def "who-says" 0] :code,
+       [:defn "-main" 0] :code,
+       [:defn- "who-says-checks" 0] :code,
+       [:ns "softland.runtime.pure-proof" 0] :code},
+      :added
+      [[:defn- "kept-program-sign-in-checks" 0]
+       [:defn- "email-checks" 0]
+       [:defn- "who-ends-an-agent-checks" 0]],
+      :removed [],
+      :gaps-changed true},
+     :same-parts
+     [[:defn "-main" 0] [:ns "softland.runtime.pure-proof" 0]],
+     :flags
+     #{:case-4-parts-follow
+       :case-3-added-at-same-spot
+       :both-touched-forms
+       :case-2-same-part},
+     :a
+     {:changed
+      {[:defn "-main" 0] :code,
+       [:defn- "source-checks" 0] :code,
+       [:ns "softland.runtime.pure-proof" 0] :code},
+      :added
+      [[:defn- "series-run" 0]
+       [:defn- "told" 0]
+       [:defn- "appends" 0]
+       [:defn- "series-checks" 0]],
+      :removed [],
+      :gaps-changed true}}
+    {:path "test-runtime/softland/runtime/two_lines_proof.clj",
+     :status-b "M",
+     :status-a "M",
+     :case 2,
+     :same-part-changes
+     [{:part [:defn- "run-checks!" 0], :a :code, :b :code}],
+     :b
+     {:changed {[:defn- "run-checks!" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false},
+     :same-parts [[:defn- "run-checks!" 0]],
+     :flags
+     #{:case-4-parts-follow :both-touched-forms :case-2-same-part},
+     :a
+     {:changed
+      {[:defn- "send-facts!" 0] :code, [:defn- "run-checks!" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false}}
+    {:path "test-wire/softland/wire/pure_proof.clj",
+     :status-b "M",
+     :status-a "M",
+     :case 2,
+     :same-part-changes
+     [{:part [:defn- "words-checks" 0], :a :code, :b :code}],
+     :b
+     {:changed
+      {[:defn- "words-checks" 0] :code,
+       [:defn- "credential-checks" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false},
+     :same-parts [[:defn- "words-checks" 0]],
+     :flags #{:both-touched-forms :case-2-same-part},
+     :a
+     {:changed {[:defn- "words-checks" 0] :code},
+      :added [],
+      :removed [],
+      :gaps-changed false}}],
+   :b "a4f92dfe",
+   :merge-tree
+   {:exit 1,
+    :clean false,
+    :conflicted-files
+    ["test-runtime/softland/runtime/README.md"
+     "test-runtime/softland/runtime/command_pure_proof.clj"
+     "test-runtime/softland/runtime/pure_proof.clj"],
+    :messages
+    ["Auto-merging src-command/softland/command/main.clj"
+     "Auto-merging src-runtime/softland/runtime/README.md"
+     "Auto-merging src-runtime/softland/runtime/seam.clj"
+     "Auto-merging src-runtime/softland/runtime/sign_in.clj"
+     "Auto-merging src-wire/softland/wire/words.clj"
+     "Auto-merging test-runtime/softland/runtime/README.md"
+     "CONFLICT (content): Merge conflict in test-runtime/softland/runtime/README.md"
+     "Auto-merging test-runtime/softland/runtime/checks.clj"
+     "Auto-merging test-runtime/softland/runtime/command_pure_proof.clj"
+     "CONFLICT (content): Merge conflict in test-runtime/softland/runtime/command_pure_proof.clj"
+     "Auto-merging test-runtime/softland/runtime/pure_proof.clj"
+     "CONFLICT (content): Merge conflict in test-runtime/softland/runtime/pure_proof.clj"
+     "Auto-merging test-runtime/softland/runtime/two_lines_proof.clj"
+     "Auto-merging test-wire/softland/wire/pure_proof.clj"],
+    :stderr ""},
+   :base "de68997d",
+   :subject
+   "Merge program-sign-in-2026-11-28 into act-form-2026-11-28",
+   :both-changed 9,
+   :a "80bf5eff"}
+  {:date "2026-11-28T02:04:25+05:30",
+   :first-parent-of-subject true,
+   :merge "06a4fb66",
+   :clj-files-b 9,
+   :clj-files-a 24,
+   :files [],
+   :b "be6839ca",
+   :merge-tree nil,
+   :base "67376767",
+   :subject "Merge remote-tracking branch 'origin/main'",
+   :both-changed 0,
+   :a "4cb10471"}
+  {:date "2026-11-28T01:05:33+05:30",
+   :first-parent-of-subject false,
+   :merge "be6839ca",
+   :clj-files-b 9,
+   :clj-files-a 0,
+   :files [],
+   :b "b37b6959",
+   :merge-tree nil,
+   :base "67376767",
+   :subject
+   "Merge pull request #43 from sid597/claude/wizardly-mayer-7vsaym",
+   :both-changed 0,
+   :a "67376767"}
+  {:date "2026-11-27T23:50:44+05:30",
+   :first-parent-of-subject true,
+   :merge "fa9b7256",
+   :clj-files-b 22,
+   :clj-files-a 20,
+   :files [],
+   :b "4a563587",
+   :merge-tree nil,
+   :base "25cafbfe",
+   :subject
+   "Merge remote-tracking branch 'origin/claude/dreamy-pascal-rpz7m2'",
+   :both-changed 0,
+   :a "ca33cd09"}
+  {:date "2026-11-25T23:25:04+05:30",
+   :first-parent-of-subject true,
+   :merge "b0050076",
+   :clj-files-b 24,
+   :clj-files-a 0,
+   :files [],
+   :b "df2a29f4",
+   :merge-tree nil,
+   :base "752feb3c",
+   :subject
+   "Merge pull request #39 from sid597/claude/relaxed-franklin-n0w6hy",
+   :both-changed 0,
+   :a "752feb3c"}
+  {:date "2026-11-25T22:39:43+05:30",
+   :first-parent-of-subject true,
+   :merge "752feb3c",
+   :clj-files-b 58,
+   :clj-files-a 0,
+   :files [],
+   :b "c914509f",
+   :merge-tree nil,
+   :base "4369cfdd",
+   :subject
+   "Merge pull request #38 from sid597/claude/funny-bell-qxf3pu",
+   :both-changed 0,
+   :a "4369cfdd"}]}

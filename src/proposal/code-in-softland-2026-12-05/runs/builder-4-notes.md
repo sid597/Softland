@@ -14,4 +14,6 @@
 - 19:59 RESULT.md written. Then read LOG.md guesses 11, 12, 14 and held the result against them in the report.
 - 20:01 Section 9 asked. Wrote src/x1/b4/written.clj (calls x1.b4.change-rate). Gaps are paired by the key of the form before them. Sums are over every commit that changed a file that was there before; medians and ratios are over commits with an added line (90 of 90). Largest three by diff bytes. Check: for files added whole, the diff bytes equal the file bytes (1,232,464 both).
 - 20:04 Ran it (about 60 s); written.edn 22 KB; section 9 appended to RESULT.md.
+- 20:13 Section 10 asked (briefs/additions-2.md, B). Wrote src/x1/b4/merges.clj. Fork: merge-tree run with GIT_OBJECT_DIRECTORY in scratch (repo objects as alternates), so that the repository gets no new objects. Cases decided per file by my rule (written in RESULT section 10). 9 merges in all; 1 with Clojure on both sides (cc7c1b1c, not on the first-parent line).
+- 20:15 Ran it; merges.edn written; section 10 appended. Then read LOG.md's guess for it.
 - No wall met. No store, no runtime, no change in git.

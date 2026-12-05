@@ -29,3 +29,6 @@ Files made:
 
 ## Section 9 (added): bytes each grain writes, against git's added lines
 Sums over 90 commits: diff 1,614,365; whole files 13,183,784 (8.17× diff; median ratio 10.4); parts with gaps 5,717,843 (3.54×; median 4.11); parts with docstring apart 4,910,109 (3.04×; median 3.65). Without the largest three (371c6d2f, 752feb3c, 9d08cf53): 9.29× / 3.56× / 3.26×. Files added whole apart: 1,232,464 (all grains equal). Against 836,406 bytes at the subject: 1.9× / 15.8× / 6.8× / 5.9× (3.4× / 17.2× / 8.3× / 7.3× with added files). Files: src/x1/b4/written.clj, runs/change-rate/written.edn.
+
+## Section 10 (added): this repository's merges
+9 merges in the fetched history; 3 with Clojure/EDN changed on both sides; 1 of those (cc7c1b1c, off the first-parent line) with files in common: 9 files, case 1 in 2, case 2 in 7 (8 parts, 7 code/code, 1 docstring/docstring); case 3 flagged in 1 file, case 4 in 3. merge-tree stopped on 2 Clojure files (both case 2) and a README; merged 5 case-2 files cleanly. Against LOG guess 18: different files in 2 of 3 merges (67%, just under 70%, n=3); same part in 1 merge (holds). Files: src/x1/b4/merges.clj, runs/change-rate/merges.edn.

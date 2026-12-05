@@ -577,3 +577,83 @@ the history, and 7% at the median commit. The merge `752feb3c` is one of the
 largest three, and that is where most of the docstring-only changes are.
 None of this counts the growth that an index or the store's own facts would
 add.
+
+## 10. This repository's own merges (asked after the result; git alone)
+
+Made again with: `clojure -Sdeps '<as above>' -M:x1 -m x1.b4.merges`, which
+writes `merges.edn`. The code is `src/x1/b4/merges.clj`. It pairs parts with
+the same cutter and pairing as sections 2 to 7. The merge is made again with
+`git merge-tree --write-tree --name-only <first parent> <second parent>`.
+The trees it writes go into an object directory in my scratch, with the
+repository's objects read as alternates, so nothing is written to the
+repository. Scope: every `.clj`, `.cljc`, `.cljs` and `.edn` file of the
+repository.
+
+### What the run printed
+
+- **Merges in the fetched history:** 9 in all (`git rev-list --merges --all`),
+  every one with two parents. All are dated 25 to 28 November. 8 are on the
+  first-parent line of the subject. The ninth, `cc7c1b1c`, is a merge made
+  on a branch before that branch came in.
+- **Both sides changed a Clojure/EDN file since the merge base:** 1 of the 9.
+  It is `cc7c1b1c` (2026-11-28, "Merge program-sign-in-2026-11-28 into
+  act-form-2026-11-28"; base `de68997d`). Side a changed 44 such files and
+  side b changed 39; **9 files** were changed on both sides. In 6 of the
+  other 8 merges, one side changed no Clojure. In `fa9b7256` (20 and 22
+  files) and `06a4fb66` (24 and 9), the two sides changed no file in common.
+
+The 9 files, each with its case:
+
+| file | case | also | parts both changed: what a / what b |
+|---|---|---|---|
+| `src-command/softland/command/main.clj` | 1 different parts | | — |
+| `src-runtime/softland/runtime/seam.clj` | 1 different parts | | — |
+| `src-runtime/softland/runtime/sign_in.clj` | 2 same part | 4 | `setup!`: code / code |
+| `src-wire/softland/wire/words.clj` | 2 same part | | `ns` form: docstring only / docstring only |
+| `test-runtime/softland/runtime/checks.clj` | 2 same part | | `run!`: code / code |
+| `test-runtime/softland/runtime/command_pure_proof.clj` | 2 same part | | `ns` form: code / code |
+| `test-runtime/softland/runtime/pure_proof.clj` | 2 same part | 3, 4 | `-main`: code / code; `ns` form: code / code |
+| `test-runtime/softland/runtime/two_lines_proof.clj` | 2 same part | 4 | `run-checks!`: code / code |
+| `test-wire/softland/wire/pure_proof.clj` | 2 same part | | `words-checks`: code / code |
+
+- **Counts by case** (each file under its first case, in the order 2, 3, 4,
+  1): case 1 in 2 files, case 2 in 7, case 3 in 0, case 4 in 0. Counted as
+  flags, a file can carry several: case 2 in 7 files, case 3 in 1, case 4
+  in 3, and both sides touched forms in all 9.
+- **Parts that both sides changed:** 8. In 7 of them both changes were code;
+  in 1 (the wire's `ns` form) both were docstring only. No part was removed
+  on one side and changed on the other.
+- **git, merging again:** it **stopped** (exit 1), with content conflicts
+  in 3 files. Two are Clojure, `test-runtime/softland/runtime/command_pure_proof.clj`
+  and `test-runtime/softland/runtime/pure_proof.clj`; the third is
+  `test-runtime/softland/runtime/README.md`. It **merged the other 7
+  Clojure files cleanly**: both files of case 1, and 5 of the 7 files of
+  case 2 (`sign_in.clj`, `words.clj`, `checks.clj`, `two_lines_proof.clj`,
+  the wire's `pure_proof.clj`), where the two sides changed different lines
+  of the same form.
+
+### How the cases are decided (my rule, judgment)
+
+The rule is applied per file, against the base's forms in their order:
+
+- **case 2:** a base form that both sides changed or removed, or a form of
+  one kind and name that both sides added;
+- **case 3:** both sides added a form after the same base form, or both
+  added one at the start;
+- **case 4:** the two sides touched base forms next to each other, or one
+  side added a form right next to a base form that the other side changed;
+- **case 1:** both sides touched forms and none of the above holds.
+
+Gaps are left out of the cases (whether a side changed them is in
+`merges.edn`). The case-3 and case-4 tests look at forms only.
+
+### What I judge it says
+
+There is only one merge with Clojure changed on both sides, so this is an
+example and not a rate. In it, a store that pairs by part would have found
+the same part written by both sides in 7 of 9 files: 8 parts, 7 of them
+code. git, working by lines, merged 5 of those 7 files with no word. It
+stopped on 2, the files where both sides changed the `ns` form's requires
+or `-main`. At the grain of parts, two writers of one form are a conflict
+more often than at the grain of lines. Whether the line merges that git made
+without a word were right is not checked here.
