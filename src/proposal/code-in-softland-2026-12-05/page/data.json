@@ -3,7 +3,7 @@
   "kicker": "Experiment Sheet 1 · run 5 to 6 December 2026 · subject: commit 26937a0e",
   "lede": [
    "Softland's own code was put into Softland's store, read, changed, brought back out and built, in a store that ended with the night's container. This page shows what that looked like and what was counted. The report beside it says what the session makes of it.",
-   "Both are in their third form. An examiner was set on the first and found sixteen things wrong or said too strongly. It read the second and found thirteen more, three of them in what the session had taken over from its first read without checking. The notebook goes through all of them one by one. Nobody has tried to break this third form. Five things in it the examiner never saw: the turn's times on a quiet machine, the slow proof timed test by test, which commits can reach that proof, and the change count held against age and against size."
+   "Both are in their third form. An examiner was set on the first and found sixteen things wrong or said too strongly. It read the second and found thirteen more, three of them in what the session had taken over from its first read without checking. The notebook goes through all of them one by one. Nobody has tried to break this third form. Five things in it the examiner never saw: the turn's times on a quiet machine, the slow proof timed test by test, which commits can reach that proof, and the change count held against age and against size. After 22:40 five more went in that nobody but the session has seen: a builder's check of the numbers against their files (seven changed), the proofs that the trial's check leaves out, the judge's own run, the slow proof as it stood at ten earlier commits, and a sampler's count of where its time goes."
   ],
   "footer": "Every number is from a run of the night and names its file under src/proposal/code-in-softland-2026-12-05/. One repository, one machine, one run of each thing unless said. Views are marked as views."
  },
@@ -18,7 +18,7 @@
   },
   {
    "t": "Half of the changes to a function here are changes of its words.",
-   "d": "Over 96 commits, 57% of the changed parts changed in the docstring alone. One merge carries more than half of those changes; without the three largest commits it is still a third. Docstrings are 35% of the source's bytes.",
+   "d": "Over 96 commits, 57% of the changed parts changed in the docstring alone. One merge carries more than half of those changes; without the three largest commits it is still 38 to 40%. Docstrings are 35% of the source's bytes.",
    "how": "Ran. Softland's own habit: under 15% in six other repositories."
   },
   {
@@ -43,13 +43,13 @@
   },
   {
    "t": "An agent with the store alone, and no file, got the same three small changes past the trial's check as an agent with files.",
-   "d": "The check is the session's: a check for the task and the store's four pure proofs. It does not show that nothing else broke, and in the third task something did: the store's agent renamed a keyword whose reader lies outside the trees that were in the store.",
+   "d": "The check is the session's: a check for the task and the store's four pure proofs. It does not show that nothing else is wrong, and in the third task something is: the store's agent renamed a keyword whose reader lies outside the trees that were in the store. No run shows it: that reader's own run fails before any change.",
    "how": "Ran once each, under conditions that were not equal. On time it says nothing: the two clocks do not end at the same thing."
   },
   {
-   "t": "One proof is nearly all of the whole check, and half of the commits cannot reach it.",
-   "d": "The read path's pure proof takes four and a half minutes on a quiet machine; the store's other three pure proofs take ten seconds together. It loads 13 of the 48 source files, and 47 of the 96 commits change code in one of them.",
-   "how": "Ran late, each with a guess written first. The examiner has not seen it. It needs no store: what a proof loads is in the ns forms."
+   "t": "One proof is nearly all of the whole check. On 12 October it took nine seconds, and its page still says “a few seconds”.",
+   "d": "The read path's pure proof takes four and a half minutes in this container; the store's other three pure proofs take ten seconds together. Run as it stood at ten earlier commits: 9 s on 12 October, 87 s on the evening of 27 November, 317 s at a commit of the night that followed. In that step the worlds that it walks multiplied five to thirteen times, by its own count, when a read's rights became a query of their own. A sampler puts two fifths of its time in one function of the store, which works out what a read wants from nothing in each step. It loads 13 of the 48 source files, and 47 of the 96 commits change code in one of them.",
+   "how": "Ran late, each with a guess written first; the history only because the session read the proof's own page at 22:56. Nobody has examined it. It needs no store."
   },
   {
    "t": "The store lacks fifteen things for this use.",
@@ -370,7 +370,7 @@
        "the program wrote no fact for it: a symbolic link comes out as a plain file that holds the link's path"
       ]
      ],
-     "src": "runs/pass-a/RESULT.md, runs/pass-b/RESULT.md, runs/cutter/RESULT.md"
+     "src": "runs/pass-a/RESULT.md, runs/pass-b/RESULT.md, runs/cutter/RESULT.md; the modes from git's own list at the subject commit"
     },
     {
      "type": "table",
@@ -761,7 +761,7 @@
       ]
      ],
      "src": "runs/change-rate/RESULT.md",
-     "after": "declaration/store-keys, a plain map of the store's own keys, has 16 (10 as code), in seventh place with two others."
+     "after": "declaration/store-keys, a plain map of the store's own keys, has 16 (10 as code), in sixth place with two others."
     },
     {
      "type": "bars",
@@ -1368,7 +1368,7 @@
     {
      "type": "bars",
      "title": "Where the time of a turn goes, on a quiet machine",
-     "sub": "A turn is an act, the tree out and one proof. Three turns with nothing else on the machine; the builder's own work held the load at 2 to 3 on four cores. Bars at the middle of each range.",
+     "sub": "A turn is an act, the tree out and one proof. Three turns with nothing else on the machine; the builder's own work raised the load to 1.6 to 3.1 on four cores. Bars at the middle of each range.",
      "rows": [
       {
        "name": "the whole tree out",
@@ -1479,7 +1479,204 @@
       }
      ],
      "src": "runs/pass-d/slow-proof-times.txt, from slow-proof-each-test.clj beside it",
-     "after": "Three tests take 246 of the 258 s. Each of the three walks every order of the moves of a small world and holds each end against what a read asked once gives, so the time is the number of worlds: the proof is slow because it is exhaustive, not because anything in it waits. Where the time goes inside those three was not measured. The proof is Sid's and was not touched."
+     "after": "Three tests take 246 of the 258 s. Each of the three walks every order of the moves of a small world and holds each end against what a read asked once gives, and holds nothing back: the proof is slow because it is exhaustive, not because anything in it waits. That its time is the number of worlds was first only read from its text; the next two figures measure it. Every second here is this container's. The proof is Sid's and was not touched."
+    },
+    {
+     "type": "bars",
+     "wide": true,
+     "title": "The same proof as it stood at earlier commits",
+     "sub": "Seconds for the whole command, each from a tree of that commit, alone on the quiet machine in this container. The page of the proofs has said “a few seconds” since 12 October.",
+     "rows": [
+      {
+       "name": "12 October",
+       "small": "9541425 · 12 tests, 152 checks",
+       "value": 9,
+       "label": "9 s",
+       "quiet": true
+      },
+      {
+       "name": "16 October",
+       "small": "3a41c91 · 12 tests, 213 checks",
+       "value": 12,
+       "label": "12 s",
+       "quiet": true
+      },
+      {
+       "name": "21 November",
+       "small": "34fdab0 · 12 tests, 223 checks",
+       "value": 12,
+       "label": "12 s",
+       "quiet": true
+      },
+      {
+       "name": "22 November",
+       "small": "27d883a · 16 tests, 241 checks",
+       "value": 31,
+       "label": "31 s",
+       "quiet": true
+      },
+      {
+       "name": "25 November",
+       "small": "9d08cf5 · 21 tests, 277 checks",
+       "value": 84,
+       "label": "84 s",
+       "quiet": true
+      },
+      {
+       "name": "27 November",
+       "small": "ca33cd0 · 21 tests, 277 checks",
+       "value": 87,
+       "label": "87 s",
+       "quiet": true
+      },
+      {
+       "name": "28 November, 03:54",
+       "small": "e7f1f6c · 21 tests, 283 checks",
+       "value": 317,
+       "label": "317 s"
+      },
+      {
+       "name": "28 November, 11:07",
+       "small": "d1e9087 · 21 tests, 283 checks",
+       "value": 323,
+       "label": "323 s"
+      },
+      {
+       "name": "28 November, 13:17",
+       "small": "ea6cbb0 · 21 tests, 289 checks",
+       "value": 315,
+       "label": "315 s"
+      },
+      {
+       "name": "2 December",
+       "small": "e6f756a · 22 tests, 299 checks",
+       "value": 314,
+       "label": "314 s"
+      },
+      {
+       "name": "3 December, the subject",
+       "small": "26937a0 · 22 tests, 297 checks",
+       "value": 252,
+       "label": "252 s"
+      }
+     ],
+     "src": "runs/pass-d/slow-proof-history.txt, from slow_proof_history.py and history/ beside it",
+     "after": "It took 9 s on 12 October, when a review set the page's sentence from its own runs of 4 s (this container is about twice as slow as that machine was). It took 87 s at a commit of the evening of 27 November and 317 s at one of the night that followed, and of the 24 commits from the first to the second, the second is the only one that changes the proof. At the commit between them that brought the rights query into the source the proof does not load: its helper names a function that the source no longer has. By git that holds for about four hours of that night's commits, and the commit that mends it is the one in which the proof became nearly four times as slow. No check failed at any of the eleven that ran. Nothing told anyone: no line of the page changed, and no check holds a time or a number of worlds. Every second is this container's; what the proof takes on Sid's machine is not known."
+    },
+    {
+     "type": "table",
+     "wide": true,
+     "title": "The worlds that its plays met, by the proof's own count",
+     "sub": "Before: the commit of 27 November, 20:16. After: the commit of 28 November, 03:54. Worlds are summed from the lines that the proof prints.",
+     "head": [
+      {
+       "t": "test"
+      },
+      {
+       "t": "checks",
+       "num": true
+      },
+      {
+       "t": "before: worlds",
+       "num": true
+      },
+      {
+       "t": "seconds",
+       "num": true
+      },
+      {
+       "t": "after: worlds",
+       "num": true
+      },
+      {
+       "t": "seconds",
+       "num": true
+      },
+      {
+       "t": "more worlds",
+       "num": true
+      },
+      {
+       "t": "the subject: worlds",
+       "num": true
+      },
+      {
+       "t": "seconds",
+       "num": true
+      }
+     ],
+     "rows": [
+      [
+       "every order of the callbacks",
+       "67",
+       "86,601",
+       "9.9 s",
+       "448,200",
+       "59.1 s",
+       "5.2 times",
+       "447,661",
+       "60.1 s"
+      ],
+      [
+       "the review's probe of the read path, written again",
+       "5",
+       "39,172",
+       "25.8 s",
+       "188,719",
+       "134.5 s",
+       "4.8 times",
+       "202,114",
+       "119.8 s"
+      ],
+      [
+       "an asker whose own permission does not stand is told nothing",
+       "3",
+       "17,905",
+       "12.4 s",
+       "225,135",
+       "97.6 s",
+       "12.6 times",
+       "164,628",
+       "60.4 s"
+      ]
+     ],
+     "src": "runs/pass-d/slow-proof-history.txt; the proof's own lines are in history/ beside it",
+     "after": "With the same checks the worlds multiplied 5.2, 4.8 and 12.6 times, and a world costs about what it did: 0.1 ms in the first test, 0.4 to 0.7 ms in the other two. So the time is the number of worlds. Read, why: in that night's commits a read's rights in a lane became a query of their own, which can be in flight while everything else goes on, and in the second of these two commits the proof's player got two more kinds of move for it, the query served and its answer arrived. Every order of those among the other moves is a world."
+    },
+    {
+     "type": "bars",
+     "title": "Where that proof's time goes, by the JVM's own sampler",
+     "sub": "Share of 16,883 samples of the thread that runs the tests, in one more run at the subject. Cut by where the proof calls into the store's source.",
+     "rows": [
+      {
+       "name": "the store's reading",
+       "small": "“What a read wants now”, worked out again in each step",
+       "value": 40.5,
+       "label": "40.5%"
+      },
+      {
+       "name": "the store's other functions",
+       "small": "which sources to join or leave, the answer, the rights",
+       "value": 18.1,
+       "label": "18.1%"
+      },
+      {
+       "name": "the proof's own code",
+       "small": "its player and its tables",
+       "value": 30.1,
+       "label": "30.1%",
+       "quiet": true
+      },
+      {
+       "name": "the store's order of keys, called by the proof",
+       "small": "to find a world in its set of worlds seen",
+       "value": 11.1,
+       "label": "11.1%",
+       "quiet": true
+      }
+     ],
+     "src": "runs/pass-d/slow-proof-profile.txt, from slow_proof_profile.py beside it",
+     "after": "Three fifths of the time is the store's read path being run, and two fifths the proof's own bookkeeping. The player was making the next world in 73% of the samples and looking a world up in its set of worlds seen in 21%. The session had guessed that the store's share would be the code that works out rights; that is 5% of the store's samples by the innermost frame, and 39% counted as widely as it can be. What this says of a live read in the product is not known: a world of the proof has a handful of rows. One run. The counting program's first output read five frames of each stack and was thrown away before anything was written from it."
     },
     {
      "type": "table",
@@ -1569,18 +1766,18 @@
        "t": "the watch"
       },
       {
-       "t": "the change arrived after",
+       "t": "the two changes arrived after",
        "num": true
       }
      ],
      "rows": [
       [
        "on one place",
-       "230 to 260 ms"
+       "250 and 260 ms"
       ],
       [
        "on the whole lane",
-       "230 to 260 ms"
+       "230 and 260 ms"
       ]
      ],
      "src": "runs/pass-d/RESULT.md",
@@ -1593,7 +1790,7 @@
    "title": "The trial: one agent with the store alone, one with files",
    "prose": [
     "The same three tasks in the same words, one run each. The store's agent had no file of the code. It had a command line over the store, made by a builder that evening: find the parts whose text matches, read a part, write a part, bring the tree out, check it. A script over its transcript found that it opened no file of the code; neither the transcript nor what the script printed is kept.",
-    "All six trees passed the trial's whole check: a check for the task and the store's four pure proofs. That check is the session's, and it sees the kept trees and nothing outside them. In the third task the store's agent broke something that the check cannot see. On time the run says nothing: the conditions were not equal, by the session's own faults, and the two clocks do not end at the same thing. What both waited on longest was the whole check, and nearly all of that is one proof."
+    "All six trees passed the trial's whole check: a check for the task and the store's four pure proofs. That check is the session's, and it sees the kept trees and nothing outside them. In the third task the store's agent left a fault that the check cannot see, and that no run shows today. On time the run says nothing: the conditions were not equal, by the session's own faults, and the two clocks do not end at the same thing. What both waited on longest was the whole check, and nearly all of that is one proof."
    ],
    "figures": [
     {
@@ -1755,7 +1952,7 @@
      "sub": "So the times are no comparison of two ways of working.",
      "items": [
       "The session's wrapper for the checks did not parse until 20:40. The file agent could run no check in its first task. The store's agent's first start could run no check at all and was thrown away.",
-      "The runtime was killed for lack of memory at 20:32. The store's agent started again from nothing at 20:47, with a wrapper that worked and most builders finished. The file agent had worked since 20:24 at a load of 10 to 26.",
+      "The runtime was killed for lack of memory at 20:32. The store's agent started again from nothing at 20:47, with a wrapper that worked and most builders finished. The file agent had worked since 20:24 beside the builders. The machine's load was not read for the trial; pass D's builder, at work that evening, read 10 to 15 for most of its pass and 26 at its turns.",
       "One lock for the whole check: the store's agent waited 142 s and 151 s behind the file agent's checks, and the file agent's check for its first task waited 318 s behind the store's agent's.",
       "Each call of the store's command line is a new JVM of 6 to 16 s.",
       "In the first task the store's agent ran the trial's quick check on the untouched tree and used its list of 51 lines as “the best map of what depended on the number”. A builder had made that list from reading every 255, 256 and 257 of the tree. The file agent had no working check in that task.",
@@ -1768,13 +1965,14 @@
      "title": "Read from the two trees, and from the store agent's account",
      "items": [
       "The two agents made nearly the same changes. In the first task both raised max-act-bytes to 22,118,400 and :run-start-places to 300 by their own judgment, since the code's own words derive both from the limit. The second task's changes are the same, line for line.",
-      "In the third task the store's agent broke something that the check cannot see. It also renamed the keyword :next-stamp in one file of the proofs, “since a scan found no other reader of it”. There is a reader, outside the trees that were in the store: a judge under src/proposal/, and the file's own docstring says that the form is the judge's. The file agent left the keyword alone for that reason. The examiner found this by reading; the judge was not run against the store agent's tree. It belongs to the arm and not to the agent: what a search of the store does not find was taken as not there, and the store held five trees of a repository that has more.",
-      "Both agents also changed proofs that the whole check never runs (the module's proof, the command line's), and both say so in their accounts. None of those was run on either agent's trees.",
+      "In the third task the store's agent left a fault that the check cannot see. It also renamed the keyword :next-stamp in one file of the proofs, “since a scan found no other reader of it”. There is a reader, outside the trees that were in the store: a judge under src/proposal/, and the file's own docstring says that the form is the judge's. The file agent left the keyword alone for that reason. The examiner found this by reading. It belongs to the arm and not to the agent: what a search of the store does not find was taken as not there, and the store held five trees of a repository that has more.",
+      "It is still read and not run, and no run can show it today. Late in the night the session ran the judge on a tree with nothing changed, having guessed that it would pass there. It does not: its probe fails and 240 of its 240 histories break at their first steps. The same docstring says why, and the session had not read that far: the judge's model is older than the store's act of six parts, and a run of 2 December failed in the same way. So nothing that passed before the trial fails after it; the renamed keyword is one more thing to mend on the day the judge is brought up to the store.",
+      "Both agents also changed proofs that the whole check never runs: the door's and the module's in the first task, the command line's pure proof in the second. Both say so in their accounts. The session ran the three afterwards, on a tree with nothing changed and on each agent's tree, the guess written first. All nine runs pass: 51 checks and none failed in the command line's pure proof, 292 and none in the door's, 511 and none in the module's, the last two on Rama's in-process cluster. Both agents had changed these proofs to the new limit themselves, so a pass says that the changed proof and the changed source agree through both gates: “an act of 300 facts is accepted, and each fact is a row; one of 301 is refused” passed in both trees. It does not say that every check that should have changed was changed.",
       "What the store's agent asked for at the end: a search narrowed by path or by a pattern to leave out, a write to many parts in one call (the rename was 9 calls, the limit 27), and a way to run one proof.",
       "Two faults of the bench showed. Writing a markdown section back turned its kind into plain lines with no name. And the first task's tree lost the last newline of one README.",
       "A symbolic link comes out of the store as a plain file that holds the link's path."
      ],
-     "src": "runs/trial/diffs/ and account-s.md"
+     "src": "runs/trial/diffs/, account-s.md, judge-run.txt and unrun-proofs.txt"
     },
     {
      "type": "list",
@@ -1960,7 +2158,7 @@
        "name": "penpot",
        "small": "467 tables; 1.7 by a second cut into bands",
        "value": 1.75,
-       "label": "1.7 to 1.8 times",
+       "label": "1.7 to 1.8",
        "quiet": true
       },
       {
@@ -2214,8 +2412,8 @@
    "sheet": null,
    "title": "The session's guesses, each written before its run",
    "prose": [
-    "Twenty-five guesses. An outside view pointed out that several could not fail, so those are marked: they follow from how the store or git is specified and say nothing about anyone's judgment.",
-    "Over the ones that could fail, the session was right about how much of the code is data by its form, how far the tools reach and the size of the diff, and wrong about almost every cost: facts for a commit, which rule of identity is cheapest, how much of a file a commit touches, what keeping the prose apart saves, and how often plain values change. Late in the night it guessed a quiet machine too slow, and that age would matter in the change count, which it did not. On how much slower an agent is with the store alone its guess has no answer."
+    "Twenty-nine guesses. An outside view pointed out that several could not fail, so those are marked: they follow from how the store or git is specified and say nothing about anyone's judgment.",
+    "Over the ones that could fail, the session was right about how much of the code is data by its form, how far the tools reach and the size of the diff, and wrong about almost every cost: facts for a commit, which rule of identity is cheapest, how much of a file a commit touches, what keeping the prose apart saves, and how often plain values change. Late in the night it guessed a quiet machine too slow, and that age would matter in the change count, which it did not. On how much slower an agent is with the store alone its guess has no answer. Twice in the last hours it measured before it read what the repository says of the same thing: the judge's own file says that its run fails, and the proofs' page says how long the slow proof takes. Each was one search away."
    ],
    "figures": [
     {
@@ -2355,7 +2553,7 @@
       [
        13,
        "the trial: both agents finish; the store's agent takes at least twice the time; fewer bytes read on two tasks, more on one",
-       "both passed the trial's check in all three, and the store's agent broke one thing outside the kept trees; on time the run says nothing; characters given to the agent: more on the first task, fewer on the other two",
+       "both passed the trial's check in all three, and the store's agent renamed a keyword that a file outside the kept trees reads (no run shows it: guess 26); on time the run says nothing; characters given to the agent: more on the first task, fewer on the other two",
        {
         "chip": "held-partly",
         "t": "partly",
@@ -2476,6 +2674,46 @@
         "t": "partly",
         "note": "not held (fewer); just under; held, held, not held"
        }
+      ],
+      [
+       26,
+       "the judge's own run: on the untouched tree the probe passes and none of 240 histories breaks; the same with the file agent's third change; with the store agent's, at least 200 of 240 break a statement of the read by stamp",
+       "untouched: the probe fails and 240 of 240 break at their first steps, as the target's own docstring says of a run of 2 December, which the session had not read; the other two trees were not run through",
+       {
+        "chip": "held-no",
+        "t": "not held",
+        "note": "not held; no answer; no answer"
+       }
+      ],
+      [
+       27,
+       "the proofs that the trial's check does not run, on the untouched tree and on each agent's: no check fails in the command line's pure proof, the door's (292 checks) or the module's; the module's takes two to six minutes; one in three that something fails in an agent's tree",
+       "51, 292 and 511 checks and none failed, in all nine runs; the module's proof 86 to 93 s",
+       {
+        "chip": "held-partly",
+        "t": "partly",
+        "note": "held, held, held; not held (faster); nothing failed"
+       }
+      ],
+      [
+       28,
+       "the slow proof as it stood at earlier commits: under 20 s on 12 October, its largest test under 10 s; under 30 s on 21 November; at least 60 s on 22 November; at least double from there to the subject, with the largest step on 2 December. Continued when the first runs were known: under 120 s on the evening of 27 November; at least 200 s at the commit of that night that wrote the proofs again; the next within 15% of 28 November's. Once more: at the commit between, where the rights query came into the source, some check fails",
+       "9 s and 6.6 s; 12 s; 31 s; 31 s to 252 s, and the step is one night, 87 s to 317 s; 87 s, 317 s, 323 s against 315 s; the proof does not load there, and no check ran",
+       {
+        "chip": "held-partly",
+        "t": "partly",
+        "note": "held; held; not held; held, and not held (the step is five days earlier); held, held, held; not held as written"
+       }
+      ],
+      [
+       29,
+       "where the slow proof's time goes, by the JVM's sampler: the innermost frame of Softland's is the store's source in at least half of the samples; of those, at least half in the code that works out rights; the frame at the top is Clojure's or Java's in at least 80%, and hashing and equality are under 20%",
+       "69.7% (58.7% without the proof's own use of the store's order of keys); 5%, and 39% counted as widely as it can be; 81.8%; 26.4%, and the set of worlds seen 20.9%",
+       {
+        "chip": "held-partly",
+        "t": "partly",
+        "note": "held; not held; held; not held"
+       }
       ]
      ],
      "src": "LOG.md (each guess at its time) and the report's table",
@@ -2592,7 +2830,7 @@
       [
        "An agent with the store alone gets small changes to Softland's code past the whole build, with nothing broken outside the trees it was given, as often as an agent with files, give or take two tasks in twenty, and in at most one and a half times the time from its start to the passing of its last check.",
        "files; twenty tasks, three runs each, both agents under one load, with checks that neither wrote and neither can read",
-       "3 of 3 passed the trial's check for both; the store's agent broke one thing outside the kept trees; nothing on time. It tests the tool over the store as much as the store"
+       "3 of 3 passed the trial's check for both; the store's agent left one fault outside the kept trees, which no run shows today; nothing on time. It tests the tool over the store as much as the store"
       ],
       [
        "Of the changes made in a month to the things I would call understood (Sid lists them first), at least 80% are a row added, removed or changed, with plain data in it.",
