@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Builder 5's bench (experiment x1): read, change and bring out Softland's
+# code in the store. The task's lane from X1S_TASK (t0, t1, t2, t3).
+# Every call but `check` is one JVM that reads the store; `check` runs the
+# store's four pure proofs in a folder. Each call appends one line to the
+# bench log. Classpath as bin/x1's, given here, never in deps.edn.
+set -uo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(git -C "$here" rev-parse --show-toplevel)"
+log="${X1S_LOG:-/tmp/claude-0/s/224808294213/scratchpad/trial/s/bench-log.edn}"
+mkdir -p "$(dirname "$log")"
+
+if [ "${1:-}" = "check" ]; then
+  dir="$(cd "${2:?usage: x1s check <dir>}" && pwd)"
+  logs="$(mktemp -d /tmp/claude-0/s/224808294213/scratchpad/trial/s/check-XXXXXX)"
+  t0=$(date +%s%N)
+  rows="$(bash "$here/src/x1/b2/proofs.sh" "$dir" "$logs" pure 2> >(grep -v '^Picked up' >&2))"
+  t1=$(date +%s%N)
+  echo ";; the store's four pure proofs in $dir (logs in $logs)"
+  echo ";; proof                  PASSED FAILED exit seconds"
+  echo "$rows" | awk -F'\t' '{printf "%-24s %6s %6s %4s %7s\n", $1, $2, $3, $4, $5}'
+  failed=0
+  for f in "$logs"/*.log; do
+    if grep -q '^FAILED' "$f"; then
+      echo ";; FAILED in $(basename "$f" .log):"; grep '^FAILED' "$f" | head -40; failed=1
+    fi
+  done
+  bad="$(echo "$rows" | awk -F'\t' '$3 != 0 || $4 != 0' | wc -l)"
+  [ "$bad" = 0 ] && echo ";; all four pass, no FAILED" || echo ";; NOT all four pass (a FAILED, or a proof that did not end with 0)"
+  python3 - "$log" "${X1S_TASK:-}" "$dir" "$rows" "$(( (t1 - t0) / 1000000 ))" <<'EOF'
+import sys, datetime
+log, task, d, rows, ms = sys.argv[1:]
+def q(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
+proofs = " ".join("{:proof %s :passed %s :failed %s :exit %s}" % (q(r.split("\t")[0]), *r.split("\t")[1:4]) for r in rows.splitlines() if r.strip())
+with open(log, "a") as f:
+    f.write('{:time %s :task %s :call "check" :args [%s] :reads 0 :places 0 :read-bytes 0 :wrote-facts 0 :wrote-bytes 0 :proofs [%s] :ms %s}\n'
+            % (q(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")), q(task) if task else "nil", q(d), proofs, ms))
+EOF
+  [ "$bad" = 0 ]; exit $?
+fi
+
+export X1S_CWD="$PWD"
+cd "$root"
+exec clojure -Sdeps '{:aliases {:x1 {:replace-paths ["src-store" "src-wire" "src-command" "test-runtime" "src/proposal/code-in-softland-2026-12-05/src"] :replace-deps {org.clojure/clojure {:mvn/version "1.12.4"} rewrite-clj/rewrite-clj {:mvn/version "1.1.47"}} :jvm-opts ["-Xmx2g" "-Dfile.encoding=UTF-8" "-Dstdout.encoding=UTF-8" "-Dstderr.encoding=UTF-8"]}}}' -M:x1 -m x1.b5.bench "$@" 2> >(grep -v '^Picked up' >&2)
