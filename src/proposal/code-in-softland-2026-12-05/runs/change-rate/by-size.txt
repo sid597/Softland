@@ -1,0 +1,70 @@
+Softland with lives: rows that found no living part: 0; changes counted: 2,799
+
+| repository | class | parts (or part-commits) | its changes | against computation, plain | of its own size: six bands | the same, code alone | of its own size: powers of two | the same, code alone | left out: no function of that size |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Softland, with lives | tables | 976 | 85 | 2.21 | 1.47 | 2.04 | 1.47 | 2.09 | none |
+| Softland, with lives | values | 5,803 | 205 | 0.89 | 1.16 | 1.01 | 1.18 | 1.05 | none |
+| Softland, at the head | tables | 14 | 85 | 3.04 | 1.81 | 2.31 | 1.81 | 2.31 | none |
+| Softland, at the head | values | 101 | 205 | 1.02 | 1.35 | 1.27 | 1.37 | 1.30 | none |
+| ring, at the head | tables | 1 | 0 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | none |
+| ring, at the head | values | 16 | 0 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | none |
+| next-jdbc, at the head | tables | 12 | 0 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | none |
+| next-jdbc, at the head | values | 8 | 1 | 0.75 | 0.65 | 0.65 | 0.67 | 0.67 | none |
+| sci, at the head | tables | 10 | 14 | 1.19 | 1.43 | 1.37 | 1.39 | 1.33 | none |
+| sci, at the head | values | 19 | 3 | 0.13 | 0.37 | 0.37 | 1.00 | 1.00 | none |
+| malli, at the head | tables | 8 | 1 | 0.69 | 0.21 | 0.22 | 0.14 | 0.15 | none |
+| malli, at the head | values | 13 | 0 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | none |
+| clj-kondo, at the head | tables | 23 | 27 | 3.22 | 0.63 | 0.66 | 0.59 | 0.62 | none |
+| clj-kondo, at the head | values | 83 | 15 | 0.50 | 0.95 | 0.98 | 0.89 | 0.92 | none |
+| penpot, at the head | tables | 467 | 94 | 1.20 | 1.75 | 1.80 | 1.67 | 1.71 | none |
+| penpot, at the head | values | 2,205 | 152 | 0.41 | 1.59 | 1.49 | 1.90 | 1.79 | none |
+
+Softland with lives, six bands: part-commits and changes
+| bytes | computation: part-commits | changes | for each 100 | tables: part-commits | changes | for each 100 | values: part-commits | changes | for each 100 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| under 200 | 13,249 | 205 | 1.5 | 120 | 3 | 2.5 | 3,057 | 53 | 1.7 |
+| 200 to 500 | 15,498 | 487 | 3.1 | 195 | 8 | 4.1 | 1,409 | 47 | 3.3 |
+| 500 to 1,000 | 12,356 | 551 | 4.5 | 106 | 9 | 8.5 | 585 | 31 | 5.3 |
+| 1,000 to 2,000 | 7,978 | 475 | 6.0 | 257 | 13 | 5.1 | 393 | 34 | 8.7 |
+| 2,000 to 4,000 | 2,661 | 245 | 9.2 | 227 | 39 | 17.2 | 298 | 27 | 9.1 |
+| over 4,000 | 925 | 116 | 12.5 | 71 | 13 | 18.3 | 61 | 13 | 21.3 |
+
+Softland at the head, six bands: parts and changes
+| bytes | computation: parts | changes | for each 100 | tables: parts | changes | for each 100 | values: parts | changes | for each 100 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| under 200 | 357 | 314 | 88.0 | 3 | 3 | 100.0 | 64 | 61 | 95.3 |
+| 200 to 500 | 312 | 489 | 156.7 | 2 | 8 | 400.0 | 20 | 44 | 220.0 |
+| 500 to 1,000 | 187 | 461 | 246.5 | 2 | 9 | 450.0 | 7 | 26 | 371.4 |
+| 1,000 to 2,000 | 124 | 456 | 367.7 | 2 | 12 | 600.0 | 5 | 33 | 660.0 |
+| 2,000 to 4,000 | 47 | 244 | 519.1 | 4 | 40 | 1000.0 | 4 | 27 | 675.0 |
+| over 4,000 | 14 | 115 | 821.4 | 1 | 13 | 1300.0 | 1 | 14 | 1400.0 |
+
+sci at the head, six bands: parts and changes
+| bytes | computation: parts | changes | for each 100 | tables: parts | changes | for each 100 | values: parts | changes | for each 100 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| under 200 | 265 | 108 | 40.8 | 3 | 5 | 166.7 | 18 | 3 | 16.7 |
+| 200 to 500 | 180 | 146 | 81.1 | 4 | 6 | 150.0 | 1 | 0 | 0.0 |
+| 500 to 1,000 | 67 | 100 | 149.3 | 2 | 1 | 50.0 | 0 | 0 |  |
+| 1,000 to 2,000 | 62 | 145 | 233.9 | 1 | 2 | 200.0 | 0 | 0 |  |
+| 2,000 to 4,000 | 36 | 107 | 297.2 | 0 | 0 |  | 0 | 0 |  |
+| over 4,000 | 19 | 135 | 710.5 | 0 | 0 |  | 0 | 0 |  |
+
+clj-kondo at the head, six bands: parts and changes
+| bytes | computation: parts | changes | for each 100 | tables: parts | changes | for each 100 | values: parts | changes | for each 100 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| under 200 | 836 | 58 | 6.9 | 3 | 1 | 33.3 | 67 | 4 | 6.0 |
+| 200 to 500 | 464 | 93 | 20.0 | 4 | 0 | 0.0 | 10 | 3 | 30.0 |
+| 500 to 1,000 | 279 | 117 | 41.9 | 7 | 2 | 28.6 | 2 | 2 | 100.0 |
+| 1,000 to 2,000 | 157 | 137 | 87.3 | 1 | 0 | 0.0 | 3 | 6 | 200.0 |
+| 2,000 to 4,000 | 55 | 111 | 201.8 | 2 | 0 | 0.0 | 0 | 0 |  |
+| over 4,000 | 26 | 147 | 565.4 | 6 | 24 | 400.0 | 1 | 0 | 0.0 |
+
+penpot at the head, six bands: parts and changes
+| bytes | computation: parts | changes | for each 100 | tables: parts | changes | for each 100 | values: parts | changes | for each 100 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| under 200 | 5,108 | 94 | 1.8 | 192 | 7 | 3.6 | 1,766 | 38 | 2.2 |
+| 200 to 500 | 4,297 | 365 | 8.5 | 175 | 12 | 6.9 | 325 | 46 | 14.2 |
+| 500 to 1,000 | 2,721 | 556 | 20.4 | 58 | 15 | 25.9 | 74 | 23 | 31.1 |
+| 1,000 to 2,000 | 1,545 | 568 | 36.8 | 28 | 12 | 42.9 | 28 | 30 | 107.1 |
+| 2,000 to 4,000 | 647 | 492 | 76.0 | 5 | 5 | 100.0 | 8 | 3 | 37.5 |
+| over 4,000 | 386 | 396 | 102.6 | 9 | 43 | 477.8 | 4 | 12 | 300.0 |
