@@ -466,3 +466,53 @@ for them, written before any ran:
 Not done, of the eleven: the guesses will be marked "by construction" or
 "open" in the report, and only the open ones scored; each "the store
 cannot" will carry the gate's word or the line of source.
+
+**20:19. Three results in, each held against its guess.**
+
+*The second rater (guess 19).* A reader that had the procedure's rule and
+the text of 100 forms, and not the program's answers, gave each form a
+class. The sample: 14 tables (all of them), 4 computed values (all), 30
+values, 40 computation of which 20 are `def`s, 6 `ns` forms, 6 others;
+drawn with the seed 20261205. Held against the program by a script: **100
+of 100 agree.** Guess 19 (at least 90) holds; the differences that it
+expected are not there. What the rater doubted: `longest-wait-ms` (its
+`quot` is arithmetic, though the rule's list does not name it), and the
+seam's `default-numbers` (a table by the rule, though a reader would keep it
+as records, as a value is kept). It noted that five of the tables hold
+function literals or the names of functions and read as code. What this
+agreement measures: that the program applies the rule as a reader does. It
+does not measure whether the rule is the right reading of Sid's "CRUD":
+that is still the session's reading.
+
+*This repository's own merges (guess 18;
+[runs/change-rate/RESULT.md](runs/change-rate/RESULT.md), section 10).* The
+history holds 9 merges, of 25 to 28 November. In 6, one side changed no
+Clojure. In 3, both sides did: in 2 of those the two sides changed no file
+in common; in 1 (`cc7c1b1c`) they changed 9 files in common, and in 7 of
+the 9 the same part (8 parts; in 7 both changes were code). Guess 18: "in at
+least 70% different files" comes out at 2 of 3, under the line, and three
+merges carry no rate either way; "the same part in at most three merges"
+holds, with 1. What the session did not expect, and it goes against a
+sentence that it would have written: made again with git, that one merge
+**stopped in 2 of the 7 files and merged 5 with no word**, since the two
+sides had changed different lines of one form. So a store that holds one
+fact for a part sees two writers at one place in 7 files where git stops in
+2. A part is finer than a file and coarser than git's lines. Whether git's
+5 silent merges were right is not checked.
+
+*Git with a file for each part, the other order, and case 3's order (guess
+17; [runs/two-writers/RESULT.md](runs/two-writers/RESULT.md), part 2).*
+With the order in the files' names git stops in cases 2 and 6 (one pair of
+edits) and merges case 3; with the order in one file it stops in case 3
+too. Guess 17 holds as written. Every clean merge by parts equals the
+store's file byte for byte. So what the store lets through in case 3 is the
+grain and where the order is kept, and what is the store's own is cases 2
+and 6: a write that names no current fact becomes current. With R2's act
+sent first: in the fresh lane the act sent last is the one read, whoever
+wrote it; where the lane held the place, the first sender is kept and the
+second refused, whoever it is; and in case 6 the careless writer wins in
+both orders: sent last it overwrites, sent first it moves the place on,
+and the careful writer, who named what it read, is the one refused
+(`:replaced-fact-not-current`). Case 3's order was decided by the hash of
+two random ids, differently in the program's two readers, and not by who
+wrote first.
