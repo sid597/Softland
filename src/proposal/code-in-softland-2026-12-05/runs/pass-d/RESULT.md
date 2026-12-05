@@ -165,7 +165,37 @@ machine is not known (see the second set, below, if it was run).
    store held the truth (a read showed it); the program's idea of where it
    was did not. Re-running a step re-sent its act, replacing by fact id.
 
+## 7. The second turn (Addition 2) — new section, run 21:01-21:02 UTC
+
+A runtime started on port 8700 with the tree brought out of the store
+(`scratch/b2/trees/t0`, which `compare` had found equal to git, 135 of 135)
+as its working folder: `clojure -M:runtime -m softland.runtime.main serve
+--stand-in-google --first-person-email first@example.com --port 8700`
+(memory used was 5.3 GB of 16 when it started). The program ran from the
+same folder with that tree's `src-store`, `src-wire`, `src-command` and
+`test-runtime` on its classpath and the experiment's source by its full
+path (launcher `scratch/b2/x1second`; the classpath's resources confirm
+`client.clj`, `frame.clj`, `declaration.clj`, `drive.clj` were loaded from
+the tree). Program `src/x1/b2/second.clj`; record `second-turn.edn`.
+
+- **Did the runtime start from the tree? Yes.** It made its base and
+  listened on 8700 after about 40 s.
+- **Did the second store take "kept"? Yes.** 112 acts, 112 accepted,
+  28,239 facts (12.5 s; load 6.1).
+- **Did the second tree equal git's, byte for byte? Yes.** 135 of 135 the
+  same, none missing, none extra (out and compare 3.6 s).
+
+It was run twice: the first run (21:02) gave the same three answers but did
+not keep its lane's id, so its acts could not be read back for
+`runs/log/2/`; the second run (21:02) kept the id and wrote its lane's acts
+index. The first run's lane is in that store, unread. The runtime on 8700
+was stopped at 21:03, after the index was written.
+
+## 8. The lanes' acts kept as files (Addition 3) — new section
+
+`runs/log/2/`, described in `runs/log/2/LANES.md`.
+
 ## Not done here
 
-See the end of this page for the second turn (Addition 2) and the second
-set of turn times.
+- The four pure proofs after case 3 of pass E were run, but the store's
+  proofs do not load the command line, so they say nothing of `commands`.

@@ -6,7 +6,8 @@
             [clojure.pprint :as pp]
             [x1.core :as core]
             [x1.cut :as cut]
-            [x1.git :as git]))
+            [x1.git :as git]
+            [x1.b2.logs :as logs]))
 
 (def B "/tmp/claude-0/s/224808294213/scratchpad/b2")
 
@@ -35,7 +36,10 @@
              :same (count (:same c)) :differ (:differ c) :missing (:missing c) :extra (:extra c)
              :ms {:in (- t1 t0) :out-and-compare (- (System/currentTimeMillis) t1)}
              :loadavg (first (java.nio.file.Files/readAllLines (java.nio.file.Paths/get "/proc/loadavg" (make-array String 0))))}]
-      (spit "/home/user/Softland/src/proposal/code-in-softland-2026-12-05/runs/pass-d/second-turn.edn" (with-out-str (pp/pprint r)))
+      (let [acts (core/read-acts ctx (:lane lane) 0)
+            files (binding [] (logs/write-gz-cut! "second-turn-8700.acts-index" (map logs/index-line acts)))
+            r (assoc r :lane (:lane lane) :lane-made (:made lane) :log (assoc (logs/summary acts) :files files))]
+        (spit "/home/user/Softland/src/proposal/code-in-softland-2026-12-05/runs/pass-d/second-turn.edn" (with-out-str (pp/pprint r))))
       (pp/pprint r))
     (catch Throwable t (.printStackTrace t) (System/exit 1))
     (finally (shutdown-agents) (System/exit 0))))

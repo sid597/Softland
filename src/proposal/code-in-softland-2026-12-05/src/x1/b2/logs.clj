@@ -10,7 +10,7 @@
             [x1.line :as line])
   (:import [java.util.zip GZIPOutputStream]))
 
-(def out "src/proposal/code-in-softland-2026-12-05/runs/log/2")
+(def out "/home/user/Softland/src/proposal/code-in-softland-2026-12-05/runs/log/2")
 (def max-file (* 1900 1024))
 
 (defn write-gz-cut!

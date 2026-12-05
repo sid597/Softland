@@ -1,0 +1,37 @@
+{:same 135,
+ :extra [],
+ :differ [],
+ :made 135,
+ :lane #uuid "e52f7f08-87cc-8d9a-bfd0-fc39c104be25",
+ :client-loaded-from
+ {:client
+  "file:/tmp/claude-0/s/224808294213/scratchpad/b2/trees/t0/src-command/softland/command/client.clj",
+  :frame
+  "file:/tmp/claude-0/s/224808294213/scratchpad/b2/trees/t0/src-wire/softland/wire/frame.clj",
+  :declaration
+  "file:/tmp/claude-0/s/224808294213/scratchpad/b2/trees/t0/src-store/softland/store/door/declaration.clj",
+  :drive
+  "file:/tmp/claude-0/s/224808294213/scratchpad/b2/trees/t0/test-runtime/softland/runtime/drive.clj"},
+ :lane-made
+ {:made #uuid "e52f7f08-87cc-8d9a-bfd0-fc39c104be25",
+  :permission #uuid "dd4ec0a1-9c62-8416-8db2-60ef89115d41"},
+ :verdicts {:accepted 112},
+ :loadavg "6.06 5.70 7.48 10/827 18984",
+ :not-made [],
+ :url "http://localhost:8700",
+ :missing [],
+ :facts 28239,
+ :ms {:in 12503, :out-and-compare 3552},
+ :step :second-turn,
+ :log
+ {:acts 114,
+  :answers {:accepted 114},
+  :reasons {},
+  :whos
+  {:system 1,
+   :agent.6e419b5a-c8b0-8ed5-9bbb-76e137fefa7e 1,
+   :run.1870d057-e550-4f32-8828-edabaa5e47e9 112},
+  :words [],
+  :top-keys {:stamp 114, :act-id 114, :answer 114, :thing 114},
+  :files ["second-turn-8700.acts-index.edn.gz"]},
+ :acts-sent 112}

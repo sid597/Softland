@@ -209,6 +209,72 @@ Flags: `:no-store-form` on four values that are regexes (`act/party-pattern`,
 | `src-wire/softland/wire/words.clj` | `wait-part` | 96 |  |
 | `src-wire/softland/wire/words.clj` | `words` | 4488 |  |
 
-## Part 2: the three cases (the store)
+## Part 2: the three cases (the store) — done
 
-(Written below when run.)
+Run 20:29-20:59 UTC on the runtime of port 8600, in pass D's lanes: facts
+in a lane `model` (`bbb779db-…`, builds on `base`, marks `:model/makes
+:store-key/of :command/of :limit/name`); the made text written into `work`
+as an act naming in `:based-on` every fact the maker read (fact id and
+stamp, as the read gave them); then the tree through `[work base]`, and the
+four pure proofs. Program `src/x1/b2/cases.clj`; each case is
+`clojure -Sdeps '<the x1 alias above>' -M:x1 -m x1.b2.cases 1|2|3` after
+`x1.b2.loop setup` and `x1.b2.cases model`. Records: `runs/pass-d/log.edn`
+(steps `:e1-limits`, `:e2-store-keys`, `:e3-commands`). Load average 8 to
+30 during these runs. The choice of the three cases and their facts are the
+orchestrator's judgment; the shapes taken below are those of the brief
+unless said.
+
+| | facts in `model` | made text = original: bytes / forms | tree, made | proofs, made (act, pure, read-path, permission) | the change | proofs after the change |
+|---|---|---|---|---|---|---|
+| 1. the six limits | 23 (6 things; `max-based-on` has no doc) | **6 of 6 / 6 of 6** | 135 = git | 125/0, 754/0, 297/0, 75/0 | `:limit/value` of max-facts → 300, replacing the model's fact | pure **748/6** (the same six sentences as pass D's c1); others pass |
+| 2. `store-keys` | 43 (table + 5 keys × 8) | **yes / yes** | 135 = git | 125/0, 754/0, 297/0, 75/0 | `:store-key/written-again` of `:softland.store/marked-keys` → false | pure **752/2**: "the five store keys, the shape of the value of each, … which setting is written again …" and "the three settings by a member who is no owner are refused …" |
+| 3. `commands` | 185 (table + 23 commands) | **no (6,100 against 6,188 bytes) / yes** | 134 = git; `main.clj` differs (bytes only) | 125/0, 754/0, 297/0, 75/0 | a new thing, `whoami`, order between `who` and `held`, does `who!` | not run (the store's proofs do not load the command line); the command was run instead |
+
+Each made act was accepted; `:based-on` counted 3-4 facts for a limit, 43
+for `store-keys`, 185 for `commands` (192 after the change). Each case set
+back (cases 1, 2) gave 135 of 135 equal to git again. Case 3 was left in
+`work` with `whoami` in.
+
+**`whoami` from the tree brought out of the store** (run 20:59, the tree
+`scratch/b2/trees/e3-changed`, `clojure -M:command -m softland.command.main
+whoami`, signed in with the experiment's agent credential written as the
+command line's `sign-in.edn` in scratch): it ran and printed the same hello
+as `who` (`runs/pass-d/whoami-printed.txt`): `{:who :agent.c3797f2b-…
+:kind :program :own-lane #uuid "6d9110ea-…" …}`.
+
+### What did not fit, with its bytes (run, and read in source)
+
+- **A line break inside an entry is no fact.** `commands` made again is
+  equal as forms and not as bytes: 6,100 against 6,188. The original
+  breaks the `write` entry before `:flags` and the `read` entry before
+  `:does`; every other entry has one layout, which the maker writes for
+  all. The difference is layout only (a net 88 bytes of spaces and line ends; the forms read equal).
+  To come back byte for byte, layout would need facts of its own.
+- **Docstrings are written as source writes them.** `pr-str` writes a line
+  end inside a text as `\n`; the first maker failed on every multi-line
+  docstring until it escaped only `"` and `\` (offline check, 19:49).
+- **The order of a map's entries is a fact the maker holds as code.**
+  `store-keys` is a map; its keys' written order is `:store-key/order`, but
+  the order of the five entries inside each key (`:why :value :sits-on
+  :setting :written-again`) and the padding to column 15 are in the maker.
+- **`:command/one-of-code` holds no code** (`[:lane :lanes]`, keywords
+  only); kept as text as the brief says. `:command/args-code` and
+  `:command/flags-code` hold calls (`(value "e")`, `(run-id "id")`) and stay
+  Clojure text in a value: the store holds them and knows nothing of them.
+- `:command/does-part` found its part for 23 of 23 (`who!`, `write!`, …
+  are each a part of `main.clj` in `base`).
+
+### What stayed code (judgment)
+
+- Case 1: the form `(def <name> "<doc>" <value>)` is in the maker. Every
+  use of a limit stays code (not traced use by use); so do the proofs'
+  own expectations, which is why one fact changed fails six checks of
+  pure-proof: the proofs pin the number.
+- Case 2: the rules that read `store-keys` (`setting-keys`,
+  `second-write-settings`, the gate's decision) stay code. Changing one
+  fact changed what the gate does (two checks of who may write a setting
+  fail): the fact is behaviour, not description.
+- Case 3: every `:does` function, `value`, `text`, `run-id`, `typed` and
+  how a line is read stay code; the table's ordering, names, sayings and
+  notes became facts. Adding a command was one act of 7 facts plus a
+  maker's run, and the command then ran from the tree out of the store.

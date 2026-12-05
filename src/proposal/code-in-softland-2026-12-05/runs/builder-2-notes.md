@@ -89,3 +89,23 @@ Times are UTC, 5 December 2026 unless said.
 - 20:29 Cases 1-3 started in sequence (`x1.b2.cases 1|2|3`). Load 30, 1 GB
   free: I do not start the second turn's runtime until memory frees.
 - Wrote `runs/pass-d/RESULT.md` from `log.edn`.
+- 20:29-20:59 Cases 1-3 (`x1.b2.cases 1|2|3`): limits 6/6 bytes and
+  forms, change -> pure 748/6; store-keys bytes and forms equal, change ->
+  pure 752/2; commands forms equal, bytes not (6,100 vs 6,188), whoami
+  added as 7 facts, ran from the tree out of the store and printed the
+  same hello as `who`. Load 5.6-30.
+- 20:47 Orchestrator: memory limit 13.35 GiB for all; 8700 only when used
+  < 8,000 MiB; additions-3 before stopping a runtime. Wrote base's index
+  first (read only), then waited for the cases.
+- 21:01 used 5,256 MiB: started 8700 from `trees/t0`. 21:02 second turn:
+  112/112 accepted, 135/135 equal. My program did not keep the lane's id,
+  so I ran the second turn again (same result) with the id kept and the
+  index written. 21:03 stopped 8700 (by PID, my own process).
+- 21:03 additions-3: work (62 acts) and model (14 acts) whole, base again
+  (133 acts, index; the first summary had read the verdict under the wrong
+  key). No secrets in the acts. `runs/log/2/LANES.md`.
+- 21:04 Second set of turn times not run: load 6.6 at 21:04, and the
+  window was "after 21:30"; I did not hold a 4 GB runtime idle for it.
+- 21:04 Stopped my runtime on 8600 (by PID). The clean checkout at
+  `scratch/b2/control` is a `git worktree` (metadata in `.git/worktrees`):
+  left in place; `git worktree remove` it when no longer wanted.
