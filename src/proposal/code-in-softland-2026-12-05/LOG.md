@@ -632,3 +632,40 @@ What it says: where a part has a name, the matcher is right. A third of the
 sample (62 of 200) is text with no identity, and that is where the rule of
 an id of its own spends its facts (pass C). The procedure gave a gap a thing
 and an id as it gave a function one. A gap is what lies between two things.
+
+**20:35. What the record already holds, put beside the session's positions.**
+The session had written its positions for the report from the night's runs.
+It then looked in the store's pages of decisions for each, as the root page
+asks, and found three already decided. The report is corrected to say so.
+
+- **The experiments' log is kept for good** (2 December, entry 1). Asked
+  whether experiments' logs are thrown away, Sid: "no never why the fuck
+  would i do that? the whole value of experiments is the log of
+  experiments so it can be evaluated in future as well its a study in of
+  itself", and "No they will run in the live depot". Tonight's store ends
+  with the container because this container cannot reach his depot; he
+  said yes to that tonight. The session had drafted "the kept log: not
+  yet", on the ground that a log keeps its first shapes for good. That
+  mixed two things: the log of an experiment, which he wants kept whatever
+  its shapes, and the lane in which Softland's code lives from then on,
+  which nobody has chosen. The position is now: run it in the live depot
+  as an experiment's log; do not call any lane of it "the code". And the
+  night's acts are written out as files before the runtimes stop
+  ([briefs/additions-3.md](briefs/additions-3.md)).
+- **Two writers of one fact** (27 November, question 10 of the permissions
+  page): "they should be raiesed and decisions lay on that group or lane or
+  whatever but we are not conflating in the system and making decision for
+  them ofc we can have a defult ones." It stands as: the store takes both
+  and raises the conflict. The model page lists the keeping of concurrent
+  replacements as not built. So tonight's six cases are not a new question
+  for him: they show what the store does today in place of what he
+  decided, and one caution for the default (a part is coarser than a line).
+- **A read as of a stamp** (14 October, entry 5): "time travel will do
+  later". The replay of commits is a use that asks for it.
+
+Also counted, for guess 7: of the import program's 1,858 lines that are not
+blank (the core, the line to the runtime, the commands, the replay, the
+cutters, the git reader, the join of the uses), 1,442 (77.6%) know no
+format of the subject, by the session's own sorting of the files, with the
+cutting namespace split by function. The guess (70% or more) holds. It is a
+rough count: a file is sorted whole.
