@@ -69,6 +69,7 @@ section { display: flex; flex-direction: column; gap: 22px; }
 .sub { color: var(--ink-2); font-size: 14px; max-width: 80ch; }
 .src { color: var(--ink-2); font: 400 12px/1.4 var(--mono); overflow-wrap: anywhere; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 20px; align-items: start; }
+.grid2 > .wide { grid-column: 1 / -1; }
 ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
 .findings { counter-reset: f; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 .findings li { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
@@ -302,6 +303,7 @@ for (const B of D.blocks || []) {
     else if (F.type === "pre") body = el("pre", { text: F.text });
     const c = card(F.title, F.sub, body, F.src);
     if (F.after) c.append(el("div", { class: "sub", text: F.after }));
+    if (F.wide) c.classList.add("wide");
     kids.push(c);
   }
   if (B.grid) { const cards = kids.filter((k) => k.classList.contains("card")); const rest = kids.filter((k) => !k.classList.contains("card")); section(B.sheet, B.title, ...rest, el("div", { class: "grid2" }, cards), B.closing ? prose(...B.closing) : null); }
