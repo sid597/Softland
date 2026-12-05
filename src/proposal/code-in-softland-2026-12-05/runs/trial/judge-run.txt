@@ -1,0 +1,37 @@
+The judge's own run over the store, on a tree made from the subject commit (26937a0e)
+with nothing changed. 5 December 2026, 22:43 to 22:47 UTC, in the experiment's container.
+
+The command, from src/proposal/runtime-2026-11-21/store-piece-3/statements of that tree,
+as test-store/softland/store/README.md gives it (without the lock: nothing else ran):
+  clojure -Sdeps '{:aliases {:the-store {:extra-paths ["../../../../../src-store" "../../../../../test-store"]}}}' \
+    -M:store:the-store -m softland.store.line-statements
+
+Exit 1, 220 s of wall time. The output has 101,323 lines and is not kept; nearly all of
+them are the lines that Rama's client prints as each of the 241 modules is destroyed.
+
+Its first line and its last line:
+FAILED the judge's probe of the bounds, over the store: 1 MiB kept whole with standing, a thing over 32 MiB too large and the line goes on, a sorted map that throws is safe
+FAILED the judge's statements over the store: 240 histories (seeds [1 2 3], 80 each), 240 broke a statement, in 204 s
+
+The breaks by statement (one for each history):
+    218 :L5/door-answer-agreement
+     22 :R10/bad-query-refused-cleanly
+
+The first two breaks, as printed:
+BROKEN :L5/door-answer-agreement at history 0 :base step 0 {:op :give-act-perm, :holder :nia, :uuid #uuid "00000000-0000-03e8-0000-000000000001", :target-uuid #uuid "00000000-0000-07d0-0000-000000000001"}
+        Door answer mismatch for [:base :microbatch #uuid "00000000-0000-03e8-0000-000000000001"]: ref={:answer :refused, :reason :permission-fact-not-a-permission, :stamp 0, :time 1700000000000}, got=
+BROKEN :L5/door-answer-agreement at history 1 :lab step 0 {:op :give-run-perm, :holder :dov, :run :run-1, :allows :see-and-act, :uuid #uuid "00000000-0000-03e8-0000-000000000001"}
+        Door answer mismatch for [:lab :streaming #uuid "00000000-0000-03e8-0000-000000000001"]: ref={:answer :refused, :reason :lane-not-made, :stamp 0, :time 1700000000000}, got=
+
+The same run on the tree with the file agent's third change began with the same first line
+and was stopped there. It was not run on the tree with the store agent's third change.
+
+The target's own docstring at the subject commit (test-store/softland/store/line_statements.clj)
+says why, and the session read it only after the run:
+  The judge's model is older than the act of six parts, and than changes of
+  the store before it: it refuses an act with no `:session`
+  (`piece3-statements.model`), which the store refuses `:unknown-part` since
+  2 December 2026; its whos are bare keywords, which are no parties; its
+  act-ids have three slots. This namespace mends neither side. A run of 2
+  December 2026, one history of seed 1, failed the probe and broke at the
+  history's first step, `:L5/door-answer-agreement`.

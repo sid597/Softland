@@ -1735,3 +1735,139 @@ The guess:
   three on at least one failure: the agents changed these proofs without
   being able to run them, and a number that only such a proof holds is
   easy to miss.
+
+## 22:54 The judge's run (guess 26): it fails before any change, and the session read that wrongly twice
+
+What ran ([runs/trial/judge-run.txt](runs/trial/judge-run.txt)), on the
+tree made from the subject commit with nothing changed: "FAILED the
+judge's probe of the bounds", then "240 histories (seeds [1 2 3], 80
+each), 240 broke a statement, in 204 s". Exit 1, 220 s of wall time. Each
+history broke at its first steps: 218 at `:L5/door-answer-agreement`,
+where the judge's model expects an answer of the door and the store gave
+none, and 22 at `:R10/bad-query-refused-cleanly`. The same run on the
+tree with the file agent's third change began with the same failed probe
+and was stopped there. It was not run on the store agent's tree.
+
+The guess's first line is wrong: the untouched tree does not pass.
+
+The first wrong reading. The output has thousands of lines marked ERROR
+from Rama's client (a module not found, a resolve that timed out), and
+the session took the cluster to be at fault in this container and wrote
+that to Sid in a status line. The proofs' own page says of those lines:
+"they are no failed check". They are printed as each module is destroyed.
+
+What it is. The target's own docstring at the subject commit says it, and
+the session had not read it before it guessed: "The judge's model is
+older than the act of six parts, and than changes of the store before it:
+it refuses an act with no `:session` (`piece3-statements.model`), which
+the store refuses `:unknown-part` since 2 December 2026; its whos are
+bare keywords, which are no parties; its act-ids have three slots. This
+namespace mends neither side. A run of 2 December 2026, one history of
+seed 1, failed the probe and broke at the history's first step,
+`:L5/door-answer-agreement`." Tonight's run gave the same failed probe
+and the same statement at the first step, for every history. So the
+judge's run has failed since 2 December by the repository's own word, and
+the container is not the reason. The guess had cited the proofs' page
+("the store's own README says so"): that page gives the command and what
+a pass shows, and not what the last run gave. The second wrong reading
+was that one.
+
+What follows for the trial. The judge's run cannot tell the three trees
+apart, since it breaks at each history's first step in all of them, and a
+read by stamp is never reached. So the line "If the store agent's tree
+passes, the report's sentence on the break is wrong and goes" could not
+be tested. What the report may still say is less than it said: the
+store's agent changed the keyword that the target hands to the judge, in
+a file whose docstring says the form is the judge's, and the judge reads
+the old keyword. No run passed before the change and fails after it. The
+run that would show the fault fails before the change and after it, so
+the fault is one more thing to mend when the judge's model is brought up
+to the store, and it is still read and not run. The report and the page
+are changed to say so.
+
+## 22:56 The audit of the numbers, the papers, and two briefs kept late
+
+**The audit.** At 22:42 a builder was set to hold every number of the
+report's audited passages and of the page against the kept outputs, to
+read only and to hand back what did not agree
+([briefs/auditor.md](briefs/auditor.md)). It said it had gone through
+about 330 numbers in the report and about 420 on the page, and it handed
+back seven things. The session checked each against its source before it
+changed anything, since an auditor's finding is a claim like any other.
+All seven stood:
+
+| | what the report or the page said | what the source gives | changed to |
+|---|---|---|---|
+| 1 | without the three largest commits, prose alone is "still a third" | 31.8% is the share for computation alone; of all changed parts it is 37.6 to 39.6% | "still 38 to 40%" |
+| 2 | `store-keys`, 16 changes, "in seventh place" | sixth, with two others at 16 | "in sixth place with two others" |
+| 3 | the live read: each of the two watches "got the change 230 to 260 ms after the write" | there were two writes; the watch on one place got them 250 and 260 ms after, the watch on the whole lane 230 and 260 ms after | both pairs, each named |
+| 4 | builder 8's "own work held the load at 2 to 3" | the load it read was 1.6 to 3.1 | "its own work raised the load to 1.6 to 3.1" |
+| 5 | the trial ran "at a load of 10 to 26" | that is pass D's reading of the same evening; nobody read the load for the trial | said as that: not read for the trial, and what pass D read |
+| 6 | "22 executables" and 13 links, with no source named | `git ls-tree -r 26937a0e`: 22 entries of mode 100755 and 13 of mode 120000 | the number stands; the source is named |
+| 7 | the short answer says fifteen lacks and lists ten | fifteen are counted in the list further down | "Ten of them:" before the ten, and how the fifteen divide |
+
+The fourth and the fifth were the session's own carelessness with one
+number, the machine's load, in two places. None of the seven moves a
+finding. The audit checks numbers against their sources; it does not ask
+whether a number means what the sentence around it says, and nobody but
+the session has asked that of the report's third form.
+
+**The papers.** The report says that nobody read a paper in full. At
+22:46 a reader was set on seven of the papers that the outside view names
+by an arXiv number ([briefs/paper-reader.md](briefs/paper-reader.md)). It
+could open none: this container's network refuses arxiv.org (the proxy
+answers 403 to the connection; the session saw the same with one request
+of its own). The allowed hosts are part of the environment that Sid set
+up, and the session did not ask to widen them while he sleeps: the ask
+would wait on his approval and nothing would be gained before morning.
+So the sentence stands as it was, and the report says that the try was
+made.
+
+**Two briefs.** The auditor's and the reader's briefs were written into
+their calls and not into a file. Both are in [briefs/](briefs/) now, as
+they were sent.
+
+## 22:58 The slow proof against its own page (guess 28), before the run
+
+The judge taught the session to read the repository's own word before it
+states a number. Done now for the night's main number on the check, and
+it does not agree. The proofs' page says of the read path's pure proof:
+"It takes a few seconds." Tonight it took 258 s test by test and 273 s
+alone, on a quiet machine, in this container.
+
+What is known before any run. The sentence was written on 12 October
+(commit 9541425), the day the proof was added, and its line was touched
+once more on 22 November (2eff35e). Of the three tests that take 246 of
+the 258 s today, `every-order-of-the-callbacks` (59.5 s) is in the
+proof's first commit of 12 October, and the other two (122.7 and 64.1 s)
+were added on 22 November (27d883a). 24 commits have changed the proof's
+file.
+
+Two readings, and they part the night's finding. Either the proof grew
+from seconds to minutes in eight weeks and its page was not changed, or
+this container is slower than the machine the page was written on by far
+more than the session took it to be, and "four and a half minutes" is
+the container's number and not the check's.
+
+The run: the proof as it stood, with the source as it stood, at seven
+earlier commits that changed its file (12 October 9541425, 16 October
+3a41c91, 21 November 34fdab0, 22 November 27d883a, 25 November 9d08cf5,
+28 November ea6cbb0, 2 December e6f756a), each from a tree made with
+`git archive`, each alone on the quiet machine, timed test by test with
+the kept script
+([slow-proof-each-test.clj](runs/pass-d/slow-proof-each-test.clj)). The
+subject is known: 258 s.
+
+The guess:
+
+- at 9541425 the whole proof takes under 20 s here, and
+  `every-order-of-the-callbacks` under 10 s (open; the session puts 7
+  in 10 on it). If it takes minutes there, the second reading holds, and
+  every time of the check in the report is this container's;
+- at 34fdab0, the day before the two tests were added, still under 30 s;
+- at 27d883a, with the two tests added, at least 60 s: the page's
+  sentence was wrong by ten times on the day its line was last touched
+  (6 in 10);
+- from 27d883a to the subject the time at least doubles, and the largest
+  step after 22 November is at 2 December (the act of six parts and the
+  sixth word of a query): 5 in 10.
