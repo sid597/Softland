@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Softland code in Softland</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a lab notebook. One reading column of prose; figures and tables
+   break out to the full width of the sheet. The sections are the lines of
+   Sid's experiment sheet, in his order. */
+:root {
+  --plane: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #16202b;
+  --ink-2: #5b6673;
+  --hair: #e2e6ea;
+  --axis: #c2c8cf;
+  --wash: #eef2f6;
+  --accent: #1757ac;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --quiet: #c2c8cf;
+  --critical: #dc3c3d;
+  --good: #0aac23;
+  --mark: #fff3c4;
+  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --hair: #303030; --axis: #474747; --wash: #232323; --accent: #84b9f3;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --quiet: #474747; --critical: #eb6263; --good: #0aac23; --mark: #4a3f10;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+  --hair: #303030; --axis: #474747; --wash: #232323; --accent: #84b9f3;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  --quiet: #474747; --critical: #eb6263; --good: #0aac23; --mark: #4a3f10;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 400 16px/1.55 var(--body); }
+main { max-width: 1080px; margin: 0 auto; padding: 40px 20px 96px; display: flex; flex-direction: column; gap: 56px; }
+header.top { display: flex; flex-direction: column; gap: 14px; }
+.kicker { font: 500 12px/1.3 var(--mono); letter-spacing: .04em; color: var(--ink-2); text-transform: uppercase; }
+h1 { font: 600 44px/1.08 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font: 600 28px/1.15 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 16px/1.3 var(--body); margin: 0; }
+p { margin: 0; }
+.prose { max-width: 68ch; display: flex; flex-direction: column; gap: 12px; }
+.prose.lede { font-size: 18px; line-height: 1.5; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+section { display: flex; flex-direction: column; gap: 22px; }
+.sheet-line { font: 500 13px/1.4 var(--mono); color: var(--ink-2); border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; max-width: 68ch; }
+.card { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card > h3 + .sub { margin-top: -8px; }
+.sub { color: var(--ink-2); font-size: 14px; max-width: 80ch; }
+.src { color: var(--ink-2); font: 400 12px/1.4 var(--mono); overflow-wrap: anywhere; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+.findings { counter-reset: f; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.findings li { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.findings b { font-weight: 600; }
+.findings .how { color: var(--ink-2); font-size: 13px; }
+
+/* bars */
+.bars { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; column-gap: 14px; row-gap: 10px; align-items: center; }
+.bars .name { font-size: 14px; }
+.bars .name small { display: block; color: var(--ink-2); font-size: 12px; }
+.bars .track { position: relative; height: 22px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bars .bar { height: 16px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; flex: none; }
+.bars .bar.quiet { background: var(--quiet); }
+.bars .val { font: 500 13px/1 var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bars .row { display: contents; }
+.bars .row:hover .bar, .bars .row:focus-within .bar { filter: brightness(1.12); }
+.stack { display: flex; height: 16px; gap: 2px; flex: 1; min-width: 0; }
+.stack span { display: block; height: 100%; min-width: 2px; }
+.stack span:first-child { border-radius: 0; }
+.stack span:last-child { border-radius: 0 4px 4px 0; }
+.s1 { background: var(--series-1); } .s2 { background: var(--series-2); } .s3 { background: var(--series-3); } .sq { background: var(--quiet); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.35; padding: 8px 10px; border-radius: 6px; max-width: 320px; opacity: 0; transition: opacity .08s; }
+#tip b { font-weight: 600; font-variant-numeric: tabular-nums; }
+#tip.on { opacity: 1; }
+
+/* tables */
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--hair); }
+th { font-weight: 600; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.chip::before { content: ""; width: 9px; height: 9px; flex: none; background: var(--ink-2); }
+.chip.stops::before { border-radius: 0; background: var(--ink); }
+.chip.both::before { border-radius: 50%; background: var(--series-1); }
+.chip.refused::before { border-radius: 0; background: var(--ink); }
+.chip.lost::before { width: 0; height: 0; background: none; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--critical); }
+.chip.held-yes::before { border-radius: 50%; background: var(--good); }
+.chip.held-no::before { width: 0; height: 0; background: none; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--critical); }
+.chip.held-partly::before { border-radius: 50%; background: none; border: 2px solid var(--ink-2); }
+.chip.held-construction::before { border-radius: 0; background: var(--quiet); }
+td .note { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; max-width: 34ch; }
+
+/* one file */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: 500 14px/1 var(--body); color: var(--ink); background: var(--wash); border: 1px solid var(--hair); border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.tabs button:focus-visible, .part:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.filegrid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 760px) { .filegrid { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 34px; } }
+pre { margin: 0; font: 400 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.filetext { display: flex; flex-direction: column; gap: 2px; }
+.part { text-align: left; font: inherit; color: inherit; background: none; border: 0; border-left: 3px solid var(--hair); padding: 6px 0 6px 12px; cursor: pointer; width: 100%; }
+.part[aria-pressed="true"] { border-left-color: var(--series-1); background: var(--wash); }
+.part .tag { display: block; font: 500 11px/1.6 var(--mono); color: var(--ink-2); letter-spacing: .03em; }
+.part pre { max-height: 220px; overflow: auto; }
+.facts { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fact { background: var(--wash); border-radius: 6px; padding: 8px 10px; font: 400 12.5px/1.5 var(--mono); overflow-wrap: anywhere; }
+.fact .k { color: var(--accent); font-weight: 500; }
+.fact .meta { display: block; color: var(--ink-2); }
+footer { color: var(--ink-2); font-size: 13px; max-width: 72ch; }
+@media (prefers-reduced-motion: reduce) { #tip { transition: none; } }
+</style>
+</head>
+<body>
+<main id="app">
+  <header class="top">
+    <div class="kicker" id="kicker"></div>
+    <h1>Softland code in Softland</h1>
+    <div class="prose lede" id="lede"></div>
+  </header>
+</main>
+<div id="tip" role="status" aria-live="polite"></div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const app = document.getElementById("app");
+const tip = document.getElementById("tip");
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) { if (c == null) continue; n.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return n;
+}
+const nf = new Intl.NumberFormat("en-US");
+const fmt = (x) => typeof x === "number" ? nf.format(x) : x;
+function hover(node, lines) {
+  const show = (e) => {
+    tip.replaceChildren(...lines.map(([a, b]) => el("div", {}, el("b", { text: a }), b ? " " + b : "")));
+    tip.classList.add("on");
+    const r = e && e.clientX != null ? { x: e.clientX, y: e.clientY } : (() => { const b = node.getBoundingClientRect(); return { x: b.left + 24, y: b.top }; })();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.x + 14)) + "px";
+    tip.style.top = Math.max(8, r.y - h - 12) + "px";
+  };
+  node.addEventListener("pointermove", show);
+  node.addEventListener("focusin", show);
+  node.addEventListener("pointerleave", () => tip.classList.remove("on"));
+  node.addEventListener("focusout", () => tip.classList.remove("on"));
+}
+function section(sheetLine, title, ...kids) {
+  const s = el("section", {}, sheetLine ? el("div", { class: "sheet-line", text: "The sheet: “" + sheetLine + "”" }) : null, el("h2", { text: title }), ...kids);
+  app.append(s); return s;
+}
+const prose = (...ps) => el("div", { class: "prose" }, ps.map((t) => el("p", { text: t })));
+function card(title, sub, body, src) {
+  return el("div", { class: "card" }, title ? el("h3", { text: title }) : null, sub ? el("div", { class: "sub", text: sub }) : null, body, src ? el("div", { class: "src", text: "From " + src }) : null);
+}
+/* ranked bars: rows [{name, small, value, label, tip:[[a,b]], quiet}] */
+function bars(rows, opt = {}) {
+  const max = opt.max || Math.max(...rows.map((r) => r.value));
+  const g = el("div", { class: "bars" });
+  for (const r of rows) {
+    const bar = el("div", { class: "bar" + (r.quiet ? " quiet" : "") });
+    bar.style.width = "calc(" + (100 * r.value / max).toFixed(2) + "% * 0.78)";
+    const row = el("div", { class: "row", tabindex: "0" },
+      el("div", { class: "name" }, r.name, r.small ? el("small", { text: r.small }) : null),
+      el("div", { class: "track" }, bar, el("span", { class: "val", text: r.label != null ? r.label : fmt(r.value) })));
+    hover(row, r.tip || [[r.label != null ? r.label : fmt(r.value), r.name]]);
+    g.append(row);
+  }
+  return g;
+}
+/* stacked bars, each row a whole of 100: rows [{name, segs:[{v, cls, label}], end}] */
+function stacks(rows, legend) {
+  const g = el("div", { class: "bars" });
+  for (const r of rows) {
+    const st = el("div", { class: "stack" });
+    for (const s of r.segs) { if (!s.v) continue; const sp = el("span", { class: s.cls }); sp.style.flex = s.v + " 1 0"; st.append(sp); }
+    const row = el("div", { class: "row", tabindex: "0" }, el("div", { class: "name" }, r.name, r.small ? el("small", { text: r.small }) : null),
+      el("div", { class: "track" }, st, el("span", { class: "val", text: r.end })));
+    hover(row, r.segs.map((s) => [s.label, s.name]));
+    g.append(row);
+  }
+  const lg = el("div", { class: "legend" }, legend.map(([cls, name]) => el("span", {}, el("i", { class: cls }), name)));
+  return el("div", { style: "display:flex;flex-direction:column;gap:12px" }, lg, g);
+}
+function table(head, rows) {
+  const t = el("table", {}, el("thead", {}, el("tr", {}, head.map((h) => el("th", { class: h.num ? "num" : null, text: h.t })))),
+    el("tbody", {}, rows.map((r) => el("tr", {}, r.map((c, i) => {
+      const td = el("td", { class: head[i] && head[i].num ? "num" : null });
+      if (c && typeof c === "object" && !c.nodeType) { td.append(el("span", { class: "chip " + c.chip, text: c.t })); if (c.note) td.append(el("span", { class: "note", text: c.note })); }
+      else td.append(c == null ? "" : c.nodeType ? c : document.createTextNode(fmt(c)));
+      return td;
+    })))));
+  return el("div", { class: "scroll" }, t);
+}
+
+/* ---------- header ---------- */
+document.getElementById("kicker").textContent = D.meta.kicker;
+document.getElementById("lede").append(...D.meta.lede.map((t) => el("p", { text: t })));
+if (D.findings) {
+  app.append(el("section", {}, el("h2", { text: "What the night found" }),
+    el("ol", { class: "findings" }, D.findings.map((f) => el("li", {}, el("b", { text: f.t }), el("span", { text: f.d }), el("span", { class: "how", text: f.how }))))));
+}
+
+/* ---------- one file ---------- */
+if (D.oneFile) {
+  const O = D.oneFile;
+  const partsOrdered = O.parts;
+  const wrap = el("div", { class: "filegrid" });
+  const left = el("div", { class: "filetext" });
+  const right = el("div", { class: "facts" });
+  const tabs = el("div", { class: "tabs", role: "tablist" });
+  let mode = "parts";
+  function factNode(f) {
+    const v = typeof f.v === "string" ? (f.v.length > 160 ? JSON.stringify(f.v.slice(0, 160)) + " … (" + fmt(f.bytes || f.v.length) + " bytes)" : JSON.stringify(f.v)) : String(f.v);
+    return el("div", { class: "fact" }, el("span", { class: "k", text: f.k }), " ", v, f.meta ? el("span", { class: "meta", text: f.meta }) : null);
+  }
+  function showFacts(title, facts, note) {
+    right.replaceChildren(el("h3", { text: title }), note ? el("div", { class: "sub", text: note }) : null, ...facts.map(factNode));
+  }
+  function render() {
+    left.replaceChildren();
+    for (const b of tabs.children) b.setAttribute("aria-selected", String(b.dataset.m === mode));
+    if (mode === "file") {
+      left.append(el("pre", { text: O.text }));
+      showFacts("In git", [{ k: "path", v: O.path }, { k: "blob", v: O.blob }, { k: "bytes", v: O.bytes }], "A name, and bytes behind it. Git knows nothing of what is inside.");
+    } else if (mode === "one") {
+      left.append(el("pre", { text: O.text }));
+      showFacts("One thing, four facts", O.cutA, "The whole file is the value of one fact. It fits only under 65,536 bytes.");
+    } else {
+      partsOrdered.forEach((p, i) => {
+        const b = el("button", { class: "part", type: "button", "aria-pressed": "false" },
+          el("span", { class: "tag", text: (p.kind === ":gap" ? "gap" : p.kind.replace(":", "")) + (p.name ? " · " + p.name : "") + " · order " + fmt(p.order) + " · " + fmt(p.bytes) + " bytes" }),
+          el("pre", { text: p.text }));
+        b.addEventListener("click", () => pick(i));
+        left.append(b);
+      });
+      pick(O.pick || 0);
+    }
+  }
+  function pick(i) {
+    [...left.children].forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+    const p = partsOrdered[i];
+    showFacts("This part is a thing with " + p.facts.length + " facts", p.facts, "Each line is one fact as a read gave it back: the key, the value, then the stamp and the fact's own id in the lane.");
+  }
+  for (const [m, name] of [["file", "The file in git"], ["one", "As one value"], ["parts", "As parts"]]) {
+    const b = el("button", { type: "button", role: "tab", "data-m": m, text: name });
+    b.dataset.m = m;
+    b.addEventListener("click", () => { mode = m; render(); });
+    tabs.append(b);
+  }
+  wrap.append(left, right);
+  section(D.sheet.look, "One file, as it sits in the store",
+    prose(...D.oneFile.prose),
+    el("div", { class: "card" }, tabs, wrap, el("div", { class: "src", text: "From " + O.src })));
+  render();
+}
+
+/* ---------- generic blocks, in the order the data lists them ---------- */
+for (const B of D.blocks || []) {
+  const kids = [];
+  if (B.prose) kids.push(prose(...B.prose));
+  for (const F of B.figures || []) {
+    let body = null;
+    if (F.type === "bars") body = bars(F.rows, F.opt);
+    else if (F.type === "stacks") body = stacks(F.rows, F.legend);
+    else if (F.type === "table") body = table(F.head, F.rows);
+    else if (F.type === "list") body = el("ul", { class: "plain" }, F.items.map((t) => el("li", { text: t })));
+    else if (F.type === "pre") body = el("pre", { text: F.text });
+    const c = card(F.title, F.sub, body, F.src);
+    if (F.after) c.append(el("div", { class: "sub", text: F.after }));
+    kids.push(c);
+  }
+  if (B.grid) { const cards = kids.filter((k) => k.classList.contains("card")); const rest = kids.filter((k) => !k.classList.contains("card")); section(B.sheet, B.title, ...rest, el("div", { class: "grid2" }, cards), B.closing ? prose(...B.closing) : null); }
+  else section(B.sheet, B.title, ...kids, B.closing ? prose(...B.closing) : null);
+}
+app.append(el("footer", { text: D.meta.footer }));
+</script>
+</body>
+</html>

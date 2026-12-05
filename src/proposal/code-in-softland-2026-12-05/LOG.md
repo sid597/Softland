@@ -385,3 +385,84 @@ changed value whole, so the log of code grows by a multiple of the change,
 and the multiple is set by the cut. In two months this history would have
 written the kept source's own size 6.8 times over at the grain of parts.
 Git wrote it 1.9 times over, before its own packing.
+
+**20:11. Builder 3 is done (two writers), and the outside view is in.**
+Builder 3's table ([runs/two-writers/RESULT.md](runs/two-writers/RESULT.md)),
+one run in each cell, the file `src-store/softland/store/door/text.clj`:
+
+| case | git | one shared lane, the place not yet held | one shared lane, the place held | a lane each |
+|---|---|---|---|---|
+| 1 two functions far apart | merged | both taken | both taken | both taken |
+| 2 the same function | stopped | both taken; the first writer's text gone from every read, no word | the second refused, `:replaced-fact-not-current` | both taken; the nearer lane wins, no word |
+| 3 both add at the end | stopped | both taken; one order number twice | (no place held before) | both taken |
+| 4 neighbours | merged | both taken | both taken | both taken |
+| 5 one renames, one calls | merged, broken | both taken, broken | both taken, broken | both taken, broken |
+| 6 a careless writer | stopped | as case 2 | both taken; the second writes over the first, no word | as case 2 |
+
+Every cell is as guess 10 said. The outside view filled the same six cases
+from the model page alone, before the table existed, and got the same. So
+this run is a check that the store does what its page says, beside git,
+and not a discovery. What neither foresaw, from the builder's run: in case 3
+two calls of the experiment's own program brought the two new functions out
+in opposite orders, since nothing in the store decides between two equal
+order numbers; and `raised` with the lanes `base,l1,l2` shows no clash,
+while with `l1,l2` it says `:stale? true`, and only because the builder's
+acts carried `:based-on`, which neither the core's `send!` nor the command
+line's `write` puts on an act.
+
+The outside view ([runs/related-work/VIEW.md](runs/related-work/VIEW.md)):
+thirty-five rows of earlier work, what tonight's runs repeat, four open
+questions, the kinds of research, and eleven weak points of this procedure.
+It could open no page from this container (the network refused the hosts),
+so every source is a search summary or recalled, and marked so. The session
+checked three of them by a search of its own (CooperBench, arXiv
+2601.13295; STORM, arXiv 2605.20563; PIE, Xerox PARC CSL-80-5, 1980): each
+exists and says what the view says in kind; for CooperBench the two
+summaries give different figures. Nobody has read a paper in full tonight.
+
+Its answer on research, in short: from tonight's runs as they are, none; a
+spike whose worth is inside the project, yes; an essay, not before the
+store has been the place of truth for two or three months; one cheap
+measurement over many repositories (builder 4's count); one controlled
+comparison with a real claim (check an agent's write against the
+definitions that it read, not the files), which is months and paid runs and
+does not need this store.
+
+How it sits beside the session's own view of 19:52: the same on tonight
+(none), on the essay, and on the comparison being the real work. It adds
+what the session did not know: that the comparison's neighbours exist
+already at the grain of a file (STORM and others, 2026), so the open
+variable is the grain; that reads through a list of layers were built in
+1980 (PIE, whose words are "layers" and "contexts"); and that the session's
+"record of what an agent read" has a draft specification and products. It
+is harder than the session was on the two-writer run (a check of
+conformance) and on the guesses (several cannot fail).
+
+**20:11. Five additions, from the outside view's weak points**
+([briefs/additions-2.md](briefs/additions-2.md)), and the session's guesses
+for them, written before any ran:
+
+16. *Other repositories.* In six public Clojure repositories, values and
+    tables are between 5% and 15% of the definitions in each. Tables are
+    changed between one and two times as often as computation, part for
+    part: this repository's three to five does not carry over. Changes of
+    the docstring alone are under 15% of the changes to computation in each:
+    this repository's half is its own rule about prose.
+17. *Git with a file for each part.* It stops in case 2 alone when the order
+    is in the names, and in cases 2 and 3 when the order is in one file. So
+    what the store lets through in case 3 comes from the grain and from
+    where the order is kept, and not from the store.
+18. *This repository's own merges.* Where both sides of a merge changed
+    Clojure, in at least 70% of the merges they changed different files.
+    Both sides changed the same part in at most three merges.
+19. *The second rater.* Agrees with the program on at least 90 of 100 forms;
+    the differences are at the edge between a value and a table, and at a
+    `def` of a call.
+20. *The matcher.* A match by git's own move of a file, or by kind and name
+    in the file, is right in at least 98 of 100; by equal text in the
+    commit, 95; by near-equal text, 80. Of 50 parts called new, at most 5
+    have a part before them that a reader would name.
+
+Not done, of the eleven: the guesses will be marked "by construction" or
+"open" in the report, and only the open ones scored; each "the store
+cannot" will carry the gate's word or the line of source.
