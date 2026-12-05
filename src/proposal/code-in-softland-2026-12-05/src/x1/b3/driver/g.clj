@@ -1,0 +1,5 @@
+(in-ns 'x1.b3.two-writers)
+(def git-results (mapv git-case (range 1 7)))
+(doseq [g git-results] (println (:case g) (:merge-exit g) (pr-str (:merge-said g))))
+(def parts0 (cut/parts the-file (git/sh "show" (str git/subject ":" the-file))))
+(println (mapv (juxt :kind :name) (:parts parts0)))
