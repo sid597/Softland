@@ -1,0 +1,6 @@
+Tried at one more commit and not in the table: 7f75eee (28 November, 01:26, "Permissions Loop 3: wire Ring 2 Rama
+gates, lane-rights, and live read-set gating"), the old proof against the source that has the rights query.
+Made and run the same way at 23:34 UTC: exit 1 after 2 s, no test ran. What the command printed:
+  Syntax error compiling at (softland/store/permissions.clj:106:24).
+  No such var: act/covers
+The guess was written and pushed first: LOG.md, "Guess 28, continued once more".

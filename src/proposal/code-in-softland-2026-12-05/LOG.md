@@ -2184,3 +2184,67 @@ answer that the old player never serves. If none fails, the whole
 command takes 87 s within a fifth, since the worlds are the old
 player's. It is no blind guess about the time: both neighbours are
 known.
+
+## 23:35 Guess 28, continued: the step is one night, and between its two sides the proof does not load
+
+Ran after the profile, the same way, the proof at the three commits
+between 25 and 28 November that changed its file. While they ran, the
+session's counting program for the profile ran beside them several
+times, a few seconds each on one core of four. The 1-minute load before
+each was 1.2 to 1.3.
+
+| commit | as it dates itself | tests | checks | the whole command, s | exit |
+|---|---|---:|---:|---:|---:|
+| ca33cd0 | 27 November, 20:16 | 21 | 277 | 87 | 0 |
+| e7f1f6c | 28 November, 03:54 | 21 | 283 | 317 | 0 |
+| d1e9087 | 28 November, 11:07 | 21 | 283 | 323 | 0 |
+
+No check failed. Against the continued guess, which was written when
+the first five times were known and was not blind:
+
+- at ca33cd0 under 120 s: held (87 s, against 84 s on 25 November);
+- the step at e7f1f6c, at least 200 s there: held (317 s);
+- d1e9087 within 15% of ea6cbb0 (315 s): held (323 s).
+
+The worlds say the same, exactly. At ca33cd0 the three tests count what
+they counted on 25 November (86,601, 39,172 and 17,905), and at e7f1f6c
+what they count at ea6cbb0 (448,200, 188,719 and 225,135), each with
+the same 67, 5 and 3 checks. So the whole step is between these two
+commits ([slow-proof-history.txt](runs/pass-d/slow-proof-history.txt)).
+
+Then the run of the entry before this one: the proof as it stood at
+7f75eee, where the rights query came into the source. Ran: exit 1 after
+2 s, and no test ran. The proof does not load there
+([what it printed](runs/pass-d/history/7f75eee.does-not-load.txt)):
+
+    Syntax error compiling at (softland/store/permissions.clj:106:24).
+    No such var: act/covers
+
+The proofs' helper names a function of the source that the source no
+longer has. Against the guess "some check fails there": not held as it
+was written, since no check ran; the session had not thought of the
+proof not loading. Its second half (87 s if none fails) has no answer.
+
+Read from git, not run: on the first-parent line from ca33cd0 to
+e7f1f6c there are seven commits. At the six before the last (the merge
+fa9b725 at 23:50 on 27 November, 6737676 at 00:32, 7f75eee at 01:26,
+7204ed2 and 4cb1047 at 02:01, the merge 06a4fb6 at 02:04) the helper
+names `act/covers` and `act.clj` has no line with `covers`. The first
+of them is a merge; how the function went there was not looked at.
+e7f1f6c at 03:54 changes files under test-store only, the helper and
+the proof among them, and from there the proof loads again. So for about four hours of that night's commits
+the read path's pure proof could not be loaded, and the commit that
+mended it is the one in which it became nearly four times as slow (87
+to 317 s). That is the middle of a series of loops made in one night,
+and it is said here as what the old trees gave, not as a fault of the
+series. It was run at one of the six and read at the other five.
+
+So "which of two commits" has this answer: the rights query came into
+the source at 7f75eee, the proof could not run there, and the worlds
+multiplied in e7f1f6c, when the proof was written for the new source
+and its player got the two kinds of move.
+
+The subject's second run, made in the first queue for its `SHOWN`
+lines: 252 s for the whole command (258 s test by test at 22:15, 272.7
+s in builder 8's set), and 447,661, 202,114 and 164,628 worlds in the
+three tests.

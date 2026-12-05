@@ -1,8 +1,11 @@
 The read path's pure proof as it stood at earlier commits (the session, 5 December 2026,
-23:00 to 23:18 UTC, in the experiment's container: four cores of a 2.3 GHz Xeon under a
+23:00 to 23:35 UTC, in the experiment's container: four cores of a 2.3 GHz Xeon under a
 hypervisor, OpenJDK 21.0.13). Made by: python3 -I runs/pass-d/slow_proof_history.py
-The guess was written and pushed first: LOG.md, "The slow proof against its own page (guess 28)".
-Commits are in the order of their line of history; the last is the subject.
+The guess was written and pushed first: LOG.md, "The slow proof against its own page (guess 28)",
+and for ca33cd0, e7f1f6c and d1e9087 "Guess 28, continued". While those three ran, the session's
+counting program for the profile ran beside them several times, a few seconds each on one core.
+Commits are in the order of their line of history; the last is the subject. At one more commit,
+7f75eee, the proof does not load: history/7f75eee.does-not-load.txt.
 
 | commit | date | tests | checks | the whole command, s | in the tests, s | load before |
 |---|---|---:|---:|---:|---:|---:|
@@ -11,6 +14,9 @@ Commits are in the order of their line of history; the last is the subject.
 | 34fdab0 | 21 Nov | 12 | 223 | 12 | 10.3 | 2.17 |
 | 27d883a | 22 Nov | 16 | 241 | 31 | 28.8 | 2.22 |
 | 9d08cf5 | 25 Nov | 21 | 277 | 84 | 81.7 | 1.83 |
+| ca33cd0 | 27 Nov | 21 | 277 | 87 | 84.6 | 1.21 |
+| e7f1f6c | 28 Nov | 21 | 283 | 317 | 314.5 | 1.26 |
+| d1e9087 | 28 Nov | 21 | 283 | 323 | 319.8 | 1.17 |
 | ea6cbb0 | 28 Nov | 21 | 289 | 315 | 311.6 | 1.29 |
 | e6f756a | 02 Dec | 22 | 299 | 314 | 312.2 | 1.04 |
 | 26937a0e | 03 Dec | 22 | 297 | 252 | 249.8 | 0.92 |
@@ -28,6 +34,9 @@ every order of the callbacks  (every-order-of-the-callbacks)
 | 34fdab0 | 10.2 | 67 | 85,247 | 0.12 |
 | 27d883a | 9.4 | 67 | 85,225 | 0.11 |
 | 9d08cf5 | 9.0 | 67 | 86,601 | 0.10 |
+| ca33cd0 | 9.9 | 67 | 86,601 | 0.11 |
+| e7f1f6c | 59.1 | 67 | 448,200 | 0.13 |
+| d1e9087 | 61.5 | 67 | 448,200 | 0.14 |
 | ea6cbb0 | 60.2 | 67 | 448,200 | 0.13 |
 | e6f756a | 59.9 | 67 | 448,200 | 0.13 |
 | 26937a0e | 60.1 | 67 | 447,661 | 0.13 |
@@ -40,6 +49,9 @@ the review's probe, written again  (the-reviews-probe-of-the-read-path-written-a
 | 34fdab0 | not yet | | | |
 | 27d883a | 11.2 | 5 | 17,026 | 0.66 |
 | 9d08cf5 | 24.7 | 5 | 39,172 | 0.63 |
+| ca33cd0 | 25.8 | 5 | 39,172 | 0.66 |
+| e7f1f6c | 134.5 | 5 | 188,719 | 0.71 |
+| d1e9087 | 135.6 | 5 | 188,719 | 0.72 |
 | ea6cbb0 | 131.0 | 5 | 188,719 | 0.69 |
 | e6f756a | 131.6 | 5 | 188,719 | 0.70 |
 | 26937a0e | 119.8 | 5 | 202,114 | 0.59 |
@@ -52,6 +64,9 @@ an asker whose own permission does not stand  (an-asker-whose-own-permission-doe
 | 34fdab0 | not yet | | | |
 | 27d883a | 6.4 | 3 | 10,093 | 0.63 |
 | 9d08cf5 | 12.4 | 3 | 17,905 | 0.69 |
+| ca33cd0 | 12.4 | 3 | 17,905 | 0.69 |
+| e7f1f6c | 97.6 | 3 | 225,135 | 0.43 |
+| d1e9087 | 99.1 | 3 | 225,135 | 0.44 |
 | ea6cbb0 | 97.2 | 3 | 225,135 | 0.43 |
 | e6f756a | 97.4 | 3 | 225,135 | 0.43 |
 | 26937a0e | 60.4 | 3 | 164,628 | 0.37 |
@@ -64,12 +79,15 @@ a row above hers is read after her own  (a-row-above-hers-is-read-after-her-own)
 | 34fdab0 | not yet | | | |
 | 27d883a | not yet | | | |
 | 9d08cf5 | 33.9 | 4 | 37,108 | 0.91 |
+| ca33cd0 | 34.6 | 4 | 37,108 | 0.93 |
+| e7f1f6c | 22.2 | 4 | none printed | |
+| d1e9087 | 22.5 | 4 | none printed | |
 | ea6cbb0 | 22.3 | 4 | none printed | |
 | e6f756a | 22.3 | 4 | none printed | |
 | 26937a0e | 8.5 | 4 | none printed | |
 
 Every other test together, seconds:
-  9541425 0.0   3a41c91 0.2   34fdab0 0.1   27d883a 1.8   9d08cf5 1.7   ea6cbb0 0.9   e6f756a 1.0   26937a0e 1.0
+  9541425 0.0   3a41c91 0.2   34fdab0 0.1   27d883a 1.8   9d08cf5 1.7   ca33cd0 1.9   e7f1f6c 1.1   d1e9087 1.1   ea6cbb0 0.9   e6f756a 1.0   26937a0e 1.0
 
 What each commit says of itself:
   9541425  12 Oct 17:32  What the review of the whole read build changed in the store and its proofs
@@ -77,6 +95,9 @@ What each commit says of itself:
   34fdab0  21 Nov 23:07  Store, work in progress: a permission for one run and for one act; its pure proofs pass, its cluster pro
   27d883a  22 Nov 14:31  Store's read path: an unseen layer tells nothing, and the rounds are derived
   9d08cf5  25 Nov 17:17  Store: the unit is the lane, in code, checks and pages; the run-again fixture is made again
+  ca33cd0  27 Nov 20:16  Permissions Loop 1: extract party-ID and permission helpers across proofs and callers
+  e7f1f6c  28 Nov 03:54  Permissions Loop 4: callers, store proofs, measures, and 10th run-again fixture
+  d1e9087  28 Nov 11:07  F33, F34: two words of the read path that each said two things
   ea6cbb0  28 Nov 13:17  F22: the depot word leaves the act-id: the source and the pure proofs
   e6f756a  02 Dec 14:53  Store: a sixth word of a query, :held, what one holder holds in a lane (A2)
   26937a0e  03 Dec 00:17  Store: Decisions of 2 December 2026; Open-for-Sid brought to the build
