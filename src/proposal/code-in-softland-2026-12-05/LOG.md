@@ -669,3 +669,44 @@ cutters, the git reader, the join of the uses), 1,442 (77.6%) know no
 format of the subject, by the session's own sorting of the files, with the
 cutting namespace split by function. The guess (70% or more) holds. It is a
 rough count: a file is sorted whole.
+
+**20:36. Six other repositories (guess 16), and builder 1's last items.**
+Builder 4's count, unchanged, over the most recent commits of six public
+Clojure repositories ([runs/other-repos/RESULT.md](runs/other-repos/RESULT.md)).
+The clones were read as git objects; nothing in them was run.
+
+| repository | commits | values and tables, of definitions | changes per 100 parts: computation | values | tables | tables to computation | prose only, of changes to computation |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Softland | 96 | 10.3% | 200 | 203 | 607 | 3.0 | 55.4% |
+| ring | 45 | 5.6% | 69 | 0 | (few) | | 14.7% |
+| next-jdbc | 37 | 7.0% | 17 | (few) | 0 | | 13.6% |
+| sci | 262 | 4.4% | 118 | 16 | 140 | 1.2 | 0.7% |
+| malli | 59 | 1.8% | 18 | 0 | (few) | | 2.8% |
+| clj-kondo | 153 | 5.5% | 36 | 18 | 117 | 3.2 | 2.9% |
+| penpot | 300 | 15.5% | 17 | 7 | 20 | 1.2 | 1.7% |
+
+"(few)": under ten parts of the class. Against guess 16: values and tables
+at 5 to 15% of the definitions holds in three of the six (ring, next-jdbc,
+clj-kondo). Tables at one to two times computation holds in two of the
+three that have enough tables (sci, penpot); clj-kondo is at 3.2, on two
+tables that carry 21 of its 27 changes. Prose only under 15% holds in all
+six.
+
+What it says, with its limits. That more than half of the changes to a
+function are changes of its prose is **Softland's own**: elsewhere it is
+under 3% in four repositories and about 14% in two (and ring's falls to
+2.9% when its `defproject` forms are left out, whose version text passes
+the docstring rule). That plain values change as often as computation is
+also Softland's own (elsewhere none to half). That tables change faster
+than computation, part for part, is seen in the three repositories with
+enough tables, at 1.2 to 3.2 times; Softland's 3.0 is at the top of that
+and not outside it. Limits: six repositories, windows from seven weeks to
+twenty months, a rule that reads form and not meaning (a top-level reader
+conditional is sorted as "other", which hides about half of sci's code),
+and no row checked by hand. The outside view's question D asked for about a
+hundred repositories.
+
+Builder 1's last items: the tree at an early commit made from the lane's
+acts by stamp alone is right for K as well as N (34 of 34). A read of 1,000
+acts of one lane gave `{:could-not :reach-the-store :threw
+CallbackException}`; pages of 100 work.
