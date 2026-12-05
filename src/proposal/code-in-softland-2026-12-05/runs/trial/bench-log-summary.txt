@@ -1,0 +1,63 @@
+{
+ "lines_not_read": 0,
+ "by_task": {
+  "t1": {
+   "calls": {
+    "scan": 4,
+    "part": 30,
+    "out": 2,
+    "parts": 2,
+    "set-part": 27
+   },
+   "not_ok": {},
+   "reads": 685,
+   "places": 172407,
+   "read_bytes": 31588912,
+   "wrote_facts": 37,
+   "wrote_bytes": 193298,
+   "ms": 127053,
+   "first": "2026-12-05T20:47:10.813136906Z",
+   "last": "2026-12-05T20:55:46.566682996Z",
+   "n": 65
+  },
+  "t2": {
+   "calls": {
+    "scan": 6,
+    "part": 6,
+    "files": 1,
+    "parts": 1,
+    "set-part": 4,
+    "out": 1
+   },
+   "not_ok": {},
+   "reads": 149,
+   "places": 225986,
+   "read_bytes": 40863524,
+   "wrote_facts": 4,
+   "wrote_bytes": 23050,
+   "ms": 44645,
+   "first": "2026-12-05T21:03:51.516415746Z",
+   "last": "2026-12-05T21:05:50.022379403Z",
+   "n": 19
+  },
+  "t3": {
+   "calls": {
+    "scan": 1,
+    "part": 9,
+    "set-part": 9,
+    "named": 1,
+    "out": 1
+   },
+   "not_ok": {},
+   "reads": 76,
+   "places": 56618,
+   "read_bytes": 10275261,
+   "wrote_facts": 14,
+   "wrote_bytes": 35523,
+   "ms": 21161,
+   "first": "2026-12-05T21:13:38.071613229Z",
+   "last": "2026-12-05T21:14:56.482619258Z",
+   "n": 21
+  }
+ }
+}

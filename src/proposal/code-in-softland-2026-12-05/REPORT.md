@@ -680,6 +680,16 @@ By the clock, from its first start to its last end, the file agent took
 agent's second and third tasks overlap by five minutes: it took up the
 second again while the third's check ran.
 
+The measures as the scripts printed them are kept
+([measure-f.json](runs/trial/measure-f.json),
+[measure-s.json](runs/trial/measure-s.json),
+[bench-log-summary.txt](runs/trial/bench-log-summary.txt)). The two
+transcripts that the first two were counted from are not kept: a transcript
+holds the harness's own text beside the agent's, and that is not the
+experiment's to put into a repository. So those two counts cannot be made
+again from what is kept; the store agent's own log
+([bench-log.edn](runs/trial/bench-log.edn)) can.
+
 Read from the two trees ([runs/trial/diffs/](runs/trial/diffs/)): the two
 agents made nearly the same changes. In the first task both raised
 `max-act-bytes` to 22,118,400 and `:run-start-places` to 300 by their own

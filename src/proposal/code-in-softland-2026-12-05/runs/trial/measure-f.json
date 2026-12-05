@@ -1,0 +1,82 @@
+{
+ "before": {
+  "calls": 3,
+  "by_tool": {
+   "Read": 2,
+   "Bash": 1
+  },
+  "chars_read": 4966,
+  "chars_written": 196,
+  "starts": [],
+  "end": null,
+  "seconds_from_first_start": null,
+  "seconds_from_last_start": null,
+  "said": null
+ },
+ "t1": {
+  "calls": 54,
+  "by_tool": {
+   "Bash": 51,
+   "Read": 1,
+   "ToolSearch": 1,
+   "Monitor": 1
+  },
+  "chars_read": 123218,
+  "chars_written": 26990,
+  "starts": [
+   1796502291
+  ],
+  "end": 1796502986,
+  "seconds_from_first_start": 695,
+  "seconds_from_last_start": 695,
+  "said": "DONE"
+ },
+ "between": {
+  "calls": 6,
+  "by_tool": {
+   "Bash": 4,
+   "Write": 1,
+   "SubagentHandback": 1
+  },
+  "chars_read": 2879,
+  "chars_written": 5314,
+  "starts": [],
+  "end": null,
+  "seconds_from_first_start": null,
+  "seconds_from_last_start": null,
+  "said": null
+ },
+ "t2": {
+  "calls": 22,
+  "by_tool": {
+   "Bash": 22
+  },
+  "chars_read": 48216,
+  "chars_written": 5561,
+  "starts": [
+   1796502987,
+   1796503643
+  ],
+  "end": 1796504296,
+  "seconds_from_first_start": 1309,
+  "seconds_from_last_start": 653,
+  "said": "DONE"
+ },
+ "t3": {
+  "calls": 17,
+  "by_tool": {
+   "Bash": 15,
+   "ToolSearch": 1,
+   "TaskStop": 1
+  },
+  "chars_read": 14320,
+  "chars_written": 3090,
+  "starts": [
+   1796503170
+  ],
+  "end": 1796503958,
+  "seconds_from_first_start": 788,
+  "seconds_from_last_start": 788,
+  "said": "DONE"
+ }
+}

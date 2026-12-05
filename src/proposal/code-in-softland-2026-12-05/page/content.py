@@ -98,7 +98,7 @@ def data():
              ],
              "opt": {"max": 639746},
              "src": R + "pass-e/RESULT.md and summary.edn",
-             "after": "18 other forms (declare, alter-meta!) hold 2,265 bytes and are not drawn."},
+             "after": "18 other forms (declare, alter-meta!) hold 2,265 bytes and are not drawn. Code here is a class's bytes less its docstrings' bytes, and the third row adds values, computed values and tables: four of the numbers are sums made from the summary's."},
         ],
     })
 
@@ -319,7 +319,7 @@ def data():
                  ["files changed: files", 9, 2, 5],
                  ["files changed: store", 9, 2, 6],
              ],
-             "src": R + T_ + "measure.py over both transcripts, check-log.tsv, diffs/",
+             "src": R + T_ + "measure-f.json and measure-s.json (measure.py over both transcripts), check-log.tsv, diffs/",
              "after": "By the clock, from first start to last end: 2,005 s for the file agent and 1,971 s for the store's, 33 minutes each. The file agent's second and third tasks overlap by five minutes. In its first task the file agent could run no whole check, since the session's wrapper was broken, and ran the four proofs itself, twice; the whole check ran later and passed. The store's agent waited 142 s and 151 s of its first two checks behind the file agent's."},
             {"type": "table", "title": "What the store's agent did in the store",
              "head": TASKS,
@@ -331,7 +331,7 @@ def data():
                  ["facts written", 37, 4, 14],
                  ["acts", 27, 4, 9],
              ],
-             "src": R + T_ + "bench-log.edn, by bench_log.py",
+             "src": R + T_ + "bench-log-summary.txt (bench_log.py over bench-log.edn)",
              "after": "Over the three tasks: 105 calls, 83 MB read from the store to change a few kilobytes, 55 facts in 40 acts, none refused. Each find by text read the whole lane, since the store has no read by text. The rename kept the function's id: its text, its name, and the text of each part that used the old name."},
             {"type": "list", "title": "What was not equal",
              "sub": "So the times are no comparison of two ways of working.",

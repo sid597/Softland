@@ -1246,3 +1246,30 @@ The session's guess, written before the run:
   that hold the limit's number fail as they should.
 
 If (a) fails high, the cost of a turn was never the load.
+
+## 22:00 Every number of the report and the page held against the run files
+
+A check by program, not by eye: each number of three digits or more, and
+each with a point or a percent sign, in REPORT.md and in the page's data,
+looked for in the run files and in what the three counting scripts print.
+
+- The page: four numbers stand in no file. All four are sums that the
+  session made from the sort's summary (code as bytes less docstring
+  bytes; values, computed values and tables added up). The figure now says
+  so.
+- The report: seven numbers stand in no run file. One is a change of unit
+  (260 ms as 0.26 s). The other six are the trial's: the characters given
+  to each agent and one of the megabytes read. They were printed by
+  `measure.py` and `bench_log.py` and typed from the screen; the output
+  was never kept. It is kept now, made again by the same scripts
+  (`runs/trial/measure-f.json`, `measure-s.json`,
+  `bench-log-summary.txt`), and it gives the report's numbers.
+
+What the check does not show: that a number stands in the right sentence.
+It shows only that none was mistyped into one that exists nowhere.
+
+The two transcripts that `measure.py` counted from are not kept and will
+end with the container. A transcript holds the harness's own text beside
+the agent's, and the session does not put that into a repository. So the
+counts of tool calls and characters cannot be made again from what is
+kept. The store agent's own log can.
