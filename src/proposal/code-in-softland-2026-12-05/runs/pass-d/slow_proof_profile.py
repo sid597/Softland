@@ -4,8 +4,8 @@
   python3 -I runs/pass-d/slow_proof_profile.py <samples.txt> <times.txt>
 
 The proof was run once more at the subject, untouched, with the JVM's flight
-recorder on (settings "profile": a sample of each running Java thread about
-every 10 to 20 ms):
+recorder on (settings "profile", which ask for a sample of each running Java
+thread every 10 ms: lib/jfr/profile.jfc of the JDK, jdk.ExecutionSample):
 
   clojure -J-XX:StartFlightRecording=filename=subject.jfr,settings=profile \
       -J-XX:FlightRecorderOptions=stackdepth=512 \
@@ -229,6 +229,10 @@ for e in mine:
 
 n = sum(top_ns.values())
 print(f"stacks with no frame at all, left out: {empty}; counted: {n:,}")
+depths = sorted(len(frames(e)) for e in mine)
+print(f"frames in a stack: the fewest {depths[0]}, the median {depths[len(depths) // 2]}, the most {depths[-1]}")
+span = when(mine[-1]) - when(mine[0])
+print(f"from the first sample to the last: {span:.0f} s, so one sample for each {1000 * span / len(mine):.1f} ms")
 
 # whose the innermost frame of Softland's is: the store's source, or the proof and its helper
 whose = collections.Counter()

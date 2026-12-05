@@ -5,11 +5,18 @@ hypervisor, OpenJDK 21.0.13). One run of the untouched proof with the flight rec
 (36 MB) and its print (90 MB) are not kept. Made by:
   python3 -I runs/pass-d/slow_proof_profile.py samples.txt times.txt
 The guess was written and pushed first: LOG.md, "Where the slow proof's time goes (guess 29)".
-A share of samples is a share of the time in which the thread was running Java code.
+A share of samples is a share of the time in which the thread was running Java code. The settings ask for
+a sample every 10 ms (jdk.ExecutionSample in the JDK's lib/jfr/profile.jfc) and the run gave one for each
+15.6 ms, so about a third of the ticks gave no sample of the thread. The collector's pauses are not the
+reason: the recording holds 799 collections whose pauses sum to 2.9 s, the longest 10.9 ms (jfr print
+--events jdk.GarbageCollection). Why the ticks are missing was not found; the shares below take them to be
+like the others.
 
 samples: 16,884 in all; 16,883 of the thread that runs the tests ("main")
 samples by thread: main 16,883, JFR Periodic Tasks 1
 stacks with no frame at all, left out: 0; counted: 16,883
+frames in a stack: the fewest 2, the median 76, the most 241
+from the first sample to the last: 264 s, so one sample for each 15.6 ms
 
 Whose the innermost frame of Softland's is
 | | samples | share |

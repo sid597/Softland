@@ -3,7 +3,7 @@
   "kicker": "Experiment Sheet 1 · run 5 to 6 December 2026 · subject: commit 26937a0e",
   "lede": [
    "Softland's own code was put into Softland's store, read, changed, brought back out and built, in a store that ended with the night's container. This page shows what that looked like and what was counted. The report beside it says what the session makes of it.",
-   "Both are in their third form. An examiner was set on the first and found sixteen things wrong or said too strongly. It read the second and found thirteen more, three of them in what the session had taken over from its first read without checking. The notebook goes through all of them one by one. Nobody has tried to break this third form. Five things in it the examiner never saw: the turn's times on a quiet machine, the slow proof timed test by test, which commits can reach that proof, and the change count held against age and against size. After 22:40 five more went in that nobody but the session has seen: a builder's check of the numbers against their files (seven changed), the proofs that the trial's check leaves out, the judge's own run, the slow proof as it stood at ten earlier commits, and a sampler's count of where its time goes."
+   "Both are in their third form. An examiner was set on the first and found sixteen things wrong or said too strongly. It read the second and found thirteen more, three of them in what the session had taken over from its first read without checking. The notebook goes through all of them one by one. Nobody has tried to break this third form. Five things in it the examiner never saw: the turn's times on a quiet machine, the slow proof timed test by test, which commits can reach that proof, and the change count held against age and against size. After 22:40 five more went in that nobody but the session has seen: a builder's check of the numbers against their files (seven changed), the proofs that the trial's check leaves out, the judge's own run, the slow proof as it stood at ten earlier commits, and a sampler's count of where its time goes. A second builder then held the numbers of these five against their files and found six small things, all changed."
   ],
   "footer": "Every number is from a run of the night and names its file under src/proposal/code-in-softland-2026-12-05/. One repository, one machine, one run of each thing unless said. Views are marked as views."
  },
@@ -49,7 +49,7 @@
   {
    "t": "One proof is nearly all of the whole check. On 12 October it took nine seconds, and its page still says “a few seconds”.",
    "d": "The read path's pure proof takes four and a half minutes in this container; the store's other three pure proofs take ten seconds together. Run as it stood at ten earlier commits: 9 s on 12 October, 87 s on the evening of 27 November, 317 s at a commit of the night that followed. In that step the worlds that it walks multiplied five to thirteen times, by its own count, when a read's rights became a query of their own. A sampler puts two fifths of its time in one function of the store, which works out what a read wants from nothing in each step. It loads 13 of the 48 source files, and 47 of the 96 commits change code in one of them.",
-   "how": "Ran late, each with a guess written first; the history only because the session read the proof's own page at 22:56. Nobody has examined it. It needs no store."
+   "how": "Ran late, each with a guess written first; the history only because the session read the proof's own page at 22:58. Nobody has examined it. It needs no store."
   },
   {
    "t": "The store lacks fifteen things for this use.",
@@ -1676,7 +1676,7 @@
       }
      ],
      "src": "runs/pass-d/slow-proof-profile.txt, from slow_proof_profile.py beside it",
-     "after": "Three fifths of the time is the store's read path being run, and two fifths the proof's own bookkeeping. The player was making the next world in 73% of the samples and looking a world up in its set of worlds seen in 21%. The session had guessed that the store's share would be the code that works out rights; that is 5% of the store's samples by the innermost frame, and 39% counted as widely as it can be. What this says of a live read in the product is not known: a world of the proof has a handful of rows. One run. The counting program's first output read five frames of each stack and was thrown away before anything was written from it."
+     "after": "Three fifths of the time is the store's read path being run, and two fifths the proof's own bookkeeping. The player was making the next world in 73% of the samples and looking a world up in its set of worlds seen in 21%. The session had guessed that the store's share would be the code that works out rights; that is 5% of the store's samples by the innermost frame, and 39% counted as widely as it can be. What this says of a live read in the product is not known: a world of the proof has a handful of rows. One run. The settings ask for a sample every 10 ms and the run gave one for each 16 ms; the collector's pauses are not the reason (2.9 s in all), and the shares take the missing ticks to be like the others. The counting program's first output read five frames of each stack and was thrown away before anything was written from it."
     },
     {
      "type": "table",
@@ -2698,11 +2698,11 @@
       [
        28,
        "the slow proof as it stood at earlier commits: under 20 s on 12 October, its largest test under 10 s; under 30 s on 21 November; at least 60 s on 22 November; at least double from there to the subject, with the largest step on 2 December. Continued when the first runs were known: under 120 s on the evening of 27 November; at least 200 s at the commit of that night that wrote the proofs again; the next within 15% of 28 November's. Once more: at the commit between, where the rights query came into the source, some check fails",
-       "9 s and 6.6 s; 12 s; 31 s; 31 s to 252 s, and the step is one night, 87 s to 317 s; 87 s, 317 s, 323 s against 315 s; the proof does not load there, and no check ran",
+       "9 s and 6.6 s; 12 s; 31 s; 31 s to 252 s (258 s in the run that the guess knew), and the step is one night, 87 s to 317 s; 87 s, 317 s, 323 s against 315 s; the proof does not load there, and no check ran",
        {
         "chip": "held-partly",
         "t": "partly",
-        "note": "held; held; not held; held, and not held (the step is five days earlier); held, held, held; not held as written"
+        "note": "held; held; not held; held, and not held (the step is at 28 November, not 2 December); held, held, held; not held as written"
        }
       ],
       [

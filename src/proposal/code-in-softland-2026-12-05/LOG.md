@@ -1991,8 +1991,8 @@ rights in a lane had become a query of their own, which can be in
 flight while everything else goes on, and the proof plays every order of
 that too. The two moves are in the proof's file at e7f1f6c (28 November,
 03:54), d1e9087, ea6cbb0 and e6f756a, and not at 9d08cf5 or ca33cd0;
-`lane-rights` is in four files of the read path's source from e7f1f6c
-on and in none before. So the session now expects the step at e7f1f6c
+`lane-rights` is in five files of the read path's source at e7f1f6c
+and after, and in none at 9d08cf5 or ca33cd0. So the session now expects the step at e7f1f6c
 for a reason, and its guess of 23:08 for that commit is no longer blind.
 
 ## 23:12 Read: the page's sentence was set by a review, from runs of 4 seconds
@@ -2169,9 +2169,8 @@ in: 87 s at ca33cd0 and 317 s at e7f1f6c, so the step lies between
 those two. In that range the rights query came into the source at
 7f75eee (28 November, 01:26, "Permissions Loop 3: wire Ring 2 Rama
 gates, lane-rights, and live read-set gating": `lane-rights` is in
-four files of the read path there). The proof was brought to it two and
-a half hours later at e7f1f6c, which changes files under test-store
-only. At 7f75eee the proof's text is still ca33cd0's, byte for byte: no
+five files of the read path there). The proof was brought to it two and
+a half hours later at e7f1f6c, which changes nothing under src-store. At 7f75eee the proof's text is still ca33cd0's, byte for byte: no
 `:serve-rights`, no `:arrive-rights`.
 
 So one more run tells the two apart: the proof as it stood at 7f75eee,
@@ -2231,8 +2230,8 @@ fa9b725 at 23:50 on 27 November, 6737676 at 00:32, 7f75eee at 01:26,
 7204ed2 and 4cb1047 at 02:01, the merge 06a4fb6 at 02:04) the helper
 names `act/covers` and `act.clj` has no line with `covers`. The first
 of them is a merge; how the function went there was not looked at.
-e7f1f6c at 03:54 changes files under test-store only, the helper and
-the proof among them, and from there the proof loads again. So for about four hours of that night's commits
+e7f1f6c at 03:54 changes nothing under src-store; under test-store it
+changes the helper and the proof among others, and from there the proof loads again. So for about four hours of that night's commits
 the read path's pure proof could not be loaded, and the commit that
 mended it is the one in which it became nearly four times as slow (87
 to 317 s). That is the middle of a series of loops made in one night,
@@ -2287,3 +2286,44 @@ it so; the runs at 9541425, 9d08cf5 and ca33cd0 print 1,755 worlds and
 the step where the plays of lists of writes multiplied. The report's
 judged first step now gives the line as the measure of the worlds in
 between for one play. No other play prints its ends.
+
+## 23:43 The second audit of the numbers: six things, all checked, all changed
+
+The builder came back at 23:42 with five mismatches, one loose sum and
+four numbers that it could not find outside the notebook. Its reply is
+kept as it came ([runs/audit-2/REPLY.md](runs/audit-2/REPLY.md)); the
+first auditor's reply was not kept, which is its first "not found".
+Each finding was held against git or the file before anything changed:
+
+| | what the documents said | what the source says | changed |
+|---|---|---|---|
+| 1 | the report and the page: the proofs' page was read "at 22:56" | the notebook's entry is headed 22:58; 22:56 is the entry before it | to 22:58 |
+| 2 | the report: "(the notebook, 21:02)" | the entry is headed 21:04 | to 21:04 |
+| 3 | guess 28's result: "31 to 252 s" in the report and on the page, "31 to 258 s" in the notebook | both ran: 258 s was known when the guess was written, 252 s is the second run | the report and the page say both |
+| 4 | the notebook, twice: `lane-rights` is in "four files of the read path" | six files of src-store at 7f75eee and at e7f1f6c: `read_path.clj`, four under `read_path/`, and `module/door_reads.clj`. The session had counted the folder and left out the file beside it | to five, in place, in the entries of 23:12 and 23:34 |
+| 5 | the notebook, twice: e7f1f6c "changes files under test-store only" | it changes nothing under src-store; it also changes files under src-command, src-runtime, src-server and test-runtime. The session had asked git about two folders only | in place, in the two entries of 23:34 and after |
+| 6 | the report and the page: the step is "five days earlier" than guessed | from 28 November, 03:54, to 2 December, 14:53, is four and a half days | to "at 28 November, not 2 December" |
+
+Finding 5 moves nothing: that e7f1f6c changes nothing under src-store
+is what the reading needs, and it holds. The report and the page never
+had 4 or 5.
+
+Its third "not found" turned something up. The notebook had said that
+the recorder samples "about every 10 to 20 ms", from memory. Read: the
+JDK's own `lib/jfr/profile.jfc` asks for `jdk.ExecutionSample` every 10
+ms. The run gave one sample for each 15.6 ms, so about a third of the
+ticks gave no sample of the thread. Ran, on the recording while it was
+still in scratch: 799 collections whose pauses sum to 2.9 s, the
+longest 10.9 ms, so the collector is not where they went. Why they are
+missing was not found. The shares take the missing ticks to be like the
+others, and the report, the page and the kept tables now say so. The
+counting program prints the depth of the stacks and the span of the
+samples now, so the notebook's "241 frames" has a source; its "68%" was
+the first output's and stays without one.
+
+The builder checked about 190 numbers in the report, 260 in the
+notebook and 130 on the page. It read the report while the session was
+still adding to it, and what went in after 23:38 it may not have seen:
+one line under what tonight cannot show, the paragraph that says the
+last hour is no research, the paragraph on the two small things in none
+of the three lists, and the sentence on 2,019 worlds and 13 ends.

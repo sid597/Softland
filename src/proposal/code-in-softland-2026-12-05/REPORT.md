@@ -30,6 +30,10 @@ seen those either: a builder's check of the numbers against the kept
 outputs (seven changed), runs of the proofs that the trial's check
 leaves out, the judge's own run, the slow proof run as it stood at ten
 earlier commits, and a sampler's count of where that proof's time goes.
+A second builder then held the numbers of these five against their
+files and found six things, all small and all changed
+([its reply](runs/audit-2/REPLY.md)). It checks numbers and not what a
+sentence makes of them.
 The judge's run and the history were made because the session read a
 file of the repository late, and each changed what this report says.
 
@@ -789,7 +793,7 @@ run in it ([runs/pass-d/RESULT.md](runs/pass-d/RESULT.md)).
   seconds".** Read: the proofs' page says of the read path's pure proof "It
   takes a few seconds". A review set that sentence on 12 October from its own
   runs of 4 seconds, in place of "about a minute". The session read it only at
-  22:56, after "four and a half minutes" stood at the head of this report, and
+  22:58, after "four and a half minutes" stood at the head of this report, and
   the two do not agree. So the proof was run as it stood at ten earlier
   commits, each from a tree of that commit, alone on the quiet machine in this
   same container, the guess written first (guess 28;
@@ -830,7 +834,11 @@ run in it ([runs/pass-d/RESULT.md](runs/pass-d/RESULT.md)).
   fifths the proof's own bookkeeping.** Ran once more at the subject
   with the JVM's sampler on, the guess written first (guess 29;
   [slow-proof-profile.txt](runs/pass-d/slow-proof-profile.txt)): 16,883
-  samples of the thread that runs the tests, one for each 16 ms. Cut by
+  samples of the thread that runs the tests, one for each 16 ms. The
+  settings ask for one every 10 ms, so about a third of the ticks gave
+  no sample; the collector's pauses are not the reason (2.9 s in all),
+  the reason was not found, and the shares take the missing ticks to be
+  like the others. Cut by
   where the proof calls into the store: 40.5% of the samples are under
   the store's `reading`, 18.1% under its other functions, 11.1% in the
   store's order of keys (`before?`) called straight from the proof, and
@@ -1364,7 +1372,7 @@ session's judgment.
 | 25 | the slow proof loads 40 to 60% of the 48 source files, all the store's; 50 to 70% of the 96 commits change code in a file that it loads; of the trial's tasks the first and third changed such a file and the second did not | open | 13 of 48, all the store's; 47 of 96; the first did, the second and third did not | not held (fewer); just under; held, held, not held |
 | 26 | the judge's own run: on the untouched tree the probe passes and none of 240 histories breaks; the same with the file agent's third change; with the store agent's, at least 200 of 240 break a statement of the read by stamp | open | untouched: the probe fails and 240 of 240 break at their first steps, as the target's own docstring says of a run of 2 December, which the session had not read; the other two trees were not run through | not held; no answer; no answer |
 | 27 | the proofs that the trial's check does not run, on the untouched tree and on each agent's: no check fails in the command line's pure proof, the door's (292 checks) or the module's; the module's takes two to six minutes; one in three that something fails in an agent's tree | open | 51, 292 and 511 checks and none failed, in all nine runs; the module's proof 86 to 93 s | held, held, held; not held (faster); nothing failed |
-| 28 | the slow proof as it stood at earlier commits: under 20 s on 12 October, its largest test under 10 s; under 30 s on 21 November; at least 60 s on 22 November; at least double from there to the subject, the largest step on 2 December. Continued when the first runs were known: under 120 s at the commit of 27 November; at least 200 s at the first of 28 November; the next within 15% of the last of that day. Once more: at the commit between, where the rights query came into the source, some check fails | open; the continued parts were written knowing the first times | 9 s and 6.6 s; 12 s; 31 s; 31 to 252 s, and the step is one night, 87 to 317 s; 87 s, 317 s, 323 s against 315 s; the proof does not load there, and no check ran | held; held; not held; held, and not held (the step is five days earlier); held, held, held; not held as written |
+| 28 | the slow proof as it stood at earlier commits: under 20 s on 12 October, its largest test under 10 s; under 30 s on 21 November; at least 60 s on 22 November; at least double from there to the subject, the largest step on 2 December. Continued when the first runs were known: under 120 s at the commit of 27 November; at least 200 s at the first of 28 November; the next within 15% of the last of that day. Once more: at the commit between, where the rights query came into the source, some check fails | open; the continued parts were written knowing the first times | 9 s and 6.6 s; 12 s; 31 s; 31 to 252 s (258 s in the run that the guess knew), and the step is one night, 87 to 317 s; 87 s, 317 s, 323 s against 315 s; the proof does not load there, and no check ran | held; held; not held; held, and not held (the step is at 28 November, not 2 December); held, held, held; not held as written |
 | 29 | where the slow proof's time goes, by the JVM's sampler: the innermost frame of Softland's is the store's source in at least half of the samples; of those, at least half in the code that works out rights; the frame at the top is Clojure's or Java's in at least 80%, and hashing and equality are under 20% | open | 69.7%, and 58.7% without the proof's own use of the store's order of keys; 5%, and 39% counted as widely as it can be; 81.8%; 26.4%, and the set of worlds seen 20.9% | held; not held; held; not held |
 
 Counted over the open parts that have run: the session was right about how
@@ -1924,8 +1932,15 @@ against its source, all seven stood, and all seven are changed (the
 notebook, "The audit of the numbers"). None moves a finding. That is a
 check of numbers against their sources. It is not an examination: it does
 not ask whether a number means what the sentence around it says. A
-reader was set on seven papers and could open none
-([briefs/paper-reader.md](briefs/paper-reader.md)).
+second builder did the same at 23:38 for what went in after 22:40
+([briefs/auditor-2.md](briefs/auditor-2.md);
+[its reply](runs/audit-2/REPLY.md)). It handed back six things: two
+times of the clock, one result worded two ways, one "five days" that is
+four and a half, and two statements in the notebook that git
+contradicts (a count of files, and which folders one commit changes).
+All six stood and are changed, and none moves a finding (the notebook,
+"The second audit of the numbers"). A reader was set on seven papers
+and could open none ([briefs/paper-reader.md](briefs/paper-reader.md)).
 
 What went wrong in the running, each in the notebook at its time: the
 session guessed the clock several times in place of reading it; one
@@ -1940,11 +1955,13 @@ passes on the untouched tree without having read the file that says it
 does not, and then put the failure down to the container in a line to
 you, which was wrong as well (the notebook, 22:54); it had the slow proof's
 four and a half minutes for most of an hour before it read the proofs'
-page, which says "a few seconds"; and its program for the sampler's
+page, which says "a few seconds"; its program for the sampler's
 stacks read five frames of each at first, which it saw before anything
-was written from that count. No result file was lost.
+was written from that count; and twice in the last hour it asked git
+about part of a tree and wrote the answer as if for the whole, which
+the second audit found. No result file was lost.
 Before the first push the session rewrote its own unpushed commits once,
-to take the names of models out of two files (the notebook, 21:02). The
+to take the names of models out of two files (the notebook, 21:04). The
 last tree is the same; the two bundles sent before that hold the old
 ids.
 
