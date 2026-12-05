@@ -178,3 +178,10 @@ source; "judged" = my view.
   `compare!`: 135 of 135; `who` in check-home answers. Read and ran: the
   part ids are the same as before (arm K's fixed seed), lane ids new. No
   proofs run, one JVM at a time, nothing under `trial/f` touched.
+- 21:21 Addition 3: ran `bin/x1s bench-keep` (a new hidden call) to keep
+  the acts of the 8900 lanes under `runs/log/5/`. The first run wrote to
+  `/home/user/Softland/runs/log/5` because the output folder was not read
+  against the caller's folder. I moved those files, made a minute earlier
+  by me, to their place and fixed the call. Counts: base 118 acts, edges
+  367, t0 3, t1 30, t2 7, t3 12; none refused; every read worked.
+  `LANES.md` holds the rest.

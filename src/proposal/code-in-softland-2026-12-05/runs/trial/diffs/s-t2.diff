@@ -1,0 +1,68 @@
+diff --git a/src-command/softland/command/main.clj b/src-command/softland/command/main.clj
+index 63af008..a0c6ce4 100644
+--- a/src-command/softland/command/main.clj
++++ b/src-command/softland/command/main.clj
+@@ -887,6 +887,8 @@
+                       :says "asks the runtime, shows a link and a code, waits for her yes, and keeps the credential. She signs it in as a new agent or as one of hers; with `--agent` it asks her to call a new agent by that name"}]
+    ["who"            {:args [] :does who!
+                       :says "who this program is signed in as"}]
++   ["whoami"         {:args [] :does who!
++                      :says "the same as `who`: who this program is signed in as"}]
+    ["held"           {:args [] :flags {:lane (value "id") :run (run-id "id")} :does held!
+                       :says "what this program holds in a lane: each permission that stands, oldest first, with what it allows now"}]
+    ["write"          {:args [(value "e") (value "k") (value "v")]
+diff --git a/src-store/AGENTS.md b/src-store/AGENTS.md
+deleted file mode 120000
+index 681311e..0000000
+--- a/src-store/AGENTS.md
++++ /dev/null
+@@ -1 +0,0 @@
+-CLAUDE.md
+\ No newline at end of file
+diff --git a/src-store/AGENTS.md b/src-store/AGENTS.md
+new file mode 100644
+index 0000000..681311e
+--- /dev/null
++++ b/src-store/AGENTS.md
+@@ -0,0 +1 @@
++CLAUDE.md
+\ No newline at end of file
+diff --git a/test-runtime/softland/runtime/command_pure_proof.clj b/test-runtime/softland/runtime/command_pure_proof.clj
+index d83d45d..4a66857 100644
+--- a/test-runtime/softland/runtime/command_pure_proof.clj
++++ b/test-runtime/softland/runtime/command_pure_proof.clj
+@@ -42,7 +42,7 @@
+ (def ^:private as-typed
+   "Each command with as many plain arguments as it takes, and the flag that
+   it cannot go without, before them."
+-  [["sign-in"] ["who"] ["held"] ["write" ":chair-7" ":colour" ":green"] ["read" ":chair-7" ":colour"]
++  [["sign-in"] ["who"] ["whoami"] ["held"] ["write" ":chair-7" ":colour" ":green"] ["read" ":chair-7" ":colour"]
+    ["entity" ":chair-7"] ["points-at" ":colour" ":green"] ["raised" "--lanes" ":s,:d" ":chair-7" ":colour"]
+    ["acts" "0" "10"] ["watch" ":chair-7" ":colour"] ["send" "acts.edn"] ["give" "a-who" "a-lane" "see"] ["invite"]
+    ["agent" "new" "importer"] ["agent" "end" "a-uuid"] ["under"] ["end-sign-in" "a-uuid"]
+@@ -55,6 +55,7 @@
+   command's arguments or flags is made in two places on purpose."
+   ["sign-in [--url address] [--agent name]"
+    "who"
++   "whoami"
+    "held [--lane id] [--run id]"
+    "write e k v [--lane id] [--permission uuid] [--run id]; a retract is typed with the value nil"
+    "read e k [--lane id | --lanes id,id] [--run id]"
+@@ -89,7 +90,7 @@
+            (mapv (fn [[named]] (command 'typed named)) commands))
+     (check "Each entry of that list holds a function that does the command and says what the command does."
+            (every? (fn [[_ entry]] (and (fn? (:does entry)) (string? (:says entry)) (vector? (:args entry)))) commands))
+-    (check "Each command that is typed with its own number of plain arguments is left to run: sign-in 0, who 0, held 0, write 3, read 2, entity 1, points-at 2, raised 2 beside its lanes, acts 2, watch 2, send 1, give 3, invite 0, agent new 1, agent end 1, under 0, end-sign-in 1, replace-secret 0, new-session 0, lane new 0, run new 0, run end 1, sign-out 0."
++    (check "Each command that is typed with its own number of plain arguments is left to run: sign-in 0, who 0, whoami 0, held 0, write 3, read 2, entity 1, points-at 2, raised 2 beside its lanes, acts 2, watch 2, send 1, give 3, invite 0, agent new 1, agent end 1, under 0, end-sign-in 1, replace-secret 0, new-session 0, lane new 0, run new 0, run end 1, sign-out 0."
+            (every? left-to-run? as-typed)
+            (remove left-to-run? as-typed))
+     (check "Each of them typed with one plain argument more, or with one fewer where it takes any, is not run: the result says that the command could not be read, and how the command is typed."
+@@ -167,7 +168,7 @@
+            (remove left-to-run? (concat (map (fn [typed] (into typed ["--as" "a-file"])) as-typed)
+                                         (map (fn [[name & args]] (into [name "--as" "a-file"] args)) as-typed))))
+     (check "A command that the command line does not know, also with a flag after it, and no command at all, could not be read, and the result names the commands, each once; `agent` with a word that is neither `new` nor `end`, or with none, says how the two commands of `agent` are typed, `run` with none how its two are, and `lane` with none how `lane new` is."
+-           (let [names "sign-in, who, held, write, read, entity, points-at, raised, acts, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, lane, run, sign-out"
++           (let [names "sign-in, who, whoami, held, write, read, entity, points-at, raised, acts, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, lane, run, sign-out"
+                  agents "agent new name [--out file] | agent end uuid"
+                  runs "run new [--model name] | run end id"
+                  lanes "lane new [--builds-on id,id] [--marked-keys key,key]"]

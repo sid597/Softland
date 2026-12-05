@@ -1,0 +1,158 @@
+diff --git a/src-store/AGENTS.md b/src-store/AGENTS.md
+deleted file mode 120000
+index 681311e..0000000
+--- a/src-store/AGENTS.md
++++ /dev/null
+@@ -1 +0,0 @@
+-CLAUDE.md
+\ No newline at end of file
+diff --git a/src-store/AGENTS.md b/src-store/AGENTS.md
+new file mode 100644
+index 0000000..681311e
+--- /dev/null
++++ b/src-store/AGENTS.md
+@@ -0,0 +1 @@
++CLAUDE.md
+\ No newline at end of file
+diff --git a/src-store/softland/store/README.md b/src-store/softland/store/README.md
+index 39c9715..3125c5a 100644
+--- a/src-store/softland/store/README.md
++++ b/src-store/softland/store/README.md
+@@ -645,12 +645,11 @@ holds them under "Decisions of 14 October 2026".
+ | Decision | What it shapes here |
+ |---|---|
+ | Order and time are apart, and order never uses the time | [stamp.clj](gate/stamp.clj): a stamp is the lane's count of decisions, the last stamp plus one, or 0. The time is a label beside it: the walk writes it in the answer, and in each row of a fact and of the facts by value (`writes` in [decision.clj](gate/decision.clj); [rows.clj](record/rows.clj)). No check reads it, and the declaration holds it to a whole number not below zero (`usable-time` in [declaration.clj](door/declaration.clj)). It replaces H2 A of 8 October |
+-| An act's stamp is not raised above the stamps that it carries | `next-stamp` takes the lane's last stamp alone. That an act came after what it is based on is read from its `:based-on`, by fact id. A carried stamp has no bound but its form ([act.clj](act.clj)) |
++| An act's stamp is not raised above the stamps that it carries | `following-stamp` takes the lane's last stamp alone. That an act came after what it is based on is read from its `:based-on`, by fact id. A carried stamp has no bound but its form ([act.clj](act.clj)) |
+ | No check holds a carried stamp against the lane's last stamp | No such check: a gate reads no carried stamp |
+ | The time is on the rows and on the answer | The door's answer carries `:time` (`answer` in [words.clj](door/words.clj)); a read hands it with `:time` in the query's `:with` (`with-asked-parts` in [answer.clj](read_path/answer.clj)) |
+ | A thing that arrives with no time is refused | `:no-door-time`, in the shape `:arrived-act` of [declaration.clj](door/declaration.clj) |
+ | Time travel is designed later | Nothing here: every act is kept with its stamp, its time and its `:based-on` |
+-
+ ## Engineering choices
+ 
+ Each is the builder's, with its reason. None is a decision of Sid's. Where a
+diff --git a/src-store/softland/store/gate/stamp.clj b/src-store/softland/store/gate/stamp.clj
+index bf156d6..5f507e8 100644
+--- a/src-store/softland/store/gate/stamp.clj
++++ b/src-store/softland/store/gate/stamp.clj
+@@ -25,7 +25,7 @@
+   of two stamps. A stamp of one lane is no measure against a stamp of
+   another.")
+ 
+-(defn next-stamp
++(defn following-stamp
+   "Wraps after 2^63 - 1 decisions in one lane.
+ 
+   It never throws."
+diff --git a/src-store/softland/store/gate/walk.clj b/src-store/softland/store/gate/walk.clj
+index 14597e2..f536f7b 100644
+--- a/src-store/softland/store/gate/walk.clj
++++ b/src-store/softland/store/gate/walk.clj
+@@ -82,7 +82,7 @@
+   first."
+   [{:keys [gate thing act-id act lane rows refused refused-standing declarations-reason
+            digest weight time last-stamp since-by-place makes?] :as state}]
+-  (let [stamp (stamp/next-stamp last-stamp)
++  (let [stamp (stamp/following-stamp last-stamp)
+         in-hand (if refused
+                   {}
+                   {:since-by-place (or since-by-place {})
+diff --git a/test-store/softland/store/README.md b/test-store/softland/store/README.md
+index 039c6e5..d48499f 100644
+--- a/test-store/softland/store/README.md
++++ b/test-store/softland/store/README.md
+@@ -122,10 +122,10 @@ group observed. This page does not retell the checks.
+   act's answer; the run-again proof holds that the gates give the same stamps
+   when they are run again over the depots;
+ - the walk's own call of the stamp on a cluster: the proof's `walked` gives
+-  `next-stamp` the lane's last stamp alone and the time to `writes` only. A
++  `following-stamp` the lane's last stamp alone and the time to `writes` only. A
+   reading of the walk's source, like those of `what-no-run-in-process-can-see`,
+-  could hold that no time and no carried stamp reaches `next-stamp`;
+-- a lane past 2^63 − 1 decisions: the proof holds that `next-stamp` wraps
++  could hold that no time and no carried stamp reaches `following-stamp`;
++- a lane past 2^63 − 1 decisions: the proof holds that `following-stamp` wraps
+   there, and not what the order by value, which compares stamps, does after a
+   wrap;
+ - a read that asks for `:time` in `:with`: that is the read path's pure
+@@ -140,7 +140,6 @@ group observed. This page does not retell the checks.
+ - the gates' dataflow: its three readings of the gates' source
+   (`what-no-run-in-process-can-see`) hold how two settings and one guard are
+   written, and run none of them.
+-
+ ## The module's proof
+ 
+ Run it from the repository root:
+diff --git a/test-store/softland/store/line_statements.clj b/test-store/softland/store/line_statements.clj
+index abbc95c..50fa04c 100644
+--- a/test-store/softland/store/line_statements.clj
++++ b/test-store/softland/store/line_statements.clj
+@@ -44,7 +44,7 @@
+                   `:max-bytes`. A query names no sitting since 2 December
+                   2026, so a `:session` in the judge's read has no part of
+                   the query to go to and is left out. The answer is put in the
+-                  judge's form: `:left-out` the word or nil, `:next-stamp`
++                  judge's form: `:left-out` the word or nil, `:following-stamp`
+                   the answer's `:next`, and each decision given with a
+                   `:status` of `:whole`, `:withheld` or `:too-large`
+     :make-act-permission-fact
+@@ -124,7 +124,7 @@
+     got
+     {:left-out (some-> got :left-out first :why)
+      :last-stamp (:last-stamp got)
+-     :next-stamp (:next got)
++     :following-stamp (:next got)
+      :entries (mapv (fn [entry]
+                       (cond
+                         (contains? entry :thing)
+diff --git a/test-store/softland/store/pure_proof.clj b/test-store/softland/store/pure_proof.clj
+index eed8216..c30b80e 100644
+--- a/test-store/softland/store/pure_proof.clj
++++ b/test-store/softland/store/pure_proof.clj
+@@ -1219,21 +1219,21 @@
+   stamp holds no time: what a stamp is not made of is held where a decision
+   is made, in `writes-cases` and `stamp-line-cases`."
+   [["the first decision in a lane, with no last stamp: the stamp is 0, a long"
+-    (fn [] (let [first-stamp (stamp/next-stamp nil)] [first-stamp (.getSimpleName (class first-stamp))]))
++    (fn [] (let [first-stamp (stamp/following-stamp nil)] [first-stamp (.getSimpleName (class first-stamp))]))
+     [0 "Long"]]
+    ["a decision after a last stamp: that stamp plus one, a long also when the last stamp is given as an Integer"
+-    (fn [] (mapv (fn [last-stamp] (let [s (stamp/next-stamp last-stamp)] [s (.getSimpleName (class s))])) [0 41 (int 41)]))
++    (fn [] (mapv (fn [last-stamp] (let [s (stamp/following-stamp last-stamp)] [s (.getSimpleName (class s))])) [0 41 (int 41)]))
+     [[1 "Long"] [42 "Long"] [42 "Long"]]]
+    ["1,000 decisions in a row in one lane: the stamps are 0, 1, 2 and on to 999, with no gap"
+-    (fn [] (= (range 1000) (take 1000 (iterate stamp/next-stamp (stamp/next-stamp nil)))))
++    (fn [] (= (range 1000) (take 1000 (iterate stamp/following-stamp (stamp/following-stamp nil)))))
+     true]
+    ["the limit: after the greatest long the next stamp wraps to the least, and nothing throws"
+-    (fn [] (stamp/next-stamp Long/MAX_VALUE))
++    (fn [] (stamp/following-stamp Long/MAX_VALUE))
+     Long/MIN_VALUE]
+    ["the stamp's namespace gives one function, and it takes the lane's last stamp alone: no time, and nothing of the act, goes into a stamp"
+     (fn [] [(vec (sort (map name (keys (ns-publics 'softland.store.gate.stamp)))))
+-            (:arglists (meta #'stamp/next-stamp))])
+-    [["next-stamp"] '([last-stamp])]]])
++            (:arglists (meta #'stamp/following-stamp))])
++    [["following-stamp"] '([last-stamp])]]])
+ 
+ ;; -------------------------------------------------------------- the first act
+ 
+@@ -5081,7 +5081,7 @@
+   (let [n (holds stamp-cases)]
+     (shown "the stamp," n "cases: the lane's count of decisions, 0 for the first and the last stamp plus one after it, a long; it takes the last stamp alone, so no time and nothing of the act is in it")
+     (shown "the stamp after each last stamp, as [last stamp, stamp]:"
+-           (pr-str (mapv (juxt identity stamp/next-stamp) [nil 0 1 41 (dec Long/MAX_VALUE) Long/MAX_VALUE])))))
++           (pr-str (mapv (juxt identity stamp/following-stamp) [nil 0 1 41 (dec Long/MAX_VALUE) Long/MAX_VALUE])))))
+ 
+ (deftest the-first-act
+   (holds first-act-cases)
+@@ -5135,7 +5135,7 @@
+                          (let [{act :ok word :refuse} (declaration/check thing)
+                                time-millis (decision/time-on thing)
+                                [[_ _ answer]] (filter (fn [[which]] (= :answer which))
+-                                                      (decision/writes (:act-id thing) act word (stamp/next-stamp 41) time-millis
++                                                      (decision/writes (:act-id thing) act word (stamp/following-stamp 41) time-millis
+                                                                        (digest/digest thing) {}))]
+                            [what time-millis (or word :ok) (dissoc answer :digest)]))
+                        [["the least thing" good]

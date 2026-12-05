@@ -1,0 +1,570 @@
+diff --git a/src-store/softland/store/README.md b/src-store/softland/store/README.md
+index 39c9715..b8d0a2e 100644
+--- a/src-store/softland/store/README.md
++++ b/src-store/softland/store/README.md
+@@ -387,19 +387,19 @@ shape must hold when each fact is wrong.
+   act holds its task
+   for its digest, for all its reads, for the making of the text of each of its
+   values, and, under marked keys, for the digests and the writes of the order by
+-  value. Only the limits of the declaration bound them: up to 256 places, each
+-  read once at most, for a check or as the row before; up to 256 values, the
+-  text of each of 65,536 bytes at most; and the bound on the act, 18,874,368
++  value. Only the limits of the declaration bound them: up to 300 places, each
++  read once at most, for a check or as the row before; up to 300 values, the
++  text of each of 65,536 bytes at most; and the bound on the act, 22,118,400
+   bytes of text in the rows of its facts. The greatest case that the order by
+-  value adds: an act of 256 facts, each under a marked key, each a value whose
++  value adds: an act of 300 facts, each under a marked key, each a value whose
+   text is 65,536 bytes over a place that holds such a value written since the
+   mark, none naming something to replace. No check of that act reads a place.
+-  For the order by value it reads the row of the marked keys and 256 rows
+-  before, about 16.8 MB of rows; takes 512 digests, one of each new value and
+-  one of each value before, over about 33.5 MB; and makes 512 writes of the
+-  order by value beside its 256 fact rows. Such an act needs standing in the
++  For the order by value it reads the row of the marked keys and 300 rows
++  before, about 19.7 MB of rows; takes 600 digests, one of each new value and
++  one of each value before, over about 39.3 MB; and makes 600 writes of the
++  order by value beside its 300 fact rows. Such an act needs standing in the
+   lane. In the base the task that it holds is the one that decides every act
+-  of the lane, and the gate then writes the same 768 rows on each other task.
++  of the lane, and the gate then writes the same 900 rows on each other task.
+   Nothing is built against it: the remedy is a choice of reads or of
+   limits, and no speed is measured. The door bounds nothing: a thing of any
+   size that Rama's client writes reaches the gate. The gate takes the digest of
+@@ -827,11 +827,11 @@ last step of the declaration's check, before it reads any row of the act's
+ standing, of its places or of the marked keys. A value under a plain key holds
+ 65,536 bytes at most, counted as the UTF-8 bytes of its one text, which are the
+ bytes that the fact's row holds; one over is refused `:value-too-large`. A value
+-under a store key keeps its own limits. An accept of one act writes 18,874,368
++under a store key keeps its own limits. An accept of one act writes 22,118,400
+ bytes of text at most into the rows of its facts: for each fact the text of its
+ value, and the texts of the act's who and of its permission, which each fact's
+ row holds. One over is refused `:act-too-large`; an act with both faults gets
+-the first word. The number is 256 facts, each with 65,536 bytes of value and
++the first word. The number is 300 facts, each with 65,536 bytes of value and
+ 8,192 of who and permission. The bound does not count the rows of the facts by
+ value: which keys are marked is read only after every check. The step is the
+ last because it is the most costly: it makes the text of each value once, and
+@@ -1302,7 +1302,7 @@ rig's code holds one of them by chance is not known.
+ | `:text` | In a fact of the act's one form, as the declaration's check gives it to a gate: the one text of the fact's value in its normal form, which the fact's row holds. Beside it `:v` holds the value under a store key, and nil under a plain key |
+ | `with-texts` | In [declaration.clj](door/declaration.clj), private: the last step of the check, which makes each text once and holds the two bounds |
+ | `max-value-bytes` | In [declaration.clj](door/declaration.clj): the most UTF-8 bytes of the one text of a value under a plain key. 65,536 |
+-| `max-act-bytes` | In [declaration.clj](door/declaration.clj): the most bytes of text that an accept of one act writes into the rows of its facts. 18,874,368 |
++| `max-act-bytes` | In [declaration.clj](door/declaration.clj): the most bytes of text that an accept of one act writes into the rows of its facts. 22,118,400 |
+ | `:value-too-large`, `:act-too-large` | The two reason words of that step; each is in the list of the declaration's reason words, below |
+ 
+ The door's words of that build, the namespace `softland.store.door.wait` among
+@@ -1418,7 +1418,7 @@ word.
+ | Word | What it is |
+ |---|---|
+ | `:no-door-time` | The time on the act, under `:door-time`, is absent, nil, no fixed-width integer, below zero, or 2^45 milliseconds or more |
+-| `:too-many-facts` | More than 256 facts in one act |
++| `:too-many-facts` | More than 300 facts in one act |
+ | `:too-many-based-on` | More than 1,024 entries of `:based-on` |
+ | `:store-key-not-known` | A fact's key is in the namespace `softland.store` and is not one of the store keys |
+ | `:depot-fact-not-a-depot-word` | A `:softland.store/depot` fact's value is not `:streaming` or `:microbatch` |
+@@ -1437,7 +1437,7 @@ word.
+ | `:replaces-own-fact` | A fact names a fact of its own act in `:replaces` |
+ | `:id-too-long` | An id that the act holds, or a fact's key, prints to more than 256 characters |
+ | `:value-too-large` | The one text of a value under a plain key holds more than 65,536 bytes |
+-| `:act-too-large` | The texts that an accept of the act would write into the rows of its facts hold more than 18,874,368 bytes |
++| `:act-too-large` | The texts that an accept of the act would write into the rows of its facts hold more than 22,118,400 bytes |
+ 
+ **The names in the declaration.** Its shapes: `:arrived-act`,
+ `:depot-word`, `:who-may-see-word`, `:who-may-read-acts-word`, `:lane-list`, `:key-set`.
+diff --git a/src-store/softland/store/door/declaration.clj b/src-store/softland/store/door/declaration.clj
+index 16725fc..c0fe4f0 100644
+--- a/src-store/softland/store/door/declaration.clj
++++ b/src-store/softland/store/door/declaration.clj
+@@ -26,7 +26,7 @@
+ 
+ (def max-facts
+   "It bounds the rows that one event writes."
+-  256)
++  300)
+ 
+ (def max-based-on
+   1024)
+@@ -44,9 +44,9 @@
+   of the act's `:who` and of the id of its permission, which each fact's
+   row holds.
+ 
+-  The number is 18 times 2^20, which is `max-facts` times
+-  (`max-value-bytes` + 8,192): 256 values at the bound of one value, and
+-  8,192 bytes more for each of 256 facts. The who and the id of the
++  The number is 22,118,400, which is `max-facts` times
++  (`max-value-bytes` + 8,192): 300 values at the bound of one value, and
++  8,192 bytes more for each of 300 facts. The who and the id of the
+   permission are 294 bytes at most, for a who at the limit of an id whose
+   letters are of one byte each, so an act that is full passes.
+ 
+@@ -55,7 +55,7 @@
+   from the record, after this check. Nor the use of a permission for one
+   exact act, the one row more that an accept under it writes
+   (`softland.store.gate.decision`, `use-of-its-permission`)."
+-  18874368)
++  22118400)
+ 
+ (def max-id-text
+   "How many characters the printed text of an id, or of a fact's key, can
+diff --git a/src-store/softland/store/read_path/README.md b/src-store/softland/store/read_path/README.md
+index c49c648..545403b 100644
+--- a/src-store/softland/store/read_path/README.md
++++ b/src-store/softland/store/read_path/README.md
+@@ -291,7 +291,7 @@ holds nothing to the count. The read path does not test, at a read, that the
+ task of the home holds the rows: it rests on the gate's copy.
+ 
+ **The numbers.** Seven that an opener can give, and two more, each kept and not
+-decided: 256 places in the first read of a run; 20,000 places in one run; 40,000
++decided: 300 places in the first read of a run; 20,000 places in one run; 40,000
+ checks of nearer lanes in one read that is asked once, and 250 in one that is
+ kept live; 900 pushes held on one table under one routing id; 2,000 paths in one
+ call; a wait of 10 seconds; 65 lanes in one read; and the rounds before a read
+diff --git a/src-store/softland/store/read_path/query.clj b/src-store/softland/store/read_path/query.clj
+index ea8f4ef..fb9adb6 100644
+--- a/src-store/softland/store/read_path/query.clj
++++ b/src-store/softland/store/read_path/query.clj
+@@ -51,7 +51,7 @@
+   `softland.store.read-path/open`.
+ 
+     :run-start-places        the places that the first read of a run takes.
+-                             One act holds 256 facts at most, so an entity
++                             One act holds 300 facts at most, so an entity
+                              that one act wrote is whole in one call
+     :max-places-of-one-run   in one lane, on one task. The largest run that
+                              the push probe opened as one push
+@@ -91,7 +91,7 @@
+   None of the first seven bounds the bytes of a run: no table gives the size
+   of a run's values before it is read. Each row of the line holds its
+   thing's weight, so a read of acts is bounded in bytes by the last."
+-  {:run-start-places                256
++  {:run-start-places                300
+    :max-places-of-one-run           20000
+    :max-checks-of-one-read          40000
+    :max-checks-of-one-live-read     250
+diff --git a/test-store/softland/store/README.md b/test-store/softland/store/README.md
+index 039c6e5..325b027 100644
+--- a/test-store/softland/store/README.md
++++ b/test-store/softland/store/README.md
+@@ -100,7 +100,7 @@ group observed. This page does not retell the checks.
+   proof chose. The module's proof sends such a line through both gates, where
+   the stamps are the gates';
+ - a permission more than three deep with an end in it, and the walk's greatest
+-  call: an act of 256 gives over 256 places that each hold a permission 32
++  call: an act of 300 gives over 300 places that each hold a permission 32
+   deep. Nothing here or in the measures holds what that call costs;
+ - a PState, a depot or a query: each row is a value of this process, and the
+   walk of one thing, which reads rows between the checks, is the gates'. The
+diff --git a/test-store/softland/store/door_proof.clj b/test-store/softland/store/door_proof.clj
+index bab6e44..e2af0f9 100644
+--- a/test-store/softland/store/door_proof.clj
++++ b/test-store/softland/store/door_proof.clj
+@@ -1004,8 +1004,8 @@
+          ["a fact under :softland.store/lock-request, which is no key of the store" (alice [{:e :asked :k :softland.store/lock-request :v 4}]) :store-key-not-known]
+          ["a part that the form does not know" (assoc (alice [{:e :n :k :text}]) :note "kept plain") :unknown-part]
+          ["a part that is named as the door's own words are, :could-not" (assoc (alice [{:e :n :k :text}]) :could-not :read-the-act) :unknown-part]
+-         ["257 facts, two with a value" (alice (into [(value :m-1 1) (value :m-2 2)] (map (fn [i] {:e (keyword (str "r" i)) :k :text}) (range 255)))) :too-many-facts]
+-         ["300 facts that each hold a value" (alice (mapv (fn [i] (value (keyword (str "e" i)) i)) (range 300))) :too-many-facts]
++         ["301 facts, two with a value" (alice (into [(value :m-1 1) (value :m-2 2)] (map (fn [i] {:e (keyword (str "r" i)) :k :text}) (range 299)))) :too-many-facts]
++         ["310 facts that each hold a value" (alice (mapv (fn [i] (value (keyword (str "e" i)) i)) (range 310))) :too-many-facts]
+          ["1,025 entries of :based-on" (assoc (alice [{:e :n :k :text}]) :based-on (into {} (map (fn [_] [[[:alice (UUID/randomUUID)] 0] 1])) (range 1025))) :too-many-based-on]
+          ["an entity of 300 characters" (alice [{:e (keyword (apply str (repeat 299 "a"))) :k :text}]) :id-too-long]]
+         gone-in (mapv (fn [[what thing reason]] [what (decide! d thing) reason]) goes-in)
+diff --git a/test-store/softland/store/module_proof.clj b/test-store/softland/store/module_proof.clj
+index 2bc5e64..e85c027 100644
+--- a/test-store/softland/store/module_proof.clj
++++ b/test-store/softland/store/module_proof.clj
+@@ -1243,17 +1243,17 @@
+   (str at-the-bound-of-a-value "c"))
+ 
+ (defn- full-act-at-the-bounds
+-  "An act into a lane with 256 facts, each at the bound of one value,
++  "An act into a lane with 300 facts, each at the bound of one value,
+   65,536 bytes, under a who of 256 characters and a permission UUID (36
+-  characters): 256 x (65,536 + 256 + 36) = 16,851,968 bytes, within
+-  `max-act-bytes` (18,874,368) now that a row holds a permission's UUID
++  characters): 300 x (65,536 + 256 + 36) = 19,748,400 bytes, within
++  `max-act-bytes` (22,118,400) now that a row holds a permission's UUID
+   and no nested text. The permission was never given, so the declaration
+   passes it and the gate refuses it for its standing, writing no row."
+   [lane]
+   (let [who (perm/long-person 256)
+         permission (UUID/randomUUID)]
+     (thing lane who permission
+-           (mapv (fn [i] (value-fact (keyword (str "over-" i)) :text at-the-bound-of-a-value)) (range 256)))))
++           (mapv (fn [i] (value-fact (keyword (str "over-" i)) :text at-the-bound-of-a-value)) (range 300)))))
+ 
+ ;; ---------------------------------------------------------------- the checks
+ 
+@@ -1773,8 +1773,8 @@
+         second-of-a-word (do (send! (assoc malformed :marker (UUID/randomUUID))) (counts))
+         stamp-after-strays (last-stamp :alice)
+         many (fn [n] (alice (map (fn [i] {:e (keyword (str "many-" i)) :k :text}) (range n))))
+-        facts-256 (decide! (many 256))
+-        facts-257 (decide! (many 257))
++        facts-300 (decide! (many 300))
++        facts-301 (decide! (many 301))
+         based-on (fn [n] (into {} (map (fn [i] [[[:alice (UUID. 0 1)] i] 1])) (range n)))
+         based-1024 (decide! (alice [{:e :note-31 :k :text}] {:based-on (based-on 1024)}))
+         based-1025 (decide! (alice [{:e :note-31 :k :text}] {:based-on (based-on 1025)}))
+@@ -1783,7 +1783,7 @@
+         value-at (decide! (alice [(value-fact :note-32 :text at-the-bound-of-a-value)]))
+         at-row (fact-row :alice :note-32 :text)
+         act-over (decide! (full-act-at-the-bounds :alice))
+-        act-over-bytes (* 256 (+ 65536 (count (utf8-of (str (:who (:thing act-over)))))
++        act-over-bytes (* 300 (+ 65536 (count (utf8-of (str (:who (:thing act-over)))))
+                                  (count (utf8-of (str (:permission (:thing act-over)))))))
+         records-then (vec (stored))
+         value-over-logged (record-of-act records-then (:act-id (:thing value-over)))
+@@ -1812,8 +1812,8 @@
+     (check "a stray writes no fact" nil (fact-row :alice :note-30 :text))
+     (check "a stray gets no stamp: after the eight strays the last stamp of the lane :alice is as it was before them"
+            stamp-before-strays stamp-after-strays)
+-    (check "an act of 256 facts is accepted, and each fact is a row; one of 257 is refused"
+-           [:accepted 255 :too-many-facts] [(:word facts-256) (:by-index (fact-row :alice :many-255 :text)) (:word facts-257)])
++    (check "an act of 300 facts is accepted, and each fact is a row; one of 301 is refused"
++           [:accepted 299 :too-many-facts] [(:word facts-300) (:by-index (fact-row :alice :many-299 :text)) (:word facts-301)])
+     (check "1,024 entries of based-on are taken; 1,025 are refused" [:accepted :too-many-based-on] [(:word based-1024) (:word based-1025)])
+     (check "the proof's two strings at the bound of one value, each in its quotes, are 65,536 and 65,537 bytes of UTF-8 by Java's own count, and 21,848 and 21,849 characters"
+            [65536 65537 21848 21849]
+@@ -1827,11 +1827,11 @@
+            [(:word value-at) (count (value-bytes at-row)) (count (:value at-row))
+             (= (str "\"" at-the-bound-of-a-value "\"") (:value at-row))
+             (= [:value at-the-bound-of-a-value] (record/read-value at-row))])
+-    (check "an act of 256 values at that bound, under a 256-character who and a UUID permission, counts 16,851,968 bytes into the rows of its facts, within the 18,874,368-byte bound on an act: it passes the declaration and reaches the gate's standing check, recorded under its own act-id, with its 256 plain values in the depot's log and no row written"
+-           [true 18874368 :acked :permission-never-given true true 256 nil nil]
++    (check "an act of 300 values at that bound, under a 256-character who and a UUID permission, counts 19,748,400 bytes into the rows of its facts, within the 22,118,400-byte bound on an act: it passes the declaration and reaches the gate's standing check, recorded under its own act-id, with its 300 plain values in the depot's log and no row written"
++           [true 22118400 :acked :permission-never-given true true 300 nil nil]
+            [(<= act-over-bytes declaration/max-act-bytes) declaration/max-act-bytes
+             (:ack act-over) (:word act-over) (:mine? act-over) (= (:thing act-over) act-over-logged)
+-            (count (:facts act-over-logged)) (fact-row :alice :over-0 :text) (fact-row :alice :over-255 :text)])
++            (count (:facts act-over-logged)) (fact-row :alice :over-0 :text) (fact-row :alice :over-299 :text)])
+     (check "an id that prints to more than 256 characters is refused, and the refusal is recorded under the act-id" :id-too-long (:word long-entity))
+     (check "an act holds no clock of its maker's: one that carries :claimed-when is refused as any act with a part that the form does not name, and its stamp is the lane's last stamp plus one"
+            [:unknown-part (inc last-before-the-carried)] [(:word claim) (:stamp (:answer claim))])
+@@ -1841,11 +1841,11 @@
+            [(+ 3 last-before-the-carried) (+ 3 last-before-the-carried)] [(:stamp (:answer next-one)) (last-stamp :alice)])
+     (shown "a stray is kept under its word and gets no answer; strays seen, by word:" (pr-str (merge-with - after before))
+            "| the same stray sent three times counts once | answer of a stray:" (pr-str (answer-of (:act-id old-form))))
+-    (shown "a thing over each limit is refused:" (:word facts-257) (:word based-1025) (:word value-over) (:word long-entity)
+-           "| at each limit accepted:" (:word facts-256) (:word based-1024) (:word value-at))
++    (shown "a thing over each limit is refused:" (:word facts-301) (:word based-1025) (:word value-over) (:word long-entity)
++           "| at each limit accepted:" (:word facts-300) (:word based-1024) (:word value-at))
+     (shown "the bound on one value, through the streaming gate: a text of 65,537 bytes" (told value-over) "| of 65,536 bytes" (told value-at)
+            "| its row holds" (count (value-bytes at-row)) "bytes in" (count (:value at-row)) "characters")
+-    (shown "the bound on an act, through the streaming gate: 256 full values with a 256-char who and UUID permission =" act-over-bytes "bytes <=" declaration/max-act-bytes ":"
++    (shown "the bound on an act, through the streaming gate: 300 full values with a 256-char who and UUID permission =" act-over-bytes "bytes <=" declaration/max-act-bytes ":"
+            (told act-over) "| in the log whole, with" (count (:facts act-over-logged)) "values plain")
+     (shown "what an act carries is no measure of its stamp: the lane's last stamp before" last-before-the-carried
+            "| an act that carries :claimed-when:" (told claim) "| carried the greatest stamp, 2^63 less one:" (told carries-the-greatest)
+@@ -2985,7 +2985,7 @@
+         at-rows (rows-by-task :mb-facts-ps (record/place-key :base :bound-doc-at :text))
+         at-row (base-fact :bound-doc-at :text)
+         act-over (decide-in-base! (full-act-at-the-bounds :base))
+-        act-over-bytes (* 256 (+ 65536 (count (utf8-of (str (:who (:thing act-over)))))
++        act-over-bytes (* 300 (+ 65536 (count (utf8-of (str (:who (:thing act-over)))))
+                                  (count (utf8-of (str (:permission (:thing act-over)))))))
+         records (vec (stored-in-base))
+         value-over-logged (record-of-act records (:act-id (:thing value-over)))
+@@ -2993,16 +2993,16 @@
+         many (fn [n] (system-act (map (fn [i] {:e (keyword (str "many-" i)) :k :text}) (range n))))
+         based-on (fn [n] (into {} (map (fn [i] [[[:base (UUID. 0 1)] i] 1])) (range n)))
+         long-id (keyword (apply str (repeat 300 "a")))
+-        [facts-256 facts-257 based-1024 based-1025 long-entity]
+-        (decide-in-one-batch! [(many 256)
+-                               (many 257)
++        [facts-300 facts-301 based-1024 based-1025 long-entity]
++        (decide-in-one-batch! [(many 300)
++                               (many 301)
+                                (system-act [{:e :based-doc :k :text}] {:based-on (based-on 1024)})
+                                (system-act [{:e :based-doc :k :text}] {:based-on (based-on 1025)})
+                                (system-act [{:e long-id :k :text}])])
+-        last-of-many (rows-by-task :mb-facts-ps (record/place-key :base :many-255 :text))]
+-    (check "through the microbatch gate, in one batch: an act of 256 facts is accepted, and its last fact is a row on every task, with its index; one of 257 is refused; 1,024 entries of based-on are taken, and 1,025 are refused; and an id that prints to more than 256 characters is refused, the refusal recorded under the act-id"
+-           [:accepted tasks #{255} :too-many-facts :accepted :too-many-based-on :id-too-long true]
+-           [(:word facts-256) (count last-of-many) (set (map :by-index (vals last-of-many))) (:word facts-257)
++        last-of-many (rows-by-task :mb-facts-ps (record/place-key :base :many-299 :text))]
++    (check "through the microbatch gate, in one batch: an act of 300 facts is accepted, and its last fact is a row on every task, with its index; one of 301 is refused; 1,024 entries of based-on are taken, and 1,025 are refused; and an id that prints to more than 256 characters is refused, the refusal recorded under the act-id"
++           [:accepted tasks #{299} :too-many-facts :accepted :too-many-based-on :id-too-long true]
++           [(:word facts-300) (count last-of-many) (set (map :by-index (vals last-of-many))) (:word facts-301)
+             (:word based-1024) (:word based-1025) (:word long-entity) (:mine? long-entity)])
+     (check "through the microbatch gate, a value whose one text is 65,537 bytes is refused with the word of the bound on one value: the refusal is recorded under its own act-id with the digest of what was sent, no task holds a row of it, and the depot's log holds the act whole, the value plain"
+            [:appended :value-too-large true {} true]
+@@ -3014,19 +3014,19 @@
+             (= (str "\"" at-the-bound-of-a-value "\"") (:value at-row))
+             (= [:value at-the-bound-of-a-value] (record/read-value at-row))
+             (count at-rows) (count (set (vals at-rows)))])
+-    (check "an act of 256 values at that bound, under a 256-character who and a UUID permission, counts 16,851,968 bytes into the rows of its facts, within the 18,874,368-byte bound on an act: it passes the declaration and reaches the gate's standing check, recorded under its own act-id, with its 256 plain values in the depot's log and no task holding a row of it"
+-           [true 18874368 :appended :permission-never-given true true 256 {} {}]
++    (check "an act of 300 values at that bound, under a 256-character who and a UUID permission, counts 19,748,400 bytes into the rows of its facts, within the 22,118,400-byte bound on an act: it passes the declaration and reaches the gate's standing check, recorded under its own act-id, with its 300 plain values in the depot's log and no task holding a row of it"
++           [true 22118400 :appended :permission-never-given true true 300 {} {}]
+            [(<= act-over-bytes declaration/max-act-bytes) declaration/max-act-bytes
+             (:ack act-over) (:word act-over) (:mine? act-over) (= (:thing act-over) act-over-logged)
+             (count (:facts act-over-logged))
+             (rows-by-task :mb-facts-ps (record/place-key :base :over-0 :text))
+-            (rows-by-task :mb-facts-ps (record/place-key :base :over-255 :text))])
++            (rows-by-task :mb-facts-ps (record/place-key :base :over-299 :text))])
+     (shown "the bound on one value, through the microbatch gate: a text of 65,537 bytes" (told value-over) "| of 65,536 bytes" (told value-at)
+            "| its row holds" (count (value-bytes at-row)) "bytes in" (count (:value at-row)) "characters, on" (count at-rows) "tasks")
+-    (shown "the bound on an act, through the microbatch gate: 256 full values with a 256-char who and UUID permission =" act-over-bytes "bytes <=" declaration/max-act-bytes ":"
++    (shown "the bound on an act, through the microbatch gate: 300 full values with a 256-char who and UUID permission =" act-over-bytes "bytes <=" declaration/max-act-bytes ":"
+            (told act-over) "| in the log whole, with" (count (:facts act-over-logged)) "values plain")
+-    (shown "in the base a thing over each limit is refused:" (:word facts-257) (:word based-1025) (:word long-entity)
+-           "| at each limit accepted:" (:word facts-256) (:word based-1024) "| the 256th fact is on" (count last-of-many) "tasks")))
++    (shown "in the base a thing over each limit is refused:" (:word facts-301) (:word based-1025) (:word long-entity)
++           "| at each limit accepted:" (:word facts-300) (:word based-1024) "| the 300th fact is on" (count last-of-many) "tasks")))
+ 
+ (deftest a-long-batch
+   (let [n 400
+diff --git a/test-store/softland/store/pure_proof.clj b/test-store/softland/store/pure_proof.clj
+index eed8216..570fb58 100644
+--- a/test-store/softland/store/pure_proof.clj
++++ b/test-store/softland/store/pure_proof.clj
+@@ -603,9 +603,9 @@
+     (fn [] [declaration/max-facts declaration/max-based-on declaration/max-value-bytes
+             declaration/max-act-bytes declaration/max-id-text
+             declaration/max-builds-on declaration/max-marked-keys])
+-    [256 1024 65536 18874368 256 64 32]]
+-   ["the bound on an act is 256 values at the bound of one value, and 8,192 bytes of who and permission for each of 256 facts"
+-    (fn [] (= declaration/max-act-bytes (* 256 (+ 65536 8192))))
++    [300 1024 65536 22118400 256 64 32]]
++   ["the bound on an act is 300 values at the bound of one value, and 8,192 bytes of who and permission for each of 300 facts"
++    (fn [] (= declaration/max-act-bytes (* 300 (+ 65536 8192))))
+     true]
+    ["the five store keys, the shape of the value of each, which is a setting, and which setting is written again; the three old keys of permissions and of who may see, any other key in the store's namespace, and a bare word are no store keys"
+     (fn [] [(into {} (map (fn [[k entry]] [k (:value entry)])) declaration/store-keys)
+@@ -1002,10 +1002,10 @@
+   (str at-the-bound "a"))
+ 
+ (defn- full-act
+-  "An act of 256 facts at the bound of one value, 65,536 bytes each, under a
+-  who of 256 characters and a permission UUID of 36 characters: 256 times
+-  (65,536 + 292) = 16,851,968 bytes of text into the rows of its facts,
+-  within `max-act-bytes` (18,874,368). With `more` > 0 the last value has
++  "An act of 300 facts at the bound of one value, 65,536 bytes each, under a
++  who of 256 characters and a permission UUID of 36 characters: 300 times
++  (65,536 + 292) = 19,748,400 bytes of text into the rows of its facts,
++  within `max-act-bytes` (22,118,400). With `more` > 0 the last value has
+   `more` letters more."
+   [more]
+   (let [id (long-id 256)
+@@ -1014,14 +1014,14 @@
+     {:act-id [id (uuid 1)] declaration/time-part now
+      :version 1 :who who :lane id :permission (perm/permission-id (perm/first-permission who id))
+      :facts (mapv (fn [i] {:e (keyword (str "note-" i)) :k :text
+-                           :v (if (= i 255) (str value (apply str (repeat more "a"))) value)})
+-                  (range 256))}))
++                           :v (if (= i 299) (str value (apply str (repeat more "a"))) value)})
++                  (range 300))}))
+ 
+ (defn- step-act-at-the-bound
+   "A pre-conformed act for `with-texts`, the check's last step, whose rows
+-  hold 18,874,368 + `more` bytes of text: 288 facts under a 256-character
+-  who and a 36-character permission UUID (292 bytes each, 84,096 in all),
+-  286 values of 65,536 bytes, one of 30,000 bytes, and one of 16,976 + `more`
++  hold 22,118,400 + `more` bytes of text: 337 facts under a 256-character
++  who and a 36-character permission UUID (292 bytes each, 98,404 in all),
++  335 values of 65,536 bytes, one of 48,460 bytes, and one of 16,976 + `more`
+   bytes, none over `max-value-bytes`."
+   [more]
+   (let [id (long-id 256)
+@@ -1031,10 +1031,10 @@
+      :version 1 :who who :lane id :permission perm-id
+      :based-on {}
+      :facts (mapv (fn [i] {:e (keyword (str "note-" i)) :k :text :replaces nil
+-                           :v (cond (< i 286) at-the-bound
+-                                    (= i 286) (text-of-bytes 30000)
++                           :v (cond (< i 335) at-the-bound
++                                    (= i 335) (text-of-bytes 48460)
+                                     :else (text-of-bytes (+ 16976 more)))})
+-                  (range 288))}))
++                  (range 337))}))
+ 
+ (defn- bytes-in-rows
+   "The proof's own count of the bytes of text that an accept of a thing would
+@@ -1061,21 +1061,21 @@
+     (fn [] (let [kept (:text (first (:facts (act-of (arrived 1 (value-at :note-1 :text at-the-bound))))))]
+              [(alength ^bytes (utf8 kept)) (= at-the-bound (edn/read-string kept))]))
+     [65536 true]]
+-   ["the proof's own count of the bytes of 256 full values under a 256-character who and a permission uuid, and of the last step's own edge at 18,874,368 and 18,874,369 bytes; 292 bytes of who and permission id for each fact"
++   ["the proof's own count of the bytes of 300 full values under a 256-character who and a permission uuid, and of the last step's own edge at 22,118,400 and 22,118,401 bytes; 292 bytes of who and permission id for each fact"
+     (fn [] [(bytes-in-rows (full-act 0))
+             (bytes-in-rows (step-act-at-the-bound 0))
+             (bytes-in-rows (step-act-at-the-bound 1))
+             (bytes-in-rows (assoc (full-act 0) :facts [{:e :note-1 :k :text}]))])
+-    [16851968 18874368 18874369 292]]
+-   ["the bytes of who and permission id are counted for a fact with no value too: in the last step, an act with a retract that is one byte over 18,874,368 only when the retract's 292 bytes are counted is refused, and with one byte less it passes"
++    [19748400 22118400 22118401 292]]
++   ["the bytes of who and permission id are counted for a fact with no value too: in the last step, an act with a retract that is one byte over 22,118,400 only when the retract's 292 bytes are counted is refused, and with one byte less it passes"
+     (fn [] (let [with-a-retract (fn [more]
+                                   (-> (step-act-at-the-bound 0)
+-                                      (assoc-in [:facts 286 :v] (text-of-bytes (+ 46976 more)))
+-                                      (assoc-in [:facts 287 :v] nil)))]
++                                      (assoc-in [:facts 335 :v] (text-of-bytes (+ 65436 more)))
++                                      (assoc-in [:facts 336 :v] nil)))]
+              [(bytes-in-rows (with-a-retract 1)) (verdict (#'declaration/with-texts (with-a-retract 1)))
+               (bytes-in-rows (with-a-retract 0)) (verdict (#'declaration/with-texts (with-a-retract 0)))
+               (- (bytes-in-rows (with-a-retract 1)) (bytes-in-rows (update (with-a-retract 1) :facts pop)))]))
+-    [18874369 :act-too-large 18874368 :ok 292]]
++    [22118401 :act-too-large 22118400 :ok 292]]
+    ["a thing that the last step refuses gives its word and no act: no part of its one form comes out"
+     (fn [] [(declaration/check (arrived 1 (value-at :note-1 :text over-the-bound)))
+             (#'declaration/with-texts (step-act-at-the-bound 1))])
+@@ -1100,8 +1100,8 @@
+    ["no time, and facts that throw when they are read" (assoc (without-time good) :facts (throwing)) :no-door-time]
+    ["no time, and a fact with a part that the form does not name: that fault is inside a part of the maker's"
+     (without-time (arrived 1 (assoc (value-at :note-1 :text) :lane :bob))) :no-door-time]
+-   ["no time, and 257 facts: the shape comes before a rule"
+-    (without-time (apply arrived 1 (map (fn [i] (value-at (keyword (str "note-" i)) :text)) (range 257)))) :no-door-time]
++   ["no time, and 301 facts: the shape comes before a rule"
++    (without-time (apply arrived 1 (map (fn [i] (value-at (keyword (str "note-" i)) :text)) (range 301)))) :no-door-time]
+    ["a time of -1, and a value over the bound: the shape comes before the last step"
+     (assoc (arrived 1 (value-at :note-1 :text over-the-bound)) declaration/time-part -1) :no-door-time]   ["a wrong version, and facts that are no sequence" (assoc good :version 2 :facts 5) :unknown-version]
+    ["a wrong version, and facts that throw when they are read" (assoc good :version 2 :facts (throwing)) :unknown-version]
+@@ -1115,8 +1115,8 @@
+    ["a permission that is no uuid, and two facts on one place: the shape comes before a rule"
+     (assoc (arrived 1 (value-at :note-1 :text "a") (value-at :note-1 :text "b")) :permission [(person :alice) :alice :alice])
+     :permission-not-an-id]
+-   ["257 facts, each with a value over the bound: the limit of the facts, before one text is made"
+-    (apply arrived 1 (map (fn [i] (value-at (keyword (str "note-" i)) :text over-the-bound)) (range 257))) :too-many-facts]
++   ["301 facts, each with a value over the bound: the limit of the facts, before one text is made"
++    (apply arrived 1 (map (fn [i] (value-at (keyword (str "note-" i)) :text over-the-bound)) (range 301))) :too-many-facts]
+    ["a depot fact whose value is no depot word, and a key in the store's namespace that the store does not know: the key gives the word"
+     (arrived 1 {:e :alice :k :softland.store/depot :v :fast} (value-at :note-1 :softland.store/owner)) :store-key-not-known]
+    ["a wrong word of who may read a lane's acts, and a permission fact that does not sit on an id: the rules of a permission come first"
+@@ -1141,7 +1141,7 @@
+    ["a value over its bound in an act that is over its bound: the value's word, the first of the two"
+     (assoc-in (full-act 0) [:facts 0 :v] (text-of-bytes 2100000)) :value-too-large]
+    ["the same with the value as the last fact of the act: the value's word still"
+-    (assoc-in (full-act 0) [:facts 255 :v] (text-of-bytes 2100000)) :value-too-large]])
++    (assoc-in (full-act 0) [:facts 299 :v] (text-of-bytes 2100000)) :value-too-large]])
+ 
+ (defn- many-facts
+   "An act with n facts, each with a value on its own place."
+@@ -1150,8 +1150,8 @@
+ 
+ (def ^:private limit-rows
+   "Each limit at its edge."
+-  [["256 facts" (many-facts 256) :ok]
+-   ["257 facts" (many-facts 257) :too-many-facts]
++  [["300 facts" (many-facts 300) :ok]
++   ["301 facts" (many-facts 301) :too-many-facts]
+    ["1,024 entries of based-on" (assoc good :based-on (into {} (map (fn [i] [[(act-id 2) i] 1])) (range 1024))) :ok]
+    ["1,025 entries of based-on" (assoc good :based-on (into {} (map (fn [i] [[(act-id 2) i] 1])) (range 1025))) :too-many-based-on]
+    ["a carried stamp of 2^62, and one that is the greatest long: a carried stamp has no bound above, since no gate reads it"
+@@ -1161,7 +1161,7 @@
+    ["a value whose one text is 65,537 bytes, in 21,849 characters: the bound counts bytes" (arrived 1 (value-at :note-1 :text over-the-bound)) :value-too-large]
+    ["a string of 65,534 letters, 65,536 bytes of text" (arrived 1 (value-at :note-1 :text (text-of-bytes 65536))) :ok]
+    ["a string of 65,535 letters, 65,537 bytes of text" (arrived 1 (value-at :note-1 :text (text-of-bytes 65537))) :value-too-large]
+-   ["an act of 256 full values whose accept would write 16,851,968 bytes of text into the rows of its facts" (full-act 0) :ok]
++   ["an act of 300 full values whose accept would write 19,748,400 bytes of text into the rows of its facts" (full-act 0) :ok]
+    ["the same act with one byte more in one value" (full-act 1) :value-too-large]
+    ["an entity of 256 characters" (arrived 1 (value-at (long-id 256) :text)) :ok]
+    ["an entity of 257 characters" (arrived 1 (value-at (long-id 257) :text)) :id-too-long]
+@@ -3256,12 +3256,12 @@
+         word-of (fn [x] (let [after (walked-line empty-task :streaming (conj setup x))]
+                           (or (:refused (get-in after [:answers (record/answer-key :lab (nth (:act-id x) 1))])) :accepted)))
+         long-id (keyword (apply str (repeat 260 \a)))
+-        refused-makers [(apply maker (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 257)))
++        refused-makers [(apply maker (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 301)))
+                         (maker {:e :doc :k :body :v (apply str (repeat 70000 \x))})
+                         (maker {:e :doc :k :v :v 1} {:e :doc :k :v :v 2})
+                         (maker {:e :doc :k :softland.store/not-a-key :v 1})
+                         (maker {:e long-id :k :v :v 1})]
+-        at-the-limits [(apply maker (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 256)))
++        at-the-limits [(apply maker (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 300)))
+                        (maker {:e :doc :k :body :v (apply str (repeat 65000 \x))})
+                        (maker {:e :doc :k :v :v 1 :replaces [[:lab (java.util.UUID. 0 0)] 0]})]
+         after (walked-line empty-task :streaming setup)
+@@ -3275,7 +3275,7 @@
+      ["the maker's digest of an act that the declaration refuses under every yes is none: too many facts, a value over its bound, a place named twice, a key of the store's that is no store key, an id over its limit; the gate's digest of a thing that its declaration took still holds such an act's text, and is asked of no such act"
+       (fn [] [(mapv digest/hex-for-a-yes refused-makers) (mapv #(some? (digest/hex-of-the-act %)) refused-makers)])
+       [[nil nil nil nil nil] [true true true true true]]]
+-     ["an act at the declaration's limits has its digest, the same as the gate's: 256 facts, a value just under its bound, a fact that replaces a fact of an act-id that a door could have given it"
++     ["an act at the declaration's limits has its digest, the same as the gate's: 300 facts, a value just under its bound, a fact that replaces a fact of an act-id that a door could have given it"
+       (fn [] (mapv #(and (some? (digest/hex-for-a-yes %)) (= (digest/hex-for-a-yes %) (digest/hex-of-the-act %))) at-the-limits))
+       [true true true]]
+      ["the use of a yes names the act that used it and no fact of it: its row holds no index, and no fact id, the act's count of facts among them, names it"
+@@ -4187,8 +4187,8 @@
+     (fn [] [(mapv (fn [facts] (through (assoc (maker) :facts facts))) [value-fact #{value-fact} "facts"])
+             (identical? value-fact (:facts (:thing (built (assoc (maker) :facts value-fact)))))])
+     [(vec (repeat 3 [:goes-in :malformed])) true]]
+-   ["no act: 257 facts, each with a value: the thing goes in, and a gate has the word"
+-    (fn [] (through (assoc (maker) :facts (map numbered-fact (range 257)))))
++   ["no act: 301 facts, each with a value: the thing goes in, and a gate has the word"
++    (fn [] (through (assoc (maker) :facts (map numbered-fact (range 301)))))
+     [:goes-in :too-many-facts]]
+    ["no act: a fact that is no map, a string, a number, a vector: as given"
+     (fn [] [(through (maker "x" 7 [1])) (:facts (:thing (built (maker "x" 7 [1]))))])
+@@ -4643,11 +4643,11 @@
+     (- (weight-of x) (text/utf8-count (text/text x)))))
+ 
+ (defn- at-the-limits
+-  "An act at the declaration's limits: 256 facts, each a value at the bound
++  "An act at the declaration's limits: 300 facts, each a value at the bound
+   of one value's text, and 1,024 entries of based-on."
+   []
+   (let [value (text-of-bytes 65000)]
+-    (assoc (apply arrived 77 (map (fn [i] (value-at (keyword (str "e" i)) :text value)) (range 256)))
++    (assoc (apply arrived 77 (map (fn [i] (value-at (keyword (str "e" i)) :text value)) (range 300)))
+            :based-on (into {} (map (fn [i] [[(act-id i) 0] i])) (range 1024)))))
+ 
+ (def ^:private weight-cases
+@@ -4693,7 +4693,7 @@
+     (fn [] (let [w (weight-of good)]
+              [(:weight (digest/weighed good (dec w))) (= w (:weight (digest/weighed good w)))]))
+     [:too-heavy true]]
+-   ["an act at the declaration's limits, 256 values at the bound of one value and 1,024 entries of based-on, passes the declaration and weighs less than the bound on what is kept with standing"
++   ["an act at the declaration's limits, 300 values at the bound of one value and 1,024 entries of based-on, passes the declaration and weighs less than the bound on what is kept with standing"
+     (fn [] (let [x (at-the-limits)]
+              [(verdict (declaration/check x)) (< (long (weight-of x)) decision/max-kept-weight)]))
+     [:ok true]]])
+@@ -4939,7 +4939,7 @@
+     (fn [] [(verdict (declaration/check (arrived 1 {:e :alice :k reads-acts-key :v :everyone}
+                                                   {:e :other :k :softland.store/builds-on :v :invalid})))
+             (verdict (declaration/check (apply arrived 1 {:e :alice :k reads-acts-key :v :everyone}
+-                                               (map (fn [i] (value-at (keyword (str "note-" i)) :text)) (range 256)))))])
++                                               (map (fn [i] (value-at (keyword (str "note-" i)) :text)) (range 300)))))])
+     [:builds-on-fact-not-a-list-of-lanes :too-many-facts]]])
+ 
+ (deftest the-one-text-and-the-digest
+@@ -5065,7 +5065,7 @@
+            (pr-str [(alength ^bytes (utf8 (pr-str at-the-bound))) (alength ^bytes (utf8 (pr-str over-the-bound)))])
+            "bytes, in" (pr-str [(count (pr-str at-the-bound)) (count (pr-str over-the-bound))]) "characters, and the check gives"
+            (pr-str (mapv (fn [v] (verdict (declaration/check (arrived 1 (value-at :note-1 :text v))))) [at-the-bound over-the-bound])))
+-    (shown "one act:" declaration/max-act-bytes "bytes of text at most in the rows of its facts, the text of each value and, for each fact, of who and of the permission id; 256 full values count"
++    (shown "one act:" declaration/max-act-bytes "bytes of text at most in the rows of its facts, the text of each value and, for each fact, of who and of the permission id; 300 full values count"
+            (bytes-in-rows (full-act 0)) "bytes, and at the last step's own edge"
+            (pr-str [(bytes-in-rows (step-act-at-the-bound 0)) (bytes-in-rows (step-act-at-the-bound 1))]) "gives"
+            (pr-str (mapv (fn [more] (verdict (#'declaration/with-texts (step-act-at-the-bound more)))) [0 1]))
+@@ -5260,7 +5260,7 @@
+     (shown "what the door makes of one act," (+ rows others) "cases." rows
+            "of them are things that are no act, one kind after the other: a thing ends in one of the door's words and nothing is appended, or it goes in and a gate's check has the word:"
+            (str/join " | " (map (fn [[what f _]] (str (second (str/split what #": ")) " -> " (pr-str (f))))
+-                                (filter (fn [[what _ _]] (re-find #"^no act: (a map with no :lane|a thing whose :lane cannot|a record with a :lane|an act that carries :depot|an act that already carries the part of the time|257 facts|a fact that is a record|a fact that carries :sealed|a value that is no value|a value whose text|1,025)" what))
++                                (filter (fn [[what _ _]] (re-find #"^no act: (a map with no :lane|a thing whose :lane cannot|a record with a :lane|an act that carries :depot|an act that already carries the part of the time|301 facts|a fact that is a record|a fact that carries :sealed|a value that is no value|a value whose text|1,025)" what))
+                                         not-an-act-cases))))
+     (shown "a reading of a maker's act holds" (pr-str (sort (keys (additions/reading (maker value-fact) nil))))
+            "| the thing that the door builds is the maker's act with :act-id and the time that the door hands, here" now
+diff --git a/test-store/softland/store/read_path_pure_proof.clj b/test-store/softland/store/read_path_pure_proof.clj
+index 3ca7d34..cbaab6d 100644
+--- a/test-store/softland/store/read_path_pure_proof.clj
++++ b/test-store/softland/store/read_path_pure_proof.clj
+@@ -1385,7 +1385,7 @@
+                             :max-pushes-under-one-routing-id 5 :max-checks-of-one-live-read -1 :more 1})
+             (query/numbers 7)])
+     (check "the read path's nine numbers, written out a second time: a read kept live may need 250 checks of nearer lanes where one asked once may need 40,000, and the read path holds 900 pushes on one table under one routing id, under the 1,000 that Rama opens on one table on one task; a read of acts gives 1,000 decisions at most, and things that weigh 32 MiB in all, the heaviest thing that a gate keeps"
+-           {:run-start-places 256 :max-places-of-one-run 20000 :max-checks-of-one-read 40000 :max-checks-of-one-live-read 250
++           {:run-start-places 300 :max-places-of-one-run 20000 :max-checks-of-one-read 40000 :max-checks-of-one-live-read 250
+             :max-pushes-under-one-routing-id 900 :max-paths-in-one-call 2000 :wait-ms 10000
+             :max-acts-of-one-read 1000 :max-thing-weight-of-one-read 33554432}
+            query/default-numbers)
+@@ -2679,7 +2679,7 @@
+             (sources/over-the-limit? [0] ":l :e!" small)])
+     (check "the first read of a run is the whole run when it gave no more places than it takes first"
+            [true true false]
+-           [(sources/run-is-whole? 256 numbers) (sources/run-is-whole? {} numbers) (sources/run-is-whole? 257 numbers)])
++           [(sources/run-is-whole? 300 numbers) (sources/run-is-whole? {} numbers) (sources/run-is-whole? 301 numbers)])
+     (check "the order of a table's keys is by code point: a space, !, z, a letter outside ASCII, U+E000, U+FFFF, a letter outside the first plane"
+            ["L x" "L x a" "L x!" "L xz" "L xä" "L x" "L x￿" (str "L x" (String. (Character/toChars 0x1F600)))]
+            (sort by-code-point

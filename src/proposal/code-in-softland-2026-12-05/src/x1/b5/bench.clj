@@ -14,6 +14,7 @@
   of the lanes, the runs' sessions and their permissions."
   (:require [clojure.edn :as edn]
             [clojure.walk]
+            [clojure.pprint]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [softland.command.client :as client]
@@ -444,6 +445,53 @@
     (let [b (ctx-of (System/getenv "X1S_TASK"))]
       (doseq [a (core/read-acts (:ctx b) (get-in b [:lanes :task]) 0)]
         (prn (clojure.walk/postwalk (fn [x] (if (and (string? x) (> (count x) 60)) (str (subs x 0 60) "...") x)) a)))
+      (shutdown-agents) (System/exit 0))
+    "bench-keep"
+    ;; addition 3: each lane's acts as files under runs/log/5/: the task
+    ;; lanes whole, the bulk lanes as one line per act
+    (let [out-dir (io/file (at-cwd (first args)))
+          st (state)
+          gz-bytes (fn [lines] (let [bo (java.io.ByteArrayOutputStream.)]
+                                 (with-open [w (io/writer (java.util.zip.GZIPOutputStream. bo) :encoding "UTF-8")]
+                                   (doseq [l lines] (.write w (str l "\n"))))
+                                 (.toByteArray bo)))
+          write! (fn [base-name lines]
+                   (loop [k 1]
+                     (let [chunks (if (= k 1) [lines] (partition-all (long (Math/ceil (/ (count lines) (double k)))) lines))
+                           blobs (mapv gz-bytes chunks)]
+                       (if (and (some #(> (alength ^bytes %) (* 1900 1024)) blobs) (< k 64))
+                         (recur (inc k))
+                         (vec (for [[i b] (map-indexed vector blobs)
+                                    :let [f (io/file out-dir (if (= 1 (count blobs)) base-name
+                                                                 (str/replace base-name #"\.edn\.gz$" (str "." (inc i) ".edn.gz"))))]]
+                                (do (io/make-parents f)
+                                    (with-open [o (io/output-stream f)] (.write o ^bytes b))
+                                    {:file (.getName f) :bytes (alength ^bytes b)})))))))
+          summary
+          (vec
+           (for [[nm whole? reader] [["base" false "t0"] ["edges" false "t0"] ["t0" false "t0"]
+                                     ["t1" true "t1"] ["t2" true "t2"] ["t3" true "t3"]]]
+             (let [b (ctx-of reader)
+                   lane (get-in st [:lanes nm :lane])
+                   got (core/read-acts (:ctx b) lane 0)
+                   words (filterv :word got)
+                   acts (remove :word got)
+                   verdict #(get-in % [:answer :verdict])
+                   lines (if whole?
+                           (map pr-str acts)
+                           (map #(pr-str {:stamp (:stamp %) :act-id (:act-id %) :answer (:answer %)
+                                          :facts (count (get-in % [:thing :facts]))})
+                                acts))
+                   files (write! (str nm (if whole? ".acts.edn.gz" ".acts-index.edn.gz")) lines)]
+               {:name nm :lane lane :builds-on (get-in st [:lanes nm :opts :builds-on])
+                :marks (get-in st [:lanes nm :opts :marked-keys])
+                :acts (count acts) :verdicts (frequencies (map verdict acts))
+                :reasons (frequencies (keep #(get-in % [:answer :reason]) acts))
+                :who (frequencies (map #(get-in % [:thing :who]) acts))
+                :suspect (count (filter #(re-find #"(?i)credential|token|secret|password" %) lines))
+                :words words :files files})))]
+      (spit (io/file out-dir "summary.edn") (with-out-str (clojure.pprint/pprint summary)))
+      (clojure.pprint/pprint summary)
       (shutdown-agents) (System/exit 0))
     "bench-signin-home"
     ;; a SOFTLAND_HOME signed in as an agent of the first person, for the
