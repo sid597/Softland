@@ -952,3 +952,128 @@ changed; could not be read.
     done to the store's description of itself in two months. If fields
     change often, such a tool would have been redesigned as often as the
     tables were.
+
+## 21:37 The trial is in (guess 13)
+
+Written at 21:37; the store's agent handed back at 21:20, the file agent at
+20:58. Both accounts are in [runs/trial/](runs/trial/) (`account-f.md`,
+`account-s.md`), with the bench's log of the second start, the wrapper's
+log of every check, both agents' diffs for each task, and the three
+scripts that count (`measure.py`, `bench_log.py`, `opened.py`). The
+store's lanes were read back whole by builder 5 at 21:21 into
+[runs/log/5/](runs/log/5/); then the session stopped the runtime on 8900.
+
+Ran: all six whole checks ended with exit 0 (the wrapper's log). Seconds
+from each task's start to its end: files 695, 653 (from its second start;
+1,309 from its first) and 788; store 1,000, 591 and 380. By the clock, from
+the first start to the last end: files 2,005 s, store 1,971 s. Characters
+given to the agent: files 123,218, 48,216 and 14,320; store 133,230, 34,096
+and 8,646. The store's agent made 105 calls of its command line, which read
+83 MB from the store and wrote 55 facts in 40 acts. The script over its
+transcript shows the two sheets as its only files read, and paths into
+trees only as arguments to the bench and the wrapper.
+
+Against guess 13 (both finish; the store's agent takes at least twice the
+time; fewer bytes read on two tasks, more on one): both finished. Twice the
+time: not held (1.4, 0.9 and 0.5 times task by task; the same by the
+clock). Fewer on two and more on one: held, for the characters given to
+the agent.
+
+What makes the times no comparison, each the session's doing or the
+machine's: the wrapper for the checks did not parse until 20:40, so the
+file agent ran the proofs itself in its first task and the store's agent's
+first start was thrown away; the runtime was killed at 20:32, so the
+store's agent started fresh at 20:47 on a quieter machine; one lock for
+the whole check made the store's agent wait 142 s and 151 s; the file
+agent's second and third tasks overlap by five minutes; one run each.
+
+Read from the diffs: the two agents made nearly the same changes, and both
+took the same two decisions of their own in the first task
+(`max-act-bytes` to 22,118,400, `:run-start-places` to 300). The second
+task's changes are the same line for line.
+
+Seen in the store agent's trees and not carried into the report before:
+`src-store/AGENTS.md`, a symbolic link in git, comes out of the store as
+a plain file that holds the link's path. Pass A's result had said so
+("its mode is not"), and the session had not carried it. Counted now at
+the subject: 13 symbolic links and 22 executable files among 3,868; the
+program wrote no fact for a file's mode.
+
+## 21:37 What a change to declared data is made of (guess 21): the result
+
+Builder 7 handed back at 21:25 after one run of 5.9 s
+([runs/row-changes/tables.md](runs/row-changes/tables.md), `rows.edn`;
+program `src/x1/b7/row_changes.clj`). Of the 140: rows added, removed or
+changed with all of them plain, 73; where a changed row names a function,
+17; where it holds code, 39; one plain value, 5; the fields of the rows,
+5; the kind of the whole, 1. Of the 75 to values, 65 are plain rows. Of
+the 64 to tables, 38 hold code and 16 a name. Nothing could not be read.
+The builder read twelve by hand and agreed with all twelve; one shows that
+a key renamed counts as a row removed and a row added.
+
+Against guess 21: plain values and plain rows at least half: held (78 of
+140). A changed row with code 30 to 40%: just under (39 of 140, 28%).
+Fields or kind at most 15%: held (6 of 140). Of the tables, code in a
+changed row at least 60%: just under (38 of 64, 59%). The builder's own
+summary says 124 of 140 change rows; its table gives 129, and the report
+uses the table.
+
+Judged: the shape of these declared things held still for two months, and
+what was done to them was done to rows. That is the nearest the night
+comes to his "smth I understand can be CRUD", and it is still the
+session's rule of form and not his list of what he understands.
+
+## 21:37 The examiner's findings, and what was done about each
+
+The examiner handed back at 21:10 as text; its write of a file was refused
+by the harness, so the session saved the text, word for word, as
+[runs/examiner/FINDINGS.md](runs/examiner/FINDINGS.md). The session then
+read each cited line before it changed anything. Every finding held where
+the session checked it; two were sharpened on the way (10 and 13). The
+report as the examiner read it is commit `37c0071`. The changes are in
+REPORT.md, RERUN.md and the page.
+
+| | the finding, short | checked against | what was done |
+|---:|---|---|---|
+| 1 | a kept run was offered with no word on the freeze of gate rules after the first kept act | `src-store/README.md`, Decisions of 2 December, entry 6 and "Not built, and open" | it is now the first thing under "Yours", with the order the session would take (the rules' edition, then the gate rules, then a kept run); RERUN.md has a section on it |
+| 2 | two writers written as decided and as not decided | the permissions page, question 10; the open page, C3; the model page | one statement throughout: his direction, a session's "Stands as" reading, no design; his answer quoted whole; C2, C3, C4, A5 named |
+| 3 | "three times as often" is mostly size; three of four repositories, not three | `sort.edn` recounted by the session: 1,532 against 615 bytes; 1.22 times by byte, 2.07 for code; next-jdbc's 12 tables | given by part and by byte everywhere; two tables carry 36 of 85; "three of the four with ten tables or more" |
+| 4 | "it is where the change is" does not follow; what users may choose was not surveyed; the sort by name has no file | builder 4's result (11.4% of changes) | the sentence is gone and named as false; "was not looked at" said in the short answer; the sort is now `runs/pass-e/by_name.py` and `by-name.tsv`, and gives the same six numbers |
+| 5 | "cannot be facts at run" goes against 7 October, entry 5 | `src-store/README.md:268-274`, the model page | narrowed to what is needed before a first fact can be read; the decision named |
+| 6 | "three identities, as you said in June" | `vision/LOG.md:161-173` | his line and the page it answers are given; the three rules are called the session's |
+| 7 | "a lane as the unit of permission" | the Decisions of 25 November and his "5.yse" of 27 November | "unit of order; today a permission's default group is a lane" |
+| 8 | turn times and what the turn's proof can see | `runs/pass-d/log.edn` | 18.2, 14.3 and 18.9 s; 45, 50 and 72%; the proof named as one that cannot see the change; the tree out as a cost that files do not have |
+| 9 | "the careless writer wins in both orders" holds only where the lane holds the place | the two-writers result, "The other order" | said so in the short answer, the table's cell and the judgment |
+| 10 | "no read gives `:based-on` back" is wrong | `main.clj` (`based-on-of`), the model page | corrected. Sharpened: the phrase is the model page's own, at its step 3, and its section "What cannot be got back" says otherwise; the report now says that the two lines of that page differ and that the code agrees with the second |
+| 11 | a gap is not always no thing | the examiner's own count over the labels; not recounted by the session | "a blank gap"; headers named as judged to be things, with the count given as the examiner's |
+| 12 | the matcher's fault is a count, not a test; no run shows the default cheap; a rename is not one fact | pass C's result; the two-writers result | all three said. Added from the trial: a rename under an id of its own ran once, 14 facts in 9 acts, and the function kept its id |
+| 13 | the research passage left out four things from the outside view and overstated "catches" | the outside view's page | all four are in; the comparison is called the outside view's proposal and "not yet a test". Sharpened: against the file the one merge predicts a small effect (7 of 9), which the report now says speaks against it |
+| 14 | "choices of the tool" hid that forms kept for good are his; the lacks were handed over unsorted | the root page | "What is yours to decide" is sorted by owner (yours; theirs; decided already); the fifteen lacks are numbered and sorted (gate rules, kinds of value, reads, the tool's) |
+| 15 | eight small numbers | each run file | each corrected: the most-changed parts; the uses (59.0% and 79.2%, "at the line"); the unused definitions (of `src-store`, wrong for 7); the windows (to two years); ring's 14.7% (2.9%); "lines 2 to 7"; guess 15; the rater's files |
+| 16 | inputs only in scratch; the rewrite of commits and the limit on higher sessions not in the report | scratch | moved into the run folders: the uses, builder 4's and 6's rows, the rater's forms, answers and key. Not kept: the six clones, the two-writer trees. Both other things are now in the report's last section |
+
+The eight positions. The examiner gave each a hostile case. Position 2
+(identity) became a setting of the lane and not of each tool. Position 3
+(a read as of a stamp) took in that lanes have no order among each other
+and that a stamp inside a commit gives a tree that never was. Position 4
+took in that the command line's `write` names nothing, so a raise drawn
+at read would hold every plain rewrite. Position 5 (the prose apart)
+turned from a yes to a no at write: builder 4 drew it at read for 2,799
+changes. Position 6 became partly theirs. Position 7 (the keys) got a
+position and an owner. Position 8 was narrowed by finding 5.
+
+The judgment on research. The examiner: "'None' is right, and not too
+modest", and two places too proud; both changed. Its two lines for the
+next sheet (how many cases; who checks other than the builder) are added,
+and four sentences drafted from his whys for him to pick from.
+
+The sheet. The examiner: "CRUD vs pure code in data: answered least."
+Taken up with the count above, a guess before it. Its other two points
+are now said in the report as they are: every stored shape was a file in
+pieces, and nothing that is not code was run.
+
+Not done about the findings: the matcher was not mended and run again;
+the other repositories were not recounted by byte; no paper was read; the
+examiner's own counts in findings 3 and 11 were checked for finding 3
+only. And the examiner has not read the report as it now stands, the
+trial, or the new count: nobody has tried to break those.

@@ -9,6 +9,40 @@ was an exception that you allowed, since this container cannot reach your
 depot. This page says what a run against the live depot is, what has to
 change in the program first, and what it would write.
 
+## Before any kept run: what the first kept act holds back
+
+The first form of this page said: run it when you want the study in your
+depot. The examiner found what that left out
+([runs/examiner/FINDINGS.md](runs/examiner/FINDINGS.md), finding 1), in
+the Decisions of 2 December (`src-store/README.md`):
+
+- Entry 6, a session's pick on a question that you handed over, and yours
+  to turn: "No gate rule changes after the first kept act until the way to
+  mark the rules' edition is built." It names what the freeze holds back,
+  by the titles of the open page's entries, "both kept in one lane" among
+  them.
+- Under "Not built, and open": the review asks for your word on the end of
+  a run "before the first kept act".
+- Under "Real data": whether the experiments' log is the data that three
+  machines, three copies and backups are meant for "was not checked".
+
+This study asks for changes to what a gate accepts: a write that holds
+only if the place is still empty, a check of what an act says it read, a
+way to uncover a fact of the lane below, and both writers kept in one
+lane. If no act has been kept yet, a kept run of this study would be the
+first, and those four would then wait for the rules' edition. The session
+cannot see your depot, so it does not know which holds. Its position, for
+you to turn: the way to mark the rules' edition first, then the gate
+rules, then a kept run.
+
+And the keys. The procedure says of `:file/path`, `:part/of`,
+`:part/order`, `:part/kind`, `:part/name`, `:part/text` and the keys of
+the uses that they "harden only if these facts go to a store that is
+kept". The store cannot forget. So a kept run does not write them bare:
+they take a prefix that says they are this experiment's. That is one more
+change to the program before it meets a real depot, in `x1.core`, where
+the facts are made.
+
 ## Two things that are not one
 
 - **The experiment's log.** The acts of this experiment, kept so that it
@@ -22,8 +56,8 @@ change in the program first, and what it would write.
 
 The session first wrote "not yet" on this page, because a log that only
 appends keeps its first shapes for good. That holds for the second thing
-and not for the first. So: run it when you want the study in your depot,
-and let no lane of it be called "the code". A fact on each lane that says
+and not for the first. So a kept run is wanted as the study's log, in the
+order given above, and no lane of it is to be called "the code". A fact on each lane that says
 it is this experiment's would keep a later reader from taking it for more.
 
 ## What is kept of tonight's own log
@@ -46,8 +80,8 @@ The program is `bin/x1` in this folder; its source is `src/x1/`, and
 from the repository's root with a classpath of its own and changes nothing
 in `deps.edn`.
 
-Two things in it are tonight's and have to change before it meets a real
-depot:
+Three things in it are tonight's and have to change before it meets a real
+depot: the keys (above), and these two:
 
 1. **Who signs in.** `x1.core/open!` signs a stand-in person in through
    `softland.runtime.drive` (a helper of the proofs, in `test-runtime`),
