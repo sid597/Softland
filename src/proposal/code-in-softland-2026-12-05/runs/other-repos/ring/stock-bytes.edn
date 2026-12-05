@@ -1,0 +1,8 @@
+{:repository "ring",
+ :head "5f745bbc7daefa097d7e9cf6394b44dce51cf597",
+ :by-class
+ {:computation {:forms 286, :bytes 114729},
+  :other {:forms 12, :bytes 3393},
+  :table {:forms 1, :bytes 833},
+  :value {:forms 16, :bytes 5111},
+  :wiring {:forms 38, :bytes 11326}}}

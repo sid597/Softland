@@ -1,0 +1,8 @@
+{:repository "clj-kondo",
+ :head "e806fed501c63f3f7b338457bd2a8b957a3d1b0e",
+ :by-class
+ {:computation {:forms 1817, :bytes 1006300},
+  :other {:forms 542, :bytes 40114},
+  :table {:forms 23, :bytes 98640},
+  :value {:forms 83, :bytes 24730},
+  :wiring {:forms 356, :bytes 50174}}}

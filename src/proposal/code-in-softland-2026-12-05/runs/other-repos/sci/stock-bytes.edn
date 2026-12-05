@@ -1,0 +1,8 @@
+{:repository "sci",
+ :head "bf985d644c6689174013b7fc60a6556c4b480a51",
+ :by-class
+ {:computation {:forms 629, :bytes 473436},
+  :other {:forms 348, :bytes 247982},
+  :table {:forms 10, :bytes 4265},
+  :value {:forms 19, :bytes 1030},
+  :wiring {:forms 53, :bytes 20704}}}

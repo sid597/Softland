@@ -1,0 +1,8 @@
+{:repository "next-jdbc",
+ :head "606f6e25b72a8c7c9f60e148078728e8143d28e6",
+ :by-class
+ {:computation {:forms 265, :bytes 156165},
+  :other {:forms 81, :bytes 29904},
+  :table {:forms 12, :bytes 5077},
+  :value {:forms 8, :bytes 7063},
+  :wiring {:forms 27, :bytes 17239}}}

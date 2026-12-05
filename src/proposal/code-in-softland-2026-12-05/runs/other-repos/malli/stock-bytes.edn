@@ -1,0 +1,8 @@
+{:repository "malli",
+ :head "caf916cb3e70d31f06ac289ccc19838b19ed458b",
+ :by-class
+ {:computation {:forms 1173, :bytes 362085},
+  :other {:forms 92, :bytes 22834},
+  :table {:forms 8, :bytes 10106},
+  :value {:forms 13, :bytes 545},
+  :wiring {:forms 45, :bytes 10982}}}

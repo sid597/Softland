@@ -1,0 +1,9 @@
+{:repository "penpot",
+ :head "c69e584129e46293f79561cc5190d004e8cfdd36",
+ :by-class
+ {:computation {:forms 14704, :bytes 10677489},
+  :computed-value {:forms 34, :bytes 2320},
+  :other {:forms 983, :bytes 207813},
+  :table {:forms 467, :bytes 293405},
+  :value {:forms 2205, :bytes 364773},
+  :wiring {:forms 1195, :bytes 666175}}}
