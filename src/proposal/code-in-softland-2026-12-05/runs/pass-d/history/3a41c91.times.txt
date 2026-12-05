@@ -1,0 +1,15 @@
+TIME	(jvm start to before require)	 0.5
+TIME	(require of the proof)	 0.9
+TIME	the-form-of-a-query	0.0	assertions 54	fail 0	line 671
+TIME	a-word-is-declared-in-three-places	0.0	assertions 1	fail 0	line 771
+TIME	the-layers	0.0	assertions 16	fail 0	line 778
+TIME	a-step-that-joins-or-leaves-a-source-owes-the-whole-answer	0.0	assertions 3	fail 0	line 866
+TIME	the-sources	0.1	assertions 16	fail 0	line 893
+TIME	the-loop-ends	0.1	assertions 12	fail 0	line 1035
+TIME	the-checks-of-nearer-layers	0.0	assertions 8	fail 0	line 1104
+TIME	what-a-read-gives	0.0	assertions 14	fail 0	line 1171
+TIME	which-changes-reach-an-asker	0.0	assertions 7	fail 0	line 1274
+TIME	every-order-of-the-callbacks	9.0	assertions 62	fail 0	line 1336
+TIME	the-size-of-a-run-and-the-order-of-its-keys	0.0	assertions 12	fail 0	line 1448
+TIME	the-words	0.0	assertions 8	fail 0	line 1535
+COUNTERS {:test 12, :pass 213, :fail 0, :error 0}

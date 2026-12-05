@@ -21,7 +21,9 @@ the samples of the thread that runs the tests:
 A share of samples is a share of the time in which the thread was running
 Java code; time spent waiting or in the collector's own threads is not in it.
 The guess was written first: LOG.md, "Where the slow proof's time goes
-(guess 29)".
+(guess 29)". The guess took softland.store.permissions for the store's
+source; it is a helper of the proofs under test-store, and the first table
+counts it there.
 """
 import collections, datetime, json, re, sys
 
@@ -121,6 +123,15 @@ for e in mine:
     per_test_fn[tname][f"{ns}/{fn}"] += 1
 
 n = sum(top_ns.values())
+
+# whose the innermost frame of Softland's is: the store's source, or the proof and its helper
+PROOFS = {"softland.store.read-path-pure-proof", "softland.store.permissions"}    # both under test-store
+whose = collections.Counter()
+for ns, v in inner_ns.items():
+    whose["no frame of Softland's in the stack" if ns.startswith("(") else
+          "the proof and its helper (test-store)" if ns in PROOFS else
+          "the store's source (src-store)"] += v
+table("Whose the innermost frame of Softland's is", whose, n)
 table("The frame at the top of the stack, by namespace or package", top_ns, n)
 table("The frame at the top of the stack, by function or method", top_fn, n, 16)
 table("The innermost frame of Softland's, by namespace", inner_ns, n)

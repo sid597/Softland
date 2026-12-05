@@ -1,0 +1,24 @@
+Softland's namespaces that the JVM holds after the read path's pure proof is required,
+at the subject (26937a0e), asked of the JVM itself (the session, 5 December, 23:09 UTC):
+
+  clojure -M:store -e "(require 'softland.store.read-path-pure-proof) (doseq [n (sort (filter #(.startsWith (str %) \"softland\") (loaded-libs)))] (println n))"
+
+softland.store.act
+softland.store.door.declaration
+softland.store.door.text
+softland.store.door.words
+softland.store.gate.chain
+softland.store.gate.first-act
+softland.store.permissions
+softland.store.read-path-pure-proof
+softland.store.read-path.acts
+softland.store.read-path.answer
+softland.store.read-path.lanes
+softland.store.read-path.query
+softland.store.read-path.sources
+softland.store.read-path.words
+softland.store.record.rows
+
+15 namespaces: the proof, 13 under src-store, and softland.store.permissions, which is a
+helper of the proofs under test-store. reach.txt counts the same 13 source files and the
+one helper from the kept require edges.

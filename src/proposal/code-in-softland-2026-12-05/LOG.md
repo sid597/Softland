@@ -1960,3 +1960,118 @@ November, 20:16), e7f1f6c (28 November, 03:54) and d1e9087 (28 November,
 The guess: at ca33cd0 still under 120 s; the step is at e7f1f6c, where
 the proofs were written again for the new permissions, at least 200 s
 there (5 in 10); d1e9087 within 15% of ea6cbb0.
+
+## 23:10 The reach count held against a run, and a slip in guess 29
+
+`reach.txt` counts what the slow proof loads from the kept `require`
+edges. The JVM was asked itself at 23:09
+([loaded-by-the-slow-proof.txt](runs/relations/loaded-by-the-slow-proof.txt)):
+after the proof is required, 15 of Softland's namespaces are loaded. They
+are the proof, the 13 source files that the count names, and
+`softland.store.permissions`, the one helper of the proofs under
+`test-store` that the count has as "other". The count stands.
+
+Guess 29 took that namespace for the store's source ("the read path's
+namespaces, the permissions"). It is the proofs' helper. The counting
+program was changed at 23:09, before any sample existed, to count it
+with the proof and to print one table of whose the innermost frame is:
+the store's source, the proof and its helper, or neither. The guess's
+second line names it again and is judged with that said.
+
+## 23:12 Read while the queue runs: the player got two more kinds of move
+
+Read, not run, and after the continued guess was pushed. The proof's
+player gives each world its possible moves in `moves-of`. On 25
+November (9d08cf5) a world's moves are the next write and, for each
+push, four steps (served, arrived, a value taken, a callback handled).
+On 28 November (ea6cbb0) the docstring adds: "and for each in-flight
+`lane-rights` query, to be served on the tables or to have its answer
+arrive", with the moves `:serve-rights` and `:arrive-rights`. A read's
+rights in a lane had become a query of their own, which can be in
+flight while everything else goes on, and the proof plays every order of
+that too. The two moves are in the proof's file at e7f1f6c (28 November,
+03:54), d1e9087, ea6cbb0 and e6f756a, and not at 9d08cf5 or ca33cd0;
+`lane-rights` is in four files of the read path's source from e7f1f6c
+on and in none before. So the session now expects the step at e7f1f6c
+for a reason, and its guess of 23:08 for that commit is no longer blind.
+
+## 23:12 Read: the page's sentence was set by a review, from runs of 4 seconds
+
+Searched every page of the repository at the subject for a word on how
+long this proof takes: 34 pages name the proof, and none says minutes.
+One says where "a few seconds" came from. The review of the whole read
+build (`src/proposal/backend-on-rama-2026-10-02/reads/FULL_SPEC_REVIEW.md`,
+row 16) found the proofs' page saying "It takes about a minute" of the
+pure proof, held it against the store tree's own rule ("Prefer a
+constraint and its reason to ... a guess of what a run gives"), and
+wrote: "in every run of this session they took 4 seconds". It changed
+the sentence to "a few seconds". That is the commit of 12 October that
+the history run begins with.
+
+Two things follow. The sentence has been wrong before and was mended
+from a run; it is now wrong the other way and by far more. And there is
+one point to hold this container against the machine of that review:
+the same proof at that commit took 4 s there and 9 s here for the whole
+command (6.6 s in the tests). So this container is about twice as slow
+for this proof, by one comparison, and "four and a half minutes" is this
+container's number: on that machine the subject's proof would take about
+two minutes, if the ratio carries. The ratios between commits do not
+depend on the machine.
+
+## 23:16 The slow proof at seven earlier commits: what ran (guess 28)
+
+Each from a tree of its commit (`git archive <commit> src-store
+test-store deps.edn`), one after another with nothing else running, the
+kept script timing each test. The whole command, in the order of the
+commits' line of history:
+
+| commit | date | tests | checks | seconds |
+|---|---|---:|---:|---:|
+| 9541425 | 12 October | 12 | 152 | 9 |
+| 3a41c91 | 16 October | 12 | 213 | 12 |
+| 34fdab0 | 21 November | 12 | 223 | 12 |
+| 27d883a | 22 November | 16 | 241 | 31 |
+| 9d08cf5 | 25 November | 21 | 277 | 84 |
+| ea6cbb0 | 28 November | 21 | 289 | 315 |
+| e6f756a | 2 December | 22 | 299 | 314 |
+| the subject, known from 22:15 | 3 December | 22 | 297 | 258 |
+
+No check failed in any. The 1-minute load before each run was 1.0 to
+2.2: the tail of the run before it, since nothing else ran.
+
+Against the guess:
+
+- at 9541425 under 20 s, and `every-order-of-the-callbacks` under 10 s:
+  held (9 s; 6.6 s). So the page's "a few seconds" was true when it was
+  written, in this container too, and the container is not the reason.
+  The first reading holds: the proof grew and its page did not change;
+- at 34fdab0 under 30 s: held (12 s);
+- at 27d883a at least 60 s: not held (31 s). The two tests added that
+  day took 6.4 and 11.2 s then;
+- from 27d883a to the subject at least double: held (31 to 258 s). The
+  largest step at 2 December: not held. It is between 25 and 28
+  November, 84 to 315 s, and from 28 November to 2 December nothing
+  moved (315 and 314 s). The subject is faster than both.
+
+What the proof says of itself. Its `SHOWN` lines count the worlds that
+each play of every order met, and the session had not looked at them.
+Summed for each test from the kept lines
+([slow-proof-history.txt](runs/pass-d/slow-proof-history.txt), made by
+`slow_proof_history.py` beside it):
+
+| test | checks | 25 November: worlds, seconds | 28 November: worlds, seconds | ms for each world, before and after |
+|---|---:|---|---|---|
+| `every-order-of-the-callbacks` | 67 | 86,601, 9.0 | 448,200, 60.2 | 0.10, 0.13 |
+| `an-asker-whose-own-permission-does-not-stand-is-told-nothing` | 3 | 17,905, 12.4 | 225,135, 97.2 | 0.69, 0.43 |
+| `the-reviews-probe-of-the-read-path-written-again` | 5 | 39,172, 24.7 | 188,719, 131.0 | 0.63, 0.69 |
+
+So the worlds multiplied 5.2, 12.6 and 4.8 times with the same numbers
+of checks, and a world costs about what it did. The report's sentence
+"the time is the number of worlds" holds, and it is now measured and
+not only read. Why they multiplied is in the entry of 23:12: the player
+got two more kinds of move when a read's rights became a query of their
+own. The second and third tests play some worlds a second time with a
+rule taken out, so their ms for each counted world is a ceiling.
+
+Nothing told anyone. No check holds a time (the proof reads no clock)
+or a number of worlds (it prints them and holds the number of lists).

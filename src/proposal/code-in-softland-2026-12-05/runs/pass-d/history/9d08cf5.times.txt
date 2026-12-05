@@ -1,0 +1,24 @@
+TIME	(jvm start to before require)	 0.4
+TIME	(require of the proof)	 1.0
+TIME	the-form-of-a-query	0.0	assertions 62	fail 0	line 1057
+TIME	a-word-is-declared-in-three-places	0.0	assertions 1	fail 0	line 1166
+TIME	the-lanes	0.0	assertions 18	fail 0	line 1174
+TIME	a-step-that-joins-or-leaves-a-source-owes-the-whole-answer	0.0	assertions 3	fail 0	line 1298
+TIME	the-sources	0.1	assertions 16	fail 0	line 1325
+TIME	the-loop-ends	0.1	assertions 12	fail 0	line 1467
+TIME	the-rounds-of-a-read-are-the-chains-of-its-sources	0.5	assertions 6	fail 0	line 1536
+TIME	the-checks-of-nearer-lanes	0.0	assertions 8	fail 0	line 1593
+TIME	what-a-read-gives	0.0	assertions 14	fail 0	line 1660
+TIME	which-changes-reach-an-asker	0.0	assertions 8	fail 0	line 1763
+TIME	an-asker-who-may-not-see-a-lane-is-told-nothing-of-it	1.0	assertions 4	fail 0	line 1837
+TIME	an-asker-whose-own-permission-does-not-stand-is-told-nothing	12.4	assertions 3	fail 0	line 1866
+TIME	a-row-above-hers-is-read-after-her-own	33.9	assertions 4	fail 0	line 1885
+TIME	a-yes-for-one-act-lets-nobody-see	0.0	assertions 3	fail 0	line 1914
+TIME	the-reviews-probe-of-the-read-path-written-again	24.7	assertions 5	fail 0	line 1935
+TIME	every-order-of-the-callbacks	9.0	assertions 67	fail 0	line 2015
+TIME	the-size-of-a-run-and-the-order-of-its-keys	0.0	assertions 12	fail 0	line 2193
+TIME	the-words	0.0	assertions 9	fail 0	line 2280
+TIME	who-reads-a-lanes-acts	0.0	assertions 11	fail 0	line 2447
+TIME	a-read-of-acts-is-bounded	0.0	assertions 4	fail 0	line 2523
+TIME	the-rounds-of-a-read-of-acts	0.0	assertions 7	fail 0	line 2554
+COUNTERS {:test 21, :pass 277, :fail 0, :error 0}
