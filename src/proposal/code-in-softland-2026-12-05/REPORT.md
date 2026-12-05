@@ -19,8 +19,9 @@ it tonight. **Read** means it stands in the repository's source or docs.
 back as the same files. That was nearly certain before the first run.**
 Ran: every text file of the repository (3,551) went in cut into parts
 (59,752 parts, 315,118 facts, 1,239 acts, none refused) and came back with
-git's own id for each file. The tree brought out of the store passed the
-store's five proofs with the same counts as a clean checkout. Judged: a cut
+git's own id for each file. The store's own source and proofs (135 files),
+brought out of the store as a tree, passed five of the store's proofs with
+the same counts as a clean checkout. Judged: a cut
 that tiles a text gives the text back if the store returns each value as it
 was given, so the run could hardly have failed. It is a check that the
 store and the wire lose nothing over 116 MB of text. It is not a finding.
@@ -34,9 +35,9 @@ repository, one run, and says so where it stands below):
   changes; without the three largest commits it is still a third. **This
   is Softland's own way of writing:** in six other Clojure repositories the
   same count gives under 3% in four and about 14% in two.
-- The store's **declared tables** (14 of 1,160 definitions: the act's
-  shapes, the rule checks, the store's keys, the commands) **are changed
-  three times as often as computation, part for part, and mostly as code.**
+- The **tables that hold code** (14 of 1,160 definitions, among them the
+  act's shapes, the rule checks and the commands) **are changed three
+  times as often as computation, part for part, and mostly as code.**
   The three other repositories with enough tables to count show the same
   direction, at 1.2 to 3.2 times.
 - **A part is finer than a file and coarser than git's lines.** In the one
@@ -72,9 +73,10 @@ the store must know what a fact is before it reads one. (PENDING: the
 three cases, one sentence.)
 
 **5. On research: from tonight's runs as they are, none.** The claims that
-held could not have failed, the numbers that could have are from one
-repository, and nobody read a paper in full. What it is good for is named
-in "What research could come of it".
+held could not have failed. The numbers that could have are from one
+repository, or from a first count over six others in which no row was
+checked by hand. And nobody read a paper in full. What it is good for is
+named in "What research could come of it".
 
 **6. What is yours to decide** is collected at the end. Three of the
 things the night ran into you have decided already, and the report says so
@@ -441,6 +443,31 @@ the lane already holds the place (a fact of the base can be covered, never
 replaced: `:replaced-fact-not-current`). Case 5 is beyond any store of
 text: the caller holds the old name as text.
 
+Judged, an answer to your line as far as the night reaches. In the order
+of what each would save:
+
+1. **The build is the cost of a turn, and the store is not.** The act took
+   under a tenth of a second, and the push of the change to a watcher a
+   quarter of a second. Everything else in the 13 to 24 s was making a
+   tree of files and starting a JVM to run every check on it. Not run,
+   and the session's guess for the next sheet: a process that stays up,
+   holds the code, takes a changed part from a watch and loads it, and
+   runs only the checks that reach that part (who uses a thing is a read
+   already). The two ends of that turn were measured tonight, at 0.05 to
+   0.09 s and 0.23 to 0.26 s. What lies between was not built. Its known
+   trap is a process that has drifted from the code, so the whole build
+   from the tree stays as the check that counts, as it is with files.
+2. **Reads that code asks for and the store lacks:** a find by text, by
+   the start of a path, by two keys at once; one file in one read.
+   (PENDING: what the trial's agent spent on them.)
+3. **For more than one writer, build what you decided on 27 November:**
+   the store takes both and raises the conflict. Until then a second
+   agent in one lane is safe only if every writer names what it read.
+4. **Keep git as the place of truth until 2 and 3 are there.** Over files,
+   the store gave tonight: who uses a thing as a read, two versions with
+   no copy, a change pushed live. It took away: a find by text, an undo,
+   and git's merge of two changes that lie apart inside one function.
+
 ### "generalisation ... vs future work"
 
 Judged: any import of anything answers six questions, and code is the easy
@@ -456,6 +483,23 @@ subject for two and the hard one for another.
    can be checked by building, and it is not optional, since the tools
    want files.)
 6. **Where the truth lives** while both forms exist.
+
+Judged, what of the night carries over to things that are not code (an
+outline, a paper, a graph of claims):
+
+| what the night met with code | for anything else put into Softland |
+|---|---|
+| what lies between two things is no thing (the gaps) | the same for the blank between two paragraphs |
+| three rules of identity, and a matcher that guesses | the same three, and worse: a paragraph has no name to match by. A thing that is born in the store never needs the matcher |
+| order as a number failed with two writers | every list, outline and document has an order. The store has no rule for it, and the first two people who write in one outline will meet what the two writers met |
+| what points at what is exact where a tool knows the language | for prose it is said by the writer (a link) or guessed; where facts that can be computed live is the same question |
+| the way back out is required, and a build checks it | needed only while another tool holds the truth. Nothing checks it as a build does |
+| a part is coarser than a line | for prose a paragraph is the natural part, and nothing finer exists to compare with |
+
+The line on order is the most general thing the night found. It is not
+about code. Seen from the store it is the same lack as in the two-writer
+cases: nothing lets a writer say "only if this place is still as I saw
+it" about a place that it does not hold yet.
 
 Ran, to see what of the counts is this repository's own: the same count
 over the most recent commits of six public Clojure repositories
@@ -632,6 +676,10 @@ So, the kinds of thing that could come of it, with what each would take:
    store has been the place of truth for real work for two or three
    months. Tonight nobody worked in it.
 5. **A benchmark. No.**
+6. **The way of working itself:** a guess written before each run, and a
+   view from outside that sorts the guesses into those that could fail
+   and those that could not. Worth keeping for the next sheet. One night
+   is no evidence for a method.
 
 The session's position: do 1. Let 3 follow the product, not lead it: the
 store's own page has conflict at read as not decided, this night is a

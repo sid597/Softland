@@ -21,8 +21,8 @@
    "how": "Ran. Softland's own habit: under 15% in six other repositories."
   },
   {
-   "t": "The tables that declare the model change three times as often as computation.",
-   "d": "14 of 1,160 definitions, and the most-changed code in the tree. They are changed mostly as code.",
+   "t": "The tables that hold code change three times as often as computation.",
+   "d": "14 of 1,160 definitions. They are changed mostly as code, and two of them are among the four most-changed parts of the tree.",
    "how": "Ran. The same direction in three other repositories, at 1.2 to 3.2 times."
   },
   {
@@ -839,7 +839,7 @@
       ],
       [
        "declaration/store-keys",
-       "a table: the store's own keys",
+       "a plain map: the store's own keys",
        16,
        10
       ]
@@ -1704,7 +1704,7 @@
    "figures": [
     {
      "type": "table",
-     "title": "Five kinds of thing, and the session's view of each",
+     "title": "Six kinds of thing, and the session's view of each",
      "sub": "A view of the session, not a run.",
      "head": [
       {
@@ -1758,6 +1758,14 @@
         "t": "no"
        },
        ""
+      ],
+      [
+       "the way of working: a guess before each run, an outside view that sorts what could fail",
+       {
+        "chip": "held-partly",
+        "t": "keep as practice"
+       },
+       "one night is no evidence for a method"
       ]
      ],
      "src": "the report, and runs/related-work/VIEW.md"
