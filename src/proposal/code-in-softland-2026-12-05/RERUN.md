@@ -70,8 +70,12 @@ task of the trial), the acts whole and the store's answers, in the order
 of the stamps; for a lane that holds a bulk import, one line for each act
 (its stamp, its id, the answer, the count of its facts), since those facts
 can be made again from the commit. Each folder's `LANES.md` says which lane
-is which. A run against your depot would not be this log again: its acts
-would be new acts, with new stamps and new ids.
+is which. One thing is not as that sentence has it: the three replays of
+pass C were kept whole by their builder, 25 MB in fifteen files. The
+repository holds an index of each, and the whole acts went to you through
+the app as one archive ([runs/log/1/LANES.md](runs/log/1/LANES.md) says
+which, with its checksum). A run against your depot would not be this log
+again: its acts would be new acts, with new stamps and new ids.
 
 ## What the run is
 

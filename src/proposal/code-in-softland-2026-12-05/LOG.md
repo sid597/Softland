@@ -1126,3 +1126,40 @@ below it and in the hover). No overflow at 360, 390 and 1,280 px. Read by
 eye at 1,280 px light and 390 px dark. The fonts do not load in this
 container (the proxy refuses the font host), so what the session saw is
 the fallback faces.
+
+## 21:52 Pass C's whole acts: out of the repository, said so, and indexed in it
+
+Found while preparing the delivery. Builder 1 kept the three replays of
+pass C whole (fifteen files, each under 2 MB, 25 MB together), and its
+`runs/log/1/LANES.md` names them. The session had left them out of the
+repository for their size, by a local exclude, and had said so nowhere: a
+reader of the repository would have found a page that names fifteen files
+which are not there.
+
+Done:
+
+- The fifteen files went to Sid through the app at 21:52 as one archive,
+  `pass-c-acts-whole.tar` (25,753,600 bytes), with the lanes' page,
+  `lanes.edn` and the indexes in it. `runs/log/1/pass-c-acts-whole.sha256`
+  has the SHA-256 of each file.
+- An index of each of the three lanes is now in the repository,
+  `runs/log/1/pass-c-arm-{h,k-2,n}.acts-index.edn.gz`, made from the whole
+  files by a small program, `src/x1/reindex.clj`, with the same
+  `index-line` that the bulk imports' indexes were made with. Its
+  `:facts-sha256` is over the facts as the files give them back, not over
+  a read of the store, which was gone.
+- The lanes' page, RERUN.md and the report's first paragraph say where the
+  whole acts are.
+
+What the indexes show, as a check that nobody had made: 181, 335 and 258
+acts, every one accepted, stamps unbroken from 0; 25,391, 67,842 and
+47,753 facts. Pass C's result gives the runs' facts as 25,386, 67,835 and
+47,748; the 5, 7 and 5 more are the making of each lane and the lending of
+it to its runs. So the kept files hold what the result says was written.
+
+The session's choice, for Sid to turn: 25 MB of gzipped acts in the
+repository's history cannot be taken out again once merged, the root page
+sends large captures outside the repository, and the three logs can be
+made again from the program and the commits (with new stamps and ids). If
+he wants them in the repository, they are fifteen files under 2 MB each
+and one `git add` away, from the archive.

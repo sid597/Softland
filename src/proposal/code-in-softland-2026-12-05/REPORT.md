@@ -4,9 +4,11 @@ Experiment Sheet 1, run 5 to 6 December 2026 in one cloud container. The
 subject is the repository at commit `26937a0e`. Every act of the night went
 into a store that ended with the container, which you allowed for tonight
 because the container cannot reach your depot; the acts are kept as files
-under [runs/log/](runs/log/). The branch `claude/lucid-brahmagupta-kw7ryp`
-was pushed during the night, on your word; nothing was merged and no pull
-request was made. The notebook, in the order things happened, is
+under [runs/log/](runs/log/) (whole where a run changed code, one line for
+each act where a lane holds a bulk import; the three replays' whole acts,
+25 MB, went to you as an archive and have an index there). The branch
+`claude/lucid-brahmagupta-kw7ryp` was pushed during the night, on your
+word; nothing was merged and no pull request was made. The notebook, in the order things happened, is
 [LOG.md](LOG.md); the procedure fixed before the first act is
 [PROTOCOL.md](PROTOCOL.md); the page that shows one file as it sits in the
 store is [page/index.html](page/index.html).
@@ -1412,7 +1414,7 @@ ids.
 | six other repositories | [runs/other-repos/](runs/other-repos/RESULT.md) |
 | the trial | [runs/trial/](runs/trial/) |
 | the outside view | [runs/related-work/VIEW.md](runs/related-work/VIEW.md) |
-| the night's acts as files | [runs/log/](runs/log/) |
+| the night's acts as files | [runs/log/](runs/log/); the three replays' acts whole are an archive outside the repository, named in [runs/log/1/LANES.md](runs/log/1/LANES.md) |
 | a run against your depot | [RERUN.md](RERUN.md) |
 | what a change to declared data is made of | [runs/row-changes/](runs/row-changes/tables.md) |
 | the second rater's forms and answers; the sort by name | [runs/rater/](runs/rater/), [runs/pass-e/by-name.tsv](runs/pass-e/by-name.tsv) |
