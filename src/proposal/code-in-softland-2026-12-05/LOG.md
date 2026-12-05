@@ -605,3 +605,30 @@ A labeller that sees no rung is judging 200 rows of the matcher (50 of each
 rung, and 50 called new) for guess 20
 ([briefs/labeller.md](briefs/labeller.md)). It adds a label that the guess
 did not foresee: text for which "the same one?" has no sense.
+
+**20:30. The matcher, judged by a reader that saw no rung (guess 20).** 200
+rows drawn by builder 1 with the seed 20261205; the labels are in
+[runs/pass-c/matcher-labels.tsv](runs/pass-c/matcher-labels.tsv), held
+against the rungs by a script. One reader, one pass.
+
+| the matcher's rung | rows | same thing | not | no sense to ask | unclear |
+|---|---:|---:|---:|---:|---:|
+| kind and name in the file | 50 | 50 | 0 | 0 | 0 |
+| equal text anywhere in the commit | 50 | 8 | 0 | 42 | 0 |
+| near-equal text | 50 | 46 | 3 | 0 | 1 |
+| called new | 50 | (30 new) | (0 had a part before) | 20 | 0 |
+
+Against guess 20: kind and name, 98 of 100: holds (50 of 50). Near-equal
+text, 80: holds (46 of 50; the 3 wrong and the 1 unclear are all gaps that
+hold a section's header in a comment). Called new, at most 5 of 50 with a
+part before: holds, with none; the reader was shown at most 30 of the
+parts that a commit removed, and one commit removed 276, so "none" is "none
+among those shown". Equal text, 95: the guess asked the wrong question. 42
+of its 50 rows, and 20 of the 50 called new, are gaps of blank lines, where
+"the same one?" has no sense. The sample had no row for git's own move of a
+file.
+
+What it says: where a part has a name, the matcher is right. A third of the
+sample (62 of 200) is text with no identity, and that is where the rule of
+an id of its own spends its facts (pass C). The procedure gave a gap a thing
+and an id as it gave a function one. A gap is what lies between two things.

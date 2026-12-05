@@ -1,0 +1,200 @@
+0	same	identical def, same file
+1	new	section comment; candidates are unrelated forms and gaps
+2	new	new fn; candidates are file-header comments
+3	same	section header, layer renamed to lane
+4	same	file header plan list, edited
+5	new	new helper; candidates from rebuild files unrelated
+6	same	identical def
+7	no-identity	blank-line gap
+8	same	identical deftest
+9	same	identical defn
+10	same	ns moved to gate/batch, same namespace
+11	same	identical deftest
+12	no-identity	blank-line gap
+13	no-identity	blank-line gap across files
+14	same	identical def
+15	no-identity	blank-line gap
+16	same	identical deftest
+17	no-identity	blank-line gap
+18	no-identity	blank-line gap
+19	no-identity	blank-line gap
+20	same	digest ns moved to door/digest
+21	same	identical section header, same file
+22	no-identity	blank-line gap
+23	no-identity	blank-line gap
+24	same	same defn, docstring reworded
+25	same	deftest renamed layer to lane
+26	same	identical defn
+27	same	deftest renamed layer to lane
+28	same	section header renamed from seal (word retired), same place; some doubt
+29	same	ns layers renamed to lanes
+30	same	identical def
+31	new	only candidate is a README section
+32	same	identical deftest
+33	no-identity	blank-line gap
+34	same	identical defn
+35	new	no candidates
+36	new	candidates are fixture edn chunks
+37	same	identical section header
+38	new	no candidates
+39	new	no candidates
+40	new	no candidates
+41	no-identity	blank-line gap
+42	same	identical defn
+43	same	identical defn
+44	new	section header; candidates are unrelated fns
+45	same	identical -main
+46	no-identity	blank-line gap across files
+47	same	identical defn
+48	same	module doc alter-meta, one line edited
+49	new	no candidates
+50	same	identical defn
+51	new	no candidates
+52	no-identity	blank-line gap
+53	new	candidates are seal fns and file headers, not this test
+54	no-identity	blank-line gap
+55	no-identity	blank-line gap
+56	same	deftest renamed layer to lane
+57	same	file header, one plan line added
+58	new	README decisions section; candidates are code
+59	new	no candidates
+60	same	identical defn
+61	no-identity	blank-line gap
+62	new	section header; only candidate is a README section
+63	new	candidates unrelated helpers and gaps
+64	no-identity	blank-line gap
+65	no-identity	blank-line gap
+66	same	layer-n renamed lane-n
+67	no-identity	blank-line gap
+68	same	identical def
+69	same	identical defn
+70	no-identity	blank-line gap
+71	same	door-reads ns moved under module
+72	no-identity	blank-line gap
+73	no-identity	blank-line gap
+74	same	same defn, docstring shortened
+75	same	file header, one plan line added
+76	same	same defn, body edits
+77	same	same def, docstring extended
+78	no-identity	blank-line gap
+79	no-identity	blank-line gap
+80	same	identical section header
+81	no-identity	blank-line gap
+82	same	file header, edited
+83	same	same deftest, body edits
+84	same	same def, cases reworked
+85	same	identical def
+86	same	identical defn
+87	no-identity	blank-line gap
+88	same	deftest renamed layer to lane
+89	same	identical def
+90	no-identity	blank-line gap
+91	same	section header claims renamed marked keys; row 155 renames it back, so same slot and topic
+92	new	only candidate is README section
+93	no-identity	blank-line gap
+94	no-identity	blank-line gap
+95	no-identity	blank-line gap
+96	new	candidate is the README's top section, not this one
+97	no-identity	blank-line gap across files
+98	same	identical defn
+99	no-identity	blank-line gap
+100	same	section header stock renamed wait, as the door's stock became its wait
+101	no-identity	blank-line gap
+102	no-identity	blank-line gap
+103	same	a-name renamed an-act-id, same fn
+104	not	section header ids and values vs what the declaration says as sets: different topics
+105	same	same def, small edits
+106	same	identical defn
+107	same	section header reworded, same topic (gate runs again)
+108	same	identical defn
+109	new	no candidates
+110	no-identity	blank-line gap
+111	same	deftest renamed layers to lanes
+112	same	README section, three to four proofs
+113	no-identity	blank-line gap
+114	same	same checks header, a new header added after it
+115	no-identity	blank-line gap
+116	same	door ctor doc edited
+117	no-identity	blank-line gap
+118	same	identical defn
+119	new	no candidates
+120	same	identical deftest
+121	same	identical defn
+122	no-identity	blank-line gap
+123	new	candidates unrelated
+124	same	def renamed layer to lane
+125	same	identical defn
+126	same	defn renamed layer to lane
+127	same	same stretch of fixture rows (151 on), uuids regenerated; chunk is an arbitrary cut
+128	new	candidates include stamp/time-of in src, a different fn; none is this proof helper
+129	same	StoreAgain doc edited
+130	no-identity	blank-line gap
+131	no-identity	blank-line gap
+132	no-identity	blank-line gap
+133	same	same defn, docstring dropped
+134	same	section header narrowed
+135	no-identity	blank-line gap
+136	not	section header: what a batch hands to be kept vs one decision run again
+137	same	README top section, door added
+138	no-identity	blank-line gap
+139	same	doc edited layer to lane
+140	same	identical defn
+141	same	identical def
+142	same	identical defn
+143	no-identity	blank-line gap across files
+144	same	defn renamed layer to lane
+145	no-identity	blank-line gap
+146	same	identical defn
+147	new	no candidates
+148	new	candidates are one-char gaps
+149	same	file header, one plan line added
+150	same	identical section header
+151	new	only candidate is a README section
+152	no-identity	blank-line gap
+153	no-identity	blank-line gap
+154	same	identical alter-meta
+155	same	section header renamed back to claims (reverse of row 91)
+156	same	identical defn
+157	new	no candidates
+158	no-identity	blank-line gap
+159	no-identity	blank-line gap
+160	same	identical defn
+161	same	same def, value now built by fn
+162	same	file header, plan lines added
+163	new	no candidates
+164	no-identity	blank-line gap
+165	no-identity	blank-line gap
+166	unclear	section header early vs the time on the act; maybe renamed, cannot see the forms under it
+167	same	identical section header
+168	no-identity	blank-line gap across files
+169	same	text ns moved to door/text
+170	same	section header for the hand broadened, same slot; some doubt
+171	no-identity	blank-line gap
+172	same	section header batch to base, as the microbatch gate became the base's gate; some doubt
+173	new	no candidates
+174	new	no candidates
+175	same	identical defn
+176	same	section header layer to lane
+177	no-identity	blank-line gap
+178	same	gates-class renamed gates-depot
+179	no-identity	blank-line gap
+180	same	identical defn
+181	same	identical defn
+182	no-identity	blank-line gap
+183	same	file header, one plan line added
+184	no-identity	blank-line gap
+185	same	first-act ns moved under gate
+186	no-identity	blank-line gap
+187	same	identical defn
+188	same	identical section header
+189	same	README section layer to lane
+190	same	file header, lines added
+191	same	streaming-gate ns moved under module
+192	not	a note on vectors replaced by an unrelated section header the leaves
+193	same	same ns, docstring edit
+194	same	timing renamed noting, same fn
+195	no-identity	blank-line gap
+196	no-identity	blank-line gap
+197	same	identical section header
+198	no-identity	blank-line gap
+199	same	identical deftest
