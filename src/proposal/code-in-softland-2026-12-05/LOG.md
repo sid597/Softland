@@ -516,3 +516,38 @@ and the careful writer, who named what it read, is the one refused
 (`:replaced-fact-not-current`). Case 3's order was decided by the hash of
 two random ids, differently in the program's two readers, and not by who
 wrote first.
+
+**20:24. The trial is started.** The bench is ready
+([runs/trial/BENCH-READY.md](runs/trial/BENCH-READY.md)): "kept" at the
+subject in a lane `base` on the runtime of port 8900, the uses in a lane
+`edges`, a lane for each task, and one command line, `bin/x1s`, with twelve
+calls; for the other agent three folders of plain files. The untouched tree
+out of the store equals git's in 135 of 135 files, and the three checks say
+NOT DONE on untouched trees.
+
+Two fresh agents, the same model and the same words, one run each: **S**
+has the store and that command line and may read no file of the code; **F**
+has the files and its usual tools. Tasks 1, 2, 3 in order
+([runs/trial/TASKS.md](runs/trial/TASKS.md)).
+
+What the session added before the start, and why:
+
+- **A sheet for each agent** (`runs/trial/FOR-S.md`, `FOR-F.md`), cut from
+  the bench's page, since that page also holds the builder's notes on where
+  the old limit and the old name stand, which would have told both agents
+  the answer.
+- **One whole check at a time** (`runs/trial/run-check.sh`, a lock, and a
+  log of each check's start and end). A check runs the store's four pure
+  proofs, 7 minutes tonight, each a JVM; the machine has 4 GB free with
+  three runtimes up. A check also has a quick form without the proofs.
+- **A task is given up 60 minutes after its start.**
+
+What this makes of the measures, said before any number is in. Time on the
+clock is poor: each call of S's command line starts a JVM (6 to 16 s, a
+property of a bench made in an hour and not of the store), a check can wait
+for the other agent's, and the builders load the machine. So the measures
+that carry are the counts: calls, what an agent was given to read, what it
+wrote, how many checks it needed, and done or not. Time is given with the
+checks taken out, and marked as weak. Guess 13 stands as written at 19:57.
+The check of task 1 is a list of patterns made by the bench's builder: it
+is narrower than the task's words, and the same for both agents.
