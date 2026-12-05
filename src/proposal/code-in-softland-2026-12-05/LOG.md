@@ -1215,3 +1215,34 @@ Changed for it: the report's short answer, its section on the other
 repositories (a column and two paragraphs), its research passage (kind 2:
 "by size it is now divided; by age it is not"), and the page (a second
 figure of bars, the card, the research table).
+
+## 21:58 The turn's times on a quiet machine (guess 22), before the run
+
+Pass D's three turns were timed with the machine's load at 26 on four
+cores, and the report says of them "a second set of times on a quiet
+machine was not run". Every builder has now finished: the load is 0.05 and
+no JVM is up. So it can be run, by a builder (builder 8,
+[briefs/builder-8.md](briefs/builder-8.md)), with the same program.
+
+Two things are added to what pass D timed, both from the examiner's finding
+8. The proof in a turn was the smallest of the store's and cannot see a
+change of the limit, so the proof that can see it (754 checks) is timed
+too. And "the proof and its JVM" was one number, so the builder is asked,
+inside ten minutes and no more, to time the same checks in a JVM that is
+already up: this is a measure of where the time goes, not a tool.
+
+The session's guess, written before the run:
+
+- (a) a turn with the whole tree out and the smallest proof takes 6 to 10
+  s (14.3 to 18.9 s under load);
+- (b) the proof and its JVM are 55 to 75% of it, so guess 4's "over 80%"
+  still fails and its "under 15 s" holds;
+- (c) the whole tree out takes 2 to 4 s; one file 0.5 to 1 s; the act
+  stays under 100 ms;
+- (d) the proof that can see the change takes 15 to 40 s in a fresh JVM;
+- (e) in a JVM that is already up, with every namespace of the store
+  loaded again from the tree, the same 754 checks take under 8 s; with
+  only the changed namespace loaded again, under 2 s, and the six checks
+  that hold the limit's number fail as they should.
+
+If (a) fails high, the cost of a turn was never the load.

@@ -14,7 +14,7 @@ Reads two files and computes nothing else:
 
 A change's class is its class after the change (the result file's rule). The
 session did this count by hand at about 21:15 on 5 December, after the
-examiner's finding 3, and wrote it down as this file at 21:50."""
+examiner's finding 3, and wrote it down as this file at 21:43."""
 import collections, gzip, re
 
 summary = open("runs/pass-e/summary.edn", encoding="utf-8").read()
