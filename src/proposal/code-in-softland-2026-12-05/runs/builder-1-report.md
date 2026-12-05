@@ -58,3 +58,14 @@ runs/cut-c/ (RESULT, cut-c.edn); runs/pass-c/ (RESULT, summary, commits.tsv,
 arm-{k,n,h}-{commits,summary}.edn, fold-k, arm-k-replaced-by-key,
 matcher-sample{,-rungs}.edn). Scratch: /tmp/claude-0/s/224808294213/
 scratchpad/b1/. My runtime on 8500 is still up.
+
+## The night's acts as files (20:39 UTC)
+
+`bin/x1 keep-log` read 20 lanes back as the agent, 100 acts a page, into
+`runs/log/1/` (33 files, each under 2 MB, 26 MB in all; `LANES.md`, `lanes.edn`).
+Index form: pass B's 5 imports, cut C's 4 lanes. Whole: pass C arms N, K
+(second run), H (5 numbered files each), the control lane, the two one-file
+lanes, 5 probe lanes. Every lane read back; no word in place of acts. 4
+refused cut-A acts come with `{:no-thing :too-heavy}` (over 256 KiB). Not
+kept (ids never written): arm K's first lane, arm N's first try, probe 3's
+two lanes. No credential or e-mail address in any file. Runtime 8500 stopped 20:39:27 UTC.

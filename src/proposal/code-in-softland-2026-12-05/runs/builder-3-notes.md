@@ -78,3 +78,7 @@ in source; "judged" = my view.
 - 20:15 Ran `why.clj`: both `:places` and `es` are PersistentHashMaps; the
   tie in case 3 follows their hash order. Wrote part 2 of RESULT.md.
 - 20:17 Stopped my REPL JVM again; runtime on 8900 up.
+- 20:36 additions-3: restarted the REPL JVM; the runtime on 8900 did not
+  answer (ConnectException, curl 000, no process). `dmesg`: OOM kill of java
+  pid 14608 (anon-rss 2.97 GB) at about 20:32 UTC. Nothing could be read
+  back. Wrote `runs/log/3/LANES.md` from my records; stopped my REPL JVM.

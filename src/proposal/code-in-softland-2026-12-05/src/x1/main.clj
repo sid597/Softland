@@ -283,6 +283,32 @@
                     (pp/pprint c2))
     "pass-c" (pass-c (mapv keyword args))
     "pass-c-report" (pass-c-report)
+    "keep-log" (let [l (line/open-line url (str scratch "/home") "experimenter")
+                     dir (doto (io/file here "runs" "log" "1") (.mkdirs))
+                     u parse-uuid
+                     specs [{:name "pass-b-kept-cut-b" :lane (u "d54bd64d-ca09-8395-aa41-75c163d27d3d") :form :index :run "bin/x1 pass-b-kept"}
+                            {:name "pass-b-all-cut-a" :lane (u "420822db-cd9a-8711-a1b4-a15c85757c23") :form :index :run "bin/x1 pass-b"}
+                            {:name "pass-b-text-cut-b" :lane (u "0af724f7-41a3-8d7c-b16e-08bab5c2b9b1") :form :index :run "bin/x1 pass-b"}
+                            {:name "pass-b-src-store-cut-b" :lane (u "998b7a53-f843-8d98-a834-960fe70d543c") :form :index :run "bin/x1 pass-b (its acts whole also in runs/pass-b/acts-src-store-cut-b.edn.gz)"}
+                            {:name "pass-b-text-cut-b-again" :lane (u "aeaa8b3e-8255-8267-9d8f-462feec786e4") :form :index :run "bin/x1 pass-b-rest"}
+                            {:name "pass-b-control-one-byte" :lane (u "0f6b552c-ef84-823c-8532-4ca44879b144") :form :whole :run "bin/x1 pass-b-rest"}
+                            {:name "pass-b-one-file-cut-a" :lane (u "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca") :form :whole :run "bin/x1 pass-b-rest"}
+                            {:name "pass-b-one-file-cut-b" :lane (u "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a") :form :whole :run "bin/x1 pass-b-rest"}
+                            {:name "cut-c-1-kept" :lane (u "0b92fcdc-0156-8f9e-b4b3-d6dfb8863834") :form :index :run "bin/x1 cut-c, first run 19:57"}
+                            {:name "cut-c-1-edges" :lane (u "0439fb01-534a-8252-b5f4-9c112322f2c2") :form :index :run "bin/x1 cut-c, first run 19:57"}
+                            {:name "cut-c-2-kept" :lane (u "21f7761c-c652-87a4-8391-3d7ea64bf3e6") :form :index :run "bin/x1 cut-c, second run 20:00"}
+                            {:name "cut-c-2-edges" :lane (u "7bfde3b1-38ae-85c0-9361-ae84dc239661") :form :index :run "bin/x1 cut-c, second run 20:00"}
+                            {:name "pass-c-arm-n" :lane (u "d32fdc2d-5ffd-8cbe-b423-530a933fb699") :form :whole :run "bin/x1 pass-c n"}
+                            {:name "pass-c-arm-k-2" :lane (u "80fcd64c-0ae8-8403-8a0e-16bfaee767aa") :form :whole :run "bin/x1 pass-c k, second run"}
+                            {:name "pass-c-arm-h" :lane (u "d5a5c453-578e-82b5-a7c5-2ea03d8d57b0") :form :whole :run "bin/x1 pass-c h"}
+                            {:name "probe-1a" :lane (u "2ea23e3a-fcf3-84eb-ab9e-ab04135c0120") :form :whole :run "scratch b1/probe/p.clj, first run"}
+                            {:name "probe-1b" :lane (u "28f5953e-5efb-8efa-ba7b-48585387b353") :form :whole :run "scratch b1/probe/p.clj, second run"}
+                            {:name "probe-2-base" :lane (u "c3f8a3bd-ac4b-8913-a20d-ec5c586695d9") :form :whole :run "scratch b1/probe/p2.clj"}
+                            {:name "probe-2-work" :lane (u "4ca1aefa-4ab4-8e01-9c32-024251e02f43") :form :whole :run "scratch b1/probe/p2.clj"}
+                            {:name "probe-6-arm-h-four-commits" :lane (u "209ccf5d-e617-82fd-8cf1-459e3aef3ef4") :form :whole :run "scratch b1/probe/p6.clj"}]
+                     out (mapv (fn [sp] (note "keep" (:name sp)) ((requiring-resolve 'x1.keeplog/keep-lane!) l dir sp)) specs)]
+                 (spit-edn (io/file dir "lanes.edn") out)
+                 (pp/pprint (mapv #(select-keys % [:name :acts :refused :words :files :acts-holding-a-secret-like-word]) out)))
     "fold" (let [[arm lane sha stamp] args
                  ctx (ctx!)
                  lane (parse-uuid lane)

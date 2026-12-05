@@ -48,3 +48,15 @@ Files: `runs/two-writers/RESULT.md`, `runs.edn`, `git.edn`, `proofs.tsv`;
 `runs/builder-3-notes.md`; `src/x1/b3/two_writers.clj`, `src/x1/b3/driver/*`.
 Trees, git repos, proof logs: `/tmp/claude-0/s/224808294213/scratchpad/b3/`.
 Runtime on 8900 left running. Not done: other send order (R2 first); repeats.
+
+## The night's acts as files
+
+None could be kept. At 20:36 UTC the runtime on 8900 was gone: `{:could-not
+:reach-the-runtime, :threw "java.net.ConnectException"}`. The kernel's OOM
+killer had killed a 3 GB java at about 20:32 ("Memory cgroup out of memory:
+Killed process 14608 (java)"). That it was the 8900 runtime is my reading: it
+is the one runtime missing. Its in-memory store went with it, builder 5's
+lanes too. `runs/log/3/LANES.md` lists my 32 lanes (two `base`, 30 writer
+lanes) with ids and the answers my program got. What survives of their acts:
+the writers' acts as sent and answered, in `runs/two-writers/runs.edn` and
+`runs-r2-first.edn`. The makings, lends and import acts are not kept anywhere.

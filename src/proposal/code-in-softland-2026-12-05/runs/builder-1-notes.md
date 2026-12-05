@@ -126,3 +126,5 @@ in source; "judge" is mine.
   acts 100 at a time (`x1.line/acts-page`).
 - 20:34 `bin/x1 fold k …`: K's tree at f33177cb from its acts by stamp,
   34 of 34 equal git. Pass C RESULT updated; `pass-c-report` run again.
+- 20:39 Addition 3: the night's acts as files, runs/log/1/ (20 lanes, 33 files, LANES.md). Runtime on 8500 left up.
+- 20:39 Runtime on 8500 stopped (orchestrator's word: memory for 8900). curl: no answer (exit 7). own-logs copied into runs/log/1/own-logs/.
