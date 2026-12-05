@@ -253,8 +253,10 @@
 ;; ------------------------------------------------------------------ one case, one setting
 
 (defn run-s
-  "Setting S, fresh or held. Gives the record of the case."
-  [n held?]
+  "Setting S, fresh or held. Gives the record of the case. With
+  `r2-first?`, both still read first, and R2's act is sent before R1's."
+  ([n held?] (run-s n held? false))
+  ([n held? r2-first?]
   (let [{:keys [ctx base r1 r2 third]} @state
         {:keys [careless-r2] :as cs} (cases n)
         shared (lane-retry! ctx {:builds-on [(:lane base)] :marked-keys (cut/marks :b)})
@@ -275,10 +277,14 @@
         rd2 (writer-reads r2 lanes (:r2 cs))
         w1 (writer-facts (:lane shared) rd1 false)
         w2 (writer-facts (:lane shared) rd2 (boolean careless-r2))
-        a1 (send-act! r1 s1 (:facts w1) (:based-on w1))
-        a2 (send-act! r2 s2 (:facts w2) (:based-on w2))
-        out (bring-out! ctx lanes (str "case-" n "-" (if held? "s-held" "s-fresh")))]
-    {:case n :setting (if held? :s-held :s-fresh) :shared (:lane shared)
+        [a1 a2] (if r2-first?
+                  (let [a2 (send-act! r2 s2 (:facts w2) (:based-on w2))
+                        a1 (send-act! r1 s1 (:facts w1) (:based-on w1))]
+                    [a1 a2])
+                  [(send-act! r1 s1 (:facts w1) (:based-on w1))
+                   (send-act! r2 s2 (:facts w2) (:based-on w2))])
+        out (bring-out! ctx lanes (str "case-" n "-" (if held? "s-held" "s-fresh") (when r2-first? "-r2-first")))]
+    {:case n :setting (if held? :s-held :s-fresh) :r2-first? r2-first? :shared (:lane shared)
      :pre (when pre (select-keys pre [:verdict :reason :stamp]))
      :r1-read (mapv (comp short-place :read) (:plan rd1))
      :r2-read (mapv (comp short-place :read) (:plan rd2))
@@ -286,7 +292,7 @@
      :parts (parts-summary ctx lanes)
      :out (dissoc out :file-text)
      :file-text (:file-text out)
-     :reads-as-clojure (reads-as-clojure? (:file-text out))}))
+     :reads-as-clojure (reads-as-clojure? (:file-text out))})))
 
 (defn run-l
   "Setting L: a lane each. The result read through l1,l2,base and through

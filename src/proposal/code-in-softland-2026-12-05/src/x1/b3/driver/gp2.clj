@@ -1,0 +1,5 @@
+(in-ns 'x1.b3.git-parts)
+(doseq [r gp :when (not (:clean? r))] (println (:case r) (:layout r) (pr-str (:merge-said r))))
+(println "case3 names = store L-12?" (= (assemble (str tw/scratch "/git-parts/case-3-names") :names) (slurp (str tw/scratch "/trees/case-3-l-12/" tw/the-file))))
+(println (:out (tw/sh! (str tw/scratch "/git-parts/case-5-names") "git" "log" "--stat" "--oneline" "-M" "r1")))
+(binding [*print-length* nil] (spit "/home/user/Softland/src/proposal/code-in-softland-2026-12-05/runs/two-writers/git-parts.edn" (with-out-str (doseq [r gp] (prn r)))))

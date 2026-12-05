@@ -68,3 +68,13 @@ in source; "judged" = my view.
 - The runtime on 8900 and the REPL JVM on 5593 are left running (the
   orchestrator stops the runtime; the REPL JVM is mine and can be stopped).
 - 20:09 Stopped my REPL JVM (5593) to free memory; the runtime on 8900 stays up.
+- 20:12 The orchestrator asked for additions-2 section A. Read it.
+- 20:13 Restarted the REPL JVM (5593); ran git by parts (`git_parts.clj`),
+  both layouts, six cases: clean 1, 4, 5 (both), 3 (names only); conflict 2,
+  6 (both), 3 (ORDER: "CONFLICT (content): Merge conflict in ORDER").
+- 20:14 Signed in again (kept credential), new `base` (64/64 accepted); ran
+  S cases 2 (fresh, held), 3 (fresh), 6 (fresh, held) with R2's act first.
+  Case 6 S-held: careless R2 first is taken, careful R1 refused.
+- 20:15 Ran `why.clj`: both `:places` and `es` are PersistentHashMaps; the
+  tie in case 3 follows their hash order. Wrote part 2 of RESULT.md.
+- 20:17 Stopped my REPL JVM again; runtime on 8900 up.

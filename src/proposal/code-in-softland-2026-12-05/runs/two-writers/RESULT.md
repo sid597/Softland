@@ -144,3 +144,101 @@ none reads as stale.
 Not done: each case once only; no setting where the two writers act in the
 other order (R2 first); the git control for case 3 was not run with
 `merge=union`.
+
+# Part 2 (additions-2, section A): git by parts, the other order, case 3's order
+
+Run 20:13–20:16 UTC. Program: `src/x1/b3/git_parts.clj`; `run-s` in
+`two_writers.clj` now takes `r2-first?`; forms in `src/x1/b3/driver/`
+(`gp.clj`, `gp2.clj`, `oo.clj`, `why.clj`). Records: `git-parts.edn`,
+`runs-r2-first.edn`. The runtime was signed in again and a new `base` made
+(the REPL JVM had been stopped): 64 acts, 64 accepted.
+
+## Git with a file for each part
+
+The parts of cut B, order numbers (i+1)*1024, the same edits as the store's.
+Layout **names**: `parts/<order 7 digits>-<kind>[-<name>].clj`; a name change
+renames the file. Layout **ORDER**: `parts/p<order>.clj` (a new part: a UUID)
+and one file `ORDER`, an id a line; a new part appends its id.
+
+| Case | git by lines | git by parts, names | git by parts, ORDER | store S-fresh | store S-held | store L |
+|---|---|---|---|---|---|---|
+| 1 | merged | merged | merged | both taken | both taken | both taken |
+| 2 | conflict | conflict in the part's file | conflict in the part's file | both taken, R1 lost, no word | R2 refused | both taken, nearer lane wins |
+| 3 | conflict | **merged**; r1 before r2 (by file name) | conflict in `ORDER` | both taken; order by no fact | n/a | both taken |
+| 4 | merged | merged | merged | both taken | both taken | both taken |
+| 5 | merged, broken | merged, broken (rename seen: `double-text.clj => double-as-text.clj`) | merged, broken | taken, broken | taken, broken | taken, broken |
+| 6 | conflict | conflict in the part's file | conflict in the part's file | as 2 | both taken, R2 overwrites R1 | as 2 |
+
+Ran: every clean merge, put back into one file, equals the store's S-fresh
+file byte for byte (cases 1, 4, 5, both layouts) and git-by-lines' merge.
+Case 3 by names equals the store's L file (r1-added first) and not the
+store's S-fresh file (r2-added first): two equal order numbers, two names.
+
+What differs, and where (judged from these cells):
+- **The finer grain alone** explains case 3 in the names layout: git by
+  parts merges it too, and decides the order by the file name (a fixed,
+  readable rule). With the order in one file (ORDER), git stops again.
+- **The store's own:** cases 2 and 6 (and 3 against the ORDER layout). Git
+  stops at every grain (the same part's file); the store takes both writers
+  in S-fresh and L, and in S-held for case 6. That is not the grain; it is
+  that a write that names no current fact becomes current. Also the store's
+  own: case 3's order, which in git-by-names is the file name and in the
+  store is no fact.
+- Case 4 is not a store result: git merged it by lines already, and by parts.
+- Case 5 is the same everywhere: nobody stops a call to a name that is gone.
+
+## The other order (R2's act sent first; both still read first)
+
+| Case, setting | R1 first (part 1) | R2 first |
+|---|---|---|
+| 2 S-fresh | both taken (4, 5); R2's text read, R1 lost | both taken (R2 4, R1 5); R1's text read, R2 lost |
+| 2 S-held | R1 taken 6; R2 refused 7 `:replaced-fact-not-current` | R2 taken 6; **R1 refused** 7 `:replaced-fact-not-current` |
+| 3 S-fresh | both in; `project!` r2 first, `project-file!` r1 first | both in; `project!` r2 first, `project-file!` r1 first |
+| 6 S-fresh | both taken; R2's text (last) | both taken; R1's text (last) |
+| 6 S-held | R1 taken 6 (replaces); R2 taken 7 (names nothing), R2's text | R2 taken 6 (names nothing); **R1 refused** 7 `:replaced-fact-not-current`; R2's text |
+
+What changed: in 2 and 6 S-fresh, whichever act comes last is read and the
+other is lost: the order of sending, not the writer, decides. In 2 S-held the
+first sender is kept and the second refused, whoever it is. In 6 S-held the
+careless writer wins in both orders: sent last, it overwrites; sent first,
+it moves the place on, and the careful writer, who named what it read, is
+the one refused. In case 3 nothing changed: the sending order (stamps 4/5
+swapped) has no part in what comes out.
+
+## Case 3: what decided the order, and what could decide it
+
+Read in source (`src/x1/core.clj`) and ran (`why.clj`):
+- `project!` reads every place (`read-lanes`), folds them into `es`, a map
+  `{e {k v}}` built with `assoc-in` (a `PersistentHashMap`, ran), groups the
+  part ids by `:part/of` in the order of `(keys es)`, and `sort-by
+  :part/order`, which is stable. Two parts with one order keep the map's
+  order: the hash of each part's UUID.
+- `project-file!` calls `file-parts`: the ids come from `(keys (:places
+  answer))` of a `:points-at :part/of` read; `:places` arrives as a
+  `PersistentHashMap` (ran) keyed by `[e :part/of]`, then `sort-by :order`.
+  The tie keeps that map's order: the hash of the vector `[uuid :part/of]`.
+- So both orders are fixed by the two random UUIDs, through two different
+  hashes; neither follows who wrote first (unchanged with the sending order
+  swapped). Ran twice with four new UUIDs; each time `project!` gave r2-added
+  first and `project-file!` r1-added first. Two runs do not show that this
+  holds for any two UUIDs (judged: it is the hashes, so it does not).
+
+What a reader of the store alone could use, from what every read answer
+names (`MODEL.md`, "What every answer names": the lane that won, the fact id,
+the stamp):
+- **(order, then the entity's UUID as text):** the same every time, for
+  every reader, through any lanes; it means nothing (judged: a tie-break, not
+  an order anyone chose).
+- **(order, then the position in the read's list of the lane whose
+  `:part/order` fact won, then that fact's stamp, then its index):** in one
+  lane, first written first (R1 4 < R2 5 in part 1); across lanes, the read's
+  own list. It cannot compare stamps of two lanes: "A stamp of one lane is no
+  measure against a stamp of another" (`gate/stamp.clj`). It changes when the
+  reader changes the list, as the text of a place does.
+- Not usable: the time on an act (a label no rule reads; not in a place's
+  answer unless asked), and `:based-on` (no read gives it back but the acts).
+- What would make the question go away (judged): a writer that cannot take
+  an order already held, i.e. the new part's order chosen between neighbours
+  it read and named, so that the second writer's act is refused or told;
+  the store has no "write unless there" (additions-1, addition 1), so today
+  that is a convention, not a rule a gate enforces.
