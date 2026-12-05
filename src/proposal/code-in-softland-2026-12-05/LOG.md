@@ -1712,3 +1712,26 @@ The guess:
 
 If the store agent's tree passes, the report's sentence on the break is
 wrong and goes.
+
+## 22:45 The proofs that the trial's whole check does not run (guess 27), before the run
+
+Both agents changed `door_proof.clj` and `module_proof.clj` in the first
+task and `command_pure_proof.clj` in the second, and both say in their
+accounts that no check ran them. The report carries that as "None of them
+was run on either agent's trees". They are run now, after the judge, on
+trees made from the subject commit: untouched, each agent's first, each
+agent's second. One command each, from the tree's root, as the proofs'
+own pages give it.
+
+The guess:
+
+- the command line's pure proof (untouched, and each agent's second
+  tree): no check fails in any of the three;
+- the door's proof (untouched, and each agent's first tree): no check
+  fails; 292 checks on the untouched tree, as builder 2 had;
+- the module's proof (the same three trees): no check fails. It was not
+  run tonight, so its time is unknown: two to six minutes each;
+- over the six runs on an agent's tree, the session puts about one in
+  three on at least one failure: the agents changed these proofs without
+  being able to run them, and a number that only such a proof holds is
+  easy to miss.
