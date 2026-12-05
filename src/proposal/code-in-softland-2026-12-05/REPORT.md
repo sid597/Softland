@@ -55,7 +55,9 @@ repository, one run, and says so where it stands below):
   function, and byte for byte the factor is 1.2 (2 for changes of code).
   Two of the fourteen carry 36 of the 85 changes. Of four other
   repositories with ten tables or more, three show the same direction
-  part for part (1.2 to 3.2 times), and in one no table changed.
+  part for part (1.2 to 3.2 times), and in one no table changed. Byte for
+  byte the four give 2.1, 1.4, 0.4 and none: with size taken out, no
+  direction is shared.
 - **What is done to the code's declared data is done to its rows.** Of the
   140 changes of code to the definitions that are data by their form, 129
   added, removed or changed rows; 5 changed one plain value; 6 changed
@@ -828,26 +830,37 @@ Ran, to see what of the counts is this repository's own: the same count
 over the most recent commits of six public Clojure repositories
 ([runs/other-repos/RESULT.md](runs/other-repos/RESULT.md)).
 
-| repository | commits | values and tables, of definitions | tables to computation, changes per part | prose only, of changes to computation |
-|---|---:|---:|---:|---:|
-| Softland | 96 | 10.3% | 3.0 (14 tables) | 55.4% |
-| ring | 45 | 5.6% | (1 table) | 14.7%; 2.9% without the version text of its project files |
-| next-jdbc | 37 | 7.0% | 0 (12 tables, none changed) | 13.6% |
-| sci | 262 | 4.4% | 1.2 (10 tables) | 0.7% |
-| malli | 59 | 1.8% | (8 tables) | 2.8% |
-| clj-kondo | 153 | 5.5% | 3.2 (23 tables; two of them carry 21 of the 27 changes) | 2.9% |
-| penpot | 300 | 15.5% | 1.2 (467 tables) | 1.7% |
+| repository | commits | values and tables, of definitions | tables to computation, changes per part | the same, byte for byte | prose only, of changes to computation |
+|---|---:|---:|---:|---:|---:|
+| Softland | 96 | 10.3% | 3.0 (14 tables) | 1.2 | 55.4% |
+| ring | 45 | 5.6% | (1 table) | | 14.7%; 2.9% without the version text of its project files |
+| next-jdbc | 37 | 7.0% | 0 (12 tables, none changed) | 0 | 13.6% |
+| sci | 262 | 4.4% | 1.2 (10 tables) | 2.1 | 0.7% |
+| malli | 59 | 1.8% | (8 tables) | | 2.8% |
+| clj-kondo | 153 | 5.5% | 3.2 (23 tables; two of them carry 21 of the 27 changes) | 0.4 | 2.9% |
+| penpot | 300 | 15.5% | 1.2 (467 tables) | 1.4 | 1.7% |
+
+The column "byte for byte" was counted at 22:00, after this report's
+second form, and with no guess before it
+([runs/other-repos/by_byte.py](runs/other-repos/by_byte.py); the bytes of
+each class at each repository's head are in its `stock-bytes.edn`). In
+clj-kondo a table is eight times the size of a function (4,289 bytes
+against 554), so its 3.2 part for part is 0.4 byte for byte. In sci and
+penpot a table is the smaller thing, and their 1.2 becomes 2.1 and 1.4.
 
 What is Softland's own: that half of the changes to a function are changes
-of its prose, and that plain values change as often as computation
-(elsewhere none to half as often). What is shared, as far as six
-repositories can say: a small share of the definitions is data by its
-form; and in three of the four others that have ten tables or more, tables
-change faster than computation part for part, while in the fourth no
-table changed. Whether that is more than size was not counted there; in
-Softland it is mostly size. The limits are real: six repositories, windows
-from seven weeks to two years, a rule that reads form and not meaning (it
-sees a little over half of sci's code), and no row checked by hand.
+of its prose. Part for part, also that plain values change as often as
+computation (elsewhere none to half as often); byte for byte that is not
+Softland's own (Softland 1.6 times computation, sci 1.9, penpot 1.8,
+clj-kondo 0.9), since a plain value is a small thing and any change to it
+touches all of it. What is shared, as far as six repositories can say: a
+small share of the definitions is data by its form. That tables change
+faster than computation is not shared once size is taken out: part for
+part three of the four others with ten tables or more show it, and byte
+for byte two do, one shows the reverse, and in one no table changed. The
+limits are real: six repositories, windows from seven weeks to two years,
+a rule that reads form and not meaning (it sees a little over half of
+sci's code), and no row checked by hand.
 
 ## What the store refused, and what it lacks for this use
 
@@ -1016,16 +1029,18 @@ So, the kinds of thing that could come of it, with what each would take:
    times as often as computation": part for part, in three of the four
    other repositories that have ten tables or more (1.2 to 3.2 times; in
    the fourth no table changed in 37 commits), and in Softland most of the
-   factor is size (1.2 times byte for byte). "A large share of changes are
-   to prose alone": Softland's own (under 15% everywhere else). The new
-   count (nine in ten changes to declared data are changes of rows, and
-   the rows' fields change rarely) is from one repository and 140
-   changes. What someone in that field would say first, in the examiner's
-   words: "divide by size and age; your classes are syntax; fourteen
-   tables." The session recalls that how comments and code change together
-   has been studied for years in the field that mines repositories; it
-   has not checked tonight. Worth a week only if a reading of that field
-   finds the count by class of definition missing.
+   factor is size (1.2 times byte for byte). Byte for byte the three
+   others give 2.1, 1.4 and 0.4, so with size taken out the sentence has
+   no direction left. "A large share of changes are to prose alone":
+   Softland's own (under 15% everywhere else). The new count (nine in ten
+   changes to declared data are changes of rows, and the rows' fields
+   change rarely) is from one repository and 140 changes. What someone in
+   that field would say first, in the examiner's words: "divide by size
+   and age; your classes are syntax; fourteen tables." By size it is now
+   divided; by age it is not. The session recalls that how comments and
+   code change together has been studied for years in the field that
+   mines repositories; it has not checked tonight. Worth a week only if a
+   reading of that field finds the count by class of definition missing.
 3. **A controlled comparison: the outside view's proposal, and not yet a
    test.** Agents work at once on one code base. What differs between the
    arms is what a write is checked against: nothing; the file; git's
@@ -1381,8 +1396,8 @@ examiner was asked to break this report. Its sixteen findings are
 from its hand-back, word for word, since its own write was refused; the
 notebook's entry "The examiner's findings, and what was done about each"
 goes through them one by one. The examiner did not see the trial, the count
-of what a change is made of, the page, or this report as it stands now:
-nobody has tried to break those. Your limit on sessions of the higher kind
+of what a change is made of, the count of the other repositories by byte,
+the page, or this report as it stands now: nobody has tried to break those. Your limit on sessions of the higher kind
 (at most two, for higher-level work only) was kept: the outside view and
 the examiner.
 

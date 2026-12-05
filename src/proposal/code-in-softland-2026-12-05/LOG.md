@@ -1163,3 +1163,55 @@ sends large captures outside the repository, and the three logs can be
 made again from the program and the commits (with new stamps and ids). If
 he wants them in the repository, they are fifteen files under 2 MB each
 and one `git add` away, from the archive.
+
+## 21:56 The other repositories, byte for byte
+
+The report's second form said of the six other repositories that whether
+"tables change faster than computation" is more than size "was not counted
+there", and the notebook listed it under what was not done. The six clones
+were still in scratch, at the heads that each `run.edn` names, so it is
+counted now. No guess was written before it: it is a count and not a test.
+
+How: `src/x1/stock_bytes.clj` gives, for each clone at its head, the forms
+and the bytes of each class, with builder 6's scope and builder 4's cutter
+and sort (`runs/other-repos/<name>/stock-bytes.edn`; 18 s for the six).
+`runs/other-repos/by_byte.py` holds builder 6's rows against them. Two
+checks on the way: the forms of each class equal builder 6's stock in every
+repository, and the ratios part for part come out as builder 6's (3.22,
+1.19, 1.20, 0.69).
+
+| repository | tables | bytes a table | bytes a function | table changes | two tables carry | by part | by byte | by byte, code alone |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Softland | 14 | 1,532 | 615 | 85 | 36 | 3.04 | 1.22 | 2.07 |
+| next-jdbc | 12 | 423 | 589 | 0 | | 0 | 0 | 0 |
+| sci | 10 | 426 | 753 | 14 | 4 | 1.19 | 2.10 | 2.00 |
+| clj-kondo | 23 | 4,289 | 554 | 27 | 21 | 3.22 | 0.42 | 0.44 |
+| penpot | 467 | 628 | 726 | 94 | 19 | 1.20 | 1.38 | 1.42 |
+
+(ring has one table and malli eight: no rate, as before.)
+
+What it says. With size taken out, no direction is shared: two of the four
+others are above one, one is well below (clj-kondo's tables are eight times
+the size of its functions), and in one no table changed. The session had
+assumed, without writing it down, that the factor would shrink everywhere
+as it did in Softland. It grew in two. So the first draft's "tables are
+where the change is" has now lost its last general form: part for part it
+is partly size, and byte for byte it has no direction.
+
+The same for plain values, since the report called "values change as often
+as computation" Softland's own: part for part Softland 1.02 and the others
+0 to 0.5; byte for byte Softland 1.58, sci 1.86, penpot 1.80, clj-kondo
+0.92, ring and malli 0. So that one is Softland's own only part for part.
+A plain value is a small thing (54 to 395 bytes on average), and a change
+to it touches all of it.
+
+Which of the two is the measure: neither alone. Part for part says how
+often a definition is touched; byte for byte says whether that is its
+size. A reader who wants "how often will this table be edited" wants the
+first, and one who wants "is a table a busier kind of text" wants the
+second.
+
+Changed for it: the report's short answer, its section on the other
+repositories (a column and two paragraphs), its research passage (kind 2:
+"by size it is now divided; by age it is not"), and the page (a second
+figure of bars, the card, the research table).
