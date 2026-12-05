@@ -840,7 +840,7 @@ over the most recent commits of six public Clojure repositories
 | clj-kondo | 153 | 5.5% | 3.2 (23 tables; two of them carry 21 of the 27 changes) | 0.4 | 2.9% |
 | penpot | 300 | 15.5% | 1.2 (467 tables) | 1.4 | 1.7% |
 
-The column "byte for byte" was counted at 22:00, after this report's
+The column "byte for byte" was counted at 21:55, after this report's
 second form, and with no guess before it
 ([runs/other-repos/by_byte.py](runs/other-repos/by_byte.py); the bytes of
 each class at each repository's head are in its `stock-bytes.edn`). In

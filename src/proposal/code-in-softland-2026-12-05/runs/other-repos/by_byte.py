@@ -15,7 +15,7 @@ Reads, and computes nothing else:
 
 A change's class is its class after the change. "Code" is a change that is
 not to the docstring alone and not to comments alone. Written on 5 December
-at about 22:00, after the report's second form; no guess was written before
+at about 21:55, after the report's second form; no guess was written before
 it, so it is a count and not a test."""
 import collections, gzip, re
 
