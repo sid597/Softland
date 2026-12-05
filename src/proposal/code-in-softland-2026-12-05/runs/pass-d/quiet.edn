@@ -1,0 +1,30 @@
+;; Builder 8, second set of turn times on a quiet machine (load under 1 before the first command; the builder's own JVMs and runtime raised the 1-minute load to 1.6-3.1). One map per thing timed. :load is the 1-minute load average from /proc/loadavg; :at is UTC. :how says how it was measured.
+{:what :setup :s 10.507 :load 1.91 :at "2026-12-05T21:59:56Z" :how "x1.b8.loop setup, :ms :all; 112 acts, 112 accepted, 28,239 facts"}
+{:what :tree-0 :s 3.458 :load 2.41 :at "2026-12-05T22:00:04Z" :how "x1.b8.loop tree-0, :ms :project (16 reads, 28,239 places); compare: 135 of 135 same as git"}
+{:what :turn-0-act :value 300 :s 0.022 :load 2.69 :at "2026-12-05T22:00:29Z" :how "x1.b8.loop turns, :ms-act; load is the one reading taken at the end of the turns step"}
+{:what :turn-0-tree-whole :value 300 :s 2.885 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, :ms-tree-whole, 16 reads"}
+{:what :turn-0-one-file :value 300 :s 0.904 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, :ms-one-file, 81 reads"}
+{:what :turn-0-act-proof :value 300 :s 2.3 :passed 125 :failed 0 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, proofs.sh act-proof, fresh JVM"}
+{:what :turn-1-act :value 256 :s 0.024 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, :ms-act"}
+{:what :turn-1-tree-whole :value 256 :s 2.769 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, :ms-tree-whole, 16 reads"}
+{:what :turn-1-one-file :value 256 :s 0.830 :same-as-git true :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, :ms-one-file, 81 reads"}
+{:what :turn-1-act-proof :value 256 :s 2.6 :passed 125 :failed 0 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, proofs.sh act-proof, fresh JVM"}
+{:what :turn-2-act :value 300 :s 0.022 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, :ms-act"}
+{:what :turn-2-tree-whole :value 300 :s 2.457 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, :ms-tree-whole, 16 reads"}
+{:what :turn-2-one-file :value 300 :s 0.615 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, :ms-one-file, 81 reads"}
+{:what :turn-2-act-proof :value 300 :s 2.4 :passed 125 :failed 0 :load 2.69 :at "2026-12-05T22:00:29Z" :how "turns, proofs.sh act-proof, fresh JVM"}
+{:what :b-pure-proof-300 :s 7.0 :passed 748 :failed 6 :load 2.72 :at "2026-12-05T22:00:35Z" :how "proofs.sh scratch/b8/trees/turn pure-proof (tree out of the store after turn 2, max-facts 300), fresh JVM"}
+{:what :b-pure-proof-256 :s 7.6 :passed 754 :failed 0 :load 2.90 :at "2026-12-05T22:00:42Z" :how "proofs.sh scratch/b8/trees/t0 pure-proof (tree-0, 256), fresh JVM"}
+{:what :b-act-proof :s 1.6 :passed 125 :failed 0 :load 2.83 :at "2026-12-05T22:00:53Z" :how "proofs.sh trees/t0 act-proof, alone"}
+{:what :b-pure-proof :s 5.7 :passed 754 :failed 0 :load 2.83 :at "2026-12-05T22:00:55Z" :how "proofs.sh trees/t0 pure-proof, alone"}
+{:what :b-read-path-pure-proof :s 272.7 :passed 297 :failed 0 :load 2.85 :at "2026-12-05T22:01:00Z" :how "proofs.sh trees/t0 read-path-pure-proof, alone; load 1.56 at its end"}
+{:what :b-permission-proof :s 2.2 :passed 75 :failed 0 :load 1.56 :at "2026-12-05T22:05:33Z" :how "proofs.sh trees/t0 permission-proof, alone"}
+{:what :c-jvm-start-to-loaded :s 2.707 :load 2.14 :at "2026-12-05T22:06:08Z" :how "one JVM, clojure -M:store scratch/b8/c.clj in trees/c (copy of t0): now minus the JVM's start time (RuntimeMXBean) after require of softland.store.pure-proof"}
+{:what :c-load-all :s 1.981 :load 2.14 :at "2026-12-05T22:06:08Z" :how "nanoTime around (require 'softland.store.pure-proof), its first load"}
+{:what :c-checks-1 :s 3.382 :pass 781 :fail 0 :load 2.37 :at "2026-12-05T22:06:11Z" :how "nanoTime around clojure.test/run-tests on the namespace (what -main calls, without System/exit); :pass counts assertions, not PASSED lines"}
+{:what :c-checks-2 :s 2.723 :pass 781 :fail 0 :load 2.42 :at "2026-12-05T22:06:14Z" :how "the same, second time in the same JVM"}
+{:what :c-reload-one :s 0.042 :load 2.42 :at "2026-12-05T22:06:17Z" :how "max-facts 256 -> 300 in trees/c's declaration.clj by the script; (require 'softland.store.door.declaration :reload); printed s-reload 2.686 was reload plus checks (the timer was read after the checks), so reload = 2.686 - 2.645"}
+{:what :c-checks-after-reload-one :s 2.645 :pass 775 :fail 6 :max-facts 300 :load 2.42 :at "2026-12-05T22:06:17Z" :how "run-tests after the one-namespace reload: the checks see the change"}
+{:what :c-reload-all :s 1.081 :load 2.31 :at "2026-12-05T22:06:20Z" :how "(require 'softland.store.pure-proof :reload-all); printed s-reload 3.868 was reload plus checks, so reload = 3.868 - 2.787"}
+{:what :c-checks-after-reload-all :s 2.787 :pass 775 :fail 6 :max-facts 300 :load 2.31 :at "2026-12-05T22:06:20Z" :how "run-tests after reload-all"}
+{:what :c-whole-jvm :s 15.46 :load 2.31 :at "2026-12-05T22:06:20Z" :how "wall clock of the whole C JVM (start, load, four check runs, two reloads, exit), from bash"}

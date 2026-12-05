@@ -199,3 +199,82 @@ was stopped at 21:03, after the index was written.
 
 - The four pure proofs after case 3 of pass E were run, but the store's
   proofs do not load the command line, so they say nothing of `commands`.
+
+## 6b. The time of a turn, second set (quiet machine)
+
+Builder 8, 21:58-22:07 UTC. No other builder running: the 1-minute load was
+0.01 before the first command; the builder's own runtime and JVMs raised it
+to 1.6-3.1 (four cores). Runtime of `main` at the subject commit on port
+8800 (in-process cluster, thrown away at its end), scratch
+`/tmp/claude-0/s/224808294213/scratchpad/b8/`. Program: pass D's, copied to
+`src/x1/b8/loop.clj` with only the scratch folder and default port changed
+(`B` is fixed to builder 2's folder in `x1.b2.loop`). Every number has a
+line in `quiet.edn` beside this page.
+
+```sh
+B=/tmp/claude-0/s/224808294213/scratchpad/b8
+X1_URL=http://localhost:8800 X1_STATE=$B/state.edn <bin/x1's classpath> -M:x1 -m x1.b8.loop setup|tree-0|turns
+```
+
+**Run.** setup: 135 files, 112 acts, 112 accepted, 28,239 facts, 10.5 s.
+tree-0: 16 reads, 28,239 places, 3.5 s; 135 of 135 equal to git.
+
+| turn | act | tree whole (16 reads) | one file (81 reads) | act-proof (fresh JVM) | load (1 min) |
+|---|---|---|---|---|---|
+| 0 (300) | 22 ms | 2.89 s | 0.90 s | 2.3 s (125/0) | 2.41 before, 2.69 after |
+| 1 (256) | 24 ms | 2.77 s | 0.83 s | 2.6 s (125/0) | " |
+| 2 (300) | 22 ms | 2.46 s | 0.62 s | 2.4 s (125/0) | " |
+
+The program reads the load once, at the end of `turns` (2.69); the 2.41
+before is from `/proc/loadavg` just before the command. One file equals git
+at 256 (turn 1), as in pass D. Set back: accepted.
+
+Judged from those: a turn is 4.9-5.4 s with the whole tree (act-proof
+44-49% of it) and 3.0-3.5 s with one file (act-proof 71-79%). Guess 4's
+second half: under 15 s holds; "more than 80% the JVM and proof" does not
+hold for either form, though one file comes near it.
+
+**B. Proofs alone (run, fresh JVM each, `src/x1/b2/proofs.sh`).**
+
+| proof | tree | passed/failed | seconds | load |
+|---|---|---|---|---|
+| pure-proof | out of the store at 300 (`trees/turn`, after turn 2) | 748/6 | 7.0 | 2.72 |
+| pure-proof | out of the store at 256 (`trees/t0`) | 754/0 | 7.6 | 2.90 |
+| act-proof | t0 | 125/0 | 1.6 | 2.83 |
+| pure-proof | t0 | 754/0 | 5.7 | 2.83 |
+| read-path-pure-proof | t0 | 297/0 | 272.7 | 2.85 at start, 1.56 at end |
+| permission-proof | t0 | 75/0 | 2.2 | 1.56 |
+
+**C. Where pure-proof's time goes (run; one JVM, `clojure -M:store
+$B/c.clj` in a copy of t0, `$B/trees/c`; script in scratch, not kept).**
+Timers are `System/nanoTime`; the checks are `clojure.test/run-tests` on
+`softland.store.pure-proof` (what its `-main` calls before `System/exit`).
+`run-tests` counts assertions (781), not `PASSED` lines (754).
+
+| step | seconds | result | load |
+|---|---|---|---|
+| JVM start to everything loaded | 2.71 | | 2.14 |
+| of which `require` of pure-proof | 1.98 | | 2.14 |
+| checks, first time | 3.38 | 781/0 | 2.37 |
+| checks, second time, same JVM | 2.72 | 781/0 | 2.42 |
+| max-facts 256 -> 300 in the file; `require` of the declaration's namespace `:reload` | 0.04 | | 2.42 |
+| checks after it | 2.65 | 775/6: they see the change | 2.42 |
+| `require` of pure-proof `:reload-all` | 1.08 | | 2.31 |
+| checks after it | 2.79 | 775/6 | 2.31 |
+| the whole JVM, wall from bash | 15.5 | | 2.31 |
+
+The script printed the reload seconds with the checks inside them (its timer
+was read after the checks: 2.69 and 3.87); the reload alone above is that
+minus the checks, by subtraction. Judged: of pure-proof's 5.7-7.6 s in a
+fresh JVM, about 2.7 s is the JVM and loading, about 2.7-3.4 s the checks;
+in a JVM kept warm, a change of one value is seen by reloading one
+namespace (0.04 s) and the checks (2.6 s). Nothing was kept up, nothing
+cached between runs.
+
+**What this set shows of the first set.** Run: read-path-pure-proof took
+272.7 s on the quiet machine, so the line at the top of this page ("274 to
+486 s against tens of seconds on a quiet machine") is wrong in its second
+half: it is about 270 s with no other load. The first set's act (47-93 ms),
+tree (5-10 s), one file (1.2-2.0 s) and act-proof (7-14 s) were 2-5 times
+the quiet numbers; the share split in section 6 ("the proof's JVM and the
+proof are 50-60%") is 44-49% here for a turn with the whole tree.
