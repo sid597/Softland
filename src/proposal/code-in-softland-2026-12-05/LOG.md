@@ -250,3 +250,35 @@ search, and told to send no word of this project outward. Builders 1 and 2
 were told of their additions at 19:45. The procedure's line "at most two
 builders" no longer holds, by Sid's answer; the procedure's page is
 left as it was written, and this entry is the change.
+
+**19:57. A fifth run added: the trial, an agent that builds in the store**
+([briefs/builder-5.md](briefs/builder-5.md)). Reason: passes B to D change
+the code in the store with a program written for exactly those changes.
+Nothing yet has an agent take a task and work from the store alone, which
+is what "building in Softland" would be. Builder 5 makes a small command
+line over the store (a list of a file's parts, one part's text, who uses a
+definition, a search that has to read the whole lane, a write of one part,
+the tree out, the proofs) and three tasks with checks: a limit changed
+through the tree, a command added, a function renamed. Then two fresh
+agents do the three tasks, one with the store and that command line and no
+file of the code, one on plain files with its usual tools. One run of each.
+It can show what the work was like and what it read. It cannot show which
+way is better: one run, a command line made in an hour against tools made
+over years, and an agent that has been trained on files.
+
+A second small addition, to builder 4: for each commit of the history, the
+bytes of the files that it changed beside the bytes of the parts that it
+changed. Reason: that ratio is the least that a writer would have to read
+at the grain of parts, against the grain of files, if it knew where to
+look.
+
+13. *The session's guess for the trial, before it runs.* The agent of the
+    store finishes all three tasks, and so does the agent of the files. The
+    agent of the store takes at least twice the time (each call starts a
+    JVM). It reads fewer bytes on the command and on the rename (half or
+    less), and more on the limit, where it has to search by text and the
+    store can only be read whole for that. Its list of awkward places is led
+    by: no search by text, the relations go stale at its first write, and a
+    part's whole text has to be written again for a change of one line.
+14. *For builder 4's ratio.* For the median commit, the parts that it
+    changed are under 15% of the bytes of the files that it changed.
