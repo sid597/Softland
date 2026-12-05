@@ -847,3 +847,28 @@ log (`runs/trial/bench_log.py`): one `scan` of the first try counts
 2,236,976 range reads in 25 s, which cannot be (the others count 16). The
 reader marks any line over 10,000 reads as suspect and leaves its reads
 out of the sum.
+
+## 21:04 Sid allows the push; the session's own commits are made fit for it first
+
+Sid, in chat: "And yes push is allowed". Until then nothing was pushed, by
+the default that he had said yes to.
+
+Ran, before the first push. The branch did not exist on the remote. Two of
+the session's early commits held ten lines that named a model, in the
+notebook and the procedure, and the notebook quoted Sid's answer with the
+names in it. Nothing that is pushed may name a model, so the session
+rewrote its own commits, none of which had left this machine: the ten
+lines now read in every commit as they read at the end (role words), and
+in the quote of his answer the two names stand in square brackets. His
+own words are in the record. One stale commit id in the notebook was
+taken out. The rewrite ran on a temporary branch in a working copy of its
+own, so that no file the builders were writing was touched.
+
+Checked after it: 28 commits as before, with the same authors, dates and
+messages; the tree of the last commit is the same before and after
+(`e1c0d27`); no commit's notebook or procedure names a model. What is
+left are paths of the repository's own files in the census's listings.
+
+The bundles sent through the app at 19:40 and 20:15 hold the commits as
+they were and are replaced by the branch. Nothing is merged, and no pull
+request is made: he has not asked for one.

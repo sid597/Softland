@@ -4,10 +4,12 @@ Experiment Sheet 1, run 5 to 6 December 2026 in one cloud container. The
 subject is the repository at commit `26937a0e`. Every act of the night went
 into a store that ended with the container, which you allowed for tonight
 because the container cannot reach your depot; the acts are kept as files
-under [runs/log/](runs/log/). Nothing was pushed. The notebook, in the
-order things happened, is [LOG.md](LOG.md); the procedure fixed before the
-first act is [PROTOCOL.md](PROTOCOL.md); the page that shows one file as it
-sits in the store is [page/index.html](page/index.html).
+under [runs/log/](runs/log/). The branch `claude/lucid-brahmagupta-kw7ryp`
+was pushed during the night, on your word; nothing was merged and no pull
+request was made. The notebook, in the order things happened, is
+[LOG.md](LOG.md); the procedure fixed before the first act is
+[PROTOCOL.md](PROTOCOL.md); the page that shows one file as it sits in the
+store is [page/index.html](page/index.html).
 
 Three words are used in one way throughout. **Ran** means a program printed
 it tonight. **Read** means it stands in the repository's source or docs.
