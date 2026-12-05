@@ -710,3 +710,51 @@ Builder 1's last items: the tree at an early commit made from the lane's
 acts by stamp alone is right for K as well as N (34 of 34). A read of 1,000
 acts of one lane gave `{:could-not :reach-the-store :threw
 CallbackException}`; pages of 100 work.
+
+**20:41. Two things went wrong in the trial, one the machine's and one the
+session's own.**
+
+*The machine.* At 20:32 the kernel killed the runtime on port 8900 (`Memory
+cgroup out of memory: Killed process 14608 (java) … anon-rss:2965436kB`).
+The limit of the memory group that every builder's process runs in is 13.4
+GiB, not the machine's 15: three runtimes (3.2, 1.7 and 3.0 GB), the trial's
+proofs, a control's proofs, and about ten of the store agent's command-line
+JVMs at once came to it. The store was in memory, so every lane on that
+runtime went: the trial's bench (`base`, `edges`, `t0` to `t3`) and builder
+3's two-writer lanes. No result file was lost: builder 3's acts as sent and
+their answers are in its run files. What it cost: the store agent's first
+try, and the read-back of builder 3's lanes as the store held them
+([runs/log/3/LANES.md](runs/log/3/LANES.md) lists the 32 lanes).
+
+The session had seen the risk at 20:24 and written a lock for the proofs.
+It had not thought of the store agent starting ten JVMs at once, nor read
+the memory group's own limit. Builder 1's runtime on 8500 was stopped at
+20:39, after its lanes' acts were written to files; the runtime on 8900 was
+started again at 20:40; builder 5 is setting the bench up again.
+
+*The session's own.* `runs/trial/run-check.sh`, the wrapper that both
+agents were told to run checks through, did not parse: an apostrophe inside
+`"${3:?the tree's folder}"`. The session had written it at 20:24 and
+never run it. So no check ran through it, and the log of checks is empty.
+The store agent, held to the rule not to read the check scripts, could run
+no check at all in its first try. The file agent's proofs are running in
+its folder for task 2, so it went round the wrapper; how will be in its
+account. Fixed at 20:40 and checked with `bash -n`.
+
+*The store agent's first try*
+([runs/trial/account-s-first-try.md](runs/trial/account-s-first-try.md)),
+kept as a result of its own: in the ten minutes before the kill it made 43
+calls, read 40 MB through 7 scans, found that `max-act-bytes` and
+`:run-start-places` depend on the limit, prepared new texts for 28 parts,
+and had written nothing. What it wanted: a scan under a path, a count by
+word, many parts in one call, and uses that reach numbers stated in prose.
+
+*What happens now.* A fresh agent of the store starts from the beginning
+when the bench is up, with the wrapper fixed, with at most two calls of the
+command line at a time, and with the first try's prepared texts moved out
+of its folder. The file agent goes on as it is, and was told that task 2's
+check needs the runtime. So the two arms no longer ran under the same
+conditions: the file agent worked for about twenty minutes with a broken
+wrapper and one outage; the store agent's counted run begins after both.
+The trial was one run of each before; it is weaker now, and the report
+will say so.
