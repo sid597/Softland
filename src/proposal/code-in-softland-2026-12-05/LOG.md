@@ -1273,3 +1273,48 @@ end with the container. A transcript holds the harness's own text beside
 the agent's, and the session does not put that into a repository. So the
 counts of tool calls and characters cannot be made again from what is
 kept. The store agent's own log can.
+
+## 22:06 The change count held against age (guess 23), before the count
+
+The examiner's first words on the count of where changes go: "divide by
+size and age; your classes are syntax; fourteen tables." By size it is
+divided. This divides it by age, from the rows that builder 4 kept and
+git's own list of moved files. Nothing else is read, and the store is not
+in it.
+
+What "by age" means here, said before the count so that it cannot be
+fitted after:
+
+- A part's life begins at the commit that added it and ends at the commit
+  that removed it. A file that git calls moved carries its parts' lives
+  along. A definition that was renamed, or moved to another file, begins a
+  new life: the rows give it as one part removed and one added.
+- The measure: of the parts of a class that are alive when a commit
+  arrives, how many that commit changes. Summed over the 95 commits after
+  the first: changes for each 1,000 part-commits. The same with each
+  part's bytes at that time: changes for each million byte-commits.
+- Age is in days since the part was added, in three bands: the first week,
+  the 8th to the 30th day, after the 30th day.
+
+The guesses:
+
+(a) Tables are older than functions: a table alive at the subject has
+    lived at least a quarter longer, in the mean, than a function. So by
+    part and commit lived, tables against computation comes out below the
+    3.04 by part: between 2.0 and 2.9.
+(b) By byte and commit lived: between 0.8 and 1.2. Nothing left.
+(c) Age matters more than class. A function in its first week is changed
+    at least twice as often, by part and commit, as one past its 30th day.
+(d) What difference there is between tables and computation is in old
+    parts: past the 30th day tables are changed at least 3 times as often
+    as computation, by part and commit; in the first week at most 2 times.
+
+If (d) holds, the sentence to carry to other repositories is not "tables
+change more" but "a table goes on being changed after a function of its
+age has settled", and that could turn out false there. If (c) fails, this
+code base is too young for age to mean much: its oldest part is two months
+old.
+
+The other repositories cannot be divided this way from what is kept. Each
+count there covers a window of 37 to 300 commits at the end of a history
+of years, and the births of the parts lie before the window.
