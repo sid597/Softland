@@ -1,0 +1,462 @@
+Where the read path's pure proof spends its time at the subject: the JVM's own sampler (the session,
+5 December 2026, 23:18 to 23:22 UTC, in the experiment's container: four cores of a 2.3 GHz Xeon under a
+hypervisor, OpenJDK 21.0.13). One run of the untouched proof with the flight recorder on: exit 0, 22 tests,
+297 checks, none failed, 265 s for the whole command (252 to 273 s without the recorder). The recording
+(36 MB) and its print (90 MB) are not kept. Made by:
+  python3 -I runs/pass-d/slow_proof_profile.py samples.txt times.txt
+The guess was written and pushed first: LOG.md, "Where the slow proof's time goes (guess 29)".
+A share of samples is a share of the time in which the thread was running Java code.
+
+samples: 16,884 in all; 16,883 of the thread that runs the tests ("main")
+samples by thread: main 16,883, JFR Periodic Tasks 1
+stacks with no frame at all, left out: 0; counted: 16,883
+
+Whose the innermost frame of Softland's is
+| | samples | share |
+|---|---:|---:|
+| the store's source (src-store) | 11,774 | 69.7% |
+| the proof and its helper (test-store) | 5,090 | 30.1% |
+| no frame of Softland's in the stack | 19 | 0.1% |
+
+Of the samples whose innermost frame of Softland's is the store's source, by namespace
+| | samples | share of those |
+|---|---:|---:|
+| softland.store.read-path.sources | 5,506 | 46.8% |
+| softland.store.record.rows | 4,491 | 38.1% |
+| softland.store.read-path.lanes | 608 | 5.2% |
+| softland.store.act | 405 | 3.4% |
+| softland.store.read-path.answer | 383 | 3.3% |
+| softland.store.door.text | 137 | 1.2% |
+| softland.store.gate.first-act | 111 | 0.9% |
+| softland.store.door.declaration | 97 | 0.8% |
+| softland.store.gate.chain | 25 | 0.2% |
+| softland.store.read-path.query | 10 | 0.1% |
+| softland.store.read-path.acts | 1 | 0.0% |
+
+The frame at the top of the stack, by namespace or package
+| | samples | share |
+|---|---:|---:|
+| clojure.lang | 8,718 | 51.6% |
+| softland.store.record.rows | 2,580 | 15.3% |
+| clojure.lang.PersistentHashMap | 933 | 5.5% |
+| java.lang | 883 | 5.2% |
+| clojure.core | 854 | 5.1% |
+| java.io | 428 | 2.5% |
+| clojure.lang.KeywordLookupSite | 365 | 2.2% |
+| java.util.regex | 283 | 1.7% |
+| clojure.lang.PersistentVector | 247 | 1.5% |
+| clojure.lang.PersistentArrayMap | 242 | 1.4% |
+| clojure.core.protocols | 214 | 1.3% |
+| java.util.concurrent.locks | 207 | 1.2% |
+| clojure.lang.PersistentTreeMap | 180 | 1.1% |
+| softland.store.read-path.sources | 132 | 0.8% |
+| everything else | 617 | 3.7% |
+
+The frame at the top of the stack, by function or method
+| | samples | share |
+|---|---:|---:|
+| softland.store.record.rows/before? | 2,552 | 15.1% |
+| clojure.lang.PersistentArrayMap.indexOf | 1,644 | 9.7% |
+| clojure.lang.APersistentMap.equiv | 1,037 | 6.1% |
+| clojure.lang.Util.hasheq | 1,021 | 6.0% |
+| clojure.lang.Util.equiv | 703 | 4.2% |
+| clojure.lang.PersistentHashMap/BitmapIndexedNode | 510 | 3.0% |
+| clojure.lang.Util.dohasheq | 510 | 3.0% |
+| clojure.lang.RT.first | 440 | 2.6% |
+| java.io.StringReader.read | 424 | 2.5% |
+| clojure.lang.KeywordLookupSite/1 | 365 | 2.2% |
+| clojure.lang.APersistentVector.doEquiv | 331 | 2.0% |
+| clojure.lang.APersistentMap.size | 280 | 1.7% |
+| clojure.lang.APersistentMap.get | 232 | 1.4% |
+| clojure.lang.PersistentVector/TransientVector | 220 | 1.3% |
+| java.lang.AbstractStringBuilder.ensureCapacityInternal | 220 | 1.3% |
+| clojure.core/str | 206 | 1.2% |
+| java.lang.String.equals | 197 | 1.2% |
+| clojure.lang.Util.pcequiv | 188 | 1.1% |
+| java.util.concurrent.locks.AbstractQueuedSynchronizer.signalNext | 179 | 1.1% |
+| clojure.lang.PersistentArrayMap/TransientArrayMap | 157 | 0.9% |
+| everything else | 5,467 | 32.4% |
+
+The frame at the top is Softland's own in 3,074 samples (18.2%), and Clojure's or Java's in 13,809 (81.8%).
+
+What the frame at the top is doing, where its name says so, and whose the innermost frame of Softland's is
+| | samples | share of all | the store's source | the proof and its helper | no frame of Softland's |
+|---|---:|---:|---:|---:|---:|
+| comparing for equality | 2,485 | 14.7% | 1,353 | 1,131 | 1 |
+| hashing | 1,964 | 11.6% | 1,308 | 655 | 1 |
+| finding a key in a small map (PersistentArrayMap.indexOf) | 1,644 | 9.7% | 975 | 669 | 0 |
+| hashing and comparing together | 4,449 | 26.4% | | | |
+
+The innermost frame of Softland's, by namespace
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path.sources | 5,506 | 32.6% |
+| softland.store.read-path-pure-proof | 5,086 | 30.1% |
+| softland.store.record.rows | 4,491 | 26.6% |
+| softland.store.read-path.lanes | 608 | 3.6% |
+| softland.store.act | 405 | 2.4% |
+| softland.store.read-path.answer | 383 | 2.3% |
+| softland.store.door.text | 137 | 0.8% |
+| softland.store.gate.first-act | 111 | 0.7% |
+| softland.store.door.declaration | 97 | 0.6% |
+| softland.store.gate.chain | 25 | 0.1% |
+| (no frame of Softland's) | 19 | 0.1% |
+| softland.store.read-path.query | 10 | 0.1% |
+| softland.store.permissions | 4 | 0.0% |
+| softland.store.read-path.acts | 1 | 0.0% |
+
+The innermost frame of Softland's, by function
+| | samples | share |
+|---|---:|---:|
+| softland.store.record.rows/before? | 2,640 | 15.6% |
+| softland.store.read-path-pure-proof/every-order | 2,388 | 14.1% |
+| softland.store.read-path.sources/reading | 1,840 | 10.9% |
+| softland.store.read-path-pure-proof/known-of | 1,628 | 9.6% |
+| softland.store.read-path.sources/entry-matches? | 1,158 | 6.9% |
+| softland.store.read-path.sources/moves | 859 | 5.1% |
+| softland.store.record.rows/first-form | 791 | 4.7% |
+| softland.store.read-path.sources/read-set-sources | 575 | 3.4% |
+| softland.store.record.rows/place-key | 381 | 2.3% |
+| softland.store.read-path.sources/lane-standing | 361 | 2.1% |
+| softland.store.record.rows/own-rows-run | 283 | 1.7% |
+| softland.store.read-path.sources/nearer-checks | 278 | 1.6% |
+| softland.store.read-path-pure-proof/moves-of | 256 | 1.5% |
+| softland.store.read-path.lanes/clean-holder-run | 241 | 1.4% |
+| softland.store.read-path-pure-proof/settle | 159 | 0.9% |
+| softland.store.act/readable-keyword? | 151 | 0.9% |
+| softland.store.read-path-pure-proof/move | 133 | 0.8% |
+| softland.store.read-path.sources/source-matches-snapshot? | 120 | 0.7% |
+| softland.store.gate.first-act/depot-at-making | 107 | 0.6% |
+| softland.store.read-path.lanes/in-order | 104 | 0.6% |
+| softland.store.read-path-pure-proof/handle | 103 | 0.6% |
+| softland.store.read-path-pure-proof/table-value | 88 | 0.5% |
+| softland.store.door.text/hex | 87 | 0.5% |
+| softland.store.door.declaration/id-text | 86 | 0.5% |
+| everything else | 2,066 | 12.2% |
+
+Stacks with a function of this namespace anywhere in them (a stack counts once for each namespace)
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path-pure-proof | 16,864 | 99.9% |
+| softland.store.read-path.sources | 8,620 | 51.1% |
+| softland.store.record.rows | 5,061 | 30.0% |
+| softland.store.read-path.lanes | 2,324 | 13.8% |
+| softland.store.read-path.answer | 942 | 5.6% |
+| softland.store.act | 405 | 2.4% |
+| softland.store.door.declaration | 312 | 1.8% |
+| softland.store.gate.chain | 209 | 1.2% |
+| softland.store.door.text | 177 | 1.0% |
+| softland.store.gate.first-act | 111 | 0.7% |
+| softland.store.read-path.query | 14 | 0.1% |
+| softland.store.permissions | 4 | 0.0% |
+| softland.store.read-path.acts | 1 | 0.0% |
+
+Stacks with this function anywhere in them (a stack counts once for each function)
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path-pure-proof/fn | 16,841 | 99.8% |
+| softland.store.read-path-pure-proof/every-order | 16,701 | 98.9% |
+| softland.store.read-path-pure-proof/move | 12,399 | 73.4% |
+| softland.store.read-path-pure-proof/settle | 8,937 | 52.9% |
+| softland.store.read-path-pure-proof/arrive | 7,103 | 42.1% |
+| softland.store.read-path.sources/reading | 6,844 | 40.5% |
+| softland.store.read-path-pure-proof/every-small-own-unseen | 4,028 | 23.9% |
+| softland.store.read-path-pure-proof/handle | 3,375 | 20.0% |
+| softland.store.read-path-pure-proof/every-small-standing | 2,810 | 16.6% |
+| softland.store.record.rows/before? | 2,640 | 15.6% |
+| softland.store.read-path.sources/lane-standing | 2,560 | 15.2% |
+| softland.store.read-path.sources/snapshot-matches? | 1,892 | 11.2% |
+| softland.store.read-path.sources/entry-matches? | 1,888 | 11.2% |
+| softland.store.read-path-pure-proof/known-of | 1,628 | 9.6% |
+| softland.store.read-path.sources/moves | 859 | 5.1% |
+| softland.store.record.rows/first-form | 791 | 4.7% |
+| softland.store.read-path.lanes/marked-since | 756 | 4.5% |
+| softland.store.read-path.lanes/own-row | 711 | 4.2% |
+| softland.store.read-path.sources/read-set-sources | 664 | 3.9% |
+| softland.store.read-path-pure-proof/arrive-rights | 633 | 3.7% |
+| softland.store.read-path.sources/fn | 623 | 3.7% |
+| softland.store.read-path-pure-proof/run-rights | 588 | 3.5% |
+| softland.store.read-path-pure-proof/every-small-chain | 554 | 3.3% |
+| softland.store.record.rows/says-of | 550 | 3.3% |
+| softland.store.read-path-pure-proof/every-small-stale-chain | 546 | 3.2% |
+| softland.store.read-path.lanes/rights-resume | 488 | 2.9% |
+| softland.store.record.rows/marked-keys-of | 486 | 2.9% |
+| softland.store.record.rows/place-key | 445 | 2.6% |
+| softland.store.read-path.sources/nearer-checks | 392 | 2.3% |
+| softland.store.read-path.lanes/made? | 384 | 2.3% |
+| softland.store.read-path.answer/meanings | 383 | 2.3% |
+| softland.store.read-path.answer/whole-if-nothing-is-missing | 363 | 2.2% |
+| softland.store.record.rows/read-as-a-permission | 358 | 2.1% |
+| softland.store.read-path-pure-proof/every-small-points-at | 356 | 2.1% |
+| softland.store.read-path.answer/after-arrival | 352 | 2.1% |
+| softland.store.read-path.answer/whole | 348 | 2.1% |
+| softland.store.read-path-pure-proof/write | 334 | 2.0% |
+| softland.store.read-path.sources/own-rows-source | 334 | 2.0% |
+| softland.store.read-path.lanes/in-order | 320 | 1.9% |
+| softland.store.record.rows/own-rows-run | 296 | 1.8% |
+
+Stacks with a function of the store's source anywhere in them: 11,774 (69.7%).
+Stacks with the store's code that works out rights anywhere in them (a function of the namespace lanes; lane-standing, snapshot-matches? or entry-matches? of sources; or a function of the store's with "rights" in its name): 4,580 (27.1% of all, 38.9% of the line above).
+
+Where the proof called into the store's source: the store's function nearest the proof in the stack
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path.sources/reading | 6,844 | 40.5% |
+| (the proof's own code: no function of the store's above it) | 5,090 | 30.1% |
+| softland.store.record.rows/before? | 1,870 | 11.1% |
+| softland.store.read-path.sources/moves | 859 | 5.1% |
+| softland.store.read-path.lanes/rights-resume | 488 | 2.9% |
+| softland.store.read-path.answer/meanings | 383 | 2.3% |
+| softland.store.read-path.answer/after-arrival | 352 | 2.1% |
+| softland.store.read-path.sources/source-matches-snapshot? | 250 | 1.5% |
+| softland.store.read-path.answer/after-change | 178 | 1.1% |
+| softland.store.gate.chain/climb | 165 | 1.0% |
+| softland.store.read-path.sources/named | 104 | 0.6% |
+| softland.store.read-path.sources/places-of | 69 | 0.4% |
+| softland.store.record.rows/held-permission | 34 | 0.2% |
+| softland.store.read-path.sources/rights-kind | 30 | 0.2% |
+| softland.store.read-path.lanes/rights-begin | 26 | 0.2% |
+| softland.store.read-path.answer/after-rights | 26 | 0.2% |
+| everything else | 115 | 0.7% |
+
+What the proof's player every-order was calling: the frame just above its innermost frame
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path-pure-proof/move | 12,399 | 73.4% |
+| clojure.core/contains? | 3,533 | 20.9% |
+| clojure.core/reduce | 361 | 2.1% |
+| softland.store.read-path-pure-proof/moves-of | 191 | 1.1% |
+| (the player every-order is not in the stack) | 182 | 1.1% |
+| softland.store.read-path-pure-proof/play-once | 66 | 0.4% |
+| clojure.core/empty? | 59 | 0.3% |
+| clojure.core/conj | 49 | 0.3% |
+| clojure.lang.RT.nth | 27 | 0.2% |
+| clojure.lang.RT.set | 5 | 0.0% |
+| clojure.core/pop | 4 | 0.0% |
+| (nothing: every-order itself is at the top) | 3 | 0.0% |
+| clojure.core/peek | 3 | 0.0% |
+| clojure.lang.KeywordLookupSite/1 | 1 | 0.0% |
+
+Softland's innermost function and the one of Softland's that called into it
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path.sources/reading  <  softland.store.read-path-pure-proof/settle | 1,819 | 10.8% |
+| softland.store.record.rows/before?  <  softland.store.read-path-pure-proof/every-order | 1,592 | 9.4% |
+| softland.store.read-path.sources/entry-matches?  <  softland.store.read-path.sources/snapshot-matches? | 1,106 | 6.6% |
+| softland.store.read-path-pure-proof/every-order  <  softland.store.read-path-pure-proof/fn | 1,103 | 6.5% |
+| softland.store.read-path-pure-proof/known-of  <  softland.store.read-path-pure-proof/settle | 1,059 | 6.3% |
+| softland.store.read-path.sources/moves  <  softland.store.read-path-pure-proof/settle | 855 | 5.1% |
+| softland.store.read-path-pure-proof/every-order  <  softland.store.read-path-pure-proof/every-small-own-unseen | 600 | 3.6% |
+| softland.store.read-path.sources/read-set-sources  <  softland.store.read-path.sources/reading | 575 | 3.4% |
+| softland.store.read-path-pure-proof/known-of  <  softland.store.read-path-pure-proof/arrive | 565 | 3.3% |
+| softland.store.record.rows/before?  <  softland.store.read-path.lanes/own-row | 516 | 3.1% |
+| softland.store.read-path-pure-proof/every-order  <  softland.store.read-path-pure-proof/every-small-standing | 513 | 3.0% |
+| softland.store.record.rows/first-form  <  softland.store.record.rows/marked-keys-of | 418 | 2.5% |
+| softland.store.record.rows/first-form  <  softland.store.record.rows/says-of | 373 | 2.2% |
+| softland.store.read-path.sources/lane-standing  <  softland.store.read-path.sources/reading | 309 | 1.8% |
+| softland.store.record.rows/own-rows-run  <  softland.store.read-path.sources/own-rows-source | 283 | 1.7% |
+| softland.store.read-path.sources/nearer-checks  <  softland.store.read-path.sources/reading | 278 | 1.6% |
+| softland.store.read-path-pure-proof/moves-of  <  softland.store.read-path-pure-proof/every-order | 256 | 1.5% |
+| softland.store.record.rows/before?  <  softland.store.read-path.sources/row-in | 253 | 1.5% |
+| softland.store.read-path.lanes/clean-holder-run  <  softland.store.read-path.sources/entry-matches? | 238 | 1.4% |
+| softland.store.record.rows/before?  <  softland.store.read-path-pure-proof/table-value | 185 | 1.1% |
+| softland.store.record.rows/place-key  <  softland.store.read-path.sources/entry-matches? | 163 | 1.0% |
+| softland.store.read-path-pure-proof/move  <  softland.store.read-path-pure-proof/every-order | 133 | 0.8% |
+| softland.store.record.rows/place-key  <  softland.store.read-path.lanes/own-row | 132 | 0.8% |
+| softland.store.read-path.sources/source-matches-snapshot?  <  softland.store.read-path-pure-proof/arrive | 120 | 0.7% |
+| everything else | 3,439 | 20.4% |
+
+Softland's functions of the stack, from the innermost outward, the first four
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path.sources/reading  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/arrive  <  softland.store.read-path-pure-proof/move | 1,122 | 6.6% |
+| softland.store.read-path-pure-proof/every-order  <  softland.store.read-path-pure-proof/fn | 1,103 | 6.5% |
+| softland.store.record.rows/before?  <  softland.store.read-path-pure-proof/every-order  <  softland.store.read-path-pure-proof/fn | 1,066 | 6.3% |
+| softland.store.read-path.sources/entry-matches?  <  softland.store.read-path.sources/snapshot-matches?  <  softland.store.read-path.sources/lane-standing  <  softland.store.read-path.sources/reading | 980 | 5.8% |
+| softland.store.read-path-pure-proof/known-of  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/arrive  <  softland.store.read-path-pure-proof/move | 662 | 3.9% |
+| softland.store.read-path-pure-proof/every-order  <  softland.store.read-path-pure-proof/every-small-own-unseen  <  softland.store.read-path-pure-proof/fn | 600 | 3.6% |
+| softland.store.read-path-pure-proof/known-of  <  softland.store.read-path-pure-proof/arrive  <  softland.store.read-path-pure-proof/move  <  softland.store.read-path-pure-proof/every-order | 565 | 3.3% |
+| softland.store.read-path.sources/moves  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/arrive  <  softland.store.read-path-pure-proof/move | 554 | 3.3% |
+| softland.store.read-path.sources/reading  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/handle  <  softland.store.read-path-pure-proof/move | 545 | 3.2% |
+| softland.store.read-path-pure-proof/every-order  <  softland.store.read-path-pure-proof/every-small-standing  <  softland.store.read-path-pure-proof/fn | 513 | 3.0% |
+| softland.store.read-path.sources/read-set-sources  <  softland.store.read-path.sources/reading  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/arrive | 370 | 2.2% |
+| softland.store.record.rows/before?  <  softland.store.read-path-pure-proof/every-order  <  softland.store.read-path-pure-proof/every-small-own-unseen  <  softland.store.read-path-pure-proof/fn | 362 | 2.1% |
+| softland.store.read-path-pure-proof/known-of  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/handle  <  softland.store.read-path-pure-proof/move | 330 | 2.0% |
+| softland.store.read-path.sources/moves  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/handle  <  softland.store.read-path-pure-proof/move | 250 | 1.5% |
+| softland.store.record.rows/first-form  <  softland.store.record.rows/says-of  <  softland.store.record.rows/read-as-a-permission  <  softland.store.read-path.lanes/rights-resume | 245 | 1.5% |
+| softland.store.read-path.lanes/clean-holder-run  <  softland.store.read-path.sources/entry-matches?  <  softland.store.read-path.sources/snapshot-matches?  <  softland.store.read-path.sources/lane-standing | 232 | 1.4% |
+| softland.store.record.rows/first-form  <  softland.store.record.rows/marked-keys-of  <  softland.store.read-path.lanes/marked-since  <  softland.store.read-path.sources/fn | 209 | 1.2% |
+| softland.store.record.rows/first-form  <  softland.store.record.rows/marked-keys-of  <  softland.store.read-path.lanes/marked-since  <  softland.store.read-path.sources/reading | 200 | 1.2% |
+| softland.store.read-path.sources/nearer-checks  <  softland.store.read-path.sources/reading  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/arrive | 196 | 1.2% |
+| softland.store.read-path.sources/lane-standing  <  softland.store.read-path.sources/reading  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/arrive | 195 | 1.2% |
+| softland.store.record.rows/before?  <  softland.store.read-path-pure-proof/table-value  <  softland.store.read-path-pure-proof/move  <  softland.store.read-path-pure-proof/every-order | 183 | 1.1% |
+| softland.store.read-path.sources/read-set-sources  <  softland.store.read-path.sources/reading  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/handle | 170 | 1.0% |
+| softland.store.record.rows/place-key  <  softland.store.read-path.sources/entry-matches?  <  softland.store.read-path.sources/snapshot-matches?  <  softland.store.read-path.sources/lane-standing | 155 | 0.9% |
+| softland.store.read-path.sources/reading  <  softland.store.read-path-pure-proof/settle  <  softland.store.read-path-pure-proof/arrive-rights  <  softland.store.read-path-pure-proof/move | 152 | 0.9% |
+| everything else | 5,924 | 35.1% |
+
+In the test the-reviews-probe-of-the-read-path-written-again (8,261 samples): whose the innermost frame of Softland's is
+| | samples | share |
+|---|---:|---:|
+| the store's source (src-store) | 6,172 | 74.7% |
+| the proof and its helper (test-store) | 2,085 | 25.2% |
+| no frame of Softland's in the stack | 4 | 0.0% |
+
+The same test: the innermost frame of Softland's, by namespace
+| | samples | share |
+|---|---:|---:|
+| softland.store.record.rows | 2,745 | 33.2% |
+| softland.store.read-path.sources | 2,484 | 30.1% |
+| softland.store.read-path-pure-proof | 2,085 | 25.2% |
+| softland.store.read-path.lanes | 279 | 3.4% |
+| softland.store.act | 232 | 2.8% |
+| softland.store.read-path.answer | 210 | 2.5% |
+| softland.store.door.text | 125 | 1.5% |
+| softland.store.door.declaration | 46 | 0.6% |
+| everything else | 55 | 0.7% |
+
+The same test, by function
+| | samples | share |
+|---|---:|---:|
+| softland.store.record.rows/before? | 1,588 | 19.2% |
+| softland.store.read-path-pure-proof/every-order | 1,075 | 13.0% |
+| softland.store.read-path.sources/reading | 738 | 8.9% |
+| softland.store.read-path-pure-proof/known-of | 693 | 8.4% |
+| softland.store.read-path.sources/entry-matches? | 533 | 6.5% |
+| softland.store.record.rows/first-form | 520 | 6.3% |
+| softland.store.read-path.sources/moves | 379 | 4.6% |
+| softland.store.read-path.sources/nearer-checks | 256 | 3.1% |
+| softland.store.read-path.sources/read-set-sources | 247 | 3.0% |
+| softland.store.record.rows/place-key | 195 | 2.4% |
+| everything else | 2,037 | 24.7% |
+
+In the test an-asker-whose-own-permission-does-not-stand-is-told-nothing (4,033 samples): whose the innermost frame of Softland's is
+| | samples | share |
+|---|---:|---:|
+| the store's source (src-store) | 2,651 | 65.7% |
+| the proof and its helper (test-store) | 1,381 | 34.2% |
+| no frame of Softland's in the stack | 1 | 0.0% |
+
+The same test: the innermost frame of Softland's, by namespace
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path.sources | 1,393 | 34.5% |
+| softland.store.read-path-pure-proof | 1,379 | 34.2% |
+| softland.store.record.rows | 888 | 22.0% |
+| softland.store.read-path.lanes | 160 | 4.0% |
+| softland.store.read-path.answer | 76 | 1.9% |
+| softland.store.act | 64 | 1.6% |
+| softland.store.gate.first-act | 38 | 0.9% |
+| softland.store.door.declaration | 23 | 0.6% |
+| everything else | 12 | 0.3% |
+
+The same test, by function
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path-pure-proof/every-order | 601 | 14.9% |
+| softland.store.record.rows/before? | 563 | 14.0% |
+| softland.store.read-path-pure-proof/known-of | 517 | 12.8% |
+| softland.store.read-path.sources/reading | 469 | 11.6% |
+| softland.store.read-path.sources/entry-matches? | 290 | 7.2% |
+| softland.store.read-path.sources/moves | 245 | 6.1% |
+| softland.store.read-path.sources/read-set-sources | 170 | 4.2% |
+| softland.store.record.rows/first-form | 112 | 2.8% |
+| softland.store.record.rows/place-key | 102 | 2.5% |
+| softland.store.record.rows/own-rows-run | 85 | 2.1% |
+| everything else | 879 | 21.8% |
+
+In the test every-order-of-the-callbacks (3,969 samples): whose the innermost frame of Softland's is
+| | samples | share |
+|---|---:|---:|
+| the store's source (src-store) | 2,538 | 63.9% |
+| the proof and its helper (test-store) | 1,429 | 36.0% |
+| no frame of Softland's in the stack | 2 | 0.1% |
+
+The same test: the innermost frame of Softland's, by namespace
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path.sources | 1,441 | 36.3% |
+| softland.store.read-path-pure-proof | 1,428 | 36.0% |
+| softland.store.record.rows | 727 | 18.3% |
+| softland.store.read-path.lanes | 139 | 3.5% |
+| softland.store.read-path.answer | 87 | 2.2% |
+| softland.store.act | 75 | 1.9% |
+| softland.store.gate.first-act | 25 | 0.6% |
+| softland.store.door.declaration | 21 | 0.5% |
+| everything else | 26 | 0.7% |
+
+The same test, by function
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path-pure-proof/every-order | 650 | 16.4% |
+| softland.store.read-path.sources/reading | 570 | 14.4% |
+| softland.store.record.rows/before? | 412 | 10.4% |
+| softland.store.read-path-pure-proof/known-of | 357 | 9.0% |
+| softland.store.read-path.sources/entry-matches? | 291 | 7.3% |
+| softland.store.read-path.sources/moves | 204 | 5.1% |
+| softland.store.read-path.sources/read-set-sources | 133 | 3.4% |
+| softland.store.record.rows/first-form | 121 | 3.0% |
+| softland.store.read-path.sources/lane-standing | 115 | 2.9% |
+| softland.store.read-path-pure-proof/moves-of | 110 | 2.8% |
+| everything else | 1,006 | 25.3% |
+
+In the test a-row-above-hers-is-read-after-her-own (545 samples): whose the innermost frame of Softland's is
+| | samples | share |
+|---|---:|---:|
+| the store's source (src-store) | 372 | 68.3% |
+| the proof and its helper (test-store) | 173 | 31.7% |
+
+The same test: the innermost frame of Softland's, by namespace
+| | samples | share |
+|---|---:|---:|
+| softland.store.read-path.sources | 183 | 33.6% |
+| softland.store.read-path-pure-proof | 173 | 31.7% |
+| softland.store.record.rows | 123 | 22.6% |
+| softland.store.read-path.lanes | 23 | 4.2% |
+| softland.store.act | 23 | 4.2% |
+| softland.store.read-path.answer | 10 | 1.8% |
+| softland.store.door.declaration | 4 | 0.7% |
+| softland.store.gate.first-act | 3 | 0.6% |
+| everything else | 3 | 0.6% |
+
+The same test, by function
+| | samples | share |
+|---|---:|---:|
+| softland.store.record.rows/before? | 75 | 13.8% |
+| softland.store.read-path.sources/reading | 61 | 11.2% |
+| softland.store.read-path-pure-proof/every-order | 61 | 11.2% |
+| softland.store.read-path-pure-proof/known-of | 60 | 11.0% |
+| softland.store.read-path.sources/entry-matches? | 42 | 7.7% |
+| softland.store.record.rows/first-form | 33 | 6.1% |
+| softland.store.read-path.sources/moves | 31 | 5.7% |
+| softland.store.read-path.sources/read-set-sources | 25 | 4.6% |
+| softland.store.read-path-pure-proof/moves-of | 13 | 2.4% |
+| softland.store.read-path.sources/lane-standing | 10 | 1.8% |
+| everything else | 134 | 24.6% |
+
+The times that the same run printed, test by test (seconds; the recorder was on):
+  (jvm start to before require)                                     0.7
+  (require of the proof)                                            1.4
+  the-form-of-a-query                                               0.0
+  a-word-is-declared-in-three-places                                0.0
+  the-lanes                                                         0.1
+  what-one-holder-holds                                             0.0
+  a-step-that-joins-or-leaves-a-source-owes-the-whole-answer        0.0
+  the-sources                                                       0.1
+  the-loop-ends                                                     0.0
+  the-rounds-of-a-read-are-the-chains-of-its-sources                0.3
+  the-checks-of-nearer-lanes                                        0.0
+  what-a-read-gives                                                 0.0
+  which-changes-reach-an-asker                                      0.0
+  an-asker-who-may-not-see-a-lane-is-told-nothing-of-it             0.5
+  an-asker-whose-own-permission-does-not-stand-is-told-nothing     63.6
+  a-row-above-hers-is-read-after-her-own                            9.1
+  a-yes-for-one-act-lets-nobody-see                                 0.0
+  the-reviews-probe-of-the-read-path-written-again                126.2
+  every-order-of-the-callbacks                                     62.1
+  the-size-of-a-run-and-the-order-of-its-keys                       0.0
+  the-words                                                         0.0
+  who-reads-a-lanes-acts                                            0.0
+  a-read-of-acts-is-bounded                                         0.0
+  the-rounds-of-a-read-of-acts                                      0.0
+  COUNTERS {:test 22, :pass 297, :fail 0, :error 0}

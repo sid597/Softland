@@ -2075,3 +2075,89 @@ rule taken out, so their ms for each counted world is a ceiling.
 
 Nothing told anyone. No check holds a time (the proof reads no clock)
 or a number of worlds (it prints them and holds the number of lists).
+
+## 23:27 Where the slow proof's time goes (guess 29): what the sampler gave
+
+Ran once, after the queue, the untouched proof at the subject with the
+flight recorder on: exit 0, 22 tests, 297 checks, none failed, 265 s for
+the whole command (252 to 273 s without the recorder). 16,883 samples of
+the thread that runs the tests, one for each 15.7 ms. The tables are in
+[slow-proof-profile.txt](runs/pass-d/slow-proof-profile.txt).
+
+The counting program was wrong when it first met a sample, and its first
+output is not kept. It read `jfr print --json`, which gives five frames
+of each stack unless told otherwise, so it found no frame of Softland's
+in 68% of the stacks. Nothing was written from that. The plain print
+with whole stacks is read now (the deepest has 241 frames), and the
+program got four more counts after the first true tables were seen: where
+the proof calls into the store, what the player was calling, what the
+frame at the top is doing by its name, and the rights code anywhere in
+the stack. They were added to read the result and are no part of the
+guess.
+
+Against the guess, each line as it was written:
+
+- the innermost frame of Softland's is the store's source in at least
+  half: held, 69.7% (the proof and its helper 30.1%, no frame of
+  Softland's 0.1%). The measure flatters the line, and the slip of 23:10
+  is not the reason (the helper has 4 samples). The proof keeps its
+  tables in sorted maps whose order is the store's `rows/before?`. When
+  the player looks a world up in its set of worlds seen, two worlds are
+  compared table by table through that function, and the innermost
+  frame of Softland's is then the store's while the work is the
+  player's. That is 9.4% of all samples (1,592; read from the stacks:
+  `contains?`, the set, `equiv`, `PersistentTreeMap`, the comparator).
+  Cut by where the proof calls into the store instead, `before?` called
+  straight from the proof is 11.1%, and the rest of the store's source
+  58.7%. Held either way;
+- of those, at least half in the code that works out rights (`lanes`
+  and the permissions): not held. By the innermost frame `lanes` has
+  5.2% of the store's samples (608 of 11,774). Counted as widely as it
+  can be (a function of `lanes` anywhere in the stack, or the three of
+  `sources` that hold a read's rights against what it knows, or a
+  function of the store's with "rights" in its name): 4,580 stacks,
+  27.1% of all and 38.9% of the store's;
+- the frame at the top is Clojure's or Java's in at least 80%: held,
+  81.8%. Hashing and equality under 20% of all: not held. By the name
+  of the frame at the top, hashing is 11.6% and comparing for equality
+  14.7%, together 26.4%, and finding a key in a small map
+  (`PersistentArrayMap.indexOf`) another 9.7%. The player's set of
+  worlds seen, which is what the line was about, is 20.9% counted
+  directly (the player was in `contains?`; in `conj` 0.3%).
+
+What the tables say beyond the guess. Ran:
+
+| where the proof calls into the store's source | share of the samples |
+|---|---:|
+| `sources/reading` | 40.5% |
+| nowhere: the proof's own code | 30.1% |
+| `rows/before?`, straight from the proof | 11.1% |
+| `sources/moves` | 5.1% |
+| every other function of the store's | 13.0% |
+| no frame of Softland's in the stack | 0.1% |
+
+| what the player `every-order` was calling | share |
+|---|---:|
+| `move`: making the next world | 73.4% |
+| `contains?`: is this world in the set of worlds seen | 20.9% |
+| everything else | 5.6% |
+
+The three slow tests are alike in this: by the innermost frame the
+store's source has 74.7%, 65.7% and 63.9% of their samples.
+
+Read: `sources/reading` says of itself "What a read wants now". The
+proof's `settle` calls it, and says of itself that it is "The first line
+of a step, as `softland.store.read-path/settle!` makes it: recomputes
+`reading`". So the largest single thing in the proof's time is the
+store's own function, run from nothing for each step of each world,
+as the store's read path runs it for each step of a live read.
+
+What the session makes of it. The guess's "What each would mean" had two
+cases and the run is neither: about three fifths of the time is the read
+path's own code and two fifths the player's bookkeeping, a fifth of all
+being the set of worlds. So a world is dear for both reasons, and the
+number of worlds is still the larger lever: 73% of the time is in making
+worlds, and they multiplied five to thirteen times in three days. That
+`reading` holds 40% is a number about the store only as far as the
+proof's small worlds are like a live read's, which nothing here
+measured: a world of the proof has a handful of rows.
