@@ -1686,3 +1686,29 @@ new on the page stands in the report, the notebook or a kept output (a
 check of tokens, not of sense).
 
 Nobody but the session has read the page's third form.
+
+## 22:43 The judge against the trial's third trees (guess 26), before the run
+
+The report says that in the third task the store's agent "broke something
+that the check cannot see", and that this is read and not run: it renamed
+the keyword `:next-stamp` in `test-store/softland/store/line_statements.clj`
+to `:following-stamp`, and the judge under
+`src/proposal/runtime-2026-11-21/store-piece-3/statements/` reads
+`(:next-stamp resp)`. The machine is quiet and the judge's own run is one
+command, so it is run now, on three trees made from the subject commit:
+untouched, with the file agent's third diff, and with the store agent's
+third diff. The run is the one the proofs' README gives: the judge's probe
+of the bounds, then 80 histories under each of the seeds 1, 2 and 3.
+
+The guess:
+
+- untouched: the probe passes and none of the 240 histories breaks (the
+  store's own README says so; fixed, nearly);
+- the file agent's tree: the same, none of 240 (open: a rename could
+  break something else);
+- the store agent's tree: it breaks. At least 200 of the 240 histories
+  break a statement of the read by stamp (the judge's R8 or R9), since
+  every answer lacks the key that the judge reads. No guess on the probe.
+
+If the store agent's tree passes, the report's sentence on the break is
+wrong and goes.
