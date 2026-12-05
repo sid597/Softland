@@ -282,3 +282,65 @@ look.
     part's whole text has to be written again for a change of one line.
 14. *For builder 4's ratio.* For the median commit, the parts that it
     changed are under 15% of the bytes of the files that it changed.
+
+**20:00. A change of wording, not of procedure.** The session's own lines
+here and one line of the procedure named the models that run the builders
+and the thinking. They now say "builders" and "a thinking session": which
+model ran which part is told to Sid in chat, and his own words above stay
+as he typed them. The earlier commits of this folder still hold the old
+lines.
+
+**20:05. Builder 4 is done: where the changes go**
+([runs/change-rate/RESULT.md](runs/change-rate/RESULT.md)). What its run
+printed: 96 commits of the first-parent line change Clojure of kept source,
+from 6 October to 3 December; 2,799 parts changed, and 5,663 changed, added
+or removed.
+
+| class | parts at the subject | changed | changed for each 100 | of the changed: docstring only | code |
+|---|---|---|---|---|---|
+| `ns` forms | 48 | 403 | 840 | 74.7% | 25.3% |
+| values | 101 | 205 | 203 | 63.4% | 36.6% |
+| tables | 14 | 85 | 607 | 17.6% | 75.3% |
+| computation | 1,041 | 2,079 | 200 | 55.4% | 44.3% |
+
+Held against the guesses. 11: values and tables took 10.6% of the changed
+parts and 11.4% of all changes (12.5% of the changes to definitions): at the
+top edge of the range, off the point guess of 8%. Tables are changed three
+times as often as computation: holds. Plain values less often than
+computation: does not hold, the two rates are equal. 12: 55.4% of the
+changes to computation left the code alone: holds, and by more than
+guessed; one merge (`752feb3c`) carries 895 of the 1,604 docstring-only
+changes, and without the three largest commits the share is 31.8%.
+14: the parts that the median commit changed are 37.5% of the bytes of the
+files that it changed, and not under 15%: the guess was wrong by a factor
+of 2.5.
+
+Checked by the session, with git alone and not with the builder's program:
+the history of the first lines of `softland.store.act/parse`, which the
+builder counts as changed fifteen times and never in its code, shows
+changes of its docstring in each commit looked at. The stock equals the
+sort's, class by class (the builder's own check).
+
+The session's judgment of it:
+
+- The writing lands in the namespace docstrings. Of the twenty parts that
+  were changed most often, eleven are `ns` forms, changed for their prose
+  (`softland.store.act`: 26 times, once for code).
+- The code changes land in the tables that declare things. `act/shapes` and
+  `declaration/rule-checks` are third and fourth of all parts (18 changes
+  each, 16 and 13 of them code); `store-keys` 16. The plain numbers
+  (`max-facts`, the waits) changed once, in their docstrings. So of the
+  three cases that were chosen for the sheet's third row, the limits are the
+  one where making it a fact buys least, and the declared tables the one
+  where it buys most. The choice of cases was made before this was known.
+- More than half of all changes to parts were changes of prose inside code.
+  In a store that keeps a function as one text, each of them writes the
+  function's whole text again, and a change of prose cannot be told from a
+  change of code without reading both texts.
+- A commit here is broad: the median one touches 99 KB of files and changes
+  32 KB of parts in them. Reading at the grain of parts would have saved a
+  writer less than a factor of three, at the very best.
+- What it cannot say: this is two months of one repository in the weeks in
+  which its store was built, written by one person with agents; seven
+  merges each count as one change; a renamed part counts as one removed and
+  one added.
