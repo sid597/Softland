@@ -8,16 +8,23 @@ under [runs/log/](runs/log/) (whole where a run changed code, one line for
 each act where a lane holds a bulk import; the three replays' whole acts,
 25 MB, went to you as an archive and have an index there). The branch
 `claude/lucid-brahmagupta-kw7ryp` was pushed during the night, on your
-word; nothing was merged and no pull request was made. The notebook, in the order things happened, is
-[LOG.md](LOG.md); the procedure fixed before the first act is
-[PROTOCOL.md](PROTOCOL.md); the page that shows one file as it sits in the
-store is [page/index.html](page/index.html).
+word; nothing was merged and no pull request was made. The notebook, in
+the order things happened, is [LOG.md](LOG.md); the procedure fixed
+before the first act is [PROTOCOL.md](PROTOCOL.md); the page that shows
+one file as it sits in the store is [page/index.html](page/index.html).
 
-This is the report's second form. An examiner was set on the first, to
+This is the report's third form. An examiner was set on the first, to
 break it, and found sixteen things
-([runs/examiner/FINDINGS.md](runs/examiner/FINDINGS.md)). Where this text
-says "the first draft", it means what the examiner read. Nobody has tried
-to break this one.
+([runs/examiner/FINDINGS.md](runs/examiner/FINDINGS.md)). It read the
+second as it stood at 22:00 and found thirteen more
+([runs/examiner/FINDINGS-2.md](runs/examiner/FINDINGS-2.md)), three of
+them in what the session had taken over from its first read without
+checking. "The first draft" and "the second draft" in this text mean what
+the examiner read each time. Nobody has tried to break this third form.
+Five things in it the examiner never saw: the turn's times on a quiet
+machine, the slow proof timed test by test, which commits can reach that
+proof, the change count held against age, and the count against
+functions of the same size, which was made because of its second read.
 
 Three words are used in one way throughout. **Ran** means a program printed
 it tonight. **Read** means it stands in the repository's source or docs.
@@ -50,20 +57,26 @@ repository, one run, and says so where it stands below):
   it is the version text of the project files (2.9% without those).
 - The **tables that hold code** (14 of 1,160 definitions, among them the
   act's shapes, the rule checks and the commands) **are changed three
-  times as often as computation, part for part, and mostly as code.** Most
-  of that factor is size: a table is two and a half times as large as a
-  function, and byte for byte the factor is 1.2 (2 for changes of code).
-  Two of the fourteen carry 36 of the 85 changes. Of four other
-  repositories with ten tables or more, three show the same direction
-  part for part (1.2 to 3.2 times), and in one no table changed. Byte for
-  byte the four give 2.1, 1.4, 0.4 and none: with size taken out, no
-  direction is shared.
-- **What is done to the code's declared data is done to its rows.** Of the
-  140 changes of code to the definitions that are data by their form, 129
-  added, removed or changed rows; 5 changed one plain value; 6 changed
-  the fields of the rows or the kind of the whole. In the plain values
-  the changed rows are plain data (65 of 75). In the tables they hold
-  code or the name of a function (54 of 64).
+  times as often as computation, part for part, and mostly as code.** A
+  table is larger than a function and older, and larger and older parts
+  are changed more. Held against functions of its own size, for the time
+  that each part was alive, a table is changed 1.5 times as often, and 2
+  times for changes of code. The second draft divided by bytes, got 1.2,
+  and called that "size taken out"; the examiner's second read showed
+  that a division by bytes takes nothing out. Two of the fourteen carry
+  36 of the 85 changes. In the four other repositories with ten tables or
+  more, counted on the parts at their heads against functions of the
+  tables' size: 1.4 in one and 1.7 to 1.8 in another (Softland that way:
+  1.8), 0.6 in one where six very large tables take 24 of the 27 changes,
+  and in one no table changed.
+- **In the tables, what changes in a row is code.** Of the 64 changes of
+  code to the tables, 54 changed rows that hold code or name a function,
+  and 8 changed rows of plain data. That was open. Two other numbers of
+  the same count were not, as the examiner showed. That 129 of the 140
+  changes to declared data "changed rows" follows from the rule: a row
+  is a top-level entry, and whatever changes inside one makes it a
+  changed row. And that the plain values' changed rows are plain follows
+  from what a plain value is.
 - **A part is finer than a file and coarser than git's lines.** In the one
   real merge of this repository where both sides changed the same Clojure
   files (9 files), both changed the same part in 7; git stopped in 2 and
@@ -74,13 +87,18 @@ repository, one run, and says so where it stands below):
   writer, who named the fact that it read, the one refused. Where the lane
   does not hold the place yet, whoever is sent last is read and the other
   is lost with no word.
-- **An agent that had the store alone, and no file, finished the same three
-  small changes as an agent with files,** all six by the same whole check,
-  and by the clock in the same time: 33 minutes each for the three (task
-  by task 1.4, 0.9 and 0.5 times the file agent's). The conditions were
-  not equal, by the session's own faults, so this says that it can be done
-  and nothing about which is faster. Both spent most of their time in the
-  same place: the build's check, about five minutes each time.
+- **An agent that had the store alone, and no file, made the same three
+  small changes as an agent with files, and all six passed the trial's
+  check.** The check is the session's: a check for the task and the
+  store's four pure proofs. It does not show that nothing else broke, and
+  in the third task something did. The store's agent also renamed a
+  keyword whose reader lies outside the trees that were in the store; its
+  search of the store found no reader, and it took that for none. On
+  time the run says nothing: the conditions were not equal, by the
+  session's own faults, and the two clocks do not end at the same thing.
+  What both waited on was the whole check, and nearly all of that is one
+  proof, which takes four and a half minutes on a quiet machine and in
+  two of the three tasks does not load the files that were changed.
 
 **3. The most useful thing the night leaves is a list of what the store
 does not yet have for this use,** each met in a run and given below with
@@ -104,13 +122,13 @@ in the trees that were looked at are data, and nine tenths are
 computation, which stays text. That tenth takes a tenth of the changes:
 the first draft's "it is where the change is" was false. By their names,
 70 of its 119 are the store's description of itself (rules, shapes, keys,
-words, limits). What is done to them is done to rows, so three verbs on
-rows would have covered nine in ten of two months' changes to them; in
-the plain values the rows are plain, and in the tables what stands in a
-changed row is code. The code already keeps a number in one of three
-places by who may change it: a limit of the floor is a `def`; a number
-"with its default" can be given by whoever opens the store; a lane's
-settings and every permission are facts. So what those who use Softland
+words, limits). In the tables, what stands in a changed row is code, so a
+table is not CRUD as it stands; the plain values are plain by what they
+are, and the count cannot see a change in the form of their fields. The
+code already keeps a number in one of three places by who may change it:
+a limit of the floor is a `def`; a number "with its default" can be given
+by whoever opens the store; a lane's settings and every permission are
+facts. So what those who use Softland
 may choose about the store itself is CRUD already. What they may want to
 choose in the tools around it was not looked at, and the one case of
 yours that this report quotes is such a choice that sits in code. Ran,
@@ -119,9 +137,12 @@ back byte for byte; the command line's table came back as the same forms
 and not the same bytes, since a line break is no fact; and a new command
 was 7 facts and one run of the maker, and then ran from the tree out of
 the store. Your line begins "smth I understand". The nearest the night
-comes to it: a thing you understand can be CRUD when what is done to it
-is done to its rows and the rows are plain. Which things those are for
-you, nobody asked; it is the first question of the next sheet.
+comes to it is a warning: plain rows are not enough. In the second case
+one plain fact of the store's keys decided who may write a setting.
+Whether a thing can be CRUD for you turns on whether you can foresee what
+a change of one row does, and no count of forms shows that. Which things
+those are for you, nobody asked; it is the first question of the next
+sheet.
 
 **5. On research: from tonight's runs as they are, none.** The claims that
 held could not have failed. The numbers that could have are from one
@@ -147,8 +168,11 @@ and the gate rules that this study asks for stand in an order, and the
 order is yours. Several other things are not rules of the store at all
 and belong to whoever writes code into a lane: what makes a piece of code
 the same thing tomorrow, whether a gap is a thing, whether the docstring
-has a place of its own. Their forms become yours at the moment they would
-go into a log that is kept for good.
+has a place of its own. The names of their keys are theirs too: by your
+decision of 28 November a fact's key is an id, and a lane may make a key
+a thing of its own. The second draft called those names yours once a log
+is kept; the examiner's second read found that this goes against that
+decision.
 
 ## How the sheet became runs, and where the session was wrong
 
@@ -223,9 +247,10 @@ own review had passed it. The heaviest of sixteen:
   another.** Your words give a direction; "the store takes both" is a
   session's reading of them; the design is an open entry of the open
   page, which the first draft cited nowhere.
-- **"Tables are changed three times as often" was mostly size.** A table
-  is two and a half times as large as a function. Byte for byte it is 1.2
-  times.
+- **"Tables are changed three times as often" left size out.** A table
+  is two and a half times as large as a function. The examiner divided by
+  bytes and wrote "mostly size", and the session took that over; the
+  second read took it back (below).
 - **"It is where the change is" was false.** The tenth of the code that is
   data by its form takes a tenth of the changes.
 - **"At run the floor cannot be facts" was too wide,** and against your
@@ -236,13 +261,46 @@ own review had passed it. The heaviest of sixteen:
 - **"A lane as the unit of permission"** brought back what you cut from
   the lane's sentence on 27 November.
 - **The research passage called a comparison "the one with a real claim"**
-  when, by the report's own test, it has no sentence that could turn out
-  false; and it left out that the study "does not need this store", and
-  what it would cost.
+  and left out that the study "does not need this store", and what it
+  would cost.
 - **The sheet's line on CRUD was answered least.** One count was added for
   it after the examiner, with a guess before it.
 - Eight small numbers were wrong or said more than their run, and several
   results stood on files that lay only in scratch.
+
+Where the examiner's second read found the second draft wrong. It read
+the report as it stood at 22:00, and its thirteen findings are
+[runs/examiner/FINDINGS-2.md](runs/examiner/FINDINGS-2.md). Three began in
+its own first findings, which the session had taken over without checking
+them; it says so at each. The heaviest:
+
+- **Dividing by bytes does not take size out.** It would only if changes
+  rose in step with bytes, and they do not: a function over 4,000 bytes is
+  changed eight times as often as one under 200, and is over twenty times
+  as large. So "mostly size" and "with size taken out, no direction is
+  shared" did not follow. Held against functions of its own size a table
+  is changed 1.5 to 1.8 times as often, and the count is in this report
+  now in place of the division.
+- **The trial's "finished", "in the same time" and "not twice as slow" said
+  more than its check and its clocks show.** All six passed the trial's
+  check. That check cannot see what lies outside the kept trees, and the
+  store's agent broke something there. The two totals of 33 minutes end
+  at different things. And a run that shows nothing about speed cannot
+  judge a guess about speed.
+- **The names of keys were put under "yours".** By your decision of 28
+  November a fact's key is an id and a lane may make its own. They are
+  theirs.
+- **Two of the three headline numbers of the count of rows could not have
+  come out otherwise,** by the count's own rule and by the sort's.
+- **"It predicts no direction and no size" was wrong** of the outside
+  view's comparison: it predicts a direction. That was the examiner's
+  error first and the session's second.
+- **One of the four drafted sentences was no candidate:** its drafter
+  held it false, and its second half was already false by the night's own
+  two-writer run.
+- **"Your layer" was put on a third job** (several acts taken whole), and
+  "a setting of the lane" on a thing that is not one of the lane's three
+  settings.
 
 ## What was found, by the lines of your sheet
 
@@ -412,8 +470,9 @@ is a death and a birth. When the store is the truth, the thing's own id is
 native and name and content are facts on it: the writer says which thing it
 writes to, and no matcher has to guess. That ran once, in the trial: the
 agent wrote to parts by their ids, and in its rename the function kept its
-id. It was not one fact: 14 facts in 9 acts, the function's text and name
-and the text of each part that used the old name. The id as content makes
+id. It was not one fact: 14 facts in 9 acts, 10 of them the function's
+text and name and the text of each part that used the old name, and 4 a
+fault of the bench (above). The id as content makes
 a function a value and never a place, so none of the store's means that
 work on places apply to it.
 
@@ -454,17 +513,61 @@ once as code), the `ns` form of `record.rows` (21, 3 as code), `act/shapes`
 (18, 16) and the declaration's `rule-checks` (18, 13). `store-keys` has 16
 (10 as code), in seventh place with two others.
 
-Part for part a table is changed three times as often as a function
-([runs/change-rate/by_byte.py](runs/change-rate/by_byte.py) prints what
-follows from the two result files). A table is also the larger thing:
-1,532 bytes on average against 615. For
-each 1,000 bytes at the subject, tables were changed 4.0 times,
-computation 3.3, values 5.1 and `ns` forms 3.5; for changes of code alone,
-tables 3.0 and computation 1.4. So byte for byte the factor is 1.2, and 2
-for code. Two of the fourteen tables, `act/shapes` and `rule-checks`,
-carry 36 of the 85 changes. And the data by form all together (values,
-computed values, tables) is 9.7% of the forms and takes 11.4% of the
-changes: about its share. Computation takes 78%.
+Part for part a table is changed three times as often as a function. Two
+things are inside that factor, and the session had the first of them
+wrong through two drafts.
+
+A table is the larger thing, 1,532 bytes on average against 615, and a
+larger part is changed more often: of each 100 functions under 200 bytes
+that are alive when a commit arrives, the commit changes 1.5; of each 100
+over 4,000 bytes, 12.5. The second draft divided each class's changes by
+the bytes that the class holds
+([runs/change-rate/by_byte.py](runs/change-rate/by_byte.py): tables 4.0
+for each 1,000 bytes, computation 3.3, a factor of 1.2) and called that
+"size taken out". The examiner's second read showed that it is not. The
+division would be right only if changes rose in step with bytes, and they
+rise far more slowly. What takes size out is to hold a table against
+functions of its own size.
+
+A table is also the older thing: 31 days in the mean at the subject
+against a function's 20, so it has had longer in which to be changed
+([runs/change-rate/by_age.py](runs/change-rate/by_age.py), counted at
+22:07 with the guess written first; what it printed is
+[by-age.txt](runs/change-rate/by-age.txt)). Of each 1,000 tables alive
+when a commit arrives, the commit changes 87; of each 1,000 functions,
+40. That is 2.2 times, where the count over the parts at the subject gave
+3.0.
+
+Both at once ([runs/change-rate/by_size.py](runs/change-rate/by_size.py),
+counted at 22:20; what it printed is
+[by-size.txt](runs/change-rate/by-size.txt)). Each part, at each commit
+that it was alive for, is put in a band of its bytes at that time, and
+the tables are held against what functions in the same bands had. **A
+table is changed 1.5 times as often as a function of its size, and 2.0 to
+2.1 times for changes of code alone.** Two cuts into bands give the same
+1.47. Without the lives, on the parts as they stand at the subject, it is
+1.8, and 2.3 for code; the examiner's own count, by a join on names that
+reached 77 of the 85 changes, gave 2.0 to 2.2, and 2.6 to 3.0. Plain
+values against functions of their size: 1.2. This count was made after
+the examiner's numbers were known, so it is a check of them and no guess
+of the session's. It rests on 14 tables and 85 changes, and two tables,
+`act/shapes` and `rule-checks`, carry 36 of them.
+
+A part's age itself shows nothing here: a function in its first week is
+changed as often as one past its 30th day (42 and 40 of each 1,000 alive
+at a commit), where the session had guessed twice as often. The reason is
+in the dates. Of the 96 commits, 37 are from 6 to 16 October, none from
+the month after, and 59 from 18 November on. So a part is of this burst
+or of the last one, and only 6% of the part-commits lie between the 8th
+and the 30th day. Two months are too short for age to say anything. The
+other repositories cannot be held against age from what is kept: each
+count there covers a window at the end of a history of years, and its
+parts were born before the window.
+
+The data by form all together (values, computed values, tables) is 9.7%
+of the forms. It takes 10.6% of the 2,799 changes, and 11.4% of the 5,663
+when parts added and removed are counted with them: about its share
+either way. Computation takes 74% and 78%.
 
 What the tenth is made of: the 119 definitions that are data by their
 form, sorted by what their names say
@@ -499,14 +602,32 @@ vector or a set.
 | the fields inside the rows | 5 | 3 | 2 |
 | the kind of the whole | 1 | 1 | 0 |
 
-(One of the 140 is to a computed value.) The session's guess, before the
-run: plain values and plain rows at least half (78 of 140: held); a
-changed row with code 30 to 40% (39 of 140, 28%: just under); fields or
-kind at most 15% (6 of 140: held); of the tables alone, a changed row with
-code at least 60% (38 of 64, 59%: just under). The builder read twelve of
-the 140 by hand and agreed with all twelve. One of them shows the rule's
-weak side: a key that is renamed counts as a row removed and a row added.
-Without the three largest commits the shares hardly move.
+(One of the 140 is to a computed value.) What this count could and could
+not have shown, as the examiner's second read made plain. A row is a
+top-level entry, and whatever changes inside one, at any depth, makes it
+a changed row. So a change to a written-out collection is a change of
+rows unless the kind of the whole changes, or the set of the rows' key
+names: the 129 of 140 follow from the rule. And a plain value has no
+symbol and no call, so its rows after a change are plain: the 65 of 75
+follow from the sort. What was open is the tables: 54 of their 64 changes
+are to rows that hold code or name a function, and 8 to rows of plain
+data. "Fields, 5" is a floor. The program sees a change of fields only
+when the set of key names over all rows changes, and not when a field
+changes its form. The examiner opened two commits that it missed: one
+changed every argument in 11 rows of the command line's table from a
+string to a call, together with the code that reads the table, and one
+put a flag on ten rows at once. Both count as "rows". Of the 129, 70
+touch more than one row.
+
+The session's guess, before the run: plain values and plain rows at
+least half (78 of 140: held, and nearly settled beforehand, since 75 of
+the 140 were known to be to plain values); a changed row with code 30 to
+40% (39 of 140, 28%: just under); fields or kind at most 15% (6 of 140:
+held, as a floor); of the tables alone, a changed row with code at least
+60% (38 of 64, 59%: just under). The builder read twelve of the 140 by
+hand and agreed with all twelve. One of them shows the rule's weak side:
+a key that is renamed counts as a row removed and a row added. Without
+the three largest commits the shares hardly move.
 
 Read: the code already keeps a number in one of three places. A limit of
 the floor is a `def`, and a proof holds its number. A number "with its
@@ -576,19 +697,19 @@ fact is code as text again, at a smaller grain. To make such a row plain
 data is to design a vocabulary for it, table by table.
 
 Judged, on "smth I understand". Your line is about a thing that you
-understand, and the session's rule was about brackets. What the count of
-rows adds is the form of the changes, and that is nearer to your line. A
-thing can be created, read, updated and deleted as records when what
-people do to it is done to its rows, and when what stands in a row is
-plain. For the store's keys, words, reasons and limits that is so: 69 of
-75 changes. For the tables it is half so: rows come and go as rows, and
-what is in a changed row is a function or its name 54 of 64 times, so a
-record for such a row holds code as text, or points at code. And the
-fields of the rows changed 5 times in two months, so a tool made for
-these rows would have lasted. What the count cannot say: which of these
-things you understand, and whether you would want to change them through
-anything but the code. It is 140 changes, most of them to twenty
-definitions, in one repository.
+understand, and the session's rule was about brackets. The count of rows
+measures the syntax of changes to written-out data, and of its numbers
+only the tables' was open: what is in a changed row of a table is a
+function or its name 54 of 64 times, so a record for such a row holds
+code as text, or points at code. Plain rows are not enough either. In
+the second case above, one plain fact of the store's keys changed who
+may write a setting. Whether a thing can be created, read, updated and
+deleted as records turns on whether whoever changes a row can foresee
+what the change does, and that lies in the meaning and not in the form.
+What the count cannot say: which of these things you understand, and
+whether you would want to change them through anything but the code. It
+is 140 changes, most of them to twenty definitions, in one repository,
+and 116 of them in the store's own tree.
 
 ### "How do I optimise for building in softland"
 
@@ -606,19 +727,46 @@ run in it ([runs/pass-d/RESULT.md](runs/pass-d/RESULT.md)).
   permission proof's. A function added to `stamp.clj`: 1 fails, a check
   that counts that namespace's functions. Each was set back, and the tree
   was git's again.
-- **A turn** (an act, the tree out, one proof), three times, with the
-  machine's load at 26 on four cores: the act 47 to 93 ms; the whole tree
-  5 to 10 s (16 reads, 28,239 places); one file alone 1.2 to 2.0 s (81
-  reads); the smallest proof 7 to 14 s. The three turns took 18.2, 14.3
-  and 18.9 s. The act is under 1% of each; the proof and its JVM 45, 50
-  and 72%; bringing the tree out of the store is the rest. Two things
-  these turns do not show. The proof in them is the smallest of the
-  store's proofs and cannot see this change: it gives 125 and 0 at 256
-  and at 300. The proof that can see it is one of four that took minutes
-  each under that load. And bringing the tree out is a cost that files do
-  not have. The session guessed under 15 s with over 80% in JVM and
-  proof: not held under this load. A second set of times on a quiet
-  machine was not run.
+- **A turn** (an act, the tree out, one proof), three times, measured
+  twice. With the machine's load at 26 on four cores: the act 47 to 93
+  ms; the whole tree 5 to 10 s (16 reads, 28,239 places); one file alone
+  1.2 to 2.0 s (81 reads); the smallest proof 7 to 14 s; the three turns
+  18.2, 14.3 and 18.9 s. With nothing else on the machine, at 22:00
+  (builder 8; its own work held the load at 2 to 3): the act 22 to 24
+  ms; the whole tree 2.5 to 2.9 s; one file 0.6 to 0.9 s; the smallest
+  proof 2.3 to 2.6 s; a turn 4.9 to 5.4 s. So most of the first set was
+  the load. Of a quiet turn the act is under 1%, the proof and its JVM 44
+  to 49%, and the rest is bringing the tree out of the store, a cost that
+  files do not have. The session had guessed under 15 s with over 80% in
+  JVM and proof: the first holds on a quiet machine, the second in
+  neither set. The proof in these turns is the smallest of the store's
+  and cannot see this change: it gives 125 and 0 at 256 and at 300. The
+  proof that can see it took 5.7 to 7.6 s in a JVM of its own. In a JVM
+  that stays up, loading the one changed namespace again took 0.04 s and
+  the proof's checks 2.7 s, and they saw the change (6 failed, as they
+  should). That was measured once and nothing was kept up after it: it is
+  a number, not a tool.
+- **One proof is nearly all of the whole check.** Each alone on the quiet
+  machine, the store's four pure proofs took 1.6, 5.7, 2.2 and 272.7 s
+  (builder 8). The 272.7 s are the read path's proof. Pass D's result
+  page had said of it "tens of seconds on a quiet machine"; nobody had
+  run it on one, and it was wrong. Timed test by test by the session
+  ([slow-proof-times.txt](runs/pass-d/slow-proof-times.txt), the guess
+  written first): three of its 22 tests take 246 of 258 s. Each of the
+  three walks every order of the moves of a small world and holds each
+  end against what a read asked once gives, so the time is the number of
+  worlds. The proof is slow because it is exhaustive, not because
+  anything in it waits. Where the time goes inside those three was not
+  measured. The proof is yours and was not touched.
+- **Half of the commits cannot reach that proof.** A proof can be moved
+  by a change only in a file that it loads, and what it loads is its
+  `require`s and theirs ([reach.txt](runs/relations/reach.txt), counted
+  from the kept `require` edges, the guess written first). The read
+  path's proof loads 13 of the 48 source files, all of them the store's.
+  Of the 96 commits, 47 change code in one of those; of the 76 since the
+  proof was added, 32. For the others its four and a half minutes buy
+  nothing. The count holds old commits against what the proof loads
+  today, and it needs no store: the `ns` forms are in the files.
 - **A read kept live works.** A watch on one place and one on the whole
   lane each got the change 230 to 260 ms after the write. It pushes a
   place, not a file: to make one file again the program still reads the
@@ -647,8 +795,9 @@ so each new program asks to be lent each lane again, and which lane is
 needs one read and then one more for each of its parts; adding a function
 needs an order number and a second fact (the file's count of parts) kept
 true by hand; and the proofs are not partial, so one changed number takes
-every proof, each in a fresh JVM. Most of a turn is the build, as it is
-with files; the rest is making the files, which a store adds.
+every proof, each in a fresh JVM. Half of a quiet turn is the proof and
+its JVM, as it is with files; the other half is making the files, which a
+store adds.
 
 Ran, the trial: one agent with the store alone and one with files, the
 same three tasks in the same words, one run each
@@ -656,14 +805,16 @@ same three tasks in the same words, one run each
 [TASKS.md](runs/trial/TASKS.md)). The store's agent had no file of the
 code. It had a command line over the store, made by a builder that
 evening: find the parts whose text matches, read a part, write a part,
-bring the tree out, check it. A script over its transcript confirms that
-it opened no file of the code. A task counts as done when the trial's
+bring the tree out, check it. A script over its transcript found that it
+opened no file of the code (`opened.py`; neither the transcript nor what
+the script printed is kept). A task counts as passed when the trial's
 whole check passes on the agent's tree: a check for the task and the
-store's four pure proofs.
+store's four pure proofs. That check is the session's. It sees the kept
+trees and nothing outside them.
 
 | | the limit, 256 to 300 | a new command, `whoami` | a function renamed |
 |---|---:|---:|---:|
-| done, by the whole check | both | both | both |
+| passed the trial's whole check | both | both | both |
 | seconds from start to end: files | 695 | 653 | 788 |
 | the same: store | 1,000 | 591 | 380 |
 | of those, in the whole check or waiting for it: files | none (it ran the proofs itself, twice) | 333 | 317 |
@@ -675,10 +826,21 @@ store's four pure proofs.
 | parts it read by id; facts it wrote, in acts | 30; 37 in 27 | 6; 4 in 4 | 9; 14 in 9 |
 | files that differ from the start: files, store | 9, 9 | 2, 2 | 5, 6 |
 
-By the clock, from its first start to its last end, the file agent took
-2,005 s for the three tasks and the store's agent 1,971 s. The file
-agent's second and third tasks overlap by five minutes: it took up the
-second again while the third's check ran.
+The two clocks do not end at the same thing, and the second draft's "33
+minutes each" was two numbers that happened to meet. From its first
+start to its own last end the file agent took 2,005 s and the store's
+agent 1,971 s. But the file agent's whole check for its first task was
+asked in that last second, waited 318 s behind the other agent's, and
+passed 2,619 s after its start. The store's agent's last whole check
+passed 1,969 s after its start. Nor are the spans alike task by task. The
+store's agent's 1,000 s for the first task hold 465 s of whole check and
+waiting, and the file agent's 695 s hold none. The file agent's 653 s for
+the second count from its second start and leave out 183 s of its first.
+For the last 315 s of its 788 s on the third it was back on the second.
+Its tool calls and characters for those two tasks are not clean either:
+the script counts by the last start, and the two tasks ran into each
+other. The second draft gave three ratios from these spans (1.4, 0.9 and
+0.5); they compare unlike things and are gone.
 
 The measures as the scripts printed them are kept
 ([measure-f.json](runs/trial/measure-f.json),
@@ -694,8 +856,22 @@ Read from the two trees ([runs/trial/diffs/](runs/trial/diffs/)): the two
 agents made nearly the same changes. In the first task both raised
 `max-act-bytes` to 22,118,400 and `:run-start-places` to 300 by their own
 judgment, since the code's own words derive both from the limit. The
-second task's changes are the same, line for line. In the third the
-store's agent also renamed a keyword that the file agent left alone.
+second task's changes are the same, line for line.
+
+In the third the store's agent broke something that the check cannot
+see. It also renamed the keyword `:next-stamp` in the proofs'
+`line_statements.clj`, "since a scan found no other reader of it" (its
+account). There is a reader, outside the trees that were in the store:
+the judge under `src/proposal/runtime-2026-11-21/`, which reads
+`(:next-stamp resp)`, and the file's own docstring says that the form is
+the judge's and that the namespace changes none of it. The file agent
+left the keyword alone for that reason. The trial's check was written not
+to count it. The examiner found this by reading, and the judge was not
+run against the store agent's tree. It belongs to the arm and not to the
+agent: what a search of the store does not find was taken as not there,
+and the store held five trees of a repository that has more. Both agents
+also changed proofs that the whole check never runs (the module's proof,
+the command line's), and both say so in their accounts.
 
 What was not equal, so the times are no comparison of two ways of working:
 
@@ -713,27 +889,44 @@ What was not equal, so the times are no comparison of two ways of working:
 - One lock for the whole check: the store's agent waited 142 s and 151 s
   behind the file agent's checks.
 - Each call of the store's command line is a new JVM of 6 to 16 s.
+- In the first task the store's agent ran the trial's quick check on the
+  untouched tree and used its list of 51 lines as "the best map of what
+  depended on the number" (its account). A builder had made that list
+  from reading every 255, 256 and 257 of the tree. The file agent had no
+  working check in that task.
 - One run each. A second run of either could differ by more than the two
   differ from each other.
 
 What the trial shows, with that said. An agent can make small changes to
-this code with no file in front of it, and the build accepts them: it
-found what to change by a search of text over the store and by name, read
-30, 6 and 9 parts by id, and wrote each back by id. It was not twice as
-slow, as the session had guessed. What it paid for the reads that the
-store lacks: each search of text read the whole lane, and over the three
-tasks its command line read 83 MB from the store to change a few
-kilobytes, in 105 calls that spent 193 s inside the store's answers, not
-counting each call's JVM. What it asked for at the end
+this code with no file in front of it, and the trial's check passes them.
+It found what to change by a search of text over the store, by name, and
+in the first task by the check's own list; it read 30, 6 and 9 parts by
+id and wrote each back by id. Whether it is slower the run does not say:
+the session's guess of "at least twice the time" has no answer. What it
+paid for the reads that the store lacks: each search of text read the
+whole lane, and over the three tasks its command line read 83 MB from the
+store, and wrote 252 KB to it since each write sends a whole part, to
+change a few kilobytes, in 105 calls that spent 193 s inside the store's
+answers, not counting each call's JVM. What it asked for at the end
 ([its account](runs/trial/account-s.md)): a search narrowed by path or by
 a pattern to leave out, a write to many parts in one call (the rename was
-9 calls, the limit 27), and a way to run one proof. What both agents
-spent most on was the same thing: the whole check, about five minutes
-each time. One fault of the bench showed: writing a markdown section back
-turned its kind into plain lines with no name. And the store's trees show
-what pass A's result had noted and the first draft had not carried: a
-symbolic link comes out of the store as a plain file that holds the
-link's path.
+9 calls, the limit 27), and a way to run one proof.
+
+What both waited on longest was the whole check: 650 of the file agent's
+2,005 s, beside the proofs that it ran itself in the first task, and 909
+of the store's agent's 1,971 s, or 1,202 with its waiting behind the
+other's checks. Nearly all of a whole check is the read path's proof
+(above). In the second and third tasks that proof loads none of the files
+that were changed, so the session's own check made both agents wait four
+and a half minutes and more on a proof that could not have been moved.
+
+Two faults of the bench showed. Writing a markdown section back turned
+its kind into plain lines with no name; 4 of the third task's 14 facts,
+and 10 of the first's 37, are a kind and a name written again for that
+reason. And the first task's tree lost the last newline of one README.
+The store's trees also show what pass A's result had noted and the first
+draft had not carried: a symbolic link comes out of the store as a plain
+file that holds the link's path.
 
 Ran, two writers on one file, six cases, beside git
 ([runs/two-writers/RESULT.md](runs/two-writers/RESULT.md)). "Shared" is one
@@ -762,20 +955,30 @@ also ran in the other order of sending.
 Judged, an answer to your line as far as the night reaches. In the order
 of what each would save:
 
-1. **Most of a turn is the build, and the store adds the making of the
-   files.** Of a turn of 14 to 19 s the act took under a tenth of a
-   second, and the push of the change to a watcher a quarter of a second.
-   The rest was bringing the tree out of the store (5 to 10 s, which
-   files do not cost) and starting a JVM to run one small check on it (7
-   to 14 s). In the trial the whole check was about five minutes of every
-   task, for both agents. Not run, and the session's guess for the next
-   sheet: a process that stays up, holds the code, takes a changed part
-   from a watch and loads it, and runs only the checks that reach that
-   part (who uses a thing is a read already). The two ends of that turn
-   were measured tonight, at 0.05 to 0.09 s and 0.23 to 0.26 s. What lies
-   between was not built. Its known trap is a process that has drifted
-   from the code, so the whole build from the tree stays as the check that
-   counts, as it is with files.
+1. **Nearly all of a checked change is the whole check, and nearly all of
+   the whole check is one proof.** The read path's pure proof takes four
+   and a half minutes on a quiet machine, 246 s of it in three tests that
+   walk every order of a small world. The other three pure proofs take
+   ten seconds together. That cost is the same with files, and it was
+   most of what both agents waited on in the trial. Two things follow,
+   and neither needs the store. Which proofs a change can move is known
+   from the `ns` forms: half of the 96 commits change no code in a file
+   that the slow proof loads. And the proof itself is the first thing to
+   look at; it is yours. Second comes what the store adds: of a turn of 5
+   s on a quiet machine, the act took a fortieth of a second, bringing
+   the tree out of the store 2.5 to 2.9 s (which files do not cost), and
+   starting a JVM to run one small check on it 2.3 to 2.6 s. Not built,
+   and the session's guess for the next sheet: a process that stays up,
+   holds the code, takes a changed part from a watch and loads it, and
+   runs the proofs that load that part's file. Its pieces were each
+   measured once tonight: the act 0.02 s, the push of the change to a
+   watcher 0.23 to 0.26 s, the changed namespace loaded again 0.04 s, one
+   proof's 754 checks 2.7 s. What joins them was not built. A finer
+   choice, by who uses the changed part, would stand on the uses as
+   stored facts; tonight those were wrong for 7 functions, and they are a
+   cache to be examined first (below, under "Theirs"). The known trap of
+   such a process is that it drifts from the code, so the whole build
+   from the tree stays as the check that counts, as it is with files.
 2. **Reads that code asks for and the store lacks:** a find by text, by
    the start of a path, by two keys at once; one file in one read. The
    trial's agent paid for the first: each find by text read the whole
@@ -840,37 +1043,45 @@ Ran, to see what of the counts is this repository's own: the same count
 over the most recent commits of six public Clojure repositories
 ([runs/other-repos/RESULT.md](runs/other-repos/RESULT.md)).
 
-| repository | commits | values and tables, of definitions | tables to computation, changes per part | the same, byte for byte | prose only, of changes to computation |
+| repository | commits | values and tables, of definitions | tables to computation, changes per part | the same, against functions of the tables' size | prose only, of changes to computation |
 |---|---:|---:|---:|---:|---:|
-| Softland | 96 | 10.3% | 3.0 (14 tables) | 1.2 | 55.4% |
+| Softland | 96 | 10.3% | 3.0 (14 tables) | 1.8 (1.5 with each part's life counted) | 55.4% |
 | ring | 45 | 5.6% | (1 table) | | 14.7%; 2.9% without the version text of its project files |
 | next-jdbc | 37 | 7.0% | 0 (12 tables, none changed) | 0 | 13.6% |
-| sci | 262 | 4.4% | 1.2 (10 tables) | 2.1 | 0.7% |
-| malli | 59 | 1.8% | (8 tables) | | 2.8% |
-| clj-kondo | 153 | 5.5% | 3.2 (23 tables; two of them carry 21 of the 27 changes) | 0.4 | 2.9% |
-| penpot | 300 | 15.5% | 1.2 (467 tables) | 1.4 | 1.7% |
+| sci | 262 | 4.4% | 1.2 (10 tables) | 1.4 | 0.7% |
+| malli | 59 | 1.8% | (8 tables, one change) | | 2.8% |
+| clj-kondo | 153 | 5.5% | 3.2 (23 tables; two of them carry 21 of the 27 changes) | 0.6 | 2.9% |
+| penpot | 300 | 15.5% | 1.2 (467 tables) | 1.7 to 1.8 | 1.7% |
 
-The column "byte for byte" was counted at 21:55, after this report's
-second form, and with no guess before it
-([runs/other-repos/by_byte.py](runs/other-repos/by_byte.py); the bytes of
-each class at each repository's head are in its `stock-bytes.edn`). In
-clj-kondo a table is eight times the size of a function (4,289 bytes
-against 554), so its 3.2 part for part is 0.4 byte for byte. In sci and
-penpot a table is the smaller thing, and their 1.2 becomes 2.1 and 1.4.
+The fifth column was counted at 22:20, after the examiner's second read
+([runs/change-rate/by_size.py](runs/change-rate/by_size.py); each part's
+bytes at each head are in the repository's `stock-parts.tsv.gz`). It
+holds each table against the functions in its own band of bytes, on the
+parts as they stand at the head: the other repositories' rows cover a
+window and give no lives. For the tables, two cuts into bands move no
+number by more than 0.1. The second draft had a column "byte for byte"
+here (1.2, 0, 2.1, 0.4 and 1.4), from a division by bytes that takes
+nothing out; [runs/other-repos/by_byte.py](runs/other-repos/by_byte.py)
+still prints it. In clj-kondo a table is eight times the size of a
+function, and six tables of over 4,000 bytes take 24 of the 27 changes;
+held against the 26 functions of that size they are changed less often,
+and by part they looked changed three times as often.
 
-What is Softland's own: that half of the changes to a function are changes
-of its prose. Part for part, also that plain values change as often as
-computation (elsewhere none to half as often); byte for byte that is not
-Softland's own (Softland 1.6 times computation, sci 1.9, penpot 1.8,
-clj-kondo 0.9), since a plain value is a small thing and any change to it
-touches all of it. What is shared, as far as six repositories can say: a
-small share of the definitions is data by its form. That tables change
-faster than computation is not shared once size is taken out: part for
-part three of the four others with ten tables or more show it, and byte
-for byte two do, one shows the reverse, and in one no table changed. The
-limits are real: six repositories, windows from seven weeks to two years,
-a rule that reads form and not meaning (it sees a little over half of
-sci's code), and no row checked by hand.
+What is Softland's own: that so many of the changes to a function are
+changes of its prose alone (55%, and 32% without the three largest
+commits; elsewhere under 15%). Plain values: part for part they are
+changed as often as computation in Softland and half as often or less
+elsewhere, next-jdbc's single change apart. Against functions of their
+own size it is 1.2 to 1.4 in Softland, 1.6 to 1.9 in penpot and 0.9 to
+1.0 in clj-kondo, and no other repository has more than three changes to
+plain values. What is shared, as far as six repositories can say: a small
+share of the definitions is data by its form. Tables against functions of
+their size: more often in three of the five that have ten tables or more
+(1.4 to 1.8 times), less often in one, never in one. That is no general
+sentence either way. The limits are real: four repositories with a rate
+at all and few tables in three of them, windows from seven weeks to two
+years, a rule that reads form and not meaning (it sees a little over
+half of sci's code), and no row checked by hand.
 
 ## What the store refused, and what it lacks for this use
 
@@ -906,7 +1117,7 @@ one fact "to raise the conflict at read". The night met them in use.
 | 3 | to replace or take away a fact of the base from a lane above it | "a fact of the base can only be covered" (the model page) | a careful writer in a fresh lane is no better protected than a careless one | two writers |
 | 4 | a check of what an act says it read | an act's `:based-on` "is what its maker says that it saw, and no gate checks it". A place's answer does not carry it; a second read, of the act at the fact's stamp, gives it to whoever may read the act whole | the one read that showed a clash (`raised` with `l1,l2`) showed it only because the builder's acts carried `:based-on`, which the command line's `write` does not put on an act | two writers |
 | 5 | "the places that two lanes both hold" | `raised <thing> <key> --lanes a,b`, for one place that the asker already knows | a reader must know beforehand where to look | two writers |
-| 6 | the tree as it was at a stamp | a table holds the current fact at each place | all 258 acts of a lane read in pages, and the 70 accepted applied in order, for one past tree | pass C |
+| 6 | the tree as it was at a stamp | a table holds the current fact at each place | all 258 acts of a lane read in pages (all were accepted), and the 70 up to that commit's stamp applied in order, for one past tree | pass C |
 | 7 | a change of more than 256 facts taken whole | an act is the unit taken whole, 256 facts at most | 40 to 46 of 97 commits were more than one act: a reader between two sees half a commit | pass C |
 | 8 | "what nothing points at" | a read of what points at one thing | 1,043 reads and 18.4 s for the unused definitions of `src-store` (531 definitions); and the answer was wrong for 7 functions written with a `declare`, where the uses had joined the `declare` | cut C |
 | 9 | find by text, or by the start of a path | reads by place, thing, range, and what points at a thing | the bench's `scan` and `files` read all of the lanes each time (16 reads, 28,239 places, 5.1 MB); the trial's agent did 11 such finds and read 83 MB from the store over its three tasks | the trial |
@@ -922,8 +1133,10 @@ By whose each is:
 - **Rules of a gate, yours:** 2, 3, 4, 7 and 14. Each changes what a gate
   accepts or what a table holds, so the freeze named under "What is yours
   to decide" holds them once a first act is kept. 2, 3, 4 and 14 belong to
-  one design with C3 of the open page (two writers); 7 is C4 (a group of
-  acts taken whole).
+  one design with C3 of the open page (two writers). 7 is several acts
+  taken or refused together, for which the standard word is a
+  transaction; it is not on the open page. The second draft put it under
+  C4, which is another thing: who may see a group smaller than a lane.
 - **Kinds of value, yours:** 1 and 13. The form of a stored record.
 - **Reads:** 5, 6, 8, 9, 10 and 11. A session may build a read; where one
   needs a new table, that table's form is the store's design. 6 is the
@@ -950,8 +1163,8 @@ The code agrees with the second: the command line's `raised` reads
 
 ## The guesses
 
-The session wrote twenty-one guesses, each before its run (seven in the
-procedure, fourteen in the notebook). The outside view pointed out that
+The session wrote twenty-five guesses, each before its run (seven in the
+procedure, eighteen in the notebook). The outside view pointed out that
 several could not fail. So each is marked here: **fixed** when the result
 follows from how the store or git is specified, and **open** when it could
 have come out otherwise. Only the open ones say anything about the
@@ -962,16 +1175,16 @@ session's judgment.
 | 1 | at least 99% of text files come back from parts; at most five forms over the limit | fixed; open | 3,551 of 3,551; two parts over, both data | held |
 | 2 | at least 98% of Clojure files are cut by the parser | open | 809 of 814, 99.4% | held |
 | 3 | the median commit writes 30 facts or fewer; the two rules within 10% without a move; a move costs the name rule over 20 times | open | 99 and 148 facts; 59 of 97 commits; 18.5 times | not held, all three |
-| 4 | the tree from the store passes the same proofs; a turn under 15 s, over 80% of it JVM and proof | fixed; open | the same counts in five proofs; turns of 18.2, 14.3 and 18.9 s at a load of 26, 45 to 72% of them JVM and proof | held; not held under load |
+| 4 | the tree from the store passes the same proofs; a turn under 15 s, over 80% of it JVM and proof | fixed; open | the same counts in five proofs; turns of 18.2, 14.3 and 18.9 s at a load of 26, 45 to 72% of them JVM and proof; on a quiet machine 4.9 to 5.4 s and 44 to 49% (row 22) | held; under 15 s on a quiet machine only; the share in neither set |
 | 5 | 10 to 20% of definitions are values and tables; computation over 85% of the bytes | open | 10.3%; 76.5% of all bytes, 91.1% of the definitions' bytes | held at the edge; not held |
 | 6 | 60% or more of the uses point outside | open | 59.0% from all of "kept" (60.4% with Java classes); 79.2% from the kept source alone | at the line |
 | 7 | 70% or more of the program's lines know no format | open | 77.6%, by the session's own sorting of files | held, weakly |
 | 8 | past trees by reads alone under the id as content; it writes 1.5 to 3 times the facts of an id of its own; some hundreds of reads a commit | fixed; open; open | yes; half as many; a median of 382 | held; not held; held |
 | 9 | the second turn: three times yes | fixed, nearly: the first tree was already git's | three times yes | held (says little) |
 | 10 | the six two-writer cases, cell by cell | fixed | every cell as guessed | (says nothing) |
-| 11 | values and tables take 5 to 12% of the changes; tables at least twice computation; values less | open | 10.6 to 12.5%; 3.0 times; equal | edge; held; not held |
+| 11 | values and tables take 5 to 12% of the changes; tables at least twice computation; values less | open | 10.6 to 12.5%; 3.0 times part for part, and 1.5 to 1.8 against functions of their own size; equal | edge; held by part, not against size; not held |
 | 12 | at least 30% of the changes to computation are prose only | open | 55.4%; 31.8% without the three largest commits | held |
-| 13 | the trial: both finish; the store's agent takes at least twice the time; fewer bytes read on two tasks, more on one | open | both finished all three; 1,971 s against 2,005 s for the three, task by task 1.4, 0.9 and 0.5 times, under unequal conditions; characters given to the agent: more on the first task, fewer on the other two | held; not held; held |
+| 13 | the trial: both finish; the store's agent takes at least twice the time; fewer bytes read on two tasks, more on one | open | both passed the trial's check in all three, and the store's agent broke one thing outside the kept trees; on time the run says nothing (unequal conditions, and the two clocks do not end at the same thing); characters given to the agent: more on the first task, fewer on the other two | held, as far as the check sees; no answer; held |
 | 14 | a median commit's changed parts are under 15% of its files' bytes | open | 37.5% | not held |
 | 15 | the diff 1.5 to 2.5 MB; whole files 5 to 9 times; parts 2 to 4 times; prose apart 55 to 75% of parts | open | 1.6 MB; 8.2; 3.5; 86% | one held, and the two ratios follow from it (their other halves were known); one not |
 | 16 | other repositories: values and tables 5 to 15%; tables one to two times computation; prose only under 15% | open | three of six; two of the four with ten tables or more; six of six | partly; partly; held |
@@ -979,18 +1192,30 @@ session's judgment.
 | 18 | own merges: different files in at least 70%; the same part in at most three | open | 2 of 3 merges; 1 | not held; held; three merges are no rate |
 | 19 | a second rater agrees on at least 90 of 100 | open | 100 of 100 | held |
 | 20 | the matcher: 98, 95, 80 right of 100 by rung; at most 5 of 50 "new" had a part before | open | 50 of 50; (wrong question: 42 of 50 are gaps); 46 of 50; none | held; no answer; held; held |
-| 21 | what a change to declared data is made of: plain values and plain rows at least half; code in a changed row 30 to 40%; fields or kind at most 15%; of the tables, code in a changed row at least 60% | open | 78 of 140; 39 of 140 (28%); 6 of 140; 38 of 64 (59%) | held; just under; held; just under |
+| 21 | what a change to declared data is made of: plain values and plain rows at least half; code in a changed row 30 to 40%; fields or kind at most 15%; of the tables, code in a changed row at least 60% | open only in its last part: the first followed from the sort, and the third is a floor | 78 of 140; 39 of 140 (28%); 6 of 140; 38 of 64 (59%) | held (says little); just under; held, as a floor; just under |
+| 22 | on a quiet machine: a turn 6 to 10 s, 55 to 75% of it JVM and proof; the whole tree 2 to 4 s, one file 0.5 to 1 s, the act under 100 ms; the proof that sees the change 15 to 40 s alone; in a JVM that stays up, under 8 s with all loaded again, under 2 s with the one namespace | open | 4.9 to 5.4 s, 44 to 49%; 2.5 to 2.9 s, 0.6 to 0.9 s, 22 to 24 ms; 5.7 to 7.6 s; 3.9 s; 2.7 s | not held (faster, and a smaller share); held, all three; not held (faster); held; not held |
+| 23 | the change count held against age: a table is at least a quarter older than a function; tables against computation 2.0 to 2.9 by part and commit lived, 0.8 to 1.2 by byte; a function in its first week is changed at least twice as often as past its 30th day; past the 30th day tables at least 3 times computation, in the first week at most 2 | open | 31 against 20 days; 2.2; 1.1 (a division that takes no size out); 1.06 times; 2.4; 1.8 | held; held; held, and says nothing; not held; not held; held |
+| 24 | at least 80% of the slow proof's time is in at most three of its tests | open | 246 of 258 s in three of 22 tests | held |
+| 25 | the slow proof loads 40 to 60% of the 48 source files, all the store's; 50 to 70% of the 96 commits change code in a file that it loads; of the trial's tasks the first and third changed such a file and the second did not | open | 13 of 48, all the store's; 47 of 96; the first did, the second and third did not | not held (fewer); just under; held, held, not held |
 
 Counted over the open parts that have run: the session was right about how
 much of the code is data by its form, how far the tools reach, and the
 size of the diff; and wrong about almost every cost: facts for a commit,
 which rule of identity is cheapest, how much of a file a commit touches,
-what keeping the prose apart saves, how often plain values change, and how
-much slower an agent is with the store alone. Its sense of how the store
+what keeping the prose apart saves, and how often plain values change.
+Late in the night it guessed a quiet machine too slow (a turn of 6 to 10
+s ran in 5, a proof of 15 to 40 s in 6 to 8), and that age would matter
+in the change count, which it did not. On how much slower an agent is
+with the store alone its guess has no answer. Its sense of how the store
 behaves was sound, and its sense of the quantities was not. Its knowledge
 of what you had decided was not complete either: the examiner found two
 entries of the store's Decisions sections that the first draft went
-against.
+against, and a third that the second draft went against.
+
+The expectation written before the count against functions of the same
+size (1.4 to 1.7 with lives, 1.9 to 2.3 for code; it ran 1.47, and 2.04 to
+2.09) is not in the table: the examiner's own numbers were known when it
+was written, so it was no guess.
 
 ## What research could come of it
 
@@ -1004,9 +1229,11 @@ Tonight against that test:
 
 - **Could it have turned out false?** The storage results could not. The
   two-writer table could not either: it follows from the store's model
-  page. The counts could (where changes go, the prose, what a change is
-  made of, the merges, the trial), and several of the session's guesses
-  about them did fail. But a count from one repository describes that
+  page. Most of the count of what a change is made of could not either:
+  it follows from the count's own rule. The other counts could (where
+  changes go, the prose, what stands in a changed row of a table, the
+  merges, the trial's check), and several of the session's guesses about
+  them did fail. But a count from one repository describes that
   repository.
 - **Can someone repeat it?** Mostly. The commit, the program and the
   commands are in this folder, and each result file begins with how to
@@ -1030,53 +1257,67 @@ So, the kinds of thing that could come of it, with what each would take:
 1. **Knowledge for building Softland. Yes, now, and it is the real yield.**
    The list of what the store lacks for this use, sorted by whose each is;
    the order of a kept run against the gate rules; that a blank gap is no
-   thing; that a part is coarser than a line; that what is done to the
-   store's declared data is done to rows; who may change which of the
-   code's data. None of it is research. All of it changes what gets built.
+   thing; that a part is coarser than a line; that what changes in a row
+   of the store's tables is code; who may change which of the code's
+   data; that one proof is nearly all of the whole check, and that half
+   of the commits cannot reach it. None of it is research. All of it
+   changes what gets built.
 2. **A measurement: where do changes go, and what are they made of?** It
-   needs only git, no store, no money, days of work. What the pilot leaves
-   of the first draft's sentence is weak. "Tables are changed several
-   times as often as computation": part for part, in three of the four
-   other repositories that have ten tables or more (1.2 to 3.2 times; in
-   the fourth no table changed in 37 commits), and in Softland most of the
-   factor is size (1.2 times byte for byte). Byte for byte the three
-   others give 2.1, 1.4 and 0.4, so with size taken out the sentence has
-   no direction left. "A large share of changes are to prose alone":
-   Softland's own (under 15% everywhere else). The new count (nine in ten
-   changes to declared data are changes of rows, and the rows' fields
-   change rarely) is from one repository and 140 changes. What someone in
-   that field would say first, in the examiner's words: "divide by size
-   and age; your classes are syntax; fourteen tables." By size it is now
-   divided; by age it is not. The session recalls that how comments and
+   needs only git, no store, no money, days of work. Of the first
+   draft's sentence, "tables are changed several times as often as
+   computation", less is left, and what is left still stands in part.
+   Held against functions of their own size: 1.5 to 1.8 times in
+   Softland (2.0 to 2.3 for changes of code), 1.4 and 1.7 to 1.8 in two
+   of the four other repositories with ten tables or more, 0.6 in one,
+   and no change to a table in one. That gives a sentence that could turn out
+   false: "a table that holds code is changed about one and a half times
+   as often as a function of its size". Four repositories with a rate,
+   few tables in three of them, and one against, do not carry it. "A
+   large share of changes are to prose alone" is Softland's own (under
+   15% everywhere else). The count of what a change is made of is from
+   one repository and 140 changes, and most of it follows from its own
+   rule. What someone in that field would say first, in the examiner's
+   words: "divide by size and age; your classes are syntax; fourteen
+   tables." Size is now held, by bands, after a division by bytes that
+   the second read took apart. Age is held for Softland and shows
+   nothing in a code base of two months; the other repositories cannot be
+   held against it from what is kept. The classes are still syntax, and
+   the tables still fourteen. The session recalls that how comments and
    code change together has been studied for years in the field that
    mines repositories; it has not checked tonight. Worth a week only if a
    reading of that field finds the count by class of definition missing.
-3. **A controlled comparison: the outside view's proposal, and not yet a
-   test.** Agents work at once on one code base. What differs between the
-   arms is what a write is checked against: nothing; the file; git's
-   lines; the definitions that the agent read. The first draft called this
-   "the one with a real claim". Held against the report's own test it has
-   no sentence yet that could turn out false: it predicts no direction and
-   no size; its arms mix a check at write, against what was read, with a
-   merge after the fact (git's lines); and it has to say how a needless
-   stop is told from a catch (the outside view's answer: tests that both
-   changes must pass together). Four things from the outside view's own
-   page that the first draft left out. "This study does not need this
-   store. It tests an idea that the store happens to hold, and a reviewer
-   will ask why Rama is in it." Its guess of the paid runs, "a few
-   thousand to low tens of thousands of dollars", on top of six to ten
-   weeks of building. Its threats: the tool surface changes with the arm,
-   the tasks were made to conflict, the models change under the study, and
-   the field publishes monthly. And three papers and one tool that it saw
-   by title or abstract only, any of which "may already answer" the
-   question in part. What tonight adds is one count, and it speaks
-   against a large effect. In the one real merge both sides changed 9
-   files in common, and the same part in 7 of them. A check by file would
-   stop 9, a check by part 7, git's lines stopped 2. So against the file,
-   which is the grain of the existing work, a part refuses less, by two
-   files in nine; against lines it refuses more. Whether the five that
-   git merged with no word were wrong was not checked. Spending is yours
-   alone, and the session does not ask for it.
+3. **A controlled comparison: the outside view's proposal.** Agents work
+   at once on one code base. What differs between the arms is what a
+   write is checked against: nothing; the file; git's lines; the
+   definitions that the agent read. It has a sentence that could turn
+   out false. The outside view expects "fewer false stops at the finer
+   grain" and "no fewer misses", and says that "Either half failing
+   would surprise"; as a claim, checking against the definitions that an
+   agent read "removes X of the needless redoing at an equal rate of
+   joint passes". The second draft said that it "predicts no direction
+   and no size". That was wrong about the direction: the examiner's
+   error first, and the session's for taking it over unread. What it
+   lacks is the size, since X has no number. Its arms also mix a check at
+   write, against what was read, with a merge after the fact (git's
+   lines); and it has to say how a needless stop is told from a catch
+   (the outside view's answer: tests that both changes must pass
+   together). Four things from the outside view's own page that the first
+   draft left out. "This study does not need this store. It tests an idea
+   that the store happens to hold, and a reviewer will ask why Rama is in
+   it." Its guess of the paid runs, "a few thousand to low tens of
+   thousands of dollars", on top of six to ten weeks of building. Its
+   threats: the tool surface changes with the arm, the tasks were made to
+   conflict, the models change under the study, and the field publishes
+   monthly. And three papers and one tool that it saw by title or
+   abstract only, any of which "may already answer" the question in part.
+   What tonight adds is one merge, and one of anything gives no rate. In
+   it both sides changed 9 files in common and the same part in 7 of
+   them, and git's lines stopped in 2. Those are files inside one pair of
+   sides. A check stops a pair, and this pair is stopped by a check by
+   file and by a check by part alike. The second draft read "against a
+   large effect" out of it; one merge does not say that. Whether the five
+   files that git merged with no word were wrong was not checked.
+   Spending is yours alone, and the session does not ask for it.
 4. **An essay on a system that holds its own source.** Not before the
    store has been the place of truth for real work for two or three
    months. Tonight one agent worked in it for half an hour.
@@ -1085,7 +1326,10 @@ So, the kinds of thing that could come of it, with what each would take:
    from outside that sorts the guesses into those that could fail and
    those that could not, and an examiner set on the report. Worth keeping
    for the next sheet: the examiner found sixteen things after the
-   session's own review had passed the report. One night is no evidence
+   session's own review had passed the report, and thirteen more in the
+   second draft, three of them errors that it had brought in itself the
+   first time. So an examiner's finding is a claim to be checked like any
+   other, and the session took three unchecked. One night is no evidence
    for a method.
 
 The session's position: do 1. Keep the two counting programs for 2; they
@@ -1110,30 +1354,45 @@ you, written before the run:
   run of each agent, one repository);
 - who checks the result, other than whoever built it.
 
-You need not draft the sentences. Here are four, made from the whys of
-your sheet, to pick from, change or throw out. Each could turn out false.
-The numbers in them are the session's guesses and not findings.
+You need not draft the sentences. Here are three, made from the whys of
+your sheet, to pick from, change or throw out. The numbers in them are
+the session's guesses and not findings. The examiner's second read went
+through them, and what it found is said at each. Every one still lacks
+two of the six lines, which only you can write: what you would do
+differently, and who checks.
 
-1. "An agent with the store alone finishes small changes to Softland's
-   code as often as an agent with files, in at most one and a half times
-   the time." Against: files. Cases: twenty tasks, three runs each, both
-   agents under one load, with checks that neither wrote. Tonight: 3 of 3
-   for both, and 1.4, 0.9 and 0.5 times under unequal conditions.
+1. "An agent with the store alone gets small changes to Softland's code
+   past the whole build, with nothing broken outside the trees it was
+   given, as often as an agent with files, give or take two tasks in
+   twenty, and in at most one and a half times the time from its start
+   to the passing of its last check." Against: files. Cases: twenty
+   tasks, three runs each, both agents under one load, with checks that
+   neither wrote and neither can read. Tonight: 3 of 3 passed the trial's
+   check for both; the store's agent broke one thing outside the kept
+   trees; nothing on time. It tests the tool over the store as much as
+   the store.
 2. "Of the changes made in a month to the things I would call understood
    (you list them first: limits, keys, commands, whatever they are), at
    least 80% are a row added, removed or changed, with plain data in it."
-   Against: the same count for functions. Tonight, by the session's rule
-   of form and not by your list: 78 of 140.
-3. "With a process that stays up and takes a changed part from a watch, a
-   change to one definition is checked in under 2 seconds, nine times in
-   ten." Against: tonight's 14 to 19 s, with the files made and a JVM
-   started each time.
-4. "When two agents change one code base at once, a check by part of what
-   each read stops at most half of the pairs that a check by file stops,
-   and lets through no broken build that the file check would have
-   stopped." Against: the file. Tonight's one merge says 7 of 9 would
-   still stop, so the session's guess is that this sentence is false as
-   written.
+   This one turns on your list and not on a run. For what the session's
+   rule calls plain values it holds by what a plain value is; for the
+   tables it fails tonight (8 of 64). It has nothing to be held against:
+   a function has no rows.
+3. "A change to one definition is checked by every proof that loads its
+   file in under ten seconds, nine times in ten." This is a target for
+   something not built, and as a sentence it is false today for the 13
+   files that the read path's proof loads: that proof takes four and a
+   half minutes. A process that stays up does not change that; the proof
+   does. For the other files tonight's pieces (the changed namespace
+   loaded again in 0.04 s, a proof's 754 checks in 2.7 s) say that it is
+   within reach.
+
+The second draft had a fourth sentence, on two writers. It is withdrawn.
+The session held it false when it wrote it, which fails the first of the
+six lines. Its second half was already false by the night's own case 5:
+two parts of one file, which a check by file stops and a check by part
+lets through, and the build is broken. And its numbers counted files
+inside one pair of sides, where the sentence counts pairs.
 
 The procedure left a place for your guesses beside the session's. The
 session's own were wrong often enough tonight to show what they are for.
@@ -1143,7 +1402,9 @@ session's own were wrong often enough tonight to show what they are for.
 - Whether working this way is better, for you or for agents. One agent did
   three small tasks in it, once, under conditions that were not equal.
 - Anything about speed on a real cluster. Every time is from an in-process
-  cluster on a four-core machine with up to six builders beside it.
+  cluster on a four-core machine with up to six builders beside it, but
+  for one set of turn times and one of proof times, taken with nothing
+  beside them.
 - Whether the key names and shapes are right. They were made in an hour to
   get the runs going.
 - How often each two-writer case happens in real work, and whether what git
@@ -1155,6 +1416,9 @@ session's own were wrong often enough tonight to show what they are for.
   and every stored shape was a file in pieces.
 - Which things you understand and would want to change as records. Nobody
   asked you.
+- Whether the trial's trees pass what the trial's check does not run: the
+  module's proof, the command line's proof, and the judge that lies
+  outside the kept trees. None of them was run on either agent's trees.
 
 ## What is yours to decide
 
@@ -1166,10 +1430,12 @@ where does the leading one break on a hostile case, where does its
 neighbour win, and whose choice is it. The session did that before the
 examiner and changed four positions. The examiner did it again and found
 six still standing on something not shown; its hostile case is given with
-each. They are sorted by whose each is, as the root page asks: yours (a
-rule of the store, a form that is kept for good, spending); theirs
-(whoever writes code into a lane, with a default that Softland owes them
-as data they can change); and what you have decided already.
+each. Its second read moved one more from "yours" to "theirs" (the names
+of the keys) and found three words put on the wrong thing; each is said
+where it stands. They are sorted by whose each is, as the root page asks:
+yours (a rule of the store, one of the store's own forms, spending);
+theirs (whoever writes code into a lane, with a default that Softland
+owes them as data they can change); and what you have decided already.
 
 ### Yours
 
@@ -1198,23 +1464,11 @@ as data they can change); and what you have decided already.
    the gate rules; and keep this study's log when it can be kept without
    freezing what it asks for. A study that asks for changes to the gates
    is a poor first kept act of a store whose gates then may not change.
-   [RERUN.md](RERUN.md) says what a kept run would write and what has to
-   change in the program first.
-2. **The forms, from the moment they would be kept.** `:file/path`,
-   `:part/of`, `:part/order`, `:part/kind`, `:part/name`, `:part/text`,
-   and `:ref/from`, `:ref/to`, `:ref/as` for the uses, were made in an
-   hour to get runs going. The procedure says of them that they "harden
-   only if these facts go to a store that is kept". In a store that is
-   thrown away they are names inside the experiment's code, and the
-   session's. In a log that is kept for good they are the form of a stored
-   record, which the root page keeps for you, and the store cannot forget.
-   The first draft gave no position here and did not say whose they are.
-   Position: no kept run writes them bare. They take a prefix that says
-   they are this experiment's, so that the plain names stay free for
-   whatever the product later wants. And order as a number between
-   neighbours, which failed its first two-writer case, goes in as this
-   experiment's shape and not as "the order".
-3. **Two writers of one thing: your direction, and no design.** On 27
+   Your own words when you handed the question over lean the same way:
+   "what is pending on a5 that might require later on to fix it i would
+   rather do it now". [RERUN.md](RERUN.md) says what a kept run would
+   write and what has to change in the program first.
+2. **Two writers of one thing: your direction, and no design.** On 27
    November (question 10 of the permissions page) a session proposed:
    "every act that replaces another names the act it was written from;
    the store takes both, nothing is refused and nothing is lost; which
@@ -1252,11 +1506,12 @@ as data they can change); and what you have decided already.
      the other calls (case 5).
    - The grain. At the grain of a part the one real merge would have
      raised 7 of the 9 files that both sides changed; git raised 2; a
-     check by file would raise 9. Which grain raises, and what is done
-     about a raised one, is theirs, as you said.
+     check by file would raise 9. What is done about a raised one is
+     theirs, as you said. Which grain raises follows from the cut being
+     theirs; that step is the session's and not your word.
    - Your own frame in that answer is permission. The night looked at two
      writes at one place and did not take the permission side up.
-4. **A read as of a stamp.** You said on 14 October: "time travel will do
+3. **A read as of a stamp.** You said on 14 October: "time travel will do
    later". The night gives the "later" a first user: under two of the
    three rules of identity a past tree took every act of the lane, read
    and applied in order. Position: when it comes, three things that the
@@ -1266,10 +1521,13 @@ as data they can change); and what you have decided already.
    in every lane; so a tree that is read through `work` and `base` has no
    single "as of", it needs a stamp for each lane. A stamp inside a commit
    of several acts gives a tree that never was (40 to 46 of 97 commits
-   were more than one act); so "as of" wants a group of acts that is taken
-   whole, which is your layer, and C4 on the open page. And what it reads
-   from is the store's design, not tonight's.
-5. **The floor's own tables, made from facts: possible at build, and not
+   were more than one act); so "as of" wants a place where a read may
+   stand between whole groups of acts. That is a third job, beside who
+   may see a group (C4 on the open page) and what is taken or refused
+   together (lack 7). The second draft put your word "layer" and C4 on
+   it, and it is neither. And what it reads from is the store's design,
+   not tonight's.
+4. **The floor's own tables, made from facts: possible at build, and not
    where to start.** The session first wrote that this is where "CRUD"
    pays first, because these are the most-changed parts. Neither half
    stands: the tenth takes a tenth of the changes, and the floor is what
@@ -1287,17 +1545,17 @@ as data they can change); and what you have decided already.
    file. And whoever may write in that lane changes the floor's rule at
    the next build, so the facts need the review that code gets: in the
    second case of the night one fact changed who may write a setting.
-   What is gained is a read and a history at the grain of a row, and the
-   night's count says that rows are what changes. Position: do not start
-   at the floor. Start where you pointed yourself, with a choice of those
-   who use Softland that sits in code today, how the command line reads a
-   bare word: "why is it being done in code and not code as data directly
-   in softland?" (quoted on the review page, at its question 11). One
-   default of one tool, kept as facts and read at run.
-6. **A module of ours beside the store that makes facts from the log.**
+   What is gained is a read and a history at the grain of a row.
+   Position: do not start at the floor. Start where you pointed yourself,
+   with a choice of those who use Softland that sits in code today, how
+   the command line reads a bare word: "why is it being done in code and
+   not code as data directly in softland?" (quoted on the review page, at
+   its question 11). One default of one tool, kept as facts and read at
+   run.
+5. **A module of ours beside the store that makes facts from the log.**
    It is the third way under "theirs", 3 below, and the only one of the
    three that changes what stands beside the store. So it is yours.
-7. **Spending on a comparison.** See "What research could come of it".
+6. **Spending on a comparison.** See "What research could come of it".
    The session does not ask for it.
 
 ### Theirs, with a default that Softland owes them
@@ -1312,14 +1570,21 @@ that default, in Softland's own lanes.
    first put this to you as a pick among three, then called it the choice
    of each tool. The examiner's hostile case breaks that too: two tools
    with two rules in one lane do not meet, since the uses that one writes
-   point at ids that the other never made. So it is a setting of the lane,
-   shared by its writers and readers, and chosen by whoever owns the lane.
+   point at ids that the other never made. So it is one choice for all
+   the lanes that are read as one, shared by their writers and readers: a
+   lane laid over someone else's base cannot choose alone. The second
+   draft called it "a setting of the lane". That is the store's word for
+   another thing: a lane's settings are three facts that only an owner
+   may write, and a fourth would be a rule of a gate, yours, and held by
+   the freeze. What is meant here is a fact that tools agree to read,
+   which is theirs.
    The session's default where the store is the truth: an id of its own,
    given at birth, with the name and the text as facts on it. Its ground:
    it is the only rule under which a renamed function is still the same
    thing. That ran once, in the trial's third task: the function kept its
-   id, and the rename was 14 facts in 9 acts, its text, its name, and the
-   text of each part that used the old name. No run shows this rule cheap.
+   id, and the rename was 14 facts in 9 acts: its text, its name, the text
+   of each part that used the old name, and 4 facts that a fault of the
+   bench wrote. No run shows this rule cheap.
    The replay with a matcher wrote the most facts of the three, by a
    fault that was counted and not mended; and a replay with ids given at
    birth cannot be made from git at all, since git does not say which
@@ -1373,13 +1638,35 @@ that default, in Softland's own lanes.
      language next to a store that "computes nothing over what they say".
    Whose: someone who brings a language of their own has only the first
    two, so between those the choice is theirs, for each lane and each
-   relation. The third is yours (6 above). Position for Softland's own
+   relation. The third is yours (5 above). Position for Softland's own
    code: the first, until the store is the place of truth for code; then
    the third for what many readers ask (who uses this); and never facts
    with no word on what they were made from.
 4. **A blank between two things, and a header.** A blank gap gets no
    thing. A header in a comment is a thing, or hangs on the form after it
    and moves when that form moves: the cut's choice.
+5. **The names of the keys.** `:file/path`, `:part/of`, `:part/order`,
+   `:part/kind`, `:part/name`, `:part/text`, and `:ref/from`, `:ref/to`,
+   `:ref/as` for the uses, were made in an hour to get runs going. The
+   second draft put them under "yours", as "the form of a stored record"
+   from the moment a log is kept, and proposed a prefix. The examiner's
+   second read found that this goes against your decision of 28 November
+   (entry 1): "A fact's key is an id: a readable keyword or a UUID", with
+   its case, "you could define "priority" as a thing in your lane, with
+   its own name and description, and use it as a key. Two people's
+   "priority" would not clash, and renaming it touches no fact." So a key
+   is a thing of the lane that uses it, and theirs. And "kept for good"
+   cannot be what makes a form yours: the store forgets nothing, so every
+   act sent to the live depot is kept for good. The session's default for
+   Softland's own lanes: keys as things of the lane, with their names as
+   facts on them, so that a rename touches no fact; a prefix on bare
+   keywords is the lesser means. Order as a number between neighbours,
+   which failed its first two-writer case, goes in as this experiment's
+   shape and not as "the order". What is yours here is only whether this
+   study's log is kept, which is the first thing under "Yours". Not sure,
+   and the examiner says so too: the root page does not define "the form
+   of a stored record". The reading here is that it means the store's own
+   forms: the act, the fact, the `softland.store` keys.
 
 ### Decided already
 
@@ -1391,13 +1678,18 @@ Named so that nothing above reads as a new question.
   group of acts of any size (25 and 27 November).
 - Each lane holds a copy of each grammar that it uses, and a gate reads it
   on its own task (7 October, entry 5). Not built.
-- Two writers of one thing are raised, and the group or lane decides, with
-  a default (27 November). Not designed.
+- A fact's key is an id, a readable keyword or a UUID, and a lane may
+  make a key a thing of its own (28 November, entry 1).
+
+Not decided, and named here so that it is not read as decided: two
+writers of one thing. Your sentence of 27 November is about conflicts
+that come from permission, and it gives a direction. It stands under
+"Yours", 2.
 
 ## Who did what, and where everything is
 
 The session planned the runs, wrote every brief and every guess, judged
-each result and wrote this report. Seven builders wrote and ran the
+each result and wrote this report. Eight builders wrote and ran the
 programs, each from a brief that is in [briefs/](briefs/), and none of them
 committed. One outside view, one second rater and one labeller of the
 matcher each saw only what their brief names. Two agents ran the trial. An
@@ -1405,23 +1697,30 @@ examiner was asked to break this report. Its sixteen findings are
 [runs/examiner/FINDINGS.md](runs/examiner/FINDINGS.md), saved by the session
 from its hand-back, word for word, since its own write was refused; the
 notebook's entry "The examiner's findings, and what was done about each"
-goes through them one by one. The examiner did not see the trial, the count
-of what a change is made of, the count of the other repositories by byte,
-the page, or this report as it stands now: nobody has tried to break those. Your limit on sessions of the higher kind
-(at most two, for higher-level work only) was kept: the outside view and
-the examiner.
+goes through them one by one. Its thirteen findings from a second read,
+of the report as it stood at 22:00, are
+[runs/examiner/FINDINGS-2.md](runs/examiner/FINDINGS-2.md), saved the same
+way, and the notebook's entry "The examiner's second read, and what was
+done about each" goes through those. The examiner did not see the turn's
+times on a quiet machine, the slow proof test by test, the count of which
+commits reach it, the counts by age and by size, the built page, or this
+report as it stands now: nobody has tried to break those. Your limit on
+sessions of the higher kind (at most two, for higher-level work only) was
+kept: the outside view and the examiner. The second read was the
+examiner's same session, asked again; no third was started.
 
 What went wrong in the running, each in the notebook at its time: the
 session guessed the clock several times in place of reading it; one
 builder lost a lane's id; the kernel killed one runtime for lack of memory
 at 20:32, which took the trial's store and one builder's lanes with it;
 the session's own wrapper for the trial's checks did not parse until
-20:40; and the first draft of this report went against two entries of the
-store's Decisions sections, which the examiner found. No result file was
-lost. Before the first push the session rewrote its own unpushed commits
-once, to take the names of models out of two files (the notebook, 21:02).
-The last tree is the same; the two bundles sent before that hold the old
-ids.
+20:40; the first draft of this report went against two entries of the
+store's Decisions sections, which the examiner found; and the session
+took three of the examiner's findings into the second draft without
+checking them, and each was wrong. No result file was lost. Before the
+first push the session rewrote its own unpushed commits once, to take the
+names of models out of two files (the notebook, 21:02). The last tree is
+the same; the two bundles sent before that hold the old ids.
 
 | what | where |
 |---|---|
@@ -1433,9 +1732,11 @@ ids.
 | the parser's cut; the sort and the three cases | [runs/cutter/](runs/cutter/RESULT.md), [runs/pass-e/](runs/pass-e/RESULT.md) |
 | the uses; the uses as things in the store | [runs/relations/](runs/relations/RESULT.md), [runs/cut-c/](runs/cut-c/RESULT.md) |
 | commits replayed three ways; the matcher judged blind | [runs/pass-c/](runs/pass-c/RESULT.md) |
-| the loop | [runs/pass-d/](runs/pass-d/) |
+| the loop; the turn's times on a quiet machine (its section 6b) | [runs/pass-d/](runs/pass-d/RESULT.md) |
+| the slow proof, test by test; which commits can reach it | [runs/pass-d/slow-proof-times.txt](runs/pass-d/slow-proof-times.txt); [runs/relations/reach.txt](runs/relations/reach.txt), from `reach.py` beside it |
 | two writers | [runs/two-writers/](runs/two-writers/RESULT.md) |
 | where the changes go; bytes by grain; the own merges | [runs/change-rate/](runs/change-rate/RESULT.md) |
+| the change count held against age, and against functions of the same size | [by-age.txt](runs/change-rate/by-age.txt), [by-size.txt](runs/change-rate/by-size.txt), from `by_age.py` and `by_size.py` beside them |
 | six other repositories | [runs/other-repos/](runs/other-repos/RESULT.md) |
 | the trial | [runs/trial/](runs/trial/) |
 | the outside view | [runs/related-work/VIEW.md](runs/related-work/VIEW.md) |
@@ -1443,4 +1744,4 @@ ids.
 | a run against your depot | [RERUN.md](RERUN.md) |
 | what a change to declared data is made of | [runs/row-changes/](runs/row-changes/tables.md) |
 | the second rater's forms and answers; the sort by name | [runs/rater/](runs/rater/), [runs/pass-e/by-name.tsv](runs/pass-e/by-name.tsv) |
-| the examiner's findings | [runs/examiner/FINDINGS.md](runs/examiner/FINDINGS.md) |
+| the examiner's findings, first and second read | [runs/examiner/FINDINGS.md](runs/examiner/FINDINGS.md), [runs/examiner/FINDINGS-2.md](runs/examiner/FINDINGS-2.md) |

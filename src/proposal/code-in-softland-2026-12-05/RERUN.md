@@ -38,10 +38,18 @@ rules, then a kept run.
 And the keys. The procedure says of `:file/path`, `:part/of`,
 `:part/order`, `:part/kind`, `:part/name`, `:part/text` and the keys of
 the uses that they "harden only if these facts go to a store that is
-kept". The store cannot forget. So a kept run does not write them bare:
-they take a prefix that says they are this experiment's. That is one more
-change to the program before it meets a real depot, in `x1.core`, where
-the facts are made.
+kept". The store cannot forget, so in a kept run they stay as written.
+The second form of this page said that they must therefore take a prefix,
+and put their names among what is yours. The examiner's second read
+([runs/examiner/FINDINGS-2.md](runs/examiner/FINDINGS-2.md), finding 1)
+found that this goes against your decision of 28 November (entry 1): "A
+fact's key is an id: a readable keyword or a UUID", and a lane may make a
+key a thing of its own, so that two lanes' keys of one name do not clash
+and a rename touches no fact. So the names are the choice of whoever
+writes the lane. For this study's own lanes the session would make each
+key a thing of the lane, with its name as a fact on it; a prefix on bare
+keywords is the lesser means. Either is a change to the program before it
+meets a real depot, in `x1.core`, where the facts are made.
 
 ## Two things that are not one
 
@@ -57,8 +65,9 @@ the facts are made.
 The session first wrote "not yet" on this page, because a log that only
 appends keeps its first shapes for good. That holds for the second thing
 and not for the first. So a kept run is wanted as the study's log, in the
-order given above, and no lane of it is to be called "the code". A fact on each lane that says
-it is this experiment's would keep a later reader from taking it for more.
+order given above, and no lane of it is to be called "the code". A fact
+on each lane that says it is this experiment's would keep a later reader
+from taking it for more.
 
 ## What is kept of tonight's own log
 
@@ -129,10 +138,13 @@ log is what you want. A second import after a change of shape does not
 take the first away: it adds a second lane, and the first is still there
 to be read by whoever holds its id.
 
-## What is yours to decide before any lane is "the code"
+## What is to be chosen before any lane is "the code"
 
 In the order the session would take them: the gap (a thing, or a fact of
 the form after it); the rule of identity; the prose as a place of its own;
-the key names; whether the uses are written as facts at all, or made by a
-topology or at read. Each is in the report with the session's position and
-its grounds.
+the key names; whether the uses are written as facts at all, or made at
+read. By the root page these are not yours: they belong to whoever
+writes code into a lane, and Softland owes them a default kept as data.
+One way of the last is yours: a module beside the store that makes the
+uses from the log. Each is in the report, under "Theirs" and "Yours",
+with the session's position for the default and its grounds.

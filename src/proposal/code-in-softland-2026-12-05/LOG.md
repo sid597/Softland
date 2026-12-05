@@ -1558,3 +1558,131 @@ by a factor that took 3.04 to 2.21): with lives 1.4 to 1.7, and 1.9 to 2.3
 for changes of code; without lives about the examiner's 2.0 to 2.2. For
 the others the session has no expectation, and says so: clj-kondo's two
 giant tables have no functions of their size to be held against.
+
+## 22:28 Tables against functions of their own size: what the count gave
+
+`runs/change-rate/by_size.py`, run at 22:20; what it printed is
+`by-size.txt`. With lives it found a living part for every row and counts
+the same 2,799 changes.
+
+| | expected | counted |
+|---|---|---|
+| Softland, with lives: tables against functions of their size | 1.4 to 1.7 | 1.47 by six bands, 1.47 by powers of two |
+| the same, changes of code alone | 1.9 to 2.3 | 2.04 and 2.09 |
+| Softland at the subject, without lives | about the examiner's 2.0 to 2.2 | 1.81; code alone 2.31 |
+| plain values, with lives | none written | 1.16 and 1.18 |
+
+The other repositories, on the parts at their heads: sci 1.43 (1.19 by
+part), penpot 1.75 (1.20), clj-kondo 0.63 (3.22), next-jdbc 0 (12 tables,
+no change), malli one change to 8 tables, ring one table. For the tables
+the second cut moves no number by more than 0.1. For plain values it moves
+penpot's from 1.59 to 1.90, so the values' numbers are softer.
+
+What it changes. The second draft's "most of that factor is size" and
+"with size taken out, no direction is shared" are both gone. In their
+place: against functions of their size a table is changed about one and a
+half times as often in three of the five repositories that have ten tables
+or more, less often in one, never in one. clj-kondo turns round between
+the two counts because six of its tables are over 4,000 bytes and take 24
+of its 27 changes: by part they make tables look busy, and against the 26
+functions of that size they are the quieter ones. The top band has no
+upper end, so tables of 12,000 and 33,000 bytes are held there against
+functions of 4,000 and up; that is a weakness of the count and it is the
+examiner's point about those two tables.
+
+The functions' own climb with size, with lives: 1.5 changes for each 100
+part-commits under 200 bytes, 3.1, 4.5, 6.0, 9.2, and 12.5 over 4,000.
+Eight times the changes for over twenty times the bytes.
+
+## 22:28 The examiner's second read, and what was done about each
+
+Its thirteen findings are `runs/examiner/FINDINGS-2.md`. Each was held
+against the lines that it cites before anything was changed; every
+citation that the session opened stood. "Checked" names what the session
+opened itself.
+
+| | the finding, short | checked against | what was done |
+|---:|---|---|---|
+| 1 | the names of keys are theirs, by the decision of 28 November | `src-store/README.md` 1397 to 1414 | moved from "Yours" to "Theirs" as its fifth; "Decided already" names the decision; the short answer's last lines changed |
+| 2 | "finished" says more than the check shows; a break outside the kept trees; the check's list as a map | `line_statements.clj` 1 to 8; the judge's `statements.clj` 583; both accounts; `check-t1.sh`, `check-t3.sh` | "passed the trial's check" throughout; the break is told in the trial passage and the short answer; the list is a new line under "What was not equal"; a new line under "What tonight cannot show" |
+| 3 | the two clocks end at different things; the ratios compare unlike spans; three verdicts on speed | `check-log.tsv`, `measure-f.json`, `measure-s.json` | "33 minutes each" and the three ratios are gone; 2,619 s and 1,969 s are given with what each ends at; guess 13's second part has no answer; the shares of time in the check are given as counted |
+| 4 | dividing by bytes takes no size out | the session's own count, above | the count by size class stands in place of the division in the short answer, the passage, the table of other repositories and the research section; "byte for byte" is named a division where it is still told |
+| 5 | two of the count of rows' three headline numbers follow from the rule and the sort; "fields, 5" is a floor | `src/x1/b7/row_changes.clj` 72 to 93 and 156 to 172; the two commits it names were not opened | the short answer leads with the tables' 54 of 64; the passage says what was open; the two "so" sentences are gone; guess 21 is marked |
+| 6 | the comparison does predict a direction; one merge gives no rate; files are not pairs | `runs/related-work/VIEW.md` 168 to 174 and 242 to 246 | research kind 3 rewritten |
+| 7 | the four drafted sentences | `runs/two-writers/RESULT.md`, case 5 | the fourth is withdrawn; the first names a clock, an end and what "past the build" means; the second says that it turns on his list; the third is called a target and held against the slow proof |
+| 8 | "7 is C4" and "your layer" | `src/proposal/OPEN-FOR-SID.md` 314 to 326 | lack 7 has a plain term and is said not to be on the open page; "as of" is named as a third job |
+| 9 | "a setting of the lane" | the report's own lines on a lane's three settings | "one choice for all the lanes that are read as one"; the word is given back to the store |
+| 10 | two writers under two heads; "as you said" too wide; his own line on A5 | `src-store/README.md` 1700 to 1707 | taken out of "Decided already" and named there as not decided; "as you said" narrowed; his line on A5 quoted under "Yours" 1 |
+| 11 | "most of a turn is the build" | builder 8's numbers | "half of a quiet turn"; point 1 of the answer on building leads with the whole check |
+| 12 | the page's "exact", and "half" with no word of the one merge | `page/content.py` | changed on the page; the report gives 55% with 32% beside it |
+| 13 | eight small things | `bench-log-summary.txt`, `s-t1.diff`, `runs/pass-c/RESULT.md` 63 to 68 | each changed where it stands: the 14 facts, the lost newline, the 252 KB written, the file agent's counts for two tasks, `opened.py`'s output not kept, 10.6% beside 11.4%, "the 70 accepted" |
+
+Three of the thirteen began in the examiner's own first findings (its 3,
+13 and 14), and it says so. The session had taken all three into the
+second draft without holding them against anything: "mostly size", "it
+predicts no direction and no size", and the reading that made key names
+his. That is the session's error. An examiner's finding is a claim like
+any other.
+
+Not done about the second read: the judge was not run against the store
+agent's third tree, so the break is read and not run; the count of rows
+was not made again with a rule that sees a field's form; and the other
+repositories were not held against size with lives, since their rows cover
+a window.
+
+## 22:40 The re-run page, two rounded numbers, and the page's third form
+
+Three things after the entry above.
+
+**The re-run page.** `RERUN.md` still said that a kept run "does not
+write them bare: they take a prefix", and headed its last section "What
+is yours to decide before any lane is 'the code'". Both go against
+finding 1 of the second read. Changed: the names of the keys are the
+choice of whoever writes the lane (28 November, entry 1); the last
+section says that its choices are theirs, with a default that Softland
+owes them, and that one way of the last (a module beside the store) is
+Sid's.
+
+**Two numbers rounded wrongly in the report.** Recomputed by hand from
+the band table that `by_size.py` printed. penpot's tables against
+functions of their size: 94 changes over 53.58 expected is 1.754, which
+is 1.8 to one place and not the 1.7 that the report gave; the second cut
+gives 1.67. The report now says "1.7 to 1.8" in the three places. And
+clj-kondo's plain values: 15 over 15.76 is 0.952, and 0.89 by the second
+cut; the report said "0.9" and now says "0.9 to 1.0". No other number of
+that count sits on a rounding edge.
+
+**The page.** `page/content.py` brought to the report's third form by
+one pass (the examiner's finding 12 named two of its lines; the rest
+follows the report):
+
+- the opening says third form, and what the examiner has not seen;
+- nine cards for eight: the tables' card says 1.5 against functions of
+  their size and how the 1.2 was wrong; the rows' card leads with the 54
+  of 64; the trial's card says "past the trial's check" and names the
+  break; a new card for the slow proof and its reach; the prose card
+  carries the one merge;
+- in place of the bars "for each 1,000 bytes": the tables' factor by
+  what it is held against (3.0, 2.2, 1.8, 1.5), and the functions'
+  changes by band of size, which is why a division by bytes takes
+  nothing out;
+- three new figures in the loop's section: the four pure proofs each
+  alone, the slow proof test by test, and which changes can reach it;
+- the trial: "passed the trial's whole check", the two clocks, the break
+  outside the kept trees, the proofs that no check ran, the check's list
+  used as a map, two faults of the bench;
+- other repositories: against functions of the tables' size in place of
+  "byte for byte";
+- twenty-five guesses; three drafted sentences and the fourth withdrawn;
+  six lines under Sid's and five under theirs, with the names of the keys
+  moved; "Decided already" with the decision on keys, and two writers
+  named as not decided.
+
+The template got one rule: a figure may span both columns
+(`"wide": True`), used for the table of the three cases, which was cut
+off at the right in half a row. Checked: nothing overflows at 360, 390
+and 1,280 px; screenshots read at 1,280 light and 390 dark; every number
+new on the page stands in the report, the notebook or a kept output (a
+check of tokens, not of sense).
+
+Nobody but the session has read the page's third form.
