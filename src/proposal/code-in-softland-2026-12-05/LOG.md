@@ -2327,3 +2327,24 @@ still adding to it, and what went in after 23:38 it may not have seen:
 one line under what tonight cannot show, the paragraph that says the
 last hour is no research, the paragraph on the two small things in none
 of the three lists, and the sentence on 2,019 worlds and 13 ends.
+
+## 23:44 The last state
+
+The page was built again after the second audit and published at 23:44
+as the same artifact, version `1796514249-d2fe`. The report went to Sid
+through the app at the same time. Every commit of the night is pushed to
+`claude/lucid-brahmagupta-kw7ryp`; nothing was merged and no pull
+request was made. The session's own check of 00:45 is taken away, since
+nothing is left for it.
+
+Not done, and said in the report where each belongs: the count of rows
+with a rule that sees a field's form; other repositories held against
+age or size with lives; the matcher's mending; any paper read in full;
+anyone but the session and two audits of numbers on the third form;
+whether the slow proof's moves are of the kind where order cannot
+matter; the proof's time on Sid's machine; why a third of the sampler's
+ticks gave no sample.
+
+What lies in scratch ends with the container: the old trees, the
+recording and its print, the clones of the six repositories, builder
+2's worktree.
