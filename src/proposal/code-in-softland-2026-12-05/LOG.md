@@ -2161,3 +2161,26 @@ worlds, and they multiplied five to thirteen times in three days. That
 `reading` holds 40% is a number about the store only as far as the
 proof's small worlds are like a live read's, which nothing here
 measured: a world of the proof has a handful of rows.
+
+## 23:34 Guess 28, continued once more: which of two commits, before the run
+
+Read from git while the queue ran. Two of the three in-between runs are
+in: 87 s at ca33cd0 and 317 s at e7f1f6c, so the step lies between
+those two. In that range the rights query came into the source at
+7f75eee (28 November, 01:26, "Permissions Loop 3: wire Ring 2 Rama
+gates, lane-rights, and live read-set gating": `lane-rights` is in
+four files of the read path there). The proof was brought to it two and
+a half hours later at e7f1f6c, which changes files under test-store
+only. At 7f75eee the proof's text is still ca33cd0's, byte for byte: no
+`:serve-rights`, no `:arrive-rights`.
+
+So one more run tells the two apart: the proof as it stood at 7f75eee,
+the old proof against the new source, made and run the same way, after
+the third in-between run ends.
+
+The guess: some check fails there (6 in 10). The source had moved and
+the proof had not, and a read's standing in a lane would wait on an
+answer that the old player never serves. If none fails, the whole
+command takes 87 s within a fifth, since the worlds are the old
+player's. It is no blind guess about the time: both neighbours are
+known.
