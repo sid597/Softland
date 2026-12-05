@@ -2,7 +2,8 @@
  "meta": {
   "kicker": "Experiment Sheet 1 · run 5 to 6 December 2026 · subject: commit 26937a0e",
   "lede": [
-   "Softland's own code was put into Softland's store, read, changed, brought back out and built, in a store that ended with the night's container. This page shows what that looked like and what was counted. The report beside it says what the session makes of it."
+   "Softland's own code was put into Softland's store, read, changed, brought back out and built, in a store that ended with the night's container. This page shows what that looked like and what was counted. The report beside it says what the session makes of it.",
+   "Both are in their second form. An examiner was set on the first and found sixteen things wrong or said too strongly; the notebook goes through them one by one. The examiner has not read this form."
   ],
   "footer": "Every number is from a run of the night and names its file under src/proposal/code-in-softland-2026-12-05/. One repository, one machine, one run of each thing unless said. Views are marked as views."
  },
@@ -12,7 +13,7 @@
  "findings": [
   {
    "t": "The code sits in the store as text and comes back as the same files.",
-   "d": "3,551 text files went in as 59,752 parts and came back with git's id for each. The tree from the store built and passed the store's proofs.",
+   "d": "3,551 text files went in as 59,752 parts and came back with git's id for each. The tree from the store built and passed the store's proofs. What was never written did not come back: a file's mode.",
    "how": "Ran. It could hardly have failed: a cut that tiles a text gives the text back."
   },
   {
@@ -21,23 +22,33 @@
    "how": "Ran. Softland's own habit: under 15% in six other repositories."
   },
   {
-   "t": "The tables that hold code change three times as often as computation.",
-   "d": "14 of 1,160 definitions. They are changed mostly as code, and two of them are among the four most-changed parts of the tree.",
-   "how": "Ran. The same direction in three other repositories, at 1.2 to 3.2 times."
+   "t": "The tables that hold code change three times as often as computation, part for part.",
+   "d": "14 of 1,160 definitions, changed mostly as code. Most of the factor is size: byte for byte it is 1.2, and 2 for changes of code. Two of the fourteen carry 36 of the 85 changes.",
+   "how": "Ran. Part for part, the same direction in three of four other repositories with ten tables or more."
+  },
+  {
+   "t": "What is done to the code's declared data is done to its rows.",
+   "d": "Of 140 changes of code to the definitions that are data by their form, 129 added, removed or changed rows. In the plain values the rows are plain (65 of 75). In the tables they hold code or a function's name (54 of 64).",
+   "how": "Ran, with a guess written before it. One repository, and 121 of the 140 are to twenty definitions."
   },
   {
    "t": "A part is finer than a file and coarser than a line.",
-   "d": "In the one real merge where both sides changed the same files, both changed the same part in 7 files. Git stopped in 2 and merged 5 with no word.",
+   "d": "In the one real merge where both sides changed the same files (9 files), both changed the same part in 7. Git stopped in 2 and merged 5 with no word.",
    "how": "Ran, on one merge."
   },
   {
-   "t": "In a lane that two writers share, the careless writer wins.",
-   "d": "A write that names nothing it replaces becomes current, in both orders of sending. The writer who named what it read is the one refused.",
+   "t": "In a lane that two writers share and that already holds the place, the careless writer wins.",
+   "d": "A write that names nothing it replaces becomes current. Sent last, it covers the careful writer's text. Sent first, it makes the careful writer, who named the fact that it read, the one refused.",
    "how": "Ran once each. It follows from the store's own model page."
   },
   {
-   "t": "The store lacks a dozen things for this use.",
-   "d": "A write that holds only if the place is empty, a read as of a stamp, a way to take a covering fact away, a find by text, and more. Each was met in a run.",
+   "t": "An agent with the store alone, and no file, finished the same three small changes as an agent with files.",
+   "d": "All six passed the same whole check. By the clock, 33 minutes each for the three; task by task the store's agent took 1.4, 0.9 and 0.5 times the file agent's time.",
+   "how": "Ran once each, under conditions that were not equal. It says that it can be done, and nothing about which is faster."
+  },
+  {
+   "t": "The store lacks fifteen things for this use.",
+   "d": "A write that holds only if the place is empty, a read as of a stamp, a way to take a covering fact away, a find by text, and more. Each was met in a run. Seven are Sid's to decide; six are reads; two are the writing tool's.",
    "how": "Ran and read. Several are on the store's own page as not built."
   }
  ],
@@ -305,7 +316,7 @@
       ]
      ],
      "src": "runs/pass-a/RESULT.md, runs/pass-b/RESULT.md, runs/cut-c/RESULT.md",
-     "after": "The kept trees are the store, the wire, the command line, the runtime, Auth, their proofs and deps.edn."
+     "after": "The kept trees are the store, the wire, the command line, the runtime, Auth, their proofs and deps.edn. The compare held the id of each file's content, and not its mode."
     },
     {
      "type": "table",
@@ -347,6 +358,11 @@
        "the largest function of the kept trees",
        "64,053 bytes",
        "1,483 bytes under the limit on one value"
+      ],
+      [
+       "a file's mode",
+       "13 links, 22 executables",
+       "the program wrote no fact for it: a symbolic link comes out as a plain file that holds the link's path"
       ]
      ],
      "src": "runs/pass-a/RESULT.md, runs/pass-b/RESULT.md, runs/cutter/RESULT.md"
@@ -382,7 +398,7 @@
       ],
       [
        "a unit of permission",
-       "a lane"
+       "permissions, as facts of their own; today a permission's default group is a lane"
       ],
       [
        "a unit of reading",
@@ -392,7 +408,8 @@
        "a unit of history",
        "acts, in the lane's order"
       ]
-     ]
+     ],
+     "after": "A lane is the store's unit of order: “What one gate puts in order is a lane”. Two lanes over one base gave two versions of the code at once, with no copy of what they share."
     }
    ]
   },
@@ -450,8 +467,8 @@
        "clj-kondo",
        {
         "chip": "held-yes",
-        "t": "30,133 uses, 567 requires",
-        "note": "79.2% of the uses point outside the kept trees"
+        "t": "70,109 uses on 30,133 edges",
+        "note": "and 567 requires. From the kept source alone 79.2% of the uses point outside it; from all of the kept trees, proofs included, 59.0%"
        }
       ],
       [
@@ -574,10 +591,11 @@
   },
   {
    "sheet": "Having clarity on how smth I understand can be CRUD vs having pure code in data",
-   "title": "What is data by its form, and where the changes go",
+   "title": "What is data by its form, and what is done to it",
    "prose": [
-    "The session's reading of the two words: under CRUD the store holds the fact and code is made from it; under pure code in data the store holds the text. A program sorted every definition of the kept source by its form, and a second reader who had only the rule agreed on 100 of 100.",
-    "A tenth of the definitions is data by its form. But over the 96 commits of the history that change this source, that tenth is not where little happens: the tables that declare the model are changed three times as often as computation, and mostly as code."
+    "The session's reading of the two words: under CRUD the store holds the fact and code is made from it; under pure code in data the store holds the text. It is the session's reading and no more, and this is the line of the sheet that the night answered least. A program sorted every definition of the kept source by its form. A second reader, given the rule and 100 forms and not the program's answers, agreed on 100 of 100: the rule is applied as a reader applies it, which does not make it the right reading of CRUD.",
+    "A tenth of the definitions is data by its form, and over the 96 commits that change this source it takes a tenth of the changes. Part for part the tables that hold code are changed three times as often as computation, and mostly as code. Most of that factor is size: byte for byte it is 1.2.",
+    "What is done to this data is done to its rows. A count that was added after the examiner, with a guess written before it: of 140 changes of code to these definitions, 129 added, removed or changed rows."
    ],
    "grid": true,
    "figures": [
@@ -657,8 +675,8 @@
        "quiet": true
       }
      ],
-     "src": "runs/pass-e/RESULT.md, the list of the 119",
-     "after": "The code keeps a number in one of three places by who may change it: a limit of the floor in a def, a default that whoever opens the store can give, and a lane's settings as facts."
+     "src": "runs/pass-e/by-name.tsv, one row for each of the 119",
+     "after": "The sorting has weak rows: version, everyone and system stand under names and read like words of the model. The code keeps a number in one of three places by who may change it: a limit of the floor in a def, a default that whoever opens the store can give, and a lane's settings as facts."
     },
     {
      "type": "bars",
@@ -691,6 +709,39 @@
       }
      ],
      "src": "runs/change-rate/RESULT.md"
+    },
+    {
+     "type": "bars",
+     "title": "The same changes, for each 1,000 bytes that the class holds",
+     "sub": "A table is the larger thing: 1,532 bytes on average against a function's 615.",
+     "rows": [
+      {
+       "name": "values",
+       "small": "39,881 bytes",
+       "value": 5.14,
+       "label": "5.1"
+      },
+      {
+       "name": "tables with code inside",
+       "small": "21,449 bytes",
+       "value": 3.96,
+       "label": "4.0"
+      },
+      {
+       "name": "ns forms",
+       "small": "114,729 bytes",
+       "value": 3.51,
+       "label": "3.5"
+      },
+      {
+       "name": "computation",
+       "small": "639,746 bytes",
+       "value": 3.25,
+       "label": "3.3"
+      }
+     ],
+     "src": "runs/change-rate/by_byte.py, from the two result files",
+     "after": "So the factor of 3.0 part for part is 1.2 byte for byte. For changes of code alone it is 2: tables 3.0 for each 1,000 bytes, computation 1.4. Two of the fourteen tables, act/shapes and rule-checks, carry 36 of the 85 changes. All data by form together is 9.7% of the forms and takes 11.4% of the changes; computation takes 78%."
     },
     {
      "type": "stacks",
@@ -800,6 +851,98 @@
      "after": "One merge carries 895 of the 1,604 prose-only changes. Without the three largest commits, prose-only is 31.8% of the changes to computation."
     },
     {
+     "type": "stacks",
+     "title": "140 changes of code to the data by form, by what changed",
+     "sub": "Each change sorted by what differs between the text before and the text after. A row is one entry of a map, or one item of a vector or a set.",
+     "legend": [
+      [
+       "s3",
+       "rows, all of them plain data"
+      ],
+      [
+       "s2",
+       "rows, where a changed row names a function"
+      ],
+      [
+       "s1",
+       "rows, where a changed row holds code"
+      ],
+      [
+       "sq",
+       "one plain value, the rows' fields, the kind of the whole"
+      ]
+     ],
+     "rows": [
+      {
+       "name": "values",
+       "small": "65 of 75: plain rows",
+       "end": "75",
+       "segs": [
+        {
+         "v": 65,
+         "cls": "s3",
+         "label": "65",
+         "name": "rows added, removed or changed, all of them plain data"
+        },
+        {
+         "v": 1,
+         "cls": "s2",
+         "label": "1",
+         "name": "a changed row names a function"
+        },
+        {
+         "v": 1,
+         "cls": "s1",
+         "label": "1",
+         "name": "a changed row holds code"
+        },
+        {
+         "v": 8,
+         "cls": "sq",
+         "label": "8",
+         "name": "one plain value 4, the rows' fields 3, the kind of the whole 1"
+        }
+       ]
+      },
+      {
+       "name": "tables with code inside",
+       "small": "54 of 64: code or a function's name",
+       "end": "64",
+       "segs": [
+        {
+         "v": 8,
+         "cls": "s3",
+         "label": "8",
+         "name": "rows added, removed or changed, all of them plain data"
+        },
+        {
+         "v": 16,
+         "cls": "s2",
+         "label": "16",
+         "name": "a changed row names a function"
+        },
+        {
+         "v": 38,
+         "cls": "s1",
+         "label": "38",
+         "name": "a changed row holds code"
+        },
+        {
+         "v": 2,
+         "cls": "sq",
+         "label": "2",
+         "name": "the rows' fields"
+        }
+       ]
+      }
+     ],
+     "opt": {
+      "max": 75
+     },
+     "src": "runs/row-changes/tables.md",
+     "after": "One more of the 140 is to a computed value. Over all 140: plain rows 73, a function's name 17, code 39, one plain value 5, the rows' fields 5, the kind of the whole 1. The builder read twelve by hand and agreed with all twelve; a key that is renamed counts as a row removed and a row added. 121 of the 140 are to twenty definitions, in one repository."
+    },
+    {
      "type": "table",
      "title": "Three cases: the store holds the fact, and the code is made from it",
      "sub": "The facts sit in a lane of their own. A maker, written for each case, reads them and writes the definition's text.",
@@ -839,7 +982,7 @@
         "chip": "held-yes",
         "t": "the same bytes"
        },
-       "one key's \"written again\" to false: one fact",
+       "one key's “written again” to false: one fact",
        "2 of 754 fail: who may write a setting had changed"
       ],
       [
@@ -884,6 +1027,12 @@
        1
       ],
       [
+       "the ns form of record.rows",
+       "wiring and the namespace's docstring",
+       21,
+       3
+      ],
+      [
        "act/shapes",
        "a table: the act's shape, declared as data",
        18,
@@ -894,16 +1043,15 @@
        "a table: each rule and its check",
        18,
        13
-      ],
-      [
-       "declaration/store-keys",
-       "a plain map: the store's own keys",
-       16,
-       10
       ]
      ],
-     "src": "runs/change-rate/RESULT.md"
+     "src": "runs/change-rate/RESULT.md",
+     "after": "declaration/store-keys, a plain map of the store's own keys, has 16 (10 as code), in seventh place with two others."
     }
+   ],
+   "closing": [
+    "The sheet's line begins “smth I understand”, and the session's rule was about brackets. The nearest the night comes to the line: a thing can be created, read, updated and deleted as records when what people do to it is done to its rows, and when what stands in a row is plain. For the store's keys, words, reasons and limits that is so: 69 of 75 changes. For the tables it is half so: rows come and go as rows, and what is in a changed row is a function or its name 54 of 64 times, so a record for such a row holds code as text, or points at code.",
+    "What the count cannot say: which of these things Sid understands, and whether he would want to change them through anything but the code. Nobody asked him. It is the first question of the next sheet."
    ]
   },
   {
@@ -1071,8 +1219,8 @@
        },
        {
         "chip": "lost",
-        "t": "both taken",
-        "note": "the careless one is read, in both orders of sending"
+        "t": "the careless one is read",
+        "note": "sent last, both are taken and it covers; sent first, the careful one is refused"
        },
        {
         "chip": "lost",
@@ -1081,7 +1229,7 @@
       ]
      ],
      "src": "runs/two-writers/RESULT.md",
-     "after": "Each case ran once. In the repository's own history one merge had both sides change the same Clojure files: both changed the same part in 7 files, and git, by lines, stopped in 2 and merged 5 with no word. A part is finer than a file and coarser than a line."
+     "after": "Each case is one file and one run; cases 2, 3 and 6 also ran in the other order of sending. In the one real merge of this repository where both sides changed the same Clojure files (9 files), both changed the same part in 7; git, by lines, stopped in 2 and merged 5 with no word. Whether those five were wrong was not checked. A part is finer than a file and coarser than a line."
     },
     {
      "type": "bars",
@@ -1165,7 +1313,7 @@
     {
      "type": "bars",
      "title": "Where the time of a turn goes",
-     "sub": "Three turns with the machine's load at 26 on four cores, so every time is an upper bound. Bars at the middle of each range.",
+     "sub": "A turn is an act, the tree out and one proof. Three turns, with the machine's load at 26 on four cores, so every time is on the high side. Bars at the middle of each range.",
      "rows": [
       {
        "name": "the smallest proof",
@@ -1192,8 +1340,8 @@
        "label": "47 to 93 ms"
       }
      ],
-     "src": "runs/pass-d/RESULT.md",
-     "after": "A turn is 13 to 24 s. The act is under 1% of it. The cost of a turn is the build, as it is with files."
+     "src": "runs/pass-d/RESULT.md and log.edn",
+     "after": "The three turns took 18.2, 14.3 and 18.9 s. The act is under 1% of each; the proof and its JVM 45, 50 and 72%; bringing the tree out of the store is the rest, and files do not have that cost. The proof in these turns is the smallest of the store's and cannot see the change: the one that can took minutes under that load. A second set of times on a quiet machine was not run."
     },
     {
      "type": "table",
@@ -1257,11 +1405,209 @@
    ]
   },
   {
+   "sheet": "How do I optimise for building in softland",
+   "title": "The trial: one agent with the store alone, one with files",
+   "prose": [
+    "The same three tasks in the same words, one run each. The store's agent had no file of the code. It had a command line over the store, made by a builder that evening: find the parts whose text matches, read a part, write a part, bring the tree out, check it. A script over its transcript confirms that it opened no file of the code.",
+    "Both finished all three, by the same whole check: a check for the task and the store's four pure proofs. The conditions were not equal, by the session's own faults, so this says that it can be done and nothing about which is faster. What both spent most on was the same thing: the whole check, about five minutes each time."
+   ],
+   "figures": [
+    {
+     "type": "table",
+     "title": "Three tasks, both agents",
+     "sub": "The tasks: the most facts that one act may hold goes from 256 to 300; the command line gets a new command, whoami; the function next-stamp is renamed. Seconds run from a task's start to its end; “in the check” is the part of them inside the whole check or waiting for it; characters are what the tools gave the agent; files changed are the files that differ from the start. No bars are drawn for the times: the conditions were not equal, and a picture would invite the comparison.",
+     "head": [
+      {
+       "t": ""
+      },
+      {
+       "t": "limit",
+       "num": true
+      },
+      {
+       "t": "command",
+       "num": true
+      },
+      {
+       "t": "rename",
+       "num": true
+      }
+     ],
+     "rows": [
+      [
+       "done, by the whole check",
+       "both",
+       "both",
+       "both"
+      ],
+      [
+       "seconds: files",
+       695,
+       653,
+       788
+      ],
+      [
+       "seconds: store",
+       1000,
+       591,
+       380
+      ],
+      [
+       "in the check: files",
+       "none",
+       333,
+       317
+      ],
+      [
+       "in the check: store",
+       465,
+       448,
+       289
+      ],
+      [
+       "tool calls: files",
+       54,
+       22,
+       17
+      ],
+      [
+       "tool calls: store",
+       32,
+       14,
+       8
+      ],
+      [
+       "characters: files",
+       123218,
+       48216,
+       14320
+      ],
+      [
+       "characters: store",
+       133230,
+       34096,
+       8646
+      ],
+      [
+       "files changed: files",
+       9,
+       2,
+       5
+      ],
+      [
+       "files changed: store",
+       9,
+       2,
+       6
+      ]
+     ],
+     "src": "runs/trial/measure.py over both transcripts, check-log.tsv, diffs/",
+     "after": "By the clock, from first start to last end: 2,005 s for the file agent and 1,971 s for the store's, 33 minutes each. The file agent's second and third tasks overlap by five minutes. In its first task the file agent could run no whole check, since the session's wrapper was broken, and ran the four proofs itself, twice; the whole check ran later and passed. The store's agent waited 142 s and 151 s of its first two checks behind the file agent's."
+    },
+    {
+     "type": "table",
+     "title": "What the store's agent did in the store",
+     "head": [
+      {
+       "t": ""
+      },
+      {
+       "t": "limit",
+       "num": true
+      },
+      {
+       "t": "command",
+       "num": true
+      },
+      {
+       "t": "rename",
+       "num": true
+      }
+     ],
+     "rows": [
+      [
+       "calls of its command line",
+       65,
+       19,
+       21
+      ],
+      [
+       "reads of the store",
+       685,
+       149,
+       76
+      ],
+      [
+       "megabytes those reads gave",
+       "31.6",
+       "40.9",
+       "10.3"
+      ],
+      [
+       "parts read by id",
+       30,
+       6,
+       9
+      ],
+      [
+       "facts written",
+       37,
+       4,
+       14
+      ],
+      [
+       "acts",
+       27,
+       4,
+       9
+      ]
+     ],
+     "src": "runs/trial/bench-log.edn, by bench_log.py",
+     "after": "Over the three tasks: 105 calls, 83 MB read from the store to change a few kilobytes, 55 facts in 40 acts, none refused. Each find by text read the whole lane, since the store has no read by text. The rename kept the function's id: its text, its name, and the text of each part that used the old name."
+    },
+    {
+     "type": "list",
+     "title": "What was not equal",
+     "sub": "So the times are no comparison of two ways of working.",
+     "items": [
+      "The session's wrapper for the checks did not parse until 20:40. The file agent could run no check in its first task. The store's agent's first start could run no check at all and was thrown away.",
+      "The runtime was killed for lack of memory at 20:32. The store's agent started again from nothing at 20:47, with a wrapper that worked and most builders finished. The file agent had worked since 20:24 at a load of 10 to 26.",
+      "One lock for the whole check: the store's agent waited behind the file agent's checks.",
+      "Each call of the store's command line is a new JVM of 6 to 16 s.",
+      "One run each. A second run of either could differ by more than the two differ from each other."
+     ],
+     "src": "LOG.md at 20:32, 20:40 and 21:37; runs/trial/account-s-first-try.md"
+    },
+    {
+     "type": "list",
+     "title": "Read from the two trees, and from the store agent's account",
+     "items": [
+      "The two agents made nearly the same changes. In the first task both raised max-act-bytes to 22,118,400 and :run-start-places to 300 by their own judgment, since the code's own words derive both from the limit. The second task's changes are the same, line for line. In the third the store's agent also renamed a keyword that the file agent left alone.",
+      "What the store's agent asked for at the end: a search narrowed by path or by a pattern to leave out, a write to many parts in one call (the rename was 9 calls, the limit 27), and a way to run one proof.",
+      "One fault of the bench showed: writing a markdown section back turned its kind into plain lines with no name.",
+      "A symbolic link comes out of the store as a plain file that holds the link's path."
+     ],
+     "src": "runs/trial/diffs/ and account-s.md"
+    },
+    {
+     "type": "list",
+     "title": "An answer to the sheet's line, as far as the night reaches",
+     "sub": "A view of the session, not a run. In the order of what each would save.",
+     "items": [
+      "Most of a turn is the build, and the store adds the making of the files. Not run, and the session's guess for the next sheet: a process that stays up, holds the code, takes a changed part from a watch and loads it, and runs only the checks that reach that part. The two ends of that turn were measured: the act at 0.05 to 0.09 s and the push at 0.23 to 0.26 s. The whole build from the tree stays as the check that counts.",
+      "Reads that code asks for and the store lacks: a find by text, by the start of a path, by two keys at once; one file in one read.",
+      "For more than one writer: design how both are kept and how the conflict is raised. Sid gave the direction on 27 November, and no design exists. The first step is small and in Softland's own tools: the command line's write names nothing that it read.",
+      "Keep git as the place of truth until those reads and that design are there. Over files, the store gave tonight: who uses a thing as a read, two versions with no copy, a change pushed live, and work on parts with no file in front of the worker. It took away: a find by text, an undo, a file's mode, and git's merge of two changes that lie apart inside one function."
+     ]
+    }
+   ]
+  },
+  {
    "sheet": "There is generalisation to be derived from this work vs future work",
    "title": "What is Softland's own, and what is shared",
    "prose": [
     "The same count was run over the most recent commits of six public Clojure repositories, to see which of the night's numbers describe code and which describe this repository.",
-    "Softland's own: that half of the changes to a function are changes of its prose, and that plain values change as often as computation. Shared, as far as six repositories can say: a small share of the definitions is data by its form, and where a repository has tables that declare things, they change faster than its computation."
+    "Softland's own: that half of the changes to a function are changes of its prose, and that plain values change as often as computation. Shared, as far as six repositories can say: a small share of the definitions is data by its form; and in three of the four others that have ten tables or more, tables change faster than computation part for part, while in the fourth no table changed. Whether that is more than size was not counted there. In Softland it is mostly size."
    ],
    "grid": true,
    "figures": [
@@ -1319,7 +1665,7 @@
       }
      ],
      "src": "runs/other-repos/RESULT.md",
-     "after": "ring's 14.7% is 2.9% without the version text of its project file, which the rule reads as a docstring."
+     "after": "ring's 14.7% is 2.9% without the version text of its project files, which the rule reads as a docstring."
     },
     {
      "type": "bars",
@@ -1372,34 +1718,45 @@
     {
      "type": "bars",
      "title": "Tables against computation: changes for each part, as a ratio",
-     "sub": "Only the repositories with enough tables to count.",
+     "sub": "The repositories with ten tables or more. Part for part, and not byte for byte.",
      "rows": [
       {
        "name": "clj-kondo",
+       "small": "23 tables; two carry 21 of the 27 changes",
        "value": 3.22,
        "label": "3.2 times",
        "quiet": true
       },
       {
        "name": "Softland",
+       "small": "14 tables; two carry 36 of the 85",
        "value": 3.04,
        "label": "3.0 times"
       },
       {
        "name": "penpot",
+       "small": "467 tables",
        "value": 1.2,
        "label": "1.2 times",
        "quiet": true
       },
       {
        "name": "sci",
+       "small": "10 tables",
        "value": 1.19,
        "label": "1.2 times",
+       "quiet": true
+      },
+      {
+       "name": "next-jdbc",
+       "small": "12 tables, none changed in 37 commits",
+       "value": 0,
+       "label": "0",
        "quiet": true
       }
      ],
      "src": "runs/other-repos/RESULT.md",
-     "after": "The limits: six repositories, windows from seven weeks to twenty months, a rule that reads form and not meaning, and no row checked by hand."
+     "after": "The limits: six repositories, windows from seven weeks to two years, a rule that reads form and not meaning (it sees a little over half of sci's code), and no row checked by hand."
     },
     {
      "type": "table",
@@ -1439,6 +1796,46 @@
        "git, tonight"
       ]
      ]
+    },
+    {
+     "type": "table",
+     "title": "What carries over to things that are not code",
+     "sub": "A view of the session. Nothing that is not code was run, beyond markdown going in by its sections and coming back.",
+     "head": [
+      {
+       "t": "what the night met with code"
+      },
+      {
+       "t": "for an outline, a paper, a graph of claims"
+      }
+     ],
+     "rows": [
+      [
+       "a blank between two things is no thing; a header in a comment is one",
+       "the same for the blank between two paragraphs, and for a heading"
+      ],
+      [
+       "three rules of identity, and a matcher that guesses",
+       "the same three, and worse: a paragraph has no name to match by. A thing that is born in the store never needs the matcher"
+      ],
+      [
+       "order as a number failed with two writers",
+       "every list, outline and document has an order. The store has no rule for it, and the first two people who write in one outline will meet what the two writers met"
+      ],
+      [
+       "what points at what is as good as the tool",
+       "for prose it is said by the writer (a link) or guessed"
+      ],
+      [
+       "the way back out is required, and a build checks it",
+       "needed only while another tool holds the truth. Nothing checks it as a build does"
+      ],
+      [
+       "a part is coarser than a line",
+       "for prose a paragraph is the natural part, and nothing finer exists to compare with"
+      ]
+     ],
+     "after": "The line on order is the most general thing the night found, and it is not about code: nothing lets a writer say “only if this place is still as I saw it” about a place that it does not hold yet."
     }
    ]
   },
@@ -1446,13 +1843,18 @@
    "sheet": null,
    "title": "What the store does not have for this use",
    "prose": [
-    "Each line was met in a run. None is a fault of the store against its own page; several are on that page already, under what cannot be got back and what is not decided. They are what this use asks of it."
+    "Each line was met in a run. None is a fault of the store against its own page; several are on that page already, under what cannot be got back and what is not decided. They are what this use asks of it.",
+    "They are not all Sid's to decide. Five are rules of a gate and two are kinds of value: those are his. Six are reads, which a session may build. Two belong to the tool that writes code in."
    ],
    "figures": [
     {
      "type": "table",
-     "title": "Wanted, what the store has today, and what it cost in the night",
+     "title": "Wanted, what the store has today, what it cost in the night, and whose it is",
      "head": [
+      {
+       "t": "",
+       "num": true
+      },
       {
        "t": "what this use wanted"
       },
@@ -1461,76 +1863,120 @@
       },
       {
        "t": "what it cost"
+      },
+      {
+       "t": "whose"
       }
      ],
      "rows": [
       [
+       1,
        "a value that is bytes",
        "no value for bytes",
-       "317 files, half of the repository's bytes, stayed outside"
+       "317 files, half of the repository's bytes, stayed outside",
+       "a kind of value"
       ],
       [
+       2,
        "write this unless the place holds something",
        "a fact that names nothing to replace becomes current",
-       "67,858 reads before 25,386 facts; two parts with one order number; a covered fact lost with no word"
+       "67,858 reads before 25,386 facts; two parts with one order number; a covered fact lost with no word",
+       "a gate's rule"
       ],
       [
+       3,
        "to replace or take away a fact of the base from a lane above",
        "a fact of the base can only be covered",
-       "a careful writer in a fresh lane is no better protected than a careless one"
+       "a careful writer in a fresh lane is no better protected than a careless one",
+       "a gate's rule"
       ],
       [
+       4,
        "a check of what an act says it read",
-       "what its maker says that it saw; no gate checks it, no read gives it back",
-       "the one read that showed a clash showed it only for acts that carried it"
+       "what its maker says that it saw; no gate checks it. A place's answer does not carry it: a second read, of the act, gives it to whoever may read the act whole",
+       "the one read that showed a clash showed it only because the builder's acts carried it; the command line's write puts none on an act",
+       "a gate's rule"
       ],
       [
+       5,
        "the places that two lanes both hold",
        "a read for one place that the asker already knows",
-       "a reader must know beforehand where to look"
+       "a reader must know beforehand where to look",
+       "a read"
       ],
       [
+       6,
        "the tree as it was at a stamp",
        "the current fact at each place",
-       "every act of a lane read and applied in order, for one past tree"
+       "all 258 acts of a lane read, and the 70 accepted applied in order, for one past tree",
+       "a read"
       ],
       [
+       7,
        "a change of more than 256 facts taken whole",
        "an act is the unit taken whole",
-       "40 to 46 of 97 commits were more than one act: a reader between two sees half a commit"
+       "40 to 46 of 97 commits were more than one act: a reader between two sees half a commit",
+       "a gate's rule"
       ],
       [
+       8,
        "what nothing points at",
        "a read of what points at one thing",
-       "1,043 reads and 18.4 s for the unused definitions"
+       "1,043 reads and 18.4 s for the unused definitions of the store's tree, and the answer was wrong for 7 functions written with a declare",
+       "a read"
       ],
       [
+       9,
        "find by text, or by the start of a path",
        "reads by place, thing, range, and what points at a thing",
-       "every find read all of the lanes: 16 reads, 28,239 places, 5.1 MB"
+       "every find read all of the lanes: 16 reads, 28,239 places, 5.1 MB. The trial's agent read 83 MB over three tasks",
+       "a read"
       ],
       [
+       10,
        "a read that asks two keys at once",
        "one key for each read",
-       "the part named so of this file cannot be asked"
+       "the part named so of this file cannot be asked",
+       "a read"
       ],
       [
+       11,
        "to find a lane again",
        "a read of one named lane",
-       "a lane whose id the program lost was lost; the run was made again"
+       "a lane whose id the program lost was lost, twice in the night; each run was made again",
+       "a read"
       ],
       [
+       12,
        "an order for two parts with one order number",
        "no rule",
-       "the file came out in two orders from two readers"
+       "the file came out in two orders from two readers",
+       "the writing tool's"
       ],
       [
+       13,
+       "a value for a regex",
+       "none",
+       "four values of the kept source are regexes",
+       "a kind of value"
+      ],
+      [
+       14,
        "to take a covering fact away, so the lane below shows again",
        "a retract, which holds the place as nothing here",
-       "the file could not be made; the only way back is to write the lower lane's text again"
+       "the file could not be made; the only way back is to write the lower lane's text again",
+       "a gate's rule"
+      ],
+      [
+       15,
+       "a file's mode",
+       "nothing: the session's program wrote no fact for it",
+       "git's 13 symbolic links come out as plain files, and 22 files would lose their executable bit",
+       "the writing tool's"
       ]
      ],
-     "src": "the report, with the store's own words and the run for each line"
+     "src": "the report, with the store's own words and the run for each line",
+     "after": "A gate's rule changes what a gate accepts or what a table holds, and a kind of value is the form of a stored record: both are Sid's. Where a read needs a new table, that table's form is the store's design. The writing tool's two are choices of the session's program: another cut could do otherwise on the store as it is. Lines 2 to 7 are one thing seen from several sides: the store's unit of care is a place in one lane, guarded only when the writer names what it read."
     }
    ]
   },
@@ -1538,8 +1984,8 @@
    "sheet": null,
    "title": "The session's guesses, each written before its run",
    "prose": [
-    "Twenty guesses. An outside view pointed out that several could not fail, so those are marked: they follow from how the store or git is specified and say nothing about anyone's judgment.",
-    "Over the ones that could fail, the session was right about how much of the code is data by its form, how far the tools reach and the size of the diff, and wrong about almost every cost."
+    "Twenty-one guesses. An outside view pointed out that several could not fail, so those are marked: they follow from how the store or git is specified and say nothing about anyone's judgment.",
+    "Over the ones that could fail, the session was right about how much of the code is data by its form, how far the tools reach and the size of the diff, and wrong about almost every cost: facts for a commit, which rule of identity is cheapest, how much of a file a commit touches, what keeping the prose apart saves, how often plain values change, and how much slower an agent is with the store alone."
    ],
    "figures": [
     {
@@ -1591,12 +2037,12 @@
       ],
       [
        4,
-       "the tree from the store passes the same proofs; a turn under 15 s",
-       "the same counts; 13 to 24 s under load",
+       "the tree from the store passes the same proofs; a turn under 15 s, over 80% of it JVM and proof",
+       "the same counts in five proofs; turns of 18.2, 14.3 and 18.9 s at a load of 26, 45 to 72% of them JVM and proof",
        {
         "chip": "held-partly",
         "t": "partly",
-        "note": "the proofs could not fail; the time did not hold"
+        "note": "the proofs could not fail; the time did not hold under load"
        }
       ],
       [
@@ -1605,16 +2051,17 @@
        "10.3%; 76.5% of the bytes",
        {
         "chip": "held-partly",
-        "t": "partly"
+        "t": "partly",
+        "note": "the first at the edge; the second not"
        }
       ],
       [
        6,
        "60% or more of the uses point outside",
-       "79.2%",
+       "59.0% from all of the kept trees; 79.2% from the kept source alone",
        {
-        "chip": "held-yes",
-        "t": "held"
+        "chip": "held-partly",
+        "t": "at the line"
        }
       ],
       [
@@ -1659,7 +2106,7 @@
       [
        11,
        "tables change at least twice as often as computation; values less often",
-       "3.0 times; values equal",
+       "3.0 times part for part (1.2 byte for byte); values equal",
        {
         "chip": "held-partly",
         "t": "partly"
@@ -1676,11 +2123,12 @@
       ],
       [
        13,
-       "the trial: both agents finish; the store's agent takes at least twice the time",
-       "G13-RAN",
+       "the trial: both agents finish; the store's agent takes at least twice the time; fewer bytes read on two tasks, more on one",
+       "both finished all three; 1,971 s against 2,005 s, task by task 1.4, 0.9 and 0.5 times, under unequal conditions; more characters on the first task, fewer on the other two",
        {
         "chip": "held-partly",
-        "t": "G13-CHIP"
+        "t": "partly",
+        "note": "held; not held; held"
        }
       ],
       [
@@ -1694,18 +2142,18 @@
       ],
       [
        15,
-       "whole files 5 to 9 times the diff; parts 2 to 4 times; prose apart 55 to 75% of parts",
-       "8.2; 3.5; 86%",
+       "the diff 1.5 to 2.5 MB; whole files 5 to 9 times; parts 2 to 4 times; prose apart 55 to 75% of parts",
+       "1.6 MB; 8.2; 3.5; 86%",
        {
         "chip": "held-partly",
         "t": "partly",
-        "note": "three of four"
+        "note": "the diff held and the two ratios follow from it; the last did not"
        }
       ],
       [
        16,
-       "other repositories: values and tables 5 to 15%; prose only under 15%",
-       "three of six; six of six",
+       "other repositories: values and tables 5 to 15%; tables one to two times computation; prose only under 15%",
+       "three of six; two of the four with ten tables or more; six of six",
        {
         "chip": "held-partly",
         "t": "partly"
@@ -1748,6 +2196,16 @@
         "t": "partly",
         "note": "for gaps the question has no sense"
        }
+      ],
+      [
+       21,
+       "what a change to declared data is made of: plain values and plain rows at least half; code in a changed row 30 to 40%; fields or kind at most 15%; of the tables, code in a changed row at least 60%",
+       "78 of 140; 39 of 140 (28%); 6 of 140; 38 of 64 (59%)",
+       {
+        "chip": "held-partly",
+        "t": "partly",
+        "note": "held; just under; held; just under"
+       }
       ]
      ],
      "src": "LOG.md (each guess at its time) and the report's table"
@@ -1758,7 +2216,8 @@
    "sheet": null,
    "title": "What research could come of it",
    "prose": [
-    "The test the session used: a sentence that could have turned out false, a way of checking it that someone else can repeat, and people outside the project who did not already know the answer. From tonight's runs as they are, none. The storage results could not have failed, the counts are from one repository, and nobody read a paper in full."
+    "The test the session used: a sentence that could have turned out false, a way of checking it that someone else can repeat, and people outside the project who did not already know the answer. From tonight's runs as they are, none. The claims that held could not have failed. The numbers that could have are from one repository, or from a first count over six others in which no row was checked by hand. And nobody read a paper in full.",
+    "The examiner, asked to break this judgment too, found it right, “and not too modest”, and found two places in the first draft that were still too proud. Both are changed."
    ],
    "figures": [
     {
@@ -1784,23 +2243,24 @@
         "t": "yes, now",
         "note": "the real yield"
        },
-       "nothing more: the list of what the store lacks, the gap, the grain, the three zones"
+       "nothing more: what the store lacks, sorted by whose each is; the order of a kept run against the gate rules; the blank gap; the grain; that declared data changes by rows; who may change which of the code's data"
       ],
       [
-       "a measurement: where do changes go",
+       "a measurement: where do changes go, and what are they made of",
        {
         "chip": "held-partly",
         "t": "perhaps"
        },
-       "git alone, days. Only the half about tables survived six other repositories, and the field that mines repositories has to be read first"
+       "git alone, days. What is left of the first draft's sentence is weak: the tables' factor is mostly size, the prose is Softland's own, and the count of rows is 140 changes in one repository. Worth a week only if a reading of the field that mines repositories finds the count missing"
       ],
       [
        "a controlled comparison: what a write is checked against",
        {
         "chip": "held-partly",
-        "t": "the one with a real claim"
+        "t": "a proposal, not yet a test",
+        "note": "the outside view's"
        },
-       "six to ten weeks and about 2,400 paid runs. It could come out against the store. Spending is Sid's to decide"
+       "it has no sentence yet that could turn out false. Six to ten weeks of building, and paid runs that the outside view put at “a few thousand to low tens of thousands of dollars”. Tonight's one merge speaks against a large effect: a check by file would stop 9, by part 7, and git's lines stopped 2. Spending is Sid's alone, and the session does not ask for it"
       ],
       [
        "an essay on a system that holds its own source",
@@ -1808,7 +2268,7 @@
         "chip": "held-no",
         "t": "not yet"
        },
-       "two or three months of the store as the place of truth for real work"
+       "two or three months of the store as the place of truth for real work. Tonight one agent worked in it for half an hour"
       ],
       [
        "a benchmark",
@@ -1819,15 +2279,182 @@
        ""
       ],
       [
-       "the way of working: a guess before each run, an outside view that sorts what could fail",
+       "the way of working: a guess before each run, an outside view that sorts what could fail, an examiner set on the report",
        {
         "chip": "held-partly",
         "t": "keep as practice"
        },
-       "one night is no evidence for a method"
+       "the examiner found sixteen things after the session's own review had passed the report. One night is no evidence for a method"
       ]
      ],
-     "src": "the report, and runs/related-work/VIEW.md"
+     "src": "the report, runs/related-work/VIEW.md and runs/examiner/FINDINGS.md"
+    },
+    {
+     "type": "list",
+     "title": "Six lines that would make the next sheet an experiment",
+     "sub": "This sheet asks what it would look like, and the honest form of an answer to that is a description. For a verdict a sheet needs these from Sid, written before the run.",
+     "items": [
+      "one sentence that he believes and that could turn out false;",
+      "what he would do differently if it did;",
+      "against what it is compared: files, git, another design of the store;",
+      "his own guess of the number;",
+      "how many cases: one of anything gives no rate (tonight: one merge, one run of each agent, one repository);",
+      "who checks the result, other than whoever built it."
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Four sentences drafted from the sheet's whys, to pick from, change or throw out",
+     "sub": "Each could turn out false. The numbers in them are the session's guesses, not findings.",
+     "head": [
+      {
+       "t": "the sentence"
+      },
+      {
+       "t": "against"
+      },
+      {
+       "t": "tonight"
+      }
+     ],
+     "rows": [
+      [
+       "An agent with the store alone finishes small changes to Softland's code as often as an agent with files, in at most one and a half times the time.",
+       "files; twenty tasks, three runs each, both agents under one load, with checks that neither wrote",
+       "3 of 3 for both; 1.4, 0.9 and 0.5 times, under unequal conditions"
+      ],
+      [
+       "Of the changes made in a month to the things I would call understood (Sid lists them first), at least 80% are a row added, removed or changed, with plain data in it.",
+       "the same count for functions",
+       "78 of 140, by the session's rule of form and not by his list"
+      ],
+      [
+       "With a process that stays up and takes a changed part from a watch, a change to one definition is checked in under 2 seconds, nine times in ten.",
+       "tonight's 14 to 19 s, with the files made and a JVM started each time",
+       "not built"
+      ],
+      [
+       "When two agents change one code base at once, a check by part of what each read stops at most half of the pairs that a check by file stops, and lets through no broken build that the file check would have stopped.",
+       "the file",
+       "one merge: 7 of 9 would still stop, so the session's guess is that this sentence is false as written"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "sheet": null,
+   "title": "What is whose to decide",
+   "prose": [
+    "The report ends on this, with the grounds for each line and the hostile case that the examiner put to it. Nothing here was built or written into a page of decisions. The lines are sorted by whose each is: Sid's (a rule of the store, a form that is kept for good, spending), and theirs: whoever writes code into a lane, with a default that Softland owes them as data they can change."
+   ],
+   "figures": [
+    {
+     "type": "table",
+     "title": "Sid's, with the session's position for him to turn",
+     "head": [
+      {
+       "t": "",
+       "num": true
+      },
+      {
+       "t": "what"
+      },
+      {
+       "t": "the session's position"
+      }
+     ],
+     "rows": [
+      [
+       1,
+       "an order of three things: a kept run of this study, the gate rules that this study asks for, and the rules' edition",
+       "the way to mark the rules' edition first; then the gate rules; then this study's log, kept. By a session's pick of 2 December, his to turn, no gate rule changes after the first kept act until the rules' edition can be marked. A study that asks for changes to the gates is a poor first kept act"
+      ],
+      [
+       2,
+       "the names and shapes of the facts, from the moment they would be kept",
+       "no kept run writes them bare. They take a prefix that says they are this experiment's, and order as a number goes in as this experiment's shape and not as the order"
+      ],
+      [
+       3,
+       "two writers of one thing",
+       "his direction of 27 November: such cases “should be raiesed and decisions lay on that group or lane”. How both are kept is not designed: C3 on the open page. The first step is in Softland's own tools: a writer says what it read"
+      ],
+      [
+       4,
+       "a read as of a stamp",
+       "put off on 14 October: “time travel will do later”. When it comes: a stamp for each lane, since lanes have no order among each other; and a group of acts taken whole, since a stamp inside a commit of several acts gives a tree that never was"
+      ],
+      [
+       5,
+       "the floor's own tables, made from facts",
+       "possible at build, and not where to start. Start with one default of one tool that those who use Softland would choose, kept as facts and read at run: how the command line reads a bare word"
+      ],
+      [
+       6,
+       "a module beside the store that makes facts from the log",
+       "his, since it changes what stands beside the store. For Softland's own code, not before the store is the place of truth for code"
+      ],
+      [
+       7,
+       "spending on a comparison",
+       "the session does not ask for it"
+      ]
+     ],
+     "src": "the report, “What is yours to decide”"
+    },
+    {
+     "type": "table",
+     "title": "Theirs, with the default that the session would give Softland's own lanes",
+     "sub": "Not rules of a gate: the store took every one of them tonight unchanged.",
+     "head": [
+      {
+       "t": "",
+       "num": true
+      },
+      {
+       "t": "what"
+      },
+      {
+       "t": "the session's position for the default"
+      }
+     ],
+     "rows": [
+      [
+       1,
+       "what makes a piece of code the same thing tomorrow",
+       "a setting of the lane, shared by its writers and readers. Where the store is the truth: an id of its own, given at birth. While git is the truth, which is today: the id from the name. For code that never changes once written: the id as content"
+      ],
+      [
+       2,
+       "whether the docstring has a place of its own",
+       "no split at write: a reader with a parser draws it. A builder told a change of prose from a change of code for all 2,799 changes, from the two texts alone"
+      ],
+      [
+       3,
+       "where the facts live that can be computed: the uses, code made from a model, a proof's result",
+       "a range. The reader computes at read; or a tool writes them as facts and says what each was made from; or a module beside the store makes them from the log, which is Sid's. For Softland's own code the first, for now. The second is a cache by the project's own word, to be examined by a new session before anyone builds on it; and never facts with no word on what they were made from"
+      ],
+      [
+       4,
+       "a blank between two things, and a header",
+       "a blank gap gets no thing. A header in a comment is the cut's choice: a thing, or it hangs on the form after it"
+      ]
+     ],
+     "src": "the report, “Theirs, with a default that Softland owes them”"
+    },
+    {
+     "type": "list",
+     "title": "Decided already",
+     "sub": "Named so that nothing above reads as a new question.",
+     "items": [
+      "An experiment's log is kept for good (2 December).",
+      "“time travel will do later” (14 October).",
+      "“What one gate puts in order is a lane”; “layer” stays Sid's word, for a group of acts of any size (25 and 27 November).",
+      "Each lane holds a copy of each grammar that it uses, and a gate reads it on its own task (7 October). Not built.",
+      "Two writers of one thing are raised, and the group or lane decides, with a default (27 November). Not designed."
+     ],
+     "src": "src-store/README.md, the Decisions sections; the permissions page, question 10"
     }
    ]
   }
