@@ -1,0 +1,12 @@
+{:was "d",
+ :same 3550,
+ :now "e",
+ :byte-at 1,
+ :part #uuid "8f9547e6-39b4-5d98-9a12-d7258aae162c",
+ :file "src-store/softland/store/gate/stamp.clj",
+ :extra 0,
+ :differ ["src-store/softland/store/gate/stamp.clj"],
+ :lane #uuid "0f6b552c-ef84-823c-8532-4ca44879b144",
+ :answer {:answer :accepted, :stamp 2, :time 1796500554748},
+ :missing 0,
+ :builds-on #uuid "aeaa8b3e-8255-8267-9d8f-462feec786e4"}

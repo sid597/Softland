@@ -1,0 +1,428 @@
+{:arm :k,
+ :clojure-cutter-present? true,
+ :dir
+ "/tmp/claude-0/s/224808294213/scratchpad/b1/pass-b/trees/text-cut-b-again",
+ :name "text-cut-b-again",
+ :cutters {:markdown 1918, :other 824, :clojure 809},
+ :parts-over-limit
+ [{:path "history/docs/sense-line-mvp/dual-read/DESIGN_BRIEF_PASTE.md",
+   :kind :section,
+   :name
+   "Design fixture — conversation `a535650e` river, machine cut visible",
+   :value-bytes 104128}
+  {:path
+   "history/docs/sense-line-mvp/dual-read/DESIGN_BRIEF_PASTE_B.md",
+   :kind :section,
+   :name
+   "Design fixture — conversation `a535650e` river, machine cut visible",
+   :value-bytes 100493}
+  {:path
+   "history/docs/sense-line-mvp/dual-read/DESIGN_BRIEF_PASTE_B2.md",
+   :kind :section,
+   :name
+   "Dataset — 64 real blocks from one conversation (message 2 of 2)",
+   :value-bytes 100848}
+  {:path
+   "history/docs/sense-line-mvp/dual-read/fixtures/a535650e-river-blocks.md",
+   :kind :section,
+   :name
+   "Design fixture — conversation `a535650e` river, machine cut visible",
+   :value-bytes 104253}
+  {:path
+   "history/docs/sense-line-mvp/dual-read/read-material/18d63935-raw.md",
+   :kind :preamble,
+   :name nil,
+   :value-bytes 139153}
+  {:path "history/docs/shaping-correction/evidence/hover-1.cpuprofile",
+   :kind :lines,
+   :name nil,
+   :value-bytes 444292}
+  {:path "history/docs/shaping-correction/evidence/hover-2.cpuprofile",
+   :kind :lines,
+   :name nil,
+   :value-bytes 406028}
+  {:path "history/docs/shaping-correction/evidence/hover-3.cpuprofile",
+   :kind :lines,
+   :name nil,
+   :value-bytes 433777}
+  {:path "history/docs/shaping-correction/evidence/hover-4.cpuprofile",
+   :kind :lines,
+   :name nil,
+   :value-bytes 93314}
+  {:path
+   "history/docs/shaping-correction/evidence/navigation.cpuprofile",
+   :kind :lines,
+   :name nil,
+   :value-bytes 9455204}
+  {:path
+   "history/docs/what-softland-is/provenance/exchange-00-commission-and-round0-outputs.md",
+   :kind :section,
+   :name "Sid's context to the meta session (verbatim)",
+   :value-bytes 109365}
+  {:path "history/old-docs/design/claude/giants-explorer/index.html",
+   :kind :lines,
+   :name nil,
+   :value-bytes 221297}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-01.md",
+   :kind :section,
+   :name "Editor Layer (loop.cljs)",
+   :value-bytes 102401}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-04.md",
+   :kind :section,
+   :name "Phase 2B: Effective Local World (code, 3 files)",
+   :value-bytes 120060}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-05.md",
+   :kind :section,
+   :name "2026-03-29",
+   :value-bytes 70002}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-11.md",
+   :kind :section,
+   :name "Prompt Template",
+   :value-bytes 96894}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-02-18 (Wed)",
+   :value-bytes 66874}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-02-19 (Thu)",
+   :value-bytes 116752}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-03-06 (Fri)",
+   :value-bytes 75996}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-03-07 (Sat)",
+   :value-bytes 242084}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-03-09 (Mon)",
+   :value-bytes 96043}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-03-11 (Wed)",
+   :value-bytes 121107}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-03-15 (Sun)",
+   :value-bytes 196585}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-03-22 (Sun)",
+   :value-bytes 258547}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-03-23 (Mon)",
+   :value-bytes 76060}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "Phase 2B: Effective Local World (code, 3 files)",
+   :value-bytes 1633117}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-04-02 (Thu)",
+   :value-bytes 93438}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-04-03 (Fri)",
+   :value-bytes 74372}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-05-02 (Sat)",
+   :value-bytes 164731}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "Full Settings JSON Schema",
+   :value-bytes 116463}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "Companion skills",
+   :value-bytes 77593}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "Companion Skills",
+   :value-bytes 265677}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-05-10 (Sun)",
+   :value-bytes 67061}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-06-06 (Sat)",
+   :value-bytes 102055}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-06-07 (Sun)",
+   :value-bytes 212293}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "Caveats",
+   :value-bytes 81394}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "2026-06-09 (Tue)",
+   :value-bytes 67129}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+   :kind :section,
+   :name "Full Settings JSON Schema",
+   :value-bytes 134051}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 193261}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 135619}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 279802}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 109151}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 71856}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 309566}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 119157}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 256086}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 127353}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 310943}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 112120}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 1193643}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 78008}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 156748}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 78086}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 154900}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 233326}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 556189}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 68007}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 255963}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 90256}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 126035}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 116837}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 269267}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 309605}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 219640}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 283419}
+  {:path
+   "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 136417}
+  {:path "history/old-docs/plans/fable-window-2026-06/index.html",
+   :kind :lines,
+   :name nil,
+   :value-bytes 2062978}
+  {:path
+   "history/proposals/first-record-2026-09-20/corners/bundles/INDEX.md",
+   :kind :section,
+   :name "Index of copied ranges, in reading order",
+   :value-bytes 324559}
+  {:path "resources/public/fonts/dejavu_sans_mono_slug_meta.json",
+   :kind :lines,
+   :name nil,
+   :value-bytes 305497}
+  {:path "resources/public/fonts/ubuntu_sans_variable_slug_meta.json",
+   :kind :lines,
+   :name nil,
+   :value-bytes 2676937}
+  {:path "runs/127376b0/nemotron-30b-a3b-q8-128k-16kdry-A0.ednl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 424607}
+  {:path "runs/127376b0/nemotron-30b-a3b-q8-128k-A0.ednl",
+   :kind :lines,
+   :name nil,
+   :value-bytes 267795}
+  {:path
+   "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/design/claude/giants-explorer/index.html",
+   :kind :lines,
+   :name nil,
+   :value-bytes 221297}
+  {:path
+   "src/proposal/frame-2026-09-15/What-is-this-proposal-about.md",
+   :kind :preamble,
+   :name nil,
+   :value-bytes 88102}
+  {:path "src/proposal/rig-2026-09-25/RIG.md",
+   :kind :section,
+   :name "For Sid",
+   :value-bytes 67120}
+  {:path "test-store/softland/store/run_again_fixture/acts.edn",
+   :kind :map,
+   :name nil,
+   :value-bytes 125682}
+  {:path "test-store/softland/store/run_again_fixture/tables.edn",
+   :kind :map,
+   :name nil,
+   :value-bytes 379123}],
+ :parts 59752,
+ :clojure-fell-back
+ ["src/proposal/first-maker-2026-10-14/runs/walk-act-maps.edn"
+  "src/proposal/rig-2026-09-25/src/rig/bench/lock_slice.clj"
+  "src/proposal/rig-2026-09-25/src/rig/store/locks.clj"
+  "src/proposal/rig-2026-09-25/src/rig/store/micro.clj"
+  "src/proposal/rig-2026-09-25/src/rig/store/promote.clj"],
+ :lane #uuid "aeaa8b3e-8255-8267-9d8f-462feec786e4",
+ :scope :text,
+ :project
+ {:reads 80,
+  :places 315118,
+  :words [],
+  :ms {:read 55918, :write 2672}},
+ :commit "26937a0e45e2f46101955666d952ac00f79e4eb6",
+ :not-made {},
+ :compare
+ {:same {:markdown 1918, :other 819, :edn 224, :clojure 590},
+  :same-bytes
+  {:markdown 45644317,
+   :other 57268956,
+   :edn 1248425,
+   :clojure 12384412},
+  :differ {},
+  :missing {},
+  :extra 0,
+  :differ-paths [],
+  :missing-paths []},
+ :import
+ {:files-offered {:clojure 590, :markdown 1918, :other 819, :edn 224},
+  :bytes-offered
+  {:markdown 45644317,
+   :other 57268956,
+   :edn 1248425,
+   :clojure 12384412},
+  :acts-sent 1239,
+  :acts-by-answer {[:accepted nil] 1239},
+  :facts-sent 315118,
+  :facts-taken 315118,
+  :checked-not-sent []},
+ :ms
+ {:cut-and-pack 31188,
+  :send 135836,
+  :project {:read 55918, :write 2672}},
+ :refused [],
+ :cut :b}

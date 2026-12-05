@@ -1,0 +1,133 @@
+{:to-outside 19184,
+ :q1
+ {:answer
+  {:part #uuid "999301c0-d5f3-3d18-7820-b33d547ed857",
+   :users
+   ["src-store/softland/store/gate/walk.clj#finish"
+    "test-store/softland/store/pure_proof.clj#stamp-cases"
+    "test-store/softland/store/pure_proof.clj#the-decision"
+    "test-store/softland/store/pure_proof.clj#the-stamp"],
+   :reads 16},
+  :ms 309.973571,
+  :from-edges-file
+  ["src-store/softland/store/gate/walk.clj#finish"
+   "test-store/softland/store/pure_proof.clj#stamp-cases"
+   "test-store/softland/store/pure_proof.clj#the-decision"
+   "test-store/softland/store/pure_proof.clj#the-stamp"]},
+ :joined 30700,
+ :q3
+ {:answer {:definitions 531, :unused 20, :reads 1043},
+  :unused
+  ["src-store/softland/store/act.clj#conform"
+   "src-store/softland/store/door.clj#print-dup Door"
+   "src-store/softland/store/door.clj#print-method Door"
+   "src-store/softland/store/door/declaration.clj#usable-id?"
+   "src-store/softland/store/door/text.clj#feed*"
+   "src-store/softland/store/door/words.clj#answers"
+   "src-store/softland/store/gate/walk.clj#step"
+   "src-store/softland/store/module.clj#Store"
+   "src-store/softland/store/module/door_reads.clj#depot-said"
+   "src-store/softland/store/module/door_reads.clj#read-lane-rights"
+   "src-store/softland/store/module/walk.clj#decide"
+   "src-store/softland/store/read_path.clj#on-arrival"
+   "src-store/softland/store/read_path.clj#on-callback"
+   "src-store/softland/store/read_path.clj#on-rights"
+   "src-store/softland/store/read_path.clj#print-dup LiveRead"
+   "src-store/softland/store/read_path.clj#print-dup ReadPath"
+   "src-store/softland/store/read_path.clj#print-method LiveRead"
+   "src-store/softland/store/read_path.clj#print-method ReadPath"
+   "src-store/softland/store/read_path/answer.clj#owes-for-a-move?"
+   "src-store/softland/store/record/rows.clj#id-of-text"],
+  :ms 18385.376768,
+  :unused-from-edges-file
+  ["src-store/softland/store/door.clj#print-dup Door"
+   "src-store/softland/store/door.clj#print-method Door"
+   "src-store/softland/store/door/words.clj#answers"
+   "src-store/softland/store/module.clj#Store"
+   "src-store/softland/store/module/door_reads.clj#depot-said"
+   "src-store/softland/store/module/door_reads.clj#read-lane-rights"
+   "src-store/softland/store/module/walk.clj#decide"
+   "src-store/softland/store/read_path.clj#on-arrival on-rights"
+   "src-store/softland/store/read_path.clj#print-dup LiveRead"
+   "src-store/softland/store/read_path.clj#print-dup ReadPath"
+   "src-store/softland/store/read_path.clj#print-method LiveRead"
+   "src-store/softland/store/read_path.clj#print-method ReadPath"
+   "src-store/softland/store/read_path/answer.clj#owes-for-a-move?"],
+  :same-as-edges-file? false},
+ :from-how {:ns-part 567, :file 693, :part 29440},
+ :edges-lane #uuid "7bfde3b1-38ae-85c0-9361-ae84dc239661",
+ :distinct-things 30653,
+ :q2
+ {:answer
+  {:part #uuid "cdba147a-7fa9-4b33-793b-33b44cda262c",
+   :uses
+   ["clojure.core/="
+    "clojure.core/and"
+    "clojure.core/assoc"
+    "clojure.core/cond"
+    "clojure.core/conj"
+    "clojure.core/count"
+    "clojure.core/deref"
+    "clojure.core/first"
+    "clojure.core/fn"
+    "clojure.core/get"
+    "clojure.core/if"
+    "clojure.core/if-let"
+    "clojure.core/let"
+    "clojure.core/loop"
+    "clojure.core/nil?"
+    "clojure.core/recur"
+    "clojure.core/rest"
+    "clojure.core/seq"
+    "clojure.core/sequential?"
+    "clojure.core/try"
+    "clojure.core/vector?"
+    "clojure.core/volatile!"
+    "clojure.core/vswap!"
+    "clojure.core/when"
+    "clojure.core/when-let"
+    "src-store/softland/store/door.clj#Door"
+    "src-store/softland/store/door.clj#depot-of"
+    "src-store/softland/store/door.clj#send-one"
+    "src-store/softland/store/door/words.clj#word"],
+   :reads 41},
+  :ms 681.610036,
+  :from-edges-file
+  ["clojure.core/="
+   "clojure.core/and"
+   "clojure.core/assoc"
+   "clojure.core/cond"
+   "clojure.core/conj"
+   "clojure.core/count"
+   "clojure.core/deref"
+   "clojure.core/first"
+   "clojure.core/fn"
+   "clojure.core/get"
+   "clojure.core/if"
+   "clojure.core/if-let"
+   "clojure.core/let"
+   "clojure.core/loop"
+   "clojure.core/nil?"
+   "clojure.core/recur"
+   "clojure.core/rest"
+   "clojure.core/seq"
+   "clojure.core/sequential?"
+   "clojure.core/try"
+   "clojure.core/vector?"
+   "clojure.core/volatile!"
+   "clojure.core/vswap!"
+   "clojure.core/when"
+   "clojure.core/when-let"
+   "src-store/softland/store/door.clj#Door"
+   "src-store/softland/store/door.clj#depot-of"
+   "src-store/softland/store/door.clj#send-one"
+   "src-store/softland/store/door/words.clj#word"]},
+ :not-joined 0,
+ :acts-by-answer {[:accepted nil] 361},
+ :not-joined-sample [],
+ :facts 91959,
+ :acts 361,
+ :to-inside 11516,
+ :ms {:import-and-join 27110, :send 25353},
+ :kept-lane #uuid "21f7761c-c652-87a4-8391-3d7ea64bf3e6",
+ :edges 30700}

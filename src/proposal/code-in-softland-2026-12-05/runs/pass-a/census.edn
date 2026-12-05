@@ -1,0 +1,395 @@
+{:commit "26937a0e45e2f46101955666d952ac00f79e4eb6",
+ :all
+ {:files 3868,
+  :bytes 230255243,
+  :text-files 3551,
+  :fit-files 3296,
+  :fit-bytes 41260436,
+  :fit-pct-files 85.21199586349535,
+  :fit-pct-bytes 17.91943386930824},
+ :by-group
+ {:clojure
+  {:files 590,
+   :bytes 12384412,
+   :text-files 590,
+   :fit-files 556,
+   :fit-bytes 8263513},
+  :edn
+  {:files 224,
+   :bytes 1248425,
+   :text-files 224,
+   :fit-files 221,
+   :fit-bytes 641779},
+  :markdown
+  {:files 1918,
+   :bytes 45644317,
+   :text-files 1918,
+   :fit-files 1800,
+   :fit-bytes 24799136},
+  :not-text
+  {:files 317,
+   :bytes 113709133,
+   :text-files 0,
+   :fit-files 0,
+   :fit-bytes 0},
+  :other
+  {:files 819,
+   :bytes 57268956,
+   :text-files 819,
+   :fit-files 719,
+   :fit-bytes 7556008}},
+ :by-top
+ {"(root)"
+  {:files 17,
+   :bytes 2315415,
+   :text-files 15,
+   :fit-files 14,
+   :fit-bytes 68277},
+  ".agents"
+  {:files 61,
+   :bytes 522326,
+   :text-files 61,
+   :fit-files 61,
+   :fit-bytes 522326},
+  ".claude"
+  {:files 78,
+   :bytes 497184,
+   :text-files 78,
+   :fit-files 78,
+   :fit-bytes 497184},
+  ".clj-kondo"
+  {:files 1, :bytes 641, :text-files 1, :fit-files 1, :fit-bytes 641},
+  ".codex"
+  {:files 9,
+   :bytes 11788,
+   :text-files 9,
+   :fit-files 9,
+   :fit-bytes 11788},
+  ".github"
+  {:files 1, :bytes 494, :text-files 1, :fit-files 1, :fit-bytes 494},
+  ".idea"
+  {:files 1, :bytes 176, :text-files 1, :fit-files 1, :fit-bytes 176},
+  "bench"
+  {:files 4,
+   :bytes 24304,
+   :text-files 4,
+   :fit-files 4,
+   :fit-bytes 24304},
+  "bin"
+  {:files 6,
+   :bytes 46982,
+   :text-files 6,
+   :fit-files 6,
+   :fit-bytes 46982},
+  "docs"
+  {:files 6,
+   :bytes 49830,
+   :text-files 6,
+   :fit-files 6,
+   :fit-bytes 49830},
+  "history"
+  {:files 1515,
+   :bytes 98388915,
+   :text-files 1309,
+   :fit-files 1211,
+   :fit-bytes 16693908},
+  "ops"
+  {:files 2,
+   :bytes 1190,
+   :text-files 2,
+   :fit-files 2,
+   :fit-bytes 1190},
+  "probes"
+  {:files 6,
+   :bytes 107078,
+   :text-files 6,
+   :fit-files 6,
+   :fit-bytes 107078},
+  "reference"
+  {:files 2,
+   :bytes 40024,
+   :text-files 2,
+   :fit-files 2,
+   :fit-bytes 40024},
+  "resources"
+  {:files 27,
+   :bytes 10748318,
+   :text-files 17,
+   :fit-files 15,
+   :fit-bytes 99122},
+  "runs"
+  {:files 371,
+   :bytes 9899068,
+   :text-files 371,
+   :fit-files 337,
+   :fit-bytes 324946},
+  "scripts"
+  {:files 5,
+   :bytes 68822,
+   :text-files 5,
+   :fit-files 5,
+   :fit-bytes 68822},
+  "snapshots"
+  {:files 212,
+   :bytes 26698879,
+   :text-files 209,
+   :fit-files 197,
+   :fit-bytes 3420067},
+  "src"
+  {:files 1156,
+   :bytes 42508169,
+   :text-files 1118,
+   :fit-files 1030,
+   :fit-bytes 15494558},
+  "src-auth"
+  {:files 7,
+   :bytes 144615,
+   :text-files 7,
+   :fit-files 6,
+   :fit-bytes 72096},
+  "src-build"
+  {:files 3,
+   :bytes 24612,
+   :text-files 3,
+   :fit-files 3,
+   :fit-bytes 24612},
+  "src-cli"
+  {:files 8,
+   :bytes 69526,
+   :text-files 8,
+   :fit-files 8,
+   :fit-bytes 69526},
+  "src-command"
+  {:files 5,
+   :bytes 71421,
+   :text-files 5,
+   :fit-files 5,
+   :fit-bytes 71421},
+  "src-dev"
+  {:files 3,
+   :bytes 1156,
+   :text-files 3,
+   :fit-files 3,
+   :fit-bytes 1156},
+  "src-inland"
+  {:files 28,
+   :bytes 237313,
+   :text-files 28,
+   :fit-files 28,
+   :fit-bytes 237313},
+  "src-prod"
+  {:files 2, :bytes 682, :text-files 2, :fit-files 2, :fit-bytes 682},
+  "src-runtime"
+  {:files 12,
+   :bytes 190219,
+   :text-files 12,
+   :fit-files 12,
+   :fit-bytes 190219},
+  "src-server"
+  {:files 18,
+   :bytes 182273,
+   :text-files 18,
+   :fit-files 18,
+   :fit-bytes 182273},
+  "src-server-browser"
+  {:files 7,
+   :bytes 40039,
+   :text-files 7,
+   :fit-files 7,
+   :fit-bytes 40039},
+  "src-store"
+  {:files 41,
+   :bytes 794478,
+   :text-files 41,
+   :fit-files 39,
+   :fit-bytes 555526},
+  "src-wire"
+  {:files 7,
+   :bytes 38383,
+   :text-files 7,
+   :fit-files 7,
+   :fit-bytes 38383},
+  "test"
+  {:files 149,
+   :bytes 1725701,
+   :text-files 105,
+   :fit-files 102,
+   :fit-bytes 1346146},
+  "test-auth"
+  {:files 10,
+   :bytes 475585,
+   :text-files 10,
+   :fit-files 7,
+   :fit-bytes 178684},
+  "test-cli"
+  {:files 2,
+   :bytes 3675,
+   :text-files 2,
+   :fit-files 2,
+   :fit-bytes 3675},
+  "test-inland"
+  {:files 7,
+   :bytes 59741,
+   :text-files 7,
+   :fit-files 7,
+   :fit-bytes 59741},
+  "test-runtime"
+  {:files 29,
+   :bytes 406947,
+   :text-files 29,
+   :fit-files 28,
+   :fit-bytes 338114},
+  "test-server"
+  {:files 7,
+   :bytes 83890,
+   :text-files 7,
+   :fit-files 7,
+   :fit-bytes 83890},
+  "test-server-browser"
+  {:files 3,
+   :bytes 13650,
+   :text-files 3,
+   :fit-files 3,
+   :fit-bytes 13650},
+  "test-store"
+  {:files 18,
+   :bytes 2426359,
+   :text-files 18,
+   :fit-files 9,
+   :fit-bytes 223067},
+  "test-wire"
+  {:files 5,
+   :bytes 28075,
+   :text-files 5,
+   :fit-files 5,
+   :fit-bytes 28075},
+  "tools"
+  {:files 2,
+   :bytes 30431,
+   :text-files 2,
+   :fit-files 2,
+   :fit-bytes 30431},
+  "vision"
+  {:files 15,
+   :bytes 31276869,
+   :text-files 1,
+   :fit-files 0,
+   :fit-bytes 0}},
+ :clojure-over-limit
+ [{:path "test-store/softland/store/module_proof.clj",
+   :bytes 407298,
+   :value-bytes 415711}
+  {:path "test-store/softland/store/pure_proof.clj",
+   :bytes 401045,
+   :value-bytes 410369}
+  {:path "test-store/softland/store/run_again_fixture/tables.edn",
+   :bytes 365715,
+   :value-bytes 379125}
+  {:path "test-store/softland/store/read_path_proof.clj",
+   :bytes 259637,
+   :value-bytes 264759}
+  {:path "test-store/softland/store/read_path_pure_proof.clj",
+   :bytes 225514,
+   :value-bytes 230018}
+  {:path "test-store/softland/store/run_again_proof.clj",
+   :bytes 207381,
+   :value-bytes 212338}
+  {:path "src/app/server/rama/object_container.clj",
+   :bytes 151450,
+   :value-bytes 155862}
+  {:path "test-store/softland/store/door_proof.clj",
+   :bytes 148586,
+   :value-bytes 152082}
+  {:path "src/proposal/rig-2026-09-25/test/rig/replay_test.clj",
+   :bytes 144083,
+   :value-bytes 148729}
+  {:path "test-auth/softland/auth/reference_proof.clj",
+   :bytes 140071,
+   :value-bytes 142911}
+  {:path "test-store/softland/store/run_again_fixture/acts.edn",
+   :bytes 122481,
+   :value-bytes 125684}
+  {:path "src/proposal/rig-2026-09-25/runs/phase7-lock-growth.edn",
+   :bytes 118450,
+   :value-bytes 119432}
+  {:path "test/app/server/page/material_portal_test.clj",
+   :bytes 114653,
+   :value-bytes 117936}
+  {:path "src/app/server/episode/llm.clj",
+   :bytes 114536,
+   :value-bytes 117850}
+  {:path "src/proposal/rig-2026-09-25/src/rig/store/shared_reads.clj",
+   :bytes 99625,
+   :value-bytes 102280}
+  {:path "src/app/server/page/face_projection.clj",
+   :bytes 98778,
+   :value-bytes 100969}
+  {:path "src/proposal/rig-2026-09-25/src/rig/store/micro.clj",
+   :bytes 96663,
+   :value-bytes 98811}
+  {:path "src/app/server/ingest/transcript_import.clj",
+   :bytes 87710,
+   :value-bytes 89769}
+  {:path "src/proposal/rig-2026-09-25/src/rig/store/reads.clj",
+   :bytes 82471,
+   :value-bytes 84619}
+  {:path "test-auth/softland/auth/module_harness.clj",
+   :bytes 82253,
+   :value-bytes 84147}
+  {:path "src/app/server/door/server_jetty.clj",
+   :bytes 81810,
+   :value-bytes 83784}
+  {:path "src/app/server/ingest/transcript.clj",
+   :bytes 80922,
+   :value-bytes 82929}
+  {:path
+   "src/proposal/runtime-2026-11-21/gate-histories/src/gate_histories/run.clj",
+   :bytes 80192,
+   :value-bytes 82323}
+  {:path
+   "src/proposal/runtime-2026-11-21/gate-histories/src/gate_histories/piece_2/run.clj",
+   :bytes 79918,
+   :value-bytes 82003}
+  {:path
+   "src/proposal/runtime-2026-11-21/overnight-audit/auth-blind/src/auth_blind/properties.clj",
+   :bytes 79292,
+   :value-bytes 80735}
+  {:path
+   "src/proposal/runtime-2026-11-21/spine/auth/agreement/src/auth_concurrent/plan_steps.clj",
+   :bytes 77198,
+   :value-bytes 79438}
+  {:path "test/app/server/ingest/transcript_import_test.clj",
+   :bytes 76091,
+   :value-bytes 78218}
+  {:path "src/proposal/rig-2026-09-25/test/rig/bench/numbers.clj",
+   :bytes 74624,
+   :value-bytes 76878}
+  {:path "test-auth/softland/auth/reference.clj",
+   :bytes 74577,
+   :value-bytes 76450}
+  {:path "src/proposal/rig-2026-09-25/src/rig/store/locks.clj",
+   :bytes 72652,
+   :value-bytes 74494}
+  {:path "src-auth/softland/auth/schema.clj",
+   :bytes 72519,
+   :value-bytes 74738}
+  {:path "test/app/server/rama/transcript_ingest_test.clj",
+   :bytes 72164,
+   :value-bytes 75533}
+  {:path
+   "src/proposal/runtime-2026-11-21/overnight-audit/auth-concurrent/src/auth_concurrent/plan_steps.clj",
+   :bytes 70178,
+   :value-bytes 72320}
+  {:path "test-runtime/softland/runtime/checks.clj",
+   :bytes 68833,
+   :value-bytes 70146}
+  {:path "src/app/client/text/layout.cljc",
+   :bytes 67830,
+   :value-bytes 69501}
+  {:path "src/app/client/region3d/renderer.cljs",
+   :bytes 65902,
+   :value-bytes 67675}
+  {:path "src/app/client/harness/region.cljs",
+   :bytes 64443,
+   :value-bytes 65849}],
+ :gitlinks 0}

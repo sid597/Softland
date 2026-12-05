@@ -1,0 +1,293 @@
+{:per-arm
+ {"k"
+  {:ended 1638,
+   :files-moved 14,
+   :more-than-one-act 46,
+   :parts-moved 2979,
+   :rungs
+   {:kind-and-name 31677,
+    :equal-text 29880,
+    :near-equal-text 111,
+    :new 5100},
+   :h nil,
+   :changed 31062,
+   :commits 97,
+   :median-reads 277,
+   :born 5176,
+   :facts 67835,
+   :acts 331,
+   :ms 567551,
+   :renumbered 22,
+   :refused [],
+   :median-facts 148,
+   :facts-by {:new 23575, :replacing 36452, :retract 7518},
+   :reads 66151},
+  "n"
+  {:ended 2447,
+   :files-moved 0,
+   :more-than-one-act 40,
+   :parts-moved 0,
+   :rungs nil,
+   :h nil,
+   :changed 8016,
+   :commits 97,
+   :median-reads 272,
+   :born 5985,
+   :facts 47748,
+   :acts 256,
+   :ms 420164,
+   :renumbered 7,
+   :refused [],
+   :median-facts 99,
+   :facts-by {:new 27063, :replacing 9389, :retract 11006},
+   :reads 65197},
+  "h"
+  {:ended 0,
+   :files-moved 0,
+   :more-than-one-act 31,
+   :parts-moved 0,
+   :rungs nil,
+   :h
+   {:parts-new 8098,
+    :parts-met-again 58554,
+    :parts-repeated-in-commit 116,
+    :manifests-new 972,
+    :manifests-met-again 41,
+    :manifest-split 0},
+   :changed 0,
+   :commits 97,
+   :median-reads 382,
+   :born 0,
+   :facts 25386,
+   :acts 179,
+   :ms 408839,
+   :renumbered 0,
+   :refused [],
+   :median-facts 72,
+   :facts-by nil,
+   :reads 67858}},
+ :named
+ {"085bca4a"
+  {"k"
+   {:arm :k,
+    :ended 1,
+    :files-moved 13,
+    :not-text 0,
+    :git {:files 24, :added 310, :removed 183},
+    :accepted 1,
+    :parts-moved 0,
+    :rungs
+    {:kind-and-name 439,
+     :equal-text 438,
+     :near-equal-text 13,
+     :new 12},
+    :changed 56,
+    :born 16,
+    :facts 199,
+    :acts 1,
+    :ms {:read-and-cut 6212, :send 368},
+    :renumbered 0,
+    :refused [],
+    :sha "085bca4a0484b7d1126f76e0ad6fe631e099fb67",
+    :last-stamp 46,
+    :facts-by {:new 88, :replacing 102, :retract 6},
+    :reads 951},
+   "n"
+   {:arm :n,
+    :ended 399,
+    :files-moved 0,
+    :not-text 0,
+    :git {:files 24, :added 310, :removed 183},
+    :accepted 15,
+    :parts-moved 0,
+    :rungs nil,
+    :changed 19,
+    :born 414,
+    :facts 3689,
+    :acts 15,
+    :ms {:read-and-cut 5849, :send 1106},
+    :renumbered 0,
+    :refused [],
+    :sha "085bca4a0484b7d1126f76e0ad6fe631e099fb67",
+    :last-stamp 60,
+    :facts-by {:new 1871, :replacing 26, :retract 1789},
+    :reads 931},
+   "h"
+   {:parts-new 48,
+    :arm :h,
+    :manifest-split 0,
+    :not-text 0,
+    :git {:files 24, :added 310, :removed 183},
+    :accepted 1,
+    :manifests-new 24,
+    :parts-met-again 854,
+    :parts-repeated-in-commit 0,
+    :facts 173,
+    :acts 1,
+    :tree-bytes 2545,
+    :ms {:read-and-cut 5027, :send 99},
+    :refused [],
+    :sha "085bca4a0484b7d1126f76e0ad6fe631e099fb67",
+    :manifests-met-again 0,
+    :last-stamp 28,
+    :reads 928}},
+  "c296a459"
+  {"k"
+   {:arm :k,
+    :ended 6,
+    :files-moved 0,
+    :not-text 0,
+    :git {:files 20, :added 930, :removed 746},
+    :accepted 4,
+    :parts-moved 22,
+    :rungs
+    {:kind-and-name 462, :equal-text 446, :near-equal-text 2, :new 14},
+    :changed 526,
+    :born 14,
+    :facts 780,
+    :acts 4,
+    :ms {:read-and-cut 6465, :send 685},
+    :renumbered 0,
+    :refused [],
+    :sha "c296a45993780e21b8ec2d6a4f32354c0124537e",
+    :last-stamp 53,
+    :facts-by {:new 66, :replacing 681, :retract 30},
+    :reads 976},
+   "n"
+   {:arm :n,
+    :ended 16,
+    :files-moved 0,
+    :not-text 0,
+    :git {:files 20, :added 930, :removed 746},
+    :accepted 2,
+    :parts-moved 0,
+    :rungs nil,
+    :changed 168,
+    :born 24,
+    :facts 371,
+    :acts 2,
+    :ms {:read-and-cut 5158, :send 268},
+    :renumbered 0,
+    :refused [],
+    :sha "c296a45993780e21b8ec2d6a4f32354c0124537e",
+    :last-stamp 65,
+    :facts-by {:new 108, :replacing 188, :retract 72},
+    :reads 956},
+   "h"
+   {:parts-new 159,
+    :arm :h,
+    :manifest-split 0,
+    :not-text 0,
+    :git {:files 20, :added 930, :removed 746},
+    :accepted 3,
+    :manifests-new 20,
+    :parts-met-again 765,
+    :parts-repeated-in-commit 0,
+    :facts 502,
+    :acts 3,
+    :tree-bytes 2545,
+    :ms {:read-and-cut 4912, :send 318},
+    :refused [],
+    :sha "c296a45993780e21b8ec2d6a4f32354c0124537e",
+    :manifests-met-again 0,
+    :last-stamp 34,
+    :reads 946}}},
+ :n-over-k
+ [["c70bc340" 1124 1124 1.0 0]
+  ["93485aad" 754 745 1.012080536912752 0]
+  ["c83eacd3" 335 396 0.845959595959596 0]
+  ["6fcb1553" 17 17 1.0 0]
+  ["a2d691df" 685 685 1.0 0]
+  ["616e82fd" 642 630 1.019047619047619 0]
+  ["1436bde8" 13 13 1.0 0]
+  ["b0fb4423" 16 16 1.0 0]
+  ["5a286f8e" 9 9 1.0 0]
+  ["963ca8d0" 84 52 1.615384615384615 0]
+  ["62344619" 16 16 1.0 0]
+  ["0d0680ae" 6 6 1.0 0]
+  ["5c86b4ea" 13 13 1.0 0]
+  ["39b58161" 6 6 1.0 0]
+  ["ee138e28" 21 24 0.875 0]
+  ["66f22ca3" 2540 2540 1.0 0]
+  ["3420abcf" 1361 1715 0.7935860058309038 0]
+  ["b6646187" 55 55 1.0 0]
+  ["085bca4a" 3689 199 18.53768844221106 13]
+  ["741dc21b" 29 29 1.0 0]
+  ["2d8aa84a" 6 6 1.0 0]
+  ["456245f9" 14 14 1.0 0]
+  ["c296a459" 371 780 0.4756410256410256 0]
+  ["67ad8d25" 7 7 1.0 0]
+  ["f33177cb" 741 841 0.8810939357907253 0]
+  ["1626bab5" 1199 1540 0.7785714285714286 0]
+  ["30f9859f" 157 469 0.3347547974413646 0]
+  ["c3e65c06" 13 13 1.0 0]
+  ["371c6d2f" 1127 1971 0.571790969051243 0]
+  ["fd92e6e9" 663 1348 0.491839762611276 0]
+  ["16ced230" 2790 2790 1.0 0]
+  ["96f7034d" 264 1126 0.2344582593250444 0]
+  ["9541425f" 90 848 0.1061320754716981 0]
+  ["91d21fa5" 16 16 1.0 0]
+  ["40b4febf" 14 14 1.0 0]
+  ["5cd74167" 6 6 1.0 0]
+  ["f82165d2" 15 15 1.0 0]
+  ["ccf75654" 6 6 1.0 0]
+  ["cd8bfe23" 6 6 1.0 0]
+  ["8fd3a41e" 6 6 1.0 0]
+  ["f91b2f17" 76 76 1.0 0]
+  ["0d9ed0a6" 2644 2446 1.080948487326247 0]
+  ["0d14a383" 348 348 1.0 0]
+  ["f83a4e93" 2481 2591 0.95754534928599 0]
+  ["8fb2b682" 278 597 0.4656616415410385 0]
+  ["c7aa8fc9" 695 695 1.0 0]
+  ["0d76f1c9" 2222 3212 0.6917808219178082 0]
+  ["9a46f81a" 4136 4019 1.029111719333167 0]
+  ["6dae07ce" 148 148 1.0 0]
+  ["0d24b03e" 104 104 1.0 0]
+  ["d3c50994" 12 12 1.0 0]
+  ["ebe0d0e4" 62 62 1.0 0]
+  ["9a1f70c8" 99 101 0.9801980198019802 0]
+  ["0e6182b9" 571 1239 0.4608555286521388 0]
+  ["12621884" 836 2742 0.3048869438366156 0]
+  ["2af6e6d6" 130 843 0.1542111506524318 0]
+  ["3a41c91d" 913 1363 0.6698459280997799 0]
+  ["13cf814d" 88 88 1.0 0]
+  ["1ebe8f28" 9 9 1.0 0]
+  ["13f35011" 24 24 1.0 0]
+  ["8ba0da10" 1315 1615 0.8142414860681115 0]
+  ["3873f78b" 954 1142 0.8353765323992995 0]
+  ["c4f03d4b" 22 22 1.0 0]
+  ["629e70b3" 21 21 1.0 0]
+  ["1ff2d7f7" 9 9 1.0 0]
+  ["2882b55b" 396 1904 0.2079831932773109 0]
+  ["84d3bd81" 15 15 1.0 0]
+  ["5e32cee7" 6 6 1.0 0]
+  ["34fdab0e" 277 1529 0.1811641595814258 0]
+  ["3544d026" 71 71 1.0 0]
+  ["27d883a3" 234 387 0.6046511627906977 0]
+  ["d3290f37" 255 1395 0.1827956989247312 0]
+  ["7f1242f3" 891 2121 0.4200848656294201 0]
+  ["2eff35ef" 617 1506 0.4096945551128818 0]
+  ["5e9eca8d" 387 1164 0.3324742268041237 0]
+  ["9d08cf53" 1764 999 1.765765765765766 1]
+  ["752feb3c" 651 896 0.7265625 0]
+  ["b0050076" 103 103 1.0 0]
+  ["8cfd8dae" 13 13 1.0 0]
+  ["ca33cd09" 417 1447 0.2881824464409122 0]
+  ["fa9b7256" 1548 1590 0.9735849056603774 0]
+  ["7f75eee5" 546 836 0.65311004784689 0]
+  ["06a4fb66" 9 9 1.0 0]
+  ["e7f1f6c9" 819 1999 0.4097048524262131 0]
+  ["d03bd09c" 39 220 0.1772727272727273 0]
+  ["90cea545" 24 24 1.0 0]
+  ["533d6b73" 9 9 1.0 0]
+  ["27ae8327" 18 18 1.0 0]
+  ["d1e90878" 72 409 0.176039119804401 0]
+  ["d0e6baa4" 8 8 1.0 0]
+  ["e2409d97" 643 2234 0.2878245299910474 0]
+  ["31d3e5a6" 6 6 1.0 0]
+  ["06709190" 30 30 1.0 0]
+  ["ab5b748d" 6 6 1.0 0]
+  ["e6f756ae" 121 540 0.2240740740740741 0]
+  ["8c9cf57d" 615 2686 0.2289650037230082 0]
+  ["26937a0e" 15 15 1.0 0]],
+ :within-10pct 59}

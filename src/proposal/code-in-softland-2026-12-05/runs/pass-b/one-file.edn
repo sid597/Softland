@@ -1,0 +1,363 @@
+{:path "src-store/softland/store/gate/stamp.clj",
+ :commit "26937a0e45e2f46101955666d952ac00f79e4eb6",
+ :blob "bf156d68f80acf8a8dc8d8a07232fc047227d0ff",
+ :text
+ "(ns softland.store.gate.stamp\n  \"The stamp: the position of one decision in its lane. Pure code. It reads\n  no clock.\n\n  A gate gives each decision of a lane, accepted or refused, the lane's\n  last stamp plus one. So a lane's stamps are 0, 1, 2 and on, with no gap,\n  in the order of its things on the lane's depot partition. The order is\n  the lane's and not the task's: two decisions in two lanes of one task\n  can have one stamp. A gate that decides the same things in the same order\n  gives the same stamps, however its batches are cut and whenever it runs.\n\n  A count and not the depot's own offset: a depot partition holds the\n  things of every lane that hashes to it, so its offsets are no gapless\n  count of one lane; and Rama gives a stream event no offset of its record\n  (a reading of the names in Rama's jar, in the build \\\"run again\\\"; not a\n  run).\n\n  Order never uses the time. The time on an act is a label beside the\n  stamp. No rule reads it, so a wrong clock gives a wrong label and changes\n  no stamp and no decision.\n\n  No gate reads the stamps in an act's `:based-on`, and an act's stamp is\n  not raised above them. That an act came after the facts that it is based\n  on is read from its `:based-on`, by their fact ids, and not from the size\n  of two stamps. A stamp of one lane is no measure against a stamp of\n  another.\")\n\n(defn next-stamp\n  \"Wraps after 2^63 - 1 decisions in one lane.\n\n  It never throws.\"\n  [last-stamp]\n  (if last-stamp\n    (unchecked-inc (long last-stamp))\n    0))\n",
+ :cut-a
+ {:lane #uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca",
+  :facts
+  [{:e #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :k :file/path,
+    :v "src-store/softland/store/gate/stamp.clj"}
+   {:e #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :k :file/blob,
+    :v "bf156d68f80acf8a8dc8d8a07232fc047227d0ff"}
+   {:e #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :k :file/bytes,
+    :v 1511}
+   {:e #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :k :file/text,
+    :v
+    "(ns softland.store.gate.stamp\n  \"The stamp: the position of one decision in its lane. Pure code. It reads\n  no clock.\n\n  A gate gives each decision of a lane, accepted or refused, the lane's\n  last stamp plus one. So a lane's stamps are 0, 1, 2 and on, with no gap,\n  in the order of its things on the lane's depot partition. The order is\n  the lane's and not the task's: two decisions in two lanes of one task\n  can have one stamp. A gate that decides the same things in the same order\n  gives the same stamps, however its batches are cut and whenever it runs.\n\n  A count and not the depot's own offset: a depot partition holds the\n  things of every lane that hashes to it, so its offsets are no gapless\n  count of one lane; and Rama gives a stream event no offset of its record\n  (a reading of the names in Rama's jar, in the build \\\"run again\\\"; not a\n  run).\n\n  Order never uses the time. The time on an act is a label beside the\n  stamp. No rule reads it, so a wrong clock gives a wrong label and changes\n  no stamp and no decision.\n\n  No gate reads the stamps in an act's `:based-on`, and an act's stamp is\n  not raised above them. That an act came after the facts that it is based\n  on is read from its `:based-on`, by their fact ids, and not from the size\n  of two stamps. A stamp of one lane is no measure against a stamp of\n  another.\")\n\n(defn next-stamp\n  \"Wraps after 2^63 - 1 decisions in one lane.\n\n  It never throws.\"\n  [last-stamp]\n  (if last-stamp\n    (unchecked-inc (long last-stamp))\n    0))\n"}],
+  :answers [{:answer :accepted, :stamp 2, :time 1796500615317}],
+  :reads
+  [{:entity #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :read
+    {:lanes [#uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca"],
+     :left-out [],
+     :places
+     {[#uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1" :file/text]
+      {:holds :value,
+       :lane #uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca",
+       :stamp 2,
+       :fact
+       [[#uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca"
+         #uuid "a265f2e1-3dc9-4607-a4a6-00975431f09c"]
+        3],
+       :value
+       "(ns softland.store.gate.stamp\n  \"The stamp: the position of one decision in its lane. Pure code. It reads\n  no clock.\n\n  A gate gives each decision of a lane, accepted or refused, the lane's\n  last stamp plus one. So a lane's stamps are 0, 1, 2 and on, with no gap,\n  in the order of its things on the lane's depot partition. The order is\n  the lane's and not the task's: two decisions in two lanes of one task\n  can have one stamp. A gate that decides the same things in the same order\n  gives the same stamps, however its batches are cut and whenever it runs.\n\n  A count and not the depot's own offset: a depot partition holds the\n  things of every lane that hashes to it, so its offsets are no gapless\n  count of one lane; and Rama gives a stream event no offset of its record\n  (a reading of the names in Rama's jar, in the build \\\"run again\\\"; not a\n  run).\n\n  Order never uses the time. The time on an act is a label beside the\n  stamp. No rule reads it, so a wrong clock gives a wrong label and changes\n  no stamp and no decision.\n\n  No gate reads the stamps in an act's `:based-on`, and an act's stamp is\n  not raised above them. That an act came after the facts that it is based\n  on is read from its `:based-on`, by their fact ids, and not from the size\n  of two stamps. A stamp of one lane is no measure against a stamp of\n  another.\")\n\n(defn next-stamp\n  \"Wraps after 2^63 - 1 decisions in one lane.\n\n  It never throws.\"\n  [last-stamp]\n  (if last-stamp\n    (unchecked-inc (long last-stamp))\n    0))\n"},
+      [#uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1" :file/bytes]
+      {:holds :value,
+       :lane #uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca",
+       :stamp 2,
+       :fact
+       [[#uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca"
+         #uuid "a265f2e1-3dc9-4607-a4a6-00975431f09c"]
+        2],
+       :value 1511},
+      [#uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1" :file/blob]
+      {:holds :value,
+       :lane #uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca",
+       :stamp 2,
+       :fact
+       [[#uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca"
+         #uuid "a265f2e1-3dc9-4607-a4a6-00975431f09c"]
+        1],
+       :value "bf156d68f80acf8a8dc8d8a07232fc047227d0ff"},
+      [#uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1" :file/path]
+      {:holds :value,
+       :lane #uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca",
+       :stamp 2,
+       :fact
+       [[#uuid "3a7e1d7f-fa5c-8c45-bf87-1772c25a33ca"
+         #uuid "a265f2e1-3dc9-4607-a4a6-00975431f09c"]
+        0],
+       :value "src-store/softland/store/gate/stamp.clj"}}}}]},
+ :cut-b
+ {:lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+  :facts
+  [{:e #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :k :file/path,
+    :v "src-store/softland/store/gate/stamp.clj"}
+   {:e #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :k :file/blob,
+    :v "bf156d68f80acf8a8dc8d8a07232fc047227d0ff"}
+   {:e #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :k :file/bytes,
+    :v 1511}
+   {:e #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :k :file/parts,
+    :v 4}
+   {:e #uuid "f975f274-b2c8-6168-7c1e-ef84a573227a",
+    :k :part/of,
+    :v #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1"}
+   {:e #uuid "f975f274-b2c8-6168-7c1e-ef84a573227a",
+    :k :part/order,
+    :v 1024}
+   {:e #uuid "f975f274-b2c8-6168-7c1e-ef84a573227a",
+    :k :part/kind,
+    :v :ns}
+   {:e #uuid "f975f274-b2c8-6168-7c1e-ef84a573227a",
+    :k :part/name,
+    :v "softland.store.gate.stamp"}
+   {:e #uuid "f975f274-b2c8-6168-7c1e-ef84a573227a",
+    :k :part/text,
+    :v
+    "(ns softland.store.gate.stamp\n  \"The stamp: the position of one decision in its lane. Pure code. It reads\n  no clock.\n\n  A gate gives each decision of a lane, accepted or refused, the lane's\n  last stamp plus one. So a lane's stamps are 0, 1, 2 and on, with no gap,\n  in the order of its things on the lane's depot partition. The order is\n  the lane's and not the task's: two decisions in two lanes of one task\n  can have one stamp. A gate that decides the same things in the same order\n  gives the same stamps, however its batches are cut and whenever it runs.\n\n  A count and not the depot's own offset: a depot partition holds the\n  things of every lane that hashes to it, so its offsets are no gapless\n  count of one lane; and Rama gives a stream event no offset of its record\n  (a reading of the names in Rama's jar, in the build \\\"run again\\\"; not a\n  run).\n\n  Order never uses the time. The time on an act is a label beside the\n  stamp. No rule reads it, so a wrong clock gives a wrong label and changes\n  no stamp and no decision.\n\n  No gate reads the stamps in an act's `:based-on`, and an act's stamp is\n  not raised above them. That an act came after the facts that it is based\n  on is read from its `:based-on`, by their fact ids, and not from the size\n  of two stamps. A stamp of one lane is no measure against a stamp of\n  another.\")"}
+   {:e #uuid "c57b4a67-6862-304e-8c6f-d6c8f6e9ef30",
+    :k :part/of,
+    :v #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1"}
+   {:e #uuid "c57b4a67-6862-304e-8c6f-d6c8f6e9ef30",
+    :k :part/order,
+    :v 2048}
+   {:e #uuid "c57b4a67-6862-304e-8c6f-d6c8f6e9ef30",
+    :k :part/kind,
+    :v :gap}
+   {:e #uuid "c57b4a67-6862-304e-8c6f-d6c8f6e9ef30",
+    :k :part/text,
+    :v "\n\n"}
+   {:e #uuid "279b55b6-27d9-fa83-afb0-241f1717c14d",
+    :k :part/of,
+    :v #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1"}
+   {:e #uuid "279b55b6-27d9-fa83-afb0-241f1717c14d",
+    :k :part/order,
+    :v 3072}
+   {:e #uuid "279b55b6-27d9-fa83-afb0-241f1717c14d",
+    :k :part/kind,
+    :v :defn}
+   {:e #uuid "279b55b6-27d9-fa83-afb0-241f1717c14d",
+    :k :part/name,
+    :v "next-stamp"}
+   {:e #uuid "279b55b6-27d9-fa83-afb0-241f1717c14d",
+    :k :part/text,
+    :v
+    "(defn next-stamp\n  \"Wraps after 2^63 - 1 decisions in one lane.\n\n  It never throws.\"\n  [last-stamp]\n  (if last-stamp\n    (unchecked-inc (long last-stamp))\n    0))"}
+   {:e #uuid "3ab9edde-b862-8d73-be3e-6d501a9e90f8",
+    :k :part/of,
+    :v #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1"}
+   {:e #uuid "3ab9edde-b862-8d73-be3e-6d501a9e90f8",
+    :k :part/order,
+    :v 4096}
+   {:e #uuid "3ab9edde-b862-8d73-be3e-6d501a9e90f8",
+    :k :part/kind,
+    :v :gap}
+   {:e #uuid "3ab9edde-b862-8d73-be3e-6d501a9e90f8",
+    :k :part/text,
+    :v "\n"}],
+  :answers [{:answer :accepted, :stamp 2, :time 1796500615468}],
+  :reads
+  [{:entity #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1",
+    :read
+    {:lanes [#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"],
+     :left-out [],
+     :places
+     {[#uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1" :file/bytes]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        2],
+       :value 1511},
+      [#uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1" :file/parts]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        3],
+       :value 4},
+      [#uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1" :file/blob]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        1],
+       :value "bf156d68f80acf8a8dc8d8a07232fc047227d0ff"},
+      [#uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1" :file/path]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        0],
+       :value "src-store/softland/store/gate/stamp.clj"}}}}
+   {:entity #uuid "f975f274-b2c8-6168-7c1e-ef84a573227a",
+    :read
+    {:lanes [#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"],
+     :left-out [],
+     :places
+     {[#uuid "f975f274-b2c8-6168-7c1e-ef84a573227a" :part/kind]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        6],
+       :value :ns},
+      [#uuid "f975f274-b2c8-6168-7c1e-ef84a573227a" :part/name]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        7],
+       :value "softland.store.gate.stamp"},
+      [#uuid "f975f274-b2c8-6168-7c1e-ef84a573227a" :part/of]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        4],
+       :value #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1"},
+      [#uuid "f975f274-b2c8-6168-7c1e-ef84a573227a" :part/text]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        8],
+       :value
+       "(ns softland.store.gate.stamp\n  \"The stamp: the position of one decision in its lane. Pure code. It reads\n  no clock.\n\n  A gate gives each decision of a lane, accepted or refused, the lane's\n  last stamp plus one. So a lane's stamps are 0, 1, 2 and on, with no gap,\n  in the order of its things on the lane's depot partition. The order is\n  the lane's and not the task's: two decisions in two lanes of one task\n  can have one stamp. A gate that decides the same things in the same order\n  gives the same stamps, however its batches are cut and whenever it runs.\n\n  A count and not the depot's own offset: a depot partition holds the\n  things of every lane that hashes to it, so its offsets are no gapless\n  count of one lane; and Rama gives a stream event no offset of its record\n  (a reading of the names in Rama's jar, in the build \\\"run again\\\"; not a\n  run).\n\n  Order never uses the time. The time on an act is a label beside the\n  stamp. No rule reads it, so a wrong clock gives a wrong label and changes\n  no stamp and no decision.\n\n  No gate reads the stamps in an act's `:based-on`, and an act's stamp is\n  not raised above them. That an act came after the facts that it is based\n  on is read from its `:based-on`, by their fact ids, and not from the size\n  of two stamps. A stamp of one lane is no measure against a stamp of\n  another.\")"},
+      [#uuid "f975f274-b2c8-6168-7c1e-ef84a573227a" :part/order]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        5],
+       :value 1024}}}}
+   {:entity #uuid "c57b4a67-6862-304e-8c6f-d6c8f6e9ef30",
+    :read
+    {:lanes [#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"],
+     :left-out [],
+     :places
+     {[#uuid "c57b4a67-6862-304e-8c6f-d6c8f6e9ef30" :part/of]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        9],
+       :value #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1"},
+      [#uuid "c57b4a67-6862-304e-8c6f-d6c8f6e9ef30" :part/kind]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        11],
+       :value :gap},
+      [#uuid "c57b4a67-6862-304e-8c6f-d6c8f6e9ef30" :part/order]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        10],
+       :value 2048},
+      [#uuid "c57b4a67-6862-304e-8c6f-d6c8f6e9ef30" :part/text]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        12],
+       :value "\n\n"}}}}
+   {:entity #uuid "279b55b6-27d9-fa83-afb0-241f1717c14d",
+    :read
+    {:lanes [#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"],
+     :left-out [],
+     :places
+     {[#uuid "279b55b6-27d9-fa83-afb0-241f1717c14d" :part/name]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        16],
+       :value "next-stamp"},
+      [#uuid "279b55b6-27d9-fa83-afb0-241f1717c14d" :part/order]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        14],
+       :value 3072},
+      [#uuid "279b55b6-27d9-fa83-afb0-241f1717c14d" :part/text]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        17],
+       :value
+       "(defn next-stamp\n  \"Wraps after 2^63 - 1 decisions in one lane.\n\n  It never throws.\"\n  [last-stamp]\n  (if last-stamp\n    (unchecked-inc (long last-stamp))\n    0))"},
+      [#uuid "279b55b6-27d9-fa83-afb0-241f1717c14d" :part/of]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        13],
+       :value #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1"},
+      [#uuid "279b55b6-27d9-fa83-afb0-241f1717c14d" :part/kind]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        15],
+       :value :defn}}}}
+   {:entity #uuid "3ab9edde-b862-8d73-be3e-6d501a9e90f8",
+    :read
+    {:lanes [#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"],
+     :left-out [],
+     :places
+     {[#uuid "3ab9edde-b862-8d73-be3e-6d501a9e90f8" :part/text]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        21],
+       :value "\n"},
+      [#uuid "3ab9edde-b862-8d73-be3e-6d501a9e90f8" :part/of]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        18],
+       :value #uuid "94339789-23c8-fb9c-83f0-cc243cd8cac1"},
+      [#uuid "3ab9edde-b862-8d73-be3e-6d501a9e90f8" :part/order]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        19],
+       :value 4096},
+      [#uuid "3ab9edde-b862-8d73-be3e-6d501a9e90f8" :part/kind]
+      {:holds :value,
+       :lane #uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a",
+       :stamp 2,
+       :fact
+       [[#uuid "700a9c9d-e58c-8c4f-b9ef-1688fb335e8a"
+         #uuid "10ffe814-5574-4421-a9a6-9ad54ee10620"]
+        20],
+       :value :gap}}}}]}}

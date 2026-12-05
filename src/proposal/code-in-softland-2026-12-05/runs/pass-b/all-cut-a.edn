@@ -1,0 +1,1780 @@
+{:arm :k,
+ :clojure-cutter-present? true,
+ :dir
+ "/tmp/claude-0/s/224808294213/scratchpad/b1/pass-b/trees/all-cut-a",
+ :name "all-cut-a",
+ :cutters nil,
+ :parts-over-limit nil,
+ :parts nil,
+ :clojure-fell-back nil,
+ :lane #uuid "420822db-cd9a-8711-a1b4-a15c85757c23",
+ :scope :all,
+ :project
+ {:reads 16, :places 14900, :words [], :ms {:read 11181, :write 1131}},
+ :commit "26937a0e45e2f46101955666d952ac00f79e4eb6",
+ :not-made {:no-text-and-no-parts 572},
+ :compare
+ {:same {:markdown 1800, :other 719, :edn 221, :clojure 556},
+  :same-bytes
+  {:markdown 24799136, :other 7556008, :edn 641779, :clojure 8263513},
+  :differ {},
+  :missing
+  {:not-text 317, :other 100, :markdown 118, :clojure 34, :edn 3},
+  :extra 0,
+  :differ-paths [],
+  :missing-paths
+  [".frame-retention-impl.log"
+   "history/docs/below-the-waist/3d/3d-kind-2.html"
+   "history/docs/below-the-waist/3d/3d-kind-2.md"
+   "history/docs/below-the-waist/3d/3d-kind.html"
+   "history/docs/below-the-waist/3d/3d-kind.md"
+   "history/docs/below-the-waist/3d/bench-2/node-route/dumps-4/run_pickup_aim_G_grev_2.after.crop.png"
+   "history/docs/below-the-waist/3d/bench-2/node-route/dumps-4/run_pickup_aim_G_grev_2.after.png"
+   "history/docs/below-the-waist/3d/bench-2/seam-bench.html"
+   "history/docs/below-the-waist/3d/fact-base-1.md"
+   "history/docs/below-the-waist/3d/fact-base-2.md"
+   "history/docs/below-the-waist/3d/production/receipts/png/cpu-path-pickup.png"
+   "history/docs/below-the-waist/3d/production/receipts/png/cpu-region3d-coating-8x.png"
+   "history/docs/below-the-waist/3d/production/receipts/png/cpu-region3d-coating.png"
+   "history/docs/below-the-waist/editing-waist-map.html"
+   "history/docs/below-the-waist/engine-two-arrows.html"
+   "history/docs/below-the-waist/engine-waist-map.html"
+   "history/docs/below-the-waist/engine-waist-map.pdf"
+   "history/docs/below-the-waist/kept-code-map.html"
+   "history/docs/below-the-waist/path-kind/bench-9/waist-bench.html"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/claude-gpu-path-self-crossing-z10.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/claude-gpu-region3d-floor-tree.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/claude-scratch-draw-tool-taper.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/codex-gpu-path-accumulate.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/codex-gpu-path-union.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/codex-gpu-region3d-floor-tree.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/codex-gpu-slug-default-unit-z1.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/codex-viewport-patch-gpu-region3d-floor-tree.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/golden-gpu-slug-default-unit-z1.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/region3d-tree-golden-claude-codex.png"
+   "history/docs/below-the-waist/path-kind/judge-claude-receipts/images/region3d-tree-ink-crop-golden-claude-codex.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude-probes/png/nonlinear-union.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude-probes/png/recipe-before.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude-probes/png/recipe-edited-cold.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude-probes/png/recipe-edited-retained.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude-probes/png/screen-border-z1.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude-probes/png/screen-border-z2.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-alpha-dedicated-default-max-z8.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-alpha-dedicated-default-min-z0p1.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-alpha-dedicated-default-unit-z1.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-alpha-dedicated-legal-log-z10.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-alpha-dedicated-legal-log-z100.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-alpha-dedicated-legal-max-z1000.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-alpha-dedicated-legal-min-z0p01.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-container-tree-tree-containers-cid17-slot1.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-opaque-atlas-default-max-z8.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-opaque-atlas-default-min-z0p1.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-opaque-atlas-default-unit-z1.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-opaque-atlas-legal-log-z10.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-opaque-atlas-legal-log-z100.png"
+   "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/png/gpu-image-atom-opaque-atlas-legal-max-z1000.png"]},
+ :import
+ {:files-offered
+  {:clojure 590, :markdown 1918, :other 819, :edn 224, :not-text 317},
+  :bytes-offered
+  {:markdown 45644317,
+   :other 57268956,
+   :edn 1248425,
+   :not-text 113709133,
+   :clojure 12384412},
+  :acts-sent 96,
+  :acts-by-answer {[:accepted nil] 59, [:refused :value-too-large] 37},
+  :facts-sent 14937,
+  :facts-taken 14900,
+  :checked-not-sent
+  [{:path "history/docs/below-the-waist/3d/3d-kind-2.html",
+    :k :file/text,
+    :bytes 205888,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/below-the-waist/3d/3d-kind-2.md",
+    :k :file/text,
+    :bytes 150161,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/below-the-waist/3d/3d-kind.html",
+    :k :file/text,
+    :bytes 147663,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/below-the-waist/3d/3d-kind.md",
+    :k :file/text,
+    :bytes 92458,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/below-the-waist/3d/bench-2/seam-bench.html",
+    :k :file/text,
+    :bytes 280000,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/below-the-waist/3d/fact-base-1.md",
+    :k :file/text,
+    :bytes 79851,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/below-the-waist/3d/fact-base-2.md",
+    :k :file/text,
+    :bytes 112172,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/below-the-waist/editing-waist-map.html",
+    :k :file/text,
+    :bytes 72147,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/below-the-waist/engine-two-arrows.html",
+    :k :file/text,
+    :bytes 100829,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/below-the-waist/engine-waist-map.html",
+    :k :file/text,
+    :bytes 70795,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/below-the-waist/kept-code-map.html",
+    :k :file/text,
+    :bytes 177872,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/docs/below-the-waist/path-kind/bench-9/waist-bench.html",
+    :k :file/text,
+    :bytes 219413,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/docs/below-the-waist/path-kind/judge-codex-receipts/claude/result.json",
+    :k :file/text,
+    :bytes 161340,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/docs/below-the-waist/path-kind/judge-codex-receipts/codex/result.json",
+    :k :file/text,
+    :bytes 157017,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/below-the-waist/path-kind/path-kind.html",
+    :k :file/text,
+    :bytes 162076,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/below-the-waist/path-kind/path-kind.md",
+    :k :file/text,
+    :bytes 105963,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/below-the-waist/production/DESIGN-1.md",
+    :k :file/text,
+    :bytes 105688,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/below-the-waist/render-engine-map.html",
+    :k :file/text,
+    :bytes 144208,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/below-the-waist/render-engine-map.md",
+    :k :file/text,
+    :bytes 68502,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/carry-on.md",
+    :k :file/text,
+    :bytes 65834,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/chat-ingester/PLAN_VALIDATION.md",
+    :k :file/text,
+    :bytes 79047,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/docs/code-ingestor/blindspot-research-rounds-2-5.md",
+    :k :file/text,
+    :bytes 318914,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/docs/code-ingestor/versioning-paradigms-blindspot-walkthrough.md",
+    :k :file/text,
+    :bytes 101439,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/code-ingestor/versioning-paradigms-deep.html",
+    :k :file/text,
+    :bytes 548359,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/docs/code-ingestor/versioning-paradigms-deep.md",
+    :k :file/text,
+    :bytes 520249,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/object-container-common-infra/PLAN.md",
+    :k :file/text,
+    :bytes 99740,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/render-engine/DISCOVERIES.md",
+    :k :file/text,
+    :bytes 75314,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/render-engine/IMAGE-ATOM-CONTRACT.md",
+    :k :file/text,
+    :bytes 73827,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/seam-cuts/CONTRACT-2-4.md",
+    :k :file/text,
+    :bytes 83155,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/docs/sense-line-mvp/dual-read/DESIGN_BRIEF_PASTE.md",
+    :k :file/text,
+    :bytes 112555,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/docs/sense-line-mvp/dual-read/DESIGN_BRIEF_PASTE_B.md",
+    :k :file/text,
+    :bytes 100974,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/docs/sense-line-mvp/dual-read/DESIGN_BRIEF_PASTE_B2.md",
+    :k :file/text,
+    :bytes 100848,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/docs/sense-line-mvp/dual-read/fixtures/a535650e-river-blocks.md",
+    :k :file/text,
+    :bytes 104253,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/docs/sense-line-mvp/dual-read/read-material/18d63935-raw.md",
+    :k :file/text,
+    :bytes 139153,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/docs/shaping-correction/CONTRACT.md",
+    :k :file/text,
+    :bytes 99895,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/docs/shaping-correction/evidence/hover-1.cpuprofile",
+    :k :file/text,
+    :bytes 444292,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/docs/shaping-correction/evidence/hover-2.cpuprofile",
+    :k :file/text,
+    :bytes 406028,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/docs/shaping-correction/evidence/hover-3.cpuprofile",
+    :k :file/text,
+    :bytes 433777,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/docs/shaping-correction/evidence/hover-4.cpuprofile",
+    :k :file/text,
+    :bytes 93314,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/docs/shaping-correction/evidence/navigation.cpuprofile",
+    :k :file/text,
+    :bytes 9455204,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/docs/studio/archive/studio-p1-playground-cut1-tracked.patch",
+    :k :file/text,
+    :bytes 108632,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/docs/what-softland-is/provenance/exchange-00-commission-and-round0-outputs.md",
+    :k :file/text,
+    :bytes 112260,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/docs/what-softland-is/provenance/exchange-05-falsification.md",
+    :k :file/text,
+    :bytes 72354,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/old-docs/architecture/claude-architecture-s39.md",
+    :k :file/text,
+    :bytes 114559,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/architecture/dogfood-runtime/llm-track-canonical.html",
+    :k :file/text,
+    :bytes 134012,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/architecture/dogfood-runtime/llm-track-canonical.md",
+    :k :file/text,
+    :bytes 79202,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/old-docs/design/claude/giants-explorer/index.html",
+    :k :file/text,
+    :bytes 244496,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/old-docs/design/claude/giants-research-deep.md",
+    :k :file/text,
+    :bytes 214962,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/design/claude/interface-evidence-review.html",
+    :k :file/text,
+    :bytes 170587,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/design/claude/write-gesture-sketch-2026-07-04.html",
+    :k :file/text,
+    :bytes 99778,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/old-docs/exploration/claude-3-moonshot.md",
+    :k :file/text,
+    :bytes 70214,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/old-docs/history/progressive-implementation.md",
+    :k :file/text,
+    :bytes 155579,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/old-docs/history/progressive-summary.md",
+    :k :file/text,
+    :bytes 70779,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "history/old-docs/inquiry/specimen-openers-2026-07-07.md",
+    :k :file/text,
+    :bytes 71569,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-01.md",
+    :k :file/text,
+    :bytes 126149,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-02.md",
+    :k :file/text,
+    :bytes 127223,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-03.md",
+    :k :file/text,
+    :bytes 172525,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-04.md",
+    :k :file/text,
+    :bytes 175915,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-05.md",
+    :k :file/text,
+    :bytes 134649,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-06.md",
+    :k :file/text,
+    :bytes 113203,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-07.md",
+    :k :file/text,
+    :bytes 94902,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-08.md",
+    :k :file/text,
+    :bytes 187058,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-09.md",
+    :k :file/text,
+    :bytes 119227,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-10.md",
+    :k :file/text,
+    :bytes 155461,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-11.md",
+    :k :file/text,
+    :bytes 215292,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/chunks/chunk-12.md",
+    :k :file/text,
+    :bytes 123766,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/messages-chronological.md",
+    :k :file/text,
+    :bytes 6389092,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/plans/fable-window-2026-06/data/messages.jsonl",
+    :k :file/text,
+    :bytes 6801925,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/old-docs/plans/fable-window-2026-06/index.html",
+    :k :file/text,
+    :bytes 2526292,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/old-docs/retros/rama/01-compute/PLAN_VALIDATION.md",
+    :k :file/text,
+    :bytes 72509,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/sessions/2026-03-05-010843-read-up-on-nextprompt.txt",
+    :k :file/text,
+    :bytes 126977,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/sessions/2026-03-07-133051-read-up-on-the-memory-nextprompt.txt",
+    :k :file/text,
+    :bytes 192542,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/sessions/2026-03-12-025722-use-your-electric-skills-to-figure-out-this-error.txt",
+    :k :file/text,
+    :bytes 139626,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/sessions/2026-03-15-165946-differential-migration-below-w.txt",
+    :k :file/text,
+    :bytes 414944,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "history/old-docs/thread-map-claude.md",
+    :k :file/text,
+    :bytes 103093,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/old-docs/transcripts/2026-02-06-cli-integration-prompt.txt",
+    :k :file/text,
+    :bytes 89774,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/transcripts/2026-02-13-streaming-architecture.txt",
+    :k :file/text,
+    :bytes 189547,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/transcripts/2026-02-15-reasoning-constellation.txt",
+    :k :file/text,
+    :bytes 116474,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/transcripts/2026-02-16-constellation-ascii-art.txt",
+    :k :file/text,
+    :bytes 220252,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/transcripts/ontology-arc/01-discovery-3way-synthesis-compact.txt",
+    :k :file/text,
+    :bytes 294901,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/transcripts/ontology-arc/01-discovery-3way-synthesis-full.txt",
+    :k :file/text,
+    :bytes 340803,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/transcripts/ontology-arc/02-arrow-from-knowledge-to-mind--software-is-a-place.txt",
+    :k :file/text,
+    :bytes 212201,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/old-docs/transcripts/ontology-arc/02-arrow-from-knowledge-to-mind.txt",
+    :k :file/text,
+    :bytes 178269,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "history/proposals/first-record-2026-09-20/corners/bundles/A-above-the-table.body.md",
+    :k :file/text,
+    :bytes 94583,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/corners/bundles/C1-name.body.md",
+    :k :file/text,
+    :bytes 114140,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/corners/bundles/C2-as-of.body.md",
+    :k :file/text,
+    :bytes 67860,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/corners/bundles/E-early-losses.body.md",
+    :k :file/text,
+    :bytes 140503,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/corners/bundles/INDEX.md",
+    :k :file/text,
+    :bytes 324559,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/corners/bundles/P0-premise.body.md",
+    :k :file/text,
+    :bytes 72538,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/research-trimmed/clocks-ids-determinism.trim.md",
+    :k :file/text,
+    :bytes 190890,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/research/clocks-ids-determinism.md",
+    :k :file/text,
+    :bytes 203362,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/research/defaults-skeptics-bigtech.md",
+    :k :file/text,
+    :bytes 91405,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/research/facts-datalog.md",
+    :k :file/text,
+    :bytes 167494,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/research/frontiers-views.md",
+    :k :file/text,
+    :bytes 104409,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/research/log-as-truth.md",
+    :k :file/text,
+    :bytes 143899,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/research/meaning-objects-substrates.md",
+    :k :file/text,
+    :bytes 198357,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/research/rama-marz.md",
+    :k :file/text,
+    :bytes 121091,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "history/proposals/first-record-2026-09-20/research/sync-versioning-defaults.md",
+    :k :file/text,
+    :bytes 231516,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "package-lock.json",
+    :k :file/text,
+    :bytes 133380,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "resources/public/fonts/dejavu_sans_mono_slug_meta.json",
+    :k :file/text,
+    :bytes 305497,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "resources/public/fonts/ubuntu_sans_variable_slug_meta.json",
+    :k :file/text,
+    :bytes 2676937,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/nemotron-30b-a3b-q8-128k-16kdry-A0.ednl",
+    :k :file/text,
+    :bytes 424607,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/nemotron-30b-a3b-q8-128k-A0.ednl",
+    :k :file/text,
+    :bytes 267795,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/A1.txt",
+    :k :file/text,
+    :bytes 282868,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/A2.txt",
+    :k :file/text,
+    :bytes 282880,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/A3.txt",
+    :k :file/text,
+    :bytes 282852,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/A4.txt",
+    :k :file/text,
+    :bytes 282835,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/A5.txt",
+    :k :file/text,
+    :bytes 282881,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/A6.txt",
+    :k :file/text,
+    :bytes 282868,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/A7.txt",
+    :k :file/text,
+    :bytes 282886,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/J1.txt",
+    :k :file/text,
+    :bytes 282861,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/J2.txt",
+    :k :file/text,
+    :bytes 282844,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/J3.txt",
+    :k :file/text,
+    :bytes 282879,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/J4.txt",
+    :k :file/text,
+    :bytes 282850,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/J5.txt",
+    :k :file/text,
+    :bytes 282884,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/J6.txt",
+    :k :file/text,
+    :bytes 282878,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/N1.txt",
+    :k :file/text,
+    :bytes 282836,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/N2.txt",
+    :k :file/text,
+    :bytes 282859,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/N3.txt",
+    :k :file/text,
+    :bytes 282884,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/N4.txt",
+    :k :file/text,
+    :bytes 282866,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/N5.txt",
+    :k :file/text,
+    :bytes 282881,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/O1.txt",
+    :k :file/text,
+    :bytes 282851,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/O2.txt",
+    :k :file/text,
+    :bytes 282838,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/O3.txt",
+    :k :file/text,
+    :bytes 282862,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/O4.txt",
+    :k :file/text,
+    :bytes 282893,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/O5.txt",
+    :k :file/text,
+    :bytes 282851,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/O6.txt",
+    :k :file/text,
+    :bytes 282853,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/O7.txt",
+    :k :file/text,
+    :bytes 282834,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/P1.txt",
+    :k :file/text,
+    :bytes 282842,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/P2.txt",
+    :k :file/text,
+    :bytes 282857,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/P3.txt",
+    :k :file/text,
+    :bytes 282894,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/P4.txt",
+    :k :file/text,
+    :bytes 282878,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/P5.txt",
+    :k :file/text,
+    :bytes 282887,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/P6.txt",
+    :k :file/text,
+    :bytes 282864,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "runs/127376b0/prompts/A0/P7.txt",
+    :k :file/text,
+    :bytes 282872,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/architecture/dogfood-runtime/llm-track-canonical.html",
+    :k :file/text,
+    :bytes 134015,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/architecture/dogfood-runtime/llm-track-canonical.md",
+    :k :file/text,
+    :bytes 79202,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/build/chat-ingester/PLAN_VALIDATION.md",
+    :k :file/text,
+    :bytes 79047,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/build/code-ingestor/blindspot-research-rounds-2-5.md",
+    :k :file/text,
+    :bytes 318914,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/build/code-ingestor/versioning-paradigms-blindspot-walkthrough.md",
+    :k :file/text,
+    :bytes 101439,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/build/code-ingestor/versioning-paradigms-deep.html",
+    :k :file/text,
+    :bytes 548359,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/build/code-ingestor/versioning-paradigms-deep.md",
+    :k :file/text,
+    :bytes 520249,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/build/object-container-common-infra/PLAN.md",
+    :k :file/text,
+    :bytes 99740,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/design/claude/giants-explorer/index.html",
+    :k :file/text,
+    :bytes 244496,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/design/claude/giants-research-deep.md",
+    :k :file/text,
+    :bytes 214962,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/design/claude/interface-evidence-review.html",
+    :k :file/text,
+    :bytes 170587,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "snapshots/127376b0fd76e1a112422ae5ac21a2f55725a018/docs/current-mental-model/design/claude/write-gesture-sketch-2026-07-04.html",
+    :k :file/text,
+    :bytes 99778,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "src-store/README.md",
+    :k :file/text,
+    :bytes 124830,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src-store/softland/store/README.md",
+    :k :file/text,
+    :bytes 118322,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/OPEN-FOR-SID.md",
+    :k :file/text,
+    :bytes 65754,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/ARCHITECTURE-STE100.md",
+    :k :file/text,
+    :bytes 67346,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/before-real-data/IMPLICIT_SPEC.md",
+    :k :file/text,
+    :bytes 148656,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/before-real-data/PLAN-answers-in-a-log.md",
+    :k :file/text,
+    :bytes 104263,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/before-real-data/PLAN-the-locks-go.md",
+    :k :file/text,
+    :bytes 144206,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/before-real-data/plan-probes-the-locks-go/logs/digests.log",
+    :k :file/text,
+    :bytes 122349,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/check-2026-10-10/3-build-rulings.md",
+    :k :file/text,
+    :bytes 73804,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/door/IMPLICIT_SPEC.md",
+    :k :file/text,
+    :bytes 117692,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/backend-on-rama-2026-10-02/door/PLAN.md",
+    :k :file/text,
+    :bytes 173923,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/door/PLAN_VALIDATION.md",
+    :k :file/text,
+    :bytes 102547,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/order-and-time/runs/final-door.txt",
+    :k :file/text,
+    :bytes 67228,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/order-and-time/runs/final-module.txt",
+    :k :file/text,
+    :bytes 103630,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/order-and-time/runs/final-pure.txt",
+    :k :file/text,
+    :bytes 114339,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/order-and-time/runs/module-1-module.txt",
+    :k :file/text,
+    :bytes 103636,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/order-and-time/runs/pure-1-pure.txt",
+    :k :file/text,
+    :bytes 114319,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/order-and-time/runs/pure-2-pure.txt",
+    :k :file/text,
+    :bytes 114341,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/reads/IMPLICIT_SPEC.md",
+    :k :file/text,
+    :bytes 149294,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/reads/PLAN-base-for-a-reader.md",
+    :k :file/text,
+    :bytes 100910,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/reads/PLAN-read-path.md",
+    :k :file/text,
+    :bytes 169459,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/reads/PLAN-what-the-gates-keep.md",
+    :k :file/text,
+    :bytes 95033,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/reads/PLAN_VALIDATION-base-for-a-reader.md",
+    :k :file/text,
+    :bytes 94201,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/reads/PLAN_VALIDATION-read-path.md",
+    :k :file/text,
+    :bytes 116278,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/backend-on-rama-2026-10-02/reads/PROGRESS.md",
+    :k :file/text,
+    :bytes 74255,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/run-again/runs/checks-print-module.txt",
+    :k :file/text,
+    :bytes 104363,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/run-again/runs/checks-print-pure.txt",
+    :k :file/text,
+    :bytes 112756,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/run-again/runs/new-tests-module.txt",
+    :k :file/text,
+    :bytes 104554,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/run-again/runs/new-tests-pure.txt",
+    :k :file/text,
+    :bytes 114515,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/store-module/IMPLICIT_SPEC.md",
+    :k :file/text,
+    :bytes 108451,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/store-module/PLAN-microbatch-gate.md",
+    :k :file/text,
+    :bytes 124335,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/store-module/PLAN-streaming-gate-and-record.md",
+    :k :file/text,
+    :bytes 162727,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/backend-on-rama-2026-10-02/store-module/PLAN_VALIDATION-streaming-gate-and-record.md",
+    :k :file/text,
+    :bytes 121822,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/first-maker-2026-10-14/runs/ground-1-compare-output.txt",
+    :k :file/text,
+    :bytes 103805,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/first-maker-2026-10-14/runs/ground-1-summary.txt",
+    :k :file/text,
+    :bytes 70229,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "src/proposal/frame-2026-09-15/CORNERS.md",
+    :k :file/text,
+    :bytes 76942,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/frame-2026-09-15/FALSIFICATION.md",
+    :k :file/text,
+    :bytes 68415,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/frame-2026-09-15/What-is-this-proposal-about.md",
+    :k :file/text,
+    :bytes 122594,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/levels-2026-10-21/05-breakouts-B-E-G-to-M.md",
+    :k :file/text,
+    :bytes 84643,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/levels-2026-10-21/artifact-draft/levels.html",
+    :k :file/text,
+    :bytes 676653,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/levels-2026-10-21/artifact-draft/template.html",
+    :k :file/text,
+    :bytes 104517,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "src/proposal/levels-2026-10-21/artifact/levels.html",
+    :k :file/text,
+    :bytes 620566,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "src/proposal/levels-2026-10-21/artifact/template.html",
+    :k :file/text,
+    :bytes 100399,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "src/proposal/permissions-2026-11-27/ALLOWLIST.md",
+    :k :file/text,
+    :bytes 90465,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/permissions-2026-11-27/PERMISSIONS.md",
+    :k :file/text,
+    :bytes 78259,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/BUILD_NOTES-replays.md",
+    :k :file/text,
+    :bytes 76396,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/IMPLICIT_SPEC.md",
+    :k :file/text,
+    :bytes 105541,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-locks-and-forgetting.md",
+    :k :file/text,
+    :bytes 167952,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-micro-store.md",
+    :k :file/text,
+    :bytes 157854,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-numbers.md",
+    :k :file/text,
+    :bytes 102294,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-promotion.md",
+    :k :file/text,
+    :bytes 82275,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-read-exit.md",
+    :k :file/text,
+    :bytes 98666,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-reads-rest.md",
+    :k :file/text,
+    :bytes 138619,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-replays.md",
+    :k :file/text,
+    :bytes 66052,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-revision-reader.md",
+    :k :file/text,
+    :bytes 67949,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-stream-store.md",
+    :k :file/text,
+    :bytes 79506,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/PLAN-tools-and-grammars.md",
+    :k :file/text,
+    :bytes 107737,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/RIG.md",
+    :k :file/text,
+    :bytes 207299,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/rig-2026-09-25/runs/grammar-micro-suite.txt",
+    :k :file/text,
+    :bytes 5077211,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path
+    "src/proposal/rig-2026-09-25/runs/probe-micro-2026-09-26.raw.txt",
+    :k :file/text,
+    :bytes 166709,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "src/proposal/rig-2026-09-25/runs/spec-fixes-rerun.txt",
+    :k :file/text,
+    :bytes 728991,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "src/proposal/rig-2026-09-25/runs/spec-fixes-run.txt",
+    :k :file/text,
+    :bytes 3153027,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :other}
+   {:path "src/proposal/runtime-2026-11-21/spine/BUILD.md",
+    :k :file/text,
+    :bytes 75547,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/runtime-2026-11-21/spine/auth/IMPLICIT_SPEC.md",
+    :k :file/text,
+    :bytes 88619,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/runtime-2026-11-21/spine/auth/PLAN.md",
+    :k :file/text,
+    :bytes 143376,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/runtime-2026-11-21/spine/auth/PLAN_VALIDATION.md",
+    :k :file/text,
+    :bytes 126937,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/runtime-2026-11-21/spine/auth/second-view/PLAN-invite-and-enter.opus.md",
+    :k :file/text,
+    :bytes 66121,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path
+    "src/proposal/runtime-2026-11-21/store-piece-3/PLAN_VALIDATION-gates-keep-the-line.md",
+    :k :file/text,
+    :bytes 75164,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "src/proposal/store-next-2026-09-25/WHERE-THE-PLAN-FITS.md",
+    :k :file/text,
+    :bytes 77218,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "test-store/softland/store/README.md",
+    :k :file/text,
+    :bytes 66644,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}
+   {:path "vision/LOG.md",
+    :k :file/text,
+    :bytes 175301,
+    :checked-not-sent :value-too-large,
+    :wire-would-refuse nil,
+    :group :markdown}]},
+ :ms
+ {:cut-and-pack 8561,
+  :send 18149,
+  :project {:read 11181, :write 1131}},
+ :refused
+ [{:paths ["src-auth/softland/auth/schema.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 37,
+    :time 1796499978203}}
+  {:paths ["src/app/client/harness/region.cljs"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 40,
+    :time 1796499978514}}
+  {:paths ["src/app/client/region3d/renderer.cljs"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 42,
+    :time 1796499978642}}
+  {:paths ["src/app/client/text/layout.cljc"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 43,
+    :time 1796499978660}}
+  {:paths ["src/app/server/door/server_jetty.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 44,
+    :time 1796499978682}}
+  {:paths ["src/app/server/episode/llm.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 45,
+    :time 1796499978703}}
+  {:paths ["src/app/server/ingest/transcript.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 46,
+    :time 1796499978724}}
+  {:paths ["src/app/server/ingest/transcript_import.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 47,
+    :time 1796499978741}}
+  {:paths ["src/app/server/page/face_projection.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 48,
+    :time 1796499978758}}
+  {:paths ["src/app/server/rama/object_container.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 49,
+    :time 1796499978787}}
+  {:paths ["src/proposal/rig-2026-09-25/runs/phase7-lock-growth.edn"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 63,
+    :time 1796499983281}}
+  {:paths ["src/proposal/rig-2026-09-25/src/rig/store/locks.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 65,
+    :time 1796499983414}}
+  {:paths ["src/proposal/rig-2026-09-25/src/rig/store/micro.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 66,
+    :time 1796499983431}}
+  {:paths ["src/proposal/rig-2026-09-25/src/rig/store/reads.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 67,
+    :time 1796499983450}}
+  {:paths
+   ["src/proposal/rig-2026-09-25/src/rig/store/shared_reads.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 68,
+    :time 1796499983468}}
+  {:paths ["src/proposal/rig-2026-09-25/test/rig/bench/numbers.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 69,
+    :time 1796499983484}}
+  {:paths ["src/proposal/rig-2026-09-25/test/rig/replay_test.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 70,
+    :time 1796499983499}}
+  {:paths
+   ["src/proposal/runtime-2026-11-21/gate-histories/src/gate_histories/piece_2/run.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 72,
+    :time 1796499983717}}
+  {:paths
+   ["src/proposal/runtime-2026-11-21/gate-histories/src/gate_histories/run.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 73,
+    :time 1796499983800}}
+  {:paths
+   ["src/proposal/runtime-2026-11-21/overnight-audit/auth-blind/src/auth_blind/properties.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 74,
+    :time 1796499983814}}
+  {:paths
+   ["src/proposal/runtime-2026-11-21/overnight-audit/auth-concurrent/src/auth_concurrent/plan_steps.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 75,
+    :time 1796499983836}}
+  {:paths
+   ["src/proposal/runtime-2026-11-21/spine/auth/agreement/src/auth_concurrent/plan_steps.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 77,
+    :time 1796499984068}}
+  {:paths ["test-auth/softland/auth/module_harness.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 78,
+    :time 1796499984101}}
+  {:paths ["test-auth/softland/auth/reference.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 79,
+    :time 1796499984122}}
+  {:paths ["test-auth/softland/auth/reference_proof.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 80,
+    :time 1796499984139}}
+  {:paths ["test-runtime/softland/runtime/checks.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 82,
+    :time 1796499984400}}
+  {:paths ["test-store/softland/store/door_proof.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 83,
+    :time 1796499984417}}
+  {:paths ["test-store/softland/store/module_proof.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 84,
+    :time 1796499984443}}
+  {:paths ["test-store/softland/store/pure_proof.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 85,
+    :time 1796499984501}}
+  {:paths ["test-store/softland/store/read_path_proof.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 86,
+    :time 1796499984569}}
+  {:paths ["test-store/softland/store/read_path_pure_proof.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 87,
+    :time 1796499984612}}
+  {:paths ["test-store/softland/store/run_again_fixture/acts.edn"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 88,
+    :time 1796499984671}}
+  {:paths ["test-store/softland/store/run_again_fixture/tables.edn"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 89,
+    :time 1796499984699}}
+  {:paths ["test-store/softland/store/run_again_proof.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 90,
+    :time 1796499984751}}
+  {:paths ["test/app/server/ingest/transcript_import_test.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 93,
+    :time 1796499985100}}
+  {:paths ["test/app/server/page/material_portal_test.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 94,
+    :time 1796499985126}}
+  {:paths ["test/app/server/rama/transcript_ingest_test.clj"],
+   :keys [:file/text],
+   :answer
+   {:answer :refused,
+    :reason :value-too-large,
+    :stamp 95,
+    :time 1796499985155}}],
+ :cut :a}

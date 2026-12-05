@@ -1,0 +1,43 @@
+{:arm :k,
+ :clojure-cutter-present? true,
+ :dir
+ "/tmp/claude-0/s/224808294213/scratchpad/b1/pass-b/trees/kept-cut-b",
+ :name "kept-cut-b",
+ :cutters {:clojure 96, :markdown 39},
+ :parts-over-limit
+ [{:path "test-store/softland/store/run_again_fixture/acts.edn",
+   :kind :map,
+   :name nil,
+   :value-bytes 125682}
+  {:path "test-store/softland/store/run_again_fixture/tables.edn",
+   :kind :map,
+   :name nil,
+   :value-bytes 379123}],
+ :parts 6097,
+ :clojure-fell-back [],
+ :lane #uuid "d54bd64d-ca09-8395-aa41-75c163d27d3d",
+ :scope :kept,
+ :project
+ {:reads 16, :places 28239, :words [], :ms {:read 3538, :write 181}},
+ :commit "26937a0e45e2f46101955666d952ac00f79e4eb6",
+ :not-made {},
+ :compare
+ {:same {:edn 3, :markdown 39, :clojure 93},
+  :same-bytes {:edn 498572, :markdown 600483, :clojure 3487403},
+  :differ {},
+  :missing {},
+  :extra 0,
+  :differ-paths [],
+  :missing-paths []},
+ :import
+ {:files-offered {:markdown 39, :clojure 93, :edn 3},
+  :bytes-offered {:edn 498572, :markdown 600483, :clojure 3487403},
+  :acts-sent 112,
+  :acts-by-answer {[:accepted nil] 112},
+  :facts-sent 28239,
+  :facts-taken 28239,
+  :checked-not-sent []},
+ :ms
+ {:cut-and-pack 3677, :send 5534, :project {:read 3538, :write 181}},
+ :refused [],
+ :cut :b}

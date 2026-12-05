@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The experiment's program. Run from anywhere; it runs from the repository root.
+# Its classpath is given here, never in deps.edn.
+set -euo pipefail
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+exec clojure -Sdeps '{:aliases {:x1 {:replace-paths ["src-store" "src-wire" "src-command" "test-runtime" "src/proposal/code-in-softland-2026-12-05/src"] :replace-deps {org.clojure/clojure {:mvn/version "1.12.4"} rewrite-clj/rewrite-clj {:mvn/version "1.1.47"}} :jvm-opts ["-Xmx3g"]}}}' -M:x1 -m x1.main "$@" 2> >(grep -v '^Picked up' >&2)

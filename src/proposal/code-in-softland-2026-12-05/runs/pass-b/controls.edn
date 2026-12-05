@@ -1,0 +1,7 @@
+;; Control 1, the cutter run twice over "text" (no store): printed by `bin/x1 pass-b` at 19:49:58 UTC.
+;; Control 2, one byte changed in one part of a second lane: `control-one-byte.edn`, from `bin/x1 pass-b-rest`.
+{:cutter-twice {:sha-1st "5d49fa633c94cf6d6615d8db1fb44c5a9406b6b65a3f634df5dc6699f23c0129"
+                :sha-2nd "5d49fa633c94cf6d6615d8db1fb44c5a9406b6b65a3f634df5dc6699f23c0129"
+                :same? true
+                :what "SHA-256 of the one text (softland.store.door.text/text) of all cut-B facts, arm K ids, of the 3,551 text files"}
+ :one-byte "see control-one-byte.edn: 3,550 same, 1 differs (stamp.clj), 0 missing, 0 extra"}
