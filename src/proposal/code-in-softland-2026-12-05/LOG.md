@@ -1871,3 +1871,77 @@ The guess:
 - from 27d883a to the subject the time at least doubles, and the largest
   step after 22 November is at 2 December (the act of six parts and the
   sixth word of a query): 5 in 10.
+
+## 23:00 The proofs that the trial's check does not run (guess 27): all nine pass
+
+Ran ([runs/trial/unrun-proofs.txt](runs/trial/unrun-proofs.txt)), one
+after another on the quiet machine, each tree made from the subject
+commit:
+
+| proof | nothing changed | the file agent's tree | the store agent's tree |
+|---|---|---|---|
+| the command line's pure proof (second task) | 51 pass, 0 fail, 4 s | 51, 0, 4 s | 51, 0, 3 s |
+| the door's proof, on the cluster (first task) | 292, 0, 51 s | 292, 0, 48 s | 292, 0, 50 s |
+| the module's proof, on the cluster (first task) | 511, 0, 86 s | 511, 0, 93 s | 511, 0, 87 s |
+
+Against the guess: no check fails in any of the nine (held, three
+lines); the door's proof has 292 checks on the untouched tree (held);
+the module's proof takes 86 to 93 s and not two to six minutes (not
+held: faster); and the one in three that the session put on a failure in
+an agent's tree did not come.
+
+What a pass means here. Both agents changed these proofs themselves, to
+the new limit, so a pass says that the changed proof and the changed
+source agree, on Rama's in-process cluster and through both gates: "an
+act of 300 facts is accepted, and each fact is a row; one of 301 is
+refused" is among the checks that passed in both trees, where the
+untouched tree's reads 256 and 257. It does not say that the agents
+changed every check that should have changed: a check that still held
+the old number in a way that passes either way would not show. The
+second task's proof names the new command in one check, which passed in
+both trees.
+
+So the report's line "None of them was run on either agent's trees" is
+out for these three. It stays for the judge, which cannot be run to any
+use (22:54).
+
+## 23:06 Where the slow proof's time goes (guess 29), before the run
+
+The report says of the three slow tests "the time is the number of
+worlds", from reading the proof, and "Where the time goes inside those
+three was not measured". The history run (guess 28) is not finished, and
+what it has given already speaks against the first sentence. The proof
+prints how many worlds each play of every order met. Up to 25 November
+`every-order-of-the-callbacks` took about 0.1 ms for each world that it
+counts (86,601 worlds in 9.0 s). At the subject the same test, with the
+same 67 checks, takes 59.5 s. The other tests that play every order took
+0.6 to 0.9 ms for each world on 22 and 25 November. So either the worlds
+multiplied after 25 November or each world became dearer. The proof's
+own counts at the subject will say which when the queue ends.
+
+A sampler says where the time is. One more run of the subject's proof,
+untouched, with the JVM's flight recorder on (its "profile" settings: a
+sample of each running Java thread about every 10 to 20 ms), after the
+queue, on the quiet machine. The counting program is written
+([slow_proof_profile.py](runs/pass-d/slow_proof_profile.py)) and has not
+seen a sample.
+
+The guess, over the samples of the thread that runs the tests:
+
+- in at least half, the innermost frame that is Softland's is a function
+  of the store's source (the read path's namespaces, the permissions),
+  and in under half a function of the proof's own (its player and its
+  tables). 6 in 10;
+- of the samples in the store's source, at least half are in the code
+  that works out rights (the read path's `lanes` namespace and
+  `softland.store.permissions`). 5 in 10;
+- the frame at the very top is Clojure's or Java's own in at least 80%
+  (maps, sequences, comparison), which says little by itself; within
+  that, hashing and equality of maps, which is what the player's set of
+  worlds seen costs, are under 20% of all samples. 5 in 10.
+
+What each would mean. If the store's source holds the time, the read
+path's pure code is what is dear for each world, and that is the code
+that answers reads in the product: a finding about the store. If the
+proof's own player holds it, the cost is the proof's bookkeeping and
+says nothing about a read.

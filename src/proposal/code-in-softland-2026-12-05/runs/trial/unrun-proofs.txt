@@ -1,0 +1,51 @@
+The proofs that the trial's whole check does not run, run afterwards (the session,
+5 December 2026, 22:52 to 23:00 UTC, in the experiment's container; the guess was
+written and pushed first: LOG.md, "The proofs that the trial's whole check does not
+run (guess 27)").
+
+Trees, each made from the subject commit (26937a0e) with git archive:
+  base  nothing changed
+  f1    the file agent's first change    (runs/trial/diffs/f-t1.diff, git apply)
+  s1    the store agent's first change   (runs/trial/diffs/s-t1.diff)
+  f2    the file agent's second change   (runs/trial/diffs/f-t2.diff)
+  s2    the store agent's second change  (runs/trial/diffs/s-t2.diff)
+
+Each run is one command from the tree's root, one after another, nothing else running:
+  clojure -M:runtime      -m softland.runtime.command-pure-proof     (base, f2, s2)
+  clojure -M:store-module -m softland.store.door-proof               (base, f1, s1)
+  clojure -M:store-module -m softland.store.module-proof             (base, f1, s1)
+
+Columns: tree, proof, lines that begin PASSED, lines that begin FAILED, exit, seconds.
+
+base	softland.runtime.command-pure-proof	51	0	0	4
+f2	softland.runtime.command-pure-proof	51	0	0	4
+s2	softland.runtime.command-pure-proof	51	0	0	3
+base	softland.store.door-proof	292	0	0	51
+f1	softland.store.door-proof	292	0	0	48
+s1	softland.store.door-proof	292	0	0	50
+base	softland.store.module-proof	511	0	0	86
+f1	softland.store.module-proof	511	0	0	93
+s1	softland.store.module-proof	511	0	0	87
+
+The module's proof ends with clojure.test's own count; on s1:
+{:test 49, :pass 511, :fail 0, :error 0}
+
+Checks at the changed bound that are among those that passed, as printed (cut at 200
+characters). On base the same checks read 256 and 257.
+f1, the door's proof:
+  PASSED 301 facts, two with a value: the thing goes in, and answer-of gives the gate's recorded refusal, with the time that the door wrote on the thing
+  PASSED 310 facts that each hold a value: the thing goes in, and answer-of gives the gate's recorded refusal, with the time that the door wrote on the thing
+f1, the module's proof:
+  PASSED an act of 300 facts is accepted, and each fact is a row; one of 301 is refused
+  PASSED through the microbatch gate, in one batch: an act of 300 facts is accepted, and its last fact is a row on every task, with its index; one of 301 is refused; 1,024 entries of based-on are taken,
+s1, the door's proof:
+  PASSED 301 facts, two with a value: the thing goes in, and answer-of gives the gate's recorded refusal, with the time that the door wrote on the thing
+  PASSED 400 facts that each hold a value: the thing goes in, and answer-of gives the gate's recorded refusal, with the time that the door wrote on the thing
+s1, the module's proof:
+  PASSED an act of 300 facts is accepted, and each fact is a row; one of 301 is refused
+  PASSED through the microbatch gate, in one batch: an act of 300 facts is accepted, and its last fact is a row on every task, with its index; one of 301 is refused; 1,024 entries of based-on are taken,
+
+The command line's pure proof names the new command in one check that passed, on f2 and s2:
+  PASSED Each command that is typed with its own number of plain arguments is left to run: sign-in 0, who 0, whoami 0, held 0, write 3, read 2, entity 1, points-at 2, raised 2 beside its lanes, acts 2, 
+
+The proofs' own output (about 900 lines each for the two on the cluster) is not kept.
