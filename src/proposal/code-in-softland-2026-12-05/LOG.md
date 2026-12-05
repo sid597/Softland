@@ -829,3 +829,21 @@ Also changed: the report said that two lanes over one base are Sid's June
 line "as the store has it today". That put his word "layer" on the store's
 lane. It now says that the two matched for this one case and are not one
 thing.
+
+## 20:57 The examiner is started
+
+The second and last session of the higher kind that Sid allowed (at most
+two, for higher-level work only) was started at 20:56 with
+[briefs/examiner.md](briefs/examiner.md): to break the report, not to
+confirm it. It reads only, and writes one file,
+`runs/examiner/FINDINGS.md`. It was started before the trial, the three
+cases and the second turn are in, so that there is time to act on what it
+finds; those passages are marked as not written, and it was told to leave
+them. What it finds, and what is changed for it, comes below when it hands
+back.
+
+Ran, a fault of the bench's counter found while writing the reader of its
+log (`runs/trial/bench_log.py`): one `scan` of the first try counts
+2,236,976 range reads in 25 s, which cannot be (the others count 16). The
+reader marks any line over 10,000 reads as suspect and leaves its reads
+out of the sum.

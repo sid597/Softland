@@ -6,7 +6,8 @@
 For each task (between the markers TRIAL-<S|F>-T<n>-START and -END that the
 agent printed with bash): tool calls by tool, the characters of the tool
 results (what the agent was given to read), the characters of the tool
-inputs (what it wrote), and the seconds between the markers. The transcript
+inputs (what it wrote), and the seconds between the markers. A task whose
+START was printed twice (after an outage) gives both spans. The transcript
 is read as data and nothing of it is printed but counts."""
 import json, re, sys, collections
 
@@ -60,7 +61,7 @@ for line in open(path, encoding="utf-8", errors="replace"):
 task, per = "before", collections.OrderedDict()
 names = {}
 def slot(t):
-    return per.setdefault(t, {"calls": collections.Counter(), "read": 0, "wrote": 0, "start": None, "end": None, "said": None})
+    return per.setdefault(t, {"calls": collections.Counter(), "read": 0, "wrote": 0, "starts": [], "end": None, "said": None})
 for b in events:
     if b["type"] == "tool_use":
         names[b.get("id")] = b.get("name")
@@ -74,7 +75,7 @@ for b in events:
             n, what, when, said = m.group(1), m.group(2), int(m.group(3)), m.group(4)
             if what == "START":
                 task = "t" + n
-                slot(task)["start"] = when
+                slot(task)["starts"].append(when)
             else:
                 slot("t" + n)["end"] = when
                 slot("t" + n)["said"] = said
@@ -82,5 +83,7 @@ for b in events:
 out = {}
 for t, s in per.items():
     out[t] = {"calls": sum(s["calls"].values()), "by_tool": dict(s["calls"]), "chars_read": s["read"], "chars_written": s["wrote"],
-              "seconds": (s["end"] - s["start"]) if s["start"] and s["end"] else None, "said": s["said"]}
+              "starts": s["starts"], "end": s["end"],
+              "seconds_from_first_start": (s["end"] - s["starts"][0]) if s["starts"] and s["end"] else None,
+              "seconds_from_last_start": (s["end"] - s["starts"][-1]) if s["starts"] and s["end"] else None, "said": s["said"]}
 print(json.dumps(out, indent=1))
