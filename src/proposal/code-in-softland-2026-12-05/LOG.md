@@ -921,3 +921,34 @@ stands in the report's list of what the store lacks.
 Builder 2 stopped its two runtimes (8600 at 21:04, 8700 at 21:03) after
 writing its lanes' acts to `runs/log/2/`. Its clean checkout is a git
 worktree under the scratch folder and is left in place.
+
+## 21:22 A count for the line of the sheet that was answered least (guess 21)
+
+The examiner's hand-back (21:10, saved by the session as
+[runs/examiner/FINDINGS.md](runs/examiner/FINDINGS.md), since its own write
+was refused) says of "CRUD vs pure code in data": "answered least. It
+stands on the session's reading, a rule of syntax and a sort by name; 'smth
+I understand' is not taken up." That is right. Judged: what decides whether
+a thing that he understands can be created, read, updated and deleted as
+records may not be the form of its definition (is it a literal) but the form
+of its changes. If what people do to it falls in a small set (a row added,
+a row taken out, a value in a row changed), a tool with those three verbs
+covers it. If they keep changing the code inside its rows, or the shape of
+the rows, it is code, whatever its brackets. The history can say which.
+
+Run: builder 7, from [briefs/builder-7.md](briefs/builder-7.md). The 140
+code changes that builder 4's rows hold for the definitions that are data by
+their form (values, computed values, tables), each sorted by what changed
+between the two texts: one plain value; rows added, removed or changed, all
+plain; the same where a changed row names a function; the same where a
+changed row holds code; the rows' own fields changed; the kind of the whole
+changed; could not be read.
+
+21. *The session's guess, before the run.* Of the 140: one plain value or
+    plain rows, at least half; a changed row that holds code, 30 to 40%;
+    fields or kind changed, at most 15%. Of the tables alone: a changed row
+    that holds code, at least 60%. Open: it could come out otherwise. If
+    plain rows are most, three verbs would have covered most of what was
+    done to the store's description of itself in two months. If fields
+    change often, such a tool would have been redesigned as often as the
+    tables were.
