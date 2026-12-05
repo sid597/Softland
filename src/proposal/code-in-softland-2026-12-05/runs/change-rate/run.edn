@@ -1,0 +1,704 @@
+{:first-parent-commits 370,
+ :commits-taken 96,
+ :commits
+ [{:commit "c70bc340",
+   :date "2026-10-06T01:23:19+05:30",
+   :subject
+   "The act: one form, whatever made it, and the check of the form",
+   :boundary true,
+   :files 2,
+   :rows 87}
+  {:commit "c83eacd3",
+   :date "2026-10-06T11:42:05+05:30",
+   :subject
+   "The act's shape, declared as data, and a check that reads it",
+   :boundary false,
+   :files 1,
+   :rows 47}
+  {:commit "a2d691df",
+   :date "2026-10-06T19:00:09+05:30",
+   :subject
+   "Remove the door: it was the rig's form; it returns with the store's own gates",
+   :boundary false,
+   :files 2,
+   :rows 40}
+  {:commit "616e82fd",
+   :date "2026-10-06T19:00:24+05:30",
+   :subject
+   "The act as the maker's form: ten parts, plain values, the door's additions out",
+   :boundary false,
+   :files 1,
+   :rows 38}
+  {:commit "1436bde8",
+   :date "2026-10-06T19:11:02+05:30",
+   :subject
+   "The record of the decisions says whose each answer is, and a stamp is not below zero",
+   :boundary false,
+   :files 1,
+   :rows 1}
+  {:commit "b0fb4423",
+   :date "2026-10-06T19:42:51+05:30",
+   :subject
+   "The class words in a name are Sid's: streaming and microbatch",
+   :boundary false,
+   :files 1,
+   :rows 1}
+  {:commit "5a286f8e",
+   :date "2026-10-06T23:29:49+05:30",
+   :subject
+   "The record says 6b and 11C are agreed, and parse says why it never throws",
+   :boundary false,
+   :files 1,
+   :rows 1}
+  {:commit "963ca8d0",
+   :date "2026-10-07T13:54:25+05:30",
+   :subject
+   "The act's id is called act-id in the store's code, its proof and its maps",
+   :boundary false,
+   :files 1,
+   :rows 3}
+  {:commit "62344619",
+   :date "2026-10-07T13:58:21+05:30",
+   :subject
+   "Decisions live with the code; the ledger is only a queue of open questions",
+   :boundary false,
+   :files 1,
+   :rows 1}
+  {:commit "ee138e28",
+   :date "2026-10-08T04:41:05+05:30",
+   :subject
+   "The act's engine takes the map of shapes, so that the door's declaration can use it",
+   :boundary false,
+   :files 1,
+   :rows 7}
+  {:commit "66f22ca3",
+   :date "2026-10-08T04:41:05+05:30",
+   :subject
+   "The store's module, part one: the streaming gate and the record",
+   :boundary false,
+   :files 12,
+   :rows 129}
+  {:commit "3420abcf",
+   :date "2026-10-08T10:06:33+05:30",
+   :subject "The store's module, part two: the microbatch gate",
+   :boundary false,
+   :files 8,
+   :rows 74}
+  {:commit "b6646187",
+   :date "2026-10-08T10:59:42+05:30",
+   :subject
+   "The review of the whole store module: no fault in its code, twelve repairs to maps and proofs, five rulings",
+   :boundary false,
+   :files 3,
+   :rows 3}
+  {:commit "085bca4a",
+   :date "2026-10-08T15:38:46+05:30",
+   :subject
+   "The store's files, in four folders: door, gate, record, module",
+   :boundary false,
+   :files 15,
+   :rows 39}
+  {:commit "741dc21b",
+   :date "2026-10-09T14:36:23+05:30",
+   :subject
+   "Sid's decisions of 9 October: the door's four questions, and whose clause the key half of decision 9 is",
+   :boundary false,
+   :files 3,
+   :rows 5}
+  {:commit "456245f9",
+   :date "2026-10-09T15:18:14+05:30",
+   :subject
+   "Sid's two words for the store's keys: softland.store, and depot for \"class\"",
+   :boundary false,
+   :files 1,
+   :rows 1}
+  {:commit "c296a459",
+   :date "2026-10-09T15:58:41+05:30",
+   :subject
+   "The store's keys carry softland.store, \"class\" is \"depot\", and a gate refuses an unknown key of the store's",
+   :boundary false,
+   :files 11,
+   :rows 70}
+  {:commit "f33177cb",
+   :date "2026-10-10T01:04:15+05:30",
+   :subject
+   "The door: a maker's act into a depot, and its answer back",
+   :boundary false,
+   :files 10,
+   :rows 79}
+  {:commit "30f9859f",
+   :date "2026-10-10T02:13:21+05:30",
+   :subject
+   "What the review of the whole changed in the door and its proof",
+   :boundary false,
+   :files 4,
+   :rows 19}
+  {:commit "371c6d2f",
+   :date "2026-10-12T03:44:52+05:30",
+   :subject
+   "The gates keep what a read needs: the plain value, the writer, three more store keys, and the facts by value",
+   :boundary false,
+   :files 14,
+   :rows 94}
+  {:commit "fd92e6e9",
+   :date "2026-10-12T08:28:23+05:30",
+   :subject
+   "The base for a reader: each batch's clock is kept across its attempts",
+   :boundary false,
+   :files 10,
+   :rows 27}
+  {:commit "16ced230",
+   :date "2026-10-12T08:28:23+05:30",
+   :subject
+   "The read path: the one way by which a fact comes back out of the store to a tool",
+   :boundary false,
+   :files 7,
+   :rows 146}
+  {:commit "96f7034d",
+   :date "2026-10-12T17:04:31+05:30",
+   :subject
+   "The four repairs that the read build's rulings left to its review",
+   :boundary false,
+   :files 9,
+   :rows 47}
+  {:commit "9541425f",
+   :date "2026-10-12T17:32:53+05:30",
+   :subject
+   "What the review of the whole read build changed in the store and its proofs",
+   :boundary false,
+   :files 6,
+   :rows 8}
+  {:commit "0d9ed0a6",
+   :date "2026-10-13T00:58:07+05:30",
+   :subject
+   "The store keeps no locks, and a permission can be as deep as a value",
+   :boundary false,
+   :files 19,
+   :rows 183}
+  {:commit "f83a4e93",
+   :date "2026-10-13T01:29:07+05:30",
+   :subject
+   "What a gate decided also goes into a log, and a rebuild makes the tables again from the logs",
+   :boundary false,
+   :files 7,
+   :rows 39}
+  {:commit "8fb2b682",
+   :date "2026-10-13T02:18:33+05:30",
+   :subject
+   "What the review of the whole changed, with the final runs",
+   :boundary false,
+   :files 12,
+   :rows 17}
+  {:commit "c7aa8fc9",
+   :date "2026-10-14T00:06:54+05:30",
+   :subject
+   "The proof that runs the store's gates again over its depots, failing on the store as it is",
+   :boundary false,
+   :files 1,
+   :rows 3}
+  {:commit "0d76f1c9",
+   :date "2026-10-14T00:56:51+05:30",
+   :subject
+   "The clock comes before the depot: the door writes the time, and the streaming gate decides the same when it is run again",
+   :boundary false,
+   :files 19,
+   :rows 84}
+  {:commit "9a46f81a",
+   :date "2026-10-14T02:03:29+05:30",
+   :subject
+   "The base is one line with a copy on every task, the module has two depots, and the store comes out the same when it is run again",
+   :boundary false,
+   :files 21,
+   :rows 156}
+  {:commit "0d24b03e",
+   :date "2026-10-14T07:43:41+05:30",
+   :subject
+   "A refused thing moves no layer's time, and the time on an act is below 2^45",
+   :boundary false,
+   :files 9,
+   :rows 15}
+  {:commit "d3c50994",
+   :date "2026-10-14T09:11:41+05:30",
+   :subject
+   "The one review of the build \"run again\", and the record of who asked for what",
+   :boundary false,
+   :files 2,
+   :rows 2}
+  {:commit "0e6182b9",
+   :date "2026-10-14T14:52:40+05:30",
+   :subject
+   "Order and time apart: a stamp is its layer's count of decisions, and the time on the act is a label",
+   :boundary false,
+   :files 11,
+   :rows 40}
+  {:commit "12621884",
+   :date "2026-10-15T17:28:07+05:30",
+   :subject
+   "Sign-in, the store: a right can end and lists its keys; anyone signed in; one write for a place",
+   :boundary false,
+   :files 11,
+   :rows 70}
+  {:commit "2af6e6d6",
+   :date "2026-10-15T22:31:44+05:30",
+   :subject
+   "Sign-in, the store after its review: a bound on a permission's size, and a reader who is not signed in told less",
+   :boundary false,
+   :files 6,
+   :rows 13}
+  {:commit "7f35472c",
+   :date "2026-10-15T22:35:19+05:30",
+   :subject
+   "Sign-in, the runtime: who is acting, on a store that is thrown away",
+   :boundary false,
+   :files 15,
+   :rows 365}
+  {:commit "3a41c91d",
+   :date "2026-10-16T01:17:52+05:30",
+   :subject
+   "Sign-in: the runtime and the store's four changes taken off main",
+   :boundary false,
+   :files 26,
+   :rows 437}
+  {:commit "8ba0da10",
+   :date "2026-11-18T16:54:03+05:30",
+   :subject "Store: a signed act, and a store's first who",
+   :boundary false,
+   :files 6,
+   :rows 49}
+  {:commit "3873f78b",
+   :date "2026-11-19T10:16:06+05:30",
+   :subject
+   "Store: the signed act and the store's first who taken off",
+   :boundary false,
+   :files 6,
+   :rows 49}
+  {:commit "c4f03d4b",
+   :date "2026-11-19T10:23:50+05:30",
+   :subject
+   "Store pages: a gate never checks the sender, and what holds a who before the store",
+   :boundary false,
+   :files 3,
+   :rows 4}
+  {:commit "629e70b3",
+   :date "2026-11-19T10:48:53+05:30",
+   :subject
+   "Store pages: one home for what a gate does not check of the sender",
+   :boundary false,
+   :files 3,
+   :rows 4}
+  {:commit "d03a03cb",
+   :date "2026-11-21T16:13:48+05:30",
+   :subject
+   "The wire: the forms that the runtime and whatever connects to it share",
+   :boundary false,
+   :files 4,
+   :rows 51}
+  {:commit "2882b55b",
+   :date "2026-11-21T16:20:33+05:30",
+   :subject
+   "Store: a permission ends, what was given beneath it ends with it, a holder is given one again, and only a layer's first holder writes its settings",
+   :boundary false,
+   :files 9,
+   :rows 35}
+  {:commit "34fdab0e",
+   :date "2026-11-21T23:07:27+05:30",
+   :subject
+   "Store, work in progress: a permission for one run and for one act; its pure proofs pass, its cluster proofs have not run",
+   :boundary false,
+   :files 10,
+   :rows 46}
+  {:commit "3544d026",
+   :date "2026-11-21T23:23:41+05:30",
+   :subject
+   "Store: a permission for one run and for one act is proven on a cluster; the fixture made again for it",
+   :boundary false,
+   :files 6,
+   :rows 10}
+  {:commit "f2ff04ca",
+   :date "2026-11-22T03:03:29+05:30",
+   :subject
+   "Runtime spine (Piece 4): oracle bring-up, breaker fixes, BUILD.md",
+   :boundary false,
+   :files 11,
+   :rows 205}
+  {:commit "d8ee975c",
+   :date "2026-11-22T13:11:37+05:30",
+   :subject
+   "Runtime: pass proofs on Auth reference and use Locale/ROOT for emails",
+   :boundary false,
+   :files 2,
+   :rows 5}
+  {:commit "35aef211",
+   :date "2026-11-22T13:17:13+05:30",
+   :subject "Runtime: fix the five faults named in the spine review",
+   :boundary false,
+   :files 5,
+   :rows 20}
+  {:commit "755b7b6e",
+   :date "2026-11-22T13:23:36+05:30",
+   :subject
+   "Wire & runtime: add :open-session word and :driven-by support",
+   :boundary false,
+   :files 4,
+   :rows 17}
+  {:commit "f7163f93",
+   :date "2026-11-22T13:35:39+05:30",
+   :subject
+   "Runtime: add copy-local sign-in pacing and live-watch caps, pass all seven attacks",
+   :boundary false,
+   :files 5,
+   :rows 16}
+  {:commit "374468ee",
+   :date "2026-11-22T13:37:25+05:30",
+   :subject
+   "Auth: slice a — module frame, invite, enter, own-layer-made",
+   :boundary false,
+   :files 4,
+   :rows 178}
+  {:commit "25d3b5be",
+   :date "2026-11-22T13:46:13+05:30",
+   :subject
+   "Auth: slice b — root writes, take-outs, 2-scan end-actor, who-is, under",
+   :boundary false,
+   :files 3,
+   :rows 31}
+  {:commit "23eb936d",
+   :date "2026-11-22T13:50:03+05:30",
+   :subject "Auth: slice c — ask, answer-ask, ask-of",
+   :boundary false,
+   :files 3,
+   :rows 10}
+  {:commit "79f63722",
+   :date "2026-11-22T13:58:05+05:30",
+   :subject "Auth: slice d — watch-root, open, close!, not-reached",
+   :boundary false,
+   :files 1,
+   :rows 32}
+  {:commit "27d883a3",
+   :date "2026-11-22T14:31:48+05:30",
+   :subject
+   "Store's read path: an unseen layer tells nothing, and the rounds are derived",
+   :boundary false,
+   :files 4,
+   :rows 26}
+  {:commit "d3290f37",
+   :date "2026-11-22T14:32:14+05:30",
+   :subject
+   "Store: a yes for one act has an id of its own, and is used up",
+   :boundary false,
+   :files 8,
+   :rows 31}
+  {:commit "7f1242f3",
+   :date "2026-11-22T15:10:14+05:30",
+   :subject
+   "Store: each gate keeps a layer's line, and the act again within its bound",
+   :boundary false,
+   :files 12,
+   :rows 58}
+  {:commit "2eff35ef",
+   :date "2026-11-22T16:22:25+05:30",
+   :subject
+   "Store: a layer's acts and refusals, kept and read by stamp",
+   :boundary false,
+   :files 7,
+   :rows 49}
+  {:commit "5e9eca8d",
+   :date "2026-11-22T22:23:16+05:30",
+   :subject
+   "Store: rows above read after hers, R9's words first, a yes's use names no fact",
+   :boundary false,
+   :files 8,
+   :rows 27}
+  {:commit "42e4e786",
+   :date "2026-11-23T00:14:19+05:30",
+   :subject
+   "Auth: nest $$live by root, so a write is matched against its own root's watches alone",
+   :boundary false,
+   :files 3,
+   :rows 36}
+  {:commit "444e391c",
+   :date "2026-11-23T00:21:57+05:30",
+   :subject
+   "Auth: a proxy that opens after watch-root's wait is closed, and a partial outage is swept within one deadline",
+   :boundary false,
+   :files 1,
+   :rows 8}
+  {:commit "ce2b1447",
+   :date "2026-11-23T00:25:38+05:30",
+   :subject
+   "Command line: two commands at once change sign-in.edn one after the other",
+   :boundary false,
+   :files 1,
+   :rows 12}
+  {:commit "9d3a9678",
+   :date "2026-11-23T00:26:25+05:30",
+   :subject
+   "Runtime: a lost watch reaches every connection, and a system that does not read is ended",
+   :boundary false,
+   :files 3,
+   :rows 11}
+  {:commit "736ad947",
+   :date "2026-11-23T00:26:48+05:30",
+   :subject
+   "Runtime: sessions, polls and watches are paced per sign-in, ask and connection",
+   :boundary false,
+   :files 4,
+   :rows 40}
+  {:commit "c1b5554f",
+   :date "2026-11-23T00:27:00+05:30",
+   :subject
+   "Auth: a depot record that does not have the client's form is refused in the topology",
+   :boundary false,
+   :files 2,
+   :rows 16}
+  {:commit "bea366f8",
+   :date "2026-11-23T00:31:35+05:30",
+   :subject
+   "Runtime: the name box's post opens its session only when it will send its act",
+   :boundary false,
+   :files 1,
+   :rows 1}
+  {:commit "a3941d66",
+   :date "2026-11-23T00:33:50+05:30",
+   :subject
+   "Auth: a string that UTF-8 cannot carry does not fit (the build's default, Sid's to turn)",
+   :boundary false,
+   :files 1,
+   :rows 5}
+  {:commit "68ba4e07",
+   :date "2026-11-23T00:38:19+05:30",
+   :subject
+   "Auth: end-actor reads the live agents made after the one it ends, and none that ended before",
+   :boundary false,
+   :files 2,
+   :rows 8}
+  {:commit "dc9142ff",
+   :date "2026-11-23T00:38:43+05:30",
+   :subject
+   "Auth: say what was model-checked, and that it is not the steps that run",
+   :boundary false,
+   :files 2,
+   :rows 2}
+  {:commit "9d08cf53",
+   :date "2026-11-25T17:17:32+05:30",
+   :subject
+   "Store: the unit is the lane, in code, checks and pages; the run-again fixture is made again",
+   :boundary false,
+   :files 36,
+   :rows 297}
+  {:commit "752feb3c",
+   :date "2026-11-25T22:39:43+05:30",
+   :subject
+   "Merge pull request #38 from sid597/claude/funny-bell-qxf3pu",
+   :boundary false,
+   :files 46,
+   :rows 916}
+  {:commit "b0050076",
+   :date "2026-11-25T23:25:04+05:30",
+   :subject
+   "Merge pull request #39 from sid597/claude/relaxed-franklin-n0w6hy",
+   :boundary false,
+   :files 18,
+   :rows 43}
+  {:commit "ca33cd09",
+   :date "2026-11-27T20:16:58+05:30",
+   :subject
+   "Permissions Loop 1: extract party-ID and permission helpers across proofs and callers",
+   :boundary false,
+   :files 2,
+   :rows 15}
+  {:commit "fa9b7256",
+   :date "2026-11-27T23:50:44+05:30",
+   :subject
+   "Merge remote-tracking branch 'origin/claude/dreamy-pascal-rpz7m2'",
+   :boundary false,
+   :files 10,
+   :rows 164}
+  {:commit "7f75eee5",
+   :date "2026-11-28T01:26:26+05:30",
+   :subject
+   "Permissions Loop 3: wire Ring 2 Rama gates, lane-rights, and live read-set gating",
+   :boundary false,
+   :files 16,
+   :rows 134}
+  {:commit "06a4fb66",
+   :date "2026-11-28T02:04:25+05:30",
+   :subject "Merge remote-tracking branch 'origin/main'",
+   :boundary false,
+   :files 6,
+   :rows 28}
+  {:commit "e7f1f6c9",
+   :date "2026-11-28T03:54:32+05:30",
+   :subject
+   "Permissions Loop 4: callers, store proofs, measures, and 10th run-again fixture",
+   :boundary false,
+   :files 3,
+   :rows 29}
+  {:commit "d03bd09c",
+   :date "2026-11-28T05:02:10+05:30",
+   :subject
+   "Permissions Loop 5: blind cluster break fixes, regression proofs, and drafted Decisions entry",
+   :boundary false,
+   :files 2,
+   :rows 6}
+  {:commit "90cea545",
+   :date "2026-11-28T09:20:28+05:30",
+   :subject
+   "Permissions: cap :anyone-signed-in to see and write, and land Decisions of 26 to 28 November",
+   :boundary false,
+   :files 1,
+   :rows 3}
+  {:commit "27ae8327",
+   :date "2026-11-28T11:07:53+05:30",
+   :subject
+   "F13: an act of another version is refused for its version, not for a part",
+   :boundary false,
+   :files 1,
+   :rows 3}
+  {:commit "d1e90878",
+   :date "2026-11-28T11:07:53+05:30",
+   :subject
+   "F33, F34: two words of the read path that each said two things",
+   :boundary false,
+   :files 4,
+   :rows 15}
+  {:commit "d7357045",
+   :date "2026-11-28T11:15:40+05:30",
+   :subject
+   "F12: the seam reads who may say a word from the wire's table",
+   :boundary false,
+   :files 3,
+   :rows 6}
+  {:commit "e74375e0",
+   :date "2026-11-28T11:15:48+05:30",
+   :subject
+   "F11: the library sends no frame that the runtime could not read",
+   :boundary false,
+   :files 1,
+   :rows 5}
+  {:commit "b07443f1",
+   :date "2026-11-28T11:15:48+05:30",
+   :subject
+   "The result of a word that ends its own connection is written before the end",
+   :boundary false,
+   :files 2,
+   :rows 5}
+  {:commit "67244602",
+   :date "2026-11-28T11:22:37+05:30",
+   :subject
+   "The command line's commands are one table, and a flag is held against it",
+   :boundary false,
+   :files 1,
+   :rows 28}
+  {:commit "3ea0316f",
+   :date "2026-11-28T11:26:13+05:30",
+   :subject
+   "F7: a value that begins as data and does not read is not stored as text",
+   :boundary false,
+   :files 1,
+   :rows 18}
+  {:commit "b6c3f5de",
+   :date "2026-11-28T23:13:52+05:30",
+   :subject
+   "Auth: stored forms, emails as hashes, accounts and invitations",
+   :boundary false,
+   :files 13,
+   :rows 187}
+  {:commit "c49e28a0",
+   :date "2026-11-28T23:13:52+05:30",
+   :subject
+   "Sign-in: no program is a person, the yes page's lend, and 22 Nov marks",
+   :boundary false,
+   :files 7,
+   :rows 25}
+  {:commit "e2409d97",
+   :date "2026-11-28T23:13:52+05:30",
+   :subject "Store and stack: the form of an act",
+   :boundary false,
+   :files 18,
+   :rows 72}
+  {:commit "9d556d90",
+   :date "2026-11-29T00:11:12+05:30",
+   :subject
+   "Command line: keep other whos in send's journal, lock and guard it, check nested :could-not, and read unknown flags and give choices before connecting",
+   :boundary false,
+   :files 1,
+   :rows 8}
+  {:commit "a9bd858b",
+   :date "2026-11-29T00:11:12+05:30",
+   :subject
+   "The line: close right after a sign-out or close-session result so pipelined words behind it do not run",
+   :boundary false,
+   :files 1,
+   :rows 5}
+  {:commit "e6f756ae",
+   :date "2026-12-02T14:53:34+05:30",
+   :subject
+   "Store: a sixth word of a query, :held, what one holder holds in a lane (A2)",
+   :boundary false,
+   :files 5,
+   :rows 24}
+  {:commit "a0040f4f",
+   :date "2026-12-02T14:53:34+05:30",
+   :subject
+   "A program finds the give it acts under by asking what it holds (A2)",
+   :boundary false,
+   :files 4,
+   :rows 21}
+  {:commit "4f4c5fc6",
+   :date "2026-12-02T16:39:18+05:30",
+   :subject
+   "Command line: reads through lanes, entity, points-at, acts and raised; :not-mine ends with 1",
+   :boundary false,
+   :files 1,
+   :rows 19}
+  {:commit "8c9cf57d",
+   :date "2026-12-02T12:22:22+00:00",
+   :subject
+   "Store: an act has six parts; a run is the who; the system's making act may lend and set",
+   :boundary false,
+   :files 15,
+   :rows 58}
+  {:commit "71881418",
+   :date "2026-12-02T12:23:44+00:00",
+   :subject
+   "Runtime, wire, command line: a connection acts as its run; :make-lane; lane new, run new, run end",
+   :boundary false,
+   :files 4,
+   :rows 46}],
+ :left-out [],
+ :renames
+ [{:kind :ns,
+   :name-after "softland.store.door.declaration",
+   :commit "085bca4a"}
+  {:kind :ns,
+   :name-after "softland.store.door.text",
+   :commit "085bca4a"}
+  {:kind :ns,
+   :name-after "softland.store.gate.stamp",
+   :commit "085bca4a"}
+  {:kind :ns,
+   :name-after "softland.store.record.tables",
+   :commit "085bca4a"}
+  {:kind :def, :name-after "gates-depot", :commit "c296a459"}
+  {:kind :defn, :name-after "depot-at-making", :commit "c296a459"}
+  {:kind :def, :name-after "max-value-bytes", :commit "0d9ed0a6"}
+  {:kind :def, :name-after "longest-wait-ms", :commit "0d9ed0a6"}
+  {:kind :def, :name-after "max-kept", :commit "0d9ed0a6"}
+  {:kind :def, :name-after "max-paced-keys", :commit "736ad947"}
+  {:kind :defrecord,
+   :name-after "OwnLaneMadeEvent",
+   :commit "9d08cf53"}
+  {:kind :ns,
+   :name-after "softland.store.read-path.lanes",
+   :commit "9d08cf53"}
+  {:kind :def,
+   :name-after "max-lanes-of-one-read",
+   :commit "9d08cf53"}],
+ :stock-at-subject
+ {:computation 1041,
+  :computed-value 4,
+  :other 18,
+  :table 14,
+  :value 101,
+  :wiring 48}}
