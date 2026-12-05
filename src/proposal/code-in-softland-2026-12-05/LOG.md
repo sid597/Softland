@@ -290,7 +290,7 @@ model ran which part is told to Sid in chat, and his own words above stay
 as he typed them. The earlier commits of this folder still hold the old
 lines.
 
-**20:05. Builder 4 is done: where the changes go**
+**20:01. Builder 4 is done: where the changes go**
 ([runs/change-rate/RESULT.md](runs/change-rate/RESULT.md)). What its run
 printed: 96 commits of the first-parent line change Clojure of kept source,
 from 6 October to 3 December; 2,799 parts changed, and 5,663 changed, added
@@ -344,3 +344,44 @@ The session's judgment of it:
   which its store was built, written by one person with agents; seven
   merges each count as one change; a renamed part counts as one removed and
   one added.
+
+**20:02. A follow-up to builder 4, and the guess for it.** Asked: for each
+commit, the bytes that each grain would write into an append-only store,
+beside the bytes of the lines that git says were added. Reason: the store
+keeps a value whole, so the grain of the cut decides how much the log grows
+for one change; over years of many writers that is a cost of its own. Two of
+the numbers are known from the builder's section 8 (whole files 13.2 MB,
+parts 5.7 MB without gaps, over 96 commits; the code itself is 0.84 MB).
+
+15. *The session's guess for what is not known yet.* The lines added sum to
+    between 1.5 and 2.5 MB. So whole files write five to nine times the
+    diff, and parts two to four times. With the docstring as a place of its
+    own, parts write between 55% and 75% of what they write without.
+
+**20:05. Builder 4's follow-up: what each grain would write**
+(section 9 of [runs/change-rate/RESULT.md](runs/change-rate/RESULT.md)).
+Counted from the texts, with nothing sent, over the 90 commits that change a
+file which was there before:
+
+| grain | bytes written | times the diff | times the code's own size (836,406) |
+|---|---|---|---|
+| the lines that git says were added | 1,614,365 | 1 | 1.9 |
+| whole files | 13,183,784 | 8.2 | 15.8 |
+| parts | 5,717,843 | 3.5 | 6.8 |
+| parts, the docstring a place of its own | 4,910,109 | 3.0 | 5.9 |
+
+Guess 15, held against it: the lines added sum to 1.6 MB (guessed 1.5 to
+2.5): holds. Whole files 8.2 times the diff (guessed five to nine): holds.
+Parts 3.5 times (guessed two to four): holds. With the docstring apart,
+parts write 86% of what they write without (guessed 55 to 75%): does not
+hold. The session's reason for the miss, a judgment: where only the
+docstring changed, the docstring is most of the part (a namespace form is
+nearly all docstring), so taking it apart saves little text. What the split
+would give is that a change of prose and a change of code are two places
+and can be told apart; it does not make the log much smaller.
+
+What the table says for the store's design, a judgment: the store writes a
+changed value whole, so the log of code grows by a multiple of the change,
+and the multiple is set by the cut. In two months this history would have
+written the kept source's own size 6.8 times over at the grain of parts.
+Git wrote it 1.9 times over, before its own packing.

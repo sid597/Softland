@@ -26,3 +26,6 @@ Files made:
 - runs/change-rate/RESULT.md, changes.edn, gaps.edn, run.edn
 - runs/builder-4-notes.md, runs/builder-4-report.md
 - scratch: /tmp/claude-0/s/224808294213/scratchpad/b4/ (x1b4, changes.tsv, files.tsv, tables.md, chk/)
+
+## Section 9 (added): bytes each grain writes, against git's added lines
+Sums over 90 commits: diff 1,614,365; whole files 13,183,784 (8.17× diff; median ratio 10.4); parts with gaps 5,717,843 (3.54×; median 4.11); parts with docstring apart 4,910,109 (3.04×; median 3.65). Without the largest three (371c6d2f, 752feb3c, 9d08cf53): 9.29× / 3.56× / 3.26×. Files added whole apart: 1,232,464 (all grains equal). Against 836,406 bytes at the subject: 1.9× / 15.8× / 6.8× / 5.9× (3.4× / 17.2× / 8.3× / 7.3× with added files). Files: src/x1/b4/written.clj, runs/change-rate/written.edn.

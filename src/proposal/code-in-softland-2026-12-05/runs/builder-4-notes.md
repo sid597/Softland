@@ -12,4 +12,6 @@
 - 19:58 Seven of the 96 are merges, held against their first parent. 752feb3c, a merge, holds 916 changed parts, 895 docstring only: shares given with and without the three largest commits (by rows, and by changed parts).
 - 19:58 Fork: `#_` discarded forms counted with comments in "comments and blank only". A renamed part is not matched (removed + added); equal-code pairs counted (13) and same-name moves across files (3).
 - 19:59 RESULT.md written. Then read LOG.md guesses 11, 12, 14 and held the result against them in the report.
+- 20:01 Section 9 asked. Wrote src/x1/b4/written.clj (calls x1.b4.change-rate). Gaps are paired by the key of the form before them. Sums are over every commit that changed a file that was there before; medians and ratios are over commits with an added line (90 of 90). Largest three by diff bytes. Check: for files added whole, the diff bytes equal the file bytes (1,232,464 both).
+- 20:04 Ran it (about 60 s); written.edn 22 KB; section 9 appended to RESULT.md.
 - No wall met. No store, no runtime, no change in git.

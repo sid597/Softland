@@ -512,3 +512,68 @@ Gaps (between forms): over all 650 file changes, comment bytes in gaps summed be
   changes and 74% of changed parts; with three commits out, 77% and 67%.
 - **`ns` forms change most per part** (840 per 100), mostly their prose:
   the namespace docstring is where the writing lands.
+
+## 9. What each grain would write into an append-only store (asked after the result)
+
+Made again with (from the repository root, same classpath, `-Xmx2g`):
+`clojure -Sdeps '<as above>' -M:x1 -m x1.b4.written`. It writes
+`written.edn` (one row per commit, and the sums below).
+
+This is the text that each grain would write into an append-only store that
+keeps a value whole, for this history. It is counted from the texts and
+nothing was sent. Keys, ids and the parts of the acts themselves are not in
+it. For each commit, over the Clojure files of the scope that it changed in
+place or moved (files added whole are counted apart, below), the grains are:
+
+- **diff:** the bytes of the lines git adds (`git diff -U0 --no-color -M`,
+  lines that begin with `+` and not `+++`, without the sign, each counted
+  with its newline);
+- **whole files** (cut A): each changed file's text after, whole (a deleted
+  file counts 0);
+- **parts** (cut B): the text after of each part changed or added, gaps too.
+  A gap is paired by the key of the form before it (or the file's start);
+- **parts, docstring apart:** for a changed form, the docstring's bytes if
+  the docstring's text differs, plus the rest of the form's bytes if the rest
+  differs (the section-3 test). An added form counts whole. Gaps are counted
+  as in "parts".
+
+A grain of one line per place would write exactly what the diff writes: its
+ratio is 1 by definition, so it is left out of the table.
+
+### What the run printed
+
+"Largest three" means the three commits with the most diff bytes: `371c6d2f`,
+`752feb3c` and `9d08cf53`. Medians and median ratios are over the commits
+with at least one added line: 90 of the 90 commits that changed a file that
+was there before.
+
+| grain | sum, bytes | ratio of sums to diff | median per commit | median of per-commit ratios | sum without largest three | ratio of sums, without | median ratio, without |
+|---|---|---|---|---|---|---|---|
+| diff | 1,614,365 | 1.00 | 8,734 | 1.00 | 1,214,750 | 1.00 | 1.00 |
+| whole files | 13,183,784 | 8.17 | 98,695 | 10.41 | 11,280,773 | 9.29 | 10.45 |
+| parts (with gaps) | 5,717,843 | 3.54 | 31,977 | 4.11 | 4,327,574 | 3.56 | 4.14 |
+| parts, docstring apart | 4,910,109 | 3.04 | 29,970 | 3.65 | 3,965,194 | 3.26 | 3.66 |
+
+**Files added whole**, counted apart: 74 files in 19 commits, 1,232,464
+bytes. Their diff equals their whole text byte for byte, so every grain
+writes the same for them. This also checks the diff count.
+
+**Against the size of the scope at the subject** (the Clojure of kept
+source at `26937a0e`: 836,406 bytes), this is arithmetic and was not printed
+by a run. Over the history, each grain wrote this many times the scope's own
+size:
+
+| grain | without added files | with added files |
+|---|---|---|
+| diff | 1.93× | 3.40× |
+| whole files | 15.76× | 17.24× |
+| parts | 6.84× | 8.31× |
+| parts, docstring apart | 5.87× | 7.34× |
+
+Read in my source, and judged: parts (with gaps) sum to 5,717,843 bytes,
+against 5,696,156 for forms alone in section 8. So changed gaps add only
+about 22 KB. Taking the docstring apart saves 14% of the parts' bytes over
+the history, and 7% at the median commit. The merge `752feb3c` is one of the
+largest three, and that is where most of the docstring-only changes are.
+None of this counts the growth that an index or the store's own facts would
+add.
