@@ -25,6 +25,13 @@ Five things in it the examiner never saw: the turn's times on a quiet
 machine, the slow proof timed test by test, which commits can reach that
 proof, the change count held against age, and the count against
 functions of the same size, which was made because of its second read.
+After 22:40 five more things went in, and nobody but the session has
+seen those either: a builder's check of the numbers against the kept
+outputs (seven changed), runs of the proofs that the trial's check
+leaves out, the judge's own run, the slow proof run as it stood at ten
+earlier commits, and a sampler's count of where that proof's time goes.
+The judge's run and the history were made because the session read a
+file of the repository late, and each changed what this report says.
 
 Three words are used in one way throughout. **Ran** means a program printed
 it tonight. **Read** means it stands in the repository's source or docs.
@@ -51,7 +58,7 @@ repository, one run, and says so where it stands below):
 - Over the 96 commits that change the kept source, **57% of the changed
   parts were changed in their prose alone** (the docstring), and docstrings
   are 35% of the source's bytes. One merge carries more than half of those
-  changes; without the three largest commits it is still a third. **This
+  changes; without the three largest commits it is still 38 to 40%. **This
   is Softland's own way of writing:** in six other Clojure repositories the
   same count gives under 3% in four, 13.6% in one, and 14.7% in one where
   it is the version text of the project files (2.9% without those).
@@ -90,28 +97,48 @@ repository, one run, and says so where it stands below):
 - **An agent that had the store alone, and no file, made the same three
   small changes as an agent with files, and all six passed the trial's
   check.** The check is the session's: a check for the task and the
-  store's four pure proofs. It does not show that nothing else broke, and
-  in the third task something did. The store's agent also renamed a
-  keyword whose reader lies outside the trees that were in the store; its
-  search of the store found no reader, and it took that for none. On
-  time the run says nothing: the conditions were not equal, by the
-  session's own faults, and the two clocks do not end at the same thing.
-  What both waited on was the whole check, and nearly all of that is one
-  proof, which takes four and a half minutes on a quiet machine and in
-  two of the three tasks does not load the files that were changed.
+  store's four pure proofs. Three more of the store's proofs, which both
+  agents changed and the check does not run, were run afterwards on
+  their trees, two of them on Rama's in-process cluster: all pass. That
+  still does not show that nothing else is wrong, and in the third task
+  something is. The store's agent also renamed a keyword whose reader
+  lies outside the trees that were in the store; its search of the store
+  found no reader, and it took that for none. No run shows the fault:
+  the reader is a judge whose own run fails before any change, by the
+  repository's own word. On time the run says nothing: the conditions
+  were not equal, by the session's own faults, and the two clocks do not
+  end at the same thing. What both waited on was the whole check, and
+  nearly all of that is one proof (the next point), which in two of the
+  three tasks does not load the files that were changed.
+- **The store's slowest check took nine seconds on 12 October, and its page
+  still says "a few seconds".** The read path's pure proof is nearly all of
+  the whole check: four and a half minutes at the subject in this container,
+  where the store's other three pure proofs take ten seconds together. Run as
+  it stood at ten earlier commits, on the same machine: 9 s on 12 October, 87
+  s on the evening of 27 November, and 317 s at a commit of the night that
+  followed, the one that changed the proof (at the commits between, it does
+  not load). In that step the worlds that it walks multiplied five to thirteen
+  times, by its own count, with the same number of checks: a read's rights had
+  become a query of their own, and the proof plays every order of that too.
+  Nothing reported it, since no check holds a time or a count of worlds. A
+  sampler puts two fifths of the proof's time in one function of the store,
+  which works out what a read wants from nothing in each step, and a fifth in
+  the proof's own set of worlds seen. And half of the 96 commits change no
+  code in a file that this proof loads. The session had its own four and a
+  half minutes for most of an hour before it read the page's sentence.
 
-**3. The most useful thing the night leaves is a list of what the store
-does not yet have for this use,** each met in a run and given below with
-the store's own word or the line of source: a write that holds only if the
-place is still empty; a read as of a stamp; a way to take a covering fact
-away again; any check of what an act says it was based on; a read of "the
-places that two lanes both hold"; a read of "what nothing points at"; a
-find by text or by the start of a path; a way to find a lane again whose id
-was not written down; a change of more than 256 facts taken whole; and a
-rule for two parts with one order number. They are not all yours: five are
-rules of a gate, two are kinds of value, six are reads that a session may
-build, and two belong to the tool that writes code in. The section sorts
-them.
+**3. The most useful thing the night leaves is a list of fifteen things
+that the store does not yet have for this use,** each met in a run and
+given below with the store's own word or the line of source. Ten of them:
+a write that holds only if the place is still empty; a read as of a stamp;
+a way to take a covering fact away again; any check of what an act says it
+was based on; a read of "the places that two lanes both hold"; a read of
+"what nothing points at"; a find by text or by the start of a path; a way
+to find a lane again whose id was not written down; a change of more than
+256 facts taken whole; and a rule for two parts with one order number. The
+fifteen are not all yours: five are rules of a gate, two are kinds of
+value, six are reads that a session may build, and two belong to the tool
+that writes code in. The section sorts them.
 
 **4. On "CRUD against pure code in data":** this is the line of your sheet
 that the night answered least, and the examiner said so. The session read
@@ -128,21 +155,20 @@ are, and the count cannot see a change in the form of their fields. The
 code already keeps a number in one of three places by who may change it:
 a limit of the floor is a `def`; a number "with its default" can be given
 by whoever opens the store; a lane's settings and every permission are
-facts. So what those who use Softland
-may choose about the store itself is CRUD already. What they may want to
-choose in the tools around it was not looked at, and the one case of
-yours that this report quotes is such a choice that sits in code. Ran,
-three cases made from facts: the six limits and the store's keys came
-back byte for byte; the command line's table came back as the same forms
-and not the same bytes, since a line break is no fact; and a new command
-was 7 facts and one run of the maker, and then ran from the tree out of
-the store. Your line begins "smth I understand". The nearest the night
-comes to it is a warning: plain rows are not enough. In the second case
-one plain fact of the store's keys decided who may write a setting.
-Whether a thing can be CRUD for you turns on whether you can foresee what
-a change of one row does, and no count of forms shows that. Which things
-those are for you, nobody asked; it is the first question of the next
-sheet.
+facts. So what those who use Softland may choose about the store itself
+is CRUD already. What they may want to choose in the tools around it was
+not looked at, and the one case of yours that this report quotes is such
+a choice that sits in code. Ran, three cases made from facts: the six
+limits and the store's keys came back byte for byte; the command line's
+table came back as the same forms and not the same bytes, since a line
+break is no fact; and a new command was 7 facts and one run of the maker,
+and then ran from the tree out of the store. Your line begins "smth I
+understand". The nearest the night comes to it is a warning: plain rows
+are not enough. In the second case one plain fact of the store's keys
+decided who may write a setting. Whether a thing can be CRUD for you
+turns on whether you can foresee what a change of one row does, and no
+count of forms shows that. Which things those are for you, nobody asked;
+it is the first question of the next sheet.
 
 **5. On research: from tonight's runs as they are, none.** The claims that
 held could not have failed. The numbers that could have are from one
@@ -284,9 +310,9 @@ them; it says so at each. The heaviest:
 - **The trial's "finished", "in the same time" and "not twice as slow" said
   more than its check and its clocks show.** All six passed the trial's
   check. That check cannot see what lies outside the kept trees, and the
-  store's agent broke something there. The two totals of 33 minutes end
-  at different things. And a run that shows nothing about speed cannot
-  judge a guess about speed.
+  store's agent renamed a keyword that is read there. The two totals of
+  33 minutes end at different things. And a run that shows nothing about
+  speed cannot judge a guess about speed.
 - **The names of keys were put under "yours".** By your decision of 28
   November a fact's key is an id and a lane may make its own. They are
   theirs.
@@ -511,7 +537,7 @@ Ran, where the changes went over the 96 commits
 The most-changed parts: the `ns` form of `softland.store.act` (26 times,
 once as code), the `ns` form of `record.rows` (21, 3 as code), `act/shapes`
 (18, 16) and the declaration's `rule-checks` (18, 13). `store-keys` has 16
-(10 as code), in seventh place with two others.
+(10 as code), in sixth place with two others.
 
 Part for part a table is changed three times as often as a function. Two
 things are inside that factor, and the session had the first of them
@@ -732,8 +758,8 @@ run in it ([runs/pass-d/RESULT.md](runs/pass-d/RESULT.md)).
   ms; the whole tree 5 to 10 s (16 reads, 28,239 places); one file alone
   1.2 to 2.0 s (81 reads); the smallest proof 7 to 14 s; the three turns
   18.2, 14.3 and 18.9 s. With nothing else on the machine, at 22:00
-  (builder 8; its own work held the load at 2 to 3): the act 22 to 24
-  ms; the whole tree 2.5 to 2.9 s; one file 0.6 to 0.9 s; the smallest
+  (builder 8; its own work raised the load to 1.6 to 3.1): the act 22 to
+  24 ms; the whole tree 2.5 to 2.9 s; one file 0.6 to 0.9 s; the smallest
   proof 2.3 to 2.6 s; a turn 4.9 to 5.4 s. So most of the first set was
   the load. Of a quiet turn the act is under 1%, the proof and its JVM 44
   to 49%, and the rest is bringing the tree out of the store, a cost that
@@ -754,23 +780,90 @@ run in it ([runs/pass-d/RESULT.md](runs/pass-d/RESULT.md)).
   ([slow-proof-times.txt](runs/pass-d/slow-proof-times.txt), the guess
   written first): three of its 22 tests take 246 of 258 s. Each of the
   three walks every order of the moves of a small world and holds each
-  end against what a read asked once gives, so the time is the number of
-  worlds. The proof is slow because it is exhaustive, not because
-  anything in it waits. Where the time goes inside those three was not
-  measured. The proof is yours and was not touched.
+  end against what a read asked once gives. The proof is slow because it
+  is exhaustive, not because anything in it waits. That its time is the
+  number of worlds was first only read from its text; the next point
+  measures it. Every second here is this container's. The proof is yours
+  and was not touched.
+- **On 12 October that proof took nine seconds, and its page still says "a few
+  seconds".** Read: the proofs' page says of the read path's pure proof "It
+  takes a few seconds". A review set that sentence on 12 October from its own
+  runs of 4 seconds, in place of "about a minute". The session read it only at
+  22:56, after "four and a half minutes" stood at the head of this report, and
+  the two do not agree. So the proof was run as it stood at ten earlier
+  commits, each from a tree of that commit, alone on the quiet machine in this
+  same container, the guess written first (guess 28;
+  [slow-proof-history.txt](runs/pass-d/slow-proof-history.txt)). Ran, the
+  whole command: 9 s on 12 October, 12 s on 16 October and on 21 November, 31
+  s on 22 November, 84 s on 25 November, 315 s on 28 November, 314 s on 2
+  December, and 252 s at the subject (258 and 273 s in the two runs before).
+  Three more commits inside those days, the guess continued before their runs:
+  87 s at the commit of 27 November, 20:16, 317 s at the one of 28 November,
+  03:54, and 323 s at the one of 11:07. Of the 24 commits from the first of
+  these to the second, the second alone changes the proof. One more was tried,
+  the commit between them that brought the rights query into the source
+  (01:26): the proof does not load there, since its helper names a function
+  that the source no longer has (exit 1 after 2 s; [what it
+  printed](runs/pass-d/history/7f75eee.does-not-load.txt)). Read from git, the
+  same holds at the six commits on that line from 23:50 to 02:04, and the
+  commit of 03:54 mends it. So for about four hours of that night's commits
+  this proof could not be loaded, and the commit that brought it back is the
+  one in which it became nearly four times as slow. That is the middle of a
+  series made in one night; it is said as what the old trees gave, not as a
+  fault of the series. So both numbers are right, each for its day. The
+  container is not the reason, though it is about twice as slow as the
+  review's machine was (9 s against 4 s at the same commit). The proof prints
+  how many worlds each play of every order met, and its own counts say what
+  happened in that step. With the same 67 checks,
+  `every-order-of-the-callbacks` walked 86,601 worlds and then 448,200. A
+  second test went from 17,905 to 225,135 with the same three checks, a third
+  from 39,172 to 188,719 with the same five. A world costs what it did: 0.1 ms
+  in the first test, 0.4 to 0.7 ms in the other two. So the time is the number
+  of worlds, and the number is what jumped. Read, why: in that night's commits
+  a read's rights in a lane became a query of their own (`lane-rights`), which
+  can be in flight while everything else goes on, and the proof's player got
+  two more kinds of move for it, the query served and its answer arrived.
+  Every order of those among the other moves is a world. Nothing told anyone.
+  No line of the page changed, every check passes as before, and no check
+  holds a time or a number of worlds.
+- **Three fifths of that proof's time is the store's read path, and two
+  fifths the proof's own bookkeeping.** Ran once more at the subject
+  with the JVM's sampler on, the guess written first (guess 29;
+  [slow-proof-profile.txt](runs/pass-d/slow-proof-profile.txt)): 16,883
+  samples of the thread that runs the tests, one for each 16 ms. Cut by
+  where the proof calls into the store: 40.5% of the samples are under
+  the store's `reading`, 18.1% under its other functions, 11.1% in the
+  store's order of keys (`before?`) called straight from the proof, and
+  30.1% in the proof's own code. The proof's player was making the next
+  world in 73% of the samples, and in 21% it was looking a world up in
+  its set of worlds seen. Read: `reading` says of itself "What a read
+  wants now", and the proof calls it as the store's own `settle!` does,
+  worked out from nothing in each step. The call to `before?` is the
+  player's own work: its tables are sorted by the store's order, and to
+  find a world in the set it compares two worlds table by table. So a
+  world is dear for two reasons, and the largest single one is a
+  function of the store. The session had guessed that the store's share
+  would be the code that works out rights. It is not: 5% of the store's
+  samples by the innermost frame, 39% counted as widely as it can be.
+  What this says of a live read in the product is not known. A world of
+  the proof has a handful of rows, and nothing was measured outside the
+  proof.
 - **Half of the commits cannot reach that proof.** A proof can be moved
   by a change only in a file that it loads, and what it loads is its
   `require`s and theirs ([reach.txt](runs/relations/reach.txt), counted
   from the kept `require` edges, the guess written first). The read
   path's proof loads 13 of the 48 source files, all of them the store's.
+  The JVM, asked itself after the proof is required, names the same 13
+  and the one helper of the proofs
+  ([its list](runs/relations/loaded-by-the-slow-proof.txt)).
   Of the 96 commits, 47 change code in one of those; of the 76 since the
   proof was added, 32. For the others its four and a half minutes buy
   nothing. The count holds old commits against what the proof loads
   today, and it needs no store: the `ns` forms are in the files.
-- **A read kept live works.** A watch on one place and one on the whole
-  lane each got the change 230 to 260 ms after the write. It pushes a
-  place, not a file: to make one file again the program still reads the
-  file's other parts.
+- **A read kept live works.** Two writes, each seen by two watches. The
+  watch on one place got them 250 and 260 ms after the write, the watch on
+  the whole lane 230 and 260 ms after. It pushes a place, not a file: to
+  make one file again the program still reads the file's other parts.
 - **Undo has no clean form.** Three ways to take a change of `work` back at
   one place: write the base's text again in `work` (it reads right, and
   the place is still `work`'s, so a later change of the base stays hidden
@@ -858,20 +951,40 @@ agents made nearly the same changes. In the first task both raised
 judgment, since the code's own words derive both from the limit. The
 second task's changes are the same, line for line.
 
-In the third the store's agent broke something that the check cannot
-see. It also renamed the keyword `:next-stamp` in the proofs'
+In the third the store's agent left a fault that the check cannot see.
+It also renamed the keyword `:next-stamp` in the proofs'
 `line_statements.clj`, "since a scan found no other reader of it" (its
 account). There is a reader, outside the trees that were in the store:
 the judge under `src/proposal/runtime-2026-11-21/`, which reads
 `(:next-stamp resp)`, and the file's own docstring says that the form is
 the judge's and that the namespace changes none of it. The file agent
 left the keyword alone for that reason. The trial's check was written not
-to count it. The examiner found this by reading, and the judge was not
-run against the store agent's tree. It belongs to the arm and not to the
-agent: what a search of the store does not find was taken as not there,
-and the store held five trees of a repository that has more. Both agents
-also changed proofs that the whole check never runs (the module's proof,
-the command line's), and both say so in their accounts.
+to count it. The examiner found this by reading. It is still read and not
+run, and no run can show it today. The session ran the judge at 22:43 on
+a tree with nothing changed, having guessed that it would pass there
+(guess 26). It does not: its probe fails and 240 of its 240 histories
+break at their first steps ([judge-run.txt](runs/trial/judge-run.txt)).
+The same docstring says why, and the session had not read that far: the
+judge's model is older than the store's act of six parts, and a run of 2
+December failed in the same way. So nothing that passed before the trial
+fails after it. The renamed keyword is one more thing to mend on the day
+the judge is brought up to the store. It belongs to the arm and not to
+the agent: what a search of the store does not find was taken as not
+there, and the store held five trees of a repository that has more.
+
+Both agents also changed proofs that the whole check never runs: the
+door's and the module's in the first task, the command line's pure proof
+in the second. Both say so in their accounts. The session ran the three
+afterwards, on a tree with nothing changed and on each agent's tree, the
+guess written first (guess 27;
+[unrun-proofs.txt](runs/trial/unrun-proofs.txt)). All nine runs pass: 51
+checks and none failed in the command line's pure proof, 292 and none in
+the door's, 511 and none in the module's, the last two on Rama's
+in-process cluster. Both agents had changed these proofs to the new
+limit themselves, so a pass says that the changed proof and the changed
+source agree through both gates: "an act of 300 facts is accepted, and
+each fact is a row; one of 301 is refused" passed in both trees. It does
+not say that every check that should have changed was changed.
 
 What was not equal, so the times are no comparison of two ways of working:
 
@@ -883,9 +996,12 @@ What was not equal, so the times are no comparison of two ways of working:
   ([its account](runs/trial/account-s-first-try.md)).
 - The runtime was killed for lack of memory at 20:32. The store's agent
   started again from nothing at 20:47, with a wrapper that worked and most
-  builders finished. The file agent had worked since 20:24 at a load of 10
-  to 26, left its second task while the runtime was down, did the third
-  meanwhile, and came back; its 653 s count from its second start.
+  builders finished. The file agent had worked since 20:24 beside the
+  builders. The machine's load was not read for the trial; pass D's
+  builder, at work that evening, read 10 to 15 for most of its pass and 26
+  at its turns. The file agent left its second task while the runtime was
+  down, did the third meanwhile, and came back; its 653 s count from its
+  second start.
 - One lock for the whole check: the store's agent waited 142 s and 151 s
   behind the file agent's checks.
 - Each call of the store's command line is a new JVM of 6 to 16 s.
@@ -957,17 +1073,51 @@ of what each would save:
 
 1. **Nearly all of a checked change is the whole check, and nearly all of
    the whole check is one proof.** The read path's pure proof takes four
-   and a half minutes on a quiet machine, 246 s of it in three tests that
-   walk every order of a small world. The other three pure proofs take
-   ten seconds together. That cost is the same with files, and it was
-   most of what both agents waited on in the trial. Two things follow,
-   and neither needs the store. Which proofs a change can move is known
+   and a half minutes in this container with nothing beside it (perhaps
+   two on the machine of October's review), 246 s of it in three tests
+   that walk every order of a small world. The other three pure proofs
+   take ten seconds together. That cost is the same with files, and it was
+   most of what both agents waited on in the trial. Three things follow,
+   and none needs the store. First, which proofs a change can move is known
    from the `ns` forms: half of the 96 commits change no code in a file
    that the slow proof loads. And the proof itself is the first thing to
-   look at; it is yours. Second comes what the store adds: of a turn of 5
-   s on a quiet machine, the act took a fortieth of a second, bringing
-   the tree out of the store 2.5 to 2.9 s (which files do not cost), and
-   starting a JVM to run one small check on it 2.3 to 2.6 s. Not built,
+   look at; it is yours. It took 9 s on 12 October and 84 s on 25
+   November, and its worlds multiplied five to thirteen times in the
+   three days after, when a read's rights became a query of their own.
+   Two small things would have made that a choice and not a drift, and
+   the session's position is to do both. The page's sentence on its time
+   is a claim about speed that no run holds, and the store tree's own
+   page asks to keep such a claim apart from what a run printed: let it
+   carry its date and machine, or go. And the proof already counts its
+   worlds and prints them. A check that holds a ceiling on that count is
+   exact, where a check that holds seconds is not, and it would have
+   failed on the day the worlds multiplied; the price is that the number
+   is changed by hand, in the same commit, whenever the played worlds
+   are meant to grow. Last, and only named: where two moves do not
+   touch the same thing their order cannot matter, and the model
+   checkers' way of walking one order of such a pair (partial-order
+   reduction; recalled, not read tonight) is the known answer outside
+   the stack to worlds that multiply. Read: the player already meets a
+   world once however many orders lead to it, since it keeps a set of
+   the worlds seen. What such a way would spare is the worlds in
+   between, where one of two such moves is made and the other not yet.
+   Whether the player's moves are of that kind was not looked at, and a
+   proof that walks fewer worlds must show why the ones left out cannot
+   differ. The sampler says how much
+   each could save. The player was making the next world in 73% of its
+   samples and looking a world up in its set of worlds seen in 21%, and
+   the store's own `reading`, worked out from nothing in each step,
+   holds 40% of all. So fewer worlds saves the most. Whether a step
+   needs all of a read's wants worked out again is a question about the
+   read path's design and not about the proof. The session did not read
+   that design tonight and holds no view on it; it names the question,
+   and notes that an answer which keeps the last result is a cache, to
+   which this repository's stop on caching applies. After the check
+   comes what
+   the store adds: of a turn of 5 s on a quiet machine, the act took a
+   fortieth of a second, bringing the tree out of the store 2.5 to 2.9 s
+   (which files do not cost), and starting a JVM to run one small check
+   on it 2.3 to 2.6 s. Not built,
    and the session's guess for the next sheet: a process that stays up,
    holds the code, takes a changed part from a watch and loads it, and
    runs the proofs that load that part's file. Its pieces were each
@@ -1035,6 +1185,17 @@ the order of the forms in a file matters mostly where a definition must
 stand before its use, so a file's order could be made from the uses and
 not stored at all. Judged, not run; and a file made that way no longer
 has git's bytes.
+
+One more, from the last hour of the night, and it is about work and not
+about code. What a check found and what it cost are facts about the act
+that it checked. To learn when one proof became slow, the session made
+ten old trees again and ran the proof in each. The proof had printed
+its count of worlds at every run since October, and nothing kept a run's
+word. If whoever runs a proof writes its counts and its time into the
+lane as facts beside the act that it checked, "which act made this check
+slow" is a read. By the root page a worker's events go into the log like
+anyone's. Whether to keep them, and in which lane, is the choice of
+whoever runs the proofs. Judged, not built.
 
 All of this section is judged. Nothing that is not code was run tonight,
 beyond markdown going in by its sections and coming back.
@@ -1163,8 +1324,8 @@ The code agrees with the second: the command line's `raised` reads
 
 ## The guesses
 
-The session wrote twenty-five guesses, each before its run (seven in the
-procedure, eighteen in the notebook). The outside view pointed out that
+The session wrote twenty-nine guesses, each before its run (seven in the
+procedure, twenty-two in the notebook). The outside view pointed out that
 several could not fail. So each is marked here: **fixed** when the result
 follows from how the store or git is specified, and **open** when it could
 have come out otherwise. Only the open ones say anything about the
@@ -1184,7 +1345,7 @@ session's judgment.
 | 10 | the six two-writer cases, cell by cell | fixed | every cell as guessed | (says nothing) |
 | 11 | values and tables take 5 to 12% of the changes; tables at least twice computation; values less | open | 10.6 to 12.5%; 3.0 times part for part, and 1.5 to 1.8 against functions of their own size; equal | edge; held by part, not against size; not held |
 | 12 | at least 30% of the changes to computation are prose only | open | 55.4%; 31.8% without the three largest commits | held |
-| 13 | the trial: both finish; the store's agent takes at least twice the time; fewer bytes read on two tasks, more on one | open | both passed the trial's check in all three, and the store's agent broke one thing outside the kept trees; on time the run says nothing (unequal conditions, and the two clocks do not end at the same thing); characters given to the agent: more on the first task, fewer on the other two | held, as far as the check sees; no answer; held |
+| 13 | the trial: both finish; the store's agent takes at least twice the time; fewer bytes read on two tasks, more on one | open | both passed the trial's check in all three, and the store's agent renamed a keyword that a file outside the kept trees reads (no run shows it: guess 26); on time the run says nothing (unequal conditions, and the two clocks do not end at the same thing); characters given to the agent: more on the first task, fewer on the other two | held, as far as the check sees; no answer; held |
 | 14 | a median commit's changed parts are under 15% of its files' bytes | open | 37.5% | not held |
 | 15 | the diff 1.5 to 2.5 MB; whole files 5 to 9 times; parts 2 to 4 times; prose apart 55 to 75% of parts | open | 1.6 MB; 8.2; 3.5; 86% | one held, and the two ratios follow from it (their other halves were known); one not |
 | 16 | other repositories: values and tables 5 to 15%; tables one to two times computation; prose only under 15% | open | three of six; two of the four with ten tables or more; six of six | partly; partly; held |
@@ -1197,6 +1358,10 @@ session's judgment.
 | 23 | the change count held against age: a table is at least a quarter older than a function; tables against computation 2.0 to 2.9 by part and commit lived, 0.8 to 1.2 by byte; a function in its first week is changed at least twice as often as past its 30th day; past the 30th day tables at least 3 times computation, in the first week at most 2 | open | 31 against 20 days; 2.2; 1.1 (a division that takes no size out); 1.06 times; 2.4; 1.8 | held; held; held, and says nothing; not held; not held; held |
 | 24 | at least 80% of the slow proof's time is in at most three of its tests | open | 246 of 258 s in three of 22 tests | held |
 | 25 | the slow proof loads 40 to 60% of the 48 source files, all the store's; 50 to 70% of the 96 commits change code in a file that it loads; of the trial's tasks the first and third changed such a file and the second did not | open | 13 of 48, all the store's; 47 of 96; the first did, the second and third did not | not held (fewer); just under; held, held, not held |
+| 26 | the judge's own run: on the untouched tree the probe passes and none of 240 histories breaks; the same with the file agent's third change; with the store agent's, at least 200 of 240 break a statement of the read by stamp | open | untouched: the probe fails and 240 of 240 break at their first steps, as the target's own docstring says of a run of 2 December, which the session had not read; the other two trees were not run through | not held; no answer; no answer |
+| 27 | the proofs that the trial's check does not run, on the untouched tree and on each agent's: no check fails in the command line's pure proof, the door's (292 checks) or the module's; the module's takes two to six minutes; one in three that something fails in an agent's tree | open | 51, 292 and 511 checks and none failed, in all nine runs; the module's proof 86 to 93 s | held, held, held; not held (faster); nothing failed |
+| 28 | the slow proof as it stood at earlier commits: under 20 s on 12 October, its largest test under 10 s; under 30 s on 21 November; at least 60 s on 22 November; at least double from there to the subject, the largest step on 2 December. Continued when the first runs were known: under 120 s at the commit of 27 November; at least 200 s at the first of 28 November; the next within 15% of the last of that day. Once more: at the commit between, where the rights query came into the source, some check fails | open; the continued parts were written knowing the first times | 9 s and 6.6 s; 12 s; 31 s; 31 to 252 s, and the step is one night, 87 to 317 s; 87 s, 317 s, 323 s against 315 s; the proof does not load there, and no check ran | held; held; not held; held, and not held (the step is five days earlier); held, held, held; not held as written |
+| 29 | where the slow proof's time goes, by the JVM's sampler: the innermost frame of Softland's is the store's source in at least half of the samples; of those, at least half in the code that works out rights; the frame at the top is Clojure's or Java's in at least 80%, and hashing and equality are under 20% | open | 69.7%, and 58.7% without the proof's own use of the store's order of keys; 5%, and 39% counted as widely as it can be; 81.8%; 26.4%, and the set of worlds seen 20.9% | held; not held; held; not held |
 
 Counted over the open parts that have run: the session was right about how
 much of the code is data by its form, how far the tools reach, and the
@@ -1211,6 +1376,12 @@ behaves was sound, and its sense of the quantities was not. Its knowledge
 of what you had decided was not complete either: the examiner found two
 entries of the store's Decisions sections that the first draft went
 against, and a third that the second draft went against.
+
+The last four guesses (26 to 29) showed one more thing. Twice the
+session measured before it read what the repository says of the same
+thing: the judge's own file says that its run fails, and the proofs'
+page says how long the slow proof takes. Each was one search away, and
+each would have changed the guess.
 
 The expectation written before the count against functions of the same
 size (1.4 to 1.7 with lives, 1.9 to 2.3 for code; it ran 1.47, and 2.04 to
@@ -1249,8 +1420,11 @@ Tonight against that test:
   layers (its oldest row is from 1980, and uses the words "layers" and
   "contexts"). It could open no page from this container, so every row is
   a search summary or recalled. The session checked three by a search of
-  its own: they exist and say that in kind. **Nobody read a paper in full
-  tonight, so nothing here may be called new.**
+  its own: they exist and say that in kind. At 22:46 it set a reader on
+  seven of the papers that the outside view names by number
+  ([briefs/paper-reader.md](briefs/paper-reader.md)), and the reader could
+  open none: this container's network refuses arxiv.org. **Nobody read a
+  paper in full tonight, so nothing here may be called new.**
 
 So, the kinds of thing that could come of it, with what each would take:
 
@@ -1259,9 +1433,10 @@ So, the kinds of thing that could come of it, with what each would take:
    the order of a kept run against the gate rules; that a blank gap is no
    thing; that a part is coarser than a line; that what changes in a row
    of the store's tables is code; who may change which of the code's
-   data; that one proof is nearly all of the whole check, and that half
-   of the commits cannot reach it. None of it is research. All of it
-   changes what gets built.
+   data; that one proof is nearly all of the whole check, that half of
+   the commits cannot reach it, and that it took a thirtieth of its
+   present time on 12 October, when its page was last made true. None of
+   it is research. All of it changes what gets built.
 2. **A measurement: where do changes go, and what are they made of?** It
    needs only git, no store, no money, days of work. Of the first
    draft's sentence, "tables are changed several times as often as
@@ -1368,9 +1543,9 @@ differently, and who checks.
    to the passing of its last check." Against: files. Cases: twenty
    tasks, three runs each, both agents under one load, with checks that
    neither wrote and neither can read. Tonight: 3 of 3 passed the trial's
-   check for both; the store's agent broke one thing outside the kept
-   trees; nothing on time. It tests the tool over the store as much as
-   the store.
+   check for both; the store's agent left one fault outside the kept
+   trees, which no run shows today; nothing on time. It tests the tool
+   over the store as much as the store.
 2. "Of the changes made in a month to the things I would call understood
    (you list them first: limits, keys, commands, whatever they are), at
    least 80% are a row added, removed or changed, with plain data in it."
@@ -1403,8 +1578,18 @@ session's own were wrong often enough tonight to show what they are for.
   three small tasks in it, once, under conditions that were not equal.
 - Anything about speed on a real cluster. Every time is from an in-process
   cluster on a four-core machine with up to six builders beside it, but
-  for one set of turn times and one of proof times, taken with nothing
-  beside them.
+  for one set of turn times, one of proof times and the slow proof's
+  history, taken with nothing beside them.
+- What the slow proof takes on your machine. Every second of it here is
+  this container's: four cores of a 2.3 GHz Xeon under a hypervisor. By
+  the one comparison that the repository holds (a review's runs of 4 s
+  in October, 9 s here at the same commit) this container is about twice
+  as slow for it as that review's machine was; which machine that was,
+  the review does not say. The ratios between commits do not depend on
+  the machine.
+- Whether that proof has to walk every order at its present size, and
+  whether its moves are of the kind where the order of two cannot
+  matter. The session read the player and did not judge it.
 - Whether the key names and shapes are right. They were made in an hour to
   get the runs going.
 - How often each two-writer case happens in real work, and whether what git
@@ -1416,9 +1601,11 @@ session's own were wrong often enough tonight to show what they are for.
   and every stored shape was a file in pieces.
 - Which things you understand and would want to change as records. Nobody
   asked you.
-- Whether the trial's trees pass what the trial's check does not run: the
-  module's proof, the command line's proof, and the judge that lies
-  outside the kept trees. None of them was run on either agent's trees.
+- Whether the store agent's renamed keyword breaks the judge that lies
+  outside the kept trees. The judge's own run fails before any change,
+  so no run shows it. The other proofs that the trial's check does not
+  run (the door's, the module's, the command line's pure proof) were run
+  afterwards and pass on both agents' trees.
 
 ## What is yours to decide
 
@@ -1709,18 +1896,36 @@ sessions of the higher kind (at most two, for higher-level work only) was
 kept: the outside view and the examiner. The second read was the
 examiner's same session, asked again; no third was started.
 
+After the third form was written, a builder held its numbers and the
+page's against the kept outputs ([briefs/auditor.md](briefs/auditor.md)).
+It handed back seven that did not agree. The session checked each
+against its source, all seven stood, and all seven are changed (the
+notebook, "The audit of the numbers"). None moves a finding. That is a
+check of numbers against their sources. It is not an examination: it does
+not ask whether a number means what the sentence around it says. A
+reader was set on seven papers and could open none
+([briefs/paper-reader.md](briefs/paper-reader.md)).
+
 What went wrong in the running, each in the notebook at its time: the
 session guessed the clock several times in place of reading it; one
 builder lost a lane's id; the kernel killed one runtime for lack of memory
 at 20:32, which took the trial's store and one builder's lanes with it;
 the session's own wrapper for the trial's checks did not parse until
 20:40; the first draft of this report went against two entries of the
-store's Decisions sections, which the examiner found; and the session
-took three of the examiner's findings into the second draft without
-checking them, and each was wrong. No result file was lost. Before the
-first push the session rewrote its own unpushed commits once, to take the
-names of models out of two files (the notebook, 21:02). The last tree is
-the same; the two bundles sent before that hold the old ids.
+store's Decisions sections, which the examiner found; the session took
+three of the examiner's findings into the second draft without checking
+them, and each was wrong; and at 22:43 it guessed that the judge's run
+passes on the untouched tree without having read the file that says it
+does not, and then put the failure down to the container in a line to
+you, which was wrong as well (the notebook, 22:54); it had the slow proof's
+four and a half minutes for most of an hour before it read the proofs'
+page, which says "a few seconds"; and its program for the sampler's
+stacks read five frames of each at first, which it saw before anything
+was written from that count. No result file was lost.
+Before the first push the session rewrote its own unpushed commits once,
+to take the names of models out of two files (the notebook, 21:02). The
+last tree is the same; the two bundles sent before that hold the old
+ids.
 
 | what | where |
 |---|---|
@@ -1734,11 +1939,14 @@ the same; the two bundles sent before that hold the old ids.
 | commits replayed three ways; the matcher judged blind | [runs/pass-c/](runs/pass-c/RESULT.md) |
 | the loop; the turn's times on a quiet machine (its section 6b) | [runs/pass-d/](runs/pass-d/RESULT.md) |
 | the slow proof, test by test; which commits can reach it | [runs/pass-d/slow-proof-times.txt](runs/pass-d/slow-proof-times.txt); [runs/relations/reach.txt](runs/relations/reach.txt), from `reach.py` beside it |
+| the slow proof as it stood at ten earlier commits; where its time goes | [runs/pass-d/slow-proof-history.txt](runs/pass-d/slow-proof-history.txt), from `slow_proof_history.py` and [runs/pass-d/history/](runs/pass-d/history/); [runs/pass-d/slow-proof-profile.txt](runs/pass-d/slow-proof-profile.txt), from `slow_proof_profile.py` |
+| what the slow proof loads, asked of the JVM | [runs/relations/loaded-by-the-slow-proof.txt](runs/relations/loaded-by-the-slow-proof.txt) |
 | two writers | [runs/two-writers/](runs/two-writers/RESULT.md) |
 | where the changes go; bytes by grain; the own merges | [runs/change-rate/](runs/change-rate/RESULT.md) |
 | the change count held against age, and against functions of the same size | [by-age.txt](runs/change-rate/by-age.txt), [by-size.txt](runs/change-rate/by-size.txt), from `by_age.py` and `by_size.py` beside them |
 | six other repositories | [runs/other-repos/](runs/other-repos/RESULT.md) |
 | the trial | [runs/trial/](runs/trial/) |
+| the judge's own run; the proofs that the trial's check leaves out | [runs/trial/judge-run.txt](runs/trial/judge-run.txt); [runs/trial/unrun-proofs.txt](runs/trial/unrun-proofs.txt) |
 | the outside view | [runs/related-work/VIEW.md](runs/related-work/VIEW.md) |
 | the night's acts as files | [runs/log/](runs/log/); the three replays' acts whole are an archive outside the repository, named in [runs/log/1/LANES.md](runs/log/1/LANES.md) |
 | a run against your depot | [RERUN.md](RERUN.md) |
