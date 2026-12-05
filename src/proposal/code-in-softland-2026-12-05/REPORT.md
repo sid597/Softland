@@ -450,8 +450,10 @@ once as code), the `ns` form of `record.rows` (21, 3 as code), `act/shapes`
 (18, 16) and the declaration's `rule-checks` (18, 13). `store-keys` has 16
 (10 as code), in seventh place with two others.
 
-Part for part a table is changed three times as often as a function. A
-table is also the larger thing: 1,532 bytes on average against 615. For
+Part for part a table is changed three times as often as a function
+([runs/change-rate/by_byte.py](runs/change-rate/by_byte.py) prints what
+follows from the two result files). A table is also the larger thing:
+1,532 bytes on average against 615. For
 each 1,000 bytes at the subject, tables were changed 4.0 times,
 computation 3.3, values 5.1 and `ns` forms 3.5; for changes of code alone,
 tables 3.0 and computation 1.4. So byte for byte the factor is 1.2, and 2

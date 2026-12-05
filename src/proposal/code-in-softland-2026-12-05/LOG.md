@@ -1077,3 +1077,52 @@ the other repositories were not recounted by byte; no paper was read; the
 examiner's own counts in findings 3 and 11 were checked for finding 3
 only. And the examiner has not read the report as it now stands, the
 trial, or the new count: nobody has tried to break those.
+
+## 21:49 The page in its second form
+
+The page still showed the first draft's numbers. It is typed again from
+the report as it stands (`page/content.py`, built by `page/build.py`), so
+the two say the same.
+
+What changed on it:
+
+- **The examiner's corrections,** wherever the page had the old claim: the
+  tables by part and by byte; "a tenth takes a tenth of the changes"; the
+  careless writer only where the lane holds the place, and the cell of
+  case 6; the turn's times (18.2, 14.3 and 18.9 s) and what its proof can
+  see; the uses (59.0% and 79.2%); the most-changed parts; three of four
+  other repositories, with the fourth drawn at 0; the windows; the lane as
+  the unit of order; a blank gap; the research table.
+- **New on it:** the trial (two tables, what was not equal, what the two
+  trees show, an answer to the sheet's line); the count of what a change
+  to declared data is made of; the fifteen lacks, numbered, with whose
+  each is; guess 21; what carries over to things that are not code; the
+  six lines for the next sheet and the four drafted sentences; and "what
+  is whose to decide", as two tables and a list.
+- **No bars for the trial's times.** The conditions were not equal, and a
+  picture of two bars side by side would invite the comparison that the
+  text says cannot be made. The numbers are in a table.
+
+One number on the page had no program behind it: the recount by byte, which
+the session did by hand at about 21:15 for the examiner's finding 3. It is
+now `runs/change-rate/by_byte.py`, which reads the sort's summary and
+builder 4's rows and prints what the report gives: 3.04 part for part,
+1.22 byte for byte, 2.07 for changes of code, 36 of 85 in two tables, 9.7%
+of the forms and 11.4% of the changes, computation 78.4%.
+
+One thing seen in builder 7's third table while typing from it
+(`runs/row-changes/tables.md`, "definitions with at least three code
+changes"): its column for the class shows one class for a definition whose
+class differed between its changes (`act.clj`'s `rule-checks` is a table
+in four of its five rows and a value after the last). The counts of the
+first table, which the report uses, are by each change's own class and are
+not touched by it. From that third table: 121 of the 140 changes are to
+twenty definitions.
+
+Checked: the three colours of the new stacked bars with the palette's
+validator, in light and dark (all pass; in light two of them are under
+3:1 against the surface, so every segment has its number in the text
+below it and in the hover). No overflow at 360, 390 and 1,280 px. Read by
+eye at 1,280 px light and 390 px dark. The fonts do not load in this
+container (the proxy refuses the font host), so what the session saw is
+the fallback faces.
