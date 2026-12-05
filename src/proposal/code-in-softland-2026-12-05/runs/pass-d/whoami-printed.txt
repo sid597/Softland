@@ -1,0 +1,5 @@
+whoami:
+{:who :agent.c3797f2b-956a-86cd-a3da-bec496cf4539, :root #uuid "3e76fe61-0ff9-40c8-8a0e-7488bdd76128", :sign-in #uuid "4e57abce-d5ac-4406-9477-661d013e502a", :session #uuid "5fac1789-ce02-4d23-beb6-fa79770eaae9", :kind :program, :own-lane #uuid "6d9110ea-15ea-4ee1-a1c8-6963101230d2", :until 1797104792398, :driven-by nil}
+
+who:
+{:who :agent.c3797f2b-956a-86cd-a3da-bec496cf4539, :root #uuid "3e76fe61-0ff9-40c8-8a0e-7488bdd76128", :sign-in #uuid "4e57abce-d5ac-4406-9477-661d013e502a", :session #uuid "5fac1789-ce02-4d23-beb6-fa79770eaae9", :kind :program, :own-lane #uuid "6d9110ea-15ea-4ee1-a1c8-6963101230d2", :until 1797104792398, :driven-by nil}

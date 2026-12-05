@@ -1,0 +1,171 @@
+# Pass D: the loop
+
+Builder 2, 5 December 2026. Runtime of `main` at the subject commit on port
+8600 (Rama's in-process cluster, thrown away at its end), a program signed
+in as an agent of the stand-in person, each step a run of its own lent to
+by the agent. Program: `src/x1/b2/loop.clj` (calls builder 1's `x1.core`);
+proofs by `src/x1/b2/proofs.sh`. Every step's record, as printed, is one
+line of `log.edn` here (with `:loadavg`, the first three numbers of
+`/proc/loadavg`, from 20:09 on).
+
+Each step is made again with (repository root; the launcher is `bin/x1`'s
+classpath plus clj-kondo):
+
+```sh
+clojure -Sdeps '{:aliases {:x1 {:replace-paths ["src-store" "src-wire" "src-command" "test-runtime" "src/proposal/code-in-softland-2026-12-05/src"] :replace-deps {org.clojure/clojure {:mvn/version "1.12.4"} rewrite-clj/rewrite-clj {:mvn/version "1.1.47"}} :jvm-opts ["-Xmx3g"]}}}' -M:x1 -m x1.b2.loop <step>
+# steps, in order: setup tree-0 proofs-0 control c1 c1-back c2 c2-back c3 c3-back undo watch turns
+```
+
+**Every time below is an upper bound taken under load**: six agents shared
+four cores; the load average was 10 to 15 for most of the pass and 26 at
+the turns. Read-path-pure-proof alone took 274 to 486 s against tens of
+seconds on a quiet machine.
+
+## 1. The lanes (run)
+
+- `base` (`8897c2ee-…`): "kept" at `26937a0e`, cut B, arm N ids (made from
+  path, kind and name): 135 files, 112 acts, **112 accepted**, 28,239 facts,
+  18.5 s (cut and pack 7.5 s, send 10.3 s). Marks `:file/path :part/of
+  :part/name`.
+- `work` (`b854bf73-…`): builds on `base`, the same marks. The pass's runs
+  write only in `work`.
+
+## 2. The tree from the store (run)
+
+Through `[work base]`: 16 range reads, 28,239 places, 4.7 s; **135 of 135
+files equal to git's ids** (`compare`), none missing, none extra.
+
+The proofs, PASSED / FAILED:
+
+| proof | tree from the store | clean checkout (control) |
+|---|---|---|
+| act-proof | 125 / 0 | 125 / 0 |
+| pure-proof | 754 / 0 | 754 / 0 |
+| read-path-pure-proof | 297 / 0 | 297 / 0 |
+| permission-proof | 75 / 0 | 75 / 0 |
+| door-proof (Rama) | 292 / 0 | 292 / 0 |
+
+Equal, all five (guess 4's first half holds).
+
+## 3. Three changes, each as acts in `work` (run)
+
+| | act | tree out | act-proof | pure-proof | read-path-pure | permission | load |
+|---|---|---|---|---|---|---|---|
+| c1 `max-facts` 256 → 300 | accepted, 282 ms | 8.3 s; 134 same, `declaration.clj` differs | 125/0 | **748/6** | 297/0 | 75/0 | ~13 |
+| c2 `next-stamp` gives one more | accepted, 171 ms | 4.9 s; `stamp.clj` differs | 125/0 | **729/25** | 297/0 | **73/2** | 10.4 |
+| c3 a `defn` added after `next-stamp` | accepted, 211 ms (6 facts) | 6.2 s; `stamp.clj` differs; 28,244 places | 125/0 | **753/1** | 297/0 | 75/0 | 11.0 |
+
+The sentences of what failed (first of each; all in `log.edn`):
+
+- c1: "the seven limits: facts, entries of based-on, …", "257 facts", "no
+  act: 257 facts, each with a value: the thing goes in, and a gate has the
+  word", and three more: the proofs hold the limit's number itself.
+- c2: "a decision after a last stamp: that stamp plus one…", "1,000
+  decisions in a row in one lane: the stamps are 0, 1, 2 … with no gap",
+  and 23 more in pure-proof; in permission-proof "a give puts the
+  permission in the order by holder … with the decision's stamp" and
+  "lane-rights snapshots …".
+- c3: "the stamp's namespace gives one function, and it takes the lane's
+  last stamp alone": adding any function to `stamp.clj` breaks a proof
+  that counts the namespace's functions. A function added is not neutral.
+
+How each change was said: c1 and c2 wrote `:part/text` on the part's arm-N
+id in `work`. Where `work` held nothing there, the act names no
+`:replaces`: a fact of `base` can only be covered, never replaced from
+`work` (MODEL.md, step 7). Setting back wrote the original text again,
+replacing `work`'s own fact by its fact id. c3 wrote a new part: five
+facts (`:part/of`, `:part/order` 3584, between `next-stamp`'s 3072 and the
+gap's 4096, `:part/kind`, `:part/name`, `:part/text`) and the file's
+`:file/parts` (now 1 more) in one act. Set back by a retract of each of
+the five, each replacing `work`'s fact, and `:file/parts` written again
+with the base's count. After each set back: 135 of 135 equal to git.
+
+## 4. Undo, on `max-facts` (run)
+
+What a read through `[work base]` gave:
+
+| | holds | the lane that won | text equals base's |
+|---|---|---|---|
+| after the change (300) | a value | work | no |
+| 1. base's text written again in work | a value | **work** | yes |
+| 2. a retract in work | **nothing here** | work | no |
+| 3. a read through base alone | a value | base | yes |
+
+After 2, the tree through `[work base]` has 134 files: `declaration.clj`
+is **not made** (`:a-part-without-text`): the retract does not bring the
+base's text back, it hides it. Through `base` alone: 135 of 135 equal.
+
+So, in a lane that covers another (what the run showed): there is no
+"undo" that lets the lower lane show through again at one place. Way 1 is
+a new fact equal in text, still `work`'s (a later change of `base` at that
+place stays hidden behind it); way 2 hides the place; way 3 drops every
+change of `work`, not one. A fact with no value is "nothing here", and the
+store has no fact for "no fact of this lane here".
+
+## 5. A read kept live (run)
+
+Two `:watch`es through `softland.command.client/watch`, on the place
+`[max-facts :part/text]` through `[work base]` and on the whole UUID range
+of `work` alone. Both opened (numbers 0 and 1). Each first gave the answer
+whole (`:anew`) at ~130 ms. A fact written at 3.0 s arrived as one
+`:changed` on each, at 3.23 s (range) and 3.25 s (place); the write back at
+8.0 s arrived at 8.26 s on both. Nothing was refused. What the live read
+cannot do for this loop (judgment from what it gave): a change pushes a
+place, not a file; to rebuild one file the program still reads the file's
+other parts.
+
+## 6. The time of a turn (run, load 26 at the end)
+
+One change of `max-facts`, three times: the act; the whole tree out; one
+file alone (points-at `:part/of` the file, then each part's entity); one
+pure proof (act-proof, a fresh JVM in the tree).
+
+| turn | act | tree whole (16 reads) | one file (81 reads) | act-proof |
+|---|---|---|---|---|
+| 0 (300) | 93 ms | 9.97 s | 1.81 s | 8.1 s |
+| 1 (256) | 55 ms | 7.11 s | 1.15 s | 7.1 s |
+| 2 (300) | 47 ms | 5.20 s | 2.01 s | 13.7 s |
+
+One file made alone equals git when the value is 256 (turn 1). A turn is
+13 to 24 s with the whole tree, 8 to 16 s with one file. Where the time
+goes: the act is under 1%; the proof's JVM and the proof are 50-60%; the
+tree's reads the rest. Guess 4's second half (under 15 s, more than 80% the
+JVM and proof) does not hold under this load; whether it holds on a quiet
+machine is not known (see the second set, below, if it was run).
+
+## Where the loop is awkward (as met)
+
+1. **A run is one sitting.** A lane lent to the run of one program is not
+   the next program's: each new JVM asks the agent to lend each lane again.
+   Which lane is "base" and which "work" is kept outside the store (a file
+   in scratch).
+2. **Finding a part by name** needed ids made from names (arm N). With ids
+   of their own it needs a read of `:part/name`, which is marked, but a
+   name is not unique across files and no read asks two keys at once.
+3. **No replace across lanes.** A change in `work` to a place that `base`
+   holds names nothing in `:replaces`, so nothing checks that the base's
+   fact is still the one the change was made against: the act's
+   `:based-on` can say it, and no gate checks it.
+4. **Undo** (section 4): no way back to "the lower lane shows through".
+5. **One file needs 1 + (number of parts) reads** (81 for
+   `declaration.clj`): points-at gives the parts' `:part/of` places, not
+   their texts and orders; each part's entity is read again. The whole tree
+   is 16 range reads because the tree is read whole every time. Rebuilding
+   only what changed needs the place a watch pushed plus the rest of its
+   file: what is read again and again is the file's unchanged parts (no
+   cache added; this is the finding).
+6. **Adding a function** needs an order number between two others (here
+   the mean of 3072 and 4096) and a second fact, `:file/parts`, that the
+   change must keep true by hand; nothing in the store ties them.
+7. **The proofs are not partial.** A change of one value takes the four
+   pure proofs, each a fresh JVM; read-path-pure-proof alone was 5 to 8
+   minutes under this load.
+8. My own: `(System/exit 0)` in a `finally` swallowed a throw once, after an
+   act was sent; the chain went on with a change still in `work`. The
+   store held the truth (a read showed it); the program's idea of where it
+   was did not. Re-running a step re-sent its act, replacing by fact id.
+
+## Not done here
+
+See the end of this page for the second turn (Addition 2) and the second
+set of turn times.
