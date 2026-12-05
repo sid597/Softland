@@ -758,3 +758,74 @@ conditions: the file agent worked for about twenty minutes with a broken
 wrapper and one outage; the store agent's counted run begins after both.
 The trial was one run of each before; it is weaker now, and the report
 will say so.
+
+## 20:47 The trial starts again
+
+Ran. The bench is up on the restarted runtime on 8900 (the bench builder's
+`resetup.sh`: `base` 112 of 112 acts accepted, 28,239 facts; `edges` 361
+of 361; empty lanes for the three tasks; the tree out of an untouched task
+lane has git's ids for 135 of 135 files). A correction to what the session
+wrote an hour ago: the ids of the parts are **not** new. That arm draws
+them from a fixed seed in the order of the paths, so only the lanes' ids
+are new.
+
+A fresh agent of the store was started at 20:47 with the same words as the
+first, and one line more (at most two calls of the command line at a
+time). Before it started, the first try's working files (its prepared
+texts, its scripts, its scan's output, its tree) and the bench builder's
+own check outputs were moved out of its folder, to
+`scratchpad/orch/s-first-try` and `scratchpad/orch/b5-check-outputs`, and
+the bench's log was started empty (the first try's log is kept as
+`runs/trial/bench-log-first-try.edn`).
+
+The file agent was told that the runtime and the wrapper are back, and to
+print task 2's start again if it had been held up.
+
+Judged: the two runs are no longer under equal conditions, and the report
+has to say so where it gives the trial's numbers. The file agent worked
+its first 20 minutes with a wrapper that did not parse and went round it;
+it met one outage. The store agent's counted run starts after both, on a
+machine with one runtime fewer. One run each was never a comparison of
+two ways of working; it is now also not a clean pair.
+
+Builder 2 was told the limit on memory (13.35 GiB for all processes
+together), to start the second turn's runtime only when under 8,000 MiB
+are in use, and to write the second turn as not run if that does not
+come by 22:15.
+
+## 20:54 The session's positions, held against the project's review questions
+
+Judged. Before the report's list of what is Sid's to decide goes to an
+examiner, each position was held against `.claude/skills/design-pitfalls`
+(its last section: what do all options take as given; the leading option
+on one hostile case; where the neighbour wins; whose choice it is). Four
+changed.
+
+- **Identity** was put as a pick among three rules. All three ran on the
+  store unchanged, so it is no rule of the store: it is a choice of the
+  tool that writes code in. The default (an id of its own) breaks where
+  two writers add a function of one name: two things, no clash.
+- **The prose apart** was a plain yes. The other repositories turn it into
+  a default for Softland's own code only, and it has a cost the session
+  had not written: the way back out stops being a joining of parts, and a
+  writer of code and a writer of words are both taken.
+- **Computed facts** was an either/or. It is a range of three, and the
+  middle one (a tool's lane of made facts that name the stamp they were
+  made from) is what the trial's bench did without the stamp. It is a
+  cache by the root page's word.
+- **The floor's tables from facts** was "where CRUD pays first". It does
+  not stand: the floor cannot be facts at run, and at build it needs a
+  first copy as a file and the review that code gets. Where CRUD at run is
+  wanted the code already has it.
+
+Ran, for the last: the 119 definitions that are data by their form, sorted
+by their names (the session's sorting, not a reading of each): limits 28,
+the model 25 (13 of the 14 tables), the words the system says 17, names
+and patterns 30, times 12, named a default by the code itself 7. Read: the
+three maps called `default-numbers` say "An opener can give another at
+`open`"; a lane's three settings are facts (`src-store/MODEL.md`).
+
+Also changed: the report said that two lanes over one base are Sid's June
+line "as the store has it today". That put his word "layer" on the store's
+lane. It now says that the two matched for this one case and are not one
+thing.
