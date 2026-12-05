@@ -1318,3 +1318,23 @@ old.
 The other repositories cannot be divided this way from what is kept. Each
 count there covers a window of 37 to 300 commits at the end of a history
 of years, and the births of the parts lie before the window.
+
+## 22:09 Where the slow proof's time goes (guess 24), before the run
+
+Builder 8 handed back at 22:08 (its result is the next entry but one). One
+number in it changes what "optimise for building" has to answer: the read
+path's pure proof takes 272.7 s with nothing else running, and the other
+three pure proofs together about 10 s. So the "about five minutes" of each
+whole check in the trial was this one proof, for both agents, and it has
+nothing to do with the store or with files.
+
+A measurement, by the session, in the repository's own checkout (the
+subject's source; no store, no runtime): the proof's 23 tests run one after
+the other in one JVM, as its `-main` runs them, with the clock read around
+each. Nothing is changed in the proof and nothing is kept.
+
+The guess: at least 80% of the time is in at most three of the 23 tests.
+If it is spread evenly, the proof is slow by its size and only running
+fewer proofs for a change helps; if it is in two or three tests, those are
+the first thing to look at, and that is Sid's proof to change, not this
+experiment's.
