@@ -71,8 +71,11 @@ is a `def`; a number "with its default" can be given by whoever opens the
 store; a lane's settings and every permission are facts. So what those who
 use Softland may choose is CRUD already. The floor's own tables can be
 made from facts at build, and cannot be read from the store at run, since
-the store must know what a fact is before it reads one. (PENDING: the
-three cases, one sentence.)
+the store must know what a fact is before it reads one. Ran, three cases
+made from facts: the six limits and the store's keys came back byte for
+byte; the command line's table came back as the same forms and not the
+same bytes, since a line break is no fact; and a new command was 7 facts
+and one run of the maker, and then ran from the tree out of the store.
 
 **5. On research: from tonight's runs as they are, none.** The claims that
 held could not have failed. The numbers that could have are from one
@@ -364,8 +367,33 @@ What those who use Softland may want different sits in the tools around
 the store and in the product above it (one of the 25 is the command line's
 table of commands), and tonight did not look there.
 
-(PENDING: the three cases as run by Builder 2: the limits, `store-keys`,
-`commands`.)
+Ran, three cases in which the store holds the fact and the code is made
+from it ([runs/pass-e/RESULT.md](runs/pass-e/RESULT.md), part 2). For
+each: the facts in a lane `model` over `base`; a maker, which is code
+written for the case, reads them and writes the definition's text into
+`work`, naming every fact that it read; then the tree out and the proofs.
+
+| case | facts | the made text against the original | a change, as facts | what then happened |
+|---|---:|---|---|---|
+| the six limits | 23 | the same bytes, 6 of 6 | `max-facts` to 300: one fact replaced | 6 of 754 checks fail, the same six as when the text was changed |
+| the store's keys, `store-keys` | 43 | the same bytes | "written again" of one key to false: one fact | 2 of 754 fail: who may write a setting had changed |
+| the command line's `commands` | 185 | the same forms, not the same bytes (6,100 against 6,188) | a new command `whoami`: 7 facts | it ran from the tree out of the store and printed what `who` prints |
+
+What did not become a fact, and stayed in the maker as code: the form of
+a definition (`(def name "doc" value)`); the order of the entries inside
+a map, and their padding; where a line breaks inside an entry, which is
+the 88 bytes; and every piece of code inside a table. The commands'
+`(value "e")` and `(run-id "id")` stay Clojure text in a value: "the store
+holds them and knows nothing of them", in the builder's words.
+
+Judged: the three cases work, and they show what "CRUD" gives and what it
+costs. It gives a change that is one fact with a meaning (this limit, this
+key, this command), where the change of text is a whole definition
+written again. It costs a maker for each table, which is code that has to
+live somewhere and be kept true; and it gives up the bytes, unless layout
+becomes facts too. The second case shows one thing more: such a fact is
+not a description. One fact changed what the gate does. A fact of that
+kind needs the care that code gets.
 
 Judged, the way this goes wrong: the more is moved into data, the more the
 data needs conditions and the names of functions, until it is a second
@@ -397,7 +425,7 @@ run in it ([runs/pass-d/RESULT.md](runs/pass-d/RESULT.md)).
   under 1% of it, the proof and its JVM 50 to 60%, the reads the rest. The
   session guessed under 15 s with over 80% in JVM and proof: not held
   under this load, and not measured on a quiet machine.
-  (PENDING: the second set of times, if Builder 2 ran it.)
+  A second set of times on a quiet machine was not run.
 - **A read kept live works.** A watch on one place and one on the whole
   lane each got the change 230 to 260 ms after the write. It pushes a
   place, not a file: to make one file again the program still reads the
@@ -410,7 +438,15 @@ run in it ([runs/pass-d/RESULT.md](runs/pass-d/RESULT.md)).
   `:a-part-without-text`); read through `base` alone (drops every change
   of `work`, not one). The store has no fact that says "this lane holds
   nothing here, look below".
-- (PENDING: the second turn.)
+- **The second turn: three times yes.** A runtime was started from the
+  tree that came out of the store, with that tree's own code on its
+  classpath. Its store took the kept trees in (112 acts, all accepted,
+  28,239 facts), and the tree that it gave back had git's ids, 135 of
+  135. Since the first tree was already git's byte for byte, this could
+  fail only in the starting (another folder, another classpath), and it
+  did not. On its first run the program did not keep its lane's id and
+  had to run again: the second time in the night that a lane could not be
+  found again.
 
 What was awkward in the loop, as the builder met it: a run is one sitting,
 so each new program asks to be lent each lane again, and which lane is
@@ -563,7 +599,7 @@ one fact "to raise the conflict at read". The night met them in use.
 | "what nothing points at" | a read of what points at one thing | 1,043 reads and 18.4 s for the unused definitions of the kept trees | cut C |
 | find by text, or by the start of a path | reads by place, thing, range, and what points at a thing | the bench's `scan` and `files` read all of the lanes each time: 16 reads, 28,239 places, 5.1 MB | the trial's bench |
 | a read that asks two keys at once | one key for each read | "the part named `max-facts` of this file" cannot be asked; the loop made ids from names to get round it | the loop |
-| to find a lane again | `:held` reads one named lane; no read gives the lanes that a party holds a permission in | a lane whose id the program lost was lost; the run was made again | pass C |
+| to find a lane again | `:held` reads one named lane; no read gives the lanes that a party holds a permission in | a lane whose id the program lost was lost, twice in the night; each run was made again | pass C, the second turn |
 | an order for two parts with one order number | no rule | the file came out in two orders from two readers | two writers |
 | a value for a regex | none | four values of the kept source are regexes | the sort |
 | to take a covering fact away, so that the lane below shows again | a retract, which holds the place as "nothing here" | after a retract in the upper lane the file could not be made (`:a-part-without-text`); the only way back is to write the lower lane's text again | the loop |
@@ -594,7 +630,7 @@ session's judgment.
 | 6 | 60% or more of the uses point outside | open | 79.2% from the kept source | held |
 | 7 | 70% or more of the program's lines know no format | open | 77.6%, by the session's own sorting of files | held, weakly |
 | 8 | past trees by reads alone under the id as content; it writes 1.5 to 3 times the facts of an id of its own; some hundreds of reads a commit | fixed; open; open | yes; half as many; a median of 382 | held; not held; held |
-| 9 | the second turn: three times yes | open | (PENDING) | |
+| 9 | the second turn: three times yes | fixed, nearly: the first tree was already git's | three times yes | held (says little) |
 | 10 | the six two-writer cases, cell by cell | fixed | every cell as guessed | (says nothing) |
 | 11 | values and tables take 5 to 12% of the changes; tables at least twice computation; values less | open | 10.6 to 12.5%; 3.0 times; equal | edge; held; not held |
 | 12 | at least 30% of the changes to computation are prose only | open | 55.4%; 31.8% without the three largest commits | held |
@@ -839,7 +875,10 @@ already is named as decided.
    stays a file. And whoever may write in that lane changes the floor's
    rule at the next build, so the facts need the same review that code
    gets. What is gained is a read and a history at the grain of a row.
-   (PENDING: the three cases.) Where CRUD at run is wanted, the code has
+   The three cases of the night show both sides: two tables came back
+   from facts byte for byte and the third as the same forms, and in the
+   second a single fact changed who may write a setting. Where CRUD at
+   run is wanted, the code has
    it already (a lane's settings, permissions), and what is left for those
    who use Softland to choose sits in the tools around the store and in
    the product above it. You raised one such case yourself, how the

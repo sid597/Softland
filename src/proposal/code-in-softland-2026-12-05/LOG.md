@@ -872,3 +872,52 @@ left are paths of the repository's own files in the census's listings.
 The bundles sent through the app at 19:40 and 20:15 hold the commits as
 they were and are replaced by the branch. Nothing is merged, and no pull
 request is made: he has not asked for one.
+
+## 21:06 The loop, the three cases and the second turn (guesses 4 and 9)
+
+Builder 2 handed back at 21:05. The session read its two result files
+whole and held its record against them (`runs/pass-d/log.edn`,
+`second-turn.edn`, `whoami-printed.txt`): the counts in the report's
+tables are the record's.
+
+Ran, the loop. The tree out of the store through `[work base]` is git's
+for 135 of 135 files, and five proofs give a clean checkout's counts in it
+(125, 754, 297, 75, 292, none failed). Three changes, each an act, each
+seen by the proofs (6, 25 and 2, and 1 checks fail). A turn at a load of
+26: the act 47 to 93 ms, the tree 5 to 10 s, one file 1.2 to 2.0 s, the
+smallest proof 7 to 14 s.
+
+**Guess 4** (the same proofs: fixed; a turn under 15 s with over 80% of
+it JVM and proof: open). The first held, as it had to. The second did not
+hold under this load: 13 to 24 s, of which 50 to 60% is the proof and its
+JVM. A second set of times on a quiet machine was not run: the builder
+stopped its runtime at 21:04 rather than hold 4 GB for it while the trial
+runs. So the guess is neither confirmed nor refuted for a quiet machine.
+
+Ran, undo and the watch. A retract in the upper lane holds the place as
+"nothing here": the base's text does not come back and the file could not
+be made. A watch got a change 230 to 260 ms after the write.
+
+Ran, three cases with the facts in a lane `model` and a maker for each:
+the six limits and `store-keys` came back byte for byte; `commands` as
+the same forms and not the same bytes (6,100 against 6,188: where a line
+breaks inside an entry is no fact). One fact changed in each of the first
+two gave failing checks (6 and 2 of 754). A new command was 7 facts and a
+run of the maker, and ran from the tree out of the store.
+
+Judged, from the second case: a fact in such a table is behaviour and not
+description. One fact changed who may write a setting. This is the ground
+for the report's changed position on the floor's tables.
+
+Ran, the second turn. A runtime started from the tree out of the store,
+took the kept trees in (112 of 112 acts accepted) and gave back git's ids
+for 135 of 135 files. **Guess 9** (three times yes): held. Judged after
+the fact: it could hardly fail, since the first tree was already git's
+byte for byte, so it is marked as nearly fixed and says little. The
+program lost its lane's id on the first run and ran again. That is the
+second time in the night that a lane could not be found again, and it
+stands in the report's list of what the store lacks.
+
+Builder 2 stopped its two runtimes (8600 at 21:04, 8700 at 21:03) after
+writing its lanes' acts to `runs/log/2/`. Its clean checkout is a git
+worktree under the scratch folder and is left in place.

@@ -801,6 +801,64 @@
     },
     {
      "type": "table",
+     "title": "Three cases: the store holds the fact, and the code is made from it",
+     "sub": "The facts sit in a lane of their own. A maker, written for each case, reads them and writes the definition's text.",
+     "head": [
+      {
+       "t": "case"
+      },
+      {
+       "t": "facts",
+       "num": true
+      },
+      {
+       "t": "the made text"
+      },
+      {
+       "t": "a change, as facts"
+      },
+      {
+       "t": "what then happened"
+      }
+     ],
+     "rows": [
+      [
+       "the six limits",
+       23,
+       {
+        "chip": "held-yes",
+        "t": "the same bytes"
+       },
+       "max-facts to 300: one fact",
+       "6 of 754 checks fail, the same six as when the text was changed"
+      ],
+      [
+       "the store's keys",
+       43,
+       {
+        "chip": "held-yes",
+        "t": "the same bytes"
+       },
+       "one key's \"written again\" to false: one fact",
+       "2 of 754 fail: who may write a setting had changed"
+      ],
+      [
+       "the command line's commands",
+       185,
+       {
+        "chip": "held-partly",
+        "t": "the same forms",
+        "note": "6,100 bytes against 6,188: a line break is no fact"
+       },
+       "a new command: 7 facts",
+       "it ran from the tree out of the store"
+      ]
+     ],
+     "src": "runs/pass-e/RESULT.md, part 2",
+     "after": "What stayed code in the maker: the form of a definition, the order and padding inside a map, and every piece of code inside a table. And one fact changed what the gate does: such a fact is not a description."
+    },
+    {
+     "type": "table",
      "title": "The parts changed most often",
      "head": [
       {
@@ -1582,10 +1640,11 @@
       [
        9,
        "the second turn: a runtime made from the tree out of the store takes the code in and gives it back",
-       "G9-RAN",
+       "three times yes: it started, took 112 acts, gave git's ids back",
        {
-        "chip": "held-partly",
-        "t": "G9-CHIP"
+        "chip": "held-construction",
+        "t": "could hardly fail",
+        "note": "the first tree was already git's"
        }
       ],
       [
