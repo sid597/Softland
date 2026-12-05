@@ -1,0 +1,104 @@
+{:all
+ {:files 48,
+  :forms 1226,
+  :bytes 836406,
+  :by-class
+  {:computation {:forms 1041, :bytes 639746, :doc-bytes 175706},
+   :computed-value {:forms 4, :bytes 807, :doc-bytes 563},
+   :other {:forms 18, :bytes 2265, :doc-bytes 0},
+   :table {:forms 14, :bytes 21449, :doc-bytes 5438},
+   :value {:forms 101, :bytes 39881, :doc-bytes 20082},
+   :wiring {:forms 48, :bytes 114729, :doc-bytes 94361}},
+  :prose
+  {:gaps 1232,
+   :bytes 17529,
+   :comment-bytes 15038,
+   :blank-bytes 2491,
+   :discarded-bytes 0},
+  :docstring-bytes 296150},
+ :by-tree
+ {"src-auth"
+  {:files 4,
+   :forms 297,
+   :bytes 138897,
+   :by-class
+   {:computation {:forms 267, :bytes 122439, :doc-bytes 16497},
+    :table {:forms 2, :bytes 1559, :doc-bytes 0},
+    :value {:forms 24, :bytes 1550, :doc-bytes 595},
+    :wiring {:forms 4, :bytes 7678, :doc-bytes 5759}},
+   :prose
+   {:gaps 297,
+    :bytes 5671,
+    :comment-bytes 5095,
+    :blank-bytes 576,
+    :discarded-bytes 0},
+   :docstring-bytes 22851},
+  "src-command"
+  {:files 2,
+   :forms 98,
+   :bytes 65643,
+   :by-class
+   {:computation {:forms 90, :bytes 49759, :doc-bytes 11116},
+    :computed-value {:forms 1, :bytes 54, :doc-bytes 0},
+    :other {:forms 1, :bytes 24, :doc-bytes 0},
+    :table {:forms 1, :bytes 6188, :doc-bytes 788},
+    :value {:forms 3, :bytes 113, :doc-bytes 0},
+    :wiring {:forms 2, :bytes 8660, :doc-bytes 7490}},
+   :prose
+   {:gaps 98,
+    :bytes 845,
+    :comment-bytes 643,
+    :blank-bytes 202,
+    :discarded-bytes 0},
+   :docstring-bytes 19394},
+  "src-runtime"
+  {:files 9,
+   :forms 214,
+   :bytes 178667,
+   :by-class
+   {:computation {:forms 185, :bytes 145032, :doc-bytes 30676},
+    :other {:forms 6, :bytes 1342, :doc-bytes 0},
+    :table {:forms 1, :bytes 2588, :doc-bytes 2088},
+    :value {:forms 13, :bytes 2067, :doc-bytes 1552},
+    :wiring {:forms 9, :bytes 25777, :doc-bytes 20566}},
+   :prose
+   {:gaps 214,
+    :bytes 1861,
+    :comment-bytes 1424,
+    :blank-bytes 437,
+    :discarded-bytes 0},
+   :docstring-bytes 54882},
+  "src-store"
+  {:files 29,
+   :forms 564,
+   :bytes 418572,
+   :by-class
+   {:computation {:forms 463, :bytes 305151, :doc-bytes 113174},
+    :computed-value {:forms 2, :bytes 342, :doc-bytes 222},
+    :other {:forms 11, :bytes 899, :doc-bytes 0},
+    :table {:forms 10, :bytes 11114, :doc-bytes 2562},
+    :value {:forms 49, :bytes 27602, :doc-bytes 16180},
+    :wiring {:forms 29, :bytes 64727, :doc-bytes 54759}},
+   :prose
+   {:gaps 570,
+    :bytes 8737,
+    :comment-bytes 7567,
+    :blank-bytes 1170,
+    :discarded-bytes 0},
+   :docstring-bytes 186897},
+  "src-wire"
+  {:files 4,
+   :forms 53,
+   :bytes 34627,
+   :by-class
+   {:computation {:forms 36, :bytes 17365, :doc-bytes 4243},
+    :computed-value {:forms 1, :bytes 411, :doc-bytes 341},
+    :value {:forms 12, :bytes 8549, :doc-bytes 1755},
+    :wiring {:forms 4, :bytes 7887, :doc-bytes 5787}},
+   :prose
+   {:gaps 53,
+    :bytes 415,
+    :comment-bytes 309,
+    :blank-bytes 106,
+    :discarded-bytes 0},
+   :docstring-bytes 12126}}}
