@@ -1485,3 +1485,76 @@ The guesses:
     file that the proof loads; the first and third did. If so, the
     session's own whole check made both agents wait four and a half
     minutes on a proof that could not see the second task's change.
+
+## 22:19 Which changes can reach the slow proof: what the count gave (guess 25)
+
+`runs/relations/reach.py`, run at 22:16; what it printed is
+`runs/relations/reach.txt`. Nothing was run but git and a search of text.
+
+| | guessed | counted | |
+|---|---|---|---|
+| (a) source files that the read path's pure proof loads | 40 to 60% of 48 | 13 of 48 (27%), all the store's; 13 of the store's 29 | not held: fewer |
+| (a) none of the wire, the command line, the runtime or Auth | | none | held |
+| (b) commits that change code in a file it loads | 50 to 70% of 96 | 47 of 96 (49%); 32 of the 76 since the proof was added on 12 October (42%) | just under |
+| (c) the trial's first task changed a file it loads | yes | 2 of 2 | held |
+| (c) the second did not | no | 0 of 1 (the command line's `main.clj`) | held |
+| (c) the third did | yes | 0 of 2 (`gate/stamp.clj`, `gate/walk.clj`) | not held |
+
+The four pure proofs load 4, 16, 13 and 19 of the 48 source files, 21
+between them, every one in the store's tree. The search found no other way
+of loading code in the store's source or proofs. The slow proof reads no
+file as text and looks into no namespace; the pure proof does both (5
+lines), which is how a function added to `stamp.clj` failed one of its
+checks with no use pointing at it.
+
+What it says of the session's own design. The trial's whole check ran the
+store's four pure proofs for every task. In two of the three tasks the
+slow proof loads none of the files that were changed, so both agents
+waited four and a half minutes, each time, on a proof that could not have
+been moved. That is the session's check and not a property of the store or
+of files.
+
+What it does not say. It holds old commits against what the proof loads
+today; what it loaded then is not kept. And choosing proofs by `require`
+needs no store: the `ns` forms are in the files.
+
+## 22:19 The examiner's second read arrived
+
+At 22:16, thirteen findings, saved word for word as
+`runs/examiner/FINDINGS-2.md`. It read the report as committed at
+`7d68b2d`, so not the quiet machine's times, the count by age, the slow
+proof or the count above. The same session of the examiner was asked
+again; no third session of the higher kind was started. What was done
+about each finding is the entry "The examiner's second read, and what was
+done about each", further down.
+
+## 22:19 Tables against functions of their own size, before the count
+
+The examiner's finding 4: dividing by bytes does not take size out. It
+would only if changes rose in step with bytes, and they do not: its own
+count gives functions fifty times as large six times the changes. So the
+session's "mostly size" (taken from the examiner's first read) and "with
+size taken out, no direction is shared" do not follow. Its count against
+functions of the same size class: 2.0 to 2.2 times, 2.6 to 3.0 for changes
+of code, reaching 77 of the 85 changes by a join on names.
+
+The session's count, to stand in place of the division by bytes. This is
+no blind guess: the examiner's numbers are known.
+
+- Softland, with lives (the count by age's program): each part-commit is
+  put in the band of the part's bytes at that time. Computation's rate in
+  each band is applied to the tables' part-commits in that band; that
+  gives the changes that tables would have had if they were changed as
+  functions of their size and time alive are. The ratio is the changes
+  they had over that number. Bands, fixed here: under 200 bytes, 200 to
+  500, 500 to 1,000, 1,000 to 2,000, 2,000 to 4,000, over 4,000. A second
+  cut by powers of two, to see whether the cut makes the answer.
+- The other repositories, without lives (not kept): the same by parts at
+  the head, with each part's bytes now written out by `x1.stock-bytes`.
+  Softland the same way beside them.
+
+Expected, from the examiner's count and the count by age (tables are older
+by a factor that took 3.04 to 2.21): with lives 1.4 to 1.7, and 1.9 to 2.3
+for changes of code; without lives about the examiner's 2.0 to 2.2. For
+the others the session has no expectation, and says so: clj-kondo's two
+giant tables have no functions of their size to be held against.

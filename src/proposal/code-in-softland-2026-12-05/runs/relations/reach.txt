@@ -1,0 +1,35 @@
+source files of the kept trees at the subject: 48
+
+| proof | source files it loads | by tree | other files it loads (proofs' helpers) |
+|---|---:|---|---:|
+| the act's proof | 4 of 48 | src-store 4 | 1 |
+| the pure proof | 16 of 48 | src-store 16 | 1 |
+| the read path's pure proof | 13 of 48 | src-store 13 | 1 |
+| the permission proof | 19 of 48 | src-store 19 | 0 |
+| the four together | 21 of 48 | | |
+
+the kept source by tree: src-auth 4, src-command 2, src-runtime 9, src-store 29, src-wire 4
+store files that the read path's pure proof does not load: door.clj, door/additions.clj, door/digest.clj, door/wait.clj, door/weight.clj, gate/decision.clj, gate/stamp.clj, gate/walk.clj, module.clj, module/door_reads.clj, module/microbatch_gate.clj, module/streaming_gate.clj, module/walk.clj, read_path.clj, record/in_memory.clj, record/tables.clj
+
+lines in src-store and test-store that name another way to load or find code: 0
+
+the act's proof: lines that read a file as text or look into a namespace: 0
+the pure proof: lines that read a file as text or look into a namespace: 5
+the read path's pure proof: lines that read a file as text or look into a namespace: 0
+the permission proof: lines that read a file as text or look into a namespace: 0
+
+the read path's pure proof was added on 2026-10-12
+
+| commits | all | change code in a file the slow proof loads | change code only elsewhere | change prose alone |
+|---|---:|---:|---:|---:|
+| all 96 | 96 | 47 (49%) | 40 | 9 |
+| since the proof was added | 76 | 32 (42%) | 39 | 5 |
+
+| the trial's task | agent | code files changed | of them loaded by the slow proof | by any of the four |
+|---|---|---|---:|---:|
+| 1 | files | declaration.clj, query.clj, door_proof.clj, module_proof.clj, pure_proof.clj, read_path_pure_proof.clj | 2 of 2 source | 2 of 2 |
+| 2 | files | main.clj, command_pure_proof.clj | 0 of 1 source | 0 of 1 |
+| 3 | files | stamp.clj, walk.clj, pure_proof.clj | 0 of 2 source | 2 of 2 |
+| 1 | store | declaration.clj, query.clj, door_proof.clj, module_proof.clj, pure_proof.clj, read_path_pure_proof.clj | 2 of 2 source | 2 of 2 |
+| 2 | store | main.clj, command_pure_proof.clj | 0 of 1 source | 0 of 1 |
+| 3 | store | stamp.clj, walk.clj, line_statements.clj, pure_proof.clj | 0 of 2 source | 2 of 2 |
