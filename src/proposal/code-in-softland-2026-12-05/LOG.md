@@ -551,3 +551,57 @@ wrote, how many checks it needed, and done or not. Time is given with the
 checks taken out, and marked as weak. Guess 13 stands as written at 19:57.
 The check of task 1 is a list of patterns made by the bench's builder: it
 is narrower than the task's words, and the same for both agents.
+
+**20:29. Pass C is in: 97 commits replayed as acts, three ways of naming a
+thing** ([runs/pass-c/RESULT.md](runs/pass-c/RESULT.md)). Scope: the store
+and its proofs. No act was refused in any arm. In every arm the tree at
+four commits equals git's, byte for byte.
+
+| | N: the id from the name | K: an id of its own | H: the id is the content |
+|---|---:|---:|---:|
+| facts, 97 commits | 47,748 | 67,835 | 25,386 |
+| median facts of a commit | 99 | 148 | 72 |
+| acts | 256 | 331 | 179 |
+| commits in more than one act | 40 | 46 | 31 |
+| reads | 65,197 | 66,151 | 67,858 |
+
+Against guess 3, all three parts fail. "The median commit writes 30 facts or
+fewer": 99, 148 and 72. "Without a move the two arms are within 10%": 59 of
+the 97 commits are. "A commit that moves files costs N more than 20 times
+K": `085bca4a`, 18.5 times (3,689 facts against 199).
+
+Against guess 8. Past trees by reads alone under H: yes, and N's tree at an
+early commit came back only by reading all of the lane's acts and applying
+the accepted ones by stamp (said beforehand to hold by construction). "H
+writes 1.5 to 3 times the facts of K for a median commit": wrong, and in
+the other direction: H writes half of K's and less than N's. "Some hundreds
+of reads before the writes of a commit": yes, a median of 382, 67,858 in
+all for 25,386 facts, since the store has no "write this unless it is
+there". "H writes fewer than 20 facts for the moves of `085bca4a`": cannot
+be told: that commit also changes 310 lines, and its 173 facts under H are
+for both.
+
+What the session got wrong, beyond the numbers:
+
+- **K writes 42% more than N, and the cause is a rung of the session's own
+  procedure.** Of K's 36,452 replacing facts, 25,930 are `:part/order`. The
+  rung "equal text anywhere in the commit" matched 29,816 gaps by their
+  text, 3,189 of them to a gap of another file: a gap of two newlines is
+  the same text as a hundred others. So old gaps were handed to new places
+  out of order, and the parts around them were numbered again. The rung is
+  right for a function that moved and wrong for text that has no identity
+  of its own. Left as run, since the rungs were fixed beforehand; it is a
+  finding about matching, and a fault in the procedure.
+- **A commit is not one act.** 40, 46 and 31 of the 97 commits needed more
+  than one act (256 facts each at most), so a reader between two acts of
+  one commit sees half of it.
+- **A lane whose id is lost cannot be found again.** The K run threw before
+  it had written its lane's id; `:held` reads one named lane only
+  (`{:could-not :read-the-query :why :lanes-not-named-one-way :at :lanes}`
+  with none named), and no read gives the lanes that a party holds a
+  permission in. K was run again.
+
+A labeller that sees no rung is judging 200 rows of the matcher (50 of each
+rung, and 50 called new) for guess 20
+([briefs/labeller.md](briefs/labeller.md)). It adds a label that the guess
+did not foresee: text for which "the same one?" has no sense.
