@@ -1,0 +1,120 @@
+group	class	bytes	path	name
+limits	computed-value	126	src-store/softland/store/read_path/query.clj	max-lanes-of-one-read
+limits	computed-value	216	src-store/softland/store/door/wait.clj	longest-wait-ms
+limits	computed-value	411	src-wire/softland/wire/words.clj	max-frame-bytes
+limits	value	25	src-store/softland/store/door/declaration.clj	max-based-on
+limits	value	60	src-auth/softland/auth/fit.clj	most-said
+limits	value	67	src-store/softland/store/door/declaration.clj	max-facts
+limits	value	68	src-store/softland/store/act.clj	max-depth
+limits	value	70	src-runtime/softland/runtime/line.clj	max-waiting
+limits	value	78	src-wire/softland/wire/words.clj	max-acts-of-one-word
+limits	value	87	src-auth/softland/auth/fit.clj	longest-said
+limits	value	95	src-auth/softland/auth/fit.clj	longest-text
+limits	value	102	src-auth/softland/auth/schema.clj	max-actor-depth
+limits	value	128	src-store/softland/store/door/declaration.clj	max-builds-on
+limits	value	151	src-runtime/softland/runtime/http.clj	max-form-bytes
+limits	value	160	src-wire/softland/wire/words.clj	longest-wait-ms
+limits	value	161	src-store/softland/store/read_path.clj	max-rounds
+limits	value	163	src-wire/softland/wire/words.clj	max-text
+limits	value	179	src-wire/softland/wire/words.clj	max-visitor-frame-bytes
+limits	value	249	src-store/softland/store/door/declaration.clj	max-marked-keys
+limits	value	254	src-store/softland/store/door/declaration.clj	max-value-bytes
+limits	value	259	src-store/softland/store/door/declaration.clj	max-id-text
+limits	value	279	src-store/softland/store/door/text.clj	max-depth
+limits	value	292	src-store/softland/store/gate/decision.clj	max-kept-weight-with-no-standing
+limits	value	304	src-runtime/softland/runtime/seam.clj	max-paced-keys
+limits	value	309	src-store/softland/store/read_path/lanes.clj	max-holder-permissions
+limits	value	364	src-store/softland/store/gate/chain.clj	max-lent-depth
+limits	value	388	src-store/softland/store/gate/decision.clj	max-kept-weight
+limits	value	1024	src-store/softland/store/door/declaration.clj	max-act-bytes
+named a default by the code itself	table	2588	src-runtime/softland/runtime/seam.clj	default-numbers
+named a default by the code itself	value	42	src-auth/softland/auth/client.clj	default-timeout-ms
+named a default by the code itself	value	43	src-command/softland/command/main.clj	default-url
+named a default by the code itself	value	102	src-wire/softland/wire/words.clj	default-wait-ms
+named a default by the code itself	value	232	src-store/softland/store/gate/first_act.clj	settings-at-making
+named a default by the code itself	value	514	src-store/softland/store/door/wait.clj	default-numbers
+named a default by the code itself	value	3115	src-store/softland/store/read_path/query.clj	default-numbers
+names, patterns, ends of ranges	value	18	src-auth/softland/auth/schema.clj	live-lo
+names, patterns, ends of ranges	value	27	src-auth/softland/auth/schema.clj	live-signin-hi
+names, patterns, ends of ranges	value	27	src-auth/softland/auth/schema.clj	live-signin-lo
+names, patterns, ends of ranges	value	27	src-auth/softland/auth/schema.clj	live-things-hi
+names, patterns, ends of ranges	value	28	src-auth/softland/auth/schema.clj	live-session-hi
+names, patterns, ends of ranges	value	28	src-auth/softland/auth/schema.clj	live-session-lo
+names, patterns, ends of ranges	value	38	src-wire/softland/wire/credential.clj	cookie-name
+names, patterns, ends of ranges	value	47	src-store/softland/store/door/text.clj	hex-digits
+names, patterns, ends of ranges	value	49	src-store/softland/store/door/declaration.clj	permission-key
+names, patterns, ends of ranges	value	53	src-wire/softland/wire/credential.clj	secret-pattern
+names, patterns, ends of ranges	value	64	src-store/softland/store/gate/first_act.clj	base
+names, patterns, ends of ranges	value	65	src-wire/softland/wire/credential.clj	code-alphabet
+names, patterns, ends of ranges	value	77	src-auth/softland/auth/module.clj	source-opts
+names, patterns, ends of ranges	value	88	src-auth/softland/auth/schema.clj	lk-ends
+names, patterns, ends of ranges	value	94	src-store/softland/store/act.clj	version
+names, patterns, ends of ranges	value	96	src-auth/softland/auth/schema.clj	live-hi
+names, patterns, ends of ranges	value	100	src-auth/softland/auth/client.clj	topology-name
+names, patterns, ends of ranges	value	104	src-auth/softland/auth/schema.clj	live-things-lo
+names, patterns, ends of ranges	value	122	src-runtime/softland/runtime/google.clj	keys-url
+names, patterns, ends of ranges	value	125	src-runtime/softland/runtime/sign_in.clj	name-key
+names, patterns, ends of ranges	value	139	src-runtime/softland/runtime/google.clj	issuers
+names, patterns, ends of ranges	value	148	src-store/softland/store/act.clj	party-pattern
+names, patterns, ends of ranges	value	168	src-store/softland/store/act.clj	everyone
+names, patterns, ends of ranges	value	184	src-store/softland/store/act.clj	token-pattern
+names, patterns, ends of ranges	value	191	src-wire/softland/wire/credential.clj	credential-pattern
+names, patterns, ends of ranges	value	207	src-store/softland/store/gate/first_act.clj	system
+names, patterns, ends of ranges	value	309	src-store/softland/store/door/declaration.clj	store-namespace
+names, patterns, ends of ranges	value	377	src-store/softland/store/record/rows.clj	stamp-zeros
+names, patterns, ends of ranges	value	386	src-store/softland/store/gate/decision.clj	owners-key
+names, patterns, ends of ranges	value	426	src-runtime/softland/runtime/http.clj	referrer-policy
+the model: rules, shapes, keys	table	73	src-auth/softland/auth/fit.clj	write-optionals
+the model: rules, shapes, keys	table	116	src-store/softland/store/door/additions.clj	parts-added
+the model: rules, shapes, keys	table	152	src-store/softland/store/record/in_memory.clj	empty-record
+the model: rules, shapes, keys	table	239	src-store/softland/store/door/digest.clj	no-part-of-the-act-a-yes-names
+the model: rules, shapes, keys	table	294	src-store/softland/store/door/weight.clj	primitive-widths
+the model: rules, shapes, keys	table	654	src-store/softland/store/act.clj	leaves
+the model: rules, shapes, keys	table	800	src-store/softland/store/read_path/answer.clj	of-word
+the model: rules, shapes, keys	table	1066	src-store/softland/store/read_path/sources.clj	of-word
+the model: rules, shapes, keys	table	1486	src-auth/softland/auth/fit.clj	write-forms
+the model: rules, shapes, keys	table	2528	src-store/softland/store/read_path/query.clj	rule-checks
+the model: rules, shapes, keys	table	2554	src-store/softland/store/act.clj	shapes
+the model: rules, shapes, keys	table	2711	src-store/softland/store/door/declaration.clj	rule-checks
+the model: rules, shapes, keys	table	6188	src-command/softland/command/main.clj	commands
+the model: rules, shapes, keys	value	62	src-auth/softland/auth/fit.clj	time-keys
+the model: rules, shapes, keys	value	96	src-wire/softland/wire/words.clj	wait-part
+the model: rules, shapes, keys	value	128	src-store/softland/store/act.clj	rule-checks
+the model: rules, shapes, keys	value	163	src-store/softland/store/door/additions.clj	parts-read
+the model: rules, shapes, keys	value	196	src-store/softland/store/gate/first_act.clj	lend-rights
+the model: rules, shapes, keys	value	199	src-store/softland/store/read_path/query.clj	rules-before-the-shape
+the model: rules, shapes, keys	value	236	src-store/softland/store/act.clj	nesting
+the model: rules, shapes, keys	value	294	src-store/softland/store/act.clj	rules
+the model: rules, shapes, keys	value	353	src-store/softland/store/door/declaration.clj	owner-allows
+the model: rules, shapes, keys	value	560	src-store/softland/store/door/declaration.clj	time-part
+the model: rules, shapes, keys	value	1317	src-store/softland/store/read_path/query.clj	rules
+the model: rules, shapes, keys	value	3272	src-store/softland/store/door/declaration.clj	store-keys
+the words the system says	value	49	src-auth/softland/auth/schema.clj	does-not-fit
+the words the system says	value	72	src-auth/softland/auth/client.clj	not-reached-sentinel
+the words the system says	value	145	src-auth/softland/auth/schema.clj	no-live
+the words the system says	value	178	src-runtime/softland/runtime/standing.clj	not-reached
+the words the system says	value	232	src-store/softland/store/read_path/words.clj	left-out-words
+the words the system says	value	306	src-store/softland/store/door/declaration.clj	stray-reasons
+the words the system says	value	594	src-store/softland/store/door/words.clj	acks
+the words the system says	value	625	src-store/softland/store/read_path/answer.clj	no-fact-given
+the words the system says	value	679	src-store/softland/store/door/words.clj	carried
+the words the system says	value	806	src-store/softland/store/door/words.clj	answers
+the words the system says	value	973	src-store/softland/store/read_path/words.clj	carried
+the words the system says	value	1181	src-store/softland/store/read_path/words.clj	because
+the words the system says	value	1290	src-store/softland/store/read_path/query.clj	words
+the words the system says	value	1933	src-store/softland/store/door/words.clj	words
+the words the system says	value	2504	src-store/softland/store/read_path/words.clj	words
+the words the system says	value	2936	src-wire/softland/wire/words.clj	could-nots
+the words the system says	value	4488	src-wire/softland/wire/words.clj	words
+times: a wait, a cadence	computed-value	54	src-command/softland/command/main.clj	replace-under-ms
+times: a wait, a cadence	value	34	src-command/softland/command/client.clj	connect-ms
+times: a wait, a cadence	value	36	src-command/softland/command/main.clj	paced-wait-ms
+times: a wait, a cadence	value	38	src-auth/softland/auth/client.clj	ping-cadence-ms
+times: a wait, a cadence	value	44	src-auth/softland/auth/client.clj	proxy-open-timeout-ms
+times: a wait, a cadence	value	62	src-auth/softland/auth/client.clj	ping-timeout-ms
+times: a wait, a cadence	value	72	src-auth/softland/auth/client.clj	fallback-probe-timeout-ms
+times: a wait, a cadence	value	86	src-runtime/softland/runtime/jetty.clj	ping-ms
+times: a wait, a cadence	value	94	src-runtime/softland/runtime/sign_in.clj	ask-ms
+times: a wait, a cadence	value	103	src-runtime/softland/runtime/sign_in.clj	answer-wait-ms
+times: a wait, a cadence	value	118	src-runtime/softland/runtime/jetty.clj	idle-ms
+times: a wait, a cadence	value	151	src-runtime/softland/runtime/jetty.clj	send-ms
