@@ -12,6 +12,9 @@ word; nothing was merged and no pull request was made. The notebook, in
 the order things happened, is [LOG.md](LOG.md); the procedure fixed
 before the first act is [PROTOCOL.md](PROTOCOL.md); the page that shows
 one file as it sits in the store is [page/index.html](page/index.html).
+On 6 December the page was arranged again as an experiment's account,
+a question for each line of your sheet, after you read it (the
+notebook's last entry). This report is as it was.
 
 This is the report's third form. An examiner was set on the first, to
 break it, and found sixteen things

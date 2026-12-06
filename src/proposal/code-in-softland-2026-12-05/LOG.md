@@ -2348,3 +2348,77 @@ ticks gave no sample.
 What lies in scratch ends with the container: the old trees, the
 recording and its print, the clones of the six repositories, builder
 2's worktree.
+
+## 6 December, 04:25 The page as an experiment's account
+
+Sid read the page and wrote, word for word:
+
+> Ok great i want to point out that while i was reading the artifct it
+> felt more about answering the what was done but I don't think that is
+> the framework correct for presenting an experiment I think of it as a
+> reaearch lab dinning an experiment now there are differenr kinds of lab
+> what is the best one foe our case that is on you as well like doing the
+> experiment and sharing it is both on you you getting me?
+
+What the session took from it. The page told what was done and what was
+counted. An experiment is given as what was asked, what was expected,
+what came back and what it changes. And which kind of lab this is, and
+so how its experiments are shared, is the session's to settle as much as
+the running was. The session took the message as a change to carry
+through and said so to him before it began.
+
+The position, and its grounds. Not a lab that tests a claim: such a lab
+needs a sentence that could turn out false, something to hold it against,
+enough cases and someone else to check, and the sheet asked for none of
+these. It asked what a thing would look like and for understanding. The
+night was a first look by a lab that works on itself: it moved its own
+work into the thing it is building and took what broke as the list of
+what to build next. Engelbart's lab worked so and called it bootstrapping
+(recalled, not read). The root page names the aim: "to make Softland
+itself understandable and buildable from inside the medium". What such a
+look can give is that a thing can be done, what it cost, where it broke,
+and where a guess written beforehand was wrong. It gives no rate and no
+verdict, and it ends in what would make the next sheet a test. This is a
+view of the session, for Sid to turn; nothing of it went to memory or to
+`docs/`.
+
+What changed on the page.
+
+- The top holds the question and the answers: the sheet's six lines,
+  each with its answer and how firm it is; where the guesses failed; and
+  what follows, the first four in the order of what each would save.
+- Each line of the sheet is one section with the same six steps: what
+  was run, what was expected before the run and what came back, the
+  evidence, what to take from it, what it does not show, and what comes
+  next. The fifth line has three parts (two writers, the loop, the
+  trial) under one answer.
+- The 29 guesses no longer stand in one table at the end. Each stands in
+  the section of the line that it belongs to, beside what came back. The
+  program refuses to build unless all 29 are placed, and all nine
+  findings of the third form.
+- After the six lines: what the store does not have, what would make it a
+  test, what is whose to decide, how far to trust this (new, with the
+  guesses counted by how they came out: 6 held, 16 in part, 4 not, 3
+  could not have failed), and how it was run (new, from the report).
+- `page/content.py` keeps the figures and the checked passages, and a
+  new `page/frame.py` arranges them and holds the frame's own
+  sentences. No figure was typed again and no number changed. One table
+  came over from the report, the three rules for what makes a part the
+  same thing, and its numbers were held against
+  `runs/pass-c/RESULT.md` before it went in. The bars of what 90
+  commits write moved from the fifth line to the second.
+
+A slip, caught before the build that was published: the frame first
+said that each guess was "written and pushed" before its run. Written,
+yes, every one. But nothing was pushed before 21:04, when Sid allowed it
+(the entry of that time), and the first guesses and their runs were done
+by then. So the page says "written".
+
+Checked: the build; no overflow at 360, 390 and 1280 pixels; one look at
+390 and 1280; one pass in a browser over the controls (the file's three
+views, a part picked, two jumps), with no error.
+
+Not checked: the frame's own sentences. The session wrote them from the
+report and read each against it; nobody else has read them. The report
+is as it was, but for one sentence at its head that says the page was
+arranged again.
