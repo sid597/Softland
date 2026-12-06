@@ -2502,3 +2502,10 @@ reader, once.
 class `mira:Protocol` carries the label "Request"; and
 `observationStatement` has no description (the records follow MIRA's
 published example).
+
+Published at 09:56 as a new artifact, "Code in Softland, as MIRA
+records", version `1796550982-4995`, private to Sid. The account's
+artifact was left as it was. Looked at once before the publish, at 390
+and 1280 pixels: no overflow, no script error; one column of the
+studies' table broke file names and was mended. Pushed to the branch as
+`e2bef20`.
