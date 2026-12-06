@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code in Softland, as MIRA records</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a ledger of records. Each record wears its MIRA type as a small
+   label and each relation its slot name, in mono, as the schema spells it. The
+   sheet's six lines give the order of reading, since a graph has none. Prose
+   keeps to one reading column; records take the width. */
+:root {
+  --plane: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #16202b;
+  --ink-2: #5b6673;
+  --hair: #e2e6ea;
+  --wash: #eef2f6;
+  --accent: #1757ac;
+  --critical: #c62f30;
+  --good: #0a8f1e;
+  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --hair: #303030; --wash: #232323; --accent: #84b9f3;
+    --critical: #eb6263; --good: #35c24a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+  --hair: #303030; --wash: #232323; --accent: #84b9f3;
+  --critical: #eb6263; --good: #35c24a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 400 16px/1.55 var(--body); }
+main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 96px; display: flex; flex-direction: column; gap: 56px; }
+header.top { display: flex; flex-direction: column; gap: 14px; }
+.kicker, .tag { font: 500 12px/1.4 var(--mono); letter-spacing: .04em; color: var(--ink-2); text-transform: uppercase; }
+h1 { font: 600 44px/1.08 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font: 600 28px/1.18 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 17px/1.3 var(--body); margin: 0; }
+h4 { font: 600 16px/1.4 var(--body); margin: 0; text-wrap: pretty; }
+p { margin: 0; }
+a { color: var(--accent); overflow-wrap: anywhere; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+.prose { max-width: 68ch; display: flex; flex-direction: column; gap: 12px; }
+.prose.lede { font-size: 18px; line-height: 1.5; }
+section { display: flex; flex-direction: column; gap: 20px; }
+.sub { color: var(--ink-2); font-size: 14px; max-width: 76ch; }
+.rel { font: 400 12.5px/1.4 var(--mono); color: var(--accent); white-space: nowrap; }
+.id { font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
+
+nav.jump { display: flex; flex-wrap: wrap; gap: 6px; }
+nav.jump button, button.copy { font: 500 14px/1 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--hair); border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+nav.jump button:hover, button.copy:hover { border-color: var(--ink-2); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.card { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; align-items: start; }
+ul.points { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+ul.points li { display: flex; flex-direction: column; gap: 4px; }
+ul.points b { font-weight: 600; }
+ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--hair); }
+th { font-weight: 600; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 0; }
+tr:last-child td { border-bottom: 0; }
+td.words { color: var(--ink-2); min-width: 220px; }
+td.here { min-width: 240px; }
+td.follows { white-space: nowrap; }
+td.follows a { overflow-wrap: normal; }
+#totop { position: fixed; right: 16px; bottom: 16px; z-index: 5; box-shadow: 0 1px 5px rgba(0, 0, 0, .18); }
+
+/* one chain */
+.chain { display: flex; flex-direction: column; gap: 0; }
+.chain .node { border-left: 3px solid var(--hair); padding: 2px 0 2px 14px; display: flex; flex-direction: column; gap: 3px; }
+.chain .node.hit { border-left-color: var(--accent); }
+.chain .edge { padding: 6px 0 6px 14px; border-left: 3px dotted var(--hair); }
+
+/* a question and its records */
+section.q { gap: 26px; border-top: 3px solid var(--ink); padding-top: 22px; }
+.qhead { display: flex; flex-direction: column; gap: 8px; }
+.group { display: flex; flex-direction: column; gap: 12px; }
+.group > h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.group > h3 small { font: 400 13px/1.3 var(--body); color: var(--ink-2); }
+.claim { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 16px 18px 6px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.claim.bare { padding-bottom: 16px; }
+.claim .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.claim .detail { max-width: 78ch; }
+.claim .how, .claim .none { color: var(--ink-2); font-size: 14px; max-width: 78ch; }
+.tally { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13.5px; color: var(--ink-2); }
+ul.ev { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; }
+ul.ev li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 4px 12px; padding: 11px 0; border-top: 1px solid var(--hair); }
+ul.ev .body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+ul.ev .note { color: var(--ink-2); font-size: 14px; }
+ul.ev .src { color: var(--ink-2); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.mark { font: 500 12.5px/1.6 var(--mono); display: inline-flex; align-items: center; gap: 7px; align-self: start; white-space: nowrap; }
+.mark::before { content: ""; width: 9px; height: 9px; flex: none; box-sizing: border-box; }
+.mark.sup::before { border-radius: 50%; background: var(--good); }
+.mark.opp::before { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--critical); }
+.mark.abt::before { border-radius: 50%; border: 2px solid var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+
+pre { margin: 0; font: 400 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--wash); border-radius: 6px; padding: 12px 14px; }
+.copyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+#copied { color: var(--ink-2); font-size: 14px; }
+footer { color: var(--ink-2); font-size: 13px; max-width: 76ch; display: flex; flex-direction: column; gap: 8px; }
+
+@media (max-width: 760px) { h1 { font-size: 34px; } h2 { font-size: 24px; } }
+@media (max-width: 560px) {
+  ul.ev li { grid-template-columns: minmax(0, 1fr); }
+  .claim { padding: 14px 14px 4px; }
+  .card { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <div class="kicker">Experiment Sheet 1 · in MIRA's schema, version 0.1 (tentative) · 6 December 2026</div>
+  <h1>Code in Softland, as MIRA records</h1>
+  <div class="prose lede">
+    <p>Sid asked whether the research of Experiment Sheet 1 can be described in the schema of mira.science. This page is that description. It adds no finding to the account of the experiment. It puts the same night into another form, so that the form can be judged.</p>
+    <p>MIRA is a draft schema for research records. It has six kinds of record (question, claim, evidence, study, protocol, request) and named relations between them, such as <span class="rel">addresses</span>, <span class="rel">supports</span> and <span class="rel">opposes</span>. The night of 5 to 6 December comes to {{records}} records: the six lines of the sheet as questions, {{claims}} claims, {{evidence}} observations that each point at a result file, {{run}} studies that ran and {{asked}} that are asked for, {{protocols}} protocols and {{requests}} requests.</p>
+    <p>Every record names the session as its maker, and none is signed as Sid's. In MIRA's own practice a record that an AI made is a first draft, and only a person moves it up.</p>
+  </div>
+  <nav class="jump" aria-label="Parts of this page">
+    <button type="button" data-to="map">The mapping</button>
+    <button type="button" data-to="fit">Where it fits</button>
+    {{navlines}}
+    <button type="button" data-to="next">Requests</button>
+    <button type="button" data-to="open">Open questions</button>
+    <button type="button" data-to="studies">Studies</button>
+    <button type="button" data-to="checked">What was checked</button>
+  </nav>
+</header>
+
+<section id="map">
+  <h2>How the night maps onto MIRA</h2>
+  <div class="card">
+    <div class="scroll">
+      <table>
+        <thead><tr><th>MIRA's record</th><th>In the schema's words</th><th>What it is here</th><th class="num">Records</th></tr></thead>
+        <tbody>{{maprows}}</tbody>
+      </table>
+    </div>
+    <p class="sub">The relations used are the schema's own, spelled as it spells them: <span class="rel">addresses</span> from a claim to a question; <span class="rel">supports</span> and <span class="rel">opposes</span> from an observation, or from a claim, to a claim; <span class="rel">observationStatement</span> for the one claim that an observation speaks to; <span class="rel">observationBase</span> for the data it rests on; <span class="rel">is_grounded_in</span> for its study; <span class="rel">sourceDocument</span> for the report or the notebook; <span class="rel">follows</span> from a study to a protocol; <span class="rel">request_target</span> and <span class="rel">request_for</span> from a request to a claim and to a study.</p>
+  </div>
+
+  <h3>One chain, from a line of the sheet down to a line of a file</h3>
+  <div class="card">
+    {{chain}}
+    <p class="sub">The guess failed, and in this form that is one relation: the observation <span class="rel">opposes</span> the claim. The same observation <span class="rel">supports</span> a claim of the account, so it stands under both further down.</p>
+  </div>
+</section>
+
+<section id="fit">
+  <h2>Where MIRA fits this experiment, and where it does not</h2>
+  <p class="sub">This part is the session's view, after writing the records.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Where it fits</h3>
+      <ul class="points">
+        <li><b>A claim reaches its file.</b> Each observation names the claim it speaks to, the study it came from and the file it rests on, down to the lines. From a line of the sheet to a line of a result file is four steps.</li>
+        <li><b>A guess that failed has a form.</b> A guess written before a run is a claim. What came back supports it, opposes it, or speaks to it and settles nothing. Of the 29 guesses, {{g_sup}} have only supporting observations, {{g_opp}} only opposing ones, {{g_mixed}} have some of each or one that settles nothing, and {{g_con}} could not have failed. The schema works out no verdict, and this page works out none.</li>
+        <li><b>A claim with nothing under it shows.</b> {{without_n}} of the account's {{takes}} claims have no observation. They are views of the session, and in this form that is seen at once.</li>
+        <li><b>What comes next is a record.</b> A request names the claim that it would test, and the study that would test it where one is designed.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Where it does not</h3>
+      <ul class="points">
+        <li><b>It is written for science, and half of this is building.</b> A question in MIRA is a scientific unknown. Line 5 of the sheet asks how to build, and the session's four proposals answer it with things to do. The schema's own file leaves the matter open in a comment: “We may want to say that engineering goals are a variant of scientific questions, and engineering proposals are a variant of claims.” The proposals are written as claims here, on that reading.</li>
+        <li><b>How firm a claim is has no slot.</b> The account says of each claim how firm it is: run once, a small pilot, a view. MIRA's pages propose a rating of confidence and a degree for a relation, and neither is in the schema yet. Here it is a sentence inside the claim.</li>
+        <li><b>Before and after has no slot.</b> A guess counts because it was written before its run. A record's date is the day the record was made, which is today for all of them. The order is in the words and in the notebook's history.</li>
+        <li><b>Who asked and who recorded are one slot.</b> The six questions are Sid's and the records are the session's. The schema has one place for a maker, so his authorship is a sentence in each question.</li>
+        <li><b>A question cannot point at a question.</b> Seven open questions came out of the sheet's six lines, and no relation says which came from which.</li>
+        <li><b>Whose a choice is has no place.</b> Softland keeps apart what Sid decides, what a session may take, and what belongs to those who use it. A request here can say so only in its text.</li>
+        <li><b>What a run does not show has no record.</b> The limits of each run are in its study's text and in the account. No record says that a thing was not tested.</li>
+        <li><b>The order of reading is gone.</b> The account walks from the short answer down. A graph has no first page, and this one borrows the sheet's six lines to have one.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="how-to-read">
+  <h2>The records, by the lines of the sheet</h2>
+  <div class="prose">
+    <p>Each line of Sid's sheet is a question. Under it stand the claims that address it, in four groups that are kept apart: what the account takes from the runs, the guesses written before the runs, sentences drafted for a next sheet, and the session's proposals. Under each claim stand the observations that bear on it.</p>
+  </div>
+  <div class="legend" aria-label="How an observation bears on a claim">
+    <span><span class="mark sup">supports</span> the observation supports the claim</span>
+    <span><span class="mark opp">opposes</span> it opposes the claim</span>
+    <span><span class="mark abt">speaks to</span> it is about the claim and settles nothing</span>
+  </div>
+</section>
+
+{{sections}}
+
+<section id="next">
+  <h2>What comes next, as requests</h2>
+  <p class="sub">A request names the claim that it would test. Two of the seven also name a study that is designed and was not run. One thing that the outside reader proposed is left out on purpose: a comparison that costs money is Sid's to ask for, and the session does not ask for it.</p>
+  {{requests_html}}
+</section>
+
+<section id="open">
+  <h2>Questions that the night left open</h2>
+  <p class="sub">The session's own, in a container apart from the sheet's. Each lists the claims that address it.</p>
+  {{open_html}}
+</section>
+
+<section id="studies">
+  <h2>The studies, and the protocols they followed</h2>
+  <p class="sub">A study is one run, or one count, or one reader's check. A protocol is what was written before it. Each protocol's record is the file itself.</p>
+  <div class="card">
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Study</th><th>What was run</th><th>Follows</th><th class="num">Observations</th></tr></thead>
+        <tbody>{{studyrows}}</tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="checked">
+  <h2>How this was made, and what was checked</h2>
+  <div class="prose">
+    <p>The schema was read on 6 December 2026 from MIRA's published files (<code>mira.yaml</code>, <code>mira.ttl</code>, <code>mira.jsonld</code> and the files they import). Its own page calls it a draft, and its header says version 0.1 (tentative).</p>
+    <p>A script builds the records from the account's audited data and from one authored file. It refuses to write them when a record breaks a domain, a range or a count that the schema sets, when a file that an observation points at is not in the repository at commit <code>{{commit}}</code>, or when a number in an observation is not in that file.</p>
+    <p>Of the {{evidence}} observations, {{literal}} have every number in their file as written. {{form}} have it rounded from the file's number, as 2.2 from 2.21. {{worked}} have it worked out from the file's numbers, as a sum, a ratio or a difference, and the script works it out again. {{bare}} carry no number. For the {{lined}} with numbers the script found the lines, and the session read each observation once beside them.</p>
+    <p>That reading earned its place. The first run of the check refused 43 numbers, and the reading found 16 more observations whose number stood in the file somewhere other than where the sentence meant: a count inside a commit's hash, a rate in another table. All were mended before this page was written.</p>
+  </div>
+  <div class="card">
+    <h3>What was not checked</h3>
+    <ul class="plain">
+      <li>MIRA's own validator was not run, since the container has no library for it. The records were held against a table of domains, ranges and counts that the session took from the schema's files by hand.</li>
+      <li>Nobody but the session has read these records. By MIRA's ladder they are all at its first step.</li>
+      <li>The check finds a number in the lines of a file. It cannot tell that the sentence around the number says what the file says. The reading was for that, and it was one reader, once.</li>
+      <li>The 29 guesses are in the short form of the account's page. The notebook has each in full, with the time it was written.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Three things found in MIRA's published files</h3>
+    <ul class="plain">
+      <li>The published JSON-LD context gives the word <code>Study</code> the meaning <code>mira:Protocol</code>. A study is written here as <code>mira:Study</code>, which the same context reads rightly.</li>
+      <li>In <code>mira.ttl</code> the class <code>mira:Protocol</code> carries the label “Request”.</li>
+      <li><code>observationStatement</code> has no description in the schema. These records follow MIRA's published example, where it names the claim that an observation speaks to.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>The records themselves</h3>
+    <p class="sub">One file of JSON-LD, <code>mira/graph.mira.jsonld</code> in the experiment's folder, in the format that MIRA's tools read. This page was rendered from it by the same script, and carries it. One record, as written:</p>
+    <pre>{{sample}}</pre>
+    <div class="copyrow">
+      <button type="button" class="copy" id="copy">Copy all {{records}} records as JSON-LD</button>
+      <span id="copied" role="status"></span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>The experiment: <code>src/proposal/code-in-softland-2026-12-05/</code> in the Softland repository, with its report (<code>REPORT.md</code>), its notebook (<code>LOG.md</code>) and every result file. The observations point at those files as they stand at commit <code>{{commit}}</code>.</p>
+  <p>The schema: <a href="https://mira-science.github.io/schema/mira.yaml">mira.yaml</a>, <a href="https://mira-science.github.io/schema/mira.ttl">mira.ttl</a> and <a href="https://mira-science.github.io/schema/mira.jsonld">mira.jsonld</a>, as served on 6 December 2026. MIRA's practice of drafts and requests is described at <a href="https://mira-science.github.io/epistack-competition/">mira-science.github.io/epistack-competition</a>.</p>
+</footer>
+
+</main>
+<button type="button" class="copy" id="totop" aria-label="Back to the top of the page">Top</button>
+<script type="application/ld+json" id="graph">/*GRAPH*/</script>
+<script>
+document.querySelectorAll("nav.jump button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var el = document.getElementById(b.dataset.to);
+    if (el) el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  });
+});
+document.getElementById("totop").addEventListener("click", function () {
+  document.querySelector("header.top").scrollIntoView({ block: "start" });
+});
+document.getElementById("copy").addEventListener("click", function () {
+  var out = document.getElementById("copied");
+  var text = document.getElementById("graph").textContent;
+  try {
+    navigator.clipboard.writeText(text).then(
+      function () { out.textContent = "Copied."; },
+      function () { out.textContent = "The copy was refused here. The file is mira/graph.mira.jsonld in the experiment's folder."; });
+  } catch (e) {
+    out.textContent = "The copy was refused here. The file is mira/graph.mira.jsonld in the experiment's folder.";
+  }
+});
+</script>
+</body>
+</html>

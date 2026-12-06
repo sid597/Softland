@@ -1,0 +1,3382 @@
+{
+ "@context": "https://purl.org/mira-science/mira.jsonld",
+ "@graph": [
+  {
+   "@id": "#account-session",
+   "@type": "UserAccount",
+   "accountName": "code-in-softland-session-2026-12-05"
+  },
+  {
+   "@id": "#session",
+   "@type": "Agent",
+   "name": "The session of 5 and 6 December 2026: an AI agent working for Sid on Experiment Sheet 1",
+   "account": {
+    "@id": "#account-session"
+   }
+  },
+  {
+   "@id": "#sheet-1",
+   "@type": "Container",
+   "title": "Experiment Sheet - 1"
+  },
+  {
+   "@id": "#open",
+   "@type": "Container",
+   "title": "Questions that the night left open"
+  },
+  {
+   "@id": "#account",
+   "@type": "Container",
+   "title": "What the account takes from the runs"
+  },
+  {
+   "@id": "#guesses",
+   "@type": "Container",
+   "title": "Guesses written before the runs"
+  },
+  {
+   "@id": "#drafted",
+   "@type": "Container",
+   "title": "Sentences drafted for a next sheet"
+  },
+  {
+   "@id": "#proposals",
+   "@type": "Container",
+   "title": "Proposals of the session, for Sid to turn"
+  },
+  {
+   "@id": "#planned",
+   "@type": "Container",
+   "title": "Studies that are asked for and were not run"
+  },
+  {
+   "@id": "#q1",
+   "@type": "Question",
+   "title": "Curious what it would look like",
+   "content": "Line 1 of Sid's Experiment Sheet - 1, word for word. The sheet's task: Softland code in softland. By Sid, by hand, dated 23-11-26. The transcription is a session's (PROTOCOL.md).",
+   "has_container": "#sheet-1",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#q2",
+   "@type": "Question",
+   "title": "Get understanding on how storing in different way than files can work out",
+   "content": "Line 2 of Sid's Experiment Sheet - 1, word for word. The sheet's task: Softland code in softland. By Sid, by hand, dated 23-11-26. The transcription is a session's (PROTOCOL.md).",
+   "has_container": "#sheet-1",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#q3",
+   "@type": "Question",
+   "title": "How much can file → DB extraction can work?",
+   "content": "Line 3 of Sid's Experiment Sheet - 1, word for word. The sheet's task: Softland code in softland. By Sid, by hand, dated 23-11-26. The transcription is a session's (PROTOCOL.md).",
+   "has_container": "#sheet-1",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#q4",
+   "@type": "Question",
+   "title": "Having clarity on how smth I understand can be CRUD vs having pure code in data",
+   "content": "Line 4 of Sid's Experiment Sheet - 1, word for word. The sheet's task: Softland code in softland. By Sid, by hand, dated 23-11-26. The transcription is a session's (PROTOCOL.md).",
+   "has_container": "#sheet-1",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#q5",
+   "@type": "Question",
+   "title": "How do I optimise for building in softland",
+   "content": "Line 5 of Sid's Experiment Sheet - 1, word for word. The sheet's task: Softland code in softland. By Sid, by hand, dated 23-11-26. The transcription is a session's (PROTOCOL.md).",
+   "has_container": "#sheet-1",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#q6",
+   "@type": "Question",
+   "title": "There is generalisation to be derived from this work vs future work",
+   "content": "Line 6 of Sid's Experiment Sheet - 1, word for word. The sheet's task: Softland code in softland. By Sid, by hand, dated 23-11-26. The transcription is a session's (PROTOCOL.md).",
+   "has_container": "#sheet-1",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#o1",
+   "@type": "Question",
+   "title": "Which things would Sid call understood, and want to change as records?",
+   "content": "The fourth line of the sheet turns on it, and nobody asked him. The first question for a next sheet.",
+   "has_container": "#open",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#o2",
+   "@type": "Question",
+   "title": "What makes a piece of code the same thing tomorrow?",
+   "content": "Met under the third line of the sheet: its name, an id of its own, or its content. Whoever writes code into a lane chooses.",
+   "has_container": "#open",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#o3",
+   "@type": "Question",
+   "title": "How are two writers of one thing kept, and how is the conflict raised?",
+   "content": "Met under the fifth line. Sid gave a direction on 27 November; no design exists.",
+   "has_container": "#open",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#o4",
+   "@type": "Question",
+   "title": "What does code look like when it is grouped by anything but its file?",
+   "content": "Not run: every shape stored that night was a file in pieces.",
+   "has_container": "#open",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#o5",
+   "@type": "Question",
+   "title": "Does what the night found hold for things that are not code?",
+   "content": "Not run: nothing but code and markdown went in.",
+   "has_container": "#open",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#o6",
+   "@type": "Question",
+   "title": "Does the read path's proof have to walk every order at its present size?",
+   "content": "The session read its player and did not judge it. The proof is Sid's.",
+   "has_container": "#open",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#o7",
+   "@type": "Question",
+   "title": "Is working with the store alone better than with files, for Sid or for agents?",
+   "content": "One agent did three small tasks in it, once, under conditions that were not equal.",
+   "has_container": "#open",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t1.1",
+   "@type": "Claim",
+   "title": "Code in the store is things with facts, and a part's text is one fact among them.",
+   "content": "The file is a thing with its path. Each top-level form, and each gap between forms, is a thing with its kind, its order number, its text and a fact that points at the file; a form has its name as well. The store holds the text and knows a part's kind and name. What the code means it does not know. How firm: Shown for one file of 1,511 bytes. The same program cut every text file of the repository.",
+   "has_container": "#account",
+   "addresses": [
+    "#q1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t1.2",
+   "@type": "Claim",
+   "title": "Every stored shape was a file in pieces.",
+   "content": "Each part hangs on its file, the file's order is the only order, and every read made files again. Sid's line of June asks for more: “situating and grouping functions in different ways”. No run kept a grouping other than the file as a stored thing. The nearest was the trial, whose agent never saw a file: it read and changed parts that a search or a name had found, across files. How firm: Read from what was run. The examiner's point, and it stands.",
+   "has_container": "#account",
+   "addresses": [
+    "#q1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t2.1",
+   "@type": "Claim",
+   "title": "The code sits in the store as text and comes back as the same files.",
+   "content": "3,551 text files went in as 59,752 parts and came back with git's id for each. The tree from the store built and passed the store's proofs. What was never written did not come back: a file's mode. How firm: Ran. It could hardly have failed: a cut that tiles a text gives the text back.",
+   "has_container": "#account",
+   "addresses": [
+    "#q2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t2.2",
+   "@type": "Claim",
+   "title": "A file does seven jobs at once, and in the store they come apart.",
+   "content": "A name, an order, a unit of loading, of saving and of conflict, of permission, of reading, and of history. In the store each is a thing of its own (the third table of the account's page). Which of them must stay together is the language's to say: in Clojure the namespace stays a real thing. How firm: A view of the session, not a run.",
+   "has_container": "#account",
+   "addresses": [
+    "#q2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t2.3",
+   "@type": "Claim",
+   "title": "The store gave three things that files do not.",
+   "content": "A change is one fact: the limit max-facts went from 256 to 300 in one act, answered in 282 ms. Who uses a thing is a read: the four users of next-stamp in 16 reads and 0.31 s. And two lanes over one base are two versions of the code at once, with no copy of what they share. How firm: Ran, once each.",
+   "has_container": "#account",
+   "addresses": [
+    "#q2"
+   ],
+   "supports": [
+    "#p4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t2.4",
+   "@type": "Claim",
+   "title": "By parts, history costs three and a half times git's diff.",
+   "content": "At the median a commit's changed parts are 37.5% of its changed files' bytes: changes land in large parts, such as a namespace's docstring. Each changed part written again whole is 5.7 MB over 90 commits, against 1.6 MB of added lines in git's patches. With the docstring as a fact of its own it is 4.9 MB, 86% of that, where the guess was 55 to 75%. How firm: Ran, from git alone. Both guesses failed.",
+   "has_container": "#account",
+   "addresses": [
+    "#q2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t2.5",
+   "@type": "Claim",
+   "title": "The store lacks fifteen things for this use.",
+   "content": "A write that holds only if the place is empty, a read as of a stamp, a way to take a covering fact away, a find by text, and more. Each was met in a run. Seven are Sid's to decide; six are reads; two are the writing tool's. How firm: Ran and read. Several are on the store's own page as not built.",
+   "has_container": "#account",
+   "addresses": [
+    "#q2"
+   ],
+   "supports": [
+    "#p2",
+    "#p4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t3.1",
+   "@type": "Claim",
+   "title": "Extraction is complete where it asks nothing about meaning, as good as the tool where a tool knows the language, and design work above that.",
+   "content": "Text and parts: every text file. Named parts: 809 of 814 Clojure and EDN files. Uses: 70,109 from clj-kondo, with a hole that ran. For 7 functions written with a declare the uses joined the declare, so the store's answer to which definitions nothing uses was 20 where the tool's own file says 13. A declared model: three cases, each with a maker written for it. How firm: Ran, in one repository.",
+   "has_container": "#account",
+   "addresses": [
+    "#q3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t3.2",
+   "@type": "Claim",
+   "title": "The hard question is what makes a part the same thing tomorrow, and no rule for it is free.",
+   "content": "By its name, a commit that moves 13 files is 3,689 facts. With an id of its own, a matcher has to guess which part is which, and the session's wrote the most. With its content as the id, a function is a value and never a place, so none of the store's means that work on places apply to it. How firm: Ran: three replays of the same 97 commits. The session guessed a median of 30 facts or fewer, and the id of its own as the cheapest. Both wrong.",
+   "has_container": "#account",
+   "addresses": [
+    "#q3",
+    "#o2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t3.3",
+   "@type": "Claim",
+   "title": "A blank between two things is no thing.",
+   "content": "The cut gave every gap between forms a thing and an id, since the parts had to tile the file: 1,232 of the 2,458 parts of the kept source are gaps. Matching them by their text is what made one rule cost the most. Not every gap is blank: those that hold a header in a comment were judged as things. How firm: Counted, and judged by a reader who saw the matcher's rows and not its reasons.",
+   "has_container": "#account",
+   "addresses": [
+    "#q3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t3.4",
+   "@type": "Claim",
+   "title": "Which identity is native depends on where the truth lives.",
+   "content": "While git is the truth, the name: it is the only rule that survives a trip through files with nothing kept on the side, and a rename is a death and a birth. When the store is the truth, the thing's own id, with name and content as facts on it: the writer says which thing it writes to, and no matcher has to guess. That ran once, in the trial, where a renamed function kept its id. How firm: A view of the session, held against Sid's question of June: which is native, and which derived.",
+   "has_container": "#account",
+   "addresses": [
+    "#q3",
+    "#o2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t4.1",
+   "@type": "Claim",
+   "title": "A table that holds code is changed one and a half times as often as a function of its size.",
+   "content": "14 of 1,160 definitions, changed mostly as code. Part for part it is three times, but a table is the larger and the older thing, and larger and older parts are changed more. Held against functions of its own size over each part's life: 1.5, and 2 for changes of code. Two of the fourteen carry 36 of the 85 changes. How firm: Ran. The second form divided by bytes and said 1.2; the examiner showed that a division by bytes takes no size out. In four other repositories with ten tables or more, on the parts at their heads: 1.4 and 1.7 to 1.8 in two (Softland that way 1.8), 0.6 in one, and in one no table changed.",
+   "has_container": "#account",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t4.2",
+   "@type": "Claim",
+   "title": "In the tables, what changes in a row is code.",
+   "content": "Of the 64 changes of code to the tables, 54 changed rows that hold code or name a function, and 8 changed rows of plain data. So a record for such a row holds code as text, or points at code. How firm: Ran, with a guess written before it. Only this number of the count was open: that 129 of the 140 changes to declared data changed rows follows from the count's own rule, as the examiner showed. One repository.",
+   "has_container": "#account",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t4.3",
+   "@type": "Claim",
+   "title": "Held as facts, a change is one fact with a meaning, and it costs a maker.",
+   "content": "Three cases ran: the six limits, the store's keys, and the command line's commands. The made text was the same bytes in two and the same forms in the third. A change was one fact, one fact, and seven. What stayed code in the maker: the form of a definition, the order and padding inside a map, and every piece of code inside a table. How firm: Ran, three cases that the session chose.",
+   "has_container": "#account",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t4.4",
+   "@type": "Claim",
+   "title": "Plain rows are not enough.",
+   "content": "In the second case one plain fact of the store's keys changed who may write a setting, and 2 of 754 checks failed. Such a fact is not a description. It needs the care that code gets. How firm: Ran once. What it means is a view.",
+   "has_container": "#account",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t5.1",
+   "@type": "Claim",
+   "title": "One proof is nearly all of the whole check. On 12 October it took nine seconds, and its page still says “a few seconds”.",
+   "content": "The read path's pure proof takes four and a half minutes in this container; the store's other three pure proofs take ten seconds together. Run as it stood at ten earlier commits: 9 s on 12 October, 87 s on the evening of 27 November, 317 s at a commit of the night that followed. In that step the worlds that it walks multiplied five to thirteen times, by its own count, when a read's rights became a query of their own. A sampler puts two fifths of its time in one function of the store, which works out what a read wants from nothing in each step. It loads 13 of the 48 source files, and 47 of the 96 commits change code in one of them. How firm: Ran late, each with a guess written first; the history only because the session read the proof's own page at 22:58. Nobody has examined it. It needs no store.",
+   "has_container": "#account",
+   "addresses": [
+    "#q5"
+   ],
+   "supports": [
+    "#p1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t5.2",
+   "@type": "Claim",
+   "title": "An agent with the store alone, and no file, got the same three small changes past the trial's check as an agent with files.",
+   "content": "The check is the session's: a check for the task and the store's four pure proofs. It does not show that nothing else is wrong, and in the third task something is: the store's agent renamed a keyword whose reader lies outside the trees that were in the store. No run shows it: that reader's own run fails before any change. How firm: Ran once each, under conditions that were not equal. On time it says nothing: the two clocks do not end at the same thing.",
+   "has_container": "#account",
+   "addresses": [
+    "#q5",
+    "#o7"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t5.3",
+   "@type": "Claim",
+   "title": "In a lane that two writers share and that already holds the place, the careless writer wins.",
+   "content": "A write that names nothing it replaces becomes current. Sent last, it covers the careful writer's text. Sent first, it makes the careful writer, who named the fact that it read, the one refused. How firm: Ran once each. It follows from the store's own model page.",
+   "has_container": "#account",
+   "addresses": [
+    "#q5",
+    "#o3"
+   ],
+   "supports": [
+    "#p3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t5.4",
+   "@type": "Claim",
+   "title": "A part is finer than a file and coarser than a line.",
+   "content": "In the one real merge where both sides changed the same files (9 files), both changed the same part in 7. Git stopped in 2 and merged 5 with no word. How firm: Ran, on one merge.",
+   "has_container": "#account",
+   "addresses": [
+    "#q5",
+    "#o3"
+   ],
+   "supports": [
+    "#p4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t6.1",
+   "@type": "Claim",
+   "title": "Any import answers six questions, and code is the easy subject for two of them.",
+   "content": "The cut, identity over time, order, references, the way back out, and where the truth lives while both forms exist. For code a parser gives the cut exactly and a build checks the way back out. Order has meaning in Clojure, and it failed its first two-writer case. How firm: A view of the session.",
+   "has_container": "#account",
+   "addresses": [
+    "#q6"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t6.2",
+   "@type": "Claim",
+   "title": "The most general thing found is about order.",
+   "content": "Every list, outline and document has an order. The store has no rule for two parts with one order number, and nothing lets a writer say “only if this place is still as I saw it” about a place that it does not hold yet. The first two people who write in one outline will meet what the two writers met. How firm: A view, from one two-writer case that ran.",
+   "has_container": "#account",
+   "addresses": [
+    "#q6",
+    "#o3"
+   ],
+   "supports": [
+    "#p3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t6.3",
+   "@type": "Claim",
+   "title": "Half of the changes to a function here are changes of its words.",
+   "content": "Over 96 commits, 57% of the changed parts changed in the docstring alone. One merge carries more than half of those changes; without the three largest commits it is still 38 to 40%. Docstrings are 35% of the source's bytes. How firm: Ran. Softland's own habit: under 15% in six other repositories.",
+   "has_container": "#account",
+   "addresses": [
+    "#q6"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t6.4",
+   "@type": "Claim",
+   "title": "Whether a table is changed more often than a function of its size is no general sentence either way.",
+   "content": "Of the five repositories with ten tables or more, Softland among them: more often in three (1.4 to 1.8 times), less often in one, never in one. How firm: A first count: few tables in three of them, windows from seven weeks to two years, and no row checked by hand.",
+   "has_container": "#account",
+   "addresses": [
+    "#q6"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#t6.5",
+   "@type": "Claim",
+   "title": "What a check found and what it cost are facts about the act that it checked.",
+   "content": "To learn when one proof became slow, the session made ten old trees again and ran the proof in each. The proof had printed its count of worlds at every run since October, and nothing kept a run's word. If whoever runs a proof writes its counts and its time into the lane beside the act that it checked, “which act made this check slow” is a read. How firm: A view, not built. Whether to keep such facts, and in which lane, is the choice of whoever runs the proofs.",
+   "has_container": "#account",
+   "addresses": [
+    "#q6"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g1",
+   "@type": "Claim",
+   "title": "At least 99% of text files come back from parts; at most five forms over the limit",
+   "content": "Guess 1 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g9",
+   "@type": "Claim",
+   "title": "The second turn: a runtime made from the tree out of the store takes the code in and gives it back",
+   "content": "Guess 9 of 29, written before its run. This is the short form of the account's page; the notebook has it in full. It could not have failed: it follows from how the store or git is specified.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g14",
+   "@type": "Claim",
+   "title": "A median commit's changed parts are under 15% of its files' bytes",
+   "content": "Guess 14 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g15",
+   "@type": "Claim",
+   "title": "The diff 1.5 to 2.5 MB; whole files 5 to 9 times; parts 2 to 4 times; prose apart 55 to 75% of parts",
+   "content": "Guess 15 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g2",
+   "@type": "Claim",
+   "title": "At least 98% of Clojure files are cut by the parser",
+   "content": "Guess 2 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g6",
+   "@type": "Claim",
+   "title": "60% or more of the uses point outside",
+   "content": "Guess 6 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g3",
+   "@type": "Claim",
+   "title": "The median commit writes 30 facts or fewer; a move costs the name rule over 20 times",
+   "content": "Guess 3 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q3",
+    "#o2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g8",
+   "@type": "Claim",
+   "title": "The id as content: past trees by reads alone; 1.5 to 3 times the facts",
+   "content": "Guess 8 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q3",
+    "#o2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g20",
+   "@type": "Claim",
+   "title": "The matcher is right in 98, 95, 80 of 100 by rung",
+   "content": "Guess 20 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q3",
+    "#o2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g5",
+   "@type": "Claim",
+   "title": "10 to 20% of definitions are values and tables; computation over 85% of the bytes",
+   "content": "Guess 5 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g19",
+   "@type": "Claim",
+   "title": "A second rater agrees on at least 90 of 100",
+   "content": "Guess 19 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g11",
+   "@type": "Claim",
+   "title": "Values and tables take 5 to 12% of the changes; tables at least twice computation; values less",
+   "content": "Guess 11 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g12",
+   "@type": "Claim",
+   "title": "At least 30% of the changes to computation are prose only",
+   "content": "Guess 12 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g23",
+   "@type": "Claim",
+   "title": "The change count held against age: a table is at least a quarter older than a function; tables against computation 2.0 to 2.9 for each commit lived, 0.8 to 1.2 by byte; a function in its first week is changed at least twice as often as past its 30th day; past the 30th day tables at least 3 times computation, in the first week at most 2",
+   "content": "Guess 23 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g21",
+   "@type": "Claim",
+   "title": "What a change to declared data is made of: plain values and plain rows at least half; code in a changed row 30 to 40%; fields or kind at most 15%; of the tables, code in a changed row at least 60%",
+   "content": "Guess 21 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g10",
+   "@type": "Claim",
+   "title": "The six two-writer cases, cell by cell",
+   "content": "Guess 10 of 29, written before its run. This is the short form of the account's page; the notebook has it in full. It could not have failed: it follows from how the store or git is specified.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5",
+    "#o3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g17",
+   "@type": "Claim",
+   "title": "Git with a file for each part stops in case 2 alone",
+   "content": "Guess 17 of 29, written before its run. This is the short form of the account's page; the notebook has it in full. It could not have failed: it follows from how the store or git is specified.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5",
+    "#o3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g18",
+   "@type": "Claim",
+   "title": "Own merges: different files in at least 70%",
+   "content": "Guess 18 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5",
+    "#o3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g4",
+   "@type": "Claim",
+   "title": "The tree from the store passes the same proofs; a turn under 15 s, over 80% of it JVM and proof",
+   "content": "Guess 4 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g22",
+   "@type": "Claim",
+   "title": "On a quiet machine: a turn 6 to 10 s, 55 to 75% of it JVM and proof; the whole tree 2 to 4 s, one file 0.5 to 1 s, the act under 100 ms; the proof that sees the change 15 to 40 s alone; in a JVM that stays up, under 8 s with all loaded again, under 2 s with the one namespace",
+   "content": "Guess 22 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g24",
+   "@type": "Claim",
+   "title": "At least 80% of the slow proof's time is in at most three of its tests",
+   "content": "Guess 24 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g25",
+   "@type": "Claim",
+   "title": "The slow proof loads 40 to 60% of the 48 source files, all the store's; 50 to 70% of the 96 commits change code in a file that it loads; of the trial's tasks the first and third changed such a file and the second did not",
+   "content": "Guess 25 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g28",
+   "@type": "Claim",
+   "title": "The slow proof as it stood at earlier commits: under 20 s on 12 October, its largest test under 10 s; under 30 s on 21 November; at least 60 s on 22 November; at least double from there to the subject, with the largest step on 2 December. Continued when the first runs were known: under 120 s on the evening of 27 November; at least 200 s at the commit of that night that wrote the proofs again; the next within 15% of 28 November's. Once more: at the commit between, where the rights query came into the source, some check fails",
+   "content": "Guess 28 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g29",
+   "@type": "Claim",
+   "title": "Where the slow proof's time goes, by the JVM's sampler: the innermost frame of Softland's is the store's source in at least half of the samples; of those, at least half in the code that works out rights; the frame at the top is Clojure's or Java's in at least 80%, and hashing and equality are under 20%",
+   "content": "Guess 29 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g13",
+   "@type": "Claim",
+   "title": "The trial: both agents finish; the store's agent takes at least twice the time; fewer bytes read on two tasks, more on one",
+   "content": "Guess 13 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5",
+    "#o7"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g26",
+   "@type": "Claim",
+   "title": "The judge's own run: on the untouched tree the probe passes and none of 240 histories breaks; the same with the file agent's third change; with the store agent's, at least 200 of 240 break a statement of the read by stamp",
+   "content": "Guess 26 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g27",
+   "@type": "Claim",
+   "title": "The proofs that the trial's check does not run, on the untouched tree and on each agent's: no check fails in the command line's pure proof, the door's (292 checks) or the module's; the module's takes two to six minutes; one in three that something fails in an agent's tree",
+   "content": "Guess 27 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g16",
+   "@type": "Claim",
+   "title": "Other repositories: values and tables 5 to 15%; tables one to two times computation; prose only under 15%",
+   "content": "Guess 16 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q6"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#g7",
+   "@type": "Claim",
+   "title": "70% or more of the program's lines know no format",
+   "content": "Guess 7 of 29, written before its run. This is the short form of the account's page; the notebook has it in full.",
+   "has_container": "#guesses",
+   "addresses": [
+    "#q6"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#h1",
+   "@type": "Claim",
+   "title": "An agent with the store alone gets small changes to Softland's code past the whole build, with nothing broken outside the trees it was given, as often as an agent with files, give or take two tasks in twenty, and in at most one and a half times the time from its start to the passing of its last check.",
+   "content": "Drafted from the sheet's whys, to pick from, change or throw out. It could turn out false. The numbers in it are the session's guesses, not findings. Against: files; twenty tasks, three runs each, both agents under one load, with checks that neither wrote and neither can read. Tonight: 3 of 3 passed the trial's check for both; the store's agent left one fault outside the kept trees, which no run shows today; nothing on time. It tests the tool over the store as much as the store.",
+   "has_container": "#drafted",
+   "addresses": [
+    "#q5",
+    "#o7"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#h2",
+   "@type": "Claim",
+   "title": "Of the changes made in a month to the things I would call understood (Sid lists them first), at least 80% are a row added, removed or changed, with plain data in it.",
+   "content": "Drafted from the sheet's whys, to pick from, change or throw out. It could turn out false. The numbers in it are the session's guesses, not findings. Against: nothing: a function has no rows. It turns on his list and not on a run. Tonight: for what the session's rule calls plain values it holds by what a plain value is; for the tables it fails (8 of 64).",
+   "has_container": "#drafted",
+   "addresses": [
+    "#q4",
+    "#o1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#h3",
+   "@type": "Claim",
+   "title": "A change to one definition is checked by every proof that loads its file in under ten seconds, nine times in ten.",
+   "content": "Drafted from the sheet's whys, to pick from, change or throw out. It could turn out false. The numbers in it are the session's guesses, not findings. Against: tonight's whole check: four and a half minutes and more. Tonight: a target for something not built, and false today for the 13 files that the read path's proof loads. A process that stays up does not change that; the proof does. For the other files tonight's pieces say that it is within reach.",
+   "has_container": "#drafted",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#p1",
+   "@type": "Claim",
+   "title": "Look at the slow proof before anything in the store.",
+   "content": "It is nearly all of every whole check, with files as with the store, and half of the commits change no code in a file that it loads. The proof is Sid's. Two small things are a session's to do and were left alone that night: the sentence on its time in the proofs' page, and a check that holds the proof's own count of worlds. A proposal of the session, for Sid to turn.",
+   "has_container": "#proposals",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#p2",
+   "@type": "Claim",
+   "title": "Sort the fifteen things that the store does not have for this use.",
+   "content": "Seven are Sid's to decide: five rules of a gate and two kinds of value. Six are reads, which a session may build, and a find by text comes first: the trial's agent read 83 MB from the store to change a few kilobytes. Two belong to the tool that writes code in. A proposal of the session, for Sid to turn.",
+   "has_container": "#proposals",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#p3",
+   "@type": "Claim",
+   "title": "Design two writers of one thing.",
+   "content": "Sid gave the direction on 27 November, and no design exists. Until then a second writer is protected only where the lane already holds the place and the writer names the fact that it read. The first step is in Softland's own tools: the command line's write names nothing that it read. A proposal of the session, for Sid to turn.",
+   "has_container": "#proposals",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#p4",
+   "@type": "Claim",
+   "title": "Keep git as the place of truth until those exist.",
+   "content": "Over files the store gave: who uses a thing as a read, two versions with no copy, a change pushed live, and work on parts with no file in front of the worker. It took away a find by text, an undo, a file's mode, and git's merge of two changes that lie apart inside one function. A proposal of the session, for Sid to turn.",
+   "has_container": "#proposals",
+   "addresses": [
+    "#q5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md",
+   "@type": "Protocol",
+   "title": "The procedure, written before the first act",
+   "content": "The passes, the session's first seven guesses, and the rules of the run: where the store refuses a thing, that is a result; no cache; what was run, what was read and what is a session's judgment are kept apart.",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/common.md",
+   "@type": "Protocol",
+   "title": "What every builder was told",
+   "content": "The rules that each builder worked under, and where its scratch and its results go.",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-1.md",
+   "@type": "Protocol",
+   "title": "Additions of 19:50 UTC, after Sid's answer",
+   "content": "Three runs added once the first results were in: the id as content, the second turn, two writers on one file.",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-2.md",
+   "@type": "Protocol",
+   "title": "Additions of 20:11 UTC, after the outside view",
+   "content": "Five runs added after an outside reader named the procedure's weak points: git with a file for each part, this repository's own merges, a second rater, other repositories, the matcher checked.",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-1.md",
+   "@type": "Protocol",
+   "title": "Brief: the program's core, and passes A, B, cut C and C",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-2.md",
+   "@type": "Protocol",
+   "title": "Brief: the Clojure cutter, the sort, the relations, the loop, the three cases",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-3.md",
+   "@type": "Protocol",
+   "title": "Brief: two writers on one file",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-4.md",
+   "@type": "Protocol",
+   "title": "Brief: where the changes go (no store)",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-5.md",
+   "@type": "Protocol",
+   "title": "Brief: the bench for a trial, an agent that builds in the store",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-6.md",
+   "@type": "Protocol",
+   "title": "Brief: where the changes go, in other repositories",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-7.md",
+   "@type": "Protocol",
+   "title": "Brief: what a change to a declared thing is made of",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-8.md",
+   "@type": "Protocol",
+   "title": "Brief: the loop's turns again, on a quiet machine",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/rater.md",
+   "@type": "Protocol",
+   "title": "Brief: a second rater for the sort",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/labeller.md",
+   "@type": "Protocol",
+   "title": "Brief: the labeller of the matcher",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/TASKS.md",
+   "@type": "Protocol",
+   "title": "The trial's three tasks",
+   "content": "The same words for both agents.",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/examiner.md",
+   "@type": "Protocol",
+   "title": "Brief: the examiner",
+   "content": "Asked to break the report before its reader sees it.",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/thinker-1.md",
+   "@type": "Protocol",
+   "title": "Brief: a view of where the experiment sits in what is already known",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/auditor.md",
+   "@type": "Protocol",
+   "title": "Brief: the audit of the numbers",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/auditor-2.md",
+   "@type": "Protocol",
+   "title": "Brief: the second audit of the numbers",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-census",
+   "@type": "mira:Study",
+   "title": "Pass A: the census",
+   "content": "Every tracked file of the repository at the subject commit (26937a0e), held against the store's limit on one value. No store. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-a/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-1.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-in-out",
+   "@type": "mira:Study",
+   "title": "Pass B: in and back out",
+   "content": "Every file was sent into the store twice, once whole as the value of one fact and once cut into parts. A program that was given only the lane's id made the files again from reads, and each was held against git's id for it. One runtime on Rama's in-process cluster; each time is of one run. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-b/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-1.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-cutter",
+   "@type": "mira:Study",
+   "title": "The Clojure cutter, checked on the subject commit",
+   "content": "A parser cut every Clojure and EDN file tracked at the subject commit into named parts. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/cutter/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-2.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-uses",
+   "@type": "mira:Study",
+   "title": "The uses inside the kept trees",
+   "content": "clj-kondo's analysis run over the Clojure of the kept trees, brought out of git at the subject commit. No store. Results: https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/RESULT.md",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-2.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-uses-in",
+   "@type": "mira:Study",
+   "title": "Cut C: the uses, written into the store",
+   "content": "The uses that clj-kondo finds were written into the store as things and asked back by reads. An in-process cluster. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/cut-c/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-1.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-acts",
+   "@type": "mira:Study",
+   "title": "Pass C: commits as acts, under three rules of identity",
+   "content": "The 97 commits that touch the store and its proofs were replayed as acts three times: with the id made from the name, with an id of its own kept by a matcher, and with the content as the id. Each arm a run of its own on an in-process cluster. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-1.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-1.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-matcher",
+   "@type": "mira:Study",
+   "title": "The matcher, judged by a reader that saw no rung",
+   "content": "200 rows of the matcher's work, drawn with a seed and labelled by one reader in one pass, who saw the rows and not the matcher's reasons. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/labeller.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-2.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-sort",
+   "@type": "mira:Study",
+   "title": "Pass E, part 1: the sort",
+   "content": "Every top-level form of the kept source at the subject commit, sorted by its form into computation, values, tables with code inside and computed values. No store. The rule reads form and not meaning. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-e/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-2.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-rater",
+   "@type": "mira:Study",
+   "title": "A second rater for the sort",
+   "content": "A reader, given the rule and 100 forms and not the program's answers, sorted them by hand. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/rater/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/rater.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-2.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-cases",
+   "@type": "mira:Study",
+   "title": "Pass E, part 2: three definitions made from facts",
+   "content": "The six limits, the store's keys and the command line's commands were taken apart into facts in a lane of their own. A maker written for each case reads them and writes the definition's text. Three cases that the session chose. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-e/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-2.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-loop",
+   "@type": "mira:Study",
+   "title": "Pass D: the loop",
+   "content": "The kept trees went into a lane called base, and a second lane, work, was laid over it. A change is an act in work; the tree is brought out through both lanes, and the store's proofs are run in it. Then a runtime was started from that tree and the code sent into it again. Rama's in-process cluster, with the machine under load. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-2.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-1.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-quiet",
+   "@type": "mira:Study",
+   "title": "The loop's turns again, on a quiet machine",
+   "content": "Three turns with nothing else on the machine, and the store's four pure proofs each alone. Every second is this container's. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-8.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-proof-tests",
+   "@type": "mira:Study",
+   "title": "The read path's proof, timed test by test",
+   "content": "The clock read around each of its 22 tests, in one JVM, at the subject commit. A guess was written before the run. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-proof-history",
+   "@type": "mira:Study",
+   "title": "The read path's proof as it stood at earlier commits",
+   "content": "The proof run from a tree of each of eleven commits, 12 October to 3 December, alone on the quiet machine; the worlds that its plays met summed from the lines that the proof prints. A guess was written before each set of runs. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-proof-profile",
+   "@type": "mira:Study",
+   "title": "Where the read path's proof spends its time, by the JVM's sampler",
+   "content": "One more run at the subject commit with the sampler on. One run. A guess was written before it. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-reach",
+   "@type": "mira:Study",
+   "title": "Which changes can reach the read path's proof",
+   "content": "A count over the kept require edges, the rows of the change count and git: which source files the proof loads, and which commits change code in one of them. No store. A guess was written before the count. Results: https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/reach.txt",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-two-writers",
+   "@type": "mira:Study",
+   "title": "Two writers on one file",
+   "content": "Two runs of one agent each read a part of one file, and then each wrote: six cases, each run once, beside what git does with the same two edits. A small pilot: it shows what happens in these six cases, not how often each happens. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/two-writers/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-3.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-1.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-2.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-changes",
+   "@type": "mira:Study",
+   "title": "Where the changes go: the change count by class",
+   "content": "From git alone: the changes of 96 commits to the kept source, by class of definition; what 90 commits would write into a store that only appends, by grain; and this repository's own merges. No store. Results: https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-4.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-2.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-age-size",
+   "@type": "mira:Study",
+   "title": "The change count held against age and size",
+   "content": "The same rows held against each part's life and against functions in six bands of bytes, in Softland and on the parts at the heads of the other repositories. Counted after the examiner's second read, with the examiner's own numbers known. Results: https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/by-age.txt",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-rows",
+   "@type": "mira:Study",
+   "title": "What a change to declared data is made of",
+   "content": "The 140 changes of code to the definitions that are data by their form, each sorted by what differs between the text before and the text after. A guess was written before the count. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/row-changes/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-7.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-other",
+   "@type": "mira:Study",
+   "title": "The same count in six other repositories",
+   "content": "The change count run over the most recent commits of six public Clojure repositories. A first count: no row checked by hand. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/other-repos/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-6.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-2.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-trial",
+   "@type": "mira:Study",
+   "title": "The trial: one agent with the store alone, one with files",
+   "content": "The same three tasks in the same words, one run each. The store's agent had no file of the code: it had a command line over the store, made by a builder that evening. The conditions of the two runs were not equal. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/builder-5.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/TASKS.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/additions-1.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-judge",
+   "@type": "mira:Study",
+   "title": "The judge's own run, and the proofs that the trial's check does not run",
+   "content": "Late in the night the session ran the judge on a tree with nothing changed, and the three proofs that the trial's whole check leaves out on that tree and on each agent's. A guess was written before each. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-format",
+   "@type": "mira:Study",
+   "title": "The import program's lines, sorted by whether they know a format",
+   "content": "The session's own sorting of the program's files. A rough count: a file is sorted whole. Results: https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/PROTOCOL.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-examiner",
+   "@type": "mira:Study",
+   "title": "The examiner's two reads of the report",
+   "content": "An examiner was asked to break the report before its reader saw it. It found sixteen things wrong or said too strongly in the first form and thirteen more in the second, three of them in what the session had taken over from its first read without checking. Nobody has tried to break the third form. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/examiner/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/examiner.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-outside",
+   "@type": "mira:Study",
+   "title": "An outside view of where the experiment sits",
+   "content": "A reader with no part in the build, asked for a view and its grounds with no sight of the session's own. Its eleven weak points led to five more runs. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/related-work/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/thinker-1.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-audit",
+   "@type": "mira:Study",
+   "title": "The audits of the numbers",
+   "content": "A builder held the numbers of the report and the page against their files, and seven changed. A second held the last five additions against theirs and found six small things, all changed. Results: https://github.com/sid597/softland/tree/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/audit-2/",
+   "follows": [
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/auditor.md",
+    "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/briefs/auditor-2.md"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-planned-agents",
+   "@type": "mira:Study",
+   "title": "Twenty tasks, three runs each, an agent with the store alone against one with files",
+   "content": "Not run. Both agents under one load, with checks that neither wrote and neither can read. It would test the tool over the store as much as the store.",
+   "has_container": "#planned",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#s-planned-understood",
+   "@type": "mira:Study",
+   "title": "Sid's list of the things he calls understood, and a month of changes to them",
+   "content": "Not run. Sid lists the things first; the changes of a month to them are then sorted by what changed, as the count of rows was.",
+   "has_container": "#planned",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "@type": "SourceDocument",
+   "title": "Softland code in Softland: the report",
+   "content": "The long form, in its third form. An examiner read the first two.",
+   "describesActivity": [
+    "#s-census",
+    "#s-in-out",
+    "#s-cutter",
+    "#s-uses",
+    "#s-uses-in",
+    "#s-acts",
+    "#s-matcher",
+    "#s-sort",
+    "#s-rater",
+    "#s-cases",
+    "#s-loop",
+    "#s-quiet",
+    "#s-proof-tests",
+    "#s-proof-history",
+    "#s-proof-profile",
+    "#s-reach",
+    "#s-two-writers",
+    "#s-changes",
+    "#s-age-size",
+    "#s-rows",
+    "#s-other",
+    "#s-trial",
+    "#s-judge",
+    "#s-format",
+    "#s-examiner",
+    "#s-outside",
+    "#s-audit"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "@type": "SourceDocument",
+   "title": "The notebook of the night",
+   "content": "Each guess at its time, each result, each slip and what was done about it.",
+   "describesActivity": [
+    "#s-census",
+    "#s-in-out",
+    "#s-cutter",
+    "#s-uses",
+    "#s-uses-in",
+    "#s-acts",
+    "#s-matcher",
+    "#s-sort",
+    "#s-rater",
+    "#s-cases",
+    "#s-loop",
+    "#s-quiet",
+    "#s-proof-tests",
+    "#s-proof-history",
+    "#s-proof-profile",
+    "#s-reach",
+    "#s-two-writers",
+    "#s-changes",
+    "#s-age-size",
+    "#s-rows",
+    "#s-other",
+    "#s-trial",
+    "#s-judge",
+    "#s-format",
+    "#s-examiner",
+    "#s-outside",
+    "#s-audit"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-one-file",
+   "@type": "Evidence",
+   "title": "One small file of the store's own source went in as five things: the file, and one for each top-level form and each gap between forms.",
+   "observationStatement": "#t1.1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-b/one-file.edn",
+   "is_grounded_in": "#s-in-out",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t1.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-back",
+   "@type": "Evidence",
+   "title": "All 3,551 text files of the repository at the subject commit went into the store as 59,752 parts and were made again from reads, each with git's id for it.",
+   "content": "It could hardly have failed: a cut that tiles a text gives the text back. In the file: lines 43 to 44.",
+   "observationStatement": "#g1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-b/RESULT.md",
+   "is_grounded_in": "#s-in-out",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g1",
+    "#t2.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-over",
+   "@type": "Evidence",
+   "title": "In the kept trees 2 parts were over the store's limit of 65,536 bytes on one value, and both were data files of one form each.",
+   "content": "In the file: line 29.",
+   "observationStatement": "#g1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/cutter/RESULT.md",
+   "is_grounded_in": "#s-cutter",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-whole",
+   "@type": "Evidence",
+   "title": "Sent whole, each file as the value of one fact, 3,296 of the 3,868 files came back: 17.9% of the bytes.",
+   "content": "In the file: lines 32 to 38.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-b/RESULT.md",
+   "is_grounded_in": "#s-in-out",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-nontext",
+   "@type": "Evidence",
+   "title": "317 files were not text and stayed outside the store, which has no value for bytes: half of the repository's bytes.",
+   "content": "In the file: line 26.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-a/RESULT.md",
+   "is_grounded_in": "#s-census",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-modes",
+   "@type": "Evidence",
+   "title": "The program wrote no fact for a file's mode: at the subject commit git has 13 symbolic links and 22 files with its executable mode.",
+   "content": "Counted by the session from git's tree and again in the audit, with git ls-tree. One of the links is in the kept trees, and it came out of the store as a plain file that holds the link's path. In the file: line 999.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "is_grounded_in": "#s-audit",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-second",
+   "@type": "Evidence",
+   "title": "A runtime started from the tree that came out of the store took the kept trees in as 112 acts and gave back git's id for 135 of 135 files.",
+   "content": "Could hardly fail: the first tree was already git's. In the file: line 27.",
+   "observationStatement": "#g9",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-loop",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g9",
+    "#t2.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-proofs",
+   "@type": "Evidence",
+   "title": "The tree brought out of the store passed the store's four pure proofs and the door's proof with the same counts as a clean checkout: 125, 754, 297, 75 and 292 checks passed, and none failed.",
+   "content": "This part of guess 4 could not fail. In the file: lines 42 to 46.",
+   "observationStatement": "#g4",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-loop",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g4",
+    "#t2.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-share",
+   "@type": "Evidence",
+   "title": "At the median of 90 commits, a commit's changed parts were 37.5% of its changed files' bytes.",
+   "content": "In the file: line 343.",
+   "observationStatement": "#g14",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.4"
+   ],
+   "opposes": [
+    "#g14"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-diff",
+   "@type": "Evidence",
+   "title": "Over the 90 commits git's patches added 1.6 MB of lines.",
+   "content": "In the file: lines 547 to 552.",
+   "observationStatement": "#g15",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g15"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-files",
+   "@type": "Evidence",
+   "title": "Each changed file written again whole came to 13.2 MB, 8.2 times the added lines.",
+   "content": "Follows from the size of the diff. In the file: line 553.",
+   "observationStatement": "#g15",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "supports": [
+    "#g15"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-parts",
+   "@type": "Evidence",
+   "title": "Each changed part written again whole came to 5.7 MB, 3.5 times the added lines.",
+   "content": "Follows from the size of the diff. In the file: line 554.",
+   "observationStatement": "#g15",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g15",
+    "#t2.4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-apart",
+   "@type": "Evidence",
+   "title": "With the docstring as a fact of its own the parts came to 4.9 MB, 86% of the 5.7 MB.",
+   "content": "In the file: lines 554 to 555.",
+   "observationStatement": "#g15",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.4"
+   ],
+   "opposes": [
+    "#g15"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-onefact",
+   "@type": "Evidence",
+   "title": "The limit max-facts went from 256 to 300 in one act, answered in 282 ms.",
+   "content": "In the file: line 54.",
+   "observationStatement": "#t2.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-loop",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-users",
+   "@type": "Evidence",
+   "title": "The four users of next-stamp were found in 16 reads and 0.31 s.",
+   "content": "In the file: line 32.",
+   "observationStatement": "#t2.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/cut-c/RESULT.md",
+   "is_grounded_in": "#s-uses-in",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-lanes",
+   "@type": "Evidence",
+   "title": "With a lane called work laid over a lane called base, the store held two versions of the code at once, and what the two share was stored once.",
+   "observationStatement": "#t2.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-loop",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-acts",
+   "@type": "Evidence",
+   "title": "Under the store's limit on the facts of one act, 40 of the 97 commits were more than one act with the id made from the name, 46 with an id of its own and 31 with the content as the id.",
+   "content": "The page gives the first two, as 40 to 46. In the file: lines 30 to 33.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/RESULT.md",
+   "is_grounded_in": "#s-acts",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-reads",
+   "@type": "Evidence",
+   "title": "With the content as the id, the replay made 67,858 reads before its 25,386 facts, since the store has no write that holds only if the place is empty.",
+   "content": "In the file: line 116.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/RESULT.md",
+   "is_grounded_in": "#s-acts",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-past",
+   "@type": "Evidence",
+   "title": "To make one past tree, all 258 acts of a lane were read and the 70 up to that commit's stamp applied in order.",
+   "content": "In the file: line 67.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/RESULT.md",
+   "is_grounded_in": "#s-acts",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-unused",
+   "@type": "Evidence",
+   "title": "Asking which definitions of the store's tree nothing uses took 1,043 reads and 18.4 s.",
+   "content": "In the file: line 34.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/cut-c/RESULT.md",
+   "is_grounded_in": "#s-uses-in",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-find",
+   "@type": "Evidence",
+   "title": "Each find by text read all of the lanes, since the store has no read by text: 16 reads, 28,239 places, 5.1 MB.",
+   "content": "In the file: line 122.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/BENCH-READY.md",
+   "is_grounded_in": "#s-trial",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-83",
+   "@type": "Evidence",
+   "title": "Over the three tasks the store's agent made 105 calls of its command line, read 83 MB from the store and wrote 252 KB to it, to change a few kilobytes.",
+   "content": "In the file: lines 15, 17, 21, 35, 37, 41, 54, 56 and 60.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/bench-log-summary.txt",
+   "is_grounded_in": "#s-trial",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-retract",
+   "@type": "Evidence",
+   "title": "A retract in the upper lane held the place as nothing: the base's text did not come back, and the file could not be made.",
+   "observationStatement": "#t2.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-loop",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-cut",
+   "@type": "Evidence",
+   "title": "A parser cut 809 of the 814 Clojure and EDN files tracked at the subject commit into named parts.",
+   "content": "In the file: line 43.",
+   "observationStatement": "#g2",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/cutter/RESULT.md",
+   "is_grounded_in": "#s-cutter",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g2",
+    "#t3.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-uses",
+   "@type": "Evidence",
+   "title": "clj-kondo's analysis of the kept trees gave 70,109 uses on 30,133 edges.",
+   "content": "In the file: line 38.",
+   "observationStatement": "#t3.1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/RESULT.md",
+   "is_grounded_in": "#s-uses",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-out-all",
+   "@type": "Evidence",
+   "title": "From all of the kept trees, proofs included, 59.0% of the uses pointed outside them.",
+   "content": "At the line of the guess (60% or more). In the file: line 41.",
+   "observationStatement": "#g6",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/RESULT.md",
+   "is_grounded_in": "#s-uses",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-out-src",
+   "@type": "Evidence",
+   "title": "From the kept source alone, 79.2% of the uses pointed outside it.",
+   "content": "The same count over a narrower scope. In the file: line 43.",
+   "observationStatement": "#g6",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/RESULT.md",
+   "is_grounded_in": "#s-uses",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-declare",
+   "@type": "Evidence",
+   "title": "For 7 functions written with a declare the uses joined the declare, so the store's answer to which definitions nothing uses was 20 where the tool's own file says 13.",
+   "content": "In the file: lines 45 to 51.",
+   "observationStatement": "#t3.1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/cut-c/RESULT.md",
+   "is_grounded_in": "#s-uses-in",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-median",
+   "@type": "Evidence",
+   "title": "Replayed as acts, the median of the 97 commits wrote 99 facts with the id made from the name, 148 with an id of its own kept by a matcher, and 72 with the content as the id.",
+   "content": "Guess 3 had 30 facts or fewer. Guess 8 had the content rule at 1.5 to 3 times the facts of the id of its own. In the file: lines 30 to 31.",
+   "observationStatement": "#g3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/RESULT.md",
+   "is_grounded_in": "#s-acts",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.2"
+   ],
+   "opposes": [
+    "#g3",
+    "#g8"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-move",
+   "@type": "Evidence",
+   "title": "A commit that moves 13 files wrote 3,689 facts with the id made from the name and 199 with an id of its own.",
+   "content": "18.5 times, where guess 3 had more than 20 times. In the file: line 53.",
+   "observationStatement": "#g3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/RESULT.md",
+   "is_grounded_in": "#s-acts",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.2"
+   ],
+   "opposes": [
+    "#g3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-totals",
+   "@type": "Evidence",
+   "title": "Over the 97 commits the three rules wrote 47,748, 67,835 and 25,386 facts: the id of its own wrote the most.",
+   "content": "In the file: line 30.",
+   "observationStatement": "#t3.2",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/RESULT.md",
+   "is_grounded_in": "#s-acts",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-rename",
+   "@type": "Evidence",
+   "title": "A word renamed through the tree cost 371 facts with the id made from the name, 780 with an id of its own and 502 with the content as the id.",
+   "content": "In the file: line 54.",
+   "observationStatement": "#t3.2",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/RESULT.md",
+   "is_grounded_in": "#s-acts",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-reads-alone",
+   "@type": "Evidence",
+   "title": "With the content as the id a past tree was made by reads alone.",
+   "content": "This half of the guess could not fail.",
+   "observationStatement": "#g8",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/RESULT.md",
+   "is_grounded_in": "#s-acts",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g8"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-rung1",
+   "@type": "Evidence",
+   "title": "A reader who saw no rung judged the matcher right in 50 of 50 rows that it had matched by kind and name in the file.",
+   "content": "In the file: line 616.",
+   "observationStatement": "#g20",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "is_grounded_in": "#s-matcher",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g20"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-rung3",
+   "@type": "Evidence",
+   "title": "The same reader judged it right in 46 of 50 rows that it had matched by near-equal text.",
+   "content": "In the file: line 618.",
+   "observationStatement": "#g20",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "is_grounded_in": "#s-matcher",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g20"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-rung2",
+   "@type": "Evidence",
+   "title": "Of 50 rows matched by equal text, 42 were gaps between forms, for which the question of the same thing has no sense.",
+   "content": "Guess 20 asked the wrong question here. In the file: line 617.",
+   "observationStatement": "#g20",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "is_grounded_in": "#s-matcher",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-gaps",
+   "@type": "Evidence",
+   "title": "1,232 of the 2,458 parts of the kept source were gaps between forms.",
+   "content": "In the file: lines 3 to 13.",
+   "observationStatement": "#t3.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-e/summary.edn",
+   "is_grounded_in": "#s-sort",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-gapcost",
+   "@type": "Evidence",
+   "title": "The matcher matched blank gaps by equal text 29,816 times, and 25,930 of the 36,452 replacing facts of that rule were order numbers.",
+   "content": "In the file: lines 85 to 88.",
+   "observationStatement": "#t3.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-c/RESULT.md",
+   "is_grounded_in": "#s-acts",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.3",
+    "#t3.2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-kept-id",
+   "@type": "Evidence",
+   "title": "In the trial the function that the store's agent renamed kept its id.",
+   "observationStatement": "#t3.4",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/bench-log-summary.txt",
+   "is_grounded_in": "#s-trial",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t3.4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-data-share",
+   "@type": "Evidence",
+   "title": "Of the 1,160 definitions of the kept source, 10.3% were values and tables by their form.",
+   "content": "At the edge of the guess (10 to 20%). In the file: lines 37 to 39.",
+   "observationStatement": "#g5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-e/RESULT.md",
+   "is_grounded_in": "#s-sort",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-bytes",
+   "@type": "Evidence",
+   "title": "Computation with its docstrings was 76.5% of the bytes.",
+   "content": "In the file: line 40.",
+   "observationStatement": "#g5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-e/RESULT.md",
+   "is_grounded_in": "#s-sort",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-rater",
+   "@type": "Evidence",
+   "title": "A second reader, given the rule and 100 forms and not the program's answers, agreed with the program on 100 of 100.",
+   "content": "It shows that the rule is applied as a reader applies it, and not that it is the right reading of CRUD. In the file: lines 473 to 477.",
+   "observationStatement": "#g19",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "is_grounded_in": "#s-rater",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g19"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-take",
+   "@type": "Evidence",
+   "title": "Data by form took 10.6% of the changed parts, and 11.4% of all changes when parts added and removed are counted too.",
+   "content": "The guess was 5 to 12%. A third count, over the changes to definitions alone, gives 12.5% and is in the notebook only: the account's page calls it the edge. In the file: lines 510 to 511.",
+   "observationStatement": "#g11",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-3x",
+   "@type": "Evidence",
+   "title": "Part for part, the 14 tables with code inside were changed 607 times for each 100 parts and computation 200 times.",
+   "content": "3.0 times. In the file: lines 85 to 91.",
+   "observationStatement": "#g11",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g11",
+    "#t4.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-size",
+   "@type": "Evidence",
+   "title": "Held against functions of its own size a table was changed 1.8 times as often, and 1.5 times with each part's life counted as well.",
+   "content": "Guess 11 had tables at least twice computation. In the file: lines 5 to 7.",
+   "observationStatement": "#t4.1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/by-size.txt",
+   "is_grounded_in": "#s-age-size",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t4.1"
+   ],
+   "opposes": [
+    "#g11"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-values",
+   "@type": "Evidence",
+   "title": "Plain values were changed 203 times for each 100 parts, and computation 200 times.",
+   "content": "The guess had values changed less often. In the file: lines 499 to 504.",
+   "observationStatement": "#g11",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g11"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-two-tables",
+   "@type": "Evidence",
+   "title": "Two of the 14 tables carried 36 of their 85 changes.",
+   "content": "The rate rests on few tables. In the file: lines 90, 166 and 167.",
+   "observationStatement": "#t4.1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-prose",
+   "@type": "Evidence",
+   "title": "Of the changes to computation, 55.4% touched only the docstring.",
+   "content": "In the file: line 115.",
+   "observationStatement": "#g12",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g12",
+    "#t6.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-prose-without",
+   "@type": "Evidence",
+   "title": "Without the three largest commits, 31.8% of the changes to computation touched only the docstring.",
+   "content": "Guess 12 was at least 30%. In the file: line 327.",
+   "observationStatement": "#g12",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g12",
+    "#t6.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-older",
+   "@type": "Evidence",
+   "title": "A table was the older thing: 31 days against 20 for a function.",
+   "content": "In the file: lines 12 to 13.",
+   "observationStatement": "#g23",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/by-age.txt",
+   "is_grounded_in": "#s-age-size",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g23"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-lived",
+   "@type": "Evidence",
+   "title": "For each commit that a part was alive, tables were changed 2.2 times as often as computation.",
+   "content": "In the file: line 15.",
+   "observationStatement": "#g23",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/by-age.txt",
+   "is_grounded_in": "#s-age-size",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g23"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-bybyte",
+   "@type": "Evidence",
+   "title": "Divided by bytes the ratio was 1.1.",
+   "content": "Held, and it says nothing: a division by bytes takes no size out. In the file: line 17.",
+   "observationStatement": "#g23",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/by-age.txt",
+   "is_grounded_in": "#s-age-size",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g23"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-week",
+   "@type": "Evidence",
+   "title": "A function in its first week was changed 1.06 times as often as one past its 30th day.",
+   "content": "The guess was at least twice as often. In the file: line 44.",
+   "observationStatement": "#g23",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/by-age.txt",
+   "is_grounded_in": "#s-age-size",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g23"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-past30",
+   "@type": "Evidence",
+   "title": "Past the 30th day tables were changed 2.4 times as often as computation.",
+   "content": "The guess was at least 3 times. In the file: line 40.",
+   "observationStatement": "#g23",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/by-age.txt",
+   "is_grounded_in": "#s-age-size",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g23"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-first",
+   "@type": "Evidence",
+   "title": "In the first week tables were changed 1.8 times as often as computation.",
+   "content": "In the file: line 38.",
+   "observationStatement": "#g23",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/by-age.txt",
+   "is_grounded_in": "#s-age-size",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g23"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-plain",
+   "@type": "Evidence",
+   "title": "Of the 140 changes of code to the data by form, 78 changed plain values and plain rows.",
+   "content": "Nearly settled beforehand by the count's own rule. In the file: lines 13 to 15.",
+   "observationStatement": "#g21",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/row-changes/tables.md",
+   "is_grounded_in": "#s-rows",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g21"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-rowcode",
+   "@type": "Evidence",
+   "title": "39 of the 140 changed code in a row.",
+   "content": "28%, just under the guess (30 to 40%). In the file: lines 11 to 15.",
+   "observationStatement": "#g21",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/row-changes/tables.md",
+   "is_grounded_in": "#s-rows",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g21"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-fields",
+   "@type": "Evidence",
+   "title": "6 of the 140 changed the rows' fields or the kind of the whole.",
+   "content": "A floor: the program sees a change of fields only when the set of key names over all rows changes. In the file: lines 9 to 15.",
+   "observationStatement": "#g21",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/row-changes/tables.md",
+   "is_grounded_in": "#s-rows",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g21"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-tablecode",
+   "@type": "Evidence",
+   "title": "Of the 64 changes to the tables, 38 changed code in a row.",
+   "content": "59%, just under the guess (at least 60%). In the file: lines 11 to 15.",
+   "observationStatement": "#g21",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/row-changes/tables.md",
+   "is_grounded_in": "#s-rows",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g21"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-54",
+   "@type": "Evidence",
+   "title": "Of the 64 changes of code to the tables, 54 changed rows that hold code or name a function, and 8 changed rows of plain data.",
+   "content": "In the file: lines 11 to 15.",
+   "observationStatement": "#t4.2",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/row-changes/tables.md",
+   "is_grounded_in": "#s-rows",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t4.2"
+   ],
+   "opposes": [
+    "#h2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-made",
+   "@type": "Evidence",
+   "title": "Three definitions were made from facts: the six limits from 23 facts and the store's keys from 43 came back as the same bytes, and the command line's commands from 185 as the same forms.",
+   "content": "In the file: lines 229 to 231.",
+   "observationStatement": "#t4.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-e/RESULT.md",
+   "is_grounded_in": "#s-cases",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t4.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-change-facts",
+   "@type": "Evidence",
+   "title": "A change was one fact in the first case, one fact in the second, and 7 facts for a new command in the third.",
+   "content": "In the file: line 279.",
+   "observationStatement": "#t4.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-e/RESULT.md",
+   "is_grounded_in": "#s-cases",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t4.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-setting",
+   "@type": "Evidence",
+   "title": "In the second case one plain fact of the store's keys changed who may write a setting, and 2 of 754 checks failed.",
+   "content": "In the file: line 230.",
+   "observationStatement": "#t4.4",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-e/RESULT.md",
+   "is_grounded_in": "#s-cases",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t4.4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-cells",
+   "@type": "Evidence",
+   "title": "In six cases of two writers on one file, each run once, every cell came out as the guess had it.",
+   "content": "Could not fail: it follows from the store's model page.",
+   "observationStatement": "#g10",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/two-writers/RESULT.md",
+   "is_grounded_in": "#s-two-writers",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g10"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-careless",
+   "@type": "Evidence",
+   "title": "In one shared lane that already held the place, a write that named nothing it replaced became current: sent last, both were taken and it covered the careful writer's text; sent first, the careful writer was the one refused.",
+   "observationStatement": "#t5.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/two-writers/RESULT.md",
+   "is_grounded_in": "#s-two-writers",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t5.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-order",
+   "@type": "Evidence",
+   "title": "When both writers added at the end of the file in one shared lane, both were taken and no fact decided the order of the two parts.",
+   "observationStatement": "#t6.2",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/two-writers/RESULT.md",
+   "is_grounded_in": "#s-two-writers",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t6.2",
+    "#t2.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-gitparts",
+   "@type": "Evidence",
+   "title": "Git with a file for each part, and the order in the files' names, stopped where both writers changed the same function and merged where both added at the end.",
+   "content": "Could not fail.",
+   "observationStatement": "#g17",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/two-writers/RESULT.md",
+   "is_grounded_in": "#s-two-writers",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g17"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-merges",
+   "@type": "Evidence",
+   "title": "Of this repository's 9 merges, one side changed no Clojure in 6; of the other three, the two sides changed no file in common in two, and 9 files in common in one.",
+   "content": "So different files in 2 of 3 merges: under the guess's line (at least 70%), and three merges are no rate. In the file: lines 594 to 601.",
+   "observationStatement": "#g18",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g18"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-merge",
+   "@type": "Evidence",
+   "title": "In the one merge where both sides changed files in common (9 files), both changed the same part in 7; made again with git, it stopped in 2 of the 7 and merged 5 with no word.",
+   "content": "In the file: lines 654 to 656.",
+   "observationStatement": "#t5.4",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t5.4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-turns",
+   "@type": "Evidence",
+   "title": "With the machine's load at 26, three turns took 18.2, 14.3 and 18.9 s.",
+   "content": "The guess was under 15 s. In the file: lines 117 to 127.",
+   "observationStatement": "#g4",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-loop",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-quiet",
+   "@type": "Evidence",
+   "title": "On a quiet machine a turn took 4.9 to 5.4 s.",
+   "content": "Faster than guess 22 had it (6 to 10 s), and under guess 4's 15 s. In the file: line 232.",
+   "observationStatement": "#g22",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-quiet",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g4"
+   ],
+   "opposes": [
+    "#g22"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-quiet-share",
+   "@type": "Evidence",
+   "title": "The proof and its JVM were 44 to 49% of that turn.",
+   "content": "Guess 22 had 55 to 75%, guess 4 over 80%. In the file: line 233.",
+   "observationStatement": "#g22",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-quiet",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g22",
+    "#g4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-tree-out",
+   "@type": "Evidence",
+   "title": "Bringing the whole tree out of the store took 2.5 to 2.9 s: 16 reads, 28,239 places.",
+   "content": "In the file: lines 220 to 226.",
+   "observationStatement": "#g22",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-quiet",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g22"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-file-out",
+   "@type": "Evidence",
+   "title": "Bringing one file out took 0.6 to 0.9 s: 81 reads, one for each part.",
+   "content": "In the file: lines 222 to 226.",
+   "observationStatement": "#g22",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-quiet",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g22"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-act",
+   "@type": "Evidence",
+   "title": "The act itself took 22 to 24 ms.",
+   "content": "In the file: lines 224 to 225.",
+   "observationStatement": "#g22",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-quiet",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g22"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-sees",
+   "@type": "Evidence",
+   "title": "The proof that can see the change took 5.7 to 7.6 s in a JVM of its own.",
+   "content": "Faster than the guess (15 to 40 s). In the file: line 268.",
+   "observationStatement": "#g22",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-quiet",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g22"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-up",
+   "@type": "Evidence",
+   "title": "In a JVM that stays up, with all loaded again, the proof took 3.9 s.",
+   "content": "In the file: line 267.",
+   "observationStatement": "#g22",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-quiet",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g22"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-ns",
+   "@type": "Evidence",
+   "title": "In a JVM that stays up, loading the changed namespace again took 0.04 s and the proof's checks 2.7 s, and they saw the change.",
+   "content": "Guess 22 was under 2 s. In the file: lines 260 to 261.",
+   "observationStatement": "#g22",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-quiet",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#h3"
+   ],
+   "opposes": [
+    "#g22"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-four-proofs",
+   "@type": "Evidence",
+   "title": "Each alone on the quiet machine, the read path's pure proof took 272.7 s and the store's other three pure proofs 5.7 s, 2.2 s and 1.6 s.",
+   "content": "In the file: lines 243 to 246.",
+   "observationStatement": "#t5.1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-quiet",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t5.1"
+   ],
+   "opposes": [
+    "#h3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-three-tests",
+   "@type": "Evidence",
+   "title": "Three of the read path's proof's 22 tests took 246 of its 258 s.",
+   "content": "In the file: lines 30 to 42.",
+   "observationStatement": "#g24",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-times.txt",
+   "is_grounded_in": "#s-proof-tests",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g24",
+    "#t5.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-loads",
+   "@type": "Evidence",
+   "title": "The read path's proof loaded 13 of the 48 source files of the kept trees, all of them the store's.",
+   "content": "Fewer than guess 25 had it (40 to 60%). In the file: line 7.",
+   "observationStatement": "#g25",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/reach.txt",
+   "is_grounded_in": "#s-reach",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t5.1"
+   ],
+   "opposes": [
+    "#g25"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-reach",
+   "@type": "Evidence",
+   "title": "47 of the 96 commits changed code in a file that the proof loads.",
+   "content": "Just under guess 25 (50 to 70%). In the file: line 25.",
+   "observationStatement": "#g25",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/reach.txt",
+   "is_grounded_in": "#s-reach",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t5.1"
+   ],
+   "opposes": [
+    "#g25"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-task1",
+   "@type": "Evidence",
+   "title": "The trial's first task changed source files that the proof loads.",
+   "observationStatement": "#g25",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/reach.txt",
+   "is_grounded_in": "#s-reach",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g25"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-task2",
+   "@type": "Evidence",
+   "title": "The trial's second task changed no source file that the proof loads.",
+   "observationStatement": "#g25",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/reach.txt",
+   "is_grounded_in": "#s-reach",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g25"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-task3",
+   "@type": "Evidence",
+   "title": "The trial's third task changed no source file that the proof loads.",
+   "content": "The guess had the third task change one.",
+   "observationStatement": "#g25",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/relations/reach.txt",
+   "is_grounded_in": "#s-reach",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g25"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-oct",
+   "@type": "Evidence",
+   "title": "As it stood on 12 October the proof took 9 s, and its largest test 6.6 s.",
+   "content": "In the file: line 12.",
+   "observationStatement": "#g28",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g28",
+    "#t5.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-21nov",
+   "@type": "Evidence",
+   "title": "As it stood on 21 November it took 12 s.",
+   "content": "In the file: line 14.",
+   "observationStatement": "#g28",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g28"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-22nov",
+   "@type": "Evidence",
+   "title": "As it stood on 22 November it took 31 s.",
+   "content": "The guess was at least 60 s. In the file: line 15.",
+   "observationStatement": "#g28",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g28"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-subject",
+   "@type": "Evidence",
+   "title": "At the subject commit it took 252 s in that run.",
+   "content": "At least double the 31 s, as guessed. In the file: line 22.",
+   "observationStatement": "#g28",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g28"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-27nov",
+   "@type": "Evidence",
+   "title": "At a commit of the evening of 27 November it took 87 s.",
+   "content": "In the file: line 17.",
+   "observationStatement": "#g28",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g28",
+    "#t5.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-28nov",
+   "@type": "Evidence",
+   "title": "At a commit of the night that followed it took 317 s.",
+   "content": "In the file: line 18.",
+   "observationStatement": "#g28",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g28",
+    "#t5.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-only",
+   "@type": "Evidence",
+   "title": "Of the 24 commits from the first of those two to the second, the second is the only one that changes the proof.",
+   "content": "Counted with git in the second audit. In the file: line 25.",
+   "observationStatement": "#t5.1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/audit-2/REPLY.md",
+   "is_grounded_in": "#s-audit",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t5.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-step",
+   "@type": "Evidence",
+   "title": "The largest step was that one night; on 2 December, where the guess had put it, the proof took 314 s.",
+   "content": "In the file: line 21.",
+   "observationStatement": "#g28",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g28"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-next",
+   "@type": "Evidence",
+   "title": "The next commit took 323 s, against 315 s later on 28 November.",
+   "content": "In the file: lines 19 to 20.",
+   "observationStatement": "#g28",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g28"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-noload",
+   "@type": "Evidence",
+   "title": "At the commit between, where the rights query came into the source, the proof did not load, and no check ran.",
+   "content": "Not held as written: the guess was that some check fails.",
+   "observationStatement": "#g28",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/history/7f75eee.does-not-load.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g28"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-worlds",
+   "@type": "Evidence",
+   "title": "With the same checks, the worlds that three of its tests walk multiplied 5.2, 4.8 and 12.6 times across that night, by the proof's own count.",
+   "content": "In the file: lines 37, 38, 52, 53, 67 and 68.",
+   "observationStatement": "#t5.1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "supports": [
+    "#t5.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-store-frames",
+   "@type": "Evidence",
+   "title": "By the JVM's sampler, the innermost frame of Softland's was the store's source in 69.7% of the samples.",
+   "content": "In the file: line 24.",
+   "observationStatement": "#g29",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-profile.txt",
+   "is_grounded_in": "#s-proof-profile",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g29"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-store-cut",
+   "@type": "Evidence",
+   "title": "Cut by where the proof calls into the store instead, the store's source had 58.7% of the samples without the proof's own use of the store's order of keys.",
+   "content": "The file gives the samples; the share is the notebook's. In the file: lines 15, 205 and 213.",
+   "observationStatement": "#g29",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-profile.txt",
+   "is_grounded_in": "#s-proof-profile",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g29"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-rights",
+   "@type": "Evidence",
+   "title": "By the innermost frame, the code that works out rights had 5% of the store's samples.",
+   "content": "The guess was at least half. In the file: line 33.",
+   "observationStatement": "#g29",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-profile.txt",
+   "is_grounded_in": "#s-proof-profile",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g29"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-rights-wide",
+   "@type": "Evidence",
+   "title": "Counted as widely as it can be, the code that works out rights had 39% of the store's samples.",
+   "content": "The guess was at least half. In the file: line 206.",
+   "observationStatement": "#g29",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-profile.txt",
+   "is_grounded_in": "#s-proof-profile",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g29"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-top",
+   "@type": "Evidence",
+   "title": "The frame at the top was Clojure's or Java's in 81.8% of the samples.",
+   "content": "In the file: line 87.",
+   "observationStatement": "#g29",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-profile.txt",
+   "is_grounded_in": "#s-proof-profile",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g29"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-hash",
+   "@type": "Evidence",
+   "title": "By the name of the frame at the top, hashing and comparing for equality took 26.4% of the samples.",
+   "content": "The guess was under 20%. In the file: line 95.",
+   "observationStatement": "#g29",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-profile.txt",
+   "is_grounded_in": "#s-proof-profile",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g29"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-seen",
+   "@type": "Evidence",
+   "title": "The player's set of worlds seen, counted directly, took 20.9% of the samples.",
+   "content": "It is what the guess's line on hashing was about. In the file: line 233.",
+   "observationStatement": "#g29",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-profile.txt",
+   "is_grounded_in": "#s-proof-profile",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g29"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-reading",
+   "@type": "Evidence",
+   "title": "40.5% of the samples were in one function of the store, which works out what a read wants again in each step.",
+   "content": "In the file: line 169.",
+   "observationStatement": "#t5.1",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-profile.txt",
+   "is_grounded_in": "#s-proof-profile",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t5.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-pass",
+   "@type": "Evidence",
+   "title": "Both agents' trees passed the trial's whole check in all three tasks: a check for the task and the store's four pure proofs.",
+   "observationStatement": "#g13",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/check-log.tsv",
+   "is_grounded_in": "#s-trial",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g13",
+    "#t5.2",
+    "#h1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-keyword",
+   "@type": "Evidence",
+   "title": "In the third task the store's agent renamed the keyword :next-stamp in one file of the proofs; its reader lies outside the trees that were in the store.",
+   "content": "The trial's check cannot see it, and no run shows it: the reader's own run fails before any change.",
+   "observationStatement": "#t5.2",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/diffs/s-t3.diff",
+   "is_grounded_in": "#s-trial",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#h1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-chars",
+   "@type": "Evidence",
+   "title": "The tools gave the store's agent 133,230 characters on the first task against the file agent's 123,218, and fewer on the other two: 34,096 against 48,216, and 8,646 against 14,320.",
+   "content": "In the file: lines 23, 52 and 67.",
+   "observationStatement": "#g13",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/measure-s.json",
+   "is_grounded_in": "#s-trial",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g13"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-unequal",
+   "@type": "Evidence",
+   "title": "The two runs were not equal: the session's wrapper for the checks did not parse until 20:40, the runtime was killed for lack of memory at 20:32, and one lock for the whole check made each agent wait behind the other's.",
+   "content": "So on time the run gives no answer.",
+   "observationStatement": "#g13",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "is_grounded_in": "#s-trial",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-judge",
+   "@type": "Evidence",
+   "title": "On a tree with nothing changed the judge's probe failed, and 240 of its 240 histories broke at their first steps.",
+   "content": "The guess had it pass there. The other two trees were not run through. In the file: line 14.",
+   "observationStatement": "#g26",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/judge-run.txt",
+   "is_grounded_in": "#s-judge",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g26"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-unrun",
+   "@type": "Evidence",
+   "title": "The three proofs that the trial's check does not run passed on the untouched tree and on each agent's, in all nine runs: 51 checks in the command line's pure proof, 292 in the door's and 511 in the module's, and none failed.",
+   "content": "In the file: lines 20 to 26.",
+   "observationStatement": "#g27",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/unrun-proofs.txt",
+   "is_grounded_in": "#s-judge",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g27",
+    "#t5.2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-module",
+   "@type": "Evidence",
+   "title": "The module's proof took 86 to 93 s.",
+   "content": "Faster than the guess (two to six minutes). In the file: lines 26 to 27.",
+   "observationStatement": "#g27",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/trial/unrun-proofs.txt",
+   "is_grounded_in": "#s-judge",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "opposes": [
+    "#g27"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-live",
+   "@type": "Evidence",
+   "title": "With a read kept live, two changes arrived at a watch on one place after 250 and 260 ms, and at a watch on the whole lane after 230 and 260 ms.",
+   "content": "In the file: lines 110 to 112.",
+   "observationStatement": "#h3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/RESULT.md",
+   "is_grounded_in": "#s-loop",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#h3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-o-share",
+   "@type": "Evidence",
+   "title": "In six other Clojure repositories, values and tables were 15.5%, 7.0%, 5.6%, 5.5%, 4.4% and 1.8% of the definitions.",
+   "content": "Inside the guess's 5 to 15% in three of six. In the file: lines 99 to 105.",
+   "observationStatement": "#g16",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/other-repos/RESULT.md",
+   "is_grounded_in": "#s-other",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-o-tables",
+   "@type": "Evidence",
+   "title": "Part for part, in the four other repositories with ten tables or more, tables were changed 3.2, 1.2 and 1.2 times as often as computation, and in one no table changed.",
+   "content": "Inside guess 16's one to two times in two of four. In the file: lines 167 to 168.",
+   "observationStatement": "#g16",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/other-repos/RESULT.md",
+   "is_grounded_in": "#s-other",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t6.4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-o-prose",
+   "@type": "Evidence",
+   "title": "In the six other repositories the share of the changes to computation that touched only the docstring was 14.7%, 13.6%, 2.9%, 2.8%, 1.7% and 0.7%.",
+   "content": "Guess 16 was under 15%. ring's 14.7% is 2.9% without the version text of its project files, which the rule reads as a docstring. In the file: lines 99 to 105.",
+   "observationStatement": "#g16",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/other-repos/RESULT.md",
+   "is_grounded_in": "#s-other",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g16",
+    "#t6.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-o-size",
+   "@type": "Evidence",
+   "title": "Held against functions of the tables' size, on the parts at each head, a table was changed 1.7 to 1.8 times as often in penpot, 1.4 times in sci and 0.6 times in clj-kondo, and in next-jdbc no table changed.",
+   "content": "In the file: lines 13 to 19.",
+   "observationStatement": "#t6.4",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/by-size.txt",
+   "is_grounded_in": "#s-age-size",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t6.4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-format",
+   "@type": "Evidence",
+   "title": "By the session's own sorting of the import program's files, 77.6% of its lines that are not blank know no format of the subject.",
+   "content": "A rough count: a file is sorted whole. In the file: line 668.",
+   "observationStatement": "#g7",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/LOG.md",
+   "is_grounded_in": "#s-format",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#g7"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-doc57",
+   "@type": "Evidence",
+   "title": "57% of the changed parts changed in the docstring alone.",
+   "content": "In the file: line 117.",
+   "observationStatement": "#t6.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/change-rate/RESULT.md",
+   "is_grounded_in": "#s-changes",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t6.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-doc35",
+   "@type": "Evidence",
+   "title": "Docstrings were 35% of the kept source's bytes.",
+   "content": "In the file: line 44.",
+   "observationStatement": "#t6.3",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-e/RESULT.md",
+   "is_grounded_in": "#s-sort",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t6.3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#e-old-trees",
+   "@type": "Evidence",
+   "title": "To learn when the proof became slow, old trees were made again and the proof run in each; the proof had printed its count of worlds at every run, and nothing had kept a run's word.",
+   "observationStatement": "#t6.5",
+   "observationBase": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/runs/pass-d/slow-proof-history.txt",
+   "is_grounded_in": "#s-proof-history",
+   "sourceDocument": "https://github.com/sid597/softland/blob/dd99dce258b6317217f2ab376456d36015d35b1d/src/proposal/code-in-softland-2026-12-05/REPORT.md",
+   "supports": [
+    "#t6.5"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#r1",
+   "@type": "Request",
+   "title": "Test whether an agent with the store alone does as well as one with files",
+   "content": "The first of three sentences drafted for a next sheet. It still lacks two lines that only Sid can write: what he would do differently if it turned out false, and who checks.",
+   "request_target": [
+    "#h1"
+   ],
+   "request_for": [
+    "#s-planned-agents"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#r2",
+   "@type": "Request",
+   "title": "Ask Sid which things he would call understood, and would want to change as records",
+   "content": "The fourth line of the sheet turns on his list and not on a run. The second drafted sentence can be tested against it.",
+   "request_target": [
+    "#h2"
+   ],
+   "request_for": [
+    "#s-planned-understood"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#r3",
+   "@type": "Request",
+   "title": "Build what would check one changed definition in seconds, and time it",
+   "content": "A target for something not built: a process that stays up, holds the code, takes a changed part from a watch, loads it and runs the proofs that load that part's file. Its pieces were each measured once; what joins them was not built. False today for the 13 files that the read path's proof loads: a process that stays up does not change that, the proof does.",
+   "request_target": [
+    "#h3"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#r4",
+   "@type": "Request",
+   "title": "Keep a grouping that is not a file as a stored thing",
+   "content": "The parts that use one function, or the parts that one change touched. A view of the session for a later sheet.",
+   "request_target": [
+    "#t1.2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#r5",
+   "@type": "Request",
+   "title": "A first thing that is not code, with two writers",
+   "content": "An outline would meet the question of order on its first day. A view of the session for a later sheet.",
+   "request_target": [
+    "#t6.2"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#r6",
+   "@type": "Request",
+   "title": "Count where changes go, and what they are made of, across more repositories",
+   "content": "From git alone, days. Four repositories with a rate, few tables in three of them and one against, do not carry the sentence. Worth a week only if a reading of the field that mines repositories finds the count by class of definition missing.",
+   "request_target": [
+    "#t4.1",
+    "#t6.4"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  },
+  {
+   "@id": "#r7",
+   "@type": "Request",
+   "title": "Have someone who did not build it try to break the third form of the report",
+   "content": "Five things in it the examiner never saw: the turn's times on a quiet machine, the slow proof timed test by test, which commits can reach that proof, and the change count held against age and against size. Five more nobody but the session has seen: a check of the numbers against their files, the proofs that the trial's check leaves out, the judge's own run, the slow proof at ten earlier commits, and a sampler's count of where its time goes.",
+   "request_target": [
+    "#t5.1",
+    "#t4.1"
+   ],
+   "creator": "#account-session",
+   "created": "2026-12-06T09:30:00Z"
+  }
+ ]
+}

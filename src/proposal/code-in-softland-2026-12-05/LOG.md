@@ -2425,3 +2425,80 @@ arranged again.
 
 Published at 04:26 as the same artifact, version `1796531191-aed4`, and
 pushed to the branch as `74854db` and `f1c0b51`.
+
+## 6 December, 09:55 The experiment as MIRA records
+
+Sid, at 09:04: "ok can you describe the research using
+https://mira.science/ framework or schema?"
+
+Taken as a request for the description itself, carried through to
+something he can read, inside the experiment's own folder. The session
+says so in its reply, so that he can turn it. Nothing went to memory or
+to `docs/`.
+
+**What was read.** The cloud environment did not allow MIRA's hosts. The
+session asked for four (`mira.science`, `www.mira.science`,
+`mira-science.github.io`, `stencila.io`) on the environment's card, for
+this task only, and Sid allowed them. Read: the schema's published files
+at `mira-science.github.io/schema/` (`mira.yaml`, `mira.ttl`,
+`mira.jsonld`, `mira.shacl`, the imports, the README), MIRA's pages at
+`mira-science.github.io/epistack-competition/`, and Stencila's pages on
+its MIRA format. Not read: the schema's repository on GitHub, since
+attaching it to the session was refused, and that refusal was left
+alone; and `mira.science` itself, which answers a script with a check
+for people, also left alone. The fetched files were kept apart from the
+scripts and read as data.
+
+**The pick, reviewed before it was written.** The session ran the
+project's `design-pitfalls` review on its own plan. Four things changed:
+
+- The six Question records were to name Sid as their maker. That would
+  have put his name on records he never saw. Every record names the
+  session; his lines are quoted word for word, and his authorship is a
+  sentence in each.
+- A listing of the records in Markdown was dropped: it was building past
+  the ask.
+- A planned study is a record only where a design is stated (two).
+- The session's proposals are Claims and not Requests: a Request in MIRA
+  asks for a study, and the proposals are things to do.
+
+**What was made**, in `mira/`: `graph.mira.jsonld`, 259 records (13
+questions, 60 claims, 120 observations, 27 studies that ran and 2 asked
+for, 19 protocols, 7 requests, the report and the notebook as two source
+documents); `index.html`, a page that shows them by the six lines of the
+sheet and says where MIRA fits this experiment and where it does not;
+`source.py`, `build.py`, `render.py`, `template.html`; and a README
+with the mapping and the choices taken.
+
+**Checked.** The build holds each relation against the schema's domains,
+ranges and counts; each observation's file against the tree at
+`dd99dce`; each number of an observation against the account's page and
+against the lines of its file; and each guess's observations against
+what the page says of the guess. Its first run refused 43 numbers: the
+page rounds, sums and divides, and a result file keeps what its run
+printed. Each pair is now written down (15 observations with a number
+rounded from the file's, 16 worked out from the file's numbers, and the
+build works those out again). The session then read every observation
+once beside its lines and found 16 more whose number stood in the file
+somewhere other than where the sentence meant: a count inside a commit's
+hash, a rate in another table, a tally that is only in this notebook.
+All were mended, and the check now takes a number only where it stands
+as a number of its own.
+
+One thing the reading showed about the account's page: its sentence
+"40 to 46 of 97 commits were more than one act" gives two of pass C's
+three rules. Under the third, the content as the id, it was 31. The
+record says all three. The page was not changed.
+
+**Not checked.** MIRA's own validator was not run: the container has no
+RDF library. Nobody but the session has read the records. The check
+finds a number in a file's lines and cannot tell that the sentence
+around it says what the file says; the reading was for that, by one
+reader, once.
+
+**Found in MIRA's published files.** Its JSON-LD context gives the word
+`Study` the meaning `mira:Protocol` (a study is written here as
+`mira:Study`, which the same context reads rightly); in `mira.ttl` the
+class `mira:Protocol` carries the label "Request"; and
+`observationStatement` has no description (the records follow MIRA's
+published example).
