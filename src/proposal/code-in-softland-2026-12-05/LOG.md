@@ -2509,3 +2509,81 @@ artifact was left as it was. Looked at once before the publish, at 390
 and 1280 pixels: no overflow, no script error; one column of the
 studies' table broke file names and was mended. Pushed to the branch as
 `e2bef20`.
+
+## 6 December, 11:41 The records as a picture
+
+Sid, on the text page of the MIRA records, word for word:
+
+> what you showed is not readable or understandable at all like there is
+> all this wiring but no idea of the cohesiveness or how to understand
+> this. it might look alright to you since you can take the whole text as
+> one input but i have bancruptcy on text read and the goal is
+> communication and this is not it imo. are you able to make sophisticated
+> artifacts? like html,2d/3d or anything else the goal is for me to be
+> able to understand this on the get go. do you think having a version of
+> force directed graph visualisation would be useful? I am not saying
+> exactly that because here we have relations and arrows  whereas the
+> general directed graphs like in d3js are set by the gravitational pull
+> maybe we can use it on sub groups etc just my general thoughts and
+> ideas that came I am depending on you to make it presentable and
+> consider other pov not just stick to what i said or local minima
+
+Taken as a build, and said so to him in one line. He is right about the
+page: it was a ledger, and a ledger means nothing until all of it is
+read.
+
+**The session's position on a force-directed graph**, before building.
+Not as the picture that opens. MIRA's relations have a direction (a claim
+addresses a question, an observation is grounded in a study), and a layout
+by layers gives the direction a place. A force layout gives a place no
+meaning of its own, so at this size it shows that the records hang
+together and little more. As a second view it is worth having, with the
+six lines of the sheet held in place, and it does most on a part of the
+graph, which was his own thought. No third dimension: nothing in the
+records has a third axis, and depth hides marks. Both views were built so
+that he can judge with his eyes.
+
+**What was made.** `mira/index.html` is now a picture (`mira/map.html` is
+its look and script, and the build puts the records into it). The text
+page is kept, byte for byte, as `mira/ledger.html`. The records did not
+change: 259, and every check of the build as before.
+
+- Sorted by the six lines: six columns, a row for each claim with a mark
+  for each observation that supports it, opposes it or settles nothing,
+  in four bands (taken from the runs, guessed before them, drafted,
+  proposed); the studies under the columns that they feed, each at the
+  mean of those columns; the protocols; what is left open.
+- Pulled by relations: the same marks in a force layout written in the
+  page, with no library.
+- Text only on demand: a mark that is picked shows its relations as lines
+  and its text in a card, with the link to the lines of its file. On a
+  phone the card is a sheet at the bottom.
+
+**Choices taken.** The colours for supports and opposes are a blue-green
+and an orange-red, where the first pair tried, a plain green and red,
+failed the charting skill's check for readers who do not tell those two
+apart (0.8 where 8 is asked for; the pair used gives 11.8 in light and
+10.5 in dark). An observation is drawn under each claim that it bears on:
+154 marks for 120 observations. Guesses are ordered by their marks, and
+that order is the page's, with no verdict in the records. Seven relations
+from a claim to a claim (what a proposal rests on) are drawn as small
+squares in the proposal's row.
+
+**Checked.** `mira/check.js` does in a headless Chromium what a reader
+would, at 1280 and 390 pixels: hover, click, the keyboard, a drag in the
+pulled view, a tap on a phone, a change of width. 25 lines, all held. The
+session looked at the picture at 390, 1000, 1280 and 1600 pixels, light
+and dark. Four faults were found by looking and mended: the labels of
+the bands were not placed; their small drawings took the width of the
+stage; the page laid itself out with no width while a browser took its
+picture; on a phone one sentence that could not wrap pushed the page
+sideways.
+
+**Not checked.** Safari, Firefox, a real phone, a screen reader. The
+fonts: the container cannot fetch them, so the session saw the picture in
+fallback fonts. Whether the picture is understood at once is Sid's to
+say; nobody else has seen it.
+
+An attempt to fetch the d3 library for the second view failed: the
+container's npm does not reach its registry. The layout was written by
+hand instead, which also leaves the page with nothing to load but fonts.

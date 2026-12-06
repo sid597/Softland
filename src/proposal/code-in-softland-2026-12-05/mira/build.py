@@ -4,9 +4,11 @@
 
 Reads  page/data.json   the experiment's page: its claims, its 29 guesses
        mira/source.py   what a session wrote for this form (see its head)
-       mira/template.html the page's own sentences and its look
+       mira/template.html the text page's own sentences and its look
+       mira/map.html      the picture: its look and its script
 Writes mira/graph.mira.jsonld   the records, in MIRA's JSON-LD
-       mira/index.html          the page: the records rendered by render.py
+       mira/index.html          the picture: the records drawn, by map.html
+       mira/ledger.html         the same records as text, by render.py
 
 The schema is MIRA's as it was served on 6 December 2026 at
 mira-science.github.io/schema/ (mira.yaml, mira.ttl, mira.jsonld, with the
@@ -551,8 +553,23 @@ for e in exps:
 
 template = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
 html = render.render(graph, view, template, S.ART)
-with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
+with open(os.path.join(HERE, "ledger.html"), "w", encoding="utf-8") as f:
     f.write(html)
+
+# The picture draws the records in the reader's browser, from the file itself:
+# the graph goes in whole, with the lines that the check above found.
+def embed(o):
+    return json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+picture = open(os.path.join(HERE, "map.html"), encoding="utf-8").read()
+for field in ("/*GRAPH*/", "/*VIEW*/"):
+    if picture.count(field) != 1:
+        raise SystemExit(f"map.html: {field} must stand in it once")
+picture = picture.replace("/*GRAPH*/", embed(graph)).replace(
+    "/*VIEW*/", embed({"commit": S.COMMIT[:7], "art": S.ART, "lines": lines_of, "records": len(order)}))
+with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
+    f.write(picture)
 
 print(f"{len(order)} records:", ", ".join(f"{v} {k}" for k, v in sorted(count.items())))
 print(f"studies: {n_run} run, {len(planned)} asked for")
@@ -563,4 +580,4 @@ print("no number:", " ".join(bare))
 print("guesses:", tally)
 print("claims of the account with no observation:", " ".join(without))
 print(f"graph.mira.jsonld {os.path.getsize(os.path.join(HERE, 'graph.mira.jsonld'))} bytes; "
-      f"index.html {len(html.encode('utf-8'))} bytes")
+      f"index.html {len(picture.encode('utf-8'))} bytes; ledger.html {len(html.encode('utf-8'))} bytes")

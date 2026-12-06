@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment Sheet 1, as MIRA records</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --plane:#f4f6f8; --surface:#ffffff; --ink:#16202b; --ink-2:#5b6673; --ink-3:#98a2ad; --hair:#e2e6ea; --wash:#eef2f6;
+  --accent:#1757ac; --sup:#00876c; --opp:#d1451b;
+  --display:"Newsreader", Georgia, "Times New Roman", serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink-2:#a3a3a3; --ink-3:#5e5e5e; --hair:#303030; --wash:#242424;
+    --accent:#84b9f3; --sup:#25b88f; --opp:#ee6c3b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink-2:#a3a3a3; --ink-3:#5e5e5e; --hair:#303030; --wash:#242424;
+  --accent:#84b9f3; --sup:#25b88f; --opp:#ee6c3b; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 15px/1.5 var(--body); }
+button { font: inherit; color: inherit; }
+a { color: var(--accent); }
+.wrap { max-width: 1500px; margin: 0 auto; padding: 18px clamp(10px, 2.2vw, 28px) 36px; }
+
+.top { margin: 0 0 14px; }
+.eyebrow { font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 6px; }
+h1 { font: 600 clamp(25px, 3vw, 34px)/1.1 var(--display); letter-spacing: -.01em; margin: 0 0 6px; text-wrap: balance; }
+.dek { margin: 0; color: var(--ink-2); max-width: 78ch; text-wrap: pretty; }
+
+.frame { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.stagewrap { grid-column: 1; grid-row: 1; background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; padding: 10px 14px 10px; min-width: 0; }
+.side { grid-column: 2; grid-row: 1; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+.seg { display: inline-flex; border: 1px solid var(--hair); border-radius: 8px; overflow: hidden; background: var(--wash); }
+.seg button { border: 0; background: transparent; padding: 6px 12px; font: 500 13px/1.3 var(--body); color: var(--ink-2); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--hair); }
+.plain { border: 1px solid var(--hair); background: var(--surface); border-radius: 8px; padding: 6px 12px; font: 500 13px/1.3 var(--body); cursor: pointer; }
+.plain:hover, .seg button:hover { color: var(--ink); }
+button:focus-visible, .ql:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.stage { position: relative; transition: height .5s ease; }
+.stage > svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+.labels { position: absolute; inset: 0; pointer-events: none; }
+.labels > * { position: absolute; pointer-events: auto; }
+.ql { font: 500 13.5px/1.28 var(--display); color: var(--ink); cursor: pointer; border-radius: 4px; transition: opacity .25s, left .7s cubic-bezier(.3,.7,.2,1), top .7s cubic-bezier(.3,.7,.2,1); }
+.narrow .ql { font-size: 12.5px; }
+.pulled .ql { opacity: 0 !important; pointer-events: none; }
+.band { position: absolute; font: 500 10px/1.2 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap;
+  display: flex; align-items: center; gap: 6px; pointer-events: none; transition: opacity .3s; }
+.band::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
+.band.short::after { display: none; }
+.band b { font-weight: 500; color: var(--ink); }
+.band .rel { order: 3; text-transform: none; letter-spacing: 0; color: var(--ink-2); }
+.band.cap { text-transform: none; letter-spacing: 0; font: 400 12px/1.2 var(--body); overflow: hidden; }
+.band svg { flex: none; }
+.pulled .band { opacity: 0; }
+
+.m { cursor: pointer; transition: opacity .25s; }
+.tween .m { transition: opacity .25s, transform .8s cubic-bezier(.3,.7,.2,1); }
+.m .hit { fill: transparent; }
+.m .ring { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; }
+.m.sel .ring, .m:focus-visible .ring { opacity: 1; }
+.m:focus { outline: none; }
+.claim .sh { fill: var(--ink); stroke: var(--ink); stroke-width: 1.5; }
+.claim.guess .sh, .claim.drafted .sh, .claim.proposal .sh { fill: var(--surface); }
+.claim.drafted .sh { stroke-dasharray: 3 2; }
+.claim.nofail .sh { stroke-dasharray: .1 2.6; stroke-linecap: round; stroke-width: 1.7; }
+.claim .in { fill: var(--ink); }
+.bear.sup .sh { fill: var(--sup); }
+.bear.opp .sh { fill: var(--opp); }
+.bear.abt .sh { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.4; }
+.pulled .bear.far { opacity: 0 !important; pointer-events: none; }
+.study .sh { fill: var(--ink-2); }
+.study.planned .sh { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.4; stroke-dasharray: 3 2; }
+.proto .sh { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.3; }
+.pulled .proto { opacity: 0 !important; pointer-events: none; }
+.req .sh { fill: none; stroke: var(--ink); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.oq .sh { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; }
+.qd .sh { fill: var(--ink); }
+.qd text { fill: var(--surface); font: 600 15px/1 var(--display); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.pulled .m { touch-action: none; }
+
+.row { fill: transparent; cursor: pointer; transition: opacity .3s; }
+.row:hover, .row.on { fill: var(--wash); }
+.row.sel { fill: var(--wash); stroke: var(--accent); stroke-width: 1.5; }
+.row:focus { outline: none; }
+.row:focus-visible { stroke: var(--accent); stroke-width: 2; }
+.pulled .rows, .pulled .feed { opacity: 0 !important; pointer-events: none; }
+.rows, .feed { transition: opacity .3s; }
+.feed path { fill: none; stroke: var(--ink-3); opacity: .42; stroke-linecap: round; }
+.feed .port { stroke: var(--ink-3); stroke-width: 1.5; opacity: .8; }
+
+.links line { stroke: var(--ink-3); stroke-width: 1; opacity: 0; transition: opacity .35s; pointer-events: none; }
+.pulled .links line { opacity: var(--o, .5); }
+.links .addr { --o: .55; }
+.links .sup { stroke: var(--sup); stroke-width: 1.5; --o: .85; }
+.links .far { stroke-width: 1; --o: .4; }
+.links .opp { stroke: var(--opp); stroke-width: 1.5; --o: .95; }
+.links .abt { stroke: var(--ink-2); stroke-dasharray: 1.5 2.5; --o: .8; }
+.links .grd { --o: .28; }
+.links .req { stroke: var(--accent); stroke-dasharray: 4 3; --o: .8; }
+.has-sel.pulled .links line { opacity: .06; }
+.has-sel.pulled .links line.on { opacity: 1; stroke-width: 1.8; }
+
+.has-sel .m:not(.on) { opacity: .14; }
+.has-sel .feed { opacity: .12; }
+.has-sel .ql:not(.on) { opacity: .3; }
+.over path { fill: none; stroke: var(--accent); stroke-width: 1.4; opacity: .85; marker-mid: url(#arr); pointer-events: none; }
+.over text { font: 500 10.5px/1 var(--mono); fill: var(--accent); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+#arr path { fill: var(--accent); }
+.pulled .over { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro .m, .intro .feed path, .intro .band, .intro .ql { animation: rise .45s both; animation-delay: var(--d, 0ms); }
+}
+@keyframes rise { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stage, .m, .tween .m, .ql { transition: none !important; } }
+
+.note { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.note i { font-style: normal; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.note svg { flex: none; }
+.note line { stroke: var(--ink-3); stroke-width: 1.6; }
+.note line.sup { stroke: var(--sup); }
+.note line.opp { stroke: var(--opp); }
+.note line.abt { stroke: var(--ink-2); stroke-dasharray: 1.5 2.5; }
+.note line.req { stroke: var(--accent); stroke-dasharray: 4 3; }
+.note .wide { white-space: normal; flex-basis: 100%; }
+.lines { flex-basis: 100%; margin: 2px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 14px; }
+.lines button { display: grid; grid-template-columns: 22px 1fr; gap: 4px; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 6px; padding: 3px 2px; font: 500 13px/1.3 var(--display); color: var(--ink); cursor: pointer; }
+.lines button:hover { background: var(--wash); }
+
+.key, .card { background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; }
+.key h2, .card h2 { margin: 0; }
+.key h2 { font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 6px; }
+.mini { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: center; font-size: 13px; line-height: 1.35; padding: 3px 2px; }
+.mini .mr { display: flex; align-items: center; }
+.mini .mr svg { margin-right: -5px; }
+.mini .mr svg:first-child { margin-right: 1px; }
+.krow { display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 8px; align-items: start; width: 100%; text-align: left; background: transparent; border: 0; border-top: 1px solid var(--hair);
+  padding: 8px 2px; cursor: pointer; }
+.krow:first-of-type { border-top: 0; }
+.krow:hover { background: var(--wash); }
+.krow .gl { display: flex; align-items: center; justify-content: center; height: 21px; }
+.krow b { font-weight: 600; }
+.krow .n { font: 400 12px/1.75 var(--mono); color: var(--ink-2); }
+.krow small { grid-column: 2 / 4; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.krow small svg { vertical-align: -2px; margin: 0 1px 0 3px; }
+.krow small svg:first-child { margin-left: 0; }
+.gram { margin: 10px 0 12px; padding-top: 10px; border-top: 1px solid var(--hair); font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.gram b { color: var(--ink); font-weight: 600; }
+
+.card { display: none; }
+.picked .card { display: block; }
+.picked .key { display: none; }
+.chead { display: flex; align-items: center; gap: 8px; white-space: nowrap; font: 500 11px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 8px; }
+.chead .x { margin-left: auto; border: 1px solid var(--hair); background: var(--surface); border-radius: 6px; padding: 2px 8px; font: 500 12px/1.5 var(--body); text-transform: none; letter-spacing: 0; cursor: pointer; }
+.chead code { font: 400 11px/1 var(--mono); text-transform: none; color: var(--ink-3); flex: none; }
+.chead > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+.card h2 { font: 600 19px/1.22 var(--display); margin-bottom: 8px; text-wrap: pretty; }
+.card h2.long { font: 500 14.5px/1.42 var(--body); }
+.card p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; }
+.card .quiet { color: var(--ink-2); font-size: 12.5px; }
+.card .lab { font: 500 10.5px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 12px 0 4px; }
+.ref { display: grid; grid-template-columns: 18px 1fr; gap: 6px; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 6px; padding: 5px 4px; font-size: 13px; line-height: 1.38; cursor: pointer; }
+.ref:hover { background: var(--wash); }
+.ref .gl { display: flex; justify-content: center; padding-top: 2px; }
+.ref i { font-style: normal; color: var(--ink-2); }
+.file { display: block; font: 400 12px/1.5 var(--mono); overflow-wrap: anywhere; }
+.said { border-left: 2px solid var(--hair); padding-left: 10px; color: var(--ink-2); font-size: 13px; }
+
+.foot { margin: 16px 2px 0; font-size: 12.5px; color: var(--ink-2); max-width: 96ch; }
+.tip { position: fixed; z-index: 30; max-width: 300px; background: var(--ink); color: var(--surface); border-radius: 7px; padding: 6px 9px; font-size: 12.5px; line-height: 1.35; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.tip b { display: block; font: 500 10px/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; opacity: .72; }
+.tip[hidden] { display: none; }
+.gl svg, .band svg, .note svg, small svg { overflow: visible; }
+
+@media (max-width: 899px) {
+  .frame { display: flex; flex-direction: column; gap: 12px; }
+  .side { display: contents; }
+  #rowkey { order: 1; }
+  .stagewrap { order: 2; padding: 10px 10px; }
+  #kinds { order: 3; }
+  .picked .key { display: block; }
+  .card { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 56vh; overflow: auto; border-radius: 14px 14px 0 0; border-width: 1px 0 0;
+    box-shadow: 0 -8px 28px rgba(0,0,0,.16); padding-bottom: 22px; }
+  body.picked-pad { padding-bottom: 58vh; }
+  .krow { padding: 6px 2px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Experiment Sheet 1 · Softland code in Softland · as MIRA records</p>
+    <h1>Sheet 1, drawn as a MIRA graph</h1>
+    <p class="dek">The six lines of Sid's sheet run across the top. Under each stand the claims, the observations for and against them, and the runs those came from. Pick any mark to read it.</p>
+  </header>
+
+  <main class="frame" id="frame">
+    <section class="stagewrap" aria-label="The records, drawn">
+      <div class="bar">
+        <div class="seg" role="group" aria-label="How the records are laid out">
+          <button type="button" data-lens="sorted" aria-pressed="true">Sorted by the six lines</button>
+          <button type="button" data-lens="pulled" aria-pressed="false">Pulled by relations</button>
+        </div>
+        <button type="button" class="plain" id="chain">Show one chain</button>
+      </div>
+      <div class="stage intro" id="stage">
+        <svg id="svg" role="group" aria-label="Every record of the experiment as one mark: six lines of the sheet, the claims under each, the observations that support or oppose them, and the studies they came from.">
+          <defs><marker id="arr" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1.2,1 L7,4 L1.2,7 Z"/></marker></defs>
+        </svg>
+        <div class="labels" id="labels"></div>
+      </div>
+      <p class="note" id="note"></p>
+    </section>
+
+    <aside class="side">
+      <section class="key" id="rowkey" aria-label="How a row reads">
+        <h2>How a row reads</h2>
+        <div id="mini"></div>
+      </section>
+      <section class="key" id="kinds" aria-label="The six kinds of record">
+        <h2>The six kinds of record</h2>
+        <div id="krows"></div>
+        <p class="gram">A <b>Study</b> grounds <b>Evidence</b>. Evidence supports or opposes a <b>Claim</b>. A Claim addresses a <b>Question</b>. A <b>Request</b> asks for the next Study.</p>
+      </section>
+      <section class="card" id="card" aria-live="polite"></section>
+    </aside>
+  </main>
+
+  <p class="foot" id="foot"></p>
+</div>
+<div class="tip" id="tip" hidden></div>
+<noscript><p style="padding:16px">This page draws its picture with a script. The same records are in <code>graph.mira.jsonld</code>, and as text in <code>ledger.html</code>, in the experiment's folder.</p></noscript>
+
+<script type="application/ld+json" id="graph">/*GRAPH*/</script>
+<script type="application/json" id="view">/*VIEW*/</script>
+<script>
+(function () {
+'use strict';
+const $ = (s, e) => (e || document).querySelector(s);
+const G = JSON.parse($('#graph').textContent)['@graph'];
+const V = JSON.parse($('#view').textContent);
+const R = new Map(G.map(n => [n['@id'], n]));
+const arr = v => v == null ? [] : (Array.isArray(v) ? v : [v]);
+const kindOf = n => n['@type'] === 'mira:Study' ? 'Study' : n['@type'];
+const all = k => G.filter(n => kindOf(n) === k);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ------------------------------------------------------------ the records */
+const sheet = all('Question').filter(q => q.has_container === '#sheet-1');
+const openQ = all('Question').filter(q => q.has_container === '#open');
+const claims = all('Claim'), evid = all('Evidence'), studies = all('Study'), protos = all('Protocol'), reqs = all('Request');
+const GROUP = {'#account': 'account', '#guesses': 'guess', '#drafted': 'drafted', '#proposals': 'proposal'};
+const GROUPS = ['account', 'guess', 'drafted', 'proposal'];
+const GNAME = {account: 'taken from the runs', guess: 'guessed before the runs', drafted: 'drafted for a next sheet', proposal: 'proposed by the session'};
+const groupOf = c => GROUP[c.has_container];
+const isSheet = id => R.get(id).has_container === '#sheet-1';
+const lineOf = c => arr(c.addresses).find(isSheet);
+const planned = s => s.has_container === '#planned';
+const nofail = c => /could not have failed/i.test(c.content || '');
+
+/* A bearing is one relation onto a claim: from an observation, or from another claim. */
+const B = [];
+for (const e of evid) {
+  const a = e.observationStatement, sup = arr(e.supports), opp = arr(e.opposes);
+  sup.forEach(c => B.push({from: e['@id'], to: c, role: 'sup', about: c === a}));
+  opp.forEach(c => B.push({from: e['@id'], to: c, role: 'opp', about: c === a}));
+  if (!sup.includes(a) && !opp.includes(a)) B.push({from: e['@id'], to: a, role: 'abt', about: true});
+}
+for (const c of claims) arr(c.supports).forEach(t => B.push({from: c['@id'], to: t, role: 'sup', about: false, claim: true}));
+const RANK = b => b.role === 'sup' ? (b.claim ? 1 : 0) : b.role === 'opp' ? 2 : 3;
+const onClaim = new Map(claims.map(c => [c['@id'], []]));
+B.forEach(b => onClaim.get(b.to).push(b));
+onClaim.forEach(l => l.sort((x, y) => RANK(x) - RANK(y)));
+const ofEvid = new Map(evid.map(e => [e['@id'], []]));
+B.forEach(b => { if (!b.claim) ofEvid.get(b.from).push(b); });
+const evOfStudy = new Map(studies.map(s => [s['@id'], []]));
+evid.forEach(e => evOfStudy.get(e.is_grounded_in).push(e['@id']));
+const pattern = c => {           /* the order of guesses in a column: by what stands under them */
+  const l = onClaim.get(c['@id']).filter(b => !b.claim), s = l.some(b => b.role === 'sup'), o = l.some(b => b.role === 'opp');
+  return nofail(c) ? 4 : s && !o ? 0 : s && o ? 1 : o ? 2 : 3;
+};
+const towers = sheet.map(q => {
+  const mine = claims.filter(c => lineOf(c) === q['@id']), t = {q, rows: {}};
+  GROUPS.forEach(g => { t.rows[g] = mine.filter(c => groupOf(c) === g); });
+  t.rows.guess = t.rows.guess.map((c, i) => [pattern(c), i, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  return t;
+});
+const feeds = new Map();          /* study -> {line of the sheet: how many of its observations bear there} */
+studies.forEach(s => {
+  const f = {};
+  evOfStudy.get(s['@id']).forEach(e => new Set(ofEvid.get(e).map(b => lineOf(R.get(b.to)))).forEach(q => { f[q] = (f[q] || 0) + 1; }));
+  feeds.set(s['@id'], f);
+});
+
+/* ------------------------------------------------------------ the marks */
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
+const svg = $('#svg'), stage = $('#stage'), labels = $('#labels');
+const gRows = el('g', {class: 'rows'}, svg), gFeed = el('g', {class: 'feed'}, svg), gLinks = el('g', {class: 'links'}, svg),
+      gMarks = el('g', {class: 'marks'}, svg), gOver = el('g', {class: 'over'}, svg);
+const SHAPE = {
+  claim: g => el('rect', {class: 'sh', x: -5, y: -5, width: 10, height: 10, rx: 1.5}, g),
+  sup: g => el('circle', {class: 'sh', r: 3.8}, g),
+  opp: g => el('path', {class: 'sh', d: 'M0,-4.8L4.6,3.5L-4.6,3.5Z'}, g),
+  abt: g => el('circle', {class: 'sh', r: 3.1}, g),
+  supclaim: g => el('rect', {class: 'sh', x: -3.1, y: -3.1, width: 6.2, height: 6.2, rx: 1}, g),
+  proto: g => el('rect', {class: 'sh', x: -3.5, y: -4.5, width: 7, height: 9, rx: 1}, g),
+  req: g => el('path', {class: 'sh', d: 'M-6,0H5.5M1.5,-4.2L5.8,0L1.5,4.2'}, g),
+  oq: g => el('circle', {class: 'sh', r: 6.2}, g),
+};
+const diamond = r => `M0,${-r}L${r},0L0,${r}L${-r},0Z`;
+const studyR = n => 5 + 2.3 * Math.sqrt(n);
+const marks = [], marksOf = new Map(), byKey = new Map();
+function mark(type, id, cls, draw, o) {
+  o = o || {};
+  const g = el('g', {class: 'm ' + type + (cls ? ' ' + cls : ''), 'data-id': id}, gMarks);
+  el('circle', {class: 'hit', r: o.hit || 8}, g);
+  draw(g);
+  el('circle', {class: 'ring', r: o.ring || 8.5}, g);
+  const m = {type, id, key: o.key || id, el: g, node: o.node === undefined ? id : o.node, s: {x: 0, y: 0}, ps: o.ps || 1, to: o.to};
+  g.dataset.key = m.key;
+  marks.push(m); byKey.set(m.key, m);
+  if (!marksOf.has(id)) marksOf.set(id, []);
+  marksOf.get(id).push(m);
+  if (o.focus) { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', o.focus); }
+  return m;
+}
+sheet.forEach((q, i) => mark('qd', q['@id'], '', g => { el('circle', {class: 'sh', r: 13}, g); el('text', {}, g).textContent = String(i + 1); }, {hit: 15, ring: 16}));
+openQ.forEach(q => mark('oq', q['@id'], '', SHAPE.oq, {ring: 9.5, focus: 'Question left open: ' + q.title}));
+const rowOf = new Map();
+claims.forEach(c => {
+  const g = groupOf(c), id = c['@id'];
+  rowOf.set(id, el('rect', {class: 'row', 'data-id': id, rx: 4, tabindex: 0, role: 'button', 'aria-label': 'Claim, ' + GNAME[g] + ': ' + c.title}, gRows));
+  mark('claim', id, g + (nofail(c) ? ' nofail' : ''), gg => { SHAPE.claim(gg); if (g === 'proposal') el('rect', {class: 'in', x: -2, y: -2, width: 4, height: 4}, gg); });
+});
+B.forEach(b => mark('bear', b.from, b.role + (b.claim ? ' fromclaim' : '') + (b.about ? '' : ' far'), b.claim ? SHAPE.supclaim : SHAPE[b.role],
+  {key: b.from + '>' + b.to, to: b.to, hit: 5.4, ring: 6.6, ps: .9}));
+studies.forEach(s => {
+  const n = evOfStudy.get(s['@id']).length, r = studyR(n);
+  const m = mark('study', s['@id'], planned(s) ? 'planned' : '', g => el('path', {class: 'sh', d: diamond(r)}, g),
+    {hit: r + 3, ring: r + 3.5, focus: 'Study: ' + s.title});
+  m.r = r; m.n = n;
+});
+protos.forEach(p => mark('proto', p['@id'], '', SHAPE.proto, {node: null, ring: 8, focus: 'Protocol: ' + p.title}));
+reqs.forEach(r => mark('req', r['@id'], '', SHAPE.req, {hit: 9, ring: 10, focus: 'Request: ' + r.title}));
+
+const ql = sheet.map((q, i) => {
+  const d = document.createElement('div');
+  d.className = 'ql'; d.dataset.id = q['@id']; d.tabIndex = 0; d.setAttribute('role', 'button');
+  d.setAttribute('aria-label', 'Line ' + (i + 1) + ' of the sheet: ' + q.title);
+  d.textContent = q.title; labels.appendChild(d); return d;
+});
+const bands = document.createElement('div'); labels.appendChild(bands); bands.style.inset = '0'; bands.style.pointerEvents = 'none';
+
+/* glyphs for the key, the band labels and the card: the same shapes as the marks */
+function glyph(name, cls) {
+  const body = {
+    q: '<circle r="7" style="fill:var(--ink)"/><text y=".5" style="fill:var(--surface);font:600 9.5px var(--display);text-anchor:middle;dominant-baseline:central">1</text>',
+    oq: '<circle r="5.6" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.6"/>',
+    account: '<rect x="-5" y="-5" width="10" height="10" rx="1.5" style="fill:var(--ink);stroke:var(--ink);stroke-width:1.5"/>',
+    guess: '<rect x="-5" y="-5" width="10" height="10" rx="1.5" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.5"/>',
+    drafted: '<rect x="-5" y="-5" width="10" height="10" rx="1.5" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 2"/>',
+    nofail: '<rect x="-5" y="-5" width="10" height="10" rx="1.5" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.7;stroke-dasharray:.1 2.6;stroke-linecap:round"/>',
+    proposal: '<rect x="-5" y="-5" width="10" height="10" rx="1.5" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.5"/><rect x="-2" y="-2" width="4" height="4" style="fill:var(--ink)"/>',
+    sup: '<circle r="3.8" style="fill:var(--sup)"/>',
+    opp: '<path d="M0,-4.8L4.6,3.5L-4.6,3.5Z" style="fill:var(--opp)"/>',
+    abt: '<circle r="3.1" style="fill:var(--surface);stroke:var(--ink-2);stroke-width:1.4"/>',
+    supclaim: '<rect x="-3.1" y="-3.1" width="6.2" height="6.2" rx="1" style="fill:var(--sup)"/>',
+    study: '<path d="M0,-6.5L6.5,0L0,6.5L-6.5,0Z" style="fill:var(--ink-2)"/>',
+    planned: '<path d="M0,-6L6,0L0,6L-6,0Z" style="fill:var(--surface);stroke:var(--ink-2);stroke-width:1.4;stroke-dasharray:3 2"/>',
+    proto: '<rect x="-3.5" y="-4.5" width="7" height="9" rx="1" style="fill:var(--surface);stroke:var(--ink-2);stroke-width:1.3"/>',
+    req: '<path d="M-6,0H5.5M1.5,-4.2L5.8,0L1.5,4.2" style="fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"/>',
+  }[name];
+  return `<svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true"${cls ? ' class="' + cls + '"' : ''}>${body}</svg>`;
+}
+const glyphOf = id => {
+  const n = R.get(id), k = kindOf(n);
+  return k === 'Question' ? (isSheet(id) ? glyph('q').replace('>1<', '>' + (sheet.indexOf(n) + 1) + '<') : glyph('oq'))
+    : k === 'Claim' ? glyph(nofail(n) ? 'nofail' : groupOf(n)) : k === 'Study' ? glyph(planned(n) ? 'planned' : 'study')
+    : k === 'Protocol' ? glyph('proto') : k === 'Request' ? glyph('req') : glyph('abt');
+};
+
+/* ------------------------------------------------------------ the sorted layout */
+let lens = 'sorted', lay = {W: 0, H: 0, wide: true};
+function layoutSorted() {
+  const W = stage.clientWidth, wide = W >= 700;
+  stage.classList.toggle('narrow', !wide);
+  const gap = wide ? 14 : 8, cols = wide ? 6 : 3;
+  const colW = (W - gap * (cols - 1)) / cols;
+  const pitch = clamp((colW - 24) / 11, 8.4, 10.8), rowH = wide ? 15.5 : 15, per = Math.max(4, Math.floor((colW - 24) / pitch + 0.01));
+  const colX = i => (i % cols) * (colW + gap);
+  let y = 2, html = '';
+  const band = (x, yy, w, inner, cls) => { html += `<div class="band${cls ? ' ' + cls : ''}" style="left:${x.toFixed(1)}px;top:${yy.toFixed(1)}px;width:${w.toFixed(1)}px">${inner}</div>`; };
+  ql.forEach(d => { d.style.width = colW + 'px'; });
+  const blocks = wide ? [[0, 1, 2, 3, 4, 5]] : [[0, 1, 2], [3, 4, 5]];
+  blocks.forEach((blk, bi) => {
+    const hh = Math.max.apply(null, blk.map(i => ql[i].offsetHeight));
+    blk.forEach(i => {
+      marksOf.get(sheet[i]['@id'])[0].s = {x: colX(i) + 13, y: y + 13};
+      ql[i]._s = {x: colX(i), y: y + 30};
+    });
+    y += 30 + hh + 10;
+    GROUPS.forEach((g, gi) => {
+      if (!blk.some(i => towers[i].rows[g].length)) return;
+      const n = towers.reduce((a, t) => a + t.rows[g].length, 0);
+      band(0, y, W, `${glyph(g)}<b>Claims</b> ${GNAME[g]}${bi === 0 ? ' · ' + n : ''}${gi === 0 && bi === 0 ? '<span class="rel">addresses ↑</span>' : ''}`);
+      y += 18;
+      let hmax = 0;
+      blk.forEach(i => {
+        let yy = y;
+        towers[i].rows[g].forEach(c => {
+          const id = c['@id'], bs = onClaim.get(id), h = rowH + (Math.max(1, Math.ceil(bs.length / per)) - 1) * pitch;
+          const rr = rowOf.get(id);
+          rr.setAttribute('x', colX(i)); rr.setAttribute('y', yy); rr.setAttribute('width', colW); rr.setAttribute('height', h - 1);
+          marksOf.get(id).find(m => m.type === 'claim').s = {x: colX(i) + 9, y: yy + rowH / 2};
+          bs.forEach((b, k) => { byKey.get(b.from + '>' + b.to).s = {x: colX(i) + 24 + (k % per) * pitch, y: yy + rowH / 2 + Math.floor(k / per) * pitch}; });
+          yy += h;
+        });
+        hmax = Math.max(hmax, yy - y);
+      });
+      y += hmax + 7;
+    });
+    y += wide ? 0 : 6;
+  });
+
+  const strip = (list, x0, y0, w, step) => { const n = Math.max(1, Math.floor((w + 2) / step)); list.forEach((m, k) => { m.s = {x: x0 + step / 2 + (k % n) * step, y: y0 + Math.floor(k / n) * step}; }); return Math.ceil(list.length / n) * step; };
+  const oqM = openQ.map(q => marksOf.get(q['@id'])[0]), rqM = reqs.map(r => marksOf.get(r['@id'])[0]);
+  const run = studies.filter(s => !planned(s)), plan = studies.filter(planned), planM = plan.map(s => marksOf.get(s['@id'])[0]);
+  gFeed.textContent = '';
+  if (wide) {
+    /* studies sit under the lines they feed: one pull, along one axis */
+    y += 4;
+    const port = y, cx = i => colX(i) + colW / 2, placed = [];
+    sheet.forEach((q, i) => el('path', {class: 'port', d: `M${colX(i) + 4},${port}H${colX(i) + colW - 4}`, style: '--d:560ms'}, gFeed));
+    band(0, port + 8, 170, `${glyph('study')}<b>Studies</b> ${run.length} ran`, 'short');
+    band(W - 150, port + 8, 150, '<span class="rel" style="margin-left:auto">is grounded in ↓</span>', 'short');
+    const want = run.map(s => {
+      const f = feeds.get(s['@id']), m = marksOf.get(s['@id'])[0];
+      let a = 0, n = 0; sheet.forEach((q, i) => { const k = f[q['@id']] || 0; a += k * cx(i); n += k; });
+      return {m, f, x: n ? a / n : W - 26};
+    }).sort((p, q) => q.m.r - p.m.r || p.x - q.x);
+    const cand = [];
+    for (let lane = 0; lane < 6; lane++) for (let k = 0; k <= 14; k++) (k ? [1, -1] : [1]).forEach(sg => cand.push({dx: sg * k * 6, dy: lane * 10, cost: lane * 17 + k * 6}));
+    cand.sort((p, q) => p.cost - q.cost);
+    const top = port + 46;
+    want.forEach(w => {
+      const r = w.m.r;
+      for (const c of cand) {
+        const x = clamp(w.x + c.dx, r + 2, W - r - 2), yy = top + c.dy;
+        if (placed.every(p => Math.hypot(p.x - x, p.y - yy) >= p.r + r + 3)) { placed.push({x, y: yy, r}); w.m.s = {x, y: yy}; break; }
+      }
+    });
+    want.forEach(w => sheet.forEach((q, i) => {
+      const k = w.f[q['@id']]; if (!k) return;
+      const x1 = w.m.s.x, y1 = w.m.s.y - w.m.r, x2 = cx(i) + clamp((x1 - cx(i)) * 0.4, -colW * 0.42, colW * 0.42), my = (y1 + port) / 2;
+      el('path', {d: `M${x1.toFixed(1)},${y1.toFixed(1)}C${x1.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${port}`, 'stroke-width': Math.min(3.2, 0.7 + 0.26 * k).toFixed(2), style: '--d:620ms'}, gFeed);
+    }));
+    y = Math.max.apply(null, placed.map(p => p.y + p.r)) + 14;
+  } else {
+    band(0, y, W, `${glyph('study')}<b>Studies</b> ${run.length} ran<span class="rel">is grounded in ↓</span>`);
+    const order = run.slice().sort((a, b) => evOfStudy.get(b['@id']).length - evOfStudy.get(a['@id']).length).map(s => marksOf.get(s['@id'])[0]);
+    y += 36; y += strip(order, 0, y, W, 30) - 8;
+  }
+  band(0, y, W, `${glyph('proto')}<b>Protocols</b> ${protos.length}, written before a run<span class="rel">follows ↓</span>`);
+  y += 30;
+  y += strip(protos.map(p => marksOf.get(p['@id'])[0]), 0, y, W, wide ? 17 : 18) - 2;
+  /* what the night left open, and what it asks for next */
+  band(0, y, W, `<b>Left open</b>`);
+  y += 30;
+  const groups = [[oqM, 22, `${openQ.length} questions`], [rqM, 24, `${reqs.length} requests`], [planM, 26, `${plan.length} studies asked for`]];
+  if (wide) {
+    let x = 0;
+    groups.forEach(([list, step, text]) => { strip(list, x, y, list.length * step, step); band(x + list.length * step + 6, y - 7, Math.min(200, W - x - list.length * step - 6), text, 'short cap'); x += list.length * step + 6 + text.length * 6.6 + 40; });
+    y += 14;
+  } else {
+    groups.forEach(([list, step, text]) => { strip(list, 0, y, list.length * step, step); band(list.length * step + 6, y - 7, W - list.length * step - 6, text, 'short cap'); y += 27; });
+    y -= 12;
+  }
+  bands.innerHTML = html;
+  lay = {W, H: y + 4, wide};
+}
+
+/* ------------------------------------------------------------ the pull: a small force layout */
+const sim = {list: null, byId: new Map(), links: [], alpha: 0, target: 0, raf: 0, W: 0, H: 0};
+const LK = [];                    /* the relations drawn as lines when pulled */
+claims.forEach(c => arr(c.addresses).forEach(q => LK.push({a: c['@id'], b: q, cls: 'addr'})));
+B.forEach(b => LK.push({a: b.from, b: b.to, cls: b.role, about: b.about, claim: b.claim}));
+evid.forEach(e => LK.push({a: e['@id'], b: e.is_grounded_in, cls: 'grd'}));
+reqs.forEach(r => { arr(r.request_target).forEach(t => LK.push({a: r['@id'], b: t, cls: 'req'})); arr(r.request_for).forEach(t => LK.push({a: r['@id'], b: t, cls: 'req'})); });
+LK.forEach(l => { l.el = el('line', {class: l.cls + (l.about === false ? ' far' : '')}, gLinks); });
+
+function pulledSize() {
+  const W = stage.clientWidth, wide = W >= 700;
+  return {W, H: wide ? clamp(window.innerHeight - 150, 600, 780) : clamp(W * 1.6, 520, 680)};
+}
+function simBuild() {
+  const {W, H} = pulledSize(), u = clamp(Math.sqrt(W * H / (860 * 640)), 0.55, 1.12);
+  sim.W = W; sim.H = H; sim.u = u; sim.byId.clear();
+  const start = id => { const ms = marksOf.get(id), m = ms.find(x => x.type !== 'bear') || ms[0]; return {x: m.s.x * (W / lay.W), y: clamp(m.s.y * (H / lay.H), 12, H - 12)}; };
+  const put = (id, o) => { const p = start(id); sim.byId.set(id, Object.assign({id, x: p.x, y: p.y, vx: 0, vy: 0, fx: null, fy: null, g: 0}, o)); };
+  const wts = towers.map(t => Math.sqrt(1 + GROUPS.reduce((a, g) => a + t.rows[g].length * 3, 0) + B.filter(b => lineOf(R.get(b.to)) === t.q['@id']).length));
+  const tot = wts.reduce((a, b) => a + b, 0);
+  let ang = -Math.PI * 0.80;
+  sheet.forEach((q, i) => {
+    const span = wts[i] / tot * Math.PI * 2, mid = ang + span / 2; ang += span;
+    const p = start(q['@id']);
+    const nc = GROUPS.reduce((a, g) => a + towers[i].rows[g].length, 0);
+    put(q['@id'], {r: 15, c: 300, pin: true, ring: (30 + 13 * Math.sqrt(nc)) * u, fx: p.x, fy: p.y, tx: W / 2 + Math.cos(mid) * W * 0.34, ty: H / 2 + Math.sin(mid) * H * 0.325});
+  });
+  openQ.forEach(q => put(q['@id'], {r: 8, c: 34, g: 0.02}));
+  claims.forEach(c => put(c['@id'], {r: 7, c: 52, g: 0.001}));
+  evid.forEach(e => put(e['@id'], {r: 3.6, c: 6}));
+  studies.forEach(s => { const m = marksOf.get(s['@id'])[0]; put(s['@id'], {r: m.r + 1, c: 40, g: 0.012}); });
+  reqs.forEach(r => put(r['@id'], {r: 8, c: 22, g: 0.004}));
+  sim.list = Array.from(sim.byId.values());
+  sim.list.forEach(n => { n.c *= u * u; if (!n.pin) n.r *= Math.max(0.8, u); });
+  const N = id => sim.byId.get(id);
+  sim.links = LK.map(l => {
+    const s = N(l.a), t = N(l.b);
+    const d = l.cls === 'addr' ? (isSheet(l.b) ? [t.ring / u, 0.6, 0] : [70, 0.05, 0.8])
+      : l.cls === 'grd' ? [48, 0.34 / Math.sqrt(evOfStudy.get(l.b).length), 1]
+      : l.cls === 'req' ? (kindOf(R.get(l.b)) === 'Study' ? [36, 0.3, 0.9] : [26, 0.5, 0.05])
+      : l.claim ? [60, 0.02, 0.5] : l.about ? [15, 0.9, 0.05] : [44, 0.04, 0.15];
+    return {s, t, len: d[0] * u, k: d[1], b: d[2]};
+  });
+  sim.alpha = 1; sim.target = 0;
+}
+function tick() {
+  const a = sim.alpha, ns = sim.list, W = sim.W, H = sim.H, cx = W / 2, cy = H / 2, far = 67600 * sim.u * sim.u;
+  for (const n of ns) if (n.pin && !n.held) { n.fx += (n.tx - n.fx) * 0.12; n.fy += (n.ty - n.fy) * 0.12; }
+  for (const l of sim.links) {
+    const s = l.s, t = l.t;
+    let dx = t.x + t.vx - s.x - s.vx, dy = t.y + t.vy - s.y - s.vy;
+    const d = Math.sqrt(dx * dx + dy * dy) || 0.001, f = (d - l.len) / d * a * l.k;
+    dx *= f; dy *= f;
+    t.vx -= dx * l.b; t.vy -= dy * l.b; s.vx += dx * (1 - l.b); s.vy += dy * (1 - l.b);
+  }
+  for (let i = 0; i < ns.length; i++) {
+    const p = ns[i];
+    for (let j = i + 1; j < ns.length; j++) {
+      const q = ns[j];
+      let dx = p.x - q.x, dy = p.y - q.y, d2 = dx * dx + dy * dy;
+      if (d2 > far) continue;
+      if (d2 < 0.5) { dx = ((i * 7 + j * 13) % 11 - 5) * 0.2 + 0.1; dy = ((i * 5 + j * 3) % 7 - 3) * 0.2 + 0.1; d2 = dx * dx + dy * dy; }
+      const w = a / d2;
+      p.vx += dx * w * q.c; p.vy += dy * w * q.c; q.vx -= dx * w * p.c; q.vy -= dy * w * p.c;
+      const min = p.r + q.r + 2;
+      if (d2 < min * min) { const d = Math.sqrt(d2), o = (min - d) / d * 0.3; p.vx += dx * o; p.vy += dy * o; q.vx -= dx * o; q.vy -= dy * o; }
+    }
+  }
+  for (const n of ns) {
+    if (n.fx != null) { n.x = n.fx; n.y = n.fy; n.vx = n.vy = 0; continue; }
+    if (n.g) { n.vx += (cx - n.x) * n.g * a; n.vy += (cy - n.y) * n.g * a; }
+    n.vx *= 0.6; n.vy *= 0.6;
+    n.x = clamp(n.x + n.vx, n.r + 5, W - n.r - 5); n.y = clamp(n.y + n.vy, n.r + 5, H - n.r - 5);
+  }
+  sim.alpha += (sim.target - sim.alpha) * 0.0228;
+}
+function paint() {
+  if (lens === 'sorted') {
+    marks.forEach(m => { m.el.style.transform = `translate(${m.s.x.toFixed(1)}px,${m.s.y.toFixed(1)}px)`; });
+    ql.forEach(d => { d.style.left = d._s.x + 'px'; d.style.top = d._s.y + 'px'; });
+    stage.style.height = lay.H + 'px'; svg.setAttribute('height', lay.H);
+    return;
+  }
+  const k = Math.max(0.78, sim.u);
+  marks.forEach(m => {
+    const n = m.node && sim.byId.get(m.node);
+    if (n) m.el.style.transform = `translate(${n.x.toFixed(1)}px,${n.y.toFixed(1)}px) scale(${(m.type === 'qd' ? 1 : m.ps * k).toFixed(2)})`;
+  });
+  LK.forEach(l => {
+    const s = sim.byId.get(l.a), t = sim.byId.get(l.b);
+    l.el.setAttribute('x1', s.x.toFixed(1)); l.el.setAttribute('y1', s.y.toFixed(1)); l.el.setAttribute('x2', t.x.toFixed(1)); l.el.setAttribute('y2', t.y.toFixed(1));
+  });
+  stage.style.height = sim.H + 'px'; svg.setAttribute('height', sim.H);
+}
+const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function run() {
+  if (sim.raf) return;
+  stage.classList.add('live');
+  const step = () => {
+    sim.raf = 0;
+    if (lens !== 'pulled') return;
+    tick(); tick(); tick(); paint();
+    if (sim.alpha > 0.004 || sim.target > 0) sim.raf = requestAnimationFrame(step); else stage.classList.remove('live');
+  };
+  sim.raf = requestAnimationFrame(step);
+}
+function settle() { for (let i = 0; i < 420 && sim.alpha > 0.004; i++) tick(); }
+
+function setLens(next, quick) {
+  if (next === lens) return;
+  lens = next;
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lens === lens)));
+  stage.classList.remove('intro');
+  stage.classList.toggle('pulled', lens === 'pulled');
+  hideTip();
+  if (lens === 'pulled') {
+    const fresh = !sim.list || Math.abs(sim.W - stage.clientWidth) > 2;
+    if (fresh) simBuild();
+    if (fresh && !still && !quick) { paint(); run(); }
+    else { if (fresh) settle(); tween(); paint(); }
+  } else {
+    if (sim.raf) { cancelAnimationFrame(sim.raf); sim.raf = 0; }
+    stage.classList.remove('live');
+    tween(); paint();
+  }
+  note(); drawSel();
+}
+let tweenT = 0;
+function tween() { stage.classList.add('tween'); clearTimeout(tweenT); tweenT = setTimeout(() => stage.classList.remove('tween'), 900); }
+
+/* ------------------------------------------------------------ picking */
+let sel = null;                   /* {id} for a record, {kind} for a row of the key */
+function relatedOf(id) {
+  const n = R.get(id), k = kindOf(n), keys = new Set([id]), ids = new Set([id]), lines = [];
+  const lit = x => { keys.add(x); ids.add(x); };
+  const bear = b => { keys.add(b.from + '>' + b.to); ids.add(b.from); };
+  if (k === 'Question') {
+    claims.filter(c => arr(c.addresses).includes(id)).forEach(c => {
+      lit(c['@id']); onClaim.get(c['@id']).forEach(b => { bear(b); if (!b.claim) lit(R.get(b.from).is_grounded_in); });
+      if (!isSheet(id)) lines.push([c['@id'], id, 'addresses']);
+    });
+  } else if (k === 'Claim') {
+    arr(n.addresses).forEach(q => { lit(q); if (!isSheet(q)) lines.push([id, q, 'addresses']); });
+    const first = new Map();
+    onClaim.get(id).forEach(b => {
+      bear(b);
+      if (b.claim) lit(b.from); else { const s = R.get(b.from).is_grounded_in; lit(s); if (!first.has(s)) first.set(s, b.from + '>' + id); }
+    });
+    first.forEach((k, s) => lines.push([k, s, 'is grounded in']));
+    arr(n.supports).forEach(t => { lit(t); keys.add(id + '>' + t); });
+    reqs.filter(r => arr(r.request_target).includes(id)).forEach(r => { lit(r['@id']); lines.push([r['@id'], id, 'asks to test']); });
+  } else if (k === 'Evidence') {
+    ofEvid.get(id).forEach(b => { bear(b); lit(b.to); lit(lineOf(R.get(b.to))); lines.push([b.from + '>' + b.to, n.is_grounded_in, 'is grounded in']); });
+    lit(n.is_grounded_in);
+  } else if (k === 'Study') {
+    evOfStudy.get(id).forEach(e => ofEvid.get(e).forEach(b => { bear(b); lines.push([b.from + '>' + b.to, id, 'is grounded in']); }));
+    arr(n.follows).forEach(p => { lit(p); lines.push([id, p, 'follows']); });
+    reqs.filter(r => arr(r.request_for).includes(id)).forEach(r => { lit(r['@id']); lines.push([r['@id'], id, 'asks for']); });
+  } else if (k === 'Protocol') {
+    studies.filter(s => arr(s.follows).includes(id)).forEach(s => { lit(s['@id']); lines.push([s['@id'], id, 'follows']); });
+  } else if (k === 'Request') {
+    arr(n.request_target).forEach(t => { lit(t); lines.push([id, t, 'asks to test']); });
+    arr(n.request_for).forEach(t => { lit(t); lines.push([id, t, 'asks for']); });
+  }
+  return {keys, ids, lines};
+}
+function kindKeys(kind) {
+  const keys = new Set(), ids = new Set();
+  marks.forEach(m => {
+    const k = kindOf(R.get(m.id));
+    const hit = m.type === 'bear' ? (kind === 'Evidence' && k === 'Evidence') : k === kind;
+    if (hit) { keys.add(m.key); ids.add(m.id); }
+  });
+  return {keys, ids, lines: []};
+}
+function drawSel() {
+  gOver.textContent = '';
+  marks.forEach(m => m.el.classList.remove('on', 'sel'));
+  rowOf.forEach(r => r.classList.remove('on', 'sel'));
+  ql.forEach(d => d.classList.remove('on'));
+  LK.forEach(l => l.el.classList.remove('on'));
+  stage.classList.toggle('has-sel', !!sel);
+  if (!sel) return;
+  const rel = sel.kind ? kindKeys(sel.kind) : relatedOf(sel.id);
+  marks.forEach(m => { if (rel.keys.has(m.key)) m.el.classList.add('on'); if (!sel.kind && m.id === sel.id) m.el.classList.add('on', 'sel'); });
+  rowOf.forEach((r, id) => { if (rel.ids.has(id) && sel.id && kindOf(R.get(sel.id)) !== 'Question') r.classList.add('on'); if (id === sel.id) r.classList.add('sel'); });
+  ql.forEach(d => { if (rel.ids.has(d.dataset.id)) d.classList.add('on'); });
+  LK.forEach(l => { if (rel.ids.has(l.a) && rel.ids.has(l.b)) l.el.classList.add('on'); });
+  if (lens !== 'sorted') return;
+  const seen = new Set();
+  rel.lines.forEach(([a, b, word]) => {
+    const p = byKey.get(a).s, q = byKey.get(b).s;
+    const tall = Math.abs(q.y - p.y) > Math.abs(q.x - p.x) * 0.5;
+    const c1 = tall ? {x: p.x, y: (p.y + q.y) / 2} : {x: p.x + (q.x - p.x) * 0.25, y: Math.min(p.y, q.y) - Math.abs(q.x - p.x) * 0.22 - 10};
+    const c2 = tall ? {x: q.x, y: (p.y + q.y) / 2} : {x: p.x + (q.x - p.x) * 0.75, y: Math.min(p.y, q.y) - Math.abs(q.x - p.x) * 0.22 - 10};
+    const mid = (u, v) => ({x: (u.x + v.x) / 2, y: (u.y + v.y) / 2});
+    const a1 = mid(p, c1), bc = mid(c1, c2), b2 = mid(c2, q), a2 = mid(a1, bc), b1 = mid(bc, b2), m = mid(a2, b1);
+    const f = v => v.x.toFixed(1) + ',' + v.y.toFixed(1);
+    el('path', {d: `M${f(p)}C${f(a1)} ${f(a2)} ${f(m)}C${f(b1)} ${f(b2)} ${f(q)}`}, gOver);
+    if (!seen.has(word)) { seen.add(word); el('text', {x: m.x + 7, y: m.y + 3}, gOver).textContent = word; }
+  });
+}
+function pick(next, from) {
+  sel = next;
+  $('#frame').classList.toggle('picked', !!sel);
+  document.body.classList.toggle('picked-pad', !!sel && !lay.wideFrame);
+  drawSel(); card();
+  if (sel && sel.id && (from !== 'stage' || !lay.wideFrame)) reveal(sel.id);   /* on a phone the card covers the lower half */
+}
+function reveal(id) {
+  const m = (marksOf.get(id) || [])[0]; if (!m) return;
+  const r = m.el.getBoundingClientRect(), sheetH = lay.wideFrame ? 0 : $('#card').getBoundingClientRect().height;
+  if (r.top < 70 || r.bottom > window.innerHeight - sheetH - 30) window.scrollBy({top: r.top - (window.innerHeight - sheetH) * 0.4, behavior: still ? 'auto' : 'smooth'});
+}
+
+/* ------------------------------------------------------------ the card: text, only for what is picked */
+const WORDS = {
+  Question: 'Scientific unknowns that we want to make known, and are addressable by the systematic application of research methods',
+  Claim: 'Atomic, generalized assertions about the world that (propose to) answer research questions',
+  Evidence: 'A specific empirical observation from a particular application of a research method',
+  Study: 'A scientific study that leads to evidence',
+  Protocol: 'A Protocol that a Study follows.',
+  Request: 'A request for a Study that may elucidate a Claim',
+};
+const STRAIN = {
+  Question: ['A question in MIRA is a scientific unknown. Line 5 of the sheet asks how to build.', 'A question cannot point at a question: no relation says which open question came out of which line.'],
+  Claim: ['How firm a claim is has no slot. Here it is a sentence inside the claim.', 'Before and after has no slot. A guess counts because it was written before its run, and the record can say so only in words.'],
+  Evidence: ['The schema works out no verdict, and this page works out none. A guess that held in part is a row with marks of both kinds.'],
+  Study: ['What a run does not show has no record. The limits of each run are in its text.'],
+  Protocol: [],
+  Request: ['Whose a choice is has no place. A request can say so only in its text.'],
+};
+const HERE = {
+  Question: () => `${sheet.length} are the lines of Sid's sheet, word for word. ${openQ.length} more are questions that the night left open.`,
+  Claim: () => `${claims.length} claims: ${GROUPS.map(g => claims.filter(c => groupOf(c) === g).length + ' ' + GNAME[g]).join(', ')}. A dotted square is a guess that could not have failed. Under each line the guesses are ordered by their marks: only supporting ones first, then some of each, then only opposing ones, then none that settle it. That order is this page's. The records hold no verdict.`,
+  Evidence: () => `${evid.length} observations, each one sentence in the past tense, with the file it rests on and its lines where the build found them. A mark stands under every claim that its observation bears on, so ${B.filter(b => !b.claim).length} marks show ${evid.length} observations. A small green square is a claim that supports another claim.`,
+  Study: () => `${studies.filter(s => !planned(s)).length} that ran, and ${studies.filter(planned).length} that a request asks for. A larger diamond grounds more observations.`,
+  Protocol: () => `${protos.length} files written before a run: the procedure, each brief, the trial's tasks.`,
+  Request: () => `${reqs.length} requests. Each names the claim it would test, and two name a study that is designed.`,
+};
+const ROLE = {sup: 'supports', opp: 'opposes', abt: 'speaks to, and settles nothing'};
+const ref = (id, pre, g) => `<button type="button" class="ref" data-go="${esc(id)}"><span class="gl">${g || glyphOf(id)}</span><span>${pre ? '<i>' + esc(pre) + '</i> ' : ''}${esc(R.get(id).title)}</span></button>`;
+const lab = t => `<p class="lab">${esc(t)}</p>`;
+function fileOf(e) {
+  const url = e.observationBase, ls = V.lines[e['@id']];
+  let label = url.startsWith(V.art) ? url.slice(V.art.length) : url, href = url;
+  if (ls && ls.length) {
+    const a = ls[0], b = ls[ls.length - 1];
+    href = url + (url.endsWith('.md') ? '?plain=1' : '') + '#L' + a;
+    if (a === b) label += ', line ' + a; else if (b - a < 30) { href += '-L' + b; label += ', lines ' + a + ' to ' + b; } else label += ', from line ' + a;
+  }
+  return `<a class="file" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`;
+}
+function card() {
+  const c = $('#card');
+  if (!sel) { c.innerHTML = ''; return; }
+  let h = '';
+  const head = (g, text, id) => `<div class="chead"><span class="gl">${g}</span><span>${text}</span>${id ? '<code>' + esc(id) + '</code>' : ''}<button type="button" class="x" data-close>Close</button></div>`;
+  if (sel.kind) {
+    const k = sel.kind, g = {Question: 'q', Claim: 'account', Evidence: 'sup', Study: 'study', Protocol: 'proto', Request: 'req'}[k];
+    h += head(glyph(g), 'A kind of record') + `<h2>${k}</h2><p class="said">${esc(WORDS[k])}<br><span class="quiet">MIRA's schema, in its own words</span></p><p>${esc(HERE[k]())}</p>`;
+    if (STRAIN[k].length) h += lab('Where the schema strains here, in the session\'s view') + STRAIN[k].map(s => `<p class="quiet">${esc(s)}</p>`).join('');
+  } else {
+    const id = sel.id, n = R.get(id), k = kindOf(n);
+    if (k === 'Question') {
+      const i = sheet.indexOf(n), cs = claims.filter(c => arr(c.addresses).includes(id));
+      const ev = new Set(), st = new Set();
+      cs.forEach(c => onClaim.get(c['@id']).forEach(b => { if (!b.claim) { ev.add(b.from); st.add(R.get(b.from).is_grounded_in); } }));
+      h += head(glyphOf(id), i >= 0 ? 'Question · line ' + (i + 1) + ' of the sheet' : 'Question · left open', id) + `<h2${n.title.length > 130 ? ' class="long"' : ''}>${esc(n.title)}</h2>`;
+      h += `<p class="quiet">${esc(n.content || '')}</p><p>${cs.length ? `${cs.length} claim${cs.length === 1 ? ' addresses' : 's address'} it, with ${ev.size} observation${ev.size === 1 ? '' : 's'} from ${st.size} stud${st.size === 1 ? 'y' : 'ies'}.` : 'No claim addresses it.'}</p>`;
+      GROUPS.forEach(g => { const l = cs.filter(c => groupOf(c) === g); if (l.length) h += lab('Claims ' + GNAME[g]) + l.map(c => ref(c['@id'])).join(''); });
+    } else if (k === 'Claim') {
+      const g = groupOf(n), parts = (n.content || '').split(' How firm: ');
+      h += head(glyphOf(id), 'Claim · ' + GNAME[g], id) + `<h2${n.title.length > 130 ? ' class="long"' : ''}>${esc(n.title)}</h2><p${g === 'guess' ? ' class="quiet"' : ''}>${esc(parts[0])}</p>`;
+      if (parts[1]) h += `<p class="quiet"><b>How firm:</b> ${esc(parts[1])}</p>`;
+      const bs = onClaim.get(id);
+      if (bs.length) h += lab('What bears on it') + bs.map(b => ref(b.from, b.claim ? 'a claim that supports it:' : ROLE[b.role] + ':', glyph(b.claim ? 'supclaim' : b.role))).join('');
+      else h += `<p class="quiet">No observation stands under it. In the records it is a view of the session.</p>`;
+      if (arr(n.supports).length) h += lab('It supports') + arr(n.supports).map(t => ref(t)).join('');
+      h += lab('Addresses') + arr(n.addresses).map(q => ref(q)).join('');
+      const rq = reqs.filter(r => arr(r.request_target).includes(id));
+      if (rq.length) h += lab('A request would test it') + rq.map(r => ref(r['@id'])).join('');
+    } else if (k === 'Evidence') {
+      const note = (n.content || '').replace(/\s*In the file:.*$/, '');
+      h += head(glyph('abt'), 'Evidence · one observation', id) + `<h2${n.title.length > 130 ? ' class="long"' : ''}>${esc(n.title)}</h2>`;
+      if (note) h += `<p class="quiet">${esc(note)}</p>`;
+      h += ofEvid.get(id).map(b => ref(b.to, ROLE[b.role] + ':', glyph(b.role))).join('');
+      h += lab('Is grounded in') + ref(n.is_grounded_in) + lab('Rests on this file') + fileOf(n);
+    } else if (k === 'Study') {
+      const m = /^(.*?)\s*Results: (\S+)$/.exec(n.content || ''), ev = evOfStudy.get(id);
+      h += head(glyphOf(id), planned(n) ? 'Study · asked for, not run' : 'Study · ran', id) + `<h2${n.title.length > 130 ? ' class="long"' : ''}>${esc(n.title)}</h2><p>${esc(m ? m[1] : n.content || '')}</p>`;
+      if (m) h += `<a class="file" href="${esc(m[2])}" target="_blank" rel="noopener">its results ↗</a>`;
+      const rq = reqs.filter(r => arr(r.request_for).includes(id));
+      if (rq.length) h += lab('Asked for by') + rq.map(r => ref(r['@id'])).join('');
+      if (arr(n.follows).length) h += lab('Follows') + arr(n.follows).map(p => ref(p)).join('');
+      if (ev.length) h += lab(ev.length + ' observation' + (ev.length === 1 ? '' : 's') + ' grounded in it') + ev.map(e => ref(e)).join('');
+      else if (!planned(n)) h += `<p class="quiet">No observation is grounded in it.</p>`;
+    } else if (k === 'Protocol') {
+      const st = studies.filter(s => arr(s.follows).includes(id));
+      h += head(glyphOf(id), 'Protocol · written before a run') + `<h2${n.title.length > 130 ? ' class="long"' : ''}>${esc(n.title)}</h2><p>${esc(n.content || '')}</p>`;
+      h += `<a class="file" href="${esc(id + (id.endsWith('.md') ? '?plain=1' : ''))}" target="_blank" rel="noopener">${esc(id.startsWith(V.art) ? id.slice(V.art.length) : id)} ↗</a>`;
+      h += st.length ? lab('Followed by') + st.map(s => ref(s['@id'])).join('') : `<p class="quiet">No study names it by itself. Every builder was given it.</p>`;
+    } else if (k === 'Request') {
+      h += head(glyphOf(id), 'Request · asks for a next study', id) + `<h2${n.title.length > 130 ? ' class="long"' : ''}>${esc(n.title)}</h2><p>${esc(n.content || '')}</p>`;
+      h += lab('Would test') + arr(n.request_target).map(t => ref(t)).join('');
+      if (arr(n.request_for).length) h += lab('Asks for') + arr(n.request_for).map(t => ref(t)).join('');
+    }
+  }
+  c.innerHTML = h; c.scrollTop = 0;
+}
+
+/* ------------------------------------------------------------ key, note, foot */
+function key() {
+  const n = k => all(k).length;
+  const mini = (gs, text) => `<div class="mini"><span class="mr">${gs.map(g => glyph(g)).join('')}</span><span>${text}</span></div>`;
+  $('#mini').innerHTML =
+    mini(['account', 'sup', 'sup', 'sup'], 'a claim taken from the runs, and three observations that support it') +
+    mini(['guess', 'sup', 'sup', 'opp'], 'a guess written before its run, with two for and one against') +
+    mini(['guess', 'opp'], 'a guess that its run opposed') +
+    mini(['guess', 'abt'], 'an observation that speaks to it and settles nothing') +
+    mini(['account'], 'a claim with no observation under it');
+  const row = (k, g, text) => `<button type="button" class="krow" data-kind="${k}"><span class="gl">${g}</span><b>${k}</b><span class="n">${n(k)}</span><small>${text}</small></button>`;
+  $('#krows').innerHTML =
+    row('Question', glyph('q'), `the six lines of Sid's sheet; ${glyph('oq')} seven more left open`) +
+    row('Claim', glyph('account'), 'a sentence that could answer a question') +
+    row('Evidence', glyph('sup'), 'one observation, with the file it rests on') +
+    row('Study', glyph('study'), 'a run, a count or a reader\'s check; larger grounds more observations') +
+    row('Protocol', glyph('proto'), 'written before a run') +
+    row('Request', glyph('req'), 'asks for the next study');
+}
+function note() {
+  const line = (cls, text) => `<i><svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" class="${cls}"/></svg>${text}</i>`;
+  $('#note').innerHTML = lens === 'pulled'
+    ? line('sup', 'supports') + line('opp', 'opposes') + line('abt', 'speaks to, settles nothing') + line('addr', 'addresses, or is grounded in') + line('req', 'a request') + '<i class="wide">Each mark is pulled toward what it is related to. Drag any of them. The 19 protocols are not drawn here.</i>'
+      + '<ol class="lines">' + sheet.map((q, i) => `<li><button type="button" data-go="${q['@id']}"><span class="gl">${glyphOf(q['@id'])}</span><span>${esc(q.title)}</span></button></li>`).join('') + '</ol>'
+    : `<i>${glyph('nofail')} a guess that could not have failed</i><i>${glyph('drafted')} drafted</i><i>${glyph('proposal')} proposed</i><i>${glyph('supclaim')} a claim that supports a claim</i>`;
+}
+$('#foot').innerHTML = `All ${V.records} records are in <code>graph.mira.jsonld</code>. This page carries a copy of that file and draws ${marksOf.size} of its records. Links to result files go to commit <code>${esc(V.commit)}</code>. Not drawn as marks: the report and the notebook, the one maker of every record, and the seven containers, which are the groups in the picture. The same records as text are in <code>ledger.html</code>, beside this page in the experiment's folder. MIRA's schema is a draft, version 0.1 (tentative).`;
+
+/* ------------------------------------------------------------ events */
+const tip = $('#tip');
+function hideTip() { tip.hidden = true; }
+function tipFor(t) {
+  const row = t.closest('.row'), g = t.closest('.m'), q = t.closest('.ql');
+  const id = (row || g || q).dataset.id, n = R.get(id), k = kindOf(n);
+  let top = k;
+  if (g && g.classList.contains('bear')) { const m = byKey.get(g.dataset.key); top = (m.el.classList.contains('fromclaim') ? 'Claim that ' : 'Evidence · ') + (lens === 'pulled' ? 'one observation' : ROLE[['sup', 'opp', 'abt'].find(r => g.classList.contains(r))]); }
+  else if (k === 'Claim') top = 'Claim · ' + GNAME[groupOf(n)];
+  else if (k === 'Question') top = isSheet(id) ? 'Question · line ' + (sheet.indexOf(n) + 1) + ' of the sheet' : 'Question · left open';
+  else if (k === 'Study') top = planned(n) ? 'Study · asked for' : 'Study · ' + evOfStudy.get(id).length + ' observations';
+  const title = n.title.length > 170 ? n.title.slice(0, 168) + '…' : n.title;
+  tip.innerHTML = `<b>${esc(top)}</b>${esc(title)}`;
+  tip.hidden = false;
+  const r = (g || row || q).getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = clamp(r.left + r.width / 2 - w / 2, 6, window.innerWidth - w - 6) + 'px';
+  tip.style.top = (r.top - h - 8 < 4 ? r.bottom + 8 : r.top - h - 8) + 'px';
+}
+stage.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || drag) return; const t = e.target.closest('.m, .row, .ql'); if (t) tipFor(t); else hideTip(); });
+stage.addEventListener('pointerleave', hideTip);
+let finger = false;              /* a finger cannot hit one small mark: in a row it picks the row's claim, and the card lists the marks */
+document.addEventListener('pointerdown', e => { finger = e.pointerType === 'touch'; }, true);
+const idAt = t => {
+  const x = t.closest('.m, .row, .ql'); if (!x) return null;
+  if (finger && lens === 'sorted' && x.classList.contains('bear')) return byKey.get(x.dataset.key).to;
+  return x.dataset.id;
+};
+stage.addEventListener('click', e => {
+  if (lens === 'pulled' && e.target.closest('svg')) return;      /* pulled: the pointer handlers below decide */
+  const id = idAt(e.target);
+  pick(id ? {id} : null, 'stage');
+});
+stage.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const id = idAt(e.target); if (!id) return;
+  e.preventDefault(); pick({id}, 'stage');
+});
+let drag = null;
+svg.addEventListener('pointerdown', e => {
+  if (lens !== 'pulled') return;
+  const g = e.target.closest('.m'), m = g && byKey.get(g.dataset.key), n = m && m.node && sim.byId.get(m.node);
+  drag = {n, id: g ? g.dataset.id : null, x: e.clientX, y: e.clientY, moved: false};
+  if (n) svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag || !drag.n) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+  drag.moved = true; hideTip();
+  const r = svg.getBoundingClientRect(), n = drag.n;
+  n.held = true; n.fx = clamp(e.clientX - r.left, 8, sim.W - 8); n.fy = clamp(e.clientY - r.top, 8, sim.H - 8);
+  if (n.pin) { n.tx = n.fx; n.ty = n.fy; }
+  sim.target = 0.22; if (sim.alpha < 0.1) sim.alpha = 0.1; run();
+});
+const drop = e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.n) { d.n.held = false; if (!d.n.pin) { d.n.fx = d.n.fy = null; } sim.target = 0; }
+  if (!d.moved && e.type === 'pointerup') pick(d.id ? {id: d.id} : null, 'stage');
+};
+svg.addEventListener('pointerup', drop);
+svg.addEventListener('pointercancel', drop);
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'), k = e.target.closest('[data-kind]'), l = e.target.closest('[data-lens]');
+  if (go) pick({id: go.dataset.go});
+  else if (k) pick(sel && sel.kind === k.dataset.kind ? null : {kind: k.dataset.kind});
+  else if (l) setLens(l.dataset.lens);
+  else if (e.target.closest('[data-close]')) pick(null);
+  else if (e.target.closest('#chain')) pick({id: '#e-share'});
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel) pick(null); });
+let lastW = 0, rz = 0;
+function relayout() {
+  const w = stage.clientWidth; if (w < 120 || Math.abs(w - lastW) < 2) return; lastW = w;   /* no width: the page is not shown */
+  const was = lens;
+  stage.classList.remove('pulled'); lens = 'sorted'; layoutSorted();
+  lay.wideFrame = window.innerWidth >= 900;      /* the card stands beside the picture; under 900 it is a sheet over it */
+  if (was === 'pulled') { lens = 'pulled'; stage.classList.add('pulled'); simBuild(); settle(); }
+  paint(); drawSel();
+}
+window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(relayout); });
+
+/* ------------------------------------------------------------ start */
+key(); note();
+const delay = {qd: 0, oq: 80, claim: 160, bear: 330, study: 620, req: 520, proto: 760};
+marks.forEach(m => m.el.style.setProperty('--d', delay[m.type] + 'ms'));
+ql.forEach(d => d.style.setProperty('--d', '60ms'));
+relayout();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { lastW = 0; relayout(); });
+setTimeout(() => stage.classList.remove('intro'), 1500);
+window.__map = {pick, setLens, sim, marks};      /* for check.js */
+})();
+</script>
+</body>
+</html>
