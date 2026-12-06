@@ -2587,3 +2587,11 @@ say; nobody else has seen it.
 An attempt to fetch the d3 library for the second view failed: the
 container's npm does not reach its registry. The layout was written by
 hand instead, which also leaves the page with nothing to load but fonts.
+
+Published at 11:45 over the same artifact, "Code in Softland, as MIRA
+records", as version `1796557520-b89c`, private to Sid; the text page
+was its first version. Before that publish the picture's marks were
+moved from style attributes to classes, since neither page published
+before had used a style attribute and the viewer's rule for them was not
+known; the 25 checks held again. The picture was not looked at inside
+the viewer. Pushed to the branch as `27668e5` and `da12851`.
