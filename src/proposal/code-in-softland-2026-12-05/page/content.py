@@ -1,5 +1,11 @@
-"""The page's typed figures. Every number is copied from a run's RESULT file,
+"""The page's evidence: its typed figures, and the passages that were checked
+against the runs' files. Every number is copied from a run's RESULT file,
 named in the figure's `src`. Edit here, then run build.py.
+
+How the page is arranged is not said here. `frame.py` takes each block's
+figures and passages from this file and sets them under the line of Sid's
+sheet that they answer. A block's `prose` is first what was run, then what
+came back, in words.
 
 Third form, after the examiner's second read (LOG.md, "The examiner's second
 read, and what was done about each"): the count against functions of the same
@@ -711,12 +717,10 @@ def data():
     return {
         "meta": {
             "kicker": "Experiment Sheet 1 · run 5 to 6 December 2026 · subject: commit 26937a0e",
-            "lede": [
-                "Softland's own code was put into Softland's store, read, changed, brought back out and built, in a store that ended with the night's container. This page shows what that looked like and what was counted. The report beside it says what the session makes of it.",
-                "Both are in their third form. An examiner was set on the first and found sixteen things wrong or said too strongly. It read the second and found thirteen more, three of them in what the session had taken over from its first read without checking. The notebook goes through all of them one by one. Nobody has tried to break this third form. Five things in it the examiner never saw: the turn's times on a quiet machine, the slow proof timed test by test, which commits can reach that proof, and the change count held against age and against size. After 22:40 five more went in that nobody but the session has seen: a builder's check of the numbers against their files (seven changed), the proofs that the trial's check leaves out, the judge's own run, the slow proof as it stood at ten earlier commits, and a sampler's count of where its time goes. A second builder then held the numbers of these five against their files and found six small things, all changed.",
-            ],
             "footer": "Every number is from a run of the night and names its file under src/proposal/code-in-softland-2026-12-05/. One repository, one machine, one run of each thing unless said. Views are marked as views.",
         },
+        "provenance": (
+            "The report, and the figures of this page, are in their third form. An examiner was set on the first and found sixteen things wrong or said too strongly. It read the second and found thirteen more, three of them in what the session had taken over from its first read without checking. The notebook goes through all of them one by one. Nobody has tried to break this third form. Five things in it the examiner never saw: the turn's times on a quiet machine, the slow proof timed test by test, which commits can reach that proof, and the change count held against age and against size. After 22:40 five more went in that nobody but the session has seen: a builder's check of the numbers against their files (seven changed), the proofs that the trial's check leaves out, the judge's own run, the slow proof as it stood at ten earlier commits, and a sampler's count of where its time goes. A second builder then held the numbers of these five against their files and found six small things, all changed."),
         "sheet": {"look": "Curious what it would look like"},
         "findings": [
             {"t": "The code sits in the store as text and comes back as the same files.",

@@ -8,9 +8,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: a lab notebook. One reading column of prose; figures and tables
-   break out to the full width of the sheet. The sections are the lines of
-   Sid's experiment sheet, in his order. */
+/* Layout idea: a lab's account of an experiment. The top holds the answers.
+   Below it each line of Sid's sheet is one question, under a heavy rule, with
+   the same labelled steps every time: what was run, what was expected and
+   what came back, the evidence, what to take from it, what it does not show,
+   what comes next. Prose keeps to one reading column; figures take the width. */
 :root {
   --plane: #f4f6f8;
   --surface: #ffffff;
@@ -63,7 +65,6 @@ p { margin: 0; }
 a { color: var(--accent); }
 code, .mono { font-family: var(--mono); font-size: .88em; }
 section { display: flex; flex-direction: column; gap: 22px; }
-.sheet-line { font: 500 13px/1.4 var(--mono); color: var(--ink-2); border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; max-width: 68ch; }
 .card { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .card > h3 + .sub { margin-top: -8px; }
 .sub { color: var(--ink-2); font-size: 14px; max-width: 80ch; }
@@ -135,6 +136,47 @@ pre { margin: 0; font: 400 12.5px/1.5 var(--mono); white-space: pre-wrap; overfl
 .fact .k { color: var(--accent); font-weight: 500; }
 .fact .meta { display: block; color: var(--ink-2); }
 footer { color: var(--ink-2); font-size: 13px; max-width: 72ch; }
+
+/* the frame: answers at the top, then a question for each line of the sheet */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 8px 32px; max-width: 880px; }
+.two h3 { font: 500 12px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 8px; }
+.two ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.answers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 14px; }
+.answers li { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.answers .q { font: 500 13px/1.45 var(--mono); color: var(--ink-2); border-left: 3px solid var(--accent); padding-left: 10px; }
+.firm { color: var(--ink-2); font-size: 13.5px; }
+.firm b { font-weight: 600; color: var(--ink); }
+.jump { align-self: flex-start; font: 500 13px/1 var(--body); color: var(--accent); background: none; border: 1px solid var(--axis); border-radius: 999px; padding: 8px 13px; cursor: pointer; }
+.jump:hover { background: var(--wash); }
+.jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.jumps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jumps span { color: var(--ink-2); font-size: 13px; margin-right: 4px; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 0 36px; }
+.rows li { border-top: 1px solid var(--hair); padding: 14px 0; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.rows b { font-weight: 600; }
+.rows.ranked { grid-template-columns: minmax(0, 1fr); max-width: 76ch; counter-reset: r; }
+.rows.ranked li { counter-increment: r; position: relative; padding-left: 44px; gap: 8px; }
+.rows.ranked li::before { content: counter(r); position: absolute; left: 2px; top: 11px; font: 600 26px/1.1 var(--display); color: var(--accent); font-variant-numeric: tabular-nums; }
+section.exp { border-top: 3px solid var(--ink); padding-top: 26px; gap: 30px; scroll-margin-top: 12px; }
+section[id] { scroll-margin-top: 12px; }
+.exp > header { display: flex; flex-direction: column; gap: 12px; }
+.exp h2 { font-size: 27px; max-width: 34ch; }
+.answer { max-width: 68ch; display: flex; flex-direction: column; gap: 8px; font-size: 17px; line-height: 1.5; }
+.part-title { font: 600 22px/1.2 var(--display); margin: 0; padding-top: 18px; border-top: 1px solid var(--axis); text-wrap: balance; }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step > .label { font: 500 12px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.guesses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-width: 84ch; }
+.guesses li { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 4px 12px; padding: 13px 0; border-top: 1px solid var(--hair); font-size: 14.5px; }
+.guesses .gl { font: 500 11.5px/1.75 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
+.guesses .verdict { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: baseline; }
+.guesses .verdict .note { color: var(--ink-2); font-size: 13px; }
+ol.plain { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; max-width: 76ch; }
+@media (max-width: 560px) {
+  .guesses li { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .guesses .gl:not(:first-child) { margin-top: 7px; }
+  .exp h2 { font-size: 23px; }
+  .answer { font-size: 16px; }
+}
 @media (prefers-reduced-motion: reduce) { #tip { transition: none; } }
 </style>
 </head>
@@ -178,10 +220,6 @@ function hover(node, lines) {
   node.addEventListener("focusin", show);
   node.addEventListener("pointerleave", () => tip.classList.remove("on"));
   node.addEventListener("focusout", () => tip.classList.remove("on"));
-}
-function section(sheetLine, title, ...kids) {
-  const s = el("section", {}, sheetLine ? el("div", { class: "sheet-line", text: "The sheet: “" + sheetLine + "”" }) : null, el("h2", { text: title }), ...kids);
-  app.append(s); return s;
 }
 const prose = (...ps) => el("div", { class: "prose" }, ps.map((t) => el("p", { text: t })));
 function card(title, sub, body, src) {
@@ -228,17 +266,56 @@ function table(head, rows) {
   return el("div", { class: "scroll" }, t);
 }
 
-/* ---------- header ---------- */
+/* a button that brings a section of this page into view */
+const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function jump(id, text) {
+  const b = el("button", { type: "button", class: "jump", text: text });
+  b.addEventListener("click", () => { const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }); });
+  return b;
+}
+function figureCard(F) {
+  let body = null;
+  if (F.type === "bars") body = bars(F.rows, F.opt);
+  else if (F.type === "stacks") body = stacks(F.rows, F.legend, F.opt);
+  else if (F.type === "table") body = table(F.head, F.rows);
+  else if (F.type === "list") body = el("ul", { class: "plain" }, F.items.map((t) => el("li", { text: t })));
+  else if (F.type === "pre") body = el("pre", { text: F.text });
+  const c = card(F.title, F.sub, body, F.src);
+  if (F.after) c.append(el("div", { class: "sub", text: F.after }));
+  if (F.wide) c.classList.add("wide");
+  return c;
+}
+const figureSet = (figures, grid) => grid ? [el("div", { class: "grid2" }, figures.map(figureCard))] : figures.map(figureCard);
+const step = (label, ...kids) => el("div", { class: "step" }, el("div", { class: "label", text: label }), ...kids);
+const claims = (items) => el("ol", { class: "findings" }, items.map((f) => el("li", {}, el("b", { text: f.t }), el("span", { text: f.d }), el("span", { class: "how", text: f.how }))));
+
+/* ---------- the top: the question, the kind of experiment, the answers ---------- */
 document.getElementById("kicker").textContent = D.meta.kicker;
 document.getElementById("lede").append(...D.meta.lede.map((t) => el("p", { text: t })));
-if (D.findings) {
-  app.append(el("section", {}, el("h2", { text: "What the night found" }),
-    el("ol", { class: "findings" }, D.findings.map((f) => el("li", {}, el("b", { text: f.t }), el("span", { text: f.d }), el("span", { class: "how", text: f.how }))))));
-}
 
-/* ---------- one file ---------- */
-if (D.oneFile) {
-  const O = D.oneFile;
+const K = D.kind;
+app.append(el("section", {}, el("h2", { text: K.title }), prose(...K.prose),
+  el("div", { class: "two" }, [K.can, K.cannot].map((L) => el("div", {}, el("h3", { text: L.title }), el("ul", {}, L.items.map((t) => el("li", { text: t })))))),
+  prose(K.after)));
+
+app.append(el("section", {}, el("h2", { text: D.answers.title }),
+  el("ol", { class: "answers" }, D.experiments.map((E) => el("li", {},
+    el("div", { class: "q", text: E.n + " · “" + E.q + "”" }),
+    el("div", { text: E.answer }),
+    el("div", { class: "firm" }, el("b", { text: "How firm. " }), E.firm),
+    jump(E.id, "What was expected, and the evidence"))))));
+
+const S = D.surprises;
+app.append(el("section", {}, el("h2", { text: S.title }), el("div", { class: "sub", text: S.sub }),
+  el("ul", { class: "rows" }, S.items.map((x) => el("li", {}, el("b", { text: x.t }), el("span", { text: x.d }))))));
+
+const C = D.changes;
+app.append(el("section", {}, el("h2", { text: C.title }), el("div", { class: "sub", text: C.sub }),
+  el("ol", { class: "rows ranked" }, C.items.map((x) => el("li", {}, el("b", { text: x.t }), el("span", { text: x.d }), x.to ? jump(x.to, x.toLabel) : null))),
+  el("div", { class: "jumps" }, el("span", { text: "After the six lines:" }), D.further.map(([id, text]) => jump(id, text)))));
+
+/* ---------- one file, as it sits in the store ---------- */
+function oneFileCard(O) {
   const partsOrdered = O.parts;
   const wrap = el("div", { class: "filegrid" });
   const left = el("div", { class: "filetext" });
@@ -284,30 +361,47 @@ if (D.oneFile) {
     tabs.append(b);
   }
   wrap.append(left, right);
-  section(D.sheet.look, "One file, as it sits in the store",
-    prose(...D.oneFile.prose),
-    el("div", { class: "card" }, tabs, wrap, el("div", { class: "src", text: "From " + O.src })));
+  const c = el("div", { class: "card" }, el("h3", { text: "One file, as it sits in the store" }), tabs, wrap, el("div", { class: "src", text: "From " + O.src }));
   render();
+  return c;
 }
 
-/* ---------- generic blocks, in the order the data lists them ---------- */
-for (const B of D.blocks || []) {
-  const kids = [];
-  if (B.prose) kids.push(prose(...B.prose));
-  for (const F of B.figures || []) {
-    let body = null;
-    if (F.type === "bars") body = bars(F.rows, F.opt);
-    else if (F.type === "stacks") body = stacks(F.rows, F.legend, F.opt);
-    else if (F.type === "table") body = table(F.head, F.rows);
-    else if (F.type === "list") body = el("ul", { class: "plain" }, F.items.map((t) => el("li", { text: t })));
-    else if (F.type === "pre") body = el("pre", { text: F.text });
-    const c = card(F.title, F.sub, body, F.src);
-    if (F.after) c.append(el("div", { class: "sub", text: F.after }));
-    if (F.wide) c.classList.add("wide");
-    kids.push(c);
+/* ---------- the six lines of the sheet, each as a question ---------- */
+function guessList(gs) {
+  const row = (label, ...kids) => [el("span", { class: "gl", text: label }), el("span", {}, ...kids)];
+  return el("ol", { class: "guesses" }, gs.map((g) => el("li", {},
+    ...row("expected", g.g), ...row("came back", g.ran),
+    el("span", { class: "gl", text: "so" }),
+    el("span", { class: "verdict" }, el("span", { class: "chip " + g.kind, text: g.t }), g.note ? el("span", { class: "note", text: g.note }) : null))));
+}
+for (const E of D.experiments) {
+  const kids = [el("header", {},
+    el("div", { class: "kicker", text: "Line " + E.n + " of " + D.experiments.length + " of the sheet" }),
+    el("h2", { text: "“" + E.q + "”" }),
+    el("div", { class: "answer" }, el("div", { text: E.answer }), el("div", { class: "firm" }, el("b", { text: "How firm. " }), E.firm)))];
+  for (const P of E.parts) {
+    if (P.title) kids.push(el("h3", { class: "part-title", text: P.title }));
+    kids.push(step("What was run", prose(...P.did)));
+    kids.push(step("Expected before the run, and what came back", P.expected && P.expected.length ? guessList(P.expected) : prose(P.expectedNote)));
+    const ev = [];
+    if (P.lead && P.lead.length) ev.push(prose(...P.lead));
+    if (P.oneFile) ev.push(oneFileCard(D.oneFile));
+    if (P.figures) ev.push(...figureSet(P.figures, P.grid));
+    kids.push(step("The evidence", ...ev));
   }
-  if (B.grid) { const cards = kids.filter((k) => k.classList.contains("card")); const rest = kids.filter((k) => !k.classList.contains("card")); section(B.sheet, B.title, ...rest, el("div", { class: "grid2" }, cards), B.closing ? prose(...B.closing) : null); }
-  else section(B.sheet, B.title, ...kids, B.closing ? prose(...B.closing) : null);
+  kids.push(step("What to take from it", claims(E.take), E.takeProse ? prose(...E.takeProse) : null));
+  kids.push(step("What it does not show", el("ul", { class: "plain" }, E.notShown.map((t) => el("li", { text: t })))));
+  const N = E.next;
+  const list = el(N.ordered ? "ol" : "ul", { class: "plain" }, N.items.map((t) => el("li", { text: t })));
+  kids.push(step("Next", N.title ? card(N.title, N.sub, list) : list));
+  app.append(el("section", { class: "exp", id: E.id }, ...kids));
+}
+
+/* ---------- the sections after the six lines, in the order the data lists them ---------- */
+for (const B of D.blocks || []) {
+  const s = el("section", { id: B.id }, el("h2", { text: B.title }), B.prose ? prose(...B.prose) : null,
+    ...figureSet(B.figures || [], B.grid), B.closing ? prose(...B.closing) : null);
+  app.append(s);
 }
 app.append(el("footer", { text: D.meta.footer }));
 </script>

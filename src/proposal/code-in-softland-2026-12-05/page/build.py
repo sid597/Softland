@@ -6,13 +6,15 @@
 The data has two sources. `collected.json` is made by `collect.clj` from the
 runs' EDN files (the one file as the store gave it back). Everything else is
 typed in `content.py` from the runs' RESULT files, each figure with the file
-it came from. Nothing is computed here but the layout of what those hold.
+it came from, and arranged by `frame.py` as an experiment's account: a
+question for each line of the sheet. Nothing is computed here but the layout
+of what those hold.
 """
 import json, os, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
-import content  # noqa: E402  (the typed figures)
+import frame  # noqa: E402  (the questions, over content.py's typed figures)
 
 
 def one_file(c):
@@ -54,7 +56,7 @@ def one_file(c):
 
 def main():
     c = json.load(open(os.path.join(here, "collected.json"), encoding="utf-8"))
-    data = content.data()
+    data = frame.data()
     of = one_file(c)
     of.update(data["oneFile"])
     data["oneFile"] = of
@@ -64,7 +66,11 @@ def main():
     out = tpl.replace("/*DATA*/", blob)
     open(os.path.join(here, "index.html"), "w", encoding="utf-8").write(out)
     open(os.path.join(here, "data.json"), "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=1))
-    print("index.html", len(out.encode("utf-8")), "bytes;", len(data["blocks"]), "blocks;", len(of["parts"]), "parts of the one file")
+    print("index.html", len(out.encode("utf-8")), "bytes;", len(data["experiments"]), "questions;",
+          sum(len(p.get("expected") or []) for e in data["experiments"] for p in e["parts"]), "guesses placed;",
+          sum(len(p.get("figures") or []) for e in data["experiments"] for p in e["parts"])
+          + sum(len(b["figures"]) for b in data["blocks"]), "figures;",
+          len(of["parts"]), "parts of the one file")
 
 
 if __name__ == "__main__":
