@@ -1381,22 +1381,22 @@
     (check "the check never throws: a thing that throws when it is read, of two kinds, and things that are no map"
            [:not-a-query :not-a-query :not-a-query :not-a-query :not-a-query]
            (mapv (comp :refuse query/check) [thrower throws nil "a query" [:place :e :k]]))
-    (check "a list of lanes with no end is turned away, and no more of it is read than two lanes past the most of one read, 1,025"
-           [:too-many-lanes :lanes 1025]
+    (check "a list of lanes with no end is turned away, and no more of it is read than two lanes past the most that a read names, 65"
+           [:too-many-lanes :lanes 65]
            (conj (refuses (assoc good :lanes (map (fn [i] (if (<= i (inc query/max-lanes-of-one-read)) (keyword (str "l" i)) (throw (ex-info "read past the bound" {}))))
                                                    (iterate inc 0))))
                  query/max-lanes-of-one-read))
     (check "the numbers: a default for each that is left out or is none; a number that is given is taken"
            [query/default-numbers
-            (assoc query/default-numbers :wait-ms 300 :run-start-places 4 :max-pushes-under-one-routing-id 5)
+            (assoc query/default-numbers :wait-ms 300 :run-start-places 4 :max-pushes-on-one-task 5)
             query/default-numbers]
            [(query/numbers nil)
             (query/numbers {:wait-ms 300 :run-start-places 4 :max-places-of-one-run 0 :max-checks-of-one-read "many"
-                            :max-pushes-under-one-routing-id 5 :max-checks-of-one-live-read -1 :more 1})
+                            :max-pushes-on-one-task 5 :max-checks-of-one-live-read -1 :more 1})
             (query/numbers 7)])
-    (check "the read path's nine numbers, written out a second time: a read kept live may need 250 checks of nearer lanes where one asked once may need 40,000, and the read path holds 900 pushes on one table under one routing id, under the 1,000 that Rama opens on one table on one task; a read of acts gives 1,000 decisions at most, and things that weigh 32 MiB in all, the heaviest thing that a gate keeps"
+    (check "the read path's nine numbers, written out a second time: a read kept live may need 250 checks of nearer lanes where one asked once may need 40,000, and the read path holds 900 pushes on one table, every routing id of it counted as on one task, under the 1,000 that Rama opens on one table on one task; a read of acts gives 1,000 decisions at most, and things that weigh 32 MiB in all, the heaviest thing that a gate keeps"
            {:run-start-places 256 :max-places-of-one-run 20000 :max-checks-of-one-read 40000 :max-checks-of-one-live-read 250
-            :max-pushes-under-one-routing-id 900 :max-paths-in-one-call 2000 :wait-ms 10000
+            :max-pushes-on-one-task 900 :max-paths-in-one-call 2000 :wait-ms 10000
             :max-acts-of-one-read 1000 :max-thing-weight-of-one-read 33554432}
            query/default-numbers)
     (shown "the form of a query:" (count forms) "queries are taken, one for each word, party kind and kind of end;"

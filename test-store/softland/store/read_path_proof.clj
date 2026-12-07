@@ -72,12 +72,14 @@
   read paths on the module: the read path of most checks; one with small
   numbers, for the checks of a run's size; one whose wait is 300 ms; and one
   for the checks that count pushes, so that no other check's push is in its
-  maps. The group of the read path's own bound opens two more, each with
-  one small number: one that may hold 3 pushes on one table under one
-  routing id, and one whose live reads may need 1 check. The group of the
-  base that is read where the asker's lane lives opens one more, for its
-  counts of pushes; the check of a lane's acts opens two more, each with
-  small bounds of a read of acts. It owns atoms: what
+  maps. The group of the read path's own bound opens four more, each with
+  one small number: three that may hold 3, 6 and 4 pushes on one table,
+  and one whose live reads may need 1 check. The group of the base that is
+  read where the asker's lane lives opens one more, for its counts of
+  pushes; the check of a lane's acts opens two more, each with small
+  bounds of a read of acts; the check of a lane that builds on 1,024 lanes
+  opens two more: one at the default numbers, and one that may hold 6,000
+  pushes on one table and waits two minutes. It owns atoms: what
   it holds of the cluster, the lines that it showed, each permission that it
   made, each thing that the door sent, and each live read that it opened.
   Near the end it starts the module again in the cluster, by Rama's module
@@ -346,11 +348,11 @@
   @(.-held ^ReadPath rp))
 
 (defn- counts-of-pushes
-  "How many entries the read path's map of pushes holds under each gate,
-  table and routing id, counted by the proof from the map's keys: what the
-  read path's own map of counts must hold."
+  "How many entries the read path's map of pushes holds on each gate's
+  table, every routing id of it together, counted by the proof from the
+  map's keys: what the read path's own map of counts must hold."
   [rp]
-  (frequencies (map (juxt :gate :table :routing-id) (keys (:pushes (held rp))))))
+  (frequencies (map (juxt :gate :table) (keys (:pushes (held rp))))))
 
 (defn- no-entry-without-a-reader?
   "True when each entry of the read path's map of pushes has a reader."
@@ -1126,17 +1128,15 @@
     (check "when each of them has left, the read path holds no live read and no push" {:live-reads 0 :pushes 0} after-all)
     (check "20 acts of the base, each followed at once by a read asked once through a lane on another task: each was given within the proof's wait; how many were given at once is shown and not held"
            (vec (repeat 20 true)) (mapv second straight-after))
-    (check "one asker through her lane holds 3 pushes on that lane's facts, 3 on its permissions by holder, 3 on the base's facts and 1 on the base's permissions by holder, all counted under her lane's routing id; a second asker with the same home adds his lent permission in that lane and his holder run, sharing hers above it and all four pushes on the base"
-           [{[:streaming :facts home-a] 3 [:streaming :permissions-by-holder home-a] 3
-             [:microbatch :facts home-a] 3 [:microbatch :permissions-by-holder home-a] 1}
-            {[:streaming :facts home-a] 4 [:streaming :permissions-by-holder home-a] 4
-             [:microbatch :facts home-a] 3 [:microbatch :permissions-by-holder home-a] 1}]
+    (check "one asker through her lane holds 3 pushes on that lane's facts, 3 on its permissions by holder, 3 on the base's facts and 1 on the base's permissions by holder, each table counted with every routing id of it together; a second asker with the same home adds his lent permission in that lane and his holder run, sharing hers above it and all four pushes on the base"
+           [{[:streaming :facts] 3 [:streaming :permissions-by-holder] 3
+             [:microbatch :facts] 3 [:microbatch :permissions-by-holder] 1}
+            {[:streaming :facts] 4 [:streaming :permissions-by-holder] 4
+             [:microbatch :facts] 3 [:microbatch :permissions-by-holder] 1}]
            [(:one (:result shared)) (:two (:result shared))])
-    (check "an asker with another home holds pushes of his own on the base, under his lane's routing id: the base's row has two pushes, one for each home, where three askers look at it"
-           [{[:streaming :facts home-a] 4 [:streaming :permissions-by-holder home-a] 4
-             [:microbatch :facts home-a] 3 [:microbatch :permissions-by-holder home-a] 1
-             [:streaming :facts home-b] 3 [:streaming :permissions-by-holder home-b] 3
-             [:microbatch :facts home-b] 3 [:microbatch :permissions-by-holder home-b] 1}
+    (check "an asker with another home holds pushes of his own on the base, under his lane's routing id: the base's row has two pushes, one for each home, where three askers look at it; the count of each table holds the pushes of both homes"
+           [{[:streaming :facts] 7 [:streaming :permissions-by-holder] 7
+             [:microbatch :facts] 6 [:microbatch :permissions-by-holder] 2}
             {home-a 1 home-b 1}
             {[:microbatch :facts home-a] 3 [:microbatch :permissions-by-holder home-a] 1
              [:microbatch :facts home-b] 3 [:microbatch :permissions-by-holder home-b] 1}]
@@ -1145,12 +1145,10 @@
            [true (vec (repeat 3 [(change-of [:watched-33 :text] "shared" (:wrote (:result shared)) 0)]))]
            [(some? (:got (:result shared))) (:calls (:result shared))])
     (check "the first asker of a home leaves: the pushes on the base that the other asker of that home holds stay, and so do his pushes in the home, his permission and hers that his is lent from, while her holder run is closed; he leaves: they are gone, and the other home's stay; the last leaves: nothing is held"
-           [{[:streaming :facts home-a] 4 [:streaming :permissions-by-holder home-a] 3
-             [:microbatch :facts home-a] 3 [:microbatch :permissions-by-holder home-a] 1
-             [:streaming :facts home-b] 3 [:streaming :permissions-by-holder home-b] 3
-             [:microbatch :facts home-b] 3 [:microbatch :permissions-by-holder home-b] 1}
-            {[:streaming :facts home-b] 3 [:streaming :permissions-by-holder home-b] 3
-             [:microbatch :facts home-b] 3 [:microbatch :permissions-by-holder home-b] 1}
+           [{[:streaming :facts] 7 [:streaming :permissions-by-holder] 6
+             [:microbatch :facts] 6 [:microbatch :permissions-by-holder] 2}
+            {[:streaming :facts] 3 [:streaming :permissions-by-holder] 3
+             [:microbatch :facts] 3 [:microbatch :permissions-by-holder] 1}
             {:pushes {} :counts {} :reads {}}]
            [(:after-alice (:result shared)) (:after-bob (:result shared)) (:at-the-end (:result shared))])
     (shown "the base is read where the asker's lane lives: the base's acts are decided on task" base-task
@@ -1832,15 +1830,15 @@
 (deftest the-read-paths-own-bound-on-its-pushes
   (let [ipc (:ipc @round)
         m (:module @round)
-        ;; a read path that may hold three pushes on one table under one routing id
-        rp (read-path/open ipc m {:max-pushes-under-one-routing-id 3})
+        ;; a read path that may hold three pushes on one table, every routing id of it together
+        rp (read-path/open ipc m {:max-pushes-on-one-task 3})
         level? (fn [] (= (:counts (held rp)) (counts-of-pushes rp)))
         _ (doseq [lane [:p87 :q87]] (make! lane (person :alice)))
         _ (put! (person :alice) :p87 (into [(fact :a :text "a") (fact :b :text "b")]
                                   (map #(fact (keyword (str "t" %)) :text %)) (range 8)))
         _ (put! (person :alice) :q87 [(fact :a :text "a in q")])
         place (fn [lane e] {:asks [:place e :text] :asker (person :alice) :lanes [lane]})
-        ;; one read fills the count of its lane: the lane's own rows, her permission, the place
+        ;; one read fills the count of each table: the lane's own rows, her permission, the place
         first-read (live rp (place :p87 :a))
         full [(read-path/open-count rp) (:counts (held rp)) (level?)]
         turned-away (counting #(read-path/read-live rp (place :p87 :b) (fn [_] nil)))
@@ -1848,15 +1846,14 @@
         once (ask rp (place :p87 :b))
         same-thing (live rp (place :p87 :a))
         shared [(get-in same-thing [:now :place :value]) (read-path/open-count rp) (:counts (held rp)) (level?)]
-        other-lane (live rp (place :q87 :a))
-        apart [(get-in other-lane [:now :place :value]) (:counts (held rp)) (level?)]
+        other-lane (counting #(read-path/read-live rp (place :q87 :a) (fn [_] nil)))
+        apart [(:result other-lane) (:opens other-lane) (:closes other-lane) (:counts (held rp)) (level?)]
         _ (leave! same-thing)
         _ (leave! first-read)
         after-left [(read-path/open-count rp) (:counts (held rp)) (level?)]
-        now-room (live rp (place :p87 :b))
+        now-room (live rp (place :q87 :a))
         with-room [(get-in now-room [:now :place :value]) (:counts (held rp)) (level?)]
         _ (leave! now-room)
-        _ (leave! other-lane)
         emptied [(read-path/open-count rp) (held rp)]
         ;; eight threads, each a read of another place of the one lane, at once: 2 shared pushes and 8 places, where 3 may be held
         races (vec (for [_ (range 20)]
@@ -1869,34 +1866,37 @@
                                        (:counts (held rp)) (level?)]]
                        (run! leave! opened)
                        [while-open (held rp)])))
-        ;; the facts by value are another table; and an open read that comes to need one push more
+        ;; the facts by value are another table; and an open read that comes to need more pushes
+        rp-tables (read-path/open ipc m {:max-pushes-on-one-task 6})
+        level-tables? (fn [] (= (:counts (held rp-tables)) (counts-of-pushes rp-tables)))
         _ (doseq [lane [:n87 :f87]] (make! lane (person :alice)))
         _ (mark! :f87 (person :alice) #{:parent})
         _ (put! (person :alice) :f87 [(fact :block-1 :parent :canvas-87)])
         points {:asks [:points-at :parent :canvas-87] :asker (person :alice) :lanes [:n87 :f87]}
-        grows (live rp points)
-        by-table [(count (:places (:now grows))) (:counts (held rp)) (level?)]
-        _ (put! (person :alice) :f87 [(fact :block-2 :parent :canvas-87)])
+        grows (live rp-tables points)
+        by-table [(count (:places (:now grows))) (:counts (held rp-tables)) (level-tables?)]
+        _ (put! (person :alice) :f87 [(fact :block-2 :parent :canvas-87) (fact :block-3 :parent :canvas-87)])
         ended (wait-until #(some :ended (changes grows)))
-        after-ended [(read-path/open-count rp) (held rp) (leave! grows)]
-        ;; the base, from the base itself: its own rows, everyone's permission, the place, and everyone's holder run, under the base
+        after-ended [(read-path/open-count rp-tables) (held rp-tables) (leave! grows)]
+        ;; the base, from the base itself: its own rows, everyone's permission, the place, and everyone's holder run
         in-base (live rp {:asks [:place :e-07 :size] :asker (person :alice) :lanes [:base]})
         base-counts [(some? (:now in-base)) (:counts (held rp)) (level?)]
         _ (leave! in-base)
-        ;; the base through a home: the count is of one home's pushes on the base. The homes here are
-        ;; lanes that are not made, so a read holds one push on the home's own rows and no other there;
-        ;; on the base's facts one home holds own-rows, everyone's permission, and up to two places under 4
-        rp-home (read-path/open ipc m {:max-pushes-under-one-routing-id 4})
+        ;; the base through a home: a read holds one push on the home's own rows, the home being a lane that is
+        ;; not made, and on the base's facts the base's own rows, everyone's permission and the place, under the home
+        rp-home (read-path/open ipc m {:max-pushes-on-one-task 4})
         level-home? (fn [] (= (:counts (held rp-home)) (counts-of-pushes rp-home)))
         via (fn [home e] {:asks [:place e :size] :asker (person :alice) :lanes [home :base]})
         first-of-home (live rp-home (via :unmade-87a :e-01))
         second-of-home (live rp-home (via :unmade-87a :e-02))
         home-full [(mapv #(get-in % [:now :place :value]) [first-of-home second-of-home]) (:counts (held rp-home)) (level-home?)]
         third-of-home (counting #(read-path/read-live rp-home (via :unmade-87a :e-03) (fn [_] nil)))
-        other-home (live rp-home (via :unmade-87b :e-03))
-        from-base (live rp-home {:asks [:place :e-03 :size] :asker (person :alice) :lanes [:base]})
-        homes-apart [(mapv #(get-in % [:now :place :value]) [other-home from-base]) (:counts (held rp-home)) (level-home?)]
-        _ (run! leave! [first-of-home second-of-home other-home from-base])
+        other-home (counting #(read-path/read-live rp-home (via :unmade-87b :e-03) (fn [_] nil)))
+        from-base (counting #(read-path/read-live rp-home {:asks [:place :e-03 :size] :asker (person :alice) :lanes [:base]} (fn [_] nil)))
+        homes-together [(mapv :result [third-of-home other-home from-base])
+                        (reduce + (map :opens [third-of-home other-home from-base]))
+                        (:counts (held rp-home)) (level-home?)]
+        _ (run! leave! [first-of-home second-of-home])
         after-homes (held rp-home)
         ;; the checks of one read that is kept live
         one-check (read-path/open ipc m {:max-checks-of-one-live-read 1})
@@ -1910,83 +1910,75 @@
         opened-with (count (:places (:now outgrows)))
         _ (put! (person :alice) :f88 [(fact :block-2 :parent :canvas-88)])
         outgrown (wait-until #(some :ended (changes outgrows)))
-        after-outgrown [(read-path/open-count one-check) (held one-check) (leave! outgrows)]]
-    (check "a read path that may hold 3 pushes on one table under one routing id: one live read of a place in a members lane holds 3 on its facts, the lane's own rows, her permission and the place, and 3 on its permissions by holder; the count is the count of the map's entries"
+        after-outgrown [(read-path/open-count one-check) (held one-check) (leave! outgrows)]
+        full-word (fn [most] {:could-not :keep-more-reads-live :what :pushes-on-one-task :most most})]
+    (check "a read path that may hold 3 pushes on one table: one live read of a place in a members lane holds 3 on the facts, the lane's own rows, her permission and the place, and 3 on the permissions by holder; the count is the count of the map's entries, one for each table"
            [{:live-reads 1 :pushes 6}
-            {[:streaming :facts :p87] 3 [:streaming :permissions-by-holder :p87] 3} true]
+            {[:streaming :facts] 3 [:streaming :permissions-by-holder] 3} true]
            full)
     (check "a live read of another place of that lane needs one push more: it is turned away at once with the read path's own word, which carries what was too many and the bound; no push was opened for it and none closed"
-           [{:could-not :keep-more-reads-live :what :pushes-under-one-routing-id :most 3} 0 0]
+           [(full-word 3) 0 0]
            [(:result turned-away) (:opens turned-away) (:closes turned-away)])
     (check "after it was turned away, the read path holds what it held: the first read and its 6 pushes, 3 on each table"
            [{:live-reads 1 :pushes 6}
-            {[:streaming :facts :p87] 3 [:streaming :permissions-by-holder :p87] 3} true]
+            {[:streaming :facts] 3 [:streaming :permissions-by-holder] 3} true]
            after-turned-away)
     (check "a read asked once is not held to that bound: it reads the same place" "b" (get-in once [:place :value]))
     (check "a second live read of the same thing opens: it shares the 6 pushes, and a push that is open already is not counted again"
            ["a" {:live-reads 2 :pushes 6}
-            {[:streaming :facts :p87] 3 [:streaming :permissions-by-holder :p87] 3} true]
+            {[:streaming :facts] 3 [:streaming :permissions-by-holder] 3} true]
            shared)
-    (check "the pushes of another lane are under another routing id and are counted apart: a read through it opens while the first lane is full"
-           ["a in q"
-            {[:streaming :facts :p87] 3 [:streaming :permissions-by-holder :p87] 3
-             [:streaming :facts :q87] 3 [:streaming :permissions-by-holder :q87] 3} true]
+    (check "the pushes of another lane are on the same tables, and Rama's client does not say which task its routing id is on, so they are counted with the first lane's as if on one task: a read through it is turned away with the word while the first lane's reads fill the count, and no push was opened or closed for it"
+           [(full-word 3) 0 0
+            {[:streaming :facts] 3 [:streaming :permissions-by-holder] 3} true]
            apart)
-    (check "when the readers of a lane have left, its count is gone, and the read that was turned away opens"
-           [[{:live-reads 1 :pushes 6}
-             {[:streaming :facts :q87] 3 [:streaming :permissions-by-holder :q87] 3} true]
-            ["b"
-             {[:streaming :facts :p87] 3 [:streaming :permissions-by-holder :p87] 3
-              [:streaming :facts :q87] 3 [:streaming :permissions-by-holder :q87] 3} true]]
+    (check "when the readers of the first lane have left, nothing is counted, and the read through the other lane opens"
+           [[{:live-reads 0 :pushes 0} {} true]
+            ["a in q" {[:streaming :facts] 3 [:streaming :permissions-by-holder] 3} true]]
            [after-left with-room])
     (check "when every reader has left, nothing is held and no count is left" [{:live-reads 0 :pushes 0} {:pushes {} :counts {} :reads {}}] emptied)
     (check "20 times, eight threads each open a read of another place of one lane at once, where 3 pushes may be held on one table: one opens and seven are turned away with the word, the count stands at the bound, and nothing is held when the one has left"
            (repeat 20 [[1 {:keep-more-reads-live 7}
-                        {[:streaming :facts :p87] 3 [:streaming :permissions-by-holder :p87] 3} true]
+                        {[:streaming :facts] 3 [:streaming :permissions-by-holder] 3} true]
                        {:pushes {} :counts {} :reads {}}])
            races)
-    (check "the three tables of one lane are counted apart: what points at a thing through two lanes holds 3 pushes on the nearer lane's facts, its own rows, her permission and the one check, and 3 on its permissions by holder; 2 on the farther lane's facts, 3 on its permissions by holder, and 1 on its facts by value, the order"
-           [1 {[:streaming :facts :n87] 3 [:streaming :permissions-by-holder :n87] 3
-               [:streaming :facts :f87] 2 [:streaming :permissions-by-holder :f87] 3
-               [:streaming :facts-by-value :f87] 1} true]
+    (check "the tables are counted apart, and the lanes of one table together: where 6 may be held on one table, what points at a thing through two lanes holds 5 pushes on the facts, the nearer lane's own rows, her permission there and the one check, and the farther lane's own rows and her permission there; 6 on the permissions by holder, 3 for each lane; and 1 on the facts by value, the farther lane's order"
+           [1 {[:streaming :facts] 5 [:streaming :permissions-by-holder] 6 [:streaming :facts-by-value] 1} true]
            by-table)
-    (check "a second place comes into the farther order under that open read, so it comes to need a second check, one push more than the read path may hold on the nearer lane's facts: the read ends with the word and why, and holds nothing"
+    (check "two places come into the farther order in one act under that open read, so it comes to need two checks more, one push more on the facts than the read path may hold: the read ends with the word and why, and holds nothing"
            [{:ended {:could-not :keep-the-read-live :because :no-room-for-a-push-it-came-to-need
-                     :what :pushes-under-one-routing-id :most 3}}
+                     :what :pushes-on-one-task :most 6}}
             [{:live-reads 0 :pushes 0} {:pushes {} :counts {} :reads {}} :not-open]]
            [(when ended (last (changes grows))) after-ended])
-    (check "a read that starts from the base holds the base's own rows, everyone's permission and a place on its facts, and everyone's holder run on its permissions by holder, all counted under the base's routing id"
-           [true {[:microbatch :facts :base] 3 [:microbatch :permissions-by-holder :base] 1} true] base-counts)
-    (check "in the base the count is of the pushes of one home: where 4 pushes may be held on one table, two reads of two places through one home that is not made hold 4 pushes on the base's facts under that home, its own rows, everyone's permission and the two places, 1 on the base's permissions by holder, and 1 on the home's own rows"
-           [[1 2] {[:streaming :facts :unmade-87a] 1
-                   [:microbatch :facts :unmade-87a] 4
-                   [:microbatch :permissions-by-holder :unmade-87a] 1} true]
+    (check "a read that starts from the base holds the base's own rows, everyone's permission and a place on its facts, and everyone's holder run on its permissions by holder"
+           [true {[:microbatch :facts] 3 [:microbatch :permissions-by-holder] 1} true] base-counts)
+    (check "through a home: where 4 pushes may be held on one table, two reads of two places of the base through one home that is not made hold 4 pushes on the base's facts under that home, its own rows, everyone's permission and the two places, 1 on the base's permissions by holder, and 1 on the home's own rows, on the facts of the streaming gate"
+           [[1 2] {[:streaming :facts] 1
+                   [:microbatch :facts] 4
+                   [:microbatch :permissions-by-holder] 1} true]
            home-full)
-    (check "a third place of the base through that home needs one push more than the read path may hold there: it is turned away with the word, and no push was opened or closed for it"
-           [{:could-not :keep-more-reads-live :what :pushes-under-one-routing-id :most 4} 0 0]
-           [(:result third-of-home) (:opens third-of-home) (:closes third-of-home)])
-    (check "the same place opens through another home, and from the base itself: each home has a count of its own on the base, and the full home's count stands"
-           [[3 3] {[:streaming :facts :unmade-87a] 1 [:microbatch :facts :unmade-87a] 4 [:microbatch :permissions-by-holder :unmade-87a] 1
-                   [:streaming :facts :unmade-87b] 1 [:microbatch :facts :unmade-87b] 3 [:microbatch :permissions-by-holder :unmade-87b] 1
-                   [:microbatch :facts :base] 3 [:microbatch :permissions-by-holder :base] 1} true]
-           homes-apart)
+    (check "a third place of the base through that home needs one push more than the read path may hold on the base's facts; so does the same place through another home, and from the base itself, since the pushes of every home on the base are counted together, as if on one task: each is turned away with the word, no push was opened for them, and the count stands"
+           [[(full-word 4) (full-word 4) (full-word 4)] 0
+            {[:streaming :facts] 1 [:microbatch :facts] 4 [:microbatch :permissions-by-holder] 1} true]
+           homes-together)
     (check "when those readers have left, nothing is held and no count is left" {:pushes {} :counts {} :reads {}} after-homes)
-    (check "the checks of one read that is kept live have a number of their own: where one such read may need 1 check, what points at a thing with two places in the farther order is given whole when asked once, and kept live it is turned away with the word; 11 pushes were opened, for the rights of the two lanes and the one order, none for a check, and each was closed"
-           [2 {:could-not :serve-a-read-that-large :what :checks-of-one-read :most 1} 11 11 {:live-reads 0 :pushes 0}]
+    (check "the checks of one read that is kept live have a number of their own: where one such read may need 1 check, what points at a thing with three places in the farther order is given whole when asked once, and kept live it is turned away with the word; 11 pushes were opened, for the rights of the two lanes and the one order, none for a check, and each was closed"
+           [3 {:could-not :serve-a-read-that-large :what :checks-of-one-read :most 1} 11 11 {:live-reads 0 :pushes 0}]
            [(count (:places asked-once)) (:result kept-live) (:opens kept-live) (:closes kept-live) (read-path/open-count one-check)])
     (check "where one read kept live may need 1 check: a read of what points at a thing opens with one place in the farther order, so with one check; a second place comes into that order, so it comes to need two: the read ends with the word and why, and holds nothing"
            [1 {:ended {:could-not :keep-the-read-live :because :a-run-grew-too-large :what :checks-of-one-read :most 1}}
             [{:live-reads 0 :pushes 0} {:pushes {} :counts {} :reads {}} :not-open]]
            [opened-with (when outgrown (last (changes outgrows))) after-outgrown])
-    (shown "the read path's own bound on its pushes, with 3 for one table under one routing id: a read that needs one more is turned away with"
+    (shown "the read path's own bound on its pushes, with 3 for one table, every routing id of it together: a read that needs one more is turned away with"
            (pr-str (:result turned-away)) "after" (:opens turned-away) "openings of a push; a read asked once of the same place still answers; a second reader of an open thing is not counted again"
+           "| a read through another lane is turned away too, while the first lane's reads fill the count"
            "| eight threads at once, 20 times: each time one opened and seven were turned away"
-           "| an open read that came to need one push more ended with" (pr-str (:because (:ended (last (changes grows))))))
+           "| an open read that came to need more pushes ended with" (pr-str (:because (:ended (last (changes grows))))))
     (shown "the counts, read from the read path's own memory: what points at a thing through two lanes" (pr-str (nth by-table 1))
            "| a place of the base, from the base itself" (pr-str (nth base-counts 1)) "| at each moment the counts were the counts of the map's entries")
-    (shown "on the base the bound holds the pushes of one home: with 3 for one table under one routing id, two places of the base through one home filled its count,"
-           (pr-str (nth home-full 1)) "; a third place through that home was turned away with" (pr-str (:could-not (:result third-of-home)))
-           "after" (:opens third-of-home) "openings, and opened through another home and from the base itself:" (pr-str (nth homes-apart 1)))
+    (shown "on the base the pushes of every home count together: with 4 for one table, two places of the base through one home filled the count,"
+           (pr-str (nth home-full 1)) "; a third place through that home, the same place through another home and from the base itself were each turned away with"
+           (pr-str (:could-not (:result third-of-home))) "after" (nth homes-together 1) "openings")
     (shown "kept live, a read that needs more checks than one live read may is turned away before a check is opened:" (pr-str (:result kept-live))
            "after" (:opens kept-live) "openings; asked once the same read gave" (count (:places asked-once)) "places")))
 
@@ -2716,17 +2708,17 @@
         open-left [(leave! v-open-1) (leave! v-open-2) (read-path/open-count rp) (held rp)]]
     (check "one live viewer on a private lane under one member permission holds 6 pushes: 3 on the lane's facts (own rows, her permission, the place) and 3 on its permissions by holder (:anyone, :anyone-signed-in, her own); leaving empties all"
            [[{:live-reads 1 :pushes 6} 6
-             {[:streaming :facts :b1-private-member] 3 [:streaming :permissions-by-holder :b1-private-member] 3}]
+             {[:streaming :facts] 3 [:streaming :permissions-by-holder] 3}]
             [:left {:live-reads 0 :pushes 0} {:pushes {} :counts {} :reads {}}]]
            [member-open member-left])
     (check "one live agent viewer on a private lane under a lent permission holds 5 pushes: 4 on the lane's facts (own rows, the agent's permission, its lender's permission, the place) and 1 on its permissions by holder (the agent's own); leaving empties all"
            [[{:live-reads 1 :pushes 5} 5
-             {[:streaming :facts :b1-private-agent] 4 [:streaming :permissions-by-holder :b1-private-agent] 1}]
+             {[:streaming :facts] 4 [:streaming :permissions-by-holder] 1}]
             [:left {:live-reads 0 :pushes 0} {:pushes {} :counts {} :reads {}}]]
            [agent-open agent-left])
     (check "one live viewer on an open lane (:anyone holds :see) holds 4 pushes: 3 on the lane's facts (own rows, everyone's permission, the place) and 1 on its permissions by holder (:anyone); a second viewer shares all 4; leaving empties all"
            [[{:live-reads 1 :pushes 4} 4
-             {[:streaming :facts :b1-open] 3 [:streaming :permissions-by-holder :b1-open] 1}]
+             {[:streaming :facts] 3 [:streaming :permissions-by-holder] 1}]
             {:live-reads 2 :pushes 4}
             [:left :left {:live-reads 0 :pushes 0} {:pushes {} :counts {} :reads {}}]]
            [open-one open-two open-left])
@@ -3413,12 +3405,12 @@
     (check "a lane's limits are read as its other settings are, at their place under :stores-own-facts: its owner and a holder who may only see read what the owner wrote; an asker who may not see the lane is told nothing of it"
            [limits limits nil true]
            [(:value (:place by-owner)) (:value (:place by-seer)) (:value (:place by-outsider)) (boolean (seq (:left-out by-outsider)))])
-    (check "under the lane's raised limits an act of 512 facts on one entity and 1,024 entries of based-on, the most in any lane, is taken, and comes back whole: a read of the entity by a holder who may only see gives the 512 places, each with its value, and a read of the lane's acts by its owner gives the thing as it arrived"
+    (check "under the lane's raised limits an act of 512 facts on one entity, twice the default, and 1,024 entries of based-on is taken, and comes back whole: a read of the entity by a holder who may only see gives the 512 places, each with its value, and a read of the lane's acts by its owner gives the thing as it arrived"
            [true 512 (into {} (map (fn [{:keys [e k v]}] [[e k] v])) shelf) true]
            [(:accepted? big) (count (:places entity))
             (into {} (map (fn [[place p]] [place (:value p)])) (:places entity))
             (= (assoc (thing-of-act big rae lane shelf) :based-on based-on) (:thing (first (:acts acts))))])
-    (check "the act's 1,024 entries of based-on come back whole in the thing; the list of 1,024 lanes that the lane builds on and its 512 marked keys, the most in any lane, are read back whole at their places, and a fact under the 512th marked key is found by what points at its value"
+    (check "the act's 1,024 entries of based-on come back whole in the thing; the value of the lane's builds-on fact, a list of 1,024 lanes, and that of its marked-keys fact, 512 keys, the most that any lane takes, are each read back whole as the value at its place, by a read of that place in the lane alone; and a fact under the 512th marked key is found by what points at its value"
            [based-on listed marks #{[:item-1 :key-511]}]
            [(:based-on (:thing (first (:acts acts)))) (settings :softland.store/builds-on) (settings :softland.store/marked-keys)
             (set (keys (:places pointed)))])
@@ -3428,6 +3420,48 @@
            "| an act of 512 facts and 1,024 entries of based-on" (pr-str (:answer (:answer big)))
            "| its entity read back:" (count (:places entity)) "places | its thing read back with"
            (count (:facts (:thing (first (:acts acts))))) "facts and" (count (:based-on (:thing (first (:acts acts))))) "entries of based-on")))
+
+(deftest a-lane-that-builds-on-1024-lanes
+  (let [wren (person :wren)
+        lanes (mapv #(keyword (str "wide-" %)) (range 1024))
+        made-each (mapv (fn [lane]
+                          (if (= (peek lanes) lane)
+                            (make! lane wren {:marked-keys #{:pointer}})
+                            (make! lane wren)))
+                        lanes)
+        made (make! :wide wren {:limits {:builds-on 1024} :builds-on lanes})
+        _ (put! wren :wide-700 [(fact :shelf-9 :colour "green")])
+        _ (put! wren :wide-1023 [(fact :block-1 :pointer :target-9)])
+        place-query {:asks [:place :shelf-9 :colour] :asker wren :from-lane :wide}
+        points-query {:asks [:points-at :pointer :target-9] :asker wren :from-lane :wide}
+        placed (counting #(ask place-query))
+        pointed (counting #(ask points-query))
+        at-default (read-path/open (:ipc @round) (:module @round))
+        turned-away (counting #(live at-default points-query))
+        raised (read-path/open (:ipc @round) (:module @round) {:max-pushes-on-one-task 6000 :wait-ms 120000})
+        too-many-checks (counting #(live raised points-query))
+        word-of (fn [counted] (select-keys (:result counted) [:could-not :what :most]))
+        lanes-of (fn [answer] (into {} (map (fn [[place p]] [place (:lane p)])) (:places answer)))]
+    (check "a person makes 1,024 lanes, and then a lane whose making act carries limits that name 1,024 lanes to build on and a builds-on fact that names them all, each act at its maker's own limits: each is taken"
+           [1024 true]
+           [(count (filter :accepted? made-each)) (:accepted? made)])
+    (check "through that lane, a place asked once comes back from the one lane of the 1,025 that holds it, the 702nd"
+           [:value "green" :wide-700]
+           ((juxt :holds :value :lane) (:place (:result placed))))
+    (check "through that lane, what points at a thing, asked once, comes back from the last lane of the list, the one that marks the key: its place is checked in each of the 1,024 lanes nearer, under the 40,000 checks of one read asked once"
+           {[:block-1 :pointer] :wide-1023}
+           (lanes-of (:result pointed)))
+    (check "the same kept live, on a read path at the default numbers, is turned away as data and before its checks: a read through 1,025 lanes needs a push of each lane's own rows, all on one table, and the read path holds 900 pushes on one table, since it counts every routing id of a table as if it were on one task; each push that the read opened was closed, and the read path holds no live read and no push"
+           [{:could-not :keep-more-reads-live :what :pushes-on-one-task :most 900} true {:live-reads 0 :pushes 0}]
+           [(word-of turned-away) (= (:opens turned-away) (:closes turned-away)) (read-path/open-count at-default)])
+    (check "the same kept live, on a read path that holds 6,000 pushes on one table and waits two minutes, ends with the fault of :checks-of-one-read and no error: the match is in the 1,025th lane, so its place is checked in 1,024 lanes nearer, one push each, more than the 250 checks of one live read; no push was refused, each push that the read opened was closed, and the read path holds no live read and no push"
+           [{:could-not :serve-a-read-that-large :what :checks-of-one-read :most 250} true {:live-reads 0 :pushes 0}]
+           [(word-of too-many-checks) (= (:opens too-many-checks) (:closes too-many-checks)) (read-path/open-count raised)])
+    (shown "a lane that builds on 1,024 lanes: its making" (pr-str (:answer (:answer made)))
+           "| a place asked once, from" (pr-str (:lane (:place (:result placed)))) "in" (:selects placed) "selects and" (:queries placed) "queries"
+           "| what points at a thing, asked once:" (pr-str (lanes-of (:result pointed))) "in" (:selects pointed) "selects and" (:queries pointed) "queries"
+           "| kept live at the default numbers:" (pr-str (word-of turned-away)) "after" (:opens turned-away) "pushes opened"
+           "| kept live with 6,000 pushes on one table:" (pr-str (word-of too-many-checks)) "after" (:opens too-many-checks) "pushes opened and" (:closes too-many-checks) "closed")))
 
 (defn- the-checks-of-the-first-cluster
   "Runs the checks in the order in which the proof tells them. Later checks
@@ -3474,6 +3508,7 @@
   (a-key-that-is-a-uuid)
   (a-lane-born-with-a-lend-and-settings)
   (what-a-lane-lets-in-is-read-whole)
+  (a-lane-that-builds-on-1024-lanes)
   (the-first-thing-a-function-is-given)
   (the-module-is-started-again))
 

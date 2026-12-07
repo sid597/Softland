@@ -30,9 +30,9 @@
         lane, of one asker who holds a permission in it: each read on
         another place that is not written; and each on another run that
         holds the written places. The read path holds 900 pushes on one
-        table under one routing id, so of 1,000 such reads 898 open and
-        the others are turned away with its own word; the line says how
-        many opened
+        table, every routing id of it together, so of 1,000 such reads 898
+        open and the others are turned away with its own word; the line
+        says how many opened
     M3  the opening of a canvas of 5,000 facts: asked as the range across the
         5,000 entities and as what points at the canvas, once and kept
         live, through one lane and through three; with a streaming lane
@@ -259,8 +259,8 @@
   and three counts. The asker holds a permission in the lane, whose
   setting is \"members\", so n reads hold n + 2 pushes: the n fact sources,
   the lane's own rows and her permission. All of them are on the facts
-  table under the lane's routing id, where the read path holds 900 at
-  most: of 1,000 reads asked for, 898 open, and each other is turned away
+  table, where the read path holds 900 at most, every routing id of it
+  together: of 1,000 reads asked for, 898 open, and each other is turned away
   at once with the read path's word. The line gives the words that came.
 
   In the shape of runs the acts go round 256 places, and not each to a
