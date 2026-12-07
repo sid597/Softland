@@ -33,8 +33,14 @@ make-fixture".
 
 ## How it was made, and how it is made
 
-This fixture was made on 7 December 2026. It is the fourteenth making. It
-replaced the thirteenth, of 2 December 2026, for the bounds of an act
+This fixture was made on 7 December 2026. It is the fifteenth making. It
+replaced the fourteenth, of the same day, for the store's ceiling and two
+rules of a gate changed on purpose, on the calls that Sid said yes to in the
+review of that day: the ceiling names 1,024 facts, so the fourteenth's limit
+and act of 513 facts are no longer over it; and a making act is held to the
+limits that it names, so the fourteenth's making act of Fern's lane, which
+names 2 facts and holds three, is refused. The fourteenth replaced the
+thirteenth, of 2 December 2026, for the bounds of an act
 changed on purpose, on Sid's words that today's numbers are the default and
 that a lane takes more: a lane's limits are a setting on the lane, under a
 ceiling that the store holds, and no kept act of the thirteenth named them.
@@ -508,6 +514,63 @@ marks. Of the 25,252 bytes that `acts.edn` grew and the 40,042 that
 `tables.edn` grew, 19,274 in each are the 513 facts of the act over the
 store's ceiling, in its record and in the streaming gate's things. The run
 of the proof on it passed, 51 checks of 51.
+
+The fifteenth making ran on 7 December 2026 at 23:16 UTC, on a cloud
+machine of 4 cores, and replaced the fourteenth for the store's ceiling and
+two rules of a gate, changed on purpose by the build that followed the
+review of that day, on the calls that Sid said yes to in it (listed in that
+build's brief; `ceiling` and `with-texts` in
+`softland.store.door.declaration`, `making-act?` and `limits-at-making` in
+`softland.store.gate.first-act`, the stages of `softland.store.gate.walk`):
+
+- the store's ceiling names 1,024 facts, 4,096 entries of based-on and
+  values of 1 MiB, where it named 512, 1,024 and 64 KiB; its act of 18 MiB,
+  its 1,024 lanes built on and its 512 marked keys are as they were;
+- a number or a keyword inside a value is held to 65,536 characters in
+  every lane, `:token-too-long`;
+- any making act may name the lane's settings, a person's for her own lane
+  too, and is held to the limits that it names, each default where it names
+  none;
+- a sender's standing is decided before the lane's limits.
+
+The hand changed with the rules. In Fern's line the system's making act
+names 3 facts where it named 2, as many as it holds, so it is taken at the
+bound of the limits that it names; four facts are refused where three were,
+and then two are taken; her limits name 4 facts and 33 marked keys where
+they named 3 and 33, and four facts are taken under them where three were;
+and the limit and the act over the ceiling name 1,025 facts where they
+named 513. Each thing of the line gets the word that it got in the
+fourteenth.
+
+Fed the fourteenth making's records, the store with the new rules gave its
+tables but for 36 rows, with 4 tasks and with 8 alike, all of Fern's lane
+in the streaming gate: her making act, which names 2 facts and holds three,
+is refused `:too-many-facts`, and each of her ten things after it
+`:lane-not-made`, so 11 answers and 11 line rows say another word, and her
+twelve facts, her permission by holder and the lane's owners in the task's
+table are not written. The limit and the act of 513 facts, under the new
+ceiling, reached the gate and found no lane. Check 1 failed on Fern's line
+alone, for the same reason; 46 checks of 51 passed. Every other row of the
+1,942 held. It was made again so that the kept acts hold Fern's line under
+the rules as they are, and not to make the proof pass.
+
+No kept act holds a token over its bound, a person's making act that names
+settings, or a thing whose sender has no standing in a lane with limits of
+its own: the hand did not grow for them, and their checks are in
+`softland.store.pure-proof`, `softland.wire.pure-proof` and
+`softland.runtime.command-proof`.
+
+It wrote `acts.edn`, 167,308 bytes, 440 records (the streaming depot's four
+partitions 175, 0, 17 and 16; the microbatch depot's 5, 0, 227 and 0), and
+`tables.edn`, 425,549 bytes, 1,943 rows: in the streaming gate 197 answers,
+96 facts, 32 facts by value, 16 permissions by holder, 197 line rows, 197
+things and 222 rows of the task's table; in the microbatch gate 219, 89, 7,
+7, 219, 219 and 226. Against the fourteenth: as many records, and one fact
+more in the streaming gate, the fourth of the four facts that Fern's limits
+of 4 take. Of the 19,575 bytes that `acts.edn` grew and the 19,792 that
+`tables.edn` grew, 19,506 in each are the 512 facts more of the act over
+the store's ceiling, in its record and in the streaming gate's things. The
+run of the proof on it passed, 51 checks of 51.
 
 From the repository root, behind the lock of this machine's cluster runs:
 
