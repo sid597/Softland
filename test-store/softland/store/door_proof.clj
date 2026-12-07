@@ -1009,7 +1009,7 @@
          ["a part that is named as the door's own words are, :could-not" (assoc (alice [{:e :n :k :text}]) :could-not :read-the-act) :unknown-part]
          ["257 facts, two with a value" (alice (into [(value :m-1 1) (value :m-2 2)] (map (fn [i] {:e (keyword (str "r" i)) :k :text}) (range 255)))) :too-many-facts]
          ["300 facts that each hold a value" (alice (mapv (fn [i] (value (keyword (str "e" i)) i)) (range 300))) :too-many-facts]
-         ["1,025 entries of :based-on" (assoc (alice [{:e :n :k :text}]) :based-on (into {} (map (fn [_] [[[:alice (UUID/randomUUID)] 0] 1])) (range 1025))) :too-many-based-on-for-the-store]
+         ["1,025 entries of :based-on" (assoc (alice [{:e :n :k :text}]) :based-on (into {} (map (fn [_] [[[:alice (UUID/randomUUID)] 0] 1])) (range 1025))) :too-many-based-on]
          ["an entity of 300 characters" (alice [{:e (keyword (apply str (repeat 299 "a"))) :k :text}]) :id-too-long]]
         gone-in (mapv (fn [[what thing reason]] [what (decide! d thing) reason]) goes-in)
         logs-after (log-counts)
@@ -1053,8 +1053,8 @@
            [true 65509] [(accepted? inside-the-bound) (utf8-bytes (:value (row-of :alice :edge-1 :text)))])
     (check "the edge is a gate's, at 65,536 bytes of the value's text: a string of 65,534 characters, whose text with its two quotes is 65,536 bytes, is accepted, and its row holds those bytes"
            [true 65536] [(accepted? at-the-bound) (utf8-bytes (:value (row-of :alice :edge-2 :text)))])
-    (check "one character more, 65,537 bytes of text: the thing goes in, the log holds the value whole, a gate refuses it with the store's word, since no lane's limits raise the bound on one value, and with the time that the door wrote on it, and no gate holds a row at its place"
-           [nil (as-answered (:sent over-the-bound) {:answer :refused :reason :value-too-large-for-the-store}) 65535 []]
+    (check "one character more, 65,537 bytes of text: the thing goes in, the log holds the value whole, a gate refuses it with the lane's word, over the default bound on one value in a lane whose limits name none, and with the time that the door wrote on it, and no gate holds a row at its place"
+           [nil (as-answered (:sent over-the-bound) {:answer :refused :reason :value-too-large}) 65535 []]
            [(:could-not (:sent over-the-bound)) (dissoc (:answer over-the-bound) :stamp)
             (count (:v (first (:facts over-record)))) (rows-at :alice :edge-3 :text)])
     (shown "things that are no act, each ending in one of the door's words with nothing appended:"

@@ -994,9 +994,15 @@
 (def max-kept-weight
   "32 MiB, in weight (`softland.store.door.weight`): the heaviest thing that
   a gate keeps a second time, for the read by stamp, when its sender has
-  standing (`kept-bound`). Every act that passes the declaration weighs
-  less, unless its decimals hold more digits than their text says. A thing
-  over the bound is in its depot and in no read by stamp."
+  standing (`kept-bound`). Every act in its normal form that passes the
+  declaration weighs less: at the store's ceiling its one text is 18 MiB of
+  values (`:act-bytes`) and under 6 MiB around them (the arithmetic is
+  beside `softland.wire.words/max-frame-bytes`), and the door's act-id and
+  time. An act in another form weighs more than its normal form when it
+  holds a whole number with an `N` that fits in a long, a part of a
+  permission or of limits given as nil, or decimals that hold more digits
+  than their text says. A thing over the bound is in its depot and in no
+  read by stamp."
   33554432)
 
 (def max-kept-weight-with-no-standing

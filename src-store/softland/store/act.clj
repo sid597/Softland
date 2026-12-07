@@ -24,7 +24,8 @@
   says is a fact's value, and the door's declaration holds its shape
   (`softland.store.door.declaration`, `:permission-value`)."
   (:import [clojure.lang BigInt]
-           [java.math BigDecimal BigInteger]))
+           [java.math BigDecimal BigInteger]
+           [java.util ArrayList]))
 
 ;; ------------------------------------------------- the words and the limits
 
@@ -33,14 +34,29 @@
   1)
 
 (def max-depth
-  "How many collections a value can be inside. About half the least depth
-  at which a walk that a value passes through overflowed a thread of 1 MiB,
-  the JVM's default, with the interpreter alone: Rama's serializer, on maps
-  inside maps, at 472 (cloud machine, OpenJDK 21, 7 December 2026; D5 of
-  `softland.store.gate-measures`). The other half of the stack is left to
-  the frames above the walk on a task or a server. The store's own walks,
-  the text, `value?` and a gate's walk, overflowed later, from 540; the
-  reader of a frame, later again."
+  "How many collections a value can be inside. The store's own walks of a
+  value keep a stack of their own: each ran whole at every depth that D5
+  of `softland.store.gate-measures` tried, to 200,000, on a thread of
+  1 MiB with the interpreter alone. The bound is for the walks that are
+  not the store's (D5, cloud machine of 4 vCPU, OpenJDK 21, 7 December
+  2026, each on a thread of 1 MiB with the interpreter alone).
+
+  On a worker, Rama's serializer, Nippy, freezes the thing that a gate
+  keeps, on the task's thread, and thaws the record of a depot there. Its
+  freeze ran whole to 449 collections of sets, 472 of maps and 622 of
+  vectors, and its thaw to 740. So at 256 the freeze takes about 584 KiB,
+  and leaves about 440 KiB of a stack of 1 MiB to the frames above it: less
+  than the half that this bound first kept for them. A stack of 2 MiB keeps
+  more than half. A worker's task threads take the JVM's default stack,
+  1 MiB on a 64-bit Linux, unless `-Xss` names another: Rama 1.6.0 makes
+  its threads with no size of their own (read from its classes; Rama's docs
+  do not say which stack a task's thread gets). A deployment names it in
+  `worker.child.opts`, the options of each worker's JVM (Rama's default
+  `-Xmx4096m`), which it gives with `--configOverrides` at each deploy and
+  each update of a module.
+
+  The wire's printer and reader run in the runtime's process, whose own
+  options set its stack: they ran whole to 759 and 2,218 collections."
   256)
 
 ;; ------------------------------------------------------- the declared shape
@@ -207,37 +223,58 @@
   [x]
   (<= Long/MIN_VALUE x Long/MAX_VALUE))
 
+(defn- scalar-value?
+  "true or false for a thing that is no map, vector or set; nil for one,
+  whose parts are to be walked."
+  [x]
+  (cond
+    (nil? x) true
+    (boolean? x) true
+    (string? x) (well-formed-string? x)
+    (keyword? x) (readable-keyword? x)
+    (uuid? x) true
+    (int? x) true
+    (instance? BigInt x) true
+    (instance? BigInteger x) true
+    (instance? Double x) (not (or (Double/isNaN x) (Double/isInfinite x)))
+    (decimal? x) true
+    (map? x) (if (record? x) false nil)
+    (vector? x) nil
+    (set? x) nil
+    :else false))
+
 (defn value?
   "True for a value that the store can hold. A ratio, a Java float, a list,
   a record and a string with half of a surrogate pair alone are not values.
   `depth` is the number of collections already around x; a caller gives
-  none."
+  none. The walk keeps a stack of its own, so no depth of x overflows a
+  thread's stack."
   ([x] (value? x 0))
   ([x depth]
-   (cond
-     (nil? x) true
-     (boolean? x) true
-     (string? x) (well-formed-string? x)
-     (keyword? x) (readable-keyword? x)
-     (uuid? x) true
-     (int? x) true
-     (instance? BigInt x) true
-     (instance? BigInteger x) true
-     (instance? Double x) (not (or (Double/isNaN x) (Double/isInfinite x)))
-     (decimal? x) true
-     (>= depth max-depth) false
-     (map? x) (and (not (record? x))
-                   (every? (fn [[k v]] (and (value? k (inc depth)) (value? v (inc depth)))) x))
-     (vector? x) (every? #(value? % (inc depth)) x)
-     (set? x) (every? #(value? % (inc depth)) x)
-     :else false)))
+   (let [things (ArrayList.)
+         depths (ArrayList.)]
+     (.add things x)
+     (.add depths (long depth))
+     (loop []
+       (if (.isEmpty things)
+         true
+         (let [last-one (int (dec (.size things)))
+               x (.remove things last-one)
+               depth (long (.remove depths last-one))
+               verdict (scalar-value? x)]
+           (cond
+             (some? verdict) (if verdict (recur) false)
+             (>= depth max-depth) false
+             :else (let [inside (inc depth)]
+                     (if (map? x)
+                       (doseq [e x]
+                         (.add things (key e)) (.add depths inside)
+                         (.add things (val e)) (.add depths inside))
+                       (doseq [part x]
+                         (.add things part) (.add depths inside)))
+                     (recur)))))))))
 
-(defn normal-value
-  "The one normal form of a value. It is = to the value given, so a value
-  reads back as its maker gave it, however the maker built it. A vector
-  comes back plain, never a subvector. What must hold: x is a value, as
-  `value?` knows one. It does not examine x, and it goes as deep as x
-  goes."
+(defn- normal-scalar
   [x]
   (cond
     (int? x) (long x)
@@ -245,10 +282,52 @@
     (instance? BigInteger x) (let [b (bigint x)] (if (fits-long? b) (long b) b))
     (instance? Double x) (if (zero? (double x)) 0.0 x)
     (decimal? x) (.stripTrailingZeros ^BigDecimal x)
-    (map? x) (into {} (map (fn [[k v]] [(normal-value k) (normal-value v)])) x)
-    (vector? x) (into [] (map normal-value) x)
-    (set? x) (into #{} (map normal-value) x)
     :else x))
+
+(defn- rebuilt?
+  "True for a collection that `normal-value` builds again."
+  [x]
+  (or (map? x) (vector? x) (set? x)))
+
+(defn- built
+  "A collection of the kind of x, from the normal forms of its parts in the
+  order in which x gives them: of a map, key, value, key, value."
+  [x ^ArrayList parts]
+  (cond
+    (map? x) (loop [i 0 m (transient {})]
+               (if (< i (.size parts))
+                 (recur (+ i 2) (assoc! m (.get parts i) (.get parts (inc i))))
+                 (persistent! m)))
+    (vector? x) (vec parts)
+    :else (into #{} parts)))
+
+(defn normal-value
+  "The one normal form of a value. It is = to the value given, so a value
+  reads back as its maker gave it, however the maker built it. A vector
+  comes back plain, never a subvector. What must hold: x is a value, as
+  `value?` knows one. It does not examine x, and it goes as deep as x
+  goes, with a stack of its own."
+  [x]
+  (if-not (rebuilt? x)
+    (normal-scalar x)
+    (let [stack (ArrayList.)
+          frame (fn [x] (object-array [x (seq (if (map? x) (mapcat (fn [e] [(key e) (val e)]) x) x)) (ArrayList.)]))]
+      (.add stack (frame x))
+      (loop []
+        (let [^objects top (.get stack (dec (.size stack)))]
+          (if-let [s (aget top 1)]
+            (let [part (first s)]
+              (aset top 1 (next s))
+              (if (rebuilt? part)
+                (.add stack (frame part))
+                (.add ^ArrayList (aget top 2) (normal-scalar part)))
+              (recur))
+            (let [made (built (aget top 0) (aget top 2))]
+              (.remove stack (int (dec (.size stack))))
+              (if (.isEmpty stack)
+                made
+                (do (.add ^ArrayList (aget ^objects (.get stack (dec (.size stack))) 2) made)
+                    (recur))))))))))
 
 (def everyone
   "The two holders that are everyone: anyone at all, and anyone signed in.

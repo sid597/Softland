@@ -153,10 +153,11 @@
           (= (:e first-fact) (:lent-from v))))))
 
 (def ^:private settings-at-making
-  "The settings that the system may write as it makes a lane for a person.
-  The declaration holds each value to the rule of its own key. The making
-  act itself is held to the default limits: the limits that it writes hold
-  for the acts after it."
+  "The settings that a making act may write on its lane. The declaration
+  holds each value to the rule of its own key, and a limits fact to the
+  floor and the ceiling. The making act itself is held to the limits that
+  it writes (`limits-at-making`), and the acts after it to those that
+  stand before each."
   #{:softland.store/builds-on :softland.store/marked-keys :softland.store/limits})
 
 (defn- setting-at-making?
@@ -170,7 +171,9 @@
   must also know that the record holds nothing for the lane.
 
   A making act names no permission. It holds the lane's depot and the
-  lane's first permission (`first-permission?`), and nothing else but one
+  lane's first permission (`first-permission?`); any of the lane's
+  settings of what it builds on, of the keys that it marks and of its
+  limits, each on the lane (`settings-at-making`); and nothing else but one
   of these two:
 
   - when its maker opens the lane as she makes it, the permission to
@@ -178,11 +181,9 @@
     permission of its own act: every other give but the lend below is
     under the permission that its act names, which stood before the act;
   - when its `:who` is `system` and the first holder is a person: one lend
-    to an agent or a run (`lend-at-making?`), and the lane's settings of
-    what it builds on, of the keys that it marks and of its limits, each on
-    the lane (`settings-at-making`). So a lane that a program asks for is
-    born with what the program may do in it, and as the program means it,
-    in one act.
+    to an agent or a run (`lend-at-making?`). The lend at making is the
+    system's alone. So a lane that a program asks for is born with what the
+    program may do in it, and as the program means it, in one act.
 
   The act's `:who` is the first holder, or `system`, making a lane for its
   person. Whoever makes a lane for another holds nothing over it
@@ -211,11 +212,22 @@
           first-fact
           (first-permission? act (:v first-fact))
           (<= (count others) 1)
+          (every? #(setting-at-making? act %) settings)
           (if for-a-person?
-            (and (every? #(lend-at-making? act first-fact (:v %)) others)
-                 (every? #(setting-at-making? act %) settings))
-            (and (empty? settings)
-                 (every? #(opening-permission? act first-fact (:v %)) others)))))))
+            (every? #(lend-at-making? act first-fact (:v %)) others)
+            (every? #(opening-permission? act first-fact (:v %)) others))))))
+
+(defn limits-at-making
+  "The numbers that a making act is held to: the limits that it writes on
+  its lane, and the default of each that they do not name
+  (`softland.store.door.declaration/lane-limits`); every default for an
+  act that writes none. What must hold: the act is a making act
+  (`making-act?`), in its one form."
+  [act]
+  (declaration/lane-limits
+   (some (fn [fact] (when (and (= declaration/limits-key (:k fact)) (= (:lane act) (:e fact)))
+                      (:v fact)))
+         (:facts act))))
 
 (defn starts-with
   "What a lane reads as under a store key while its place holds no fact; nil

@@ -1232,14 +1232,15 @@
 
 (def ^:private at-the-bound-of-a-value
   "A string whose one text is 65,536 bytes of UTF-8, the most that a gate
-  takes for one value under a plain key: two characters of one byte, 21,844
+  takes for one value under a plain key in a lane whose limits name no
+  bound on one value, the default: two characters of one byte, 21,844
   characters of three bytes, and the two quotes. It has 21,846 characters,
   so a bound that counted characters would not find its edge here."
   (apply str "ab" (repeat 21844 "€")))
 
 (def ^:private over-the-bound-of-a-value
-  "A string whose one text is 65,537 bytes of UTF-8: one byte over the bound
-  of one value."
+  "A string whose one text is 65,537 bytes of UTF-8: one byte over the
+  default bound of one value."
   (str at-the-bound-of-a-value "c"))
 
 (defn- full-act-at-the-bounds
@@ -1815,13 +1816,13 @@
            stamp-before-strays stamp-after-strays)
     (check "an act of 256 facts is accepted, and each fact is a row; one of 257 is refused"
            [:accepted 255 :too-many-facts] [(:word facts-256) (:by-index (fact-row :alice :many-255 :text)) (:word facts-257)])
-    (check "1,024 entries of based-on are taken; 1,025 are refused with the store's word, for the ceiling of based-on is its default" [:accepted :too-many-based-on-for-the-store] [(:word based-1024) (:word based-1025)])
+    (check "1,024 entries of based-on are taken; 1,025 are refused with the lane's word, over the default of 1,024 in a lane whose limits name none" [:accepted :too-many-based-on] [(:word based-1024) (:word based-1025)])
     (check "the proof's two strings at the bound of one value, each in its quotes, are 65,536 and 65,537 bytes of UTF-8 by Java's own count, and 21,848 and 21,849 characters"
            [65536 65537 21848 21849]
            [(count (utf8-of (str "\"" at-the-bound-of-a-value "\""))) (count (utf8-of (str "\"" over-the-bound-of-a-value "\"")))
             (+ 2 (count at-the-bound-of-a-value)) (+ 2 (count over-the-bound-of-a-value))])
-    (check "a value whose one text is 65,537 bytes is refused by the gate with the store's word of the bound on one value, which no lane's limits raise: the refusal is recorded under its own act-id with the digest of what was sent, no row is written, and the depot's log holds the act whole, the value plain"
-           [:acked :value-too-large-for-the-store true nil true]
+    (check "a value whose one text is 65,537 bytes is refused by the gate with the lane's word of the bound on one value, over the default of 65,536 bytes in a lane whose limits name none: the refusal is recorded under its own act-id with the digest of what was sent, no row is written, and the depot's log holds the act whole, the value plain"
+           [:acked :value-too-large true nil true]
            [(:ack value-over) (:word value-over) (:mine? value-over) over-row (= (:thing value-over) value-over-logged)])
     (check "a value whose one text is 65,536 bytes is accepted at the same place, and its row holds those bytes: the string in its quotes, which reads back as the value"
            [:accepted 65536 21848 true true]
@@ -3001,12 +3002,12 @@
                                (system-act [{:e :based-doc :k :text}] {:based-on (based-on 1025)})
                                (system-act [{:e long-id :k :text}])])
         last-of-many (rows-by-task :mb-facts-ps (record/place-key :base :many-255 :text))]
-    (check "through the microbatch gate, in one batch: an act of 256 facts is accepted, and its last fact is a row on every task, with its index; one of 257 is refused; 1,024 entries of based-on are taken, and 1,025 are refused with the store's word, for the ceiling of based-on is its default; and an id that prints to more than 256 characters is refused, the refusal recorded under the act-id"
-           [:accepted tasks #{255} :too-many-facts :accepted :too-many-based-on-for-the-store :id-too-long true]
+    (check "through the microbatch gate, in one batch: an act of 256 facts is accepted, and its last fact is a row on every task, with its index; one of 257 is refused; 1,024 entries of based-on are taken, and 1,025 are refused with the lane's word, over the default of 1,024 in the base, whose limits name none; and an id that prints to more than 256 characters is refused, the refusal recorded under the act-id"
+           [:accepted tasks #{255} :too-many-facts :accepted :too-many-based-on :id-too-long true]
            [(:word facts-256) (count last-of-many) (set (map :by-index (vals last-of-many))) (:word facts-257)
             (:word based-1024) (:word based-1025) (:word long-entity) (:mine? long-entity)])
-    (check "through the microbatch gate, a value whose one text is 65,537 bytes is refused with the store's word of the bound on one value, which no lane's limits raise: the refusal is recorded under its own act-id with the digest of what was sent, no task holds a row of it, and the depot's log holds the act whole, the value plain"
-           [:appended :value-too-large-for-the-store true {} true]
+    (check "through the microbatch gate, a value whose one text is 65,537 bytes is refused with the lane's word of the bound on one value, over the default of 65,536 bytes in the base, whose limits name none: the refusal is recorded under its own act-id with the digest of what was sent, no task holds a row of it, and the depot's log holds the act whole, the value plain"
+           [:appended :value-too-large true {} true]
            [(:ack value-over) (:word value-over) (:mine? value-over)
             (rows-by-task :mb-facts-ps (record/place-key :base :bound-doc-over :text)) (= (:thing value-over) value-over-logged)])
     (check "a value whose one text is 65,536 bytes is accepted in the same batch, and its row holds those bytes: the string in its quotes, which reads back as the value; every task holds that row"
@@ -4671,11 +4672,11 @@
            (let [s (sent-at heavy-stranger) row (line-row-of :linebook s)]
              [(get-in heavy-stranger [:answer :reason]) (:not-kept row) (:weight row) (thing-of :linebook s)
               (:word behind) (= (:thing behind) (thing-of :linebook (sent-at behind)))]))
-    (check "a holder's act of 300 KB refused at the places, and one of a holder who may only see, are kept with their weight: a sender with standing is kept up to 32 MiB; a value over the bound of one value is refused by the declaration and not kept"
-           [[:replaced-fact-not-current true] [:permission-does-not-allow-writing true] [:value-too-large-for-the-store :too-heavy]]
+    (check "a holder's act of 300 KB refused at the places, and one of a holder who may only see, are kept with their weight: a sender with standing is kept up to 32 MiB; so is an owner's act of a value of 300 KB, over the lane's default bound of one value and under the store's, which the gate refuses with the lane's word after her standing"
+           [[:replaced-fact-not-current true] [:permission-does-not-allow-writing true] [:value-too-large nil true]]
            [[(:word heavy-holder) (= (:thing heavy-holder) (thing-of :linebook (sent-at heavy-holder)))]
             [(:word heavy-seer) (= (:thing heavy-seer) (thing-of :linebook (sent-at heavy-seer)))]
-            [(:word too-large) (:not-kept (line-row-of :linebook (sent-at too-large)))]])
+            [(:word too-large) (:not-kept (line-row-of :linebook (sent-at too-large))) (= (:thing too-large) (thing-of :linebook (sent-at too-large)))]])
     (let [again (assoc (:thing taken) declaration/time-part 1)
           other (assoc (:thing taken) :facts [(value-fact :note :text "another")])]
       (send! 7)
@@ -4720,15 +4721,16 @@
         act (fn [facts] (thing lane (person :alice) own facts))
         notes (fn [n] (act (mapv (fn [i] (value-fact (keyword (str "n" i)) :text i)) (range n))))
         limits (fn [v] (act [{:e lane :k declaration/limits-key :v v}]))
+        most (:facts declaration/ceiling)
         made (decide! (making lane (person :alice) (person :alice)))
         before (decide! (notes 300))
-        raised (decide! (limits {:facts 512 :value-bytes 1024}))
+        raised (decide! (limits {:facts most :value-bytes 1024}))
         raised-row (fact-row lane lane declaration/limits-key)
-        at-the-ceiling (decide! (notes 512))
-        last-of-them (fact-row lane :n511 :text)
-        over-the-ceiling (decide! (notes 513))
+        at-the-ceiling (decide! (notes most))
+        last-of-them (fact-row lane (keyword (str "n" (dec most))) :text)
+        over-the-ceiling (decide! (notes (inc most)))
         value-over (decide! (act [(value-fact :n0 :text (apply str (repeat 1100 "x")))]))
-        over-the-ceiling-written (decide! (limits {:facts 513}))
+        over-the-ceiling-written (decide! (limits {:facts (inc most)}))
         lowered (decide! (act [{:e lane :k declaration/limits-key :v {:facts 2}} (value-fact :n0 :text "a") (value-fact :n1 :text "b")]))
         three (decide! (notes 3))
         two (decide! (notes 2))
@@ -4736,30 +4738,31 @@
         given-back (decide! (limits {}))
         given-back-row (fact-row lane lane declaration/limits-key)
         after (decide! (notes 257))]
-    (check "through the streaming gate, a lane's limits are a setting on its own entity that its owner writes: 300 facts are refused before the lane says any; from the act that names 512 facts and 1,024 bytes for one value, 512 facts are taken, each a row, and 513 get the store's word; a value of 1,100 bytes gets the lane's word; a limits fact over the ceiling is refused; the act that lowers the facts to 2 holds three facts and is taken under the limits before it; then three facts are refused and two taken, and a value of 1,100 bytes is taken, since the new fact names no bound on one value; with no limit named, 257 facts are refused"
-           [:accepted :too-many-facts :accepted :accepted 511 :too-many-facts-for-the-store :value-too-large
+    (check "through the streaming gate, a lane's limits are a setting on its own entity that its owner writes: 300 facts are refused before the lane says any; from the act that names the store's ceiling of facts, 1,024, and 1,024 bytes for one value, 1,024 facts are taken, each a row, and 1,025 get the store's word; a value of 1,100 bytes gets the lane's word; a limits fact over the ceiling is refused; the act that lowers the facts to 2 holds three facts and is taken under the limits before it; then three facts are refused and two taken, and a value of 1,100 bytes is taken, since the new fact names no bound on one value; with no limit named, 257 facts are refused"
+           [:accepted :too-many-facts :accepted :accepted (dec most) :too-many-facts-for-the-store :value-too-large
             :limit-over-the-ceiling :accepted :too-many-facts :accepted :accepted :accepted :too-many-facts]
            [(:word made) (:word before) (:word raised) (:word at-the-ceiling) (:by-index last-of-them)
             (:word over-the-ceiling) (:word value-over) (:word over-the-ceiling-written) (:word lowered)
             (:word three) (:word two) (:word value-again) (:word given-back) (:word after)])
     (check "the row of the lane's limits holds the one text of what the act named, with that act's stamp, and the numbers that the gate holds the lane's acts to are those it names and the default of each other"
-           [["{:facts 512 :value-bytes 1024}" (:stamp (:answer raised))] ["{}" (:stamp (:answer given-back))]
-            (assoc declaration/default-limits :facts 512 :value-bytes 1024)]
+           [[(str "{:facts " most " :value-bytes 1024}") (:stamp (:answer raised))] ["{}" (:stamp (:answer given-back))]
+            (assoc declaration/default-limits :facts most :value-bytes 1024)]
            [((juxt :value :stamp) raised-row) ((juxt :value :stamp) given-back-row) (decision/limits-of raised-row)])
     (shown "a lane's limits through the streaming gate, in the lane" lane ": before any, 300 facts" (told before)
-           "| names" (pr-str {:facts 512 :value-bytes 1024}) (told raised) "| 512 facts" (told at-the-ceiling)
-           "| 513" (told over-the-ceiling) "| a value of 1,100 bytes" (told value-over)
+           "| names" (pr-str {:facts most :value-bytes 1024}) (told raised) "|" most "facts" (told at-the-ceiling)
+           "|" (inc most) (told over-the-ceiling) "| a value of 1,100 bytes" (told value-over)
            "| names 2 facts in an act of three" (told lowered) "| three" (told three) "| names none, then 257" (told after))))
 
 (deftest a-lanes-limits-in-the-base
-  (let [notes (fn [n] (system-act (mapv (fn [i] (value-fact (keyword (str "limited-" i)) :text i)) (range n))))
+  (let [most (:facts declaration/ceiling)
+        notes (fn [n] (system-act (mapv (fn [i] (value-fact (keyword (str "limited-" i)) :text i)) (range n))))
         limits (fn [v] (system-act [{:e :base :k declaration/limits-key :v v}]))
-        words (mapv :word (decide-in-one-batch! [(notes 300) (limits {:facts 512}) (notes 512) (notes 513)
+        words (mapv :word (decide-in-one-batch! [(notes 300) (limits {:facts most}) (notes most) (notes (inc most))
                                                   (limits {:facts 2}) (notes 3) (limits {}) (notes 257) (notes 256)]))
-        last-of-them (facts-on-every-task :limited-511 :text)]
-    (check "through the microbatch gate, in one batch, the base's limits hold from the act that writes them: 300 facts are refused before; after the system names 512 facts, 512 are taken, each a row on every task, and 513 get the store's word; after it names 2, three are refused; with no limit named, 257 are refused and 256 taken"
+        last-of-them (facts-on-every-task (keyword (str "limited-" (dec most))) :text)]
+    (check "through the microbatch gate, in one batch, the base's limits hold from the act that writes them: 300 facts are refused before; after the system names the store's ceiling of facts, 1,024, 1,024 are taken, each a row on every task, and 1,025 get the store's word; after it names 2, three are refused; with no limit named, 257 are refused and 256 taken"
            [[:too-many-facts :accepted :accepted :too-many-facts-for-the-store :accepted :too-many-facts :accepted :too-many-facts :accepted]
-            tasks #{511}]
+            tasks #{(dec most)}]
            [words (count last-of-them) (set (map second (vals last-of-them)))])
     (shown "the base's limits through the microbatch gate, in one batch:" (pr-str words))))
 

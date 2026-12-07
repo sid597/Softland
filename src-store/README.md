@@ -1349,6 +1349,10 @@ it.
    Since 2 December 2026 no permission is for a sitting, so every owner
    permission is "non-sitting" in the sense above (entry 2 of that day).
 
+   On 7 December 2026, of who writes a lane's settings, Sid said, as typed:
+   "any owner and owner is who has all the permissions access" (quoted in the
+   brief of the build of the ceiling's numbers, 7 December 2026).
+
 7. **"Seen by everyone" is a permission in the log to `:anyone` or
    `:anyone-signed-in`, and live views read permissions as one atomic unit.**
    Sid decided: on everyone as a holder in the log rather than a lane setting

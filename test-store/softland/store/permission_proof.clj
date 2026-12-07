@@ -751,7 +751,7 @@
                (record/ended? end) (record/used? end) (contains? end :by-index)
                (keys (:by-holder record))]))
      [true false false true false true [(record/by-holder-key lane asha g0)]]]
-    ["the walk reads the lane's limits, then asks for the rows above a permission one at a time, and reads nothing above a permission that its holder refuses"
+    ["the walk asks for the rows above a permission one at a time, then reads the lane's limits; above a permission that its holder refuses it reads nothing, and not the lane's limits"
      (fn [] (let [record (after (by asha g0 (gives (g 1) (says ben member asha g0)))
                                 (by ben (g 1) (gives (g 2) (says ada see-write ben (g 1) :lent-from (g 1))))
                                 (by ada (g 2) (gives (g 3) (says bot see-write ada (g 2) :lent-from (g 2)))))
@@ -765,10 +765,10 @@
                                  asked)))]
               [(reads-of (by bot (g 3) (ends (g 3))))
                (reads-of (by cal (g 3) (ends (g 3))))]))
-     [[[:answer] [:fact :softland.store/limits]
+     [[[:answer]
        [:fact :softland.store/permission] [:fact :softland.store/permission] [:fact :softland.store/permission]
-       [:last-stamp]]
-      [[:answer] [:fact :softland.store/limits] [:fact :softland.store/permission] [:last-stamp]]]]
+       [:fact :softland.store/limits] [:last-stamp]]
+      [[:answer] [:fact :softland.store/permission] [:last-stamp]]]]
     ["the count of the lane's owners is read only for an act that takes an owner away and makes none"
      (fn [] (let [record (after (by asha g0 (gives (g 1) (says ben owner asha g0))))
                   asks-owners? (fn [maker]

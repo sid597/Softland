@@ -281,9 +281,9 @@
 (defn making-facts
   "The facts of a lane's making act (`CONTRACT.md` §2.1–2.3). `opts`:
   `{:open? bool, :lend permission, :builds-on [lane ...], :marked-keys #{key ...},
-  :limits {limit n}}`; a lend (`lend-at-making`) and the three settings are
-  for a making act whose `:who` is the system and whose first holder is a
-  person."
+  :limits {limit n}}`. The three settings are for any making act; a lend
+  (`lend-at-making`) is for one whose `:who` is the system and whose first
+  holder is a person."
   ([lane holder] (making-facts lane holder holder nil))
   ([lane holder given-by] (making-facts lane holder given-by nil))
   ([lane holder given-by {:keys [open? lend builds-on marked-keys limits]}]
