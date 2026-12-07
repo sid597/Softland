@@ -1340,6 +1340,66 @@
     (run! (fn [thing] (by-hand! :streaming thing)) things)
     things))
 
+(def ^:private lane-with-limits
+  "The streaming lane of `limits-change-in-the-line!`: its id, its first
+  holder, and the limits that the system's making act names for it."
+  {:lane :fern :holder (person :fern) :at-making {:facts 2}})
+
+(def ^:private words-of-limits-in-the-line
+  "The words that each gate gives the things of `limits-change-in-the-line!`,
+  in the order in which they are sent."
+  {:streaming [:accepted :too-many-facts :accepted :accepted :accepted :accepted :accepted :accepted
+               :too-many-marked-keys :limit-over-the-ceiling :too-many-facts-for-the-store]
+   :microbatch [:accepted :too-many-facts :accepted :accepted :accepted :only-an-owner-writes-a-setting
+                :accepted :accepted]})
+
+(defn- limits-change-in-the-line!
+  "Sends by the hand a line in which a lane's limits change, so that the
+  word of each act hangs on the limits that the lane's line holds before
+  it. In the streaming gate, Fern's lane (`lane-with-limits`): the system's
+  making act for her, which names 2 facts as the lane's limits; three
+  facts, then two; her limits of 3 facts and 33 marked keys, three facts,
+  and a mark of 33 keys; her limits written again as none, three facts,
+  and a mark of another 33 keys; a limit over the store's ceiling; and an
+  act over the store's ceiling of facts. In the base, in one batch of the
+  microbatch gate: the system's limits of 2 facts, three facts and two by
+  Alice, the system's limits of 3 facts, three by Alice, Alice's own limits,
+  which she may not write, the system's limits written again as none, and
+  three by Alice. Gives the things of each gate in the order sent;
+  `words-of-limits-in-the-line` holds the word of each."
+  []
+  (let [{:keys [lane holder at-making]} lane-with-limits
+        own (perm/first-permission holder lane)
+        facts (fn [tag k n] (mapv (fn [i] {:e (keyword (str "limited-" tag "-" i)) :k k :v i}) (range n)))
+        marks (fn [from] (into #{} (map (fn [i] (keyword (str "mark-" i)))) (range from (+ from 33))))
+        limits (fn [l v] {:e l :k declaration/limits-key :v v})
+        making (assoc (perm/making-act lane :system holder {:limits at-making}) :act-id [lane (UUID/randomUUID)])
+        hers (fn [fs] (arrived lane holder own fs))
+        streaming [making
+                   (hers (facts "a" :text 3))
+                   (hers (facts "b" :text 2))
+                   (hers [(limits lane {:facts 3 :marked-keys 33})])
+                   (hers (facts "c" :text 3))
+                   (hers [{:e lane :k marks-key :v (marks 0)}])
+                   (hers [(limits lane {})])
+                   (hers (facts "d" :text 3))
+                   (hers [{:e lane :k marks-key :v (marks 1)}])
+                   (hers [(limits lane {:facts 513})])
+                   (hers (facts "e" :text 513))]
+        systems (fn [v] (arrived :base :system system-own [(limits :base v)]))
+        alices (fn [fs] (arrived :base (person :alice) alice-in-base fs))
+        microbatch [(systems {:facts 2})
+                    (alices (facts "f" :name 3))
+                    (alices (facts "g" :name 2))
+                    (systems {:facts 3})
+                    (alices (facts "h" :name 3))
+                    (alices [(limits :base {:facts 512})])
+                    (systems {})
+                    (alices (facts "i" :name 3))]]
+    (run! (fn [thing] (by-hand! :streaming thing)) streaming)
+    (in-one-batch! microbatch)
+    {:streaming streaming :microbatch microbatch}))
+
 (defn- plays-the-hand!
   "Plays the whole hand on the store of `*hand*`, for the numbers given
   (`numbers-of-check-1`, `numbers-of-the-fixture`). In this order:
@@ -1374,6 +1434,9 @@
    10. in the streaming gate: a lane that the system makes for a person
        with a lend to an agent and both settings, and the agent's act
        under the lend (`a-lane-made-with-a-lend!`)
+   11. in each gate: a line in which the lane's limits change, from a
+       making act that names them in the streaming gate and in one batch
+       in the base (`limits-change-in-the-line!`)
 
   Gives the cases by name, each with the things as they were sent or with
   what the door gave: `what-the-cases-gave` reads a store's tables for
@@ -1415,10 +1478,12 @@
                                                                  (person :alice) alice-own :text)
                :microbatch (keys-that-are-ids-and-parts-that-left! :microbatch :base :system system-own #{:kind :colour}
                                                                   (person :alice) alice-in-base :name)}
-        made-with-a-lend (a-lane-made-with-a-lend!)]
+        made-with-a-lend (a-lane-made-with-a-lend!)
+        limits (limits-change-in-the-line!)]
     {:numbers numbers
      :keyed keyed
      :made-with-a-lend made-with-a-lend
+     :limits limits
      :before-made {:streaming alices-before :microbatch base-before}
      :other-gate {:on-the-streaming-depot-before [:streaming base-on-streaming-before]
                   :on-the-streaming-depot-after [:streaming base-on-streaming-after]
@@ -1825,6 +1890,7 @@
                                                            [k _] rows
                                                            :when (and (some? since) (str/starts-with? k from))]
                                                        k)))})
+     :limits (in-each (fn [gate] (mapv (fn [thing] (word gate thing)) (get-in cases [:limits gate]))))
      ;; of one gate: how many answers and line rows, and the key of each answer whose line row, at its
      ;; stamp, is not there or holds another uuid, word, time or digest
      :line (in-each (fn [gate]
@@ -1906,6 +1972,11 @@
    [:made-with-a-lend (str "the streaming gate's words for the system's making act of a person's lane with a lend to an agent "
                            "and both settings, and for the agent's act under the lend, a fact under the key marked at the making; "
                            "and how many rows of the facts by value are under that key since the making act's stamp")]
+   [:limits (str "the line in which a lane's limits change, by gate, the word of each thing in the order sent: in Fern's "
+                 "lane, the making act that names 2 facts, three facts, two, her limits of 3 facts and 33 marked keys, three "
+                 "facts, a mark of 33 keys, her limits as none, three facts, a mark of another 33 keys, a limit over the "
+                 "ceiling, 513 facts; in one batch of the base, the system's limits of 2 facts, three facts and two by Alice, "
+                 "the system's limits of 3 facts, three by Alice, Alice's own limits, the system's limits as none, three by Alice")]
    [:line (str "each gate's line against its answers: how many answers, how many line rows, and the answers whose line "
                "row at their stamp is not there or says another uuid, word, time or digest")]
    [:strays "the strays that each gate keeps: how many digests under each word"]
@@ -2548,6 +2619,9 @@
          (is (= words-of-a-lane-made-with-a-lend
                 (get-in gave-first [:made-with-a-lend :words])
                 (get-in gave-again [:made-with-a-lend :words])))
+         (is (= words-of-limits-in-the-line
+                (into {} (:limits gave-first))
+                (into {} (:limits gave-again))))
          (shown "of the" (count met)
                 "places that the load's acts of the system write from several first entities, the two modules hold the fact of two different acts at"
                 (count (filter (fn [k] (not= (:by-act (row-held first-held :microbatch :facts k))
@@ -3358,7 +3432,9 @@
       (each-gate? (fn [gate] (= {:words words-of-keys-and-parts-that-left :stays true :retracted false :by-value 1}
                                 (get-in gave [:keyed gate]))))]
      ["the system's making act of a person's lane with a lend to an agent and both settings is accepted, and so is the agent's act under the lend, a fact under the key marked at the making; the facts by value hold one row under that key, since the making act's stamp"
-      (= {:words words-of-a-lane-made-with-a-lend :by-value 1} (:made-with-a-lend gave))]]))
+      (= {:words words-of-a-lane-made-with-a-lend :by-value 1} (:made-with-a-lend gave))]
+     ["in the line in which a lane's limits change, each act is held to the limits that the lane's line holds before it: in Fern's lane, made with a limit of 2 facts, three facts are refused :too-many-facts and two accepted; under her limits of 3 facts and 33 marked keys three facts and a mark of 33 keys are accepted; under her limits as none, three facts are accepted and a mark of 33 keys is refused :too-many-marked-keys; a limit over the ceiling is refused :limit-over-the-ceiling and 513 facts :too-many-facts-for-the-store. In one batch of the base, under the system's limits of 2 facts three facts are refused and two accepted, under 3 facts three are accepted, Alice's own limits are refused :only-an-owner-writes-a-setting, and under the system's limits as none three facts are accepted"
+      (each-gate? (fn [gate] (= (get words-of-limits-in-the-line gate) (get-in gave [:limits gate]))))]]))
 
 (defn- makes-the-fixture!
   "Makes the fixture. Takes the folder to write into. Launches `Store` with

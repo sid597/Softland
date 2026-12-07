@@ -33,10 +33,14 @@ make-fixture".
 
 ## How it was made, and how it is made
 
-This fixture was made on 2 December 2026. It is the thirteenth making. It
-replaced the twelfth, of 28 November 2026, for the form of an act and the
-rules of a permission changed on purpose, on Sid's decisions of 2 December
-2026: an act has six parts, so a thing that carries `:session` or
+This fixture was made on 7 December 2026. It is the fourteenth making. It
+replaced the thirteenth, of 2 December 2026, for the bounds of an act
+changed on purpose, on Sid's words that today's numbers are the default and
+that a lane takes more: a lane's limits are a setting on the lane, under a
+ceiling that the store holds, and no kept act of the thirteenth named them.
+The thirteenth replaced the twelfth, of 28 November 2026, for the form of an
+act and the rules of a permission changed on purpose, on Sid's decisions of
+2 December 2026: an act has six parts, so a thing that carries `:session` or
 `:because-of` is refused, and every kept act of the twelfth but two carried
 a `:session`. The twelfth replaced the eleventh, of the same day, so that the
 kept acts hold what the form of an act of 28 November 2026 changed: facts
@@ -437,6 +441,73 @@ no give says it, but the two that are refused
 `:permission-fact-not-a-permission` for it. The run of the proof on it
 passed, 50 checks: one more than on the twelfth, check 1's hold of the words
 of the two acts of Dana's lane in both modules.
+
+The fourteenth making ran on 7 December 2026 at 12:53 UTC, on a cloud
+machine of 4 cores, and replaced the thirteenth for the bounds of an act,
+changed on purpose by the build of a lane's limits, on Sid's words that
+today's numbers are the default and that a lane takes more, as a setting on
+the lane that its owners write (quoted in the brief of that build,
+7 December 2026; `default-limits`, `ceiling` and `floor` in
+`softland.store.door.declaration`):
+
+- a lane's limits are a setting on the lane's own entity,
+  `:softland.store/limits`: a map that names some of six numbers, each within
+  the store's floor and ceiling, written by an owner of the lane, and written
+  again. A gate holds each act to the limits that the lane's line holds
+  before it, and to `default-limits`, the numbers of every lane before, for
+  each that they do not name: a lane with no such fact takes and refuses
+  what it did, with the same word but for an act over the store's ceiling;
+- an act over the store's ceiling is refused in every lane with the store's
+  word for that bound, `:too-many-facts-for-the-store` and the others, before
+  a gate reads a row of its lane. A limits fact over the ceiling is refused
+  `:limit-over-the-ceiling`, one under the floor `:limit-below-the-floor`,
+  and one that is no such map `:limits-fact-not-limits`;
+- a value can be inside 256 collections, where it could be inside 32
+  (`softland.store.act/max-depth`);
+- the system's making act for a person may hold the lane's limits.
+
+The hand changed with the rules: at its end, in each gate, a line in which a
+lane's limits change (`limits-change-in-the-line!`). In the streaming gate
+the system makes Fern's lane `:fern` with limits of 2 facts: three facts are
+refused `:too-many-facts` and two taken; her limits of 3 facts and 33 marked
+keys are taken, and then three facts and a mark of 33 keys; her limits
+written again as `{}`, which names no number, are taken, three facts are
+taken, and a mark of another 33 keys is refused `:too-many-marked-keys`; a
+limit of 513 facts is refused `:limit-over-the-ceiling`, and an act of 513
+facts `:too-many-facts-for-the-store`. In one batch of the base the system
+writes the base's limits as 2 facts, three facts by Alice are refused
+`:too-many-facts` and two taken, the system writes 3 facts, three by Alice
+are taken, Alice's own limits are refused `:only-an-owner-writes-a-setting`,
+the system writes `{}`, and three by Alice are taken. The making holds the
+word of each.
+
+No record of the thirteenth making names a lane's limits, and none is over
+the store's ceiling. Fed its records, the store with the new rules gave its
+tables, with 4 tasks and with 8: the proof passed on it, 51 checks of 51,
+before this one replaced it, check 1's hold of the new line's words in both
+modules among them. It was made again so that the kept acts hold a lane
+whose limits change in the middle of its line, in each gate, and a making
+act that names limits, and not to make the proof pass.
+
+It wrote `acts.edn`, 147,733 bytes, 440 records (the streaming depot's four
+partitions 175, 0, 17 and 16; the microbatch depot's 5, 0, 227 and 0), and
+`tables.edn`, 405,757 bytes, 1,942 rows: in the streaming gate 197 answers,
+95 facts, 32 facts by value, 16 permissions by holder, 197 line rows, 197
+things and 222 rows of the task's table; in the microbatch gate 219, 89, 7,
+7, 219, 219 and 226. Against the thirteenth: eleven records more in the
+streaming gate, the things of Fern's line, and eight more in the microbatch
+gate, those of the base's; in the streaming gate eleven answers, line rows
+and things more, twelve facts more (the making act's three, the lane's depot,
+Fern's permission and her limits; her eight facts; and her marked keys), one
+permission by holder more (Fern's) and thirteen rows more of the task's table
+(Fern's lane's last stamp and its owners, and eleven rows by who); in the
+microbatch gate eight answers, line rows, things and rows by who more, and
+nine facts more (the base's limits and Alice's eight). The facts by value
+are as they were: no fact of the new lines is under a key that a lane
+marks. Of the 25,252 bytes that `acts.edn` grew and the 40,042 that
+`tables.edn` grew, 19,274 in each are the 513 facts of the act over the
+store's ceiling, in its record and in the streaming gate's things. The run
+of the proof on it passed, 51 checks of 51.
 
 From the repository root, behind the lock of this machine's cluster runs:
 
