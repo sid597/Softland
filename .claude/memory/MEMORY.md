@@ -20,3 +20,4 @@ search it. A new note goes in on his word.
 - [Desktop browser-harness road](reference-desktop-browser-harness-road.md) — before driving the app for WebGPU runtime receipts: the road that works and the two that fail.
 - [Fable thinks, Opus builds](feedback-fable-thinks-opus-builds.md) — before you hand building or proof runs to a Fable subagent, or run every proof in each subagent: what Sid said on 28 November 2026 about cost.
 - [Subagents in this harness](reference-subagents-in-this-harness.md) — before you orchestrate background subagents: stopping one, where its report lives, briefs as files, what each notification costs, worktrees and the cluster lock.
+- [A build prompt is a brief](feedback-a-build-prompt-is-a-brief.md) — before you write a prompt that hands work to another session, or start the prompt-maker skill: what Sid said on 7 December 2026.

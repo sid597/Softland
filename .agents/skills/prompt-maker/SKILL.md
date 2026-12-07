@@ -1,6 +1,6 @@
 ---
 name: prompt-maker
-description: Turn a chat's raw exploration into a prompt for another session — the raw prompt in Sid's first person plus appendable scope flavorings; Sid decides what to append and to how many sessions. Use when Sid asks for a prompt for a new session, or /prompt-maker.
+description: MANUAL-ONLY — never auto-invoke. Use ONLY when Sid explicitly types /prompt-maker or explicitly asks to carry this chat's thread to another session for its view. Do NOT invoke for a prompt that hands work to a session (a build, a mend, a run) — that is a plain brief of what to build, what exists, what is Sid's to decide and what done is, with no first person and nothing to append (Sid, 7 December 2026). When invoked, turn the chat's raw exploration into the raw prompt in Sid's first person plus appendable scope flavorings; Sid decides what to append and to how many sessions.
 ---
 
 Output the raw prompt and the flavorings. Sid decides what to append and to
