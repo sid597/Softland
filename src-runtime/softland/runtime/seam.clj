@@ -766,7 +766,7 @@
   seeing and writing, under that permission and lent from it, so that it
   falls with it and she may end it; and the settings that the word names,
   each only when the word names it."
-  [lane person agent lend-id builds-on marked-keys]
+  [lane person agent lend-id builds-on marked-keys limits]
   (let [first-id (first-act/first-permission-id lane)]
     {:version 1
      :who first-act/system
@@ -787,7 +787,8 @@
                           :under first-id
                           :lent-from first-id}}]
               (some? builds-on) (conj {:e lane :k :softland.store/builds-on :v builds-on})
-              (some? marked-keys) (conj {:e lane :k :softland.store/marked-keys :v marked-keys}))}))
+              (some? marked-keys) (conj {:e lane :k :softland.store/marked-keys :v marked-keys})
+              (some? limits) (conj {:e lane :k declaration/limits-key :v limits}))}))
 
 (defn- make-lane-now
   "A lane for the caller's person, made by the system in one act
@@ -803,7 +804,7 @@
   Gives `{:made lane :permission lend-id}` when the act is taken, else what
   the send gave: a word of the runtime, or the receipt with the gate's
   answer."
-  [^Seam seam ^Caller caller {:keys [uuid builds-on marked-keys]}]
+  [^Seam seam ^Caller caller {:keys [uuid builds-on marked-keys limits]}]
   (or (when (= (.-actor caller) (.-root caller))
         (words/could-not :make-a-lane {:why :not-an-agent}))
       (lanes-paced seam (.-sign-in caller))
@@ -818,7 +819,7 @@
           :else
           (let [lane (derived :lane root uuid)
                 lend-id (derived :lane-lend root uuid)
-                act (making-of-a-lane lane (actor-party root root) (.-who caller) lend-id builds-on marked-keys)
+                act (making-of-a-lane lane (actor-party root root) (.-who caller) lend-id builds-on marked-keys limits)
                 sent (send-as-system seam act (derived :lane-act root uuid) words/default-wait-ms)]
             (if (= :accepted (get-in sent [:answer :answer]))
               {:made lane :permission lend-id}

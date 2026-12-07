@@ -100,7 +100,7 @@
               :make-agent {:word :make-agent :uuid uuid :label "importer" :hash a-hash}
               :end-agent {:word :end-agent :agent uuid}
               :under {:word :under}
-              :make-lane {:word :make-lane :uuid uuid :builds-on [:notes uuid] :marked-keys #{:tag}}
+              :make-lane {:word :make-lane :uuid uuid :builds-on [:notes uuid] :marked-keys #{:tag} :limits {:facts 512}}
               :end-sign-in {:word :end-sign-in :sign-in uuid}}
         refused (fn [thing] (select-keys (words/check thing) [:refuse :at]))]
     (check "Every declared word has a case here, and each in its form passes the check and comes back as it went in."
@@ -183,9 +183,9 @@
                          "person"])))
     (let [lane-word {:word :make-lane :uuid uuid}
           given (fn [more] (merge lane-word more))]
-      (check "A `:make-lane` names a UUID, and may name what the lane builds on, a sequence of ids, and the keys that it marks, a set of ids: with neither it passes, each left out as nil, and a list of ids comes back as a vector. A UUID left out or of another kind; what it builds on given as a set, as one id, or with a text among the ids; the keys given as a vector or with a text among them; and a part that the word has not, are each turned away at that part, with the reason that the word's shape names."
-             (and (= {:ok {:word :make-lane :uuid uuid :builds-on nil :marked-keys nil}} (words/check lane-word))
-                  (= {:ok {:word :make-lane :uuid uuid :builds-on [:notes uuid] :marked-keys #{:tag uuid}}}
+      (check "A `:make-lane` names a UUID, and may name what the lane builds on, a sequence of ids, the keys that it marks, a set of ids, and its limits: with none it passes, each left out as nil, and a list of ids comes back as a vector. A UUID left out or of another kind; what it builds on given as a set, as one id, or with a text among the ids; the keys given as a vector or with a text among them; and a part that the word has not, are each turned away at that part, with the reason that the word's shape names."
+             (and (= {:ok {:word :make-lane :uuid uuid :builds-on nil :marked-keys nil :limits nil}} (words/check lane-word))
+                  (= {:ok {:word :make-lane :uuid uuid :builds-on [:notes uuid] :marked-keys #{:tag uuid} :limits nil}}
                      (words/check (given {:builds-on (list :notes uuid) :marked-keys #{:tag uuid}})))
                   (= [{:refuse :uuid-not-given :at :uuid} {:refuse :uuid-is-no-uuid :at :uuid}
                       {:refuse :builds-on-has-no-form :at :builds-on} {:refuse :builds-on-has-no-form :at :builds-on}
@@ -198,7 +198,15 @@
                       (refused (given {:marked-keys [:tag]})) (refused (given {:marked-keys #{"tag"}}))
                       (refused (given {:lane :notes}))])
                   (every? words/reasons [:uuid-not-given :uuid-is-no-uuid :builds-on-has-no-form :marked-keys-has-no-form]))
-             [(words/check lane-word) (refused (given {:builds-on #{:notes}})) (refused (given {:marked-keys [:tag]}))]))
+             [(words/check lane-word) (refused (given {:builds-on #{:notes}})) (refused (given {:marked-keys [:tag]}))])
+      (check "A `:make-lane` may name the lane's limits in the store's own form of them: a map of some of the six limits, each a whole number of 0 or more, which comes back in that form. Limits given as a vector, as one number, with a number below zero or as a text, or with a name that the store has not, are turned away at that part with `:limits-has-no-form`, one word for each of them. A number over the store's ceiling has the form, and the store's gate refuses the making act that carries it."
+             (and (= {:facts 512 :value-bytes 1024} (:limits (:ok (words/check (given {:limits {:facts 512 :value-bytes 1024}})))))
+                  (= {} (:limits (:ok (words/check (given {:limits {}})))))
+                  (= {:facts 513} (:limits (:ok (words/check (given {:limits {:facts 513}})))))
+                  (every? (fn [limits] (= {:refuse :limits-has-no-form :at :limits} (refused (given {:limits limits}))))
+                          [[[:facts 512]] 512 {:facts -1} {:facts "512"} {:facts 512 :rows 3}])
+                  (contains? words/reasons :limits-has-no-form))
+             [(words/check (given {:limits {:facts 512}})) (refused (given {:limits {:rows 3}}))]))
     (check "A text is a string of 1 to the most characters in which each surrogate is half of a pair, so that UTF-8 carries it: an emoji and a musical symbol are in a text; half of a pair alone, high or low, is not."
            [true true false false]
            (mapv words/text? ["🚀" "importer 𝄞" "a\ud834" "\udd1e"]))

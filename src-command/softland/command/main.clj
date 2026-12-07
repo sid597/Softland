@@ -799,13 +799,14 @@
 (defn- lane-new!
   "Says `:make-lane` under a new UUID: the runtime makes a lane for her, in
   which she is the owner and this program is lent seeing and writing, and
-  which builds on and marks what the flags say."
+  which builds on, marks and holds its acts to what the flags say."
   [flags _]
   (with-line flags
     (fn [connection _hello]
       (client/say connection (cond-> {:word :make-lane :uuid (UUID/randomUUID)}
                                (contains? flags :builds-on) (assoc :builds-on (vec (:builds-on flags)))
-                               (contains? flags :marked-keys) (assoc :marked-keys (set (:marked-keys flags))))))))
+                               (contains? flags :marked-keys) (assoc :marked-keys (set (:marked-keys flags)))
+                               (contains? flags :limits) (assoc :limits (:limits flags)))))))
 
 (defn- run-new!
   "Opens a session beside the file's, and prints the run that it is, its
@@ -927,8 +928,8 @@
                       :says "a new secret for this sign-in"}]
    ["new-session"    {:args [] :flags {:model (text "name")} :does new-session!
                       :says "leaves the session and starts another, optionally naming the model that drives it"}]
-   ["lane new"       {:args [] :flags {:builds-on (values "id,id") :marked-keys (values "key,key")} :does lane-new!
-                      :says "a lane made for her, in which she is the owner and this program is lent seeing and writing; it builds on and marks what the flags say. Prints the lane and the permission that this program holds there"}]
+   ["lane new"       {:args [] :flags {:builds-on (values "id,id") :marked-keys (values "key,key") :limits (value "{:facts n}")} :does lane-new!
+                      :says "a lane made for her, in which she is the owner and this program is lent seeing and writing; it builds on, marks and holds its acts to what the flags say (each limit that `--limits` leaves out is the store's default). Prints the lane and the permission that this program holds there"}]
    ["run new"        {:args [] :flags {:model (text "name")} :does run-new!
                       :says "opens a run beside this program's own sitting, optionally naming the model that drives it, and prints its who; the file is left as it was. What the run may do is what is given to it"}]
    ["run end"        {:args [(run-id "id")] :does run-end!

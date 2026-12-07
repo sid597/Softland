@@ -135,7 +135,7 @@
                     :carries nil :who :an-actor}
    :under          {:says "the actors of the caller's root, and its sign-ins that are watched and whose time has not passed"
                     :carries nil :who :a-person}
-   :make-lane      {:says "makes a lane for the caller's person, in one act of the system's: she owns it, the caller is lent seeing and writing in it, and it builds on and marks what the word names; the same UUID makes one lane"
+   :make-lane      {:says "makes a lane for the caller's person, in one act of the system's: she owns it, the caller is lent seeing and writing in it, and it builds on, marks and holds its acts to the limits that the word names; the same UUID makes one lane"
                     :carries nil :who :an-actor}
    :end-sign-in    {:says "ends one sign-in of the caller's root"
                     :carries nil :who :a-person :can-end-its-connection true}})
@@ -202,7 +202,9 @@
                           [:word        [:enum :make-lane]]
                           [:uuid        :uuid          {:absent :uuid-not-given :reason :uuid-is-no-uuid}]
                           [:builds-on   [:seq-of :id]  {:optional true :reason :builds-on-has-no-form}]
-                          [:marked-keys [:set-of :id]  {:optional true :reason :marked-keys-has-no-form}]]
+                          [:marked-keys [:set-of :id]  {:optional true :reason :marked-keys-has-no-form}]
+                          ;; an :or of one names no word, so a fault inside the limits gives the part's own
+                          [:limits      [:or (get declaration/shapes :limits)] {:optional true :reason :limits-has-no-form}]]
          :end-sign-in    [:parts
                           [:word    [:enum :end-sign-in]]
                           [:sign-in :uuid {:absent :sign-in-not-named :reason :sign-in-is-no-uuid}]]))

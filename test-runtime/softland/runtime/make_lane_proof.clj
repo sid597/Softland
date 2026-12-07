@@ -1,7 +1,7 @@
 (ns softland.runtime.make-lane-proof
   "The proof of the word `:make-lane`: who may say it, how often, what one
-  UUID makes, and what the agent that said it and its person then hold in
-  the lane. One command, from the repository root:
+  UUID makes, the limits that it may name, and what the agent that said it
+  and its person then hold in the lane. One command, from the repository root:
 
     clojure -M:runtime -m softland.runtime.make-lane-proof
 
@@ -120,6 +120,40 @@
              {:wrote wrote :written written :agent-holds agent-holds :she-holds she-holds}))
     (h/close-line! agent)))
 
+(defn- limits-named-at-the-making
+  [{:keys [url cookie her]}]
+  (let [agent (program url cookie "a program that makes a lane with its limits")
+        {:keys [who]} (:hello agent)
+        her-who (:who (:hello her))
+        limits {:facts 512 :value-bytes 1024}
+        made (h/say agent {:word :make-lane :uuid (UUID/randomUUID) :limits limits})
+        lane (:made made)
+        lend (:permission made)
+        setting-as (fn [reader asker] (:value (:place (h/say reader {:word :read :query {:asks [:place lane declaration/limits-key]
+                                                                                         :asker asker :lanes [lane]
+                                                                                         :stores-own-facts true}}))))
+        facts (mapv (fn [i] {:e (keyword (str "lamp-" i)) :k :tag :v i}) (range 300))
+        send (fn [facts] (h/say agent {:word :send
+                                       :act {:version 1 :who who :lane lane :permission lend :facts facts}
+                                       :act-id (UUID/randomUUID)}))
+        many (send facts)
+        large (send [{:e :lamp-0 :k :note :v (apply str (repeat 1100 "a"))}])
+        acts (:acts (h/say her {:word :read :query {:asks [:acts 0 10] :asker her-who :lanes [lane]}}))
+        over (h/say agent {:word :make-lane :uuid (UUID/randomUUID) :limits {:facts 513}})]
+    (check "`:make-lane` that names the lane's limits makes a lane whose act of making holds them as the lane's setting, which its owner and the agent that may see the lane both read. The lane's gate then takes an act of 300 facts, more than the store's default of 256, and refuses a value of 1,100 bytes with the lane's own word; the lane's acts read back whole, the making act's four facts, the 300 and the refused act's one."
+           (and (uuid? lane)
+                (= [limits limits] [(setting-as her her-who) (setting-as agent who)])
+                (= :accepted (get-in many [:answer :answer]))
+                (= [:refused :value-too-large] ((juxt :answer :reason) (:answer large)))
+                (= [4 300 1] (mapv (comp count :facts :thing) acts))
+                (= facts (:facts (:thing (second acts)))))
+           {:made made :settings [(setting-as her her-who) (setting-as agent who)]
+            :many (:answer many) :large (:answer large) :acts (mapv (comp count :facts :thing) acts)})
+    (check "`:make-lane` that names a limit over the store's ceiling, 513 facts, makes no lane: the gate refuses the act of making with `:limit-over-the-ceiling`."
+           (= [:refused :limit-over-the-ceiling] ((juxt :answer :reason) (:answer over)))
+           over)
+    (h/close-line! agent)))
+
 (defn -main
   "Runs the proof, prints the counts, and ends the process with a status."
   [& _]
@@ -135,6 +169,7 @@
             (by-an-agent-that-an-agent-made with)
             (the-eleventh-in-a-minute with)
             (one-uuid-one-lane with)
+            (limits-named-at-the-making with)
             (by-herself with)
             (client/close! (:line her)))
           (check "The proof ran to its end without a throw." true)

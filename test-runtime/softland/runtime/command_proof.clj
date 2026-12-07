@@ -316,6 +316,35 @@
                       (= 0 (:exit wrote)) (= :accepted (get-in wrote [:out :answer :answer]))
                       (= [who (get-in made [:out :permission])] ((juxt :who :permission) (:thing one))))
                  {:made (:out made) :settings settings :wrote (:out wrote) :act one}))
+        ;; A lane whose limits let in more facts than the store's default,
+        ;; and an act at that size sent from a file and read back.
+        (let [her (drive/browser-line url cookie)
+              her-who (:who (:hello her))
+              made (soft home "lane" "new" "--limits" "{:facts 512}")
+              {limited :made given :permission} (:out made)
+              setting (:value (:place (client/say (:line her) {:word :read
+                                                               :query {:asks [:place limited :softland.store/limits]
+                                                                       :asker her-who :lanes [limited]
+                                                                       :stores-own-facts true}})))
+              facts (mapv (fn [n] {:e :shelf :k (keyword (str "slot-" n)) :v n}) (range 300))
+              acts (io/file home "many-facts.edn")
+              _ (spit acts (pr-str {:version 1 :lane limited :permission given :facts facts}))
+              sent (soft home "send" (.getPath acts))
+              stamp (get-in (first (:results (:out sent))) [:answer :stamp])
+              [one] (:acts (:out (soft home "acts" (str stamp) "1" "--lane" (str limited))))
+              entity (soft home "entity" ":shelf" "--lane" (str limited))]
+          (client/close! (:line her))
+          (check "`lane new --limits {:facts 512}` makes a lane whose limits are that map, as she reads it. An act of 300 facts, more than the store's default of 256, sent from a file into that lane is taken; `acts` gives it back with its 300 facts, and `entity` the 300 keys of its entity, each with its value."
+                 (and (= 0 (:exit made)) (uuid? limited)
+                      (= {:facts 512} setting)
+                      (= 0 (:exit sent)) (= :accepted (get-in (first (:results (:out sent))) [:answer :answer]))
+                      (= facts (:facts (:thing one)))
+                      (= 0 (:exit entity))
+                      (= (into {} (map (fn [{:keys [e k v]}] [[e k] v])) facts)
+                         (update-vals (get-in entity [:out :places]) :value)))
+                 {:made (:out made) :setting setting :sent (:out sent) :act (count (:facts (:thing one)))
+                  :entity (select-keys (:out entity) [:could-not :said :holds])
+                  :entity-keys (count (get-in entity [:out :places]))}))
         (let [kept-before (bytes-of file)
               opened (soft home "run" "new")
               run (get-in opened [:out :run])

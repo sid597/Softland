@@ -72,7 +72,7 @@
    "end-sign-in uuid"
    "replace-secret"
    "new-session [--model name]"
-   "lane new [--builds-on id,id] [--marked-keys key,key]"
+   "lane new [--builds-on id,id] [--marked-keys key,key] [--limits {:facts n}]"
    "run new [--model name]"
    "run end id"
    "sign-out"])
@@ -170,7 +170,7 @@
            (let [names "sign-in, who, held, write, read, entity, points-at, raised, acts, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, lane, run, sign-out"
                  agents "agent new name [--out file] | agent end uuid"
                  runs "run new [--model name] | run end id"
-                 lanes "lane new [--builds-on id,id] [--marked-keys key,key]"]
+                 lanes "lane new [--builds-on id,id] [--marked-keys key,key] [--limits {:facts n}]"]
              (= [{:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said names}
