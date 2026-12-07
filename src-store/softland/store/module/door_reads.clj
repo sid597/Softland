@@ -42,6 +42,7 @@
   (:require [com.rpl.rama :refer :all]
             [com.rpl.rama.path :refer :all]
             [softland.store.gate.first-act :as first-act]
+            [softland.store.module.walk :as walk]
             [softland.store.read-path.lanes :as lanes]
             [softland.store.record.rows :as record]))
 
@@ -51,7 +52,7 @@
   zero yields. Holder scans are bounded at `max-holder-permissions + 1` so a
   planted flood of permissions never scans unbounded keys on the task."
   [$$facts $$permissions-by-holder *lane *question *asker]
-  (inc lanes/max-holder-permissions :> *scan-limit)
+  (inc record/max-holder-permissions :> *scan-limit)
   (lanes/rights-begin *lane *question *asker :> *state0)
   (loop<- [*state *state0
            :> *done-state]
@@ -74,14 +75,7 @@
 
             (case> (= *which :holders))
             (nth *read 2 :> *b)
-            (<<if (lanes/holder-range-agreed? *a *b)
-              (local-select> [(sorted-map-range-from *a {:max-amt *scan-limit})
-                              (sorted-map-range *a *b)]
-                             $$permissions-by-holder :> *raw-run)
-             (else>)
-              (local-select> (sorted-map-range-from *a {:max-amt *scan-limit})
-                             $$permissions-by-holder :> *raw-run))
-            (lanes/clean-holder-run *a *b *raw-run :> *val)
+            (walk/holder-run $$permissions-by-holder *a *b *scan-limit :> *val)
 
             (default>)
             (identity nil :> *val))

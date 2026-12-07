@@ -414,7 +414,7 @@
    (run-rights tables lane :see asker))
   ([tables lane question asker]
    (let [gate (first-act/depot-at-making lane)
-         limit (inc lanes/max-holder-permissions)]
+         limit (inc rows/max-holder-permissions)]
      (loop [state (lanes/rights-begin lane question asker)]
        (if-let [reads (seq (lanes/rights-reads state))]
          (recur (lanes/rights-resume
@@ -424,10 +424,10 @@
                               [r (case which
                                    :fact (get (table tables gate :facts) a)
                                    :holders (let [h (table tables gate :permissions-by-holder)
-                                                  entries (if (lanes/holder-range-agreed? a b)
+                                                  entries (if (rows/holder-range-agreed? a b)
                                                             (take limit (subseq h >= a < b))
                                                             (take limit (subseq h >= a)))]
-                                              (lanes/clean-holder-run a b (into {} entries))))]))
+                                              (rows/clean-holder-run a b (into {} entries))))]))
                        reads)))
          (lanes/rights-snapshot state))))))
 
@@ -436,7 +436,7 @@
   `(lanes/rights state)` (`{:made? :sees? :standing}`)."
   [tables lane asker]
   (let [gate (first-act/depot-at-making lane)
-        limit (inc lanes/max-holder-permissions)]
+        limit (inc rows/max-holder-permissions)]
     (loop [state (lanes/rights-begin lane :see asker)]
       (if-let [reads (seq (lanes/rights-reads state))]
         (recur (lanes/rights-resume
@@ -445,7 +445,7 @@
                       (map (fn [[which a b :as r]]
                              [r (case which
                                   :fact (get (table tables gate :facts) a)
-                                  :holders (lanes/clean-holder-run
+                                  :holders (rows/clean-holder-run
                                             a b (into {} (take limit (subseq (table tables gate :permissions-by-holder) >= a < b)))))]))
                       reads)))
         (lanes/rights state)))))
@@ -1630,7 +1630,7 @@
              [(listed (held-of before :lab (agent :ada) (agent :ada)))
               (listed (held-of after :lab (agent :ada) (agent :ada)))
               (:allows says)]))
-    (check "33 gives in one run give :too-many-permissions: the holder that asks of itself is given no list, where with 32 it is given each of the 32, oldest first"
+    (check "33 gives in one run, which a gate no longer takes and the proof's table holds by hand, give :too-many-permissions: the holder that asks of itself is given no list, where with 32 it is given each of the 32, oldest first"
            [:too-many-permissions false [:held 32 (vec (range 10 42))]]
            (let [flood (fn [n] (reduce (fn [t i] (write t [:give :lab (agent :ada) (person :root) (+ 10 i) {:allows {:write :all}}]))
                                        (reduce write {} (take 2 lab))
@@ -2965,7 +2965,7 @@
     (check "a holder whose permission ended reads the lane's acts as an asker who may not see it: her own alone"
            [[[3 :whole]] [{:lane :lab :why :may-not-see}]]
            (let [a (:answer (play-acts bo-ended (acts-of :lab 0 10 (person :bo))))] [(given a) (:left-out a)]))
-    (check "a lent holder beneath an ended lender reads as outside, whereas a standing give to a person stays a holder when her inviter's ends; on an open lane a member stays a holder, an un-lent agent is outside, and past 32 permissions the read returns :too-many-permissions"
+    (check "a lent holder beneath an ended lender reads as outside, whereas a standing give to a person stays a holder when her inviter's ends; on an open lane a member stays a holder, an un-lent agent is outside, and past 32 permissions in one run, which only rows that no gate wrote can hold, the read returns :too-many-permissions"
            [[[9 :whole]] [{:lane :lab :why :may-not-see}]
             all-whole all-whole [] {:lane :lab :most 32}]
            (let [lent-ended (-> (lab-world [:give :lab (person :dee) (person :bo) 7] [:end :lab (person :bo) 8])

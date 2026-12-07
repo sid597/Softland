@@ -46,6 +46,7 @@ Start with the question you are carrying:
 | What does the gate not check? Which choices are the builder's, and which words did a session make? | [store/](softland/store/README.md): "What the gate does not check", "Engineering choices", "Words a session made" |
 | What did Sid decide about the form of an act? | [Decisions of 6 October 2026](#decisions-of-6-october-2026), below |
 | What did Sid decide about ending a permission, giving it again, and what a permission covers? | [Decisions of 20 and 21 November 2026](#decisions-of-20-and-21-november-2026--a-permission-ends-and-what-a-permission-covers), below |
+| Why is a 33rd permission to one holder in a lane refused, and whose call is it? | [A session's mend of 7 December 2026](#a-sessions-mend-of-7-december-2026--a-holder-holds-32-permissions-over-a-lane-at-most), below |
 | What is a stamp, and where is the time on an act? | The namespace docstring of [stamp.clj](softland/store/gate/stamp.clj); [Decisions of 14 October 2026](#decisions-of-14-october-2026--order-and-time-apart), below |
 | Where can I challenge a behavior with an existing check? | [Verification map](../test-store/README.md) |
 | What does the store rest on in Rama and not know? | [Open questions about Rama](OPEN-QUESTIONS-rama.md) |
@@ -1765,3 +1766,74 @@ Not built, and open:
   and Rama's own backups "when real data is kept". Whether the experiments'
   log is that data, and where that list stands before Experiment 1's first
   act, was not checked.
+
+## A session's mend of 7 December 2026 — a holder holds 32 permissions over a lane at most
+
+This is no decision of Sid's. A session built it on 7 December 2026 from a
+prompt that he pasted to have it built: the prompt is the text of an
+Antigravity session in which he had typed "ok so tell me the bug and the
+solution so i can delegate it to opus-max for implementation" (‹876518ce›).
+Each rule below is that session's or the building session's, and his to turn.
+
+**The finding.** Experiment 1's report says that a probe lent 33 permissions
+to one holder in one lane (P1.12b): the gate took each, and from then on every
+read of that holder's rights in that lane answered `:too-many-permissions`. A
+read of rights takes at most 32 keys of a holder's run in the order by holder,
+in one turn of the task that it does not give back; no gate kept a run within
+that.
+
+**What is built.**
+
+- A gate refuses an act that would leave one holder with more than 32
+  permissions over the lane's default group that were not ended, with the word
+  `:holder-would-hold-too-many-permissions`, for the act whole. What counts is
+  the holder's keys after the act: those before it, less the ones that the act
+  ends, with the ones that it gives. So one act that ends one of hers and gives
+  her one at 32 is taken. A permission for one exact act has no key by holder
+  and is not counted. A permission that fell with one above it was not ended:
+  it keeps its key, and counts, until its holder or an owner of the lane ends
+  it, since a read examines its key too; its lender cannot, once the lender's
+  own has ended (`holders-fault` in
+  [gate/decision.clj](softland/store/gate/decision.clj); the number is
+  `max-holder-permissions` in [record/rows.clj](softland/store/record/rows.clj),
+  which the read path takes too).
+- A gate reads a holder's run only for an act that gives a permission over the
+  default group, and only when no other check refuses the act. A plain write,
+  a change in place, an end alone and a give for one exact act read nothing
+  more.
+- The read of an asker's rights counts the keys of each run of its plan apart,
+  32 for each. It had counted 32 over a person's own run and everyone's
+  together, so a person could be told `:too-many-permissions` with every run
+  within 32: a person at 32, beside 20 permissions to anyone that fell. The
+  prompt did not name that bound; the building session took it out. The cost
+  is in the worst turn. A turn of `lane-rights` examines at most 96
+  permissions where it examined 32, and 128 for what another holder holds
+  where it examined 64, and each can cost up to 32 rows, its own among them:
+  3,072 reads of a row at most where it was 1,024, and 4,096 where it was
+  2,048, in one turn that holds the task, a second or two for every lane on
+  it. Only acts made for it reach that: lends in chains 32 deep, under many
+  holders, by someone who may give in the lane.
+
+**Why 32.** It is the bound that the read had. Each permission that a read
+examines can cost a row for each permission of its chain, up to 32, in a turn
+that holds the task; 64 would double the worst turn. The one number is both
+the read's bound and the gate's rule, so that the two cannot come apart again;
+a later change of it is a change of a gate rule (A5, below). It is a number in
+code, not a fact that a person or a lane sets: a floor that keeps one turn
+bounded.
+
+**Beside what stands.**
+
+- Entry 1 of 26 to 28 November says in its bold line, a session's words, that
+  a holder "can have any number of permissions in a lane". Sid's line is "I
+  think yes it can have more than one permission" (‹95754ddf›). Over the lane's
+  default group a holder now holds 32 at once; for one exact act each, any
+  number.
+- Entry 6 of 2 December holds a session's pick for A5: "No gate rule changes
+  after the first kept act until the way to mark the rules' edition is built."
+  Experiment 1's log is kept, and this changes a gate rule: run again over that
+  log, the gates of this build would refuse the 33rd give of P1.12b, which the
+  gate took. Not run: the log is not on this machine. Whether this mend turns
+  that pick is his.
+- The run-again fixture was not made again: no holder in its kept acts comes
+  near 32, and its tables come out the same.

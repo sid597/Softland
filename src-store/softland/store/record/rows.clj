@@ -497,6 +497,26 @@
           (when (uuid? id) id))))
     (catch Throwable _ nil)))
 
+(def max-holder-permissions
+  "The most keys of one holder's run: the most permissions that cover a
+  lane's default group, and were not ended, that one holder holds in one
+  lane. A gate refuses an act that would leave a holder with more
+  (`softland.store.gate.decision`, `:holder-would-hold-too-many-permissions`),
+  so a read of a run of more than this many keys, which only rows that came
+  by another hand can hold, says `:too-many-permissions`
+  (`softland.store.read-path.lanes`). A read reads one key more than this
+  to know a run whole.
+
+  A permission that fell with one above it was not ended: it keeps its key,
+  and counts, until its holder or an owner of the lane ends it, since a
+  read examines its key too.
+
+  Why 32: a read of an asker's rights reads up to four runs in one turn of
+  the task that it does not give back, and each key it examines can cost a
+  row for each permission of its chain, its own among them, up to
+  `softland.store.gate.chain/max-lent-depth`."
+  32)
+
 ;; ------------------------------------------------ the runs that a read names
 
 (defn entity-run
@@ -565,6 +585,47 @@
              (and (vector? last-end) (= 2 (count last-end))) (str (place-key lane (nth last-end 0) (nth last-end 1)) " "))]
     (when (and from to (not (before? to from)))
       [from to])))
+
+(defn outside-the-agreed-range?
+  "True for a text that holds a UTF-16 unit from U+D800 on: a letter outside
+  the first plane, or one from U+E000 on. Only for such a text can Java's
+  order of Strings and the order by code point give two answers."
+  [^String k]
+  (let [n (.length k)]
+    (loop [i 0]
+      (cond (>= i n) false
+            (>= (int (.charAt k i)) 0xD800) true
+            :else (recur (inc i))))))
+
+(defn holder-range-agreed?
+  "True when both ends of a holder run lie below U+D800, so Rama's two-ended
+  `sorted-map-range` cut agrees with the table's code-point order."
+  [from to]
+  (and (string? from)
+       (string? to)
+       (not (outside-the-agreed-range? from))
+       (not (outside-the-agreed-range? to))))
+
+(defn clean-holder-run
+  "A plain `{String Long}` map of the entries of `raw-run` whose keys lie in
+  `[from, to)` under the table's code-point order. Iterates `(seq raw-run)`
+  directly so a client submap with characters from U+D800 on never misses a
+  key by UTF-16 lookup."
+  [from to raw-run]
+  (if (empty? raw-run)
+    {}
+    (let [check-bounds? (not (holder-range-agreed? from to))]
+      (persistent!
+       (reduce (fn [acc [k v]]
+                 (if (and (string? k)
+                          (int? v)
+                          (or (not check-bounds?)
+                              (and (not (before? k from))
+                                   (before? k to))))
+                   (assoc! acc k (long v))
+                   acc))
+               (transient {})
+               raw-run)))))
 
 ;; ------------------------------------------------- one row against another
 

@@ -4713,6 +4713,60 @@
            ":members"
            (:value (row :facts-ps :linebook (record/place-key :linebook :linebook k))))))
 
+(deftest a-holder-holds-thirty-two-at-most
+  (let [asha (person :bound-asha)
+        ada (agent :bound-ada)
+        hi (keyword (str "agent.bound-" (String. (Character/toChars 0x10400))))
+        wide (keyword (str "agent.bound-" (char 0xFF21)))
+        next-hi (keyword (str "agent.bound-" (String. (Character/toChars 0x10401))))
+        lane :bound-lane
+        g0 (perm/first-permission asha lane)
+        _ (decide! (making lane asha asha))
+        lend (fn [holder salt] (perm/given-permission holder lane g0 {:allows :see :salt salt}))
+        give! (fn [holder salt] (:word (decide! (thing lane asha g0 [(perm/permission-fact (lend holder salt))]))))
+        held-of (fn [holder] (lane-rights lane [:held holder] holder))
+        ;; The streaming gate: one holder to the bound, past it, and a swap at it.
+        to-the-bound (mapv #(give! ada %) (range 1 33))
+        the-33rd (give! ada 33)
+        run-after-the-33rd (count (holder-run-of :by-holder-ps lane lane ada))
+        swap (:word (decide! (thing lane asha g0 [(perm/end-fact (lend ada 1)) (perm/permission-fact (lend ada 40))])))
+        two-for-one (:word (decide! (thing lane asha g0 [(perm/end-fact (lend ada 2))
+                                                         (perm/permission-fact (lend ada 41))
+                                                         (perm/permission-fact (lend ada 42))])))
+        run-after (count (holder-run-of :by-holder-ps lane lane ada))
+        reads-after [(:standing (held-of ada)) (count (:held (held-of ada)))
+                     (:standing (lane-rights lane :see ada)) (:standing (lane-rights lane :acts ada))]
+        ;; A holder whose id holds a letter outside the first plane, beside two
+        ;; whose ids sort apart from it in Java's order and by code point.
+        beside (mapv (fn [[holder salt]] (give! holder salt)) [[wide 1] [wide 2] [next-hi 1] [next-hi 2]])
+        hi-to-the-bound (mapv #(give! hi %) (range 1 33))
+        hi-33rd (give! hi 33)
+        held-counts (mapv #(count (:held (held-of %))) [hi wide next-hi])
+        ;; The base, on the microbatch gate: the system lends to one agent, 32
+        ;; acts in one batch; then the 33rd, and a swap, in the next.
+        mb-ada (agent :bound-mb-ada)
+        mb-lend (fn [salt] (perm/given-permission mb-ada :base system-own {:allows :see :salt salt}))
+        mb-to-the-bound (decide-in-one-batch! (mapv #(system-act [(perm/permission-fact (mb-lend %))]) (range 1 33)))
+        mb-past-and-swap (decide-in-one-batch! [(system-act [(perm/permission-fact (mb-lend 33))])
+                                                (system-act [(perm/end-fact (mb-lend 1)) (perm/permission-fact (mb-lend 40))])])
+        mb-runs (mapv #(count (holder-run-of :mb-by-holder-ps % :base mb-ada)) index-keys)
+        mb-held (lane-rights :base :base [:held mb-ada] mb-ada)]
+    (check "the bound of a holder on the streaming gate: a holder takes 32 permissions over the lane's default group, the 33rd is refused :holder-would-hold-too-many-permissions and her run in $$streaming-permissions-by-holder holds 32 keys; at the bound one act that ends one of hers and gives one is taken, and one that ends one and gives two is refused whole"
+           [(vec (repeat 32 :accepted)) :holder-would-hold-too-many-permissions 32
+            :accepted :holder-would-hold-too-many-permissions 32]
+           [to-the-bound the-33rd run-after-the-33rd swap two-for-one run-after])
+    (check "after the refusals, lane-rights on the cluster answers the holder as before: what she holds lists her 32, she sees the lane, and a read of the acts calls her a holder"
+           [:held 32 :yes :holder]
+           reads-after)
+    (check "the bound of a holder whose id holds a letter outside the first plane, on the streaming gate, beside holders whose ids sort apart from it in Java's order and by code point: each give to the neighbours and 32 to it are taken, its 33rd is refused, and what each holds is read whole"
+           [(vec (repeat 4 :accepted)) (vec (repeat 32 :accepted)) :holder-would-hold-too-many-permissions [32 2 2]]
+           [beside hi-to-the-bound hi-33rd held-counts])
+    (check "the bound of a holder in the base, on the microbatch gate: 32 gives in one batch are taken, a 33rd in the next is refused while a swap in the same batch is taken, the holder's run holds 32 keys on every task, and what she holds is read whole"
+           [(vec (repeat 32 :accepted)) [:holder-would-hold-too-many-permissions :accepted] (vec (repeat tasks 32)) [:held 32]]
+           [(mapv :word mb-to-the-bound) (mapv :word mb-past-and-swap) mb-runs [(:standing mb-held) (count (:held mb-held))]])
+    (shown "the bound of a holder: 32 permissions over a lane's default group for one holder, on the streaming gate, for a holder whose id holds U+10400, and in the base on every task:"
+           (pr-str [run-after (first held-counts) mb-runs]))))
+
 (deftest permissions-of-the-four-batches
   (let [asha (person :asha)
         ben (person :ben)
@@ -5131,6 +5185,7 @@
   (a-place-of-the-base-never-gives-nothing)
   (after-the-module-is-started-again)
   (the-base-after-the-module-is-started-again)
+  (a-holder-holds-thirty-two-at-most)
   (permissions-of-the-four-batches)
   (permissions-of-the-four-batches-in-the-base)
   (the-stamps-and-the-depot)

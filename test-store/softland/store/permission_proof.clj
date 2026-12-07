@@ -10,7 +10,8 @@
   who may see the lane. The checks are told in the order of the lines of
   `src/proposal/permissions-2026-11-27/BUILD.md`, batches 1 to 4, then
   those of Sid's decision of 2 December 2026 that a run is the who of its
-  own acts; each sentence says what must hold.
+  own acts, then the bound of a holder's permissions, a session's mend of
+  7 December 2026; each sentence says what must hold.
 
   What it does not reach. A gate's module that drives the walk against its
   tables, and a read that is kept live: both need a cluster, and are proved
@@ -139,6 +140,33 @@
 
 (defn- says-at "What the permission at an id says, from its row." [record id]
   (record/held-permission (get (:facts record) (chain/place lane id))))
+
+(defn- rights-of
+  "What the query `lane-rights` gives for a question of the lane, read once
+  from the record."
+  [record question who]
+  (loop [st (read-lanes/rights-begin lane question who)]
+    (if-let [rs (seq (read-lanes/rights-reads st))]
+      (recur (read-lanes/rights-resume st (into {} (map (fn [r] [r (memory/read-one record r)])) rs)))
+      (read-lanes/rights-snapshot st))))
+
+(defn- keys-of-holder
+  "How many keys the record's order by holder holds in the lane's run of
+  one holder."
+  [record holder]
+  (let [[from to] (record/by-holder-run lane holder)]
+    (count (subseq (:by-holder record) >= from < to))))
+
+(defn- reads-of
+  "Each read of the walk of one act against the record, `[which key ...]`,
+  in the order asked."
+  [record maker]
+  (loop [state (walk/begin :streaming (arrived 99 maker))
+         asked []]
+    (if-let [reads (seq (walk/reads state))]
+      (recur (walk/resume state (into {} (map (fn [r] [r (memory/read-one record r)])) reads))
+             (into asked reads))
+      asked)))
 
 ;; ------------------------------------------------- batch 1: the give gets an id
 
@@ -790,7 +818,7 @@
      [[:person :agent :run :system :everyone :everyone nil nil nil nil]
       [true true true false]
       [true true true false]]]
-    ["lane-rights snapshots read :anyone first on :see, distinguish :holder, :visitor and :outside on :acts, return :too-many-permissions at the 32 holder-scan or chain bound, and gate live standing on entry-for-entry read-set stamp equality"
+    ["lane-rights snapshots read :anyone first on :see, distinguish :holder, :visitor and :outside on :acts, return :too-many-permissions for a holder's run of 33 keys, which only rows that no gate wrote can hold, and gate live standing on entry-for-entry read-set stamp equality"
      (fn []
        (let [run-snapshot (fn [record question who]
                             (loop [st (read-lanes/rights-begin lane question who)]
@@ -803,8 +831,11 @@
              acts-asha (run-snapshot open-rec :acts asha)
              acts-zed (run-snapshot open-rec :acts zed)
              acts-ada (run-snapshot open-rec :acts ada)
-             flood-rec (apply after (for [i (range 1 34)]
-                                      (by asha g0 (gives (g i) (says ada {:write :all} asha g0 :lent-from g0)))))
+             ;; A gate takes 32 for one holder; the 33rd key is put in by
+             ;; hand, as rows that came by another hand would hold it.
+             flood-rec (assoc-in (apply after (for [i (range 1 33)]
+                                                (by asha g0 (gives (g i) (says ada {:write :all} asha g0 :lent-from g0)))))
+                                 [:by-holder (record/by-holder-key lane ada (g 33))] 99)
              flood-snap (run-snapshot flood-rec :see ada)
              own-src (read-sources/own-rows-source lane lane)
              known-match {own-src {(record/place-key lane lane :softland.store/depot)
@@ -867,6 +898,112 @@
                       (by asha (g 3) (note :thing-1 "she, under her second"))))
      [:accepted :accepted :accepted :permission-above-ended :permission-above-ended :accepted]]]))
 
+;; ------------------ since 7 December 2026: the bound of a holder, a session's mend
+
+(defn- lends-to
+  "Asha's acts, under the lane's first permission, that each lend `holder`
+  what `allows` says, on the ids `(g from)` up to `(g (dec to))`, one act
+  each."
+  [holder allows from to]
+  (for [i (range from to)]
+    (by asha g0 (gives (g i) (says holder allows asha g0 :lent-from g0)))))
+
+(deftest a-holder-holds-thirty-two-at-most
+  (holds
+   [["a holder takes 32 permissions over the lane's default group and no more: the 33rd give is refused :holder-would-hold-too-many-permissions and writes nothing, so her run in the order by holder holds 32 keys and the place of the 33rd stays empty"
+     (fn [] (let [{:keys [record verdicts]} (played (cons making (lends-to ada see-write 1 34)))]
+              [(frequencies (rest verdicts)) (last verdicts) (keys-of-holder record ada)
+               (contains? (:facts record) (chain/place lane (g 33)))]))
+     [{:accepted 32 :holder-would-hold-too-many-permissions 1} :holder-would-hold-too-many-permissions 32 false]]
+    ["at the bound, one act that ends one of her permissions and gives her another is taken and leaves her at 32; an act that ends one and gives two is refused whole, and its end is not written"
+     (fn [] (let [{:keys [record verdicts]}
+                  (played (concat [making] (lends-to ada see-write 1 33)
+                                  [(by asha g0 (ends (g 1)) (gives (g 40) (says ada see-write asha g0 :lent-from g0)))
+                                   (by asha g0 (ends (g 2))
+                                       (gives (g 41) (says ada see-write asha g0 :lent-from g0))
+                                       (gives (g 42) (says ada see-write asha g0 :lent-from g0)))]))]
+              [(vec (take-last 2 verdicts)) (keys-of-holder record ada)
+               (nil? (says-at record (g 1))) (some? (says-at record (g 40)))
+               (some? (says-at record (g 2))) (nil? (says-at record (g 41)))]))
+     [[:accepted :holder-would-hold-too-many-permissions] 32 true true true true]]
+    ["one act of many facts that would take a holder past the bound is refused whole: none of its 33 gives is written, and not the note beside them; 32 gives in one act to a holder who holds none are taken"
+     (fn [] (let [one-act (fn [n] (apply by asha g0 (note :thing-1 "beside the gives")
+                                         (for [i (range 1 (inc n))] (gives (g i) (says bot see asha g0 :lent-from g0)))))
+                  over (played [making (one-act 33)])
+                  at (played [making (one-act 32)])]
+              [(last (:verdicts over)) (keys-of-holder (:record over) bot)
+               (contains? (:facts (:record over)) (record/place-key lane :thing-1 :note))
+               (last (:verdicts at)) (keys-of-holder (:record at) bot)]))
+     [:holder-would-hold-too-many-permissions 0 false :accepted 32]]
+    ["the bound counts each holder apart: an act that gives one to another holder and one more to a holder at the bound is refused whole; the other holder's give alone is then taken"
+     (fn [] (let [{:keys [record verdicts]}
+                  (played (concat [making] (lends-to ada see-write 1 33)
+                                  [(by asha g0 (gives (g 50) (says bot see asha g0 :lent-from g0))
+                                       (gives (g 51) (says ada see asha g0 :lent-from g0)))
+                                   (by asha g0 (gives (g 50) (says bot see asha g0 :lent-from g0)))]))]
+              [(vec (take-last 2 verdicts)) (keys-of-holder record ada) (keys-of-holder record bot)]))
+     [[:holder-would-hold-too-many-permissions :accepted] 32 1]]
+    ["what the bound does not count: for a holder at the bound, a give for one exact act, a change of one of hers in place, and an end of one alone are each taken, and none of the three reads her run"
+     (fn [] (let [the-act (by ada nil (note :thing-1 "the one act"))
+                  setup (concat [making] (lends-to ada see-write 1 33))
+                  record (:record (played setup))
+                  exact (by asha g0 (gives (g 60) (says ada {:write :all} asha g0 :lent-from g0
+                                                       :covers [:exact-act (digest/hex-for-a-yes the-act)])))
+                  change (by asha g0 (gives (g 1) (says ada see asha g0 :lent-from g0)))
+                  end (by asha g0 (ends (g 2)))
+                  then (played (concat setup [exact change end]))]
+              [(vec (take-last 3 (:verdicts then))) (keys-of-holder (:record then) ada)
+               (mapv (fn [maker] (count (filter #(= :holder-count (first %)) (reads-of record maker))))
+                     [exact change end])]))
+     [[:accepted :accepted :accepted] 31 [0 0 0]]]
+    ["after the 33rd give is refused, her reads answer as before: what she holds lists her 32, she sees the lane, and a read of the acts calls her a holder"
+     (fn [] (let [record (:record (played (cons making (lends-to ada see-write 1 34))))
+                  held (rights-of record [:held ada] ada)]
+              [(:standing held) (count (:held held))
+               (:standing (rights-of record :see ada)) (:standing (rights-of record :acts ada))]))
+     [:held 32 :yes :holder]]
+    ["a read counts each run of its plan apart: a person at the bound is answered by her own run, whatever everyone's runs hold. With 20 permissions to anyone that fell, she sees the lane by the last of her 32, the one that lets her see; and a person whose 32 let her only write is a visitor of a lane open to anyone. Neither is told :too-many-permissions"
+     (fn [] (let [fell-to-anyone (concat [(by asha g0 (gives (g 100) (says ben {:see true :give #{:see :everyone}} asha g0 :lent-from g0)))]
+                                         (for [i (range 1 21)]
+                                           (by ben (g 100) (gives (g (+ 100 i)) (says :anyone see ben (g 100) :lent-from (g 100)))))
+                                         [(by asha g0 (ends (g 100)))])
+                  cal-at-the-bound (concat (for [i (range 1 32)] (by asha g0 (gives (g (+ 200 i)) (says cal {:write :all} asha g0))))
+                                           [(by asha g0 (gives (g 232) (says cal see asha g0)))])
+                  dee-only-writes (for [i (range 1 33)] (by asha g0 (gives (g (+ 300 i)) (says dee {:write :all} asha g0))))
+                  closed (played (cons making (concat fell-to-anyone cal-at-the-bound)))
+                  open (played (cons making (concat fell-to-anyone dee-only-writes
+                                                    [(by asha g0 (gives (g 400) (says :anyone see asha g0)))])))]
+              [(every? #{:accepted} (concat (rest (:verdicts closed)) (rest (:verdicts open))))
+               [(keys-of-holder (:record closed) :anyone) (keys-of-holder (:record closed) cal) (sees (:record closed) nil)]
+               (:standing (rights-of (:record closed) :see cal))
+               [(keys-of-holder (:record open) :anyone) (keys-of-holder (:record open) dee)]
+               (:standing (rights-of (:record open) :acts dee))]))
+     [true [20 32 :may-not-see] :yes [21 32] :visitor]]
+    ["a holder whose id holds a letter outside the first plane is held to the bound like any other, beside holders whose ids sort apart from it in Java's order and by code point: its 33rd give is refused, and each neighbour's gives are taken"
+     (fn [] (let [hi (keyword (str "agent.x" (String. (Character/toChars 0x10400))))
+                  wide (keyword (str "agent.x" (char 0xFF21)))
+                  next-hi (keyword (str "agent.x" (String. (Character/toChars 0x10401))))
+                  {:keys [record verdicts]} (played (concat [making]
+                                                            (lends-to wide see 100 102)
+                                                            (lends-to next-hi see 102 104)
+                                                            (lends-to hi see 1 34)))]
+              [(frequencies (rest verdicts)) (last verdicts)
+               (mapv #(keys-of-holder record %) [hi wide next-hi])]))
+     [{:accepted 36 :holder-would-hold-too-many-permissions 1} :holder-would-hold-too-many-permissions [32 2 2]]]
+    ["a holder's run is counted only for an act that gives a permission over the lane's default group: once for each holder that it gives to, to the bound and one, and one more for each of that holder's that the act ends; a plain write, a change in place and an end alone count none"
+     (fn [] (let [record (after (by asha g0 (gives (g 1) (says ada see asha g0 :lent-from g0))))
+                  counts (fn [maker] (filterv #(= :holder-count (first %)) (reads-of record maker)))]
+              [(counts (by asha g0 (note :thing-1 "a plain write")))
+               (counts (by asha g0 (gives (g 1) (says ada see-write asha g0 :lent-from g0))))
+               (counts (by asha g0 (ends (g 1))))
+               (counts (by asha g0 (gives (g 2) (says ada see asha g0 :lent-from g0))))
+               (counts (by asha g0 (ends (g 1))
+                           (gives (g 2) (says ada see asha g0 :lent-from g0))
+                           (gives (g 3) (says bot see asha g0 :lent-from g0))))]))
+     [[] [] []
+      [[:holder-count ":lab :agent.ada " ":lab :agent.ada!" 33]]
+      [[:holder-count ":lab :agent.ada " ":lab :agent.ada!" 34] [:holder-count ":lab :agent.bot " ":lab :agent.bot!" 33]]]]]))
+
 (defn test-ns-hook
   "Runs the checks in the order in which the proof tells them."
   []
@@ -884,7 +1021,8 @@
   (seen-by-everyone-is-a-permission)
   (no-access-from-a-setting-or-from-code)
   (what-a-decision-reads-and-writes)
-  (a-run-is-the-who-of-its-acts))
+  (a-run-is-the-who-of-its-acts)
+  (a-holder-holds-thirty-two-at-most))
 
 (defn -main
   "Runs the proof and exits: status 0 when each check holds. It takes no

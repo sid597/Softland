@@ -44,7 +44,8 @@
             [softland.store.read-path.lanes :as lanes]
             [softland.store.read-path.query :as query]
             [softland.store.read-path.sources :as sources]
-            [softland.store.read-path.words :as words])
+            [softland.store.read-path.words :as words]
+            [softland.store.record.rows :as rows])
   (:import [com.rpl.rama.diffs DestroyedDiff Diff Diff$Processor KeyDiff KeyDiff$Processor
             KeyRemoveDiff KeyRemoveDiff$Processor ResyncDiff UngracefulTerminationDiff]
            [java.io Writer]
@@ -174,8 +175,8 @@
         [:row :whole]        (path/keypath a)
         [:own-rows :whole]   (path/sorted-map-range a b)
         [:holders :whole]    (path/sorted-map-range a b)
-        [:holders :size]     (let [limit (inc lanes/max-holder-permissions)]
-                               (if (lanes/holder-range-agreed? a b)
+        [:holders :size]     (let [limit (inc rows/max-holder-permissions)]
+                               (if (rows/holder-range-agreed? a b)
                                  [(path/sorted-map-range-from a {:max-amt limit})
                                   (path/sorted-map-range a b)]
                                  (path/sorted-map-range-from a {:max-amt limit})))
@@ -224,7 +225,7 @@
 
 (defn- too-many-perms
   [lane]
-  (words/word :too-many-permissions {:lane lane :most lanes/max-holder-permissions}))
+  (words/word :too-many-permissions {:lane lane :most rows/max-holder-permissions}))
 
 (defn- no-room
   [^ReadPath read-path]
@@ -413,7 +414,7 @@
                              (do (close-push! push) (large!))
 
                              (and holders?
-                                  (< lanes/max-holder-permissions
+                                  (< rows/max-holder-permissions
                                      (count (sources/keys-of-run source @push))))
                              (do (close-push! push) (many-perms!))
 
@@ -432,8 +433,8 @@
           (let [[_ a b] (:path source)]
             (after (select-async read-path source (path-of source numbers :size))
                    (fn [got]
-                     (if (< lanes/max-holder-permissions
-                            (count (lanes/clean-holder-run a b (first got))))
+                     (if (< rows/max-holder-permissions
+                            (count (rows/clean-holder-run a b (first got))))
                        (many-perms!)
                        (open!)))))
 
@@ -763,7 +764,7 @@
 
             (= :too-many-permissions (:standing snapshot))
             (end-read! read-path id :too-many-permissions
-                       {:lane lane :most lanes/max-holder-permissions})
+                       {:lane lane :most rows/max-holder-permissions})
 
             :else
             (when-let [{:keys [reading known joined left]} (settle! read-path id)]
@@ -883,10 +884,10 @@
                   (end-read! read-path id :a-run-grew-too-large {:what :places-of-one-run :most most}))
 
                 (and (= :holders path-kind)
-                     (< lanes/max-holder-permissions (count (sources/keys-of-run source new))))
+                     (< rows/max-holder-permissions (count (sources/keys-of-run source new))))
                 (doseq [id (:readers entry)]
                   (end-read! read-path id :too-many-permissions
-                             {:lane (:lane source) :most lanes/max-holder-permissions}))
+                             {:lane (:lane source) :most rows/max-holder-permissions}))
 
                 :else
                 (doseq [id (:readers entry)]

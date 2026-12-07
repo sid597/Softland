@@ -24,10 +24,38 @@
   `copies-of` gives the writes that the microbatch gate copies to every
   other task (`:fact`, `:by-value`, and `:holder-permission`), in the order
   in which they were written; `:owner`, `:answer`, `:last-stamp`, `:line`,
-  `:thing`, `:by-who` and `:stray` stay on the deciding task alone."
+  `:thing`, `:by-who` and `:stray` stay on the deciding task alone.
+
+  `holder-run` is the one read of a holder's run in the order by holder,
+  bounded: the walk counts it for the bound of a holder
+  (`softland.store.gate.decision`), and the query `lane-rights` reads it."
   (:require [com.rpl.rama :refer :all]
             [com.rpl.rama.path :refer :all]
-            [softland.store.gate.walk :as gate-walk]))
+            [softland.store.gate.walk :as gate-walk]
+            [softland.store.record.rows :as rows]))
+
+(deframafn holder-run
+  "The keys of one holder's run in the order by holder, `[from, to)`, with
+  their stamps, as a plain map: the run's first `limit` keys, so a map of
+  `limit` keys says that the run holds `limit` or more. The one select
+  holds no yield.
+
+  Rama's two-ended cut of a range was seen to compare in Java's order of
+  Strings, where the table keeps its keys by code point
+  (`softland.store.record.rows/before?`). The two differ only for a text
+  with a letter from U+D800 on: for such ends the keys from `from` on are
+  taken with no cut, and `softland.store.record.rows/clean-holder-run`
+  keeps those of the run."
+  [$$permissions-by-holder *from *to *limit]
+  (<<if (rows/holder-range-agreed? *from *to)
+    (local-select> [(sorted-map-range-from *from {:max-amt *limit})
+                    (sorted-map-range *from *to)]
+                   $$permissions-by-holder :> *raw-run)
+   (else>)
+    (local-select> (sorted-map-range-from *from {:max-amt *limit})
+                   $$permissions-by-holder :> *raw-run))
+  (rows/clean-holder-run *from *to *raw-run :> *run)
+  (:> *run))
 
 (defn copies-of
   "The writes that a gate may copy to other tasks, in the order given:
@@ -75,6 +103,12 @@
 
             (case> (= *which :owners))
             (local-select> [(keypath :owners *key) (view count)] $$task :> *val)
+
+            (case> (= *which :holder-count))
+            (nth *read 2 :> *to)
+            (nth *read 3 :> *limit)
+            (holder-run $$permissions-by-holder *key *to *limit :> *run)
+            (count *run :> *val)
 
             (case> (= *which :last-stamp))
             (local-select> (keypath :last-stamp *key) $$task :> *val)

@@ -143,9 +143,10 @@
   A permission sits on an id of its own, a UUID that its giver makes, and
   its value says everything else: who holds it, what it allows, what it
   covers, who gave it, under which permission, and what it is lent from
-  (`:permission-value`). So a holder has any number of permissions in a
-  lane, each stands or ends by itself, and an end names the one permission
-  that it ends. A fact with a value at an id that holds a permission
+  (`:permission-value`). So a holder can have more than one permission in
+  a lane, each stands or ends by itself, and an end names the one
+  permission that it ends. How many over the lane's default group is a
+  gate's bound (`softland.store.record.rows/max-holder-permissions`). A fact with a value at an id that holds a permission
   changes what that permission allows; a fact with no value there ends it,
   and the id takes no permission again.
 

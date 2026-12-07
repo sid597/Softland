@@ -135,7 +135,7 @@
 (defn outside-the-agreed-range?
   "True for a text that holds a UTF-16 unit from U+D800 on."
   [^String k]
-  (lanes/outside-the-agreed-range? k))
+  (rows/outside-the-agreed-range? k))
 
 (defn first-read-holds?
   "The first read of a run walks a window from the run's start on the task
@@ -230,7 +230,7 @@
       :holders
       (let [src (holders-source home lane a b)]
         (and (contains? known src)
-             (= expected (lanes/clean-holder-run a b (get known src)))))
+             (= expected (rows/clean-holder-run a b (get known src)))))
 
       :fact
       (if (= a depot-key)
@@ -449,7 +449,7 @@
               :too-large      (when too-many?
                                 {:what :checks-of-one-read :most (most-checks mode numbers)})
               :too-many-permissions (when too-many-lane
-                                      {:lane too-many-lane :most lanes/max-holder-permissions})}
+                                      {:lane too-many-lane :most rows/max-holder-permissions})}
        (= :points-at word) (assoc :digest (rows/value-digest-of thing))))))
 
 (defn moves

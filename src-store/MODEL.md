@@ -149,9 +149,10 @@ chair-7's colour is red and that its material is oak.
    `:given-by` and `:under`, and optional `:lent-from`. Passing a right to a
    person requires that right inside `:give` (`:everyone` too when granting to
    `:anyone` or `:anyone-signed-in`), whereas lending `:see` or `:write` to an
-   `:agent.<id>` or `:run.<id>` comes with holding it. A holder can have any
-   number of permissions in a lane at once, and `:allows` can be changed in
-   place at an existing UUID ([gate/decision.clj](softland/store/gate/decision.clj)).
+   `:agent.<id>` or `:run.<id>` comes with holding it. A holder can have more
+   than one permission in a lane at once, 32 at most over its default group,
+   and `:allows` can be changed in place at an existing UUID
+   ([gate/decision.clj](softland/store/gate/decision.clj)).
    Ben reads again from asha-draft and gets green, with the lane that won
    (asha-draft), the fact id and its stamp. The base still says red.
 7. **Both change the same place.** Ben writes blue, replacing the green fact by
@@ -323,6 +324,11 @@ the proof is named in the [verification map](../test-store/README.md)).
   lender above on `:lent-from`, or a lane owner, and every act leaves at least
   one standing owner on the lane
   ([gate/decision.clj](softland/store/gate/decision.clj)).
+- **How many one holder holds:** no act leaves a holder with more permissions
+  over a lane's default group, not ended, than a read of the holder's rights
+  takes whole ([gate/decision.clj](softland/store/gate/decision.clj),
+  `holders-fault`). A permission that fell with one above it counts until its
+  holder or an owner ends it.
 
 What a gate does not check is said plainly in
 [store/README.md](softland/store/README.md#what-the-gate-does-not-check-said-plainly).
@@ -427,6 +433,7 @@ Each is said in full where its code is.
 | The weight of an act that a gate keeps again, from a sender whose permission stands | `max-kept-weight`, [gate/decision.clj](softland/store/gate/decision.clj) |
 | The same, from a sender with none, or for a thing that the declaration refused | `max-kept-weight-with-no-standing`, the same |
 | How deep a value nests, and a permission | `max-depth`, [act.clj](softland/store/act.clj) |
+| The permissions over a lane's default group that one holder holds there, not ended | `max-holder-permissions`, [record/rows.clj](softland/store/record/rows.clj) |
 | The lanes of one read | `max-lanes-of-one-read`, [read_path/query.clj](softland/store/read_path/query.clj) |
 | A read's runs, checks, pushes and wait | `default-numbers`, the same |
 | The decisions of one read of a lane's acts, and the weight of its acts in all | `:max-acts-of-one-read` and `:max-thing-weight-of-one-read`, the same |

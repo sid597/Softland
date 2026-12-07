@@ -29,13 +29,16 @@
    :last-stamp {} :line {} :things {} :by-who {} :strays {}})
 
 (defn read-one
-  "What one read of a walk, or of an asker's rights, gives from the record."
-  [record [which k to]]
+  "What one read of a walk, or of an asker's rights, gives from the record.
+  A count of a holder's run counts its first `limit` keys, as a gate's
+  bounded read of the run does."
+  [record [which k to limit]]
   (case which
     :answer (get (:answers record) k)
     :fact (get (:facts record) k)
     :owners (count (get (:owners record) k))
     :last-stamp (get (:last-stamp record) k)
+    :holder-count (count (take limit (subseq (:by-holder record) >= k < to)))
     :holders (into {} (subseq (:by-holder record) >= k < to))))
 
 (defn write-one

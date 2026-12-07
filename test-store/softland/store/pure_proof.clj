@@ -2083,6 +2083,25 @@
         (map (fn [[[e k] row]] [(record/place-key :alice e k) row]))
         rows))
 
+(defn- with-runs
+  "The rows, with each read that `places-wanted` asks of them answered as a
+  walk answers it: a row that the rows do not hold, as an empty place; and
+  the count of a holder's run, as the number that `runs` gives for the
+  holder, 0 for a holder that it does not name, and no more than the read's
+  limit. What must hold: the act is in Alice's lane."
+  [act rows runs]
+  (let [by-from (into {} (map (fn [[holder n]] [(first (record/by-holder-run :alice holder)) n])) runs)]
+    (loop [rows rows]
+      (let [wanted (decision/places-wanted :streaming act rows)]
+        (if (empty? wanted)
+          rows
+          (recur (into rows
+                       (map (fn [k]
+                              (if (decision/holder-count-key? k)
+                                (let [[_ from _ limit] k] [k (min limit (get by-from from 0))])
+                                [k (get rows k)])))
+                       wanted)))))))
+
 (def ^:private places-cases
   "The cases of the places: one for each row of `places-rows`, the places
   whose rows are read, and a making act."
@@ -2098,7 +2117,8 @@
     (concat
      (map (fn [[what facts rows word]]
             [(str "places: " what)
-             (fn [] (decision/places :streaming (act-of (apply arrived 1 facts)) (keyed rows)))
+             (fn [] (let [act (act-of (apply arrived 1 facts))]
+                      (decision/places :streaming act (with-runs act (keyed rows) {}))))
              word])
           places-rows)
      [["the places whose rows are read: of each fact that replaces something and of each permission fact, no other; not of a tool's own fact under the bare word :permission"
@@ -2156,7 +2176,7 @@
                  (ends daves (permission-row daves 1))
                  (ends alice-own (permission-row alice-own))]))
        [nil nil nil :may-not-end-the-permission :may-not-end-the-permission]]
-      ["the rows that places-wanted asks for in steps: first replaced facts and permission places, then lender-above chains when needed, then owners when an owner is taken out and none made; none for a making act"
+      ["the rows that places-wanted asks for in steps: first replaced facts and permission places, then lender-above chains when needed, then owners when an owner is taken out and none made, then the count of each holder that a give over the lane's default group goes to, when no other check refuses the act; none for a making act"
        (fn [] (let [end-deep (assoc (act-of (arrived 1 (perm/end-fact bots-2))) :who (person :bob) :permission (perm/permission-id bobs))
                     end-owner (act-of (arrived 1 (perm/end-fact alice-own)))
                     hand-over (act-of (arrived 1 (perm/permission-fact co-owner) (perm/end-fact alice-own)))
@@ -2169,7 +2189,8 @@
                  (decision/places-wanted :streaming end-owner standing-base)
                  (decision/places-wanted :streaming hand-over (assoc standing-base co-owner-place nil))
                  (decision/places-wanted :streaming making-act {":team :team :softland.store/depot" nil})]))
-       [[bots-2-place] [bots-1-place] [] [decision/owners-key] [] []]]
+       [[bots-2-place] [bots-1-place] [] [decision/owners-key]
+        [[:holder-count ":alice :person.carol " ":alice :person.carol!" 33]] []]]
       ["a making act reads no place, and is not held to the check of a permission fact or to one write for a place"
        (fn [] (let [act (making :team (person :alice) (person :alice))]
                 [(decision/places-wanted :streaming act {":team :team :softland.store/depot" nil})
@@ -2181,6 +2202,98 @@
                                (assoc-in (making :team (person :alice) (person :alice)) [:facts 0 :replaces] [[:team (uuid 7)] 0])
                                {":team :team :softland.store/depot" nil}))
        :replaced-fact-not-current]])))
+
+(defn- lent-to
+  "A permission over Alice's lane that she lends `holder` under her own,
+  for seeing, told apart from her others by the salt `n`."
+  [holder n]
+  (perm/given-permission holder :alice alice-own {:allows :see :salt n}))
+
+(defn- in-hand
+  "Alice's depot and first permission in hand, and the row at the place of
+  each permission fact of the act: the row, at the stamp 1, of the
+  permission in `held` that has its id, or nil, an empty place."
+  [act held]
+  (into {":alice :alice :softland.store/depot" depot-row
+         alices-place (permission-row alice-own)}
+        (keep (fn [fact]
+                (when (= declaration/permission-key (:k fact))
+                  [(chain/place :alice (:e fact))
+                   (some (fn [p] (when (= (:e fact) (perm/permission-id p)) (permission-row p 1))) held)])))
+        (:facts act)))
+
+(def ^:private holder-bound-cases
+  "The cases of the bound of a holder: what `places-wanted` asks for it,
+  what `places` gives with the counts in hand, and how the record in
+  memory counts a holder's run and `clean-holder-run` keeps it, for an id
+  with a letter outside the first plane too."
+  (let [bot (agent :bot)
+        ada (agent :ada)
+        give (fn [holder n] (perm/permission-fact (lent-to holder n)))
+        end (fn [holder n] (perm/end-fact (lent-to holder n)))
+        wanted (fn [held & facts]
+                 (let [act (act-of (apply arrived 1 facts))]
+                   (decision/places-wanted :streaming act (in-hand act held))))
+        decided (fn [runs held & facts]
+                  (let [act (act-of (apply arrived 1 facts))]
+                    (decision/places :streaming act (with-runs act (in-hand act held) runs))))
+        hi (keyword (str "agent.x" (String. (Character/toChars 0x10400))))
+        wide (keyword (str "agent.x" (char 0xFF21)))
+        next-hi (keyword (str "agent.x" (String. (Character/toChars 0x10401))))
+        keys-of (fn [holder n] (map #(record/by-holder-key :alice holder (uuid %)) (range n)))]
+    [["the bound of a holder, what places-wanted asks for it: a give over the lane's default group asks the count of its holder's run, to the bound and one; to the bound and two when the act also ends one of that holder's; one count for each holder, in the order of the act's gives"
+      (fn [] [(wanted [] (give bot 1))
+              (wanted [(lent-to bot 1)] (end bot 1) (give bot 2))
+              (wanted [] (give bot 1) (give ada 2) (give bot 3))])
+      [[[:holder-count ":alice :agent.bot " ":alice :agent.bot!" 33]]
+       [[:holder-count ":alice :agent.bot " ":alice :agent.bot!" 34]]
+       [[:holder-count ":alice :agent.bot " ":alice :agent.bot!" 33]
+        [:holder-count ":alice :agent.ada " ":alice :agent.ada!" 33]]]]
+     ["the bound of a holder asks no count of a plain write, a change in place, an end alone, a give for one exact act, or an act that another check refuses"
+      (fn [] (let [raised {:id (perm/permission-id (lent-to bot 1))
+                           :value (assoc (perm/permission-value (lent-to bot 1)) :allows {:see true :write :all})}
+                   the-act {:version 1 :who bot :lane :alice :facts [(value-at :note-1 :text)]}
+                   a-yes (perm/act-permission bot :alice alice-own (uuid 77) (digest/hex-for-a-yes the-act))
+                   given-by-another (perm/given-permission bot :alice alice-own {:allows :see :given-by (person :carol)})]
+               [(wanted [] (value-at :note-1 :text))
+                (wanted [(lent-to bot 1)] (perm/permission-fact raised))
+                (wanted [(lent-to bot 1)] (end bot 1))
+                (wanted [] (perm/permission-fact a-yes))
+                (wanted [] (perm/permission-fact given-by-another))]))
+      [[] [] [] [] []]]
+     ["the bound of a holder held by places, with the counts in hand: a give to a holder whose run holds 31 keys is taken, and to one whose run holds 32 is refused :holder-would-hold-too-many-permissions; at 32, an end of one of hers and a give in one act is taken, and an end and two gives are refused; three gives beside a note to a holder at 30 are refused; each holder is counted apart"
+      (fn [] [(decided {bot 31} [] (give bot 40))
+              (decided {bot 32} [] (give bot 40))
+              (decided {bot 32} [(lent-to bot 1)] (end bot 1) (give bot 40))
+              (decided {bot 32} [(lent-to bot 1)] (end bot 1) (give bot 40) (give bot 41))
+              (decided {bot 30} [] (give bot 40) (give bot 41) (give bot 42) (value-at :note-1 :text))
+              (decided {bot 32} [] (give ada 40))
+              (decided {bot 32} [] (give ada 40) (give bot 41))])
+      [nil :holder-would-hold-too-many-permissions nil :holder-would-hold-too-many-permissions
+       :holder-would-hold-too-many-permissions nil :holder-would-hold-too-many-permissions]]
+     ["the count is the run's whole size whenever the act leaves the run within the bound, also for a run that rows of another hand took past it: at 40 keys, an act that ends 9 of hers and gives one is taken, and one that ends 8 and gives one is refused; a count that was not read refuses"
+      (fn [] (let [nine (mapv #(lent-to bot %) (range 1 10))
+                   ends-and-gives (fn [n] (act-of (apply arrived 1 (concat (map perm/end-fact (take n nine)) [(give bot 40)]))))]
+               [(let [act (ends-and-gives 9)] (decision/places :streaming act (with-runs act (in-hand act nine) {bot 40})))
+                (let [act (ends-and-gives 8)] (decision/places :streaming act (with-runs act (in-hand act nine) {bot 40})))
+                (let [act (act-of (arrived 1 (give bot 40)))] (decision/places :streaming act (in-hand act [])))]))
+      [nil :holder-would-hold-too-many-permissions :holder-would-hold-too-many-permissions]]
+     ["the record in memory counts a holder's run as a gate's bounded read does: no more than the limit, and only that holder's keys, for an id with a letter outside the first plane too, whose neighbours sort apart in Java's order and by code point; such an id's run is not one whose ends the two orders agree on"
+      (fn [] (let [rec (assoc memory/empty-record :by-holder
+                              (into (sorted-map) (map (fn [k] [k 1]))
+                                    (concat (keys-of hi 40) (keys-of wide 3) (keys-of next-hi 2) (keys-of bot 5))))
+                   counted (fn [holder limit] (let [[from to] (record/by-holder-run :alice holder)]
+                                                (memory/read-one rec [:holder-count from to limit])))]
+               [(counted hi 33) (counted hi 50) (counted wide 33) (counted next-hi 33) (counted bot 33) (counted ada 33)
+                [(apply record/holder-range-agreed? (record/by-holder-run :alice hi))
+                 (apply record/holder-range-agreed? (record/by-holder-run :alice bot))]]))
+      [33 40 3 2 5 0 [false true]]]
+     ["clean-holder-run keeps the keys of the run and no other, of keys taken from the run's start with no cut at its end, as a gate takes them for an id with a letter outside the first plane"
+      (fn [] (let [[from to] (record/by-holder-run :alice hi)
+                   taken (into {} (map (fn [k] [k 7])) (concat (keys-of hi 5) (keys-of next-hi 3) (keys-of wide 2)))
+                   kept (record/clean-holder-run from to taken)]
+               [(count kept) (every? #(str/starts-with? % from) (keys kept))]))
+      [5 true]]]))
 
 (def ^:private writes-cases
   "The cases of the rows that a decision writes: a refusal, an accept, a
@@ -5128,6 +5241,7 @@
   (holds base-standing-cases)
   (holds other-gate-cases)
   (holds places-cases)
+  (holds holder-bound-cases)
   (holds writes-cases)
   (holds by-value-cases)
   (shown "the time on the thing is a label: a decision writes it in the answer beside the stamp, here the stamp 42 after a last stamp of 41, and a thing with no usable time has none. As [what, the time, the check's word, the answer's row without its digest]:"

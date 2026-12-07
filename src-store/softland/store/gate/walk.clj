@@ -20,6 +20,10 @@
     [:fact key]           the row of the facts at that place
     [:owners lane-text]   how many owner permissions of the lane stand on
                           their own (`softland.store.gate.decision/owners-key`)
+    [:holder-count from to limit]
+                          how many keys one holder's run in the order by
+                          holder holds, `[from, to)`, counted to `limit` at
+                          most (`softland.store.gate.decision/holder-count-key`)
     [:last-stamp lane-text]
 
   `resume` takes a map from each read to what it gave, nil for nothing
@@ -51,16 +55,21 @@
             [softland.store.record.rows :as record]))
 
 (defn- read-of
-  "The read of a key that a check of `softland.store.gate.decision` wants."
+  "The read of a key that a check of `softland.store.gate.decision` wants.
+  The key of a holder's count is its read."
   [lane-text k]
-  (if (= decision/owners-key k)
-    [:owners lane-text]
-    [:fact k]))
+  (cond
+    (= decision/owners-key k) [:owners lane-text]
+    (decision/holder-count-key? k) k
+    :else [:fact k]))
 
 (defn- key-of
   "The key under which the checks hold what a read gave."
-  [[which k]]
-  (if (= :owners which) decision/owners-key k))
+  [[which k :as read]]
+  (case which
+    :owners decision/owners-key
+    :holder-count read
+    k))
 
 (defn- done
   [state outcome]

@@ -51,6 +51,11 @@ says no sitting, a query names none, and a run is the who of its own acts,
 `:run.<id>`. The system's making act for a person can also hold one lend to
 an agent or a run and the lane's two settings of what it builds on and the
 keys that it marks ([first_act.clj](gate/first_act.clj), `making-act?`).
+Since 7 December 2026, a session's mend: a gate refuses an act that would
+leave one holder with more than 32 permissions over a lane's default group
+(`:holder-would-hold-too-many-permissions`), and the read of an asker's
+rights counts each holder's run apart ([the store source entry](../../README.md),
+"A session's mend of 7 December 2026").
 
 Where sections below still describe the earlier vector permission
 (`[who lane granted-in ...]`), `:softland.store/who-may-see`, the three
@@ -1484,6 +1489,7 @@ fact sits.
 | `:changing-a-depot-not-decided` | A `:softland.store/depot` fact, in a lane that is made, with a depot that is not the lane's |
 | `:store-key-takes-one-write` | A depot fact with the lane's own depot after the making. Not earned by the three keys that take a second write, or by a permission |
 | `:store-key-retract-not-built` | A fact with no value under any store key but a permission's |
+| `:holder-would-hold-too-many-permissions` | After the act, one holder would hold more than 32 permissions over the lane's default group that were not ended: more than a read of the holder's rights takes whole. A session's mend of 7 December 2026 |
 
 **The words of the line**, each a session's, of piece 3 of the store's line.
 

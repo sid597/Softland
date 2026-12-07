@@ -6,8 +6,10 @@
   Whether an asker may see a lane, or what she is in a read of its acts, is
   her rights in it, read in one turn on the task from the rows of one moment
   (`rights-begin`, `rights-snapshot`): the lane's depot; the permissions by
-  holder, bounded at `max-holder-permissions`; and the rows above each that
-  is lent, bounded at `softland.store.gate.chain/max-lent-depth`. For `:see`
+  holder, each holder's run bounded at
+  `softland.store.record.rows/max-holder-permissions`, which a gate keeps
+  every run within; and the rows above each that is lent, bounded at
+  `softland.store.gate.chain/max-lent-depth`. For `:see`
   it reads `:anyone` first and stops at the first permission that stands,
   allows seeing now, and covers the lane's default group, so public
   viewers share pushes. A run asks as itself, as it acts: what it sees is
@@ -36,54 +38,6 @@
             [softland.store.gate.chain :as chain]
             [softland.store.gate.first-act :as first-act]
             [softland.store.record.rows :as rows]))
-
-(def max-holder-permissions
-  "The most permissions in one holder run, or distinct candidate permissions
-  across an asker's holder runs in one turn, that `lane-rights` examines
-  before giving `:too-many-permissions`. A read of what one holder holds
-  counts that holder's runs anew after the asker's."
-  32)
-
-(defn outside-the-agreed-range?
-  "True for a text that holds a UTF-16 unit from U+D800 on: a letter outside
-  the first plane, or one from U+E000 on. Only for such a text can Java's
-  order of Strings and the order by code point give two answers."
-  [^String k]
-  (let [n (.length k)]
-    (loop [i 0]
-      (cond (>= i n) false
-            (>= (int (.charAt k i)) 0xD800) true
-            :else (recur (inc i))))))
-
-(defn holder-range-agreed?
-  "True when both ends of a holder run lie below U+D800, so Rama's two-ended
-  `sorted-map-range` cut agrees with the table's code-point order."
-  [from to]
-  (and (string? from)
-       (string? to)
-       (not (outside-the-agreed-range? from))
-       (not (outside-the-agreed-range? to))))
-
-(defn clean-holder-run
-  "A plain `{String Long}` map of the entries of `raw-run` whose keys lie in
-  `[from, to)` under the table's code-point order. Iterates `(seq raw-run)`
-  directly so a client submap with characters from U+D800 on never misses a
-  key by UTF-16 lookup."
-  [from to raw-run]
-  (if (empty? raw-run)
-    {}
-    (let [check-bounds? (not (holder-range-agreed? from to))]
-      (persistent!
-       (reduce (fn [acc [k v]]
-                 (if (and (string? k)
-                          (int? v)
-                          (or (not check-bounds?)
-                              (and (not (rows/before? k from))
-                                   (rows/before? k to))))
-                   (assoc! acc k (long v))
-                   acc))
-               (transient {})
-               raw-run)))))
 
 (defn held-question?
   "True for the question of what one holder holds in a lane,
@@ -253,52 +207,54 @@
 
 (defn- advance-rights
   "Walks candidate permissions and remaining holder runs until a standing
-  permission answers the question, a row or holder run must be read next, a
-  bound is hit, or nothing is left. In a holder's runs that are marked
-  `:held` it does not stop at a permission that stands: it walks every id,
-  and keeps each that the holder holds."
+  permission answers the question, a row or holder run must be read next, or
+  nothing is left. In a holder's runs that are marked `:held` it does not
+  stop at a permission that stands: it walks every id, and keeps each that
+  the holder holds.
+
+  The ids of a run are bounded where the run is read (`rights-resume`), at
+  the bound that a gate keeps every run within. No bound counts the ids of
+  several runs together: such a bound would cut the read of a person whose
+  own run and everyone's are each within it, and say `:too-many-permissions`
+  of rows that no gate refuses. So a turn examines at most
+  `softland.store.record.rows/max-holder-permissions` ids for each run of
+  its plan: three runs at most for seeing or for the acts, and one more for
+  what a holder holds."
   [state]
   (loop [{:keys [lane question asker ids plan seen-ids cut-chain? rows match-standing] :as st} state]
     (if-let [id (first ids)]
-      (cond
-        (and (not (contains? seen-ids id))
-             (<= max-holder-permissions (count seen-ids)))
-        (finish-rights st true false :too-many-permissions)
+      (let [st (assoc st :seen-ids (conj seen-ids id))
+            {:keys [values wants whole?]} (chain/climb lane id rows)
+            chain-cut? (and (not wants) (not whole?) (<= chain/max-lent-depth (count values)))]
+        (cond
+          wants
+          (assoc st :ids ids :reads [[:fact wants]])
 
-        :else
-        (let [seen-ids (conj seen-ids id)
-              st (assoc st :seen-ids seen-ids)
-              {:keys [values wants whole?]} (chain/climb lane id rows)
-              chain-cut? (and (not wants) (not whole?) (<= chain/max-lent-depth (count values)))]
-          (cond
-            wants
-            (assoc st :ids ids :reads [[:fact wants]])
+          (= :held match-standing)
+          (let [holder (nth question 1)]
+            (recur (cond-> (assoc st
+                                  :ids (subvec ids 1)
+                                  :cut-chain? (or cut-chain? chain-cut?))
+                     (and whole? (holds? lane holder (first values)))
+                     (update :held conj (held-entry id values (get (:stamps st) id))))))
 
-            (= :held match-standing)
-            (let [holder (nth question 1)]
-              (recur (cond-> (assoc st
-                                    :ids (subvec ids 1)
-                                    :cut-chain? (or cut-chain? chain-cut?))
-                       (and whole? (holds? lane holder (first values)))
-                       (update :held conj (held-entry id values (get (:stamps st) id))))))
+          ;; She may see the lane: what the holder holds is read next, from
+          ;; the holder's run, whose ids are walked anew.
+          (and whole? (sees-under? lane asker values) (held-question? question))
+          (recur (assoc st
+                        :ids []
+                        :plan (filterv #(= :held (nth % 1)) plan)
+                        :match-standing :held
+                        :seen-ids #{}
+                        :cut-chain? false))
 
-            ;; She may see the lane: what the holder holds is read next, its
-            ;; runs counted anew under the bound.
-            (and whole? (sees-under? lane asker values) (held-question? question))
-            (recur (assoc st
-                          :ids []
-                          :plan (filterv #(= :held (nth % 1)) plan)
-                          :match-standing :held
-                          :seen-ids #{}
-                          :cut-chain? false))
+          (and whole? (sees-under? lane asker values))
+          (finish-rights st true true match-standing)
 
-            (and whole? (sees-under? lane asker values))
-            (finish-rights st true true match-standing)
-
-            :else
-            (recur (assoc st
-                          :ids (subvec ids 1)
-                          :cut-chain? (or cut-chain? chain-cut?))))))
+          :else
+          (recur (assoc st
+                        :ids (subvec ids 1)
+                        :cut-chain? (or cut-chain? chain-cut?)))))
       (if-let [[holder next-match] (first plan)]
         (if (and (= :held next-match) (= :yes match-standing))
           ;; The runs of seeing are all read, and none let her see.
@@ -376,9 +332,9 @@
     (let [[which a b :as read] (first (:reads state))]
       (case which
         :holders
-        (let [run-map (clean-holder-run a b (get got read))
+        (let [run-map (rows/clean-holder-run a b (get got read))
               state (assoc state :read-set (assoc (:read-set state) read run-map))]
-          (if (< max-holder-permissions (count run-map))
+          (if (< rows/max-holder-permissions (count run-map))
             (finish-rights state true false :too-many-permissions)
             (let [new-ids (into []
                                 (comp (keep rows/permission-of-by-holder-key)
