@@ -345,6 +345,42 @@
                  {:made (:out made) :setting setting :sent (:out sent) :act (count (:facts (:thing one)))
                   :entity (select-keys (:out entity) [:could-not :said :holds])
                   :entity-keys (count (get-in entity [:out :places]))}))
+        ;; A lane whose limits let in a value of 1 MiB, and such a value sent
+        ;; from a file and read back; and a lane made with more marked keys
+        ;; than the store's default, under limits that its making act carries.
+        (let [her (drive/browser-line url cookie)
+              her-who (:who (:hello her))
+              made (soft home "lane" "new" "--limits" "{:value-bytes 1048576}")
+              {large :made given :permission} (:out made)
+              big (str "a" (apply str (repeat 1048572 "x")) "z")
+              acts (io/file home "one-large-value.edn")
+              _ (spit acts (pr-str {:version 1 :lane large :permission given :facts [{:e :scroll :k :text :v big}]}))
+              sent (soft home "send" (.getPath acts))
+              read-back (soft home "read" ":scroll" ":text" "--lane" (str large))
+              stamp (get-in read-back [:out :place :stamp])
+              [one] (:acts (:out (soft home "acts" (str stamp) "1" "--lane" (str large))))
+              marks (mapv #(keyword (str "mark-" %)) (range 100))
+              marked (soft home "lane" "new" "--limits" "{:marked-keys 100}" "--marked-keys" (str/join "," marks))
+              marked-lane (get-in marked [:out :made])
+              setting (fn [lane k] (:value (:place (client/say (:line her) {:word :read
+                                                                              :query {:asks [:place lane k] :asker her-who
+                                                                                      :lanes [lane] :stores-own-facts true}}))))
+              settings [(setting marked-lane :softland.store/limits) (setting marked-lane :softland.store/marked-keys)]]
+          (client/close! (:line her))
+          (check "`lane new --limits {:value-bytes 1048576}` makes a lane that lets in a value of 1 MiB. A string whose text, quoted, is 1,048,576 bytes, sent from a file into that lane, is taken; `read` gives it back whole through the read path, the wire and the command line, and `acts` gives back the act that holds it, whole."
+                 (and (= 0 (:exit made)) (uuid? large)
+                      (= 1048576 (+ 2 (count big)))
+                      (= 0 (:exit sent)) (= :accepted (get-in (first (:results (:out sent))) [:answer :answer]))
+                      (= 0 (:exit read-back)) (= big (get-in read-back [:out :place :value]))
+                      (= [{:e :scroll :k :text :v big}] (:facts (:thing one))))
+                 {:made (:out made) :sent (get-in (first (:results (:out sent))) [:answer :answer])
+                  :read (select-keys (:out read-back) [:could-not :said])
+                  :read-length (count (str (get-in read-back [:out :place :value])))
+                  :act-length (count (str (:v (first (:facts (:thing one))))))})
+          (check "`lane new --limits {:marked-keys 100} --marked-keys` with 100 keys makes the lane: its making act carries limits that let it mark 100 keys, more than the store's default of 32, and it is held to them; she reads both settings as written."
+                 (and (= 0 (:exit marked)) (uuid? marked-lane)
+                      (= [{:marked-keys 100} (set marks)] settings))
+                 {:marked (:out marked) :settings settings}))
         (let [kept-before (bytes-of file)
               opened (soft home "run" "new")
               run (get-in opened [:out :run])

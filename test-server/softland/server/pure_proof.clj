@@ -247,7 +247,7 @@
                ms (quot (- (System/nanoTime) began) 1000000)]
            (and (every? #(= [:no :a-token-too-long] %) got) (< ms 2000)))
          :too-slow-or-read)
-  (check "A token at the bound is read: a string of the store's longest value text, and a number of that many digits."
+  (check "A token at the bound is read: a string of that many characters with no blank space, and a number of that many digits."
          (let [digits (apply str (repeat frame/max-token-chars "7"))]
            (and (= :ok (first (frame/read-one (str "\"" digits "\""))))
                 (= :ok (first (frame/read-one digits))))))

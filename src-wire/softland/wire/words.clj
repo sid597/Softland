@@ -47,17 +47,30 @@
 (def max-frame-bytes
   "How many bytes one frame of somebody who is signed in can be. The line
   sets it on the connection, so a longer frame is never taken into memory.
-  It is the store's bound on what one act can write into rows in any lane
-  (the `:act-bytes` of `softland.store.door.declaration/ceiling`) and four
-  MiB for the form around the values, which that bound does not count: the
-  ids of the most facts, what they replace, and the most entries of
-  based-on, each at the limit of an id. An act that a gate can take fits
-  when `softland.wire.frame/write` prints its values as long as their one
-  text (`softland.store.door.text`). It prints a comma between two entries
-  of a map and the trailing zeros of a decimal, which that text leaves out,
-  so an act near the bound that holds many of them can be longer than a
-  frame."
-  (+ (:act-bytes declaration/ceiling) (* 4 1024 1024)))
+
+  Every act in its normal form that a gate can take fits in one `:send`, as
+  `softland.wire.frame/write` prints it. The arithmetic, at the store's
+  ceiling (`softland.store.door.declaration/ceiling`):
+
+  - the values, 18 MiB times 5/4: their one text is the `:act-bytes` at
+    most (`softland.store.door.text`), and the frame prints a value as that
+    text but for the comma between two entries of a map, which the text
+    leaves out. Each such entry has four bytes of the text that no other
+    comma has: the space before it, the first byte of its key, the space
+    after the key and the first byte of its value. So the commas are a
+    quarter of the text at most.
+  - the form around them, 6 MiB, of which 5,978,837 bytes at most are used,
+    with each id at 256 letters of three bytes and each whole number at 19
+    digits: 1,024 facts, each `{:e e, :k k, :v v, :replaces [[lane #uuid
+    \"…\"] n]}` and a space, 2,401 bytes and the value; 4,096 entries of
+    based-on, each `[[lane #uuid \"…\"] n] n, `, 859 bytes; and the act's
+    own parts and the word's, 1,749 bytes.
+
+  An act that is not in its normal form can print longer than its text
+  says: a decimal with trailing zeros, a whole number with an `N` that fits
+  in a long, `-0.0`, a part of a permission or of limits given as nil. Its
+  writer can send the act in its normal form."
+  (+ (quot (* 5 (long (:act-bytes declaration/ceiling))) 4) (* 6 1024 1024)))
 
 (def max-visitor-frame-bytes
   "How many bytes one frame can be on a connection that stands for nobody.
@@ -203,8 +216,9 @@
                           [:uuid        :uuid          {:absent :uuid-not-given :reason :uuid-is-no-uuid}]
                           [:builds-on   [:seq-of :id]  {:optional true :reason :builds-on-has-no-form}]
                           [:marked-keys [:set-of :id]  {:optional true :reason :marked-keys-has-no-form}]
-                          ;; an :or of one names no word, so a fault inside the limits gives the part's own
-                          [:limits      [:or (get declaration/shapes :limits)] {:optional true :reason :limits-has-no-form}]]
+                          ;; a value, in its normal form, as a gate reads the value of a limits fact;
+                          ;; whether it is limits is `own-fault`'s
+                          [:limits      :value         {:optional true :reason :limits-has-no-form}]]
          :end-sign-in    [:parts
                           [:word    [:enum :end-sign-in]]
                           [:sign-in :uuid {:absent :sign-in-not-named :reason :sign-in-is-no-uuid}]]))
@@ -328,7 +342,9 @@
     (and (contains? word :claim) (not (claim? (:claim word)))) {:refuse :claim-has-no-form :at :claim}
     (and (contains? word :account) (not (account? (:account word)))) {:refuse :account-has-no-form :at :account}
     (and (contains? word :driven-by) (some? (:driven-by word)) (not (driven-by? (:driven-by word))))
-    {:refuse :driven-by-has-no-form :at :driven-by}))
+    {:refuse :driven-by-has-no-form :at :driven-by}
+    (and (some? (:limits word)) (nil? (declaration/limits-value (:limits word))))
+    {:refuse :limits-has-no-form :at :limits}))
 
 (defn- check*
   "The body of `check`, with no guard around it. It can throw; `check`
@@ -356,6 +372,7 @@
                   (carried-fault carries (get thing carries)))
                 {:ok (cond-> got
                        carries (assoc carries (get thing carries))
+                       (some? (:limits got)) (update :limits declaration/limits-value)
                        (and (contains? got :wait-ms) (nil? (:wait-ms got)))
                        (assoc :wait-ms (if (= :answer word) 0 default-wait-ms))
                        (some? (:wait-ms got)) (update :wait-ms min longest-wait-ms))})))))))
