@@ -976,7 +976,10 @@
           (vec (repeat 2 (could-not :make-an-act-id :act-id)))]
          ["an act-id given back that is of another lane" (said (send! d (alice [(value :n 1)]) [:carol (UUID/randomUUID)])) (could-not :make-an-act-id :act-id)]
          ["a :based-on that throws when it is read, which the door meets in the walk for its digest"
-          (said (send! d (alice [(value :n 1)] {:based-on throws-when-read}))) (could-not :read-the-act)]]
+          (said (send! d (alice [(value :n 1)] {:based-on throws-when-read}))) (could-not :read-the-act)]
+         ["a value that holds half of a surrogate pair alone: as a string, inside a vector, as a map's key, and as a keyword that does not read back; such a text has no UTF-8, so the door takes no digest of it"
+          (mapv (fn [v] (said (send! d (alice [(value :n-half v)])))) ["a\ud834" ["x" "\udd1e"] {"\ud834" 1} (keyword "a\ud834")])
+          (vec (repeat 4 (could-not :read-the-act)))]]
         ;; a who that the door does not read, and that Rama's client cannot write
         no-hash (reify Object (hashCode [_] (throw (ex-info "the proof made this who throw when it is hashed" {}))))
         unhashed-id (act-id-for! d :alice)
@@ -1064,6 +1067,31 @@
            (str/join " | " (map (fn [[what decided _]] (str what " " (:reason (:answer decided)))) gone-in)))
     (shown "the edge of one value is a gate's: a value whose text is 65,536 bytes is" (:answer (:answer at-the-bound))
            "| one byte more is in the log whole and" (pr-str (dissoc (:answer over-the-bound) :stamp)))))
+
+(deftest half-of-a-surrogate-pair
+  (let [d (the-door)
+        made? (make-lane! d :hana)
+        half "a\ud834"
+        logs-before (log-counts)
+        through-the-door (select-keys (send! d (act-of :hana [(value :half-1 half)])) [:could-not :appended :act-id])
+        logs-after-the-door (log-counts)
+        by-the-hand (by-hand! :streaming (act-of :hana [(value :half-2 half)]))
+        in-the-log (:v (first (:facts (record-of (:act-id by-the-hand)))))
+        answer (gates-answer :streaming (:act-id by-the-hand))
+        pair (decide! d (act-of :hana [(value :pair-1 "🚀𝄞")]))]
+    (check "the lane of this check is made" true made?)
+    (check "an act whose value holds half of a surrogate pair alone, through the door: the door says :read-the-act, gives no act-id, appends nothing, and neither log holds a record more"
+           [{:could-not :read-the-act :appended :nothing} [0 0]]
+           [through-the-door (mapv - logs-after-the-door logs-before)])
+    (check "the same act appended by the hand, past the door: the log keeps the string with ? in the place of the half, which Rama's writing of a record puts there, and the gate takes that other string, whose row reads as it; so the door appends no such thing"
+           ["a?" :accepted [:value "a?"]]
+           [in-the-log (:verdict answer) (record/read-value (row-of :hana :half-2 :text))])
+    (check "an act whose value holds an emoji and a musical symbol, each a pair of surrogates, goes through the door and is accepted, and its row reads as given"
+           [true [:value "🚀𝄞"]]
+           [(accepted? pair) (record/read-value (row-of :hana :pair-1 :text))])
+    (shown "half of a surrogate pair alone: through the door" (pr-str (dissoc through-the-door :act-id))
+           "| by the hand, the log holds" (pr-str in-the-log) "and the gate's answer is" (:verdict answer)
+           "| a pair outside the first plane through the door is" (:answer (:answer pair)))))
 
 (deftest the-answer-back
   (let [d (the-door)
@@ -1741,8 +1769,9 @@
   "A value of each kind that the form takes, each as [what it is, the value,
   the one text of its normal form]. Each text is written out here, or is
   put together from digits by the proof's own code; none is made by a
-  function of the store. A string with half of a surrogate pair is not
-  among them: such a string is not kept as its maker gave it."
+  function of the store. A string with half of a surrogate pair alone is
+  not among them: it is no value, and the door appends no thing that holds
+  one (`half-of-a-surrogate-pair`)."
   [["true" true "true"]
    ["false, which is a value and no retract" false "false"]
    ["an empty string, which is a value and no retract" "" "\"\""]
@@ -1751,6 +1780,7 @@
    ["a string with a newline and a tab" "one\ntwo\tthree" "\"one\\ntwo\\tthree\""]
    ["a string with U+0000" "a\u0000b" "\"a\u0000b\""]
    ["a string with a character outside the first plane" "𝄞" "\"𝄞\""]
+   ["a string with an emoji, a pair of surrogates" "🚀" "\"🚀\""]
    ["a string with both" "\u0000𝄞" "\"\u0000𝄞\""]
    ["a keyword" :plain ":plain"]
    ["a keyword with a namespace" :tool/class ":tool/class"]
@@ -1810,7 +1840,7 @@
         all (vec (map-indexed (fn [i [what v text]]
                                 [what v text (seen :kinds i (:answer (nth streaming i))) (seen-in-base i (nth base-answers i))])
                               kinds-of-value))]
-    (check "the lane of this check is made, and the proof holds a value of 45 kinds" [true 45] [made? (count kinds-of-value)])
+    (check "the lane of this check is made, and the proof holds a value of 46 kinds" [true 46] [made? (count kinds-of-value)])
     (doseq [[what v text through-streaming through-base] all]
       (check (str what ", through the streaming depot: accepted under the door's digest; one gate holds one row at its place, with the one text of the value in its normal form; a reader of the row is given the value")
              [:accepted [text] [:value v]] through-streaming)
@@ -1970,6 +2000,7 @@
   (the-door-and-the-hand-send-the-same-thing)
   (the-digest-is-the-gates)
   (things-that-are-no-act)
+  (half-of-a-surrogate-pair)
   (the-answer-back)
   (a-maker-who-may-not-act)
   (a-holder-of-see)

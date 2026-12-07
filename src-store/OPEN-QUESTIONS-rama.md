@@ -180,10 +180,13 @@ than the table holds; a probe that asked the same ends by hand got all of them. 
 client makes of a range missed a key that it holds. The cause was not found (`reads/PROGRESS.md`,
 ruling 88).
 
-**Meanwhile.** A run between two such ends is turned away, and a key of such a run is held to its
-two ends before it is given: the docstrings of `first-read-holds?`, `keys-of-run` and `row-in` in
-[sources.clj](softland/store/read_path/sources.clj), and `before?` in
-[rows.clj](softland/store/record/rows.clj).
+**Meanwhile.** Since 7 December 2026 no id holds such a letter (`id-keyword?` in
+[act.clj](softland/store/act.clj)), so no key that a gate makes holds one, and every id can be an
+end of a range. The readers' guards stay: those that test a run's ends cannot fire while ids hold
+that bound, and a lookup can still meet a key of another hand (the docstrings of
+`first-read-holds?`, `keys-of-run` and `row-in` in [sources.clj](softland/store/read_path/sources.clj),
+and `before?` in [rows.clj](softland/store/record/rows.clj)). The question stays open; it matters
+again if a key comes to hold a text that is no id.
 
 **A thing to try, that reads no source.** `(class m)` and `(.comparator m)` on a range that a client
 is handed. Red Planet Labs' public library `vector-backed-sorted-map` finds a key by binary search

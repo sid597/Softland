@@ -30,7 +30,7 @@ store, with one total order in each lane and overlay reads, built on Rama.
 | The store's word | What it is | An engineer would say |
 |---|---|---|
 | fact | One statement: entity, key, value. It may name an earlier fact that it replaces. A fact with no value is a retract: it says "nothing here". | EAV triple; tombstone |
-| key | What a fact says of its entity: an id, a readable keyword or a UUID. | attribute |
+| key | What a fact says of its entity: an id (below). | attribute |
 | place | One entity and one key. A lane holds one current fact at each place. | cell |
 | act | One or more facts that one maker sends into one lane, taken or refused whole. | atomic batch, transaction |
 | act-id | `[lane uuid]`. The door makes it on request, before the act is sent, with no read. It names no depot: the lane's own fact says which depot the lane is on. | transaction id |
@@ -46,13 +46,19 @@ store, with one total order in each lane and overlay reads, built on Rama.
 | the base | The one lane that everyone subscribes to. | |
 | the system | The id that makes the base, and each lane for a person: her own, and one that a program of hers asks for. | |
 
-An id (an entity, a who, a lane, a fact's key) is a readable
-keyword or a UUID ([act.clj](softland/store/act.clj), `leaves`). The store's
-own keys are keywords. A value is nil, a boolean, a string, a readable keyword, a UUID, an
-integer of any width, a finite double, a big integer, a decimal, or a plain map,
-vector or set of these ([act.clj](softland/store/act.clj), `value?`). "Act" and
-"depot" are Sid's words. "Key" is the key of a fact; an encryption key would be
-a "lock".
+An id (an entity, a who, a lane, a fact's key) is a UUID, or a keyword that
+reads back and holds no UTF-16 unit from U+D800 on: no letter outside the first
+plane, and none from U+E000 on ([act.clj](softland/store/act.clj),
+`id-keyword?`). ASCII and the letters of Latin, Greek, Cyrillic, Arabic, Hebrew,
+Han, kana and Hangul, among others, lie below it; so every id can be an end of a
+range. A keyword whose letters need a mark, as Devanagari's do, does not read
+back by the store's pattern and is no id ([README.md](README.md), 7 December
+2026, entry 2). The store's own keys are keywords. A value is nil, a boolean, a
+string in which each surrogate is half of a pair, a keyword that reads back, a
+UUID, an integer of any width, a finite double, a big integer, a decimal, or a
+plain map, vector or set of these ([act.clj](softland/store/act.clj), `value?`).
+A keyword in a value is not held to the rule of an id. "Act" and "depot" are
+Sid's words. "Key" is the key of a fact; an encryption key would be a "lock".
 
 ## The path of one act
 

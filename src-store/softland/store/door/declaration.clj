@@ -370,7 +370,7 @@
 (defn usable-id?
   "True for an id that a row's key can be made of. It never throws."
   [x]
-  (boolean (and (or (act/readable-keyword? x) (uuid? x))
+  (boolean (and (or (act/id-keyword? x) (uuid? x))
                 (id-within-the-limit? x))))
 
 (defn act-id-in-lane?

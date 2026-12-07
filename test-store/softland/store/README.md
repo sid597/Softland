@@ -542,7 +542,8 @@ group observed. This page does not retell the checks.
   on;
 - a read of acts whose window has an end with a letter from U+E000 on: the
   proof's window always cuts at its end, as Rama does for every other end.
-  The read path's proof reads such a lane and such a who on the cluster;
+  No id holds such a letter since 7 December 2026, so no read names such an
+  end, and the read path's guard for it cannot fire;
 - a line row and its thing written by a gate: the proof's decisions are its
   own, and the weight of a thing is its printed length, or what the proof
   names. The module's proof holds what a gate writes.
@@ -674,8 +675,10 @@ Rama's test tool, and lets it go on.
   routing id of each read's home, so the homes that live on one task are
   counted apart by the read path and together by Rama;
 - a run between two ends that hold a letter from U+E000 on, or one outside the
-  first plane: the read path turns it away, because a range of Rama's between
-  such ends gave, in runs of this proof, fewer places than the table holds;
+  first plane: no id holds such a letter since 7 December 2026, so no query
+  names such an end and no gate writes such a key. Before, a range of Rama's
+  between such ends gave, in runs of this proof, fewer places than the table
+  holds; the cause was not found (`src-store/OPEN-QUESTIONS-rama.md`, 5);
 - a failure of a batch while it commits, with one task seconds before another;
 - how long after its maker's answer a fact of the base shows on another task
   than the base's: the test `the-base-is-read-where-the-askers-lane-lives` prints how many reads gave it at once, and holds
@@ -746,8 +749,7 @@ module is destroyed; they are no failed check.
 ### What the statements' run does not reach
 
 - what the judge does not generate: an act whose thing weighs more than 32 MiB
-  and is taken, a decimal or a big number in a thing, a who or a lane whose id
-  holds a letter from U+E000 on, a read kept live;
+  and is taken, a decimal or a big number in a thing, a read kept live;
 - the judge's statements at a number of tasks other than four;
 - the judge's model where it differs from the spec: the judge's K1 keeps every
   taken act whole, where Sid's call bounds a taken act at 32 MiB; no generated

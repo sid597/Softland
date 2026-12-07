@@ -264,19 +264,32 @@
   [hex thing]
   (= hex (hex-of thing)))
 
+(def ^:private no-utf-8
+  "What the walk of `readable-hex-of` throws at a piece of text that has no
+  UTF-8. `readable-hex-of` alone catches it."
+  (ex-info "a text that holds half of a surrogate pair alone has no UTF-8" {}))
+
 (defn readable-hex-of
   "The digest that tells a throw: nil for a thing that throws while it is
-  read, where `hex-of` gives the digest of #unreadable. The door takes the
-  digest of the thing that it is about to append with this, so that it
-  appends no thing that it could not read to its end. A thing with no end
-  does not come back from it.
+  read, where `hex-of` gives the digest of #unreadable. Nil too for a thing
+  whose one text holds half of a surrogate pair alone, in a string or a
+  keyword (`softland.store.act/well-formed-string?`): such a text has no
+  UTF-8. `hex-of` takes the bytes that Java writes for it, with `?` in the
+  place of the half, and Rama's writing of a record makes the same change,
+  so a depot would keep another thing than the maker's, and a gate would
+  decide that one. The door takes the digest of the thing that it is about
+  to append with this, so that it appends no thing that it could not read
+  to its end, and none that a depot would not keep as given. A thing with
+  no end does not come back from it.
 
   It never throws."
   [x]
   (let [md (sha-256)]
     (try
       (text/feed (without-the-time x)
-                 (fn [^String s] (.update md (.getBytes s StandardCharsets/UTF_8)))
+                 (fn [^String s]
+                   (when-not (act/well-formed-string? s) (throw no-utf-8))
+                   (.update md (.getBytes s StandardCharsets/UTF_8)))
                  (fn [b] (.update md ^bytes b)))
       (text/hex (.digest md))
       (catch Throwable _ nil))))

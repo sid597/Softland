@@ -1292,7 +1292,12 @@
                "a lane's acts by stamp"  {:asks [:acts 0 100] :asker (person :alice) :from-lane :team}
                "a lane's acts, named as a list of one" {:asks [:acts 7 1] :not-signed-in true :lanes [:base]}
                "what one holder holds"   {:asks [:held (agent :ada)] :asker (agent :ada) :lanes [:team]}
-               "what everyone holds, from a lane" {:asks [:held :anyone] :not-signed-in true :from-lane :base}}
+               "what everyone holds, from a lane" {:asks [:held :anyone] :not-signed-in true :from-lane :base}
+               "a run between two places whose entities and key are Han, the key with a namespace, in a Han lane"
+               {:asks [:range [:任务/一 :项目/状态] [:任务/二 :项目/状态]] :asker (person :alice) :lanes [:项目]}
+               "what a holder whose id is Han holds" {:asks [:held (agent :代理)] :asker (agent :代理) :lanes [:项目]}
+               "what points at a keyword with a letter outside the first plane, which is a value and no id"
+               {:asks [:points-at :tag (keyword (str "x" (String. (Character/toChars 0x1D49C))))] :asker (person :alice) :lanes [:team]}}
         faults [["no map"                          5                                                [:not-a-query nil]]
                 ["a record"                        (->Thing [:place :note-41 :text] (person :alice) [:team]) [:not-a-query nil]]
                 ["a part that the form does not hold" (assoc good :live true)                     [:part-not-known :live]]
@@ -1339,8 +1344,12 @@
                 ["a run whose ends are out of order" (assoc good :asks [:range [:e2] [:e1]])         [:range-ends-out-of-order :asks]]
                 ["a run that starts at :last"      (assoc good :asks [:range :last [:e]])             [:range-ends-out-of-order :asks]]
                 ["a run that ends at :first"       (assoc good :asks [:range [:e] :first])            [:range-ends-out-of-order :asks]]
-                ["a run whose end holds a letter outside the first plane" (assoc good :asks [:range [:e] [(keyword (str "x" (String. (Character/toChars 0x1D49C))))]]) [:range-end-not-ordered :asks]]
-                ["a run whose end holds a letter from U+E000 on" (assoc good :asks [:range [(keyword "x\uFB00") :k] :last]) [:range-end-not-ordered :asks]]
+                ["a run whose end holds a letter outside the first plane, which no id holds" (assoc good :asks [:range [:e] [(keyword (str "x" (String. (Character/toChars 0x1D49C))))]]) [:range-not-named :asks]]
+                ["a run whose end holds a letter from U+E000 on, which no id holds" (assoc good :asks [:range [(keyword "x\uFB00") :k] :last]) [:range-not-named :asks]]
+                ["an entity whose id holds U+10400" (assoc good :asks [:entity (keyword (str "x" (String. (Character/toChars 0x10400))))]) [:entity-not-named :asks]]
+                ["what a holder holds, for one whose id holds U+10400" (assoc good :asks [:held (keyword (str "agent.x" (String. (Character/toChars 0x10400))))]) [:held-not-named :asks]]
+                ["a lane whose id holds the wide A, U+FF21" (assoc good :lanes [(keyword "team\uFF21")]) [:lanes-not-a-list-of-lanes :lanes]]
+                ["what points at a string with half of a surrogate pair alone, which is no value" (assoc good :asks [:points-at :k "a\ud834"]) [:asks-no-word-known :asks]]
                 ["a place under a store key, not asked for" (assoc good :asks [:place :team :softland.store/depot]) [:store-key-not-asked-for :asks]]
                 ["what points at, under a store key" (assoc good :asks [:points-at :softland.store/permission :x] :stores-own-facts true) [:store-key-not-asked-for :asks]]
                 ["a :stores-own-facts that is no true or false" (assoc good :stores-own-facts "yes") [:not-a-query :stores-own-facts]]]
@@ -2733,10 +2742,12 @@
              [(sources/row-in (misses (fn [] (seq [[":l :xz :n" :another] [wide :the-row]]))) wide)
               (sources/row-in (misses (fn [] (throw (ex-info "the run was gone through" {})))) ":l :xz :n")
               (sources/row-in {":l :xz :n" :found} ":l :xz :n")]))
-    (check "an entity whose id holds such a letter is taken as an entity, and so is a run whose ends hold letters outside ASCII and below U+D800"
-           [true true]
-           [(some? (q {:asks [:entity (keyword (str "x" (String. (Character/toChars 0x1D49C))))] :asker (person :alice) :lanes [:team]}))
-            (some? (q {:asks [:range [(keyword "x\u00E4")] [(keyword "x\u6C34")]] :asker (person :alice) :lanes [:team]}))])
+    (check "an id with such a letter is no id, so a query that names one as an entity or as the end of a run is turned away by its shape; a run whose ends hold letters outside ASCII and below U+D800 is taken, and so is one between two places under a Han key with a namespace"
+           [:entity-not-named :range-not-named true true]
+           [(:refuse (query/check {:asks [:entity (keyword (str "x" (String. (Character/toChars 0x1D49C))))] :asker (person :alice) :lanes [:team]}))
+            (:refuse (query/check {:asks [:range [:e] [(keyword "x\uFB00")]] :asker (person :alice) :lanes [:team]}))
+            (some? (q {:asks [:range [(keyword "x\u00E4")] [(keyword "x\u6C34")]] :asker (person :alice) :lanes [:team]}))
+            (some? (q {:asks [:range [:任务/一 :项目/状态] [:任务/一 :项目/状态]] :asker (person :alice) :lanes [:team]}))])
     (check "the keys of a run whose end holds such a letter are held to the run's two ends, so a key that a range gave from outside them is dropped; the keys of any other run are taken as they came"
            [[":l :x\uFB00 :n"] 2]
            (let [wide (String. (Character/toChars 0x1D49C))

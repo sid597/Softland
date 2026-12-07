@@ -463,6 +463,11 @@
       (fn [] [(digest/readable-hex-of {:a 1}) (= (digest/readable-hex-of good) (digest/hex-of good))
               (digest/readable-hex-of {:facts (throwing)}) (digest/readable-hex-of (throwing))])
       [(sha-256 (utf8 "{:a 1}")) true nil nil]]
+     ["the digest that tells a throw gives nothing for a thing whose one text holds half of a surrogate pair alone, which has no UTF-8: in a fact's value, in a map's key, in a keyword that does not read back, and as the thing; `hex-of` gives such a thing the digest of the same thing with `?` in the half's place, the string that Rama keeps for it; a pair outside the first plane has its digest"
+      (fn [] [(mapv digest/readable-hex-of [(arrived 1 (value-at :note-1 :text "a\ud834")) {:v {"\udd1e" 1}} {:v (keyword "a\ud834")} "a\ud834"])
+              (= (digest/hex-of {:v "a\ud834"}) (digest/hex-of {:v "a?"}))
+              (digest/readable-hex-of {:v "🚀"})])
+      [[nil nil nil nil] true (sha-256 (utf8 "{:v \"🚀\"}"))]]
      ["two things that differ only in the time on the act have one digest, by `digest`, by `hex-of` and by `readable-hex-of`: the least thing with a time one millisecond later, as a second send carries, with a nil time, and with no time"
       (fn [] (let [others [(at-time (inc now)) (at-time nil) (without-time good)]]
                [(mapv (fn [x] (= (comparable (digest/digest good)) (comparable (digest/digest x)))) others)

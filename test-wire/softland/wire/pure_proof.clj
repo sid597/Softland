@@ -9,7 +9,9 @@
   (`softland.wire.frame`), and what waits for a slow reader
   (`softland.wire.watching`). The checks of a frame and of what waits are
   the ones of the server's pure proof of 20 November 2026, carried as they
-  were: the two namespaces came over unchanged but for their names.
+  were: the two namespaces came over unchanged but for their names. Two
+  checks of a frame were added on 7 December 2026, with the frame's test of
+  half of a surrogate pair.
 
   State. It changes nothing outside its own process."
   (:require [clojure.string :as str]
@@ -196,6 +198,26 @@
                       (refused (given {:lane :notes}))])
                   (every? words/reasons [:uuid-not-given :uuid-is-no-uuid :builds-on-has-no-form :marked-keys-has-no-form]))
              [(words/check lane-word) (refused (given {:builds-on #{:notes}})) (refused (given {:marked-keys [:tag]}))]))
+    (check "A text is a string of 1 to the most characters in which each surrogate is half of a pair, so that UTF-8 carries it: an emoji and a musical symbol are in a text; half of a pair alone, high or low, is not."
+           [true true false false]
+           (mapv words/text? ["🚀" "importer 𝄞" "a\ud834" "\udd1e"]))
+    (check "A word whose own text holds half of a surrogate pair alone is turned away at that part, at its top and inside it: a label, a digest, the email of a claim, the subject of an account, the model that drives a session. With an emoji in its place, a label, an email, a subject and a model pass."
+           [[{:refuse :label-is-no-text :at :label} {:refuse :digest-is-no-text :at :digest}
+             {:refuse :claim-has-no-form :at :claim} {:refuse :account-has-no-form :at :account}
+             {:refuse :driven-by-has-no-form :at :driven-by}]
+            [true true true true]]
+           [[(refused (assoc (:make-agent each) :label "importer\ud834"))
+             (refused (assoc (:answer each) :digest (str (subs a-hash 1) "\udd1e")))
+             (refused (assoc (:invite each) :claim {:by :email :email "asha\ud834@example.com"}))
+             (refused (assoc (:unlink-account each) :account [:google "10\udd1e82"]))
+             (refused {:word :open-session :driven-by {:kind :model :model "claude\ud834"}})]
+            (mapv #(contains? (words/check %) :ok)
+                  [(assoc (:make-agent each) :label "importer 🚀")
+                   (assoc (:invite each) :claim {:by :email :email "asha🚀@example.com"})
+                   (assoc (:unlink-account each) :account [:google "10🚀82"])
+                   {:word :open-session :driven-by {:kind :model :model "claude 𝄞"}}])])
+    (check "The check reads nothing inside an act, so an act that holds half of a surrogate pair alone passes it: the frame that carried it is turned away first, and the store's door appends no such act."
+           true (contains? (words/check (assoc (:send each) :act {:facts [{:e :n :k :text :v "a\ud834"}]})) :ok))
     (check "Every reason that the check gave above is one of the declared reasons."
            (every? words/reasons
                    (keep :refuse [(words/check [:send]) (words/check {:word :fly})
@@ -241,6 +263,26 @@
                 (= :ok (first (frame/read-one digits))))))
   (check "A text that nests deeper than the reader's stack is turned away and does not throw."
          (= [:no :not-edn] (frame/read-one (apply str (repeat 200000 "[")))))
+  (check "A text that is whole UTF-8 but whose form holds half of a surrogate pair alone, which EDN's reader makes of an escape, is no frame: in a string, as a map's key, and deep inside the act of a word. A character of half a pair is no EDN. A pair given as two escapes is read, and so is an emoji written out."
+         (= [[:no :an-unpaired-surrogate] [:no :an-unpaired-surrogate] [:no :an-unpaired-surrogate] [:no :not-edn]
+             [:ok "🚀"] [:ok {:label "🚀"}]]
+            [(frame/read-one "\"a\\ud834\"")
+             (frame/read-one "{\"\\udd1e\" 1}")
+             (frame/read-one "{:word :send :act {:facts [{:e :n :k :text :v [\"x\" \"\\ud834\"]}]}}")
+             (frame/read-one "[\\uD834]")
+             (frame/read-one "\"\\ud83d\\ude80\"")
+             (frame/read-one "{:label \"🚀\"}")]))
+  (check "A form made in memory with half of a surrogate pair alone, in a string, a keyword, a symbol or a character, is written as a text that is read as no frame, so a writer that reads its frame back before it sends it sends none; a form with an emoji is read back as itself."
+         (= [[:no :an-unpaired-surrogate] [:no :an-unpaired-surrogate] [:no :an-unpaired-surrogate] [:no :an-unpaired-surrogate]
+             [:ok {:k "🚀"}]]
+            (mapv (comp frame/read-one frame/write)
+                  [{:word :send :act {:facts [{:v "a\ud834"}]}} {:k (keyword "a\ud834")} {:k (symbol "a\ud834")}
+                   {:k (char 0xD834)} {:k "🚀"}])))
+  (check "Metadata is walked as the form is: a text whose metadata holds half of a surrogate pair alone, on the whole form or on a part of it, is no frame; metadata that holds none leaves the frame as it is."
+         (= [[:no :an-unpaired-surrogate] [:no :an-unpaired-surrogate] [:ok {:word :who-am-i}]]
+            [(frame/read-one "^{:x \"a\\ud834\"} {:word :who-am-i}")
+             (frame/read-one "[^\"a\\ud834\" sym]")
+             (frame/read-one "^{:x \"ok\"} {:word :who-am-i}")]))
   (check "What is written is one line that reads back as the same thing, also when a string holds a line end."
          (let [thing {:softland.store/depot :streaming :text "a\nb" :n 12345678901234567890N :id (UUID/randomUUID)}
                text (frame/write thing)]

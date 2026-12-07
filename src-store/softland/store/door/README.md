@@ -121,7 +121,7 @@ Before real data is kept (12 October), the entries that the door carries:
 | Entry | Decision | Where it shows in the door |
 |---|---|---|
 | 2 | Every value is plain in the log, and the store keeps no locks | The thing that the door appends is the maker's act with `:act-id` and `:door-time` added, each value as she gave it (`thing-to-append` in [additions.clj](additions.clj)). The door holds nothing between two calls |
-| 7 | An act from a maker who may not act is written to the log, and then refused. The door checks nothing first | The door's three tests, and no other, in `reading` of [additions.clj](additions.clj): each is of what its own additions need. It reads no who, no permission and no fact |
+| 7 | An act from a maker who may not act is written to the log, and then refused. The door checks nothing first | The door's three tests in `reading` of [additions.clj](additions.clj), each of what its own additions need, and one more since 7 December 2026: a thing whose text holds half of a surrogate pair alone is not appended (`readable-hex-of`), since a depot would keep another string. It reads no who, no permission and no fact. That one test departs from this entry's words; it is Sid's to keep or turn ([the store source entry](../../../README.md), 7 December 2026, entry 3) |
 
 So that the store comes out the same when it is run again (13 October), the
 decisions that the door carries:
@@ -158,20 +158,24 @@ copy of it between two calls. Making an act-id reads nothing.
 The reading: the three tests, which need no cluster and come before the first
 round trip. The act-id: the one that the maker gives back, or one made with no
 read. The thing to append, built with one read of the server's clock, and its
-digest. The read of the lane's depot, after the thing was read to its end, so
+digest, which a thing whose text holds half of a surrogate pair alone does not
+get. The read of the lane's depot, after the thing was read to its end, so
 that a thing that ends in a word of the door's costs no round trip. One append,
 to that depot. So one send is one read and one append, and a series through
 `send-acts` is one read for each of its lanes and one append for each act; no
 send waits for another send.
 
-**What the door does not stop.** The door stops no act. An act whose maker may
-not act, a value that is no value of the form, a value over the bound on one
-value and an act with more facts than the limit are each appended, and a gate
-refuses each under its own act-id with the gate's word. The door bounds no
-size: through it a thing of any size that Rama's client writes is in the log.
-Nothing paces a sender. Two things more end in a word of the door with nothing
-appended, beside its three tests: a thing that throws while the door takes its
-digest, and a read of the lane's depot that throws (`:read-the-lanes-depot`). An append that throws ends in `:append-cleanly`, the one word that
+**What the door does not stop.** The door stops no act for its form or its
+maker. An act whose maker may not act, a value that is no value of the form, a
+value over the bound on one value and an act with more facts than the limit
+are each appended, and a gate refuses each under its own act-id with the gate's
+word. The door bounds no size: through it a thing of any size that Rama's
+client writes is in the log. Nothing paces a sender. Three things more end in a
+word of the door with nothing appended, beside its three tests: a thing that
+throws while the door takes its digest; a thing whose text holds half of a
+surrogate pair alone, which a depot would keep with `?` in its place and a gate
+would take (`:read-the-act`, since 7 December 2026); and a read of the lane's
+depot that throws (`:read-the-lanes-depot`). An append that throws ends in `:append-cleanly`, the one word that
 cannot say that nothing was appended. A thing that has no end in any part holds
 its own maker's thread in the digest's walk, and that call does not come back.
 The namespace docstring of [door.clj](../door.clj) says each of these, and what
@@ -222,8 +226,10 @@ contract's.
 1. The door checks nothing of the act's form. What it tests is what its two
    additions need: a plain map whose `:lane` can be read, no `:act-id` and no
    `:door-time` already there, and a lane that an act-id can hold, with an
-   act-id given back that is of that lane. Its words name what
-   the door could not do.
+   act-id given back that is of that lane. And one thing that a depot needs
+   to keep the thing as given: no string or keyword in it holds half of a
+   surrogate pair alone, in whose place Rama's writing of a record puts `?`.
+   Its words name what the door could not do.
 2. An act-id carries a random uuid, and the door keeps no id that it gave.
 3. The contract's rule is of a request for locks. The door sends no act of its
    own, so nothing here meets it.
@@ -266,7 +272,7 @@ maker's wait for an answer. `softland.store.door.words`, and the door's proof,
 | `act-ids-for` | The act-ids of a series in one lane, with no read |
 | `send-act` | Takes a maker's act into its depot |
 | `send-acts` | Takes each act of a series into its depot, with one read of each lane's depot |
-| `readable-hex-of`, in [digest.clj](digest.clj) | The digest of a thing as hex, or nil for a thing that throws while it is read. The door takes its digest with it, so that such a thing ends in `:read-the-act` with nothing appended |
+| `readable-hex-of`, in [digest.clj](digest.clj) | The digest of a thing as hex, or nil for a thing that throws while it is read, or whose text holds half of a surrogate pair alone and so has no UTF-8. The door takes its digest with it, so that such a thing ends in `:read-the-act` with nothing appended |
 
 **The door's number.**
 

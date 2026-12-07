@@ -5,8 +5,9 @@
   `foreign-invoke-query`.
 
   A gate is the authority. The door checks nothing of the act's form: it
-  tests what its own additions need and nothing else, and anything can
-  append to a depot without the door. So an act that a gate will refuse is
+  tests what its own additions need, and that a depot would keep the thing
+  as given (below), and nothing else; and anything can append to a depot
+  without the door. So an act that a gate will refuse is
   appended, is refused under its own act-id with the gate's word, and leaves
   no fact in the record. A refused act sent in a loop leaves one record on a
   depot for each try, and one answer for each act-id that it is sent under.
@@ -19,11 +20,12 @@
   good, whatever a gate decides of it, and any client of the cluster that
   reads a depot reads each value.
 
-  One kind of value is not kept as given: a string that holds half of a
-  surrogate pair alone. Rama's writing of a record puts `?` in the place of
-  the half. The digest is taken of UTF-8, which makes the same replacement,
-  so the door's digest is still a gate's and the maker reads her answer as
-  her own; she is not told of the replacement.
+  One kind of thing is not appended: one that holds a string or a keyword
+  with half of a surrogate pair alone. Rama's writing of a record puts `?`
+  in the place of the half, so a depot would keep another thing than the
+  maker's and a gate would take it. Such a text has no UTF-8, so the door
+  takes no digest of it and says `:read-the-act`. A client that appends
+  without the door appends the changed thing.
 
   The sender. The door does not check that the sender is the who that the
   act names, and neither does a gate: that is the sending program's to
@@ -312,7 +314,9 @@
 
   An act-id that is given is used as it is. The digest is taken after the
   act-id is made: it is of the thing with its act-id in it. A thing that
-  throws while it is read ends in `:read-the-act`, and nothing is appended.
+  throws while it is read ends in `:read-the-act`, and nothing is appended;
+  so does a thing that holds half of a surrogate pair alone
+  (`softland.store.door.digest/readable-hex-of`).
 
   Where the thing goes. One round trip reads the depot of the act's lane,
   from the lane's own fact, for every send: no act-id says a depot, and

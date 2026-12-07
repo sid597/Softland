@@ -37,7 +37,6 @@
   `check` never throws."
   (:require [softland.store.act :as act]
             [softland.store.door.declaration :as declaration]
-            [softland.store.read-path.sources :as sources]
             [softland.store.record.rows :as rows]))
 
 ;; ------------------------------------------------------------- the numbers
@@ -159,12 +158,9 @@
   under one of the store's own keys is turned away either way, since no lane
   can mark it.
 
-  `:range-ends-are-ordered`: no id and no key of an end of a range holds a
-  letter from U+E000 on, or one outside the first plane. A range of Rama's
-  between two such ends was seen, on the store's own table, to give fewer
-  places than the table holds, so the read path reads none. An entity whose
-  id holds such a letter is read as `[:entity entity]`, whose run of rows
-  cannot lose a place."
+  No rule holds the letters of a range's ends: an end is made of ids, and
+  no id holds a UTF-16 unit from U+D800 on (`softland.store.act/id-keyword?`),
+  where the table's order and Java's could part."
   [[:lanes-within-the-limit  :too-many-lanes]
    [:names-one-asker          :no-one-asker]
    [:names-its-lanes-one-way :lanes-not-named-one-way]
@@ -172,7 +168,6 @@
    [:held-of-one-lane        :held-not-of-one-lane]
    [:ids-within-the-limit     :id-over-the-limit]
    [:range-ends-in-order      :range-ends-out-of-order]
-   [:range-ends-are-ordered   :range-end-not-ordered]
    [:points-at-names-a-thing  :points-at-not-named]
    [:store-key-is-asked-for   :store-key-not-asked-for]])
 
@@ -213,11 +208,6 @@
     :acts      true
     :held      (declaration/usable-id? a)
     false))
-
-(defn- end-ordered?
-  [end]
-  (or (keyword? end)
-      (not-any? (fn [id] (sources/outside-the-agreed-range? (declaration/id-text id))) end)))
 
 (def ^:private rule-checks
   "Each gives nil, or the part of the query at which its rule is broken.
@@ -266,12 +256,6 @@
                   (or (= :last first-end)
                       (= :first last-end)
                       (nil? (rows/run-of-ends :any-lane first-end last-end))))
-         :asks)))
-
-   :range-ends-are-ordered
-   (fn [q]
-     (let [[word first-end last-end] (:asks q)]
-       (when (and (= :range word) (not (and (end-ordered? first-end) (end-ordered? last-end))))
          :asks)))
 
    :points-at-names-a-thing

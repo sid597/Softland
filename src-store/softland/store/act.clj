@@ -67,8 +67,8 @@
     [:facts        [:seq-of :fact]                    {:empty :empty-act}]]
 
    ;; A fact with no value is a retract. Its key is an id, as its entity
-   ;; is: a readable keyword, or a UUID, for a key that is a thing of its
-   ;; maker's with a name of its own.
+   ;; is: a keyword (`id-keyword?`), or a UUID, for a key that is a thing
+   ;; of its maker's with a name of its own.
    :fact
    [:parts
     [:e        :id]
@@ -134,7 +134,10 @@
 
 (def ^:private token-pattern
   "The name, and the namespace, of a keyword whose printed form reads back as
-  the same keyword."
+  the same keyword: letters, digits and a few signs. It takes no mark, so a
+  keyword in a script that is written with marks, as Devanagari is, does not
+  pass, though EDN's reader reads it back (src-store/README.md, 7 December
+  2026, entry 2)."
   #"[\p{L}*+!_?$%&=<>.\-][\p{L}\p{N}*+!_?$%&=<>.\-'#]*")
 
 (defn readable-keyword?
@@ -144,20 +147,70 @@
                 (re-matches token-pattern (name x))
                 (let [ns (namespace x)] (or (nil? ns) (re-matches token-pattern ns))))))
 
+(defn- below-u+d800?
+  [^String s]
+  (let [n (.length s)]
+    (loop [i 0]
+      (cond
+        (>= i n) true
+        (< (int (.charAt s i)) 0xD800) (recur (inc i))
+        :else false))))
+
+(defn id-keyword?
+  "True for a keyword that can be an id: it reads back, and no UTF-16 unit
+  of its namespace or of its name is from U+D800 on. Such a unit is half of
+  a letter outside the first plane, or a letter from U+E000 on.
+
+  Why. A table keeps its String keys by code point, and a key is made of
+  the printed texts of ids (`softland.store.record.rows`). Rama was seen to
+  cut a range of keys by Java's order of Strings, which compares UTF-16
+  units, and the two orders differ only where a text holds such a unit.
+  So every id can be an end of a range, as it can be written and read
+  (src-store/README.md, 7 December 2026). A keyword in a value is held to
+  `readable-keyword?` alone: no key is made of a value."
+  [x]
+  (boolean (and (readable-keyword? x)
+                (below-u+d800? (name x))
+                (let [ns (namespace x)] (or (nil? ns) (below-u+d800? ns))))))
+
+(defn well-formed-string?
+  "True for a string in which each surrogate is half of a pair: a high one,
+  U+D800 to U+DBFF, with a low one, U+DC00 to U+DFFF, right after it. Only
+  such a string has UTF-8. Java writes `?` in the place of a half that
+  stands alone, and Rama's writing of a record does the same, so the store
+  would keep another string than its maker's, and take a digest of that
+  other one. What must hold: x is a String."
+  [x]
+  (let [^String s x
+        n (.length s)]
+    (loop [i 0]
+      (if (>= i n)
+        true
+        (let [c (int (.charAt s i))]
+          (cond
+            (< c 0xD800) (recur (inc i))
+            (< c 0xDC00) (if (and (< (inc i) n)
+                                  (<= 0xDC00 (int (.charAt s (inc i))) 0xDFFF))
+                           (recur (+ i 2))
+                           false)
+            (< c 0xE000) false
+            :else (recur (inc i))))))))
+
 (defn- fits-long?
   [x]
   (<= Long/MIN_VALUE x Long/MAX_VALUE))
 
 (defn value?
-  "True for a value that the store can hold. A ratio, a Java float, a list
-  and a record are not values. `depth` is the number of collections already
-  around x; a caller gives none."
+  "True for a value that the store can hold. A ratio, a Java float, a list,
+  a record and a string with half of a surrogate pair alone are not values.
+  `depth` is the number of collections already around x; a caller gives
+  none."
   ([x] (value? x 0))
   ([x depth]
    (cond
      (nil? x) true
      (boolean? x) true
-     (string? x) true
+     (string? x) (well-formed-string? x)
      (keyword? x) (readable-keyword? x)
      (uuid? x) true
      (int? x) true
@@ -209,7 +262,7 @@
   (cond
     (= :system x) :system
     (contains? everyone x) :everyone
-    (and (readable-keyword? x) (nil? (namespace x)))
+    (and (id-keyword? x) (nil? (namespace x)))
     (when-let [[_ kind] (re-matches party-pattern (name x))]
       (keyword kind))
     :else nil))
@@ -234,7 +287,7 @@
   "The shapes that code checks, by name: the only places where the check of
   a shape is code and not data. Each takes a thing and gives [:ok, its
   normal form], or nil when the thing does not fit."
-  {:id    (fn [x] (when (or (readable-keyword? x) (uuid? x)) [:ok x]))
+  {:id    (fn [x] (when (or (id-keyword? x) (uuid? x)) [:ok x]))
    :uuid  (fn [x] (when (uuid? x) [:ok x]))
    :int   (fn [x] (when (int? x) [:ok (long x)]))
    :value (fn [x] (when (value? x) [:ok (normal-value x)]))

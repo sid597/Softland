@@ -213,9 +213,10 @@
     :acts-not-a-series   `:acts` is no vector of {:act :act-id} maps, or it
                          is empty
     :too-many-acts       `:acts` holds more than `max-acts-of-one-word`
-    :digest-is-no-text   the digest is no text
+    :digest-is-no-text   the digest is no string that UTF-8 carries
     :hash-has-no-form    the hash is not 64 lower-case hex characters
     :label-is-no-text    the label is no text of 1 to `max-text` characters
+                         (`text?`)
     :claim-has-no-form     the claim is neither {:by :email :email text} nor
                            {:by :code :hash hash}
     :account-has-no-form   the account is no [provider subject]: a keyword
@@ -240,8 +241,11 @@
   (and (map? x) (not (record? x))))
 
 (defn text?
+  "A string of 1 to `max-text` characters in which each surrogate is half
+  of a pair, so that UTF-8 carries it as it is
+  (`softland.store.act/well-formed-string?`)."
   [x]
-  (and (string? x) (<= 1 (count x) max-text)))
+  (and (string? x) (<= 1 (count x) max-text) (act/well-formed-string? x)))
 
 (defn driven-by?
   [x]
@@ -308,7 +312,8 @@
   "For the parts whose form the engine's leaves cannot say."
   [word]
   (cond
-    (and (contains? word :digest) (not (string? (:digest word)))) {:refuse :digest-is-no-text :at :digest}
+    (and (contains? word :digest) (not (and (string? (:digest word)) (act/well-formed-string? (:digest word)))))
+    {:refuse :digest-is-no-text :at :digest}
     (and (contains? word :hash) (not (credential/hash? (:hash word)))) {:refuse :hash-has-no-form :at :hash}
     (and (contains? word :label) (not (text? (:label word)))) {:refuse :label-is-no-text :at :label}
     (and (contains? word :claim) (not (claim? (:claim word)))) {:refuse :claim-has-no-form :at :claim}
@@ -377,7 +382,7 @@
   is in the act's answer. `:status` is what a face over HTTP gives the
   word."
   {:read-the-frame
-   {:says "the text held no one EDN form within the bounds; `:why` is `:too-large`, `:a-token-too-long`, `:not-edn`, `:empty` or `:more-than-one-form`"
+   {:says "the text held no one EDN form within the bounds; `:why` is `:too-large`, `:a-token-too-long`, `:not-edn`, `:empty`, `:more-than-one-form` or `:an-unpaired-surrogate`"
     :status 400}
    :read-the-word
    {:says "the thing is no word of the form, or its number is that of a live watch; `:why` is the check's reason and `:at` the part, or, from the line, `:no-number` or `:number-in-use` at `:id`"

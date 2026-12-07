@@ -15,11 +15,12 @@ command line ([src-command](../../../src-command/README.md)).
 
 `words.clj` requires `credential.clj`, for the form of a hash, and the store's
 `softland.store.act`, whose engine reads its shapes. `frame.clj` requires one
-number of the store's declaration. Nothing here requires the runtime, the
-command line, Auth or Rama.
+number of the store's declaration, and the store's test of a string that UTF-8
+carries. Nothing here requires the runtime, the command line, Auth or Rama.
 
 ## Words a session made
 
 "The line", "a word", "a frame", "a carrier", "a code", "an ask". `:could-not`
 for what the runtime says in place of a result is carried from the server of
-20 November. Each is Sid's to change.
+20 November. `:an-unpaired-surrogate`, why a text is no frame, is the standard
+term, of 7 December 2026. Each is Sid's to change.

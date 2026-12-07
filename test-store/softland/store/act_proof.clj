@@ -431,9 +431,27 @@
 
 ;; ---------------------------------------------------------- ids and values
 
+(def ^:private deseret
+  "U+10400, a letter outside the first plane: two UTF-16 units, the first
+  from U+D800 on."
+  (String. (Character/toChars 0x10400)))
+
+(def ^:private script-a
+  "U+1D49C, a letter outside the first plane."
+  (String. (Character/toChars 0x1D49C)))
+
+(def ^:private ff
+  "U+FB00, a letter from U+E000 on, in the first plane."
+  "ﬀ")
+
+(def ^:private wide-a
+  "U+FF21, the wide A: a letter from U+E000 on."
+  "Ａ")
+
 (def ^:private id-rows
-  "Ids and keys in an act. An author is an author-party; an id is a readable
-  keyword or a UUID, and a fact's key is an id."
+  "Ids and keys in an act. An author is an author-party; an id is a keyword
+  that reads back and holds no UTF-16 unit from U+D800 on, or a UUID, and a
+  fact's key is an id."
   [["who as a raw UUID is no party" (assoc good :who (uuid 7)) :who-not-a-party]
    ["the lane as a UUID, with a permission UUID" (assoc good :lane (uuid 8) :permission (perm/permission-id (perm/first-permission (person :alice) (uuid 8)))) :ok]
    ["an entity as a UUID" (act-of (assoc a-fact :e (uuid 9))) :ok]
@@ -443,7 +461,15 @@
    ["a key as a keyword" (act-of (assoc a-fact :k :note)) :ok]
    ["a key as a UUID: a fact's key is an id, as its entity is" (act-of (assoc a-fact :k (uuid 9))) :ok]
    ["a key as a string" (act-of (assoc a-fact :k "note")) :malformed]
-   ["a key as a keyword that does not read back" (act-of (assoc a-fact :k (keyword "a b"))) :malformed]])
+   ["a key as a keyword that does not read back" (act-of (assoc a-fact :k (keyword "a b"))) :malformed]
+   ["an entity whose id holds a letter outside the first plane, U+1D49C" (act-of (assoc a-fact :e (keyword (str "x" script-a)))) :malformed]
+   ["a key whose id holds a letter from U+E000 on, U+FB00" (act-of (assoc a-fact :k (keyword (str "x" ff)))) :malformed]
+   ["a key whose namespace holds the wide A, U+FF21" (act-of (assoc a-fact :k (keyword (str "x" wide-a) "k"))) :malformed]
+   ["a lane whose id holds U+10400" (assoc good :lane (keyword (str "lab" deseret))) :malformed]
+   ["who whose id holds U+10400 is no party" (assoc good :who (agent (keyword (str "x" deseret)))) :who-not-a-party]
+   ["an entity and a key in Han, each with a namespace: below U+D800" (act-of {:e :任务/一 :k :项目/状态 :v "进行中"}) :ok]
+   ["an entity in Arabic, a key in Hangul, a lane in Cyrillic and who in Greek: each below U+D800"
+    (assoc good :who (agent :γεια) :lane :привет :facts [{:e :مرحبا :k :상태 :v "x"}]) :ok]])
 
 (def ^:private normal-inputs
   "Values that are not in their normal form, and one that is big past the
@@ -472,6 +498,34 @@
          ["a value inside 32 collections, and inside 33"
           (fn [] [(act/value? (nested 32)) (act/value? (nested 33))])
           [true false]]
+         ["a string in which each surrogate is half of a pair: an empty one, a letter, an emoji and a musical symbol outside the first plane, and a pair given as two escapes are; a high half at the end, a low half alone, a high half before a letter, a low half before a high one, and two high halves before a low one are not"
+          (fn [] (mapv act/well-formed-string? ["" "a" "🚀" "𝄞" "\ud83d\ude80" "a\ud834" "\udd1e" "\ud834a" "\udd1e\ud834" "\ud834𝄞"]))
+          [true true true true true false false false false false]]
+         ["a string with half of a surrogate pair alone is no value, at the top and inside a vector, a set, a map's key, a map's value, and 31 collections deep; an emoji and a musical symbol are values in each of those places"
+          (fn [] (let [deep (fn [s] (nth (iterate vector s) 31))]
+                   [(mapv act/value? ["a\ud834" ["a\ud834"] #{"\udd1e"} {"a\ud834" 1} {:k "\udd1e"} (deep "a\ud834")])
+                    (mapv act/value? ["🚀" ["🚀"] #{"𝄞"} {"🚀" 1} {:k "𝄞"} (deep "🚀")])]))
+          [[false false false false false false] [true true true true true true]]]
+         ["an act whose fact holds such a string is refused :malformed, as its value, inside a vector of its value, and as a key of a map in a set of its value; an act whose value holds an emoji and a musical symbol is taken, and its one form holds them as given"
+          (fn [] [(verdict (act/parse (act-of (assoc a-fact :v "a\ud834"))))
+                  (verdict (act/parse (act-of (assoc a-fact :v {:notes ["x" "\udd1e"]}))))
+                  (verdict (act/parse (act-of (assoc a-fact :v #{{"a\ud834" 1}}))))
+                  (-> (act/parse (act-of (assoc a-fact :v "🚀𝄞"))) :ok :facts first :v)])
+          [:malformed :malformed :malformed "🚀𝄞"]]
+         ["id keywords: a readable keyword whose namespace and name hold no UTF-16 unit from U+D800 on. ASCII, Latin, Greek, Cyrillic, Arabic, Hebrew, Hangul, kana, and Han with a namespace are; a name with U+FB00, U+FF21, U+10400, U+1D49C or U+20B9F (a Han letter outside the first plane) is not, nor a namespace with U+10400, nor a keyword that does not read back"
+          (fn [] (mapv act/id-keyword? [:note :café :γεια :привет :مرحبا :שלום :상태 :こんにちは :项目/状态
+                                        (keyword (str "x" ff)) (keyword (str "x" wide-a)) (keyword (str "x" deseret))
+                                        (keyword (str "x" script-a)) (keyword (str "x" (String. (Character/toChars 0x20B9F))))
+                                        (keyword (str "n" deseret) "x") (keyword "a b")]))
+          [true true true true true true true true true false false false false false false false]]
+         ["a keyword in a value is held to readable-keyword? alone, since no key is made of a value: one with a letter outside the first plane is a value, and no id; a party's id is an id, so an agent whose id holds U+10400 is no party"
+          (fn [] [(act/value? (keyword (str "x" script-a))) (act/value? {:tag (keyword (str "x" deseret))})
+                  (act/id-keyword? (keyword (str "x" script-a)))
+                  (act/party-kind (agent (keyword (str "x" deseret)))) (act/party-kind (agent :代理))])
+          [true true false nil :agent]]
+         ["what the form takes now and has taken since before 7 December 2026: a keyword whose letters need a mark, as Devanagari, Thai, or Arabic with its vowels, does not read back by the form's pattern, which takes letters and digits and no mark, though EDN reads it back; so it is no id and no value"
+          (fn [] (mapv (fn [s] [(act/readable-keyword? (keyword s)) (act/value? (keyword s))]) ["नमस्ते" "สวัสดี" "مَرْحَبًا"]))
+          [[false false] [false false] [false false]]]
          ["each value in its one normal form: = to what was given, and its class"
           (fn [] (mapv (fn [v] (let [n (act/normal-value v)] [(= v n) (.getSimpleName (class n))])) normal-inputs))
           [[true "Long"] [true "Long"] [true "Long"] [true "Long"] [true "Long"] [true "BigInt"] [true "Double"]

@@ -979,16 +979,25 @@
                [(keys-of-holder (:record open) :anyone) (keys-of-holder (:record open) dee)]
                (:standing (rights-of (:record open) :acts dee))]))
      [true [20 32 :may-not-see] :yes [21 32] :visitor]]
-    ["a holder whose id holds a letter outside the first plane is held to the bound like any other, beside holders whose ids sort apart from it in Java's order and by code point: its 33rd give is refused, and each neighbour's gives are taken"
-     (fn [] (let [hi (keyword (str "agent.x" (String. (Character/toChars 0x10400))))
-                  wide (keyword (str "agent.x" (char 0xFF21)))
-                  next-hi (keyword (str "agent.x" (String. (Character/toChars 0x10401))))
+    ["a give to a holder whose id holds a UTF-16 unit from U+D800 on is refused before any run is counted: U+10400 and U+10401, outside the first plane, and the wide A, U+FF21; such a holder is no party, so the value is no permission, each holder holds no key, and the walk of the give reads no holder's run"
+     (fn [] (let [far-holders [(keyword (str "agent.x" (String. (Character/toChars 0x10400))))
+                               (keyword (str "agent.x" (String. (Character/toChars 0x10401))))
+                               (keyword (str "agent.x" (char 0xFF21)))]
+                  gives-to (mapv (fn [holder] (first (lends-to holder see 1 2))) far-holders)
+                  {:keys [record verdicts]} (played (cons making gives-to))]
+              [(vec (rest verdicts)) (mapv #(keys-of-holder record %) far-holders)
+               (mapv (fn [maker] (count (filter #(= :holder-count (first %)) (reads-of record maker)))) gives-to)]))
+     [(vec (repeat 3 :permission-fact-not-a-permission)) [0 0 0] [0 0 0]]]
+    ["a holder whose id holds letters outside ASCII and below U+D800 is held to the bound like any other, beside two whose ids sort next to it, of Latin with a mark and of Cyrillic: its 33rd give is refused, each neighbour's gives are taken, and each run is counted whole"
+     (fn [] (let [han :agent.x代理
+                  latin :agent.xä
+                  cyrillic :agent.xя
                   {:keys [record verdicts]} (played (concat [making]
-                                                            (lends-to wide see 100 102)
-                                                            (lends-to next-hi see 102 104)
-                                                            (lends-to hi see 1 34)))]
+                                                            (lends-to latin see 100 102)
+                                                            (lends-to cyrillic see 102 104)
+                                                            (lends-to han see 1 34)))]
               [(frequencies (rest verdicts)) (last verdicts)
-               (mapv #(keys-of-holder record %) [hi wide next-hi])]))
+               (mapv #(keys-of-holder record %) [han latin cyrillic])]))
      [{:accepted 36 :holder-would-hold-too-many-permissions 1} :holder-would-hold-too-many-permissions [32 2 2]]]
     ["a holder's run is counted only for an act that gives a permission over the lane's default group: once for each holder that it gives to, to the bound and one, and one more for each of that holder's that the act ends; a plain write, a change in place and an end alone count none"
      (fn [] (let [record (after (by asha g0 (gives (g 1) (says ada see asha g0 :lent-from g0))))

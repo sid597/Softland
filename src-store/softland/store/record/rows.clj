@@ -339,7 +339,11 @@
     (some? permission-text) (assoc :permission permission-text)))
 
 (defn id-of-text
-  "It never throws."
+  "It takes a keyword that reads back (`softland.store.act/readable-keyword?`),
+  as a row of another hand may hold one: an act's id is held to
+  `softland.store.act/id-keyword?` too, so a gate writes no other.
+
+  It never throws."
   [id-text]
   (try
     (if (and (string? id-text) (.startsWith ^String id-text ":"))
@@ -589,7 +593,14 @@
 (defn outside-the-agreed-range?
   "True for a text that holds a UTF-16 unit from U+D800 on: a letter outside
   the first plane, or one from U+E000 on. Only for such a text can Java's
-  order of Strings and the order by code point give two answers."
+  order of Strings and the order by code point give two answers.
+
+  No id holds such a unit (`softland.store.act/id-keyword?`), so no key that
+  a gate makes holds one, and no end of a run, which is made of ids. So each
+  guard that asks it of a run's ends cannot fire while ids hold that bound;
+  `softland.store.read-path.sources/row-in` asks it of a key that a table
+  gave, which only a row of another hand could make true. The guards stay,
+  as `clean-holder-run` does."
   [^String k]
   (let [n (.length k)]
     (loop [i 0]

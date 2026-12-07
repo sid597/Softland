@@ -2207,11 +2207,15 @@
         wide (String. (Character/toChars 0x1D49C))
         ids (mapv #(keyword (str "x" %)) ["z" "\u00E4" "\u044F" "\u6C34"])
         far-ids (mapv #(keyword (str "x" %)) ["\uFB00" wide])
-        _ (put! (person :alice) :o23 (mapv #(fact % :n (str %)) (concat ids far-ids)))
+        _ (put! (person :alice) :o23 (mapv #(fact % :n (str %)) ids))
+        far-writes (mapv (fn [e] (:reason (:answer (act! (person :alice) :o23 [(fact e :n (str e))])))) far-ids)
         _ (put! (person :alice) :o23 [(fact :a :n 1) (fact :a! :n 2) (fact :ab :n 3)])
+        _ (put! (person :alice) :o23 [(fact :任务/一 :项目/状态 "进行中") (fact :任务/一 :项目/负责人 "代理")
+                                      (fact :任务/二 :项目/状态 "完成")])
         run (fn [from to] (set (map first (keys (:places (ask {:asks [:range [from] [to]] :asker (person :alice) :lanes [:o23]}))))))
+        han-run (fn [from to] (:places (ask {:asks [:range from to] :asker (person :alice) :lanes [:o23]})))
         entity (set (keys (:places (ask {:asks [:entity :a] :asker (person :alice) :lanes [:o23]}))))
-        far-entities (mapv (fn [e] (set (keys (:places (ask {:asks [:entity e] :asker (person :alice) :lanes [:o23]}))))) far-ids)
+        far-entities (mapv (fn [e] ((juxt :could-not :why) (ask {:asks [:entity e] :asker (person :alice) :lanes [:o23]}))) far-ids)
         far-run ((juxt :could-not :why) (ask {:asks [:range [(nth ids 0)] [(nth far-ids 1)]] :asker (person :alice) :lanes [:o23]}))
         whole-lane (set (map first (keys (:places (ask {:asks [:range :first :last] :asker (person :alice) :lanes [:o23]})))))
         ;; a lane whose text is the start of another's, on one task
@@ -2227,19 +2231,24 @@
     (check "entities whose ids hold letters outside ASCII, of Latin, Cyrillic and Han: a run between two of them gives the places that the table's order holds between its ends, which is the order by code point"
            [(set (subvec ids 1)) (set (subvec ids 2)) (set ids) (set (subvec ids 0 3))]
            [(run (nth ids 1) (nth ids 3)) (run (nth ids 2) (nth ids 3)) (run (nth ids 0) (nth ids 3)) (run (nth ids 0) (nth ids 2))])
-    (check "an entity whose id holds a letter from U+E000 on, and one whose id holds a letter outside the first plane: each is read as an entity, and gives its own place and no other"
-           [#{[(nth far-ids 0) :n]} #{[(nth far-ids 1) :n]}] far-entities)
-    (check "a run between two entities that a caller names is turned away when an end holds such a letter: a range of Rama's between such ends was seen to give fewer places than the table holds, and the read path reads none"
-           [:read-the-query :range-end-not-ordered] far-run)
-    (check "the whole of the lane holds every entity, those with such letters too"
-           true (every? whole-lane (concat ids far-ids [:a :a! :ab])))
+    (check "places under Han keys with a namespace, on Han entities with one: a run from a place to a place gives the places that the table's order by code point holds between them, so on the first entity the key 负责人, whose first letter is U+8D1F, after 状态, whose first is U+72B6, and then the second entity's; a run of one place gives that place"
+           [#{[:任务/一 :项目/状态] [:任务/一 :项目/负责人] [:任务/二 :项目/状态]} {[:任务/一 :项目/状态] "进行中"}]
+           [(set (keys (han-run [:任务/一 :项目/状态] [:任务/二 :项目/状态])))
+            (update-vals (han-run [:任务/一 :项目/状态] [:任务/一 :项目/状态]) :value)])
+    (check "an entity whose id holds a letter from U+E000 on, U+FB00, and one whose id holds a letter outside the first plane, U+1D49C: no id, so an act that writes one is refused :malformed, and a query that names one as an entity, or as the end of a run, is turned away by its shape"
+           [[:malformed :malformed] [[:read-the-query :entity-not-named] [:read-the-query :entity-not-named]]
+            [:read-the-query :range-not-named]]
+           [far-writes far-entities far-run])
+    (check "the whole of the lane holds every entity that was written, and none with such a letter"
+           [true false] [(every? whole-lane (concat ids [:a :a! :ab :任务/一 :任务/二])) (boolean (some whole-lane far-ids))])
     (check "Java's own order of Strings would put the letter outside the first plane before the one at U+FB00; the read path's order, and the table's, do not"
            [true false] [(neg? (compare wide "\uFB00")) (rows/before? wide "\uFB00")])
     (check "the run of an entity holds no place of an entity whose text begins with its text" #{[:a :n]} entity)
     (check "a lane whose text is the start of another's, on the same task: the whole of the first lane holds no place of the second"
            [true #{[:mine :n]}] [(some? neighbour) whole])
     (shown "the order of the store's own table is by code point: a run between entities with letters outside ASCII gives" (pr-str (sort (map str (run (nth ids 1) (nth ids 3)))))
-           "| an entity whose id holds a letter from U+E000 on or outside the first plane is read as an entity and gives its own place; a run between two ends that a caller names, one of which holds such a letter, gives" (pr-str far-run)
+           "| an act that writes an entity whose id holds a letter from U+E000 on or outside the first plane is refused" (pr-str far-writes)
+           "; a run whose end names one gives" (pr-str far-run)
            "| the entity :a holds no place of :a! or :ab | the whole of the lane :pfx holds no place of" neighbour
            ", which the proof found on the same task by a select of its own")))
 
@@ -2601,22 +2610,30 @@
       (check "a visitor of the base, which everyone may see, reads its acts as its stamps alone while the base's acts setting is members, as every lane's starts"
              (vec (for [s (range from (inc (long last-stamp)))] [s :withheld]))
              (given-of cy-base)))
-    (let [wide (String. (Character/toChars 0x1D49C))
-          far (keyword (str "acts" wide))
-          far-who (person (keyword (str "cy" "ﬀ")))
-          _ (make! far (person :ann))
-          _ (put! (person :ann) far [(fact :note :n 1)])
-          sent (door/send-act (the-door) {:version 1 :who far-who :lane far
-                                          :permission (perm/permission-id (perm/first-permission far-who far))
+    (let [han-lane (keyword "acts水")
+          marked-who (person (keyword "cyä"))
+          _ (make! han-lane (person :ann))
+          _ (put! (person :ann) han-lane [(fact :note :n 1)])
+          sent (door/send-act (the-door) {:version 1 :who marked-who :lane han-lane
+                                          :permission (perm/permission-id (perm/first-permission marked-who han-lane))
                                           :facts [(fact :note :n 2)]})
           _ (door/answer-of (the-door) (:act-id sent) (:digest sent))
-          _ (put! (person :ann) far [(fact :note :n 3)])
-          holder-pages (every-page (the-rp) far 1 (person :ann))
-          own (acts-read far 0 100 far-who)
+          _ (put! (person :ann) han-lane [(fact :note :n 3)])
+          holder-pages (every-page (the-rp) han-lane 1 (person :ann))
+          own (acts-read han-lane 0 100 marked-who)
+          far-lane (keyword (str "acts" (String. (Character/toChars 0x1D49C))))
+          far-making (act! (perm/making-act far-lane (person :ann) (person :ann)))
+          far-who (person (keyword "cyﬀ"))
+          far-who-act (act! {:version 1 :who far-who :lane han-lane
+                             :permission (perm/permission-id (perm/first-permission (person :ann) han-lane))
+                             :facts [(fact :note :n 4)]})
           prefix (acts-read :pfx 0 100 (person :alice))]
-      (check "a lane whose id holds a letter outside the first plane, and a who whose id holds one from U+E000 on: a holder's pages of one give each decision once, and the who reads her own decision there and nothing else"
+      (check "a lane whose id is Han, and a who whose id holds a Latin letter with a mark: a holder's pages of one give each decision once, and the who reads her own decision there and nothing else"
              [[0 1 2 3] [[2 :whole]] (:act-id sent)]
              [(vec (mapcat #(map :stamp (:acts %)) holder-pages)) (given-of own) (:act-id (first (:acts own)))])
+      (check "a lane whose id holds a letter outside the first plane is no id: the door makes no act-id for its making act and appends nothing; an act whose who holds a letter from U+E000 on is refused :who-not-a-party"
+             [{:could-not :make-an-act-id :at :lane :appended :nothing} :who-not-a-party]
+             [(:sent far-making) (:reason (:answer far-who-act))])
       (check "a lane whose text is the start of another's on the same task: the read of its line gives its own decisions, each stamp once from 0 to its last, and no thing of the other's"
              [true #{:pfx}]
              [(= (mapv :stamp (:acts prefix)) (vec (range (inc (long (:last-stamp prefix))))))
@@ -2632,7 +2649,23 @@
         ada (held-by (agent :ada) (agent :ada) {})
         ada-sees (ask {:asks [:place :note :n] :asker (agent :ada) :lanes [lane]})
         system-id (perm/permission-id (perm :system :base))
-        in-the-base (ask {:asks [:held :system] :asker :system :lanes [:base]})]
+        in-the-base (ask {:asks [:held :system] :asker :system :lanes [:base]})
+        han-lane (keyword "项目")
+        han-agent (agent (keyword "代理"))
+        han-key (keyword "项目" "状态")
+        _ (make! han-lane (person :ann))
+        han-given (give! han-lane (person :ann) han-agent {:write :all})
+        han-wrote (act! han-agent han-lane [(fact :task-1 han-key "进行中")])
+        han-held (ask {:asks [:held han-agent] :asker han-agent :lanes [han-lane]})
+        han-place (ask {:asks [:range [:task-1 han-key] [:task-1 han-key]] :asker (person :ann) :lanes [han-lane]})]
+    (check "an agent whose id is Han, in a lane whose id is Han: it writes under a Han key with a namespace, the place is read back through a run of one place, and what it holds is read through the cluster, its give as it was given"
+           [true {[:task-1 han-key] "进行中"}
+            {:lanes [han-lane] :left-out [] :held [{:permission (perm/permission-id (perm han-agent han-lane))
+                                                    :allows {:write :all}
+                                                    :given-by (person :ann)
+                                                    :lent-from (perm/permission-id (perm (person :ann) han-lane))
+                                                    :stamp (:stamp han-given)}]}]
+           [(:accepted? han-wrote) (update-vals (:places han-place) :value) han-held])
     (check "An agent lent only to write reads what it holds: asked by itself through the read path on the cluster, in a lane that it may not see, the read gives its one give, at what it allows now, given by its giver, lent from her permission, at the stamp of the act that gave it"
            [{:lanes [lane] :left-out [] :held [{:permission (perm/permission-id (perm (agent :ada) lane))
                                                 :allows {:write :all}

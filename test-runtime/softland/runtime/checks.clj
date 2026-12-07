@@ -105,6 +105,12 @@
   [{:keys [line]} form]
   (.join ^CompletableFuture (.sendText ^WebSocket (:socket line) (frame/write form) true)))
 
+(defn- raw-text!
+  "Writes a text as one frame on an opened line's socket, past the library,
+  for a text that no form writes: one that holds an escape of EDN's."
+  [{:keys [line]} text]
+  (.join ^CompletableFuture (.sendText ^WebSocket (:socket line) text true)))
+
 (defn- act-of
   "Builds one act of one fact. Takes a hello, the lane, the permission
   that the act names, and the fact's three parts."
@@ -855,6 +861,19 @@
               (check "A frame whose one token is longer than any value that the store takes is turned away before it is read as EDN: the runtime says that it could not read the frame, in a word that names no number, and the connection goes on. The frame is sent here past the library, which would not send it."
                      (do (raw-frame! me {:id 900000 :word :read :query {:asks [:place :n long-number] :asker who :lanes [lane]}})
                          (and (wait-for (fn [] (= {:could-not :read-the-frame :why :a-token-too-long} (client/said (:line me)))) 10000)
+                              (= who (:who (say me {:word :who-am-i})))))
+                     (client/said (:line me)))
+              (check "The library sends no frame that holds half of a surrogate pair alone, which the JDK's line would refuse to send: an act whose value holds one gives `:read-the-frame` with `:an-unpaired-surrogate` at once, the runtime is sent nothing, and the connection goes on."
+                     (let [word (client/say (:line me) {:word :send :act-id (UUID/randomUUID)
+                                                        :act {:version 1 :who who :lane lane
+                                                              :facts [{:e :n :k :text :v "a\ud834"}]}} 30000)]
+                       (and (= {:could-not :read-the-frame :why :an-unpaired-surrogate} word)
+                            (= who (:who (say me {:word :who-am-i}))))))
+              (check "A frame that is whole UTF-8 but holds an escape of half of a surrogate pair is turned away before its word is read: the runtime says that it could not read the frame, in a word that names no number, and the connection goes on. The frame is sent here past the library."
+                     (do (raw-text! me (str/replace (frame/write {:id 900001 :word :read
+                                                                  :query {:asks [:points-at :k "the-half"] :asker who :lanes [lane]}})
+                                                    "the-half" "a\\ud834"))
+                         (and (wait-for (fn [] (= {:could-not :read-the-frame :why :an-unpaired-surrogate} (client/said (:line me)))) 10000)
                               (= who (:who (say me {:word :who-am-i})))))
                      (client/said (:line me)))
               (check "A visitor's frame over the small bound is not taken into memory: the connection is closed. The frame is sent here past the library."

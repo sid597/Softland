@@ -211,17 +211,18 @@ itself: the map that Rama's client makes of a run missed a key that it holds.
 Two were seen and not explained: a range asked by hand gave a key that the
 order by code point puts after its end; and in two runs of the proof a run
 between two such ends gave fewer places than the table holds, where a probe
-that asked the same ends by hand got them all. So the read path rests on none
-of it. A run whose end holds such a letter has no first read. A lookup that
-misses such a key goes through the run. Each key of such a run is held to the
-run's two ends before it is given. And a run between two ends that a caller
-names is turned away when an end holds such a letter. A window of a read of
-acts whose end holds such a letter is a walk of its count from its first end,
-with no cut, and each key of it is held to the two ends: a lane and a who are
-each such an id. An entity whose id holds
-such a letter is read as an entity, whose run cannot lose a place of its own.
-[sources.clj](sources.clj) holds the test and its three uses; the rule of the
-check is in [query.clj](query.clj).
+that asked the same ends by hand got them all. Since 7 December 2026 no id
+holds such a letter: a gate refuses an act that names one, and a query that
+names one is turned away by its shape (`id-keyword?` in
+[act.clj](../act.clj)). So every id can be an end of a range, and no gate
+writes such a key. The read path's guards stay. Those that test a run's ends
+cannot fire while ids hold that bound, since an end is made of ids: a run
+whose end holds such a letter has no first read; each key of such a run is
+held to the run's two ends before it is given; and a window of a read of acts
+whose end holds such a letter is a walk of its count from its first end, with
+no cut. One can meet a key of another hand: a lookup that misses such a key
+goes through the run. [sources.clj](sources.clj) holds the test and its three
+uses.
 
 **What Rama sends at a change.** For a push on a run, a diff that names the
 changed key; for a push on one row, the row's new value; and a whole value
@@ -381,12 +382,12 @@ over the store, `softland.store.line-statements`.
 **The words with which the check turns a thing away**, each named for what is
 wrong: `:not-a-query`, `:part-not-known`, `:asks-no-word-known`,
 `:place-not-named`, `:entity-not-named`, `:range-not-named`,
-`:points-at-not-named`, `:asker-is-no-id`, `:no-one-asker`,
+`:points-at-not-named`, `:asker-not-a-party`, `:no-one-asker`,
 `:acts-not-named`,
 `:held-not-named`, `:lanes-not-a-list-of-lanes`, `:from-lane-is-no-lane`,
 `:acts-not-of-one-lane`, `:held-not-of-one-lane`,
 `:lanes-not-named-one-way`, `:too-many-lanes`, `:part-of-a-row-not-known`,
-`:id-over-the-limit`, `:range-ends-out-of-order`, `:range-end-not-ordered`,
+`:id-over-the-limit`, `:range-ends-out-of-order`,
 `:store-key-not-asked-for`. The rule names are in
 [query.clj](query.clj).
 
@@ -462,7 +463,7 @@ others are.
 | `:put`, `:out`, `:all` | What a diff names: a key that was put, a key that went out, or no key |
 | `:own-close`, `:ended-by-the-store`, `:anew`, `:change` | The kind of a diff: the last call of a push that the read path closed; Rama ending a push; a whole value sent anew; a change |
 | `:push`, `:word`; `:late`, `:no-path`; `:returned`, `:threw` | What an opening ended in; two outcomes of a wait and of a call that was not made; and whether an asker's function returned or threw |
-| `:lanes-within-the-limit`, `:names-one-asker`, `:names-its-lanes-one-way`, `:acts-of-one-lane`, `:held-of-one-lane`, `:ids-within-the-limit`, `:range-ends-in-order`, `:range-ends-are-ordered`, `:points-at-names-a-thing`, `:store-key-is-asked-for` | The ten rules of a query, each named for what it holds |
+| `:lanes-within-the-limit`, `:names-one-asker`, `:names-its-lanes-one-way`, `:acts-of-one-lane`, `:held-of-one-lane`, `:ids-within-the-limit`, `:range-ends-in-order`, `:points-at-names-a-thing`, `:store-key-is-asked-for` | The nine rules of a query, each named for what it holds |
 | `:range-end` | The shape of one end of a range, in the query's map of shapes |
 | `:from`, with `:open`, `:read-once`, `:read-live`, `:the-askers-function`; `:says` | In the table of the twelve words: which call gives a word, and what it says |
 | `:shape`, beside `:reason` | In the table of the six words of a query: the shape that `:asks` must have under that word, and the word when it does not fit |

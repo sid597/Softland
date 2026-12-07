@@ -46,7 +46,9 @@ Start with the question you are carrying:
 | What does the gate not check? Which choices are the builder's, and which words did a session make? | [store/](softland/store/README.md): "What the gate does not check", "Engineering choices", "Words a session made" |
 | What did Sid decide about the form of an act? | [Decisions of 6 October 2026](#decisions-of-6-october-2026), below |
 | What did Sid decide about ending a permission, giving it again, and what a permission covers? | [Decisions of 20 and 21 November 2026](#decisions-of-20-and-21-november-2026--a-permission-ends-and-what-a-permission-covers), below |
-| Why is a 33rd permission to one holder in a lane refused, and whose call is it? | [A session's mend of 7 December 2026](#a-sessions-mend-of-7-december-2026--a-holder-holds-32-permissions-over-a-lane-at-most), below |
+| Why is a 33rd permission to one holder in a lane refused, and whose call is it? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 1, below |
+| Which letters can an id hold, and why not every letter? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 2, below |
+| Why is a string with half of a surrogate pair alone refused, by a gate, the door and the wire? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 3, below |
 | What is a stamp, and where is the time on an act? | The namespace docstring of [stamp.clj](softland/store/gate/stamp.clj); [Decisions of 14 October 2026](#decisions-of-14-october-2026--order-and-time-apart), below |
 | Where can I challenge a behavior with an existing check? | [Verification map](../test-store/README.md) |
 | What does the store rest on in Rama and not know? | [Open questions about Rama](OPEN-QUESTIONS-rama.md) |
@@ -1767,13 +1769,26 @@ Not built, and open:
   log is that data, and where that list stands before Experiment 1's first
   act, was not checked.
 
-## A session's mend of 7 December 2026 — a holder holds 32 permissions over a lane at most
+## Mends and a decision of 7 December 2026 — a holder's permissions, the letters of an id, and strings
 
-This is no decision of Sid's. A session built it on 7 December 2026 from a
-prompt that he pasted to have it built: the prompt is the text of an
-Antigravity session in which he had typed "ok so tell me the bug and the
-solution so i can delegate it to opus-max for implementation" (‹876518ce›).
-Each rule below is that session's or the building session's, and his to turn.
+Three changes of one day, each from a break that Experiment 1's two runs found,
+as an Antigravity session listed them for Sid: the first three of its list "A.
+Plain Bugs", which he pasted into another session (‹d32932a6›, its second
+paste). Entries 1 and 3 are no decision of Sid's: each mends what the store
+must hold whatever anyone chooses, a session's work, and his to turn; entry 3
+departs from the words of his entry 7 of 12 October, and says how. Entry 2
+holds his pick of a bound, A2; how far it reaches is said apart. Each was built
+from a prompt that he pasted: entry 1 from ‹2bfba921›, entries 2 and 3 from
+‹ae3d0ac5›. He had asked the Antigravity session for a "prompt for 2 and 3"
+(‹7e1b3e32›); the record does not keep what that session wrote.
+
+### 1. A holder holds 32 permissions over a lane at most
+
+A session built it on 7 December 2026 from a prompt that he pasted to have it
+built: the prompt is the text of an Antigravity session in which he had typed
+"ok so tell me the bug and the solution so i can delegate it to opus-max for
+implementation" (‹876518ce›). Each rule below is that session's or the
+building session's, and his to turn.
 
 **The finding.** Experiment 1's report says that a probe lent 33 permissions
 to one holder in one lane (P1.12b): the gate took each, and from then on every
@@ -1822,18 +1837,168 @@ a later change of it is a change of a gate rule (A5, below). It is a number in
 code, not a fact that a person or a lane sets: a floor that keeps one turn
 bounded.
 
-**Beside what stands.**
+**Beside what stands.** Entry 1 of 26 to 28 November says in its bold line, a
+session's words, that a holder "can have any number of permissions in a lane".
+Sid's line is "I think yes it can have more than one permission" (‹95754ddf›).
+Over the lane's default group a holder now holds 32 at once; for one exact act
+each, any number.
 
-- Entry 1 of 26 to 28 November says in its bold line, a session's words, that
-  a holder "can have any number of permissions in a lane". Sid's line is "I
-  think yes it can have more than one permission" (‹95754ddf›). Over the lane's
-  default group a holder now holds 32 at once; for one exact act each, any
-  number.
-- Entry 6 of 2 December holds a session's pick for A5: "No gate rule changes
+### 2. An id holds no UTF-16 unit from U+D800 on (A2)
+
+**The finding.** An entity whose id held a letter outside the first plane was
+taken by a gate and read back as an entity, and a run that named it as an end
+was turned away (`:range-end-not-ordered`): a table keeps its keys by code
+point, Rama was seen to cut a range by Java's order of Strings, and the two
+orders part only where a text holds a UTF-16 unit from U+D800 on
+([OPEN-QUESTIONS-rama.md](OPEN-QUESTIONS-rama.md), 5). So the store took an id
+on write that it would not take as the end of a read.
+
+**His word.** Of whether such letters belong in ids (‹876518ce›): "3. hmmm
+should we use these types of characters for ids, ids are not something that any
+reader would have to read so what exists there does not matter from the user
+pov, its also not a password kind of thing that would be benefiting from the
+range of randomness, then there is if we decide to not be able to add them then
+we need to first figure out the list of all such. If we allow them then we need
+to figure out how to solve them and what is the trade off there. So I don't
+have visibility into the tradeoffs for this". Then (‹340262e7›): "3. A2 so we
+can cover the chinese script as well, not sure what benefit we get for the id
+but fine ... ok wait is this uuid or a general key-value pair's key you calling
+an id because uuid is system given so doesent matter for A1 or A2 but if its
+for all kv then it does matter immensely". What A1 and A2 said, and what he was
+told of his last question, are in the Antigravity chat and not in the record.
+Eleven minutes later he asked that session for a "prompt for 2 and 3"
+(‹7e1b3e32›). The prompt that he pasted gives A2 as "restrict `act/readable-keyword?` so
+neither a keyword's `namespace` nor its `name` may contain any UTF-16 code unit
+`>= 0xD800`", one that keeps Chinese "as direct keyword IDs and fact keys `:k`".
+His pick is the bound at U+D800, so that Chinese stays; that it reaches the key
+of every fact is the prompt's, and his question about that is the one above.
+
+**What is built, a session's.**
+
+- An id is a UUID, or a keyword that reads back and holds no UTF-16 unit from
+  U+D800 on (`id-keyword?` in [act.clj](softland/store/act.clj)): a lane, an
+  entity, a fact's key, a who, a holder, and each id that a setting or a
+  permission names. So an id that can be written can be the end of a run, as
+  it can be read.
+- An act that names another is refused: `:malformed` for an entity or a key;
+  `:who-not-a-party` for its who; `:permission-fact-not-a-permission` for the
+  holder of a give or its giver; `:builds-on-fact-not-a-list-of-lanes` and
+  `:marked-keys-fact-not-a-set-of-keys` for a setting. A lane that is no id
+  gets no act-id from the door; a thing appended past the door under such a
+  lane is a stray, kept with no answer (`:act-id-malformed`), where a lane with
+  such a letter was answered before. A query that names one is turned away by
+  its shape, with the word of its part: `:entity-not-named`,
+  `:range-not-named`, `:held-not-named`, `:lanes-not-a-list-of-lanes` and the
+  like.
+- The bound is on ids, and not on `readable-keyword?` as the prompt had it.
+  The key of a table is made of ids and never of a value, whose order by value
+  goes by its digest; so a keyword in a value is held to reading back alone,
+  and `:v :tag/𠮟` is taken, where the prompt's rule would refuse it.
+  Whether a keyword in a value should hold the bound too is his.
+- The query's rule `:range-ends-are-ordered` and its word
+  `:range-end-not-ordered` are gone: no end that passes the query's shape can
+  break it. The read path's guards stay, as the prompt asked of
+  `clean-holder-run`: those that test a run's ends cannot fire while ids hold
+  the bound, since an end is made of ids, and `row-in` can still meet a key of
+  another hand (`outside-the-agreed-range?` in
+  [rows.clj](softland/store/record/rows.clj)). Taking out the ones that cannot
+  fire is a cleanup not done.
+- What the bound costs: an id holds no letter outside the first plane, the
+  rare Han letters among them (𠮟, U+20B9F, which Japanese writes) and
+  the living scripts of that plane, such as Adlam, Osage and Hanifi Rohingya;
+  and none from U+E000 on, where the compatibility and presentation forms are,
+  and the wide and narrow ones (Ａ, U+FF21). A UUID, or a keyword below
+  U+D800, is the way on, and such a letter can stay in a value.
+
+**Wider than the order needs.** The two orders part only where one text holds
+a letter outside the first plane and the other holds one from U+E000 to U+FFFF
+at the same place. Leaving out either class alone removes every case: of
+200,000 random pairs of ids, those with letters below U+D800 and outside the
+first plane parted 0 times, those with letters below U+D800 and from U+E000 on
+0 times, and those with all three 44,735 times (a probe of 7 December, on
+`before?` and Java's `compareTo`). So a bound that leaves out U+E000 to U+FFFF
+alone would keep the letters outside the first plane, the rare Han letters and
+those scripts among them, and lose only the compatibility, presentation and
+wide forms. A2 leaves out both, which holds also if Rama's fault, whose cause
+was not found, is more than the order. Which bound it is, is his; a change of
+it is a change of a gate rule, best made before the first kept act.
+
+**Not as the prompt says.** The prompt says that A2 keeps "Hindi/Devanagari"
+among direct ids. It does not, and nothing did before: a keyword reads back,
+for the store, by a pattern that takes letters and digits and no mark
+(`token-pattern` in [act.clj](softland/store/act.clj)), and Devanagari,
+Bengali, Tamil and Thai write with marks, as Arabic does with its vowels and
+Hebrew with its points, and as any letter written in two parts (NFD) does. So
+`:नमस्ते` is no id and no value, though EDN and Clojure read it back. Whether
+the pattern should take marks, and with that which of two spellings of one text
+an id is, is his.
+
+### 3. A string holds no half of a surrogate pair alone
+
+**The finding.** A string that held half of a surrogate pair alone, such as
+`"a\ud834"`, passed `value?`. Experiment 1's neon run found that the JDK's
+WebSocket refused to send a frame that held one, and that when such bytes went
+to the runtime another way, it closed the connection (P1.13 of its report). On
+a depot, Rama's writing of a record puts `?` in the place of the half, so a
+gate takes `"a?"` and the place reads back as `"a?"`; and the digest is the
+same for both, since Java's UTF-8 of each is `a?`. The store gave back another
+string than it was given.
+
+**Why it is floor.** What the store takes it gives back as given; nobody can
+rightly want a string of theirs kept as another. So this is a mend and no
+choice of anyone's.
+
+**What is built, a session's.**
+
+- A string is a value only when each surrogate in it is half of a pair, at
+  every depth (`well-formed-string?` in [act.clj](softland/store/act.clj)). An
+  emoji or a musical symbol, each a pair, is a value as before. An act whose
+  fact holds such a string is refused `:malformed`, and a query that asks what
+  points at one is turned away.
+- The door appends no thing whose text holds one, in a string or a keyword,
+  and says `:read-the-act` (`readable-hex-of` in
+  [digest.clj](softland/store/door/digest.clj)): the gate cannot see the half,
+  which Rama has changed before the gate reads the thing. The door judges no
+  form, so it says none of a gate's words. A client that appends without the
+  door still has `"a?"` kept: the door's proof runs both on this module.
+- On the wire, a frame whose form holds one, in a string, a keyword, a symbol
+  or a character, is no frame (`:an-unpaired-surrogate`,
+  [frame.clj](../src-wire/softland/wire/frame.clj)): the runtime turns it away
+  before it reads the word, and the command line, which reads each of its
+  frames back before it sends it, sends none. A text of a word (`text?`) and a
+  digest hold none either. Auth refused one already (`carried?`).
+- `text/utf8-count` still counts a half alone as one byte, as Java writes it;
+  no gate is given such a string to count.
+
+**Beside entry 7 of 12 October.** That entry, Sid's, reads "An act from a maker
+who may not act is written to the log, and then refused. The door checks
+nothing first", and holds his "why don't we store both? Like the data is
+useful" (‹071290dc›). The door's new test departs from its words: such a thing
+is not appended, so the log holds no trace of the attempt. The log could not
+hold it as given in any case: what Rama keeps is the changed string, and a gate
+takes that one. A way that keeps the attempt as well exists: the door appends
+the thing's text with the half written as an escape, under a part of its own
+that a gate refuses. That is a new form of what the log keeps; it, or the
+door's test as built, is his to say.
+
+### What the three meet
+
+- **A5.** Entry 6 of 2 December holds a session's pick: "No gate rule changes
   after the first kept act until the way to mark the rules' edition is built."
-  Experiment 1's log is kept, and this changes a gate rule: run again over that
-  log, the gates of this build would refuse the 33rd give of P1.12b, which the
-  gate took. Not run: the log is not on this machine. Whether this mend turns
-  that pick is his.
-- The run-again fixture was not made again: no holder in its kept acts comes
-  near 32, and its tables come out the same.
+  Entries 1 and 2 change what a gate takes. Entry 3 changes what the door
+  appends; a gate, which is never given half of a pair, takes what it took.
+  No act has been kept for good.
+  Experiment 1's two runs, of 5 and 6 December, each ran on Rama's in-process
+  cluster in the cloud container of the model that ran it, and their stores
+  ended with it: the neon run's report says it ran "against live in-process
+  `src-runtime` (`Store` + `Auth` Rama IPC + Jetty HTTP/WS)", and the Fable
+  run's says "That night's store ended with its container, and the acts are
+  kept as files." Sid said on 2 December that the experiments "will run in the
+  live depot" (‹f63fde16›); these two did not. So the freeze has not begun,
+  and the three come before it. Entry 1, as first written, said that
+  Experiment 1's log was kept, and asked whether the mend turned the pick; it
+  was not kept, and the mend does not. The Fable run's acts, kept as files,
+  would be held to these rules if they were sent again.
+- **The run-again fixture** was not made again. Its acts hold four letters
+  outside ASCII (日, 本, ß, ö), all below U+D800, no string with half of a
+  pair, and no holder near 32; its tables come out the same.

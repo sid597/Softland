@@ -14,6 +14,13 @@
   A text that is nested so deep that the reader runs out of stack is turned
   away as no EDN.
 
+  A form that holds a string, a keyword, a symbol or a character with
+  half of a surrogate pair alone is no frame. EDN's reader makes one from a
+  `\\u` escape inside a text that is itself whole UTF-8; such a text has
+  no UTF-8 of its own, so no frame that held it could be written to the
+  line (the JDK's client refuses to send one), Auth does not take it, and a
+  depot would keep `?` in its place.
+
   What a read may cost. The bytes of a frame do not bound the time that
   reading it takes: EDN reads a long run of digits as one number, and the
   JVM makes a number of n digits in time that grows with n times n. One
@@ -30,6 +37,7 @@
   What is not bounded here. The size: a face tests the bytes of a frame
   against the bounds of `softland.wire.words` before it reads one."
   (:require [clojure.edn :as edn]
+            [softland.store.act :as act]
             [softland.store.door.declaration :as declaration])
   (:import [java.io PushbackReader StringReader]))
 
@@ -53,6 +61,25 @@
             (recur (inc i) 0 (max run longest))
             (recur (inc i) (inc run) longest)))))))
 
+(defn- carried-whole?
+  "True when no string, keyword, symbol or character of the form, or of the
+  metadata of a part of it, holds half of a surrogate pair alone. The walk
+  keeps its own stack, so a form as deep as the reader took is walked
+  whole."
+  [form]
+  (let [whole? (fn [s] (or (nil? s) (act/well-formed-string? s)))]
+    (loop [stack (list form)]
+      (if-let [[x & more] (seq stack)]
+        (let [more (if-let [m (meta x)] (conj more m) more)]
+          (cond
+            (string? x) (and (act/well-formed-string? x) (recur more))
+            (or (keyword? x) (symbol? x)) (and (whole? (namespace x)) (whole? (name x)) (recur more))
+            (char? x) (and (not (Character/isSurrogate (char x))) (recur more))
+            (map? x) (recur (into more (mapcat identity) x))
+            (coll? x) (recur (into more x))
+            :else (recur more)))
+        true))))
+
 (defn read-one
   [text]
   (cond
@@ -65,8 +92,9 @@
             form (edn/read {:eof end} reader)]
         (cond
           (identical? end form) [:no :empty]
-          (identical? end (edn/read {:eof end} reader)) [:ok form]
-          :else [:no :more-than-one-form]))
+          (not (identical? end (edn/read {:eof end} reader))) [:no :more-than-one-form]
+          (not (carried-whole? form)) [:no :an-unpaired-surrogate]
+          :else [:ok form]))
       (catch Throwable _ [:no :not-edn]))))
 
 (defn write

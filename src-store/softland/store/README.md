@@ -51,11 +51,15 @@ says no sitting, a query names none, and a run is the who of its own acts,
 `:run.<id>`. The system's making act for a person can also hold one lend to
 an agent or a run and the lane's two settings of what it builds on and the
 keys that it marks ([first_act.clj](gate/first_act.clj), `making-act?`).
-Since 7 December 2026, a session's mend: a gate refuses an act that would
-leave one holder with more than 32 permissions over a lane's default group
+Since 7 December 2026 ([the store source entry](../../README.md), "Mends and
+a decision of 7 December 2026"): a gate refuses an act that would leave one
+holder with more than 32 permissions over a lane's default group
 (`:holder-would-hold-too-many-permissions`), and the read of an asker's
-rights counts each holder's run apart ([the store source entry](../../README.md),
-"A session's mend of 7 December 2026").
+rights counts each holder's run apart, a session's mend; an id holds no
+UTF-16 unit from U+D800 on (`id-keyword?` in [act.clj](act.clj)), a bound
+that is Sid's pick, A2, and that it holds every key of a fact, the prompt's;
+and a string that holds half of a surrogate pair alone is no value, and the
+door appends no thing that holds one, a session's mend.
 
 Where sections below still describe the earlier vector permission
 (`[who lane granted-in ...]`), `:softland.store/who-may-see`, the three
@@ -320,11 +324,12 @@ shape must hold when each fact is wrong.
   thing that held it is in the log. `read-value` in [rows.clj](record/rows.clj)
   tells a reader of a row whose String is the text of no value; no write of a
   gate gives such a row. One thing a gate cannot see: a string that holds half
-  of a surrogate pair comes off the depot with `?` in the place of the half, by
-  Rama's writing of a record, and is kept so. Its maker reads her answer as her
-  own all the same, because the digest is taken of UTF-8, which makes the same
-  replacement. A probe saw that on Rama 1.6.0 in-process, on a module of its
-  own and not on this one.
+  of a surrogate pair alone comes off the depot with `?` in the place of the
+  half, by Rama's writing of a record, and the gate takes that string. Such a
+  string is no value (`value?`), and the door appends no thing that holds one
+  (`readable-hex-of` in [digest.clj](door/digest.clj)); a client that appends
+  without the door gets the changed string kept. The door's proof runs both
+  on this module.
 - **That the first holder of a lane is who she says.** Only the holder of a
   lane's first permission writes its setting, its list and its marks
   (`who-may-write-fault` in [decision.clj](gate/decision.clj)), and only a
@@ -620,7 +625,7 @@ Before real data is kept (12 October), the entries that show in code:
 | 1 | Every table can be made again from the logs | By a second run of the gates over the two logs of acts. `add-gates-and-reads` in [module.clj](module.clj) adds the gates and the reads to any module that has the two depots, or mirrors of them, under their names; such a module decides every thing again from the beginning of each depot, into tables of its own. Rule 19 says what that rests on. The box that a session had put under this entry, a log of what a gate decided and a rebuild that applies it, is set aside by decision 5 of 13 October: the module holds neither |
 | 2 | Every value is plain in the log, and the store keeps no locks | [door.clj](door.clj) appends the maker's act with `:act-id` and `:door-time` added, and nothing else changed. In [declaration.clj](door/declaration.clj) what arrives as a fact is the maker's fact, and a part that the shape does not name is refused `:unknown-part`. No PState and no query of the module holds a lock |
 | 6, its fourth | The limit of four on the depth of a permission is lifted, and a bound on the size of an act takes its place | `nesting` in [act.clj](act.clj) gives a permission the value's own number, 32. `max-act-bytes` in [declaration.clj](door/declaration.clj), held by the last step of the check with the word `:act-too-large`. "Engineering choices" says what each counts |
-| 7 | An act from a maker who may not act is written to the log, and then refused. The door checks nothing first | The door's three tests and no other, `reading` in [additions.clj](door/additions.clj): each is of what its two additions need. `standing` in [decision.clj](gate/decision.clj) refuses such an act under its own act-id, and no fact of it is in the tables |
+| 7 | An act from a maker who may not act is written to the log, and then refused. The door checks nothing first | The door's three tests, `reading` in [additions.clj](door/additions.clj): each is of what its two additions need; and since 7 December 2026 one more, that the thing's text holds no half of a surrogate pair alone (`readable-hex-of` in [digest.clj](door/digest.clj)), which departs from this entry's words and is Sid's to keep or turn ([the store source entry](../../README.md), 7 December 2026, entry 3). `standing` in [decision.clj](gate/decision.clj) refuses such an act under its own act-id, and no fact of it is in the tables |
 
 So that the store comes out the same when it is run again (13 October). Sid sent
 eight decisions that day, and the numbers here are those of his list.
@@ -1294,6 +1299,7 @@ order, and "digest" is this store's word since its module.
 | `plain-bytes`, `plain-bytes-of` | In [rows.clj](record/rows.clj): the UTF-8 bytes of the String that a fact's row holds for its value; and those bytes of a row's value |
 | `holds-value?`, `value-of` | In [rows.clj](record/rows.clj): whether a row's value is the one text of a value given, and the first form that a row's value reads as |
 | `read-value`, with `:no-fact`, `:nothing-here`, `:value`, `:not-a-value` | In [rows.clj](record/rows.clj): what a row says of its value, for a reader |
+| `id-keyword?`, `well-formed-string?` | In [act.clj](act.clj): a keyword that can be an id, one that reads back and holds no UTF-16 unit from U+D800 on; and a string in which each surrogate is half of a pair, which a value must be. Of 7 December 2026 |
 | `who-of`, `permission-of`, `marked-keys-of` | In [rows.clj](record/rows.clj): a row read back |
 | `with-level-since`, `by-value-key`, `by-value-run`, `by-value-row`, `by-value-entity`, `value-digest-of`, `id-of-text`, `place-of-key` | In [rows.clj](record/rows.clj): the keys and the rows of the order by value, and a key back to its parts |
 | `second-write-keys`, `max-builds-on`, `max-marked-keys` | In [declaration.clj](door/declaration.clj): the keys that take a second write, and the two limits, 64 and 32 |
@@ -1489,7 +1495,7 @@ fact sits.
 | `:changing-a-depot-not-decided` | A `:softland.store/depot` fact, in a lane that is made, with a depot that is not the lane's |
 | `:store-key-takes-one-write` | A depot fact with the lane's own depot after the making. Not earned by the three keys that take a second write, or by a permission |
 | `:store-key-retract-not-built` | A fact with no value under any store key but a permission's |
-| `:holder-would-hold-too-many-permissions` | After the act, one holder would hold more than 32 permissions over the lane's default group that were not ended: more than a read of the holder's rights takes whole. A session's mend of 7 December 2026 |
+| `:holder-would-hold-too-many-permissions` | After the act, one holder would hold more than 32 permissions over the lane's default group that were not ended: more than a read of the holder's rights takes whole. A session's mend of 7 December 2026 ("Mends and a decision of 7 December 2026", entry 1, in [the store source entry](../../README.md)) |
 
 **The words of the line**, each a session's, of piece 3 of the store's line.
 
