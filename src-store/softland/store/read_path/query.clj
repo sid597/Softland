@@ -42,16 +42,19 @@
 ;; ------------------------------------------------------------- the numbers
 
 (def max-lanes-of-one-read
-  "The start lane and the lanes that a builds-on fact can name."
-  (inc declaration/max-builds-on))
+  "The start lane and the lanes that a builds-on fact can name in any lane
+  (the `:builds-on` of `softland.store.door.declaration/ceiling`)."
+  (inc (:builds-on declaration/ceiling)))
 
 (def default-numbers
   "The read path's numbers. An opener can give another at
   `softland.store.read-path/open`.
 
     :run-start-places        the places that the first read of a run takes.
-                             One act holds 256 facts at most, so an entity
-                             that one act wrote is whole in one call
+                             One act holds 256 facts at most in a lane at
+                             the default limits, so an entity that such an
+                             act wrote is whole in one call; one that a
+                             lane's higher limit let in can take a second
     :max-places-of-one-run   in one lane, on one task. The largest run that
                              the push probe opened as one push
     :max-checks-of-one-read  the checks of nearer lanes that one read of

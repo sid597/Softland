@@ -117,8 +117,11 @@ The first measures, on the same in-process cluster, a gate under 100 acts a
 second,
 the streaming gate again with live reads open, the opening of a canvas of 5,000 facts, and how
 late a push is. The second measures an act through the door and each gate with
-no live read open, on whichever tree it is run. Each prints each number on a
-line that starts with `MEASURED`,
+no live read open, on whichever tree it is run, and the act that is the
+heaviest for each limit of a lane, at its default and at powers of two about
+the store's ceiling; with `ceiling` it runs that alone, and with `nesting` how
+deep a value can nest before each walk that it passes through runs out of a
+thread's stack. Each prints each number on a line that starts with `MEASURED`,
 holds nothing to a number, and takes some minutes; with the argument
 `small` it runs each shape with a small load. An in-process number is a floor
 for a round trip and says little of a seek on a disk.

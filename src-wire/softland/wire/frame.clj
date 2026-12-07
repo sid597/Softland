@@ -28,9 +28,9 @@
   server of 20 November 2026 for 22 seconds (its review ran it). So before
   a text is read, its longest token is held to `max-token-chars`: a text
   with a longer one is no frame. The number is the store's own bound on the
-  text of one value, so no act that a gate takes, and no query that finds a
-  thing, is turned away by it: a value whose text is that long holds no
-  longer run. The scan knows nothing of strings and so cannot be led
+  text of one value in any lane, so no act that a gate takes, and no query
+  that finds a thing, is turned away by it: a value whose text is that long
+  holds no longer run. The scan knows nothing of strings and so cannot be led
   astray by one: a run inside a string is held to the same bound, which a
   value that a gate takes keeps too.
 
@@ -43,9 +43,10 @@
 
 (def max-token-chars
   "How many characters one token of a frame can have: the store's bound on
-  the bytes of one value's text. Reading one number of that length takes
-  some tens of milliseconds."
-  declaration/max-value-bytes)
+  the bytes of one value's text in any lane (the `:value-bytes` of
+  `softland.store.door.declaration/ceiling`). Reading one number of that
+  length takes some tens of milliseconds."
+  (:value-bytes declaration/ceiling))
 
 (defn longest-token
   "The length of the longest run of characters that EDN's reader takes as

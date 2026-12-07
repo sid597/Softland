@@ -45,10 +45,10 @@
 
 (def max-token-chars
   "How many characters one token of a frame can have: the store's bound on
-  the bytes of one value's text
-  (`softland.store.door.declaration/max-value-bytes`). Reading one number
-  of that length takes some tens of milliseconds."
-  declaration/max-value-bytes)
+  the bytes of one value's text in any lane (the `:value-bytes` of
+  `softland.store.door.declaration/ceiling`). Reading one number of that
+  length takes some tens of milliseconds."
+  (:value-bytes declaration/ceiling))
 
 (defn longest-token
   "Takes a text. Gives the length of its longest run of characters that

@@ -16,6 +16,10 @@
   bytes of those texts. It is the last because it is the most costly: a
   thing that the shape or a rule refuses has no text made.
 
+  The check holds each count to the store's `ceiling` and keeps it; a gate
+  holds what it kept to the lane's own numbers once it has read them
+  (`held-to`). So the text of a value is made once for both.
+
   It reads no record: whether a permission stands, what it lets its holder
   do, and whether a replaced fact is current, are
   `softland.store.gate.decision`'s. A grammar check is not built."
@@ -24,56 +28,102 @@
 
 ;; ------------------------------------------------------------- the limits
 
-(def max-facts
-  "It bounds the rows that one event writes."
-  256)
+(def default-limits
+  "The numbers that a gate holds an act to in a lane whose limits do not
+  name them (`:softland.store/limits`): a lane with no such fact holds its
+  acts to all six. Each is by its name in a lane's limits.
 
-(def max-based-on
-  1024)
+  `:facts`: it bounds the rows that one event writes.
 
-(def max-value-bytes
-  "For one fact under a plain key: the UTF-8 bytes of the one text of the
-  value in its normal form, which are the bytes that the fact's row holds
-  for the value. A value under a store key keeps the limits of its own key."
-  65536)
+  `:value-bytes`: for one fact under a plain key, the UTF-8 bytes of the
+  one text of the value in its normal form, which are the bytes that the
+  fact's row holds for the value. A value under a store key keeps the
+  limits of its own key.
 
-(def max-act-bytes
-  "How many bytes of text an accept of one act can write into the rows of
-  its facts. Counted for each fact: the UTF-8 bytes of the one text of its
-  value, under a plain key or a store key; and the UTF-8 bytes of the text
-  of the act's `:who` and of the id of its permission, which each fact's
-  row holds.
+  `:act-bytes`: how many bytes of text an accept of one act can write into
+  the rows of its facts. Counted for each fact: the UTF-8 bytes of the one
+  text of its value, under a plain key or a store key; and the UTF-8 bytes
+  of the text of the act's `:who` and of the id of its permission, which
+  each fact's row holds. The number is 18 times 2^20, which is 256 facts
+  times (65,536 + 8,192): 256 values at the bound of one value, and 8,192
+  bytes more for each fact. The who and the id of the permission are 294
+  bytes at most, for a who at the limit of an id whose letters are of one
+  byte each, so an act that is full passes. Not counted: the rows of the
+  facts by value hold who and permission once more for each fact under a
+  marked key, and which keys are marked is read from the record, after
+  this check. Nor the use of a permission for one exact act, the one row
+  more that an accept under it writes (`softland.store.gate.decision`,
+  `use-of-its-permission`).
 
-  The number is 18 times 2^20, which is `max-facts` times
-  (`max-value-bytes` + 8,192): 256 values at the bound of one value, and
-  8,192 bytes more for each of 256 facts. The who and the id of the
-  permission are 294 bytes at most, for a who at the limit of an id whose
-  letters are of one byte each, so an act that is full passes.
+  `:builds-on`: with each id at its limit the row of the fact under
+  `:softland.store/builds-on` is about 16.5 KB at 64 lanes.
 
-  Not counted: the rows of the facts by value hold who and permission once
-  more for each fact under a marked key, and which keys are marked is read
-  from the record, after this check. Nor the use of a permission for one
-  exact act, the one row more that an accept under it writes
-  (`softland.store.gate.decision`, `use-of-its-permission`)."
-  18874368)
+  `:marked-keys`: a gate reads the row of the fact under
+  `:softland.store/marked-keys` for each act with a fact under a plain key,
+  so the number bounds a row that is read often: about 8.3 KB of keys and
+  9 KB of stamps at 32 keys."
+  {:facts       256
+   :based-on    1024
+   :value-bytes 65536
+   :act-bytes   18874368
+   :builds-on   64
+   :marked-keys 32})
+
+(def ceiling
+  "The most that a lane's limits can name, and so the most that an act holds
+  in any lane. The check refuses an act over it, before a gate reads a row
+  of the act's lane; and a limits fact that names a number over it.
+
+  Each number is the largest power of two, not below its default, at which
+  the act that is the heaviest for that limit alone stayed within about
+  100 ms of a gate's work, at most 110, in each of two runs of D4 of
+  `softland.store.gate-measures` (cloud machine of 4 cores, OpenJDK 21,
+  7 December 2026): the middle of its sends, less the door's part and less
+  the least act's middle. At the ceiling it took 72 and 94 ms for facts, 50
+  and 49 for the lanes built on, 71 and 62 for marked keys; at twice, 149
+  and 209, 99 and 127, 142 and 151. `:based-on` is its default: at 2,048 it
+  took 106 and 114 ms. The bytes of one value and of an act are their
+  defaults too: EDN's reader, which reads every frame, took 76 ms for a
+  whole number of 65,536 bytes of text, 316 ms at twice that and 1.2 s at
+  four times; and an act at the default of its bytes, 256 strings of
+  64 KiB, took a gate 1.3 s and 2.9 s already."
+  {:facts       512
+   :based-on    1024
+   :value-bytes 65536
+   :act-bytes   18874368
+   :builds-on   1024
+   :marked-keys 512})
+
+(def floor
+  "The least that a lane's limits can name. So an owner can always write a
+  lane's limits again: an act of one fact under `:softland.store/limits`
+  fits a lane whose limits are all at the floor."
+  {:facts       1
+   :based-on    0
+   :value-bytes 0
+   :act-bytes   1024
+   :builds-on   0
+   :marked-keys 0})
+
+(def size-words
+  "For each limit, the word of a refusal at the lane's number, which is what
+  its limits name or the default, and the word at the store's ceiling. An
+  act over the ceiling gets the store's word in every lane, before its
+  lane's limits are read: where the two numbers are one, no lane takes
+  more."
+  {:facts       {:lane :too-many-facts           :store :too-many-facts-for-the-store}
+   :based-on    {:lane :too-many-based-on        :store :too-many-based-on-for-the-store}
+   :builds-on   {:lane :builds-on-too-many-lanes :store :builds-on-too-many-lanes-for-the-store}
+   :marked-keys {:lane :too-many-marked-keys     :store :too-many-marked-keys-for-the-store}
+   :value-bytes {:lane :value-too-large          :store :value-too-large-for-the-store}
+   :act-bytes   {:lane :act-too-large            :store :act-too-large-for-the-store}})
 
 (def max-id-text
   "How many characters the printed text of an id, or of a fact's key, can
   have. A readable keyword has no greatest length in the form, and a row's
   key is made of two or three of these texts; so without this limit a key
-  had none."
+  had none. No lane changes it."
   256)
-
-(def max-builds-on
-  "With each id at its limit the row of the fact under
-  `:softland.store/builds-on` is about 16.5 KB."
-  64)
-
-(def max-marked-keys
-  "A gate reads the row of the fact under `:softland.store/marked-keys` for
-  each act with a fact under a plain key, so the number bounds a row that
-  is read often: about 8.3 KB of keys and 9 KB of stamps at the limits."
-  32)
 
 ;; ------------------------------------------------------- the time on the act
 
@@ -157,9 +207,14 @@
   and a mark is taken off by writing the set again without it. Who may read
   the lane's acts whole: `:members`, its holders and the who that a thing
   names, or `:everyone`, whoever may see the lane
-  (`softland.store.read-path.acts`). What each reads as when no fact says
-  it is `softland.store.gate.first-act/starts-with`. Who may see a lane is
-  no setting: it is the permissions that stand in it, a permission to
+  (`softland.store.read-path.acts`). The numbers that a gate holds the
+  lane's acts to (`default-limits`): a map that names some of them, each
+  within the floor and the ceiling; a number that it does not name is the
+  default, and the empty map gives back every default. An act is held to
+  the limits that stood before it, so the act that writes them is held to
+  the ones before. What each reads as when no fact says it is
+  `softland.store.gate.first-act/starts-with`. Who may see a lane is no
+  setting: it is the permissions that stand in it, a permission to
   everyone among them.
 
   A bare word is no store key. A fact of a tool under `:depot` or
@@ -194,7 +249,16 @@
     :value         :key-set
     :sits-on       :the-lane
     :setting       true
+    :written-again true}
+   :softland.store/limits
+   {:why           "a gate must read the numbers that it holds the lane's acts to"
+    :value         :limits
+    :sits-on       :the-lane
+    :setting       true
     :written-again true}})
+
+(def limits-key
+  :softland.store/limits)
 
 (def permission-key
   :softland.store/permission)
@@ -222,9 +286,9 @@
   "The door's map of shapes: each entry of `softland.store.act/shapes`, and
   more in the same language. `:arrived-act` is the two parts that the
   door adds and then the six parts of the maker's `:act`, read from
-  `act.clj`'s map in its order and with its options. `:lane-list` and
-  `:key-set` say no limit: a rule holds each, with a word of its own. A
-  value is never a list, so what fits `:lane-list` is a vector.
+  `act.clj`'s map in its order and with its options. `:lane-list`,
+  `:key-set` and `:limits` say no limit: a rule holds each, with a word of
+  its own. A value is never a list, so what fits `:lane-list` is a vector.
 
   The order of the parts is the order of the checks. A time that is absent,
   nil, no fixed-width integer, or below zero gives `:no-door-time`: one word
@@ -258,6 +322,14 @@
          :who-may-read-acts-word [:enum :members :everyone]
          :lane-list   [:seq-of :id]
          :key-set      [:set-of :id]
+         :limits
+         [:parts
+          [:facts       [:int {:min 0}] {:optional true :left-out true}]
+          [:based-on    [:int {:min 0}] {:optional true :left-out true}]
+          [:value-bytes [:int {:min 0}] {:optional true :left-out true}]
+          [:act-bytes   [:int {:min 0}] {:optional true :left-out true}]
+          [:builds-on   [:int {:min 0}] {:optional true :left-out true}]
+          [:marked-keys [:int {:min 0}] {:optional true :left-out true}]]
          :permission-value
          [:parts
           [:holder    :holder-party]
@@ -302,24 +374,32 @@
 
 (def rules
   "What a thing that has the shape `:arrived-act` must also keep, each with
-  its reason, in the order of the checks. `rule-checks` holds the code. No
-  rule reads the value of a fact under a plain key: the last step of the
-  check holds the bytes of such a value (`with-texts`).
+  its reason, in the order of the checks. `rule-checks` holds the code, and
+  `measures` the count of each rule of a limit; the reason of such a rule
+  is its word at the lane's number (`size-words`). No rule reads the value
+  of a fact under a plain key: the last step of the check holds the bytes
+  of such a value (`with-texts`).
 
   No marked key is in the store's namespace, so the store's own facts are
   never kept by value. Each rule of a store key keeps a fact with no value;
   a gate refuses the retract, but for a permission's, which is its end.
 
-  `:store-key-is-known` comes before the rules of a store key. So a fact
-  whose key is in `softland.store` and is not one of `store-keys` gets
-  `:store-key-not-known` and none of their words, whether it has a value or
-  none.
+  The three rules of a lane's limits come first: no lane's number can come
+  before them, so a fact that names a limit over the ceiling is refused
+  before a gate reads a row (`check`). They read only a fact under the
+  limits key. `:store-key-is-known` comes before the rules of the other
+  store keys. So a fact whose key is in `softland.store` and is not one of
+  `store-keys` gets `:store-key-not-known` and none of their words,
+  whether it has a value or none.
 
   `:place-named-once` holds a permission too: an act names the id of a
   permission in one fact at most, so no permission is changed twice, or
   given and ended, in one act."
   (into (vec act/rules)
-        [[:facts-within-the-limit              :too-many-facts]
+        [[:limits-fact-holds-limits            :limits-fact-not-limits]
+         [:limits-not-over-the-ceiling         :limit-over-the-ceiling]
+         [:limits-not-below-the-floor          :limit-below-the-floor]
+         [:facts-within-the-limit              :too-many-facts]
          [:based-on-within-the-limit           :too-many-based-on]
          [:store-key-is-known                  :store-key-not-known]
          [:depot-fact-holds-a-depot-word       :depot-fact-not-a-depot-word]
@@ -348,6 +428,7 @@
   "Every word with which `check` refuses."
   (into #{:malformed :unknown-part :value-too-large :act-too-large}
         (concat (map second rules)
+                (map :store (vals size-words))
                 (for [shape (vals shapes)
                       :when (= :parts (first shape))
                       [_ _ opts] (rest shape)
@@ -400,14 +481,36 @@
                       (= :ok (first (act/as-shape shapes shape (:v fact))))))
                 act)))
 
-(defn- count-within?
-  "What must hold: the rule of the value's shape passed, so the value is a
-  vector or a set."
-  [k most act]
-  (each-fact? (fn [fact]
-                (or (not= k (:k fact))
-                    (nil? (:v fact))
-                    (<= (count (:v fact)) most)))
+(defn- most-held
+  "The most entries that one fact under the key holds; 0 when no fact of the
+  act is under it with a value. What must hold: the rule of the value's
+  shape passed, so the value is a vector or a set."
+  [k act]
+  (transduce (keep (fn [fact] (when (and (= k (:k fact)) (some? (:v fact))) (count (:v fact)))))
+             max 0 (:facts act)))
+
+(defn limits-value
+  "The one form of a lane's limits: a map of each number that v names, or
+  nil for a thing that is no such value. The floor and the ceiling are
+  rules of their own. It never throws."
+  [v]
+  (try (let [[verdict one-form] (act/as-shape shapes :limits v)]
+         (when (= :ok verdict) one-form))
+       (catch Throwable _ nil)))
+
+(defn lane-limits
+  "The numbers that a lane holds its acts to, when its limits fact holds v:
+  each that v names, and the default of each other. nil, which is no fact,
+  gives every default. It never throws."
+  [v]
+  (merge default-limits (limits-value v)))
+
+(defn- each-limits-value?
+  "What must hold: the rule of the limits' shape passed."
+  [ok? act]
+  (each-fact? (fn [fact] (or (not= limits-key (:k fact))
+                             (nil? (:v fact))
+                             (ok? (limits-value (:v fact)))))
               act))
 
 (defn- permission-value-ids
@@ -441,17 +544,21 @@
                                 (:v fact))))
                     (:facts act)))))
 
+(def ^:private measures
+  "For each rule of a limit: the limit's name, and what the rule counts of
+  an act that has the shape `:arrived-act`. `check` holds the count to the
+  ceiling and keeps it, so that `held-to` can hold it to a lane's number."
+  {:facts-within-the-limit       [:facts (fn [act] (count (:facts act)))]
+   :based-on-within-the-limit    [:based-on (fn [act] (count (:based-on act)))]
+   :builds-on-within-the-limit   [:builds-on (fn [act] (most-held :softland.store/builds-on act))]
+   :marked-keys-within-the-limit [:marked-keys (fn [act] (most-held :softland.store/marked-keys act))]})
+
 (def ^:private rule-checks
-  "The code of each rule of `rules`. Each takes an act that has the shape
-  `:arrived-act`, in the one form that the engine gave, and may rest on the
-  rules before it: `check` stops at the first that is broken."
-  {:facts-within-the-limit
-   (fn [act] (<= (count (:facts act)) max-facts))
-
-   :based-on-within-the-limit
-   (fn [act] (<= (count (:based-on act)) max-based-on))
-
-   :store-key-is-known
+  "The code of each rule of `rules` that is not one of `measures`. Each
+  takes an act that has the shape `:arrived-act`, in the one form that the
+  engine gave, and may rest on the rules before it: `check` stops at the
+  first that is broken."
+  {:store-key-is-known
    (fn [act] (each-fact? (fn [fact] (or (not (in-store-namespace? (:k fact)))
                                         (store-key? (:k fact))))
                          act))
@@ -480,14 +587,8 @@
    :builds-on-fact-holds-lanes
    (fn [act] (value-fits-its-key? :softland.store/builds-on act))
 
-   :builds-on-within-the-limit
-   (fn [act] (count-within? :softland.store/builds-on max-builds-on act))
-
    :marked-keys-fact-holds-keys
    (fn [act] (value-fits-its-key? :softland.store/marked-keys act))
-
-   :marked-keys-within-the-limit
-   (fn [act] (count-within? :softland.store/marked-keys max-marked-keys act))
 
    ;; A mark of one of the store's own keys is refused: a permission and a
    ;; setting are never kept in the order by value.
@@ -496,6 +597,15 @@
                                         (nil? (:v fact))
                                         (not-any? in-store-namespace? (:v fact))))
                          act))
+
+   :limits-fact-holds-limits
+   (fn [act] (value-fits-its-key? limits-key act))
+
+   :limits-not-over-the-ceiling
+   (fn [act] (each-limits-value? (fn [limits] (every? (fn [[limit n]] (<= n (get ceiling limit))) limits)) act))
+
+   :limits-not-below-the-floor
+   (fn [act] (each-limits-value? (fn [limits] (every? (fn [[limit n]] (<= (get floor limit) n)) limits)) act))
 
    :place-named-once
    (fn [act] (apply distinct? (map (juxt :e :k) (:facts act))))
@@ -542,65 +652,99 @@
 
 ;; ------------------------------------------------------------------ the check
 
+(defn- in-its-one-form
+  "What a permission says and a lane's limits, each in its one form; any
+  other value as it is."
+  [k v]
+  (cond
+    (nil? v) nil
+    (= permission-key k) (permission-value v)
+    (= limits-key k) (limits-value v)
+    :else v))
+
 (defn- with-texts
   "The last step of the check: the values. What must hold: the act is the
   engine's one form and kept each rule, so each value is in its normal
-  form.
+  form. `measured` is what the rules counted.
 
   Under a plain key the fact's `:v` becomes nil: a gate reads nothing of a
   tool's value. Under a store key `:v` stays beside the text, for a gate's
-  checks. What a permission says is put in its one form first
-  (`permission-value`), so the row's text is the text of that form.
+  checks. What a permission says, and a lane's limits, are put in the one
+  form first (`in-its-one-form`), so the row's text is the text of that
+  form.
 
-  The step ends at the first value over `max-value-bytes`: no text of a
-  later value is made. So of an act with both faults the word is
-  `:value-too-large`. `max-act-bytes` says what the sum counts.
+  The step ends at the first value over the ceiling's `:value-bytes`: no
+  text of a later value is made. So of an act with both faults the word is
+  the one of the value. `default-limits` says what the sum of `:act-bytes`
+  counts. It keeps the bytes of the largest value under a plain key, and
+  the sum.
 
   The text of each value is made once, and of the act's who and of its
   permission once. The count of a text makes no array."
-  [act]
-  (let [texted (reduce (fn [[facts total] fact]
-                         (let [v (if (= permission-key (:k fact))
-                                   (some-> (:v fact) permission-value)
-                                   (:v fact))]
+  [act measured]
+  (let [most-of-one (long (:value-bytes ceiling))
+        texted (reduce (fn [[facts total largest] fact]
+                         (let [v (in-its-one-form (:k fact) (:v fact))]
                            (if (nil? v)
-                             [(conj facts (assoc fact :text nil)) total]
+                             [(conj facts (assoc fact :text nil)) total largest]
                              (let [^String value-text (text/text v)
                                    size (long (text/utf8-count value-text))
                                    plain? (not (store-key? (:k fact)))]
-                               (if (and plain? (< max-value-bytes size))
-                                 (reduced :value-too-large)
+                               (if (and plain? (< most-of-one size))
+                                 (reduced :over-the-ceiling)
                                  [(conj facts (cond-> (assoc fact :v v :text value-text)
                                                 plain? (assoc :v nil)))
-                                  (+ total size)])))))
-                       [[] 0]
+                                  (+ (long total) size)
+                                  (if plain? (max (long largest) size) largest)])))))
+                       [[] 0 0]
                        (:facts act))]
-    (if (= :value-too-large texted)
-      {:refuse :value-too-large}
-      (let [[facts values-total] texted
+    (if (= :over-the-ceiling texted)
+      {:refuse (get-in size-words [:value-bytes :store])}
+      (let [[facts values-total largest] texted
             for-each-fact (+ (long (text/utf8-count (id-text (:who act))))
                              (long (if-let [permission (:permission act)]
                                      (text/utf8-count (id-text permission))
                                      0)))
             total (+ (long values-total) (* (count facts) for-each-fact))]
-        (if (< max-act-bytes total)
-          {:refuse :act-too-large}
-          {:ok (assoc act :facts facts)})))))
+        (if (< (long (:act-bytes ceiling)) total)
+          {:refuse (get-in size-words [:act-bytes :store])}
+          {:ok (assoc act :facts facts)
+           :measured (conj measured [:value-bytes largest] [:act-bytes total])})))))
 
 (defn- check*
   [thing]
   (let [[verdict got] (act/as-shape shapes :arrived-act thing)]
     (if (= :no verdict)
       {:refuse (or got :malformed)}
-      (if-let [reason (some (fn [[rule reason]] (when-not ((get rule-checks rule) got) reason)) rules)]
-        {:refuse reason}
-        (with-texts got)))))
+      (loop [left rules
+             measured []]
+        (if-let [[rule reason] (first left)]
+          (if-let [[limit counted] (get measures rule)]
+            (let [n (long (counted got))]
+              (if (< (long (get ceiling limit)) n)
+                {:refuse (get-in size-words [limit :store])}
+                (recur (rest left) (conj measured [limit n]))))
+            (if ((get rule-checks rule) got)
+              (recur (rest left) measured)
+              {:refuse reason :measured measured}))
+          (with-texts got measured))))))
 
 (defn check
-  "The check of what arrived: {:ok act}, with the act in its one form on
-  arrival, or {:refuse reason}, with one of `reasons`. What must hold: the
-  thing is no stray (`stray-reason` gave nil for it). It never throws: each
-  throw becomes :malformed.
+  "The check of what arrived, held to the store's ceiling. What must hold:
+  the thing is no stray (`stray-reason` gave nil for it). It never throws:
+  each throw becomes :malformed. It gives one of three:
+
+    {:ok act :measured counts}
+    {:refuse reason :measured counts}
+        it is within the ceiling; what a lane's numbers say of it is
+        `held-to`'s, after the lane's limits are read, when it kept a
+        count (`waits-for-the-lanes-limits?`)
+    {:refuse reason}
+        no lane's numbers change it: a fault of the shape, or a count over
+        the ceiling, with the store's word for that limit (`size-words`)
+
+  `counts` is `[limit n]` for each limit that the check met before it
+  stopped, in the order of the check.
 
   The shape, then the rules, then the values. So a fault of the maker's
   form comes out with `act.clj`'s own word, and of a thing with a fault that
@@ -620,3 +764,22 @@
   [thing]
   (try (check* thing)
        (catch Throwable _ {:refuse :malformed})))
+
+(defn waits-for-the-lanes-limits?
+  "True for what `check` gave when a lane's numbers can still change it: it
+  kept a count. A refusal that came before the first count keeps none."
+  [checked]
+  (boolean (seq (:measured checked))))
+
+(defn held-to
+  "What `check` gave, held to a lane's numbers, `limits`, each within the
+  ceiling: {:ok act} or {:refuse reason}. The first count that the check
+  kept, in its order, that is over the lane's number gives the lane's word
+  for that limit (`size-words`); else what the check gave. So the word is
+  the one that the check gives when it holds its counts to the lane's
+  numbers in the place of the ceiling's."
+  [checked limits]
+  (if-let [limit (some (fn [[limit n]] (when (< (long (get limits limit)) (long n)) limit))
+                       (:measured checked))]
+    {:refuse (get-in size-words [limit :lane])}
+    (dissoc checked :measured)))

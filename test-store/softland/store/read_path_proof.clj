@@ -547,7 +547,7 @@
                 [(assoc good :asks [:place :note-41]) :place-not-named]
                 [(dissoc good :asker) :no-one-asker]
                 [(assoc good :lanes []) :lanes-not-named-one-way]
-                [(assoc good :lanes (mapv #(keyword (str "l" %)) (range 66))) :too-many-lanes]
+                [(assoc good :lanes (mapv #(keyword (str "l" %)) (range (inc query/max-lanes-of-one-read)))) :too-many-lanes]
                 [(assoc good :asks [:range [:b] [:a]]) :range-ends-out-of-order]
                 [(assoc good :asks [:place :main :softland.store/depot]) :store-key-not-asked-for]
                 [(assoc good :asker (perm/long-person 300)) :id-over-the-limit]]
@@ -3387,6 +3387,48 @@
            "| what points at :moss under :topic, level since" (:level-since (first (:orders points)))
            "| what the lane builds on, read by its person:" (pr-str (:value builds-on)))))
 
+(deftest what-a-lane-lets-in-is-read-whole
+  (let [lane :limits-raised
+        rae (person :rae)
+        _ (make! lane rae)
+        _ (give! lane rae (person :seb) :see)
+        limits {:facts 512 :builds-on 1024 :marked-keys 512}
+        _ (put! rae lane [(fact lane :softland.store/limits limits)])
+        read-limits (fn [asker] (ask {:asks [:place lane :softland.store/limits] :asker asker :lanes [lane] :stores-own-facts true}))
+        by-owner (read-limits rae)
+        by-seer (read-limits (person :seb))
+        by-outsider (read-limits (person :outsider))
+        shelf (mapv (fn [i] (fact :shelf (keyword (str "slot-" i)) (str "item " i))) (range 512))
+        based-on (into {} (map (fn [i] [[[lane (UUID. 0 (inc i))] 0] i])) (range 1024))
+        big (put! {:version 1 :who rae :lane lane :permission (perm/permission-id (perm rae lane))
+                   :facts shelf :based-on based-on})
+        entity (ask {:asks [:entity :shelf] :asker (person :seb) :lanes [lane]})
+        acts (acts-read lane (:stamp big) 1 rae)
+        listed (mapv #(keyword (str "lane-" %)) (range 1024))
+        marks (set (map #(keyword (str "key-" %)) (range 512)))
+        _ (put! rae lane [(fact lane :softland.store/builds-on listed) (fact lane :softland.store/marked-keys marks)])
+        _ (put! rae lane [(fact :item-1 :key-511 :found)])
+        settings (fn [k] (:value (:place (ask {:asks [:place lane k] :asker rae :lanes [lane] :stores-own-facts true}))))
+        pointed (ask {:asks [:points-at :key-511 :found] :asker rae :lanes [lane]})]
+    (check "a lane's limits are read as its other settings are, at their place under :stores-own-facts: its owner and a holder who may only see read what the owner wrote; an asker who may not see the lane is told nothing of it"
+           [limits limits nil true]
+           [(:value (:place by-owner)) (:value (:place by-seer)) (:value (:place by-outsider)) (boolean (seq (:left-out by-outsider)))])
+    (check "under the lane's raised limits an act of 512 facts on one entity and 1,024 entries of based-on, the most in any lane, is taken, and comes back whole: a read of the entity by a holder who may only see gives the 512 places, each with its value, and a read of the lane's acts by its owner gives the thing as it arrived"
+           [true 512 (into {} (map (fn [{:keys [e k v]}] [[e k] v])) shelf) true]
+           [(:accepted? big) (count (:places entity))
+            (into {} (map (fn [[place p]] [place (:value p)])) (:places entity))
+            (= (assoc (thing-of-act big rae lane shelf) :based-on based-on) (:thing (first (:acts acts))))])
+    (check "the act's 1,024 entries of based-on come back whole in the thing; the list of 1,024 lanes that the lane builds on and its 512 marked keys, the most in any lane, are read back whole at their places, and a fact under the 512th marked key is found by what points at its value"
+           [based-on listed marks #{[:item-1 :key-511]}]
+           [(:based-on (:thing (first (:acts acts)))) (settings :softland.store/builds-on) (settings :softland.store/marked-keys)
+            (set (keys (:places pointed)))])
+    (shown "a lane's limits, read at their place: by its owner" (pr-str (:value (:place by-owner)))
+           "| by a holder who may only see" (pr-str (:value (:place by-seer)))
+           "| by an asker who may not see the lane, left out:" (pr-str (:left-out by-outsider))
+           "| an act of 512 facts and 1,024 entries of based-on" (pr-str (:answer (:answer big)))
+           "| its entity read back:" (count (:places entity)) "places | its thing read back with"
+           (count (:facts (:thing (first (:acts acts))))) "facts and" (count (:based-on (:thing (first (:acts acts))))) "entries of based-on")))
+
 (defn- the-checks-of-the-first-cluster
   "Runs the checks in the order in which the proof tells them. Later checks
   build on the lanes that earlier ones made. The checks that count the
@@ -3431,6 +3473,7 @@
   (a-read-of-acts-reads-standing-and-setting-at-one-moment)
   (a-key-that-is-a-uuid)
   (a-lane-born-with-a-lend-and-settings)
+  (what-a-lane-lets-in-is-read-whole)
   (the-first-thing-a-function-is-given)
   (the-module-is-started-again))
 

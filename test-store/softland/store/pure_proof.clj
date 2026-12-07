@@ -294,9 +294,15 @@
   (assoc good declaration/time-part t))
 
 (defn- verdict
-  "What the declaration's check gave, as one word: :ok, or its reason."
+  "What the declaration gave, as one word: :ok, or its reason. Where the
+  check waits for a lane's limits it is held to the default limits: the
+  word of a lane that has no limits fact, which is the word that every lane
+  had before a lane could choose."
   [checked]
-  (if (contains? checked :ok) :ok (:refuse checked)))
+  (let [held (if (declaration/waits-for-the-lanes-limits? checked)
+               (declaration/held-to checked declaration/default-limits)
+               checked)]
+    (if (contains? held :ok) :ok (:refuse held))))
 
 (defn- verdicts
   "Takes rows [what thing word]. Gives them as cases: the check of the thing
@@ -402,9 +408,9 @@
                           [(= v back) (= (class v) (class back))]))
                  [true true]])
         (filter some? edn-values))
-   [["a part inside 65 collections is written #too-deep, and one inside 64 is written out"
-     (fn [] [(str/includes? (text/text (nested 65)) "#too-deep")
-             (str/includes? (text/text (nested 64)) "#too-deep")])
+   [["a part inside 260 collections is written #too-deep, and one inside 259 is written out: three more than a value can be inside, for the fact, the facts and the act around it"
+     (fn [] [(str/includes? (text/text (nested 260)) "#too-deep")
+             (str/includes? (text/text (nested 259)) "#too-deep")])
      [true false]]
     ["the id of a row's key: a keyword as it prints, a UUID as its 36 characters"
      (fn [] [(declaration/id-text :tool/class) (declaration/id-text (uuid 7))])
@@ -514,7 +520,7 @@
 ;; ---------------------------------------------------------- the declaration
 
 (def ^:private declared-shapes
-  "The eight shapes that the door adds, written out here a second time. What
+  "The nine shapes that the door adds, written out here a second time. What
   arrives holds the time on the act after the act-id: a fixed-width integer
   of 0 or more, with no bound above."
   {:arrived-act
@@ -531,6 +537,14 @@
    :who-may-read-acts-word [:enum :members :everyone]
    :lane-list [:seq-of :id]
    :key-set [:set-of :id]
+   :limits
+   [:parts
+    [:facts [:int {:min 0}] {:optional true :left-out true}]
+    [:based-on [:int {:min 0}] {:optional true :left-out true}]
+    [:value-bytes [:int {:min 0}] {:optional true :left-out true}]
+    [:act-bytes [:int {:min 0}] {:optional true :left-out true}]
+    [:builds-on [:int {:min 0}] {:optional true :left-out true}]
+    [:marked-keys [:int {:min 0}] {:optional true :left-out true}]]
    :permission-value
    [:parts
     [:holder :holder-party]
@@ -551,7 +565,10 @@
 
 (def ^:private declared-rules
   "The rules of the declaration, written out here a second time."
-  [[:facts-within-the-limit :too-many-facts]
+  [[:limits-fact-holds-limits :limits-fact-not-limits]
+   [:limits-not-over-the-ceiling :limit-over-the-ceiling]
+   [:limits-not-below-the-floor :limit-below-the-floor]
+   [:facts-within-the-limit :too-many-facts]
    [:based-on-within-the-limit :too-many-based-on]
    [:store-key-is-known :store-key-not-known]
    [:depot-fact-holds-a-depot-word :depot-fact-not-a-depot-word]
@@ -568,8 +585,10 @@
    [:ids-within-the-limit :id-too-long]])
 
 (def ^:private declared-reasons
-  "Each word with which the check refuses: `act.clj`'s six and the door's
-  eighteen, the word of the time's part and the two of the last step among
+  "Each word with which the check refuses, or with which it is refused once
+  it is held to a lane's limits: `act.clj`'s six and the door's
+  twenty-seven, the word of the time's part, the two of the last step, the
+  three of a limits fact and the store's six words of its ceiling among
   them."
   #{:malformed :unknown-part :unknown-version :who-not-a-party :permission-not-an-id :empty-act
     :no-door-time :too-many-facts :too-many-based-on
@@ -579,8 +598,12 @@
     :builds-on-fact-not-a-list-of-lanes
     :builds-on-too-many-lanes :marked-keys-fact-not-a-set-of-keys :too-many-marked-keys
     :marked-key-in-the-stores-namespace
+    :limits-fact-not-limits :limit-over-the-ceiling :limit-below-the-floor
     :place-named-twice :replaces-own-fact :id-too-long
-    :value-too-large :act-too-large})
+    :value-too-large :act-too-large
+    :too-many-facts-for-the-store :too-many-based-on-for-the-store
+    :builds-on-too-many-lanes-for-the-store :too-many-marked-keys-for-the-store
+    :value-too-large-for-the-store :act-too-large-for-the-store})
 
 (def ^:private declaration-parts-cases
   "The declarations of the door, each against its second writing here, and
@@ -588,14 +611,14 @@
   [["the door's map of shapes holds each shape of act.clj as act.clj declares it"
     (fn [] (= act/shapes (select-keys declaration/shapes (keys act/shapes))))
     true]
-   ["the eight shapes that the door adds: what arrives, the act-id and the time on the act and then the maker's six parts, with no depot, whose facts are the maker's own; a depot word; the three shapes of what a permission says; and the values of the three settings that take a second write"
+   ["the nine shapes that the door adds: what arrives, the act-id and the time on the act and then the maker's six parts, with no depot, whose facts are the maker's own; a depot word; the three shapes of what a permission says; and the values of the four settings that take a second write"
     (fn [] (apply dissoc declaration/shapes (keys act/shapes)))
     declared-shapes]
    ["the name of the part that holds the time on the act is the one that the shape of what arrives holds, and that shape takes any fixed-width integer not below zero: it has no bound above"
     (fn [] (let [[part shape] (nth (:arrived-act declaration/shapes) 2)]
              [declaration/time-part (= part declaration/time-part) shape]))
     [:door-time true [:int {:min 0}]]]
-   ["the fifteen rules, each with its reason, none of them about a depot of the thing; the six of the settings that take a second write stand after the two rules of a permission fact"
+   ["the eighteen rules, each with its reason, none of them about a depot of the thing; the three of a lane's limits come first, before any limit of the lane's own, and the six of the other settings that take a second write stand after the two rules of a permission fact"
     (fn [] declaration/rules)
     declared-rules]
    ["the words with which the check refuses, read from the two declarations, the word of the time's part among them, and the two of its last step"
@@ -604,15 +627,29 @@
    ["the four words of a stray, in the order tested: none says a gate, since an act-id names no depot"
     (fn [] declaration/stray-reasons)
     [:no-act-id :act-id-malformed :id-too-long :act-id-of-another-lane]]
-   ["the seven limits: facts, entries of based-on, the bytes of one value's text, the bytes of text that one act writes into the rows of its facts, the text of an id, the lanes that a lane builds on, the keys that a lane marks"
-    (fn [] [declaration/max-facts declaration/max-based-on declaration/max-value-bytes
-            declaration/max-act-bytes declaration/max-id-text
-            declaration/max-builds-on declaration/max-marked-keys])
-    [256 1024 65536 18874368 256 64 32]]
-   ["the bound on an act is 256 values at the bound of one value, and 8,192 bytes of who and permission for each of 256 facts"
-    (fn [] (= declaration/max-act-bytes (* 256 (+ 65536 8192))))
+   ["the six limits that a lane can choose, at their defaults, which are the numbers of every lane before a lane could choose: facts, entries of based-on, the bytes of one value's text, the bytes of text that one act writes into the rows of its facts, the lanes that a lane builds on, the keys that a lane marks; and the text of an id, which no lane changes"
+    (fn [] [declaration/default-limits declaration/max-id-text])
+    [{:facts 256 :based-on 1024 :value-bytes 65536 :act-bytes 18874368 :builds-on 64 :marked-keys 32} 256]]
+   ["the default bound on an act is 256 values at the bound of one value, and 8,192 bytes of who and permission for each of 256 facts"
+    (fn [] (= (:act-bytes declaration/default-limits) (* 256 (+ 65536 8192))))
     true]
-   ["the five store keys, the shape of the value of each, which is a setting, and which setting is written again; the three old keys of permissions and of who may see, any other key in the store's namespace, and a bare word are no store keys"
+   ["the store's ceiling over every lane's limits, and the floor under them: no ceiling is below its default and no floor above it, and the entries of based-on, the bytes of one value and the bytes of one act take no more than their defaults in any lane"
+    (fn [] [declaration/ceiling declaration/floor
+            (every? (fn [[limit n]] (<= (get declaration/floor limit) n (get declaration/ceiling limit))) declaration/default-limits)
+            (select-keys declaration/ceiling [:based-on :value-bytes :act-bytes])])
+    [{:facts 512 :based-on 1024 :value-bytes 65536 :act-bytes 18874368 :builds-on 1024 :marked-keys 512}
+     {:facts 1 :based-on 0 :value-bytes 0 :act-bytes 1024 :builds-on 0 :marked-keys 0}
+     true
+     {:based-on 1024 :value-bytes 65536 :act-bytes 18874368}]]
+   ["each limit has two words: the lane's, which is the word that a limit had before a lane could choose, and the store's, for its ceiling"
+    (fn [] declaration/size-words)
+    {:facts       {:lane :too-many-facts           :store :too-many-facts-for-the-store}
+     :based-on    {:lane :too-many-based-on        :store :too-many-based-on-for-the-store}
+     :builds-on   {:lane :builds-on-too-many-lanes :store :builds-on-too-many-lanes-for-the-store}
+     :marked-keys {:lane :too-many-marked-keys     :store :too-many-marked-keys-for-the-store}
+     :value-bytes {:lane :value-too-large          :store :value-too-large-for-the-store}
+     :act-bytes   {:lane :act-too-large            :store :act-too-large-for-the-store}}]
+   ["the six store keys, the shape of the value of each, which is a setting, and which setting is written again; the three old keys of permissions and of who may see, any other key in the store's namespace, and a bare word are no store keys"
     (fn [] [(into {} (map (fn [[k entry]] [k (:value entry)])) declaration/store-keys)
             declaration/setting-keys
             declaration/second-write-settings
@@ -621,21 +658,22 @@
                   [:softland.store/depot :softland.store/permission
                    :softland.store/run-permission :softland.store/act-permission
                    :softland.store/who-may-see :softland.store/who-may-read-acts
-                   :softland.store/builds-on :softland.store/marked-keys
+                   :softland.store/builds-on :softland.store/marked-keys :softland.store/limits
                    :softland.store/lock-request :softland.store/owner
                    :class :depot :permission :lock-request :tool/depot :owner
-                   :who-may-see :who-may-read-acts :builds-on :marked-keys :tool/marked-keys])])
+                   :who-may-see :who-may-read-acts :builds-on :marked-keys :tool/marked-keys :limits])])
     [{:softland.store/depot :depot-word :softland.store/permission :permission-value
       :softland.store/who-may-read-acts :who-may-read-acts-word
-      :softland.store/builds-on :lane-list :softland.store/marked-keys :key-set}
+      :softland.store/builds-on :lane-list :softland.store/marked-keys :key-set
+      :softland.store/limits :limits}
      #{:softland.store/depot :softland.store/who-may-read-acts
-       :softland.store/builds-on :softland.store/marked-keys}
-     #{:softland.store/who-may-read-acts :softland.store/builds-on :softland.store/marked-keys}
+       :softland.store/builds-on :softland.store/marked-keys :softland.store/limits}
+     #{:softland.store/who-may-read-acts :softland.store/builds-on :softland.store/marked-keys :softland.store/limits}
      :softland.store/permission
-     [true true false false false true true true false false false false false false false false false false false false false]]]
+     [true true false false false true true true true false false false false false false false false false false false false false false]]]
    ["the store's namespace, and each store key is in it"
     (fn [] [declaration/store-namespace (set (map namespace (keys declaration/store-keys))) (count declaration/store-keys)])
-    ["softland.store" #{"softland.store"} 5]]])
+    ["softland.store" #{"softland.store"} 6]]])
 
 (def ^:private stray-rows
   "One thing for each word of a stray, and things that are no stray."
@@ -858,7 +896,7 @@
    ["a who that is a string" (assoc good :who "alice") :who-not-a-party]
    ["a who that is everyone: everyone holds and never acts" (assoc good :who :anyone) :who-not-a-party]
    ["a value that is no value of the form: a ratio" (arrived 1 (value-at :note-1 :text 1/3)) :malformed]
-   ["a value inside 33 collections" (arrived 1 (value-at :note-1 :text (nested 33))) :malformed]
+   ["a value inside 257 collections" (arrived 1 (value-at :note-1 :text (nested 257))) :malformed]
    ["facts that are no sequence" (assoc good :facts {:e :note-1}) :malformed]
    ["a fact that is no map" (assoc good :facts [5]) :malformed]])
 
@@ -1010,7 +1048,7 @@
   "An act of 256 facts at the bound of one value, 65,536 bytes each, under a
   who of 256 characters and a permission UUID of 36 characters: 256 times
   (65,536 + 292) = 16,851,968 bytes of text into the rows of its facts,
-  within `max-act-bytes` (18,874,368). With `more` > 0 the last value has
+  within the default `:act-bytes` (18,874,368). With `more` > 0 the last value has
   `more` letters more."
   [more]
   (let [id (long-id 256)
@@ -1027,7 +1065,7 @@
   hold 18,874,368 + `more` bytes of text: 288 facts under a 256-character
   who and a 36-character permission UUID (292 bytes each, 84,096 in all),
   286 values of 65,536 bytes, one of 30,000 bytes, and one of 16,976 + `more`
-  bytes, none over `max-value-bytes`."
+  bytes, none over the default `:value-bytes`."
   [more]
   (let [id (long-id 256)
         who (perm/long-person 256)
@@ -1077,14 +1115,14 @@
                                   (-> (step-act-at-the-bound 0)
                                       (assoc-in [:facts 286 :v] (text-of-bytes (+ 46976 more)))
                                       (assoc-in [:facts 287 :v] nil)))]
-             [(bytes-in-rows (with-a-retract 1)) (verdict (#'declaration/with-texts (with-a-retract 1)))
-              (bytes-in-rows (with-a-retract 0)) (verdict (#'declaration/with-texts (with-a-retract 0)))
+             [(bytes-in-rows (with-a-retract 1)) (verdict (#'declaration/with-texts (with-a-retract 1) []))
+              (bytes-in-rows (with-a-retract 0)) (verdict (#'declaration/with-texts (with-a-retract 0) []))
               (- (bytes-in-rows (with-a-retract 1)) (bytes-in-rows (update (with-a-retract 1) :facts pop)))]))
-    [18874369 :act-too-large 18874368 :ok 292]]
-   ["a thing that the last step refuses gives its word and no act: no part of its one form comes out"
+    [18874369 :act-too-large-for-the-store 18874368 :ok 292]]
+   ["a thing that the last step refuses gives its word and no act: no part of its one form comes out, and nothing that a lane's limits could change, since the two bounds are at the store's ceiling"
     (fn [] [(declaration/check (arrived 1 (value-at :note-1 :text over-the-bound)))
-            (#'declaration/with-texts (step-act-at-the-bound 1))])
-    [{:refuse :value-too-large} {:refuse :act-too-large}]]])
+            (#'declaration/with-texts (step-act-at-the-bound 1) [])])
+    [{:refuse :value-too-large-for-the-store} {:refuse :act-too-large-for-the-store}]]])
 
 (def ^:private order-rows
   "Things with two faults. The part that is declared first, the shape before
@@ -1120,8 +1158,14 @@
    ["a permission that is no uuid, and two facts on one place: the shape comes before a rule"
     (assoc (arrived 1 (value-at :note-1 :text "a") (value-at :note-1 :text "b")) :permission [(person :alice) :alice :alice])
     :permission-not-an-id]
-   ["257 facts, each with a value over the bound: the limit of the facts, before one text is made"
-    (apply arrived 1 (map (fn [i] (value-at (keyword (str "note-" i)) :text over-the-bound)) (range 257))) :too-many-facts]
+   ["257 facts, each with a value over the bound: the store's bound on a value, which no lane's limits change, so it is said before the lane's limit of the facts is read"
+    (apply arrived 1 (map (fn [i] (value-at (keyword (str "note-" i)) :text over-the-bound)) (range 257))) :value-too-large-for-the-store]
+   ["513 facts, each with a value over the bound: the store's bound on the facts, before one text is made"
+    (apply arrived 1 (map (fn [i] (value-at (keyword (str "note-" i)) :text over-the-bound)) (range 513))) :too-many-facts-for-the-store]
+   ["257 facts, and a key in the store's namespace that the store does not know: the lane's limit of the facts, which comes first, once the lane's limits are read"
+    (apply arrived 1 (value-at :note-1 :softland.store/owner) (map (fn [i] (value-at (keyword (str "note-" i)) :text "a")) (range 2 258))) :too-many-facts]
+   ["a limits fact over the ceiling and 257 facts: the limits' rule, which comes before every limit of the lane's own"
+    (apply arrived 1 {:e :alice :k :softland.store/limits :v {:facts 513}} (map (fn [i] (value-at (keyword (str "note-" i)) :text "a")) (range 256))) :limit-over-the-ceiling]
    ["a depot fact whose value is no depot word, and a key in the store's namespace that the store does not know: the key gives the word"
     (arrived 1 {:e :alice :k :softland.store/depot :v :fast} (value-at :note-1 :softland.store/owner)) :store-key-not-known]
    ["a wrong word of who may read a lane's acts, and a permission fact that does not sit on an id: the rules of a permission come first"
@@ -1143,10 +1187,10 @@
     (arrived 1 {:e :alice :k :softland.store/builds-on :v [(long-id 257)]} (value-at :note-1 :text "a") (value-at :note-1 :text "b")) :place-named-twice]
    ["a value over the bound on an entity whose id is too long: the last rule comes before the last step"
     (arrived 1 (value-at (long-id 257) :text over-the-bound)) :id-too-long]
-   ["a value over its bound in an act that is over its bound: the value's word, the first of the two"
-    (assoc-in (full-act 0) [:facts 0 :v] (text-of-bytes 2100000)) :value-too-large]
+   ["a value over its bound in an act that is over its bound: the value's word, the first of the two, and the store's"
+    (assoc-in (full-act 0) [:facts 0 :v] (text-of-bytes 2100000)) :value-too-large-for-the-store]
    ["the same with the value as the last fact of the act: the value's word still"
-    (assoc-in (full-act 0) [:facts 255 :v] (text-of-bytes 2100000)) :value-too-large]])
+    (assoc-in (full-act 0) [:facts 255 :v] (text-of-bytes 2100000)) :value-too-large-for-the-store]])
 
 (defn- many-facts
   "An act with n facts, each with a value on its own place."
@@ -1158,16 +1202,16 @@
   [["256 facts" (many-facts 256) :ok]
    ["257 facts" (many-facts 257) :too-many-facts]
    ["1,024 entries of based-on" (assoc good :based-on (into {} (map (fn [i] [[(act-id 2) i] 1])) (range 1024))) :ok]
-   ["1,025 entries of based-on" (assoc good :based-on (into {} (map (fn [i] [[(act-id 2) i] 1])) (range 1025))) :too-many-based-on]
+   ["1,025 entries of based-on: over the ceiling, which is the default" (assoc good :based-on (into {} (map (fn [i] [[(act-id 2) i] 1])) (range 1025))) :too-many-based-on-for-the-store]
    ["a carried stamp of 2^62, and one that is the greatest long: a carried stamp has no bound above, since no gate reads it"
     (assoc good :based-on {[(act-id 2) 0] (bit-shift-left 1 62) [(act-id 2) 1] Long/MAX_VALUE}) :ok]
    ["a carried stamp of -1: no stamp is below zero" (assoc good :based-on {[(act-id 2) 0] -1}) :malformed]
    ["a value whose one text is 65,536 bytes, in 21,848 characters" (arrived 1 (value-at :note-1 :text at-the-bound)) :ok]
-   ["a value whose one text is 65,537 bytes, in 21,849 characters: the bound counts bytes" (arrived 1 (value-at :note-1 :text over-the-bound)) :value-too-large]
+   ["a value whose one text is 65,537 bytes, in 21,849 characters: the bound counts bytes, and it is the store's, which no lane raises" (arrived 1 (value-at :note-1 :text over-the-bound)) :value-too-large-for-the-store]
    ["a string of 65,534 letters, 65,536 bytes of text" (arrived 1 (value-at :note-1 :text (text-of-bytes 65536))) :ok]
-   ["a string of 65,535 letters, 65,537 bytes of text" (arrived 1 (value-at :note-1 :text (text-of-bytes 65537))) :value-too-large]
+   ["a string of 65,535 letters, 65,537 bytes of text" (arrived 1 (value-at :note-1 :text (text-of-bytes 65537))) :value-too-large-for-the-store]
    ["an act of 256 full values whose accept would write 16,851,968 bytes of text into the rows of its facts" (full-act 0) :ok]
-   ["the same act with one byte more in one value" (full-act 1) :value-too-large]
+   ["the same act with one byte more in one value" (full-act 1) :value-too-large-for-the-store]
    ["an entity of 256 characters" (arrived 1 (value-at (long-id 256) :text)) :ok]
    ["an entity of 257 characters" (arrived 1 (value-at (long-id 257) :text)) :id-too-long]
    ["what a lane builds on, 64 lanes" (arrived 1 {:e :alice :k :softland.store/builds-on :v (mapv #(keyword (str "lane-" %)) (range 64))}) :ok]
@@ -1184,8 +1228,8 @@
    ["a permission fact for a permission 32 deep" (arrived 1 (perm/permission-fact (deep-permission (person :bob) :alice 32))) :ok]
    ["a permission fact for a permission 32 deep that says see"
     (arrived 1 (perm/permission-fact (perm/given-permission (person :bob) :alice (deep-permission (person :bob) :alice 31) :see))) :ok]
-   ["a permission fact whose value is 33 collections deep: it is no value of the form, so the shape's word and not the rule's"
-    (arrived 1 {:e (uuid 9) :k :softland.store/permission :v (nested 33)}) :malformed]
+   ["a permission fact whose value is 257 collections deep: it is no value of the form, so the shape's word and not the rule's"
+    (arrived 1 {:e (uuid 9) :k :softland.store/permission :v (nested 257)}) :malformed]
    ["ids that hold UUIDs: a person's party id, the lane, the permission, an entity"
     (let [who (person (uuid 31)) lane (uuid 32)]
       {:act-id [lane (uuid 1)] declaration/time-part now :version 1 :who who :lane lane
@@ -1935,7 +1979,7 @@
     (fn [] (mapv (fn [x] [(decision/time-on x) (verdict (declaration/check x))])
                  [(assoc good :version 2) (assoc good :owner 1) (assoc good :facts (throwing))
                   (arrived 1 (value-at :note-1 :text over-the-bound))]))
-    [[now :unknown-version] [now :unknown-part] [now :malformed] [now :value-too-large]]]
+    [[now :unknown-version] [now :unknown-part] [now :malformed] [now :value-too-large-for-the-store]]]
    ["a thing with no usable time has none: no time, a nil one, a double, a time below zero; and a thing that is no map, or that throws when it is read"
     (fn [] (mapv decision/time-on [(without-time good) (at-time nil) (at-time 1.7E12) (at-time -1)
                                    nil 5 (throwing)]))
@@ -3374,7 +3418,7 @@
         word-of (fn [x] (let [after (walked-line empty-task :streaming (conj setup x))]
                           (or (:refused (get-in after [:answers (record/answer-key :lab (nth (:act-id x) 1))])) :accepted)))
         long-id (keyword (apply str (repeat 260 \a)))
-        refused-makers [(apply maker (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 257)))
+        refused-makers [(apply maker (map (fn [i] {:e (keyword (str "e" i)) :k :v :v i}) (range 513)))
                         (maker {:e :doc :k :body :v (apply str (repeat 70000 \x))})
                         (maker {:e :doc :k :v :v 1} {:e :doc :k :v :v 2})
                         (maker {:e :doc :k :softland.store/not-a-key :v 1})
@@ -3390,7 +3434,7 @@
      ["while a yes, or a give to a run, stands, another act, or an act by another run, is refused for what the row says, and an id never given is answered as never given"
       (fn [] (mapv word-of (drop 3 tries)))
       [:act-not-the-one-permitted :who-not-the-permissions-holder :permission-never-given]]
-     ["the maker's digest of an act that the declaration refuses under every yes is none: too many facts, a value over its bound, a place named twice, a key of the store's that is no store key, an id over its limit; the gate's digest of a thing that its declaration took still holds such an act's text, and is asked of no such act"
+     ["the maker's digest of an act that the declaration refuses under every yes, in every lane, is none: too many facts for the store's ceiling, a value over its bound, a place named twice, a key of the store's that is no store key, an id over its limit; the gate's digest of a thing that its declaration took still holds such an act's text, and is asked of no such act"
       (fn [] [(mapv digest/hex-for-a-yes refused-makers) (mapv #(some? (digest/hex-of-the-act %)) refused-makers)])
       [[nil nil nil nil nil] [true true true true true]]]
      ["an act at the declaration's limits has its digest, the same as the gate's: 256 facts, a value just under its bound, a fact that replaces a fact of an act-id that a door could have given it"
@@ -3932,7 +3976,7 @@
        8 :accepted 9 :accepted 14 :accepted 15 :lane-belongs-to-the-other-gate 16 :lane-belongs-to-the-other-gate
        17 :accepted 19 :who-not-the-permissions-holder 20 :permission-never-given 21 :who-not-the-permissions-holder
        22 :accepted 23 :replaced-fact-not-current 25 :accepted 26 :replaced-fact-not-current 27 :store-key-not-known
-       28 :value-too-large 801 :accepted}]
+       28 :value-too-large-for-the-store 801 :accepted}]
      ["two acts that replace the same fact: the first in the depot's order is accepted and the second is stale; the place holds the first one's value"
       (fn [] (let [row (get facts ":base :p1 :title")] [(words 1) (words 2) (:by-act row) (:value row)]))
       [:accepted :replaced-fact-not-current (uuid 1) "\"a\""]]
@@ -3973,7 +4017,7 @@
       [:accepted :replaced-fact-not-current (uuid 25)]]
      ["a thing that the declaration refuses has its word under its own act-id and no row of a fact: a key of the store's namespace that the store does not know, and a value over its bound"
       (fn [] [(words 27) (words 28) (count (rows-by 27)) (count (rows-by 28))])
-      [:store-key-not-known :value-too-large 0 0]]
+      [:store-key-not-known :value-too-large-for-the-store 0 0]]
      ["no refusal writes a fact: each row of a fact after the line was written by an act that was accepted, or was there before the line; the numbers of the acts whose rows the record holds"
       (fn [] (vec (sort (distinct (map (fn [[_ row]] (.getLeastSignificantBits ^UUID (:by-act row))) facts)))))
       [1 4 5 6 8 9 14 17 22 25 800]]
@@ -4325,9 +4369,9 @@
             (through (maker (assoc value-fact :sealed nil)))
             (through (maker {:e :alice :k :softland.store/depot :v :streaming :sealed (bytes-of 3)}))])
     (vec (repeat 4 [:goes-in :unknown-part]))]
-   ["no act: a value that is no value of the form: a ratio, a list, a record, a number that is not finite, a value inside 33 collections"
+   ["no act: a value that is no value of the form: a ratio, a list, a record, a number that is not finite, a value inside 257 collections"
     (fn [] (mapv (fn [v] (through (maker (assoc value-fact :v v))))
-                 [1/3 (list 1 2) (->Thing 1 2) Double/NaN (nested 33)]))
+                 [1/3 (list 1 2) (->Thing 1 2) Double/NaN (nested 257)]))
     (vec (repeat 5 [:goes-in :malformed]))]
    ["no act: a fact with a value whose :e is no id, or whose :k is no key: as given"
     (fn [] (mapv (fn [fact] (through (maker fact)))
@@ -4342,13 +4386,13 @@
     [[:goes-in :unknown-part] [:goes-in :unknown-part] "x" [:goes-in :unknown-part] :read-the-act]]
    ["no act: 1,025 entries of :based-on"
     (fn [] (through (assoc (maker value-fact) :based-on (into {} (map (fn [i] [[(act-id i) 0] 1])) (range 1025)))))
-    [:goes-in :too-many-based-on]]
+    [:goes-in :too-many-based-on-for-the-store]]
    ["no act: an id of 300 characters that is not the lane"
     (fn [] (through (maker {:e (long-id 300) :k :text})))
     [:goes-in :id-too-long]]
    ["no act: a value whose text is 65,537 bytes goes in, and a gate has the word; one of 65,536 is taken"
     (fn [] [(through (maker (assoc value-fact :v (text-of-bytes 65537)))) (through (maker (assoc value-fact :v (text-of-bytes 65536))))])
-    [[:goes-in :value-too-large] [:goes-in :ok]]]
+    [[:goes-in :value-too-large-for-the-store] [:goes-in :ok]]]
    ["no act: a fact under :softland.store/lock-request, as given: a gate refuses the key"
     (fn [] (through (maker {:e (uuid 70) :k :softland.store/lock-request :v 4})))
     [:goes-in :store-key-not-known]]])
@@ -4793,9 +4837,9 @@
     (fn [] (let [d (BigDecimal. (.pow BigInteger/TEN 2000) 2000)]
              [(text/text d) (held d)]))
     ["1M" 835]]
-   ["a part nested deeper than the text writes is weighed whole, with a stack of its own: a vector 100,000 deep weighs its 99,936 vectors past the text's 64, and its long"
+   ["a part nested deeper than the text writes is weighed whole, with a stack of its own: a vector 100,000 deep weighs its 99,741 vectors past the text's 259, and its long"
     (fn [] (held (nested 100000)))
-    99944]
+    99749]
    ["a part of a class that the weight does not know, and a thing that throws when it is read, are not weighed; the second has the digest of #unreadable, and neither throws"
     (fn [] [(weight-of {:p (Object.)}) (weight-of {:facts (throwing)})
             (= (vec (:digest (digest/weighed {:facts (throwing)} 100))) (vec (digest/digest {:facts (throwing)})))])
@@ -4970,7 +5014,7 @@
                                 (= (record/line-answer s row) (record/answer-of answer))))
                       (range 10))]))
     [[nil nil :unknown-version :permission-never-given :permission-never-given :replaced-fact-not-current
-      :value-too-large nil :permission-does-not-allow-writing :unknown-version] true]]
+      :value-too-large-for-the-store nil :permission-does-not-allow-writing :unknown-version] true]]
    ["the thing kept under a stamp is the thing that was decided there: the taken act, not the other thing under its act-id; the stranger's small refused thing and the declaration's"
     (fn [] (let [after @a-line-walked
                  thing-at (fn [s] (get-in after [:things (record/line-key :alice s)]))]
@@ -5060,6 +5104,267 @@
                                                (map (fn [i] (value-at (keyword (str "note-" i)) :text)) (range 256)))))])
     [:builds-on-fact-not-a-list-of-lanes :too-many-facts]]])
 
+;; ------------------------------------------------------------ a lane's limits
+
+(def ^:private limits-key :softland.store/limits)
+
+(defn- limits-act
+  "Alice's act into her own lane under the act-id `(act-id n)` that writes
+  her lane's limits, `v`, with these facts after it."
+  [n v & facts]
+  (apply arrived n {:e :alice :k limits-key :v v} facts))
+
+(defn- notes
+  "Alice's act under the act-id `(act-id n)` with `many` facts, each a value
+  on its own place."
+  [n many]
+  (apply arrived n (map (fn [i] (value-at (keyword (str "note-" i)) :text i)) (range many))))
+
+(defn- with-based-on
+  "Alice's least act with `many` entries of based-on."
+  [many]
+  (assoc good :based-on (into {} (map (fn [i] [[(act-id 2) i] 1])) (range many))))
+
+(defn- builds-on-lanes
+  "Alice's act that says that her lane builds on `many` lanes."
+  [many]
+  (arrived 1 {:e :alice :k :softland.store/builds-on :v (mapv #(keyword (str "lane-" %)) (range many))}))
+
+(defn- marking
+  "Alice's act that marks `many` keys of her lane."
+  [many]
+  (arrived 1 {:e :alice :k :softland.store/marked-keys :v (set (map #(keyword (str "key-" %)) (range many)))}))
+
+(defn- value-of-bytes
+  "Alice's act of one value whose one text is n bytes."
+  [n]
+  (arrived 1 (value-at :note-1 :text (text-of-bytes n))))
+
+(defn- act-of-bytes
+  "Alice's act of one fact whose accept would write n bytes of text into
+  the row of its fact, by the proof's own count (`bytes-in-rows`)."
+  [n]
+  (let [ids (- (bytes-in-rows (arrived 1 (value-at :note-1 :text ""))) 2)]
+    (arrived 1 (value-at :note-1 :text (text-of-bytes (- n ids))))))
+
+(defn- verdict-under
+  "What the declaration gave a thing in a lane whose limits fact holds
+  `limits`, as one word: held to that lane's numbers where the check waits
+  for them, as a gate holds it once it has read the fact."
+  [limits checked]
+  (let [held (if (declaration/waits-for-the-lanes-limits? checked)
+               (declaration/held-to checked (declaration/lane-limits limits))
+               checked)]
+    (if (contains? held :ok) :ok (:refuse held))))
+
+(def ^:private limits-fact-rows
+  "A fact under `:softland.store/limits`, as the declaration holds it: the
+  least thing at each edge of the ceiling and of the floor, and one thing
+  for each word of the three rules of the limits."
+  (concat
+   [["a lane's limits that name each of the six at the ceiling" (limits-act 1 declaration/ceiling) :ok]
+    ["a lane's limits that name each of the six at the floor" (limits-act 1 declaration/floor) :ok]
+    ["a lane's limits that name none: each number is the default" (limits-act 1 {}) :ok]
+    ["a lane's limits as one number and no map" (limits-act 1 512) :limits-fact-not-limits]
+    ["a lane's limits as a vector of pairs" (limits-act 1 [[:facts 512]]) :limits-fact-not-limits]
+    ["a lane's limits that name a limit that the store has not" (limits-act 1 {:facts 512 :rows 3}) :limits-fact-not-limits]
+    ["a lane's limits with a number below zero" (limits-act 1 {:based-on -1}) :limits-fact-not-limits]
+    ["a lane's limits with 512N: in the value's normal form it is the long 512" (limits-act 1 {:facts 512N}) :ok]
+    ["a lane's limits with a whole number that no long holds" (limits-act 1 {:facts 18446744073709551616N}) :limits-fact-not-limits]
+    ["a lane's limits with a number as a text" (limits-act 1 {:facts "512"}) :limits-fact-not-limits]]
+   (map (fn [[limit n]] [(str "a lane's limit of " (name limit) " one over the ceiling, " (inc n)) (limits-act 1 {limit (inc n)}) :limit-over-the-ceiling])
+        declaration/ceiling)
+   [["a lane's limit of facts at 0, one below the floor" (limits-act 1 {:facts 0}) :limit-below-the-floor]
+    ["a lane's limit of act-bytes at 1,023, one below the floor" (limits-act 1 {:act-bytes 1023}) :limit-below-the-floor]
+    ["a lane's limits with one number over the ceiling and one below the floor: the ceiling's rule comes first" (limits-act 1 {:facts 0 :based-on 4096}) :limit-over-the-ceiling]
+    ["a retract of a lane's limits: no value, so no rule of the limits holds it, and a gate says what a retract of a setting gets" (arrived 1 {:e :alice :k limits-key}) :ok]
+    ["a lane's limits on another entity than the lane: the declaration holds the value alone, and a gate says where a setting sits" (arrived 1 {:e :chair-7 :k limits-key :v {:facts 512}}) :ok]]))
+
+(def ^:private ceiling-rows
+  "Each count at the edge of the store's ceiling, in a lane with no limits
+  fact: at the ceiling, the lane's word of the default, or none where the
+  ceiling is the default; one over it, the store's word, which no lane's
+  limits change. The two bounds of bytes are at their defaults, and
+  `limit-rows` holds them."
+  [["512 facts" (notes 1 512) :too-many-facts]
+   ["513 facts" (notes 1 513) :too-many-facts-for-the-store]
+   ["1,024 entries of based-on: the ceiling is the default" (with-based-on 1024) :ok]
+   ["1,025 entries of based-on" (with-based-on 1025) :too-many-based-on-for-the-store]
+   ["what a lane builds on, 1,024 lanes" (builds-on-lanes 1024) :builds-on-too-many-lanes]
+   ["what a lane builds on, 1,025 lanes" (builds-on-lanes 1025) :builds-on-too-many-lanes-for-the-store]
+   ["512 marked keys" (marking 512) :too-many-marked-keys]
+   ["513 marked keys" (marking 513) :too-many-marked-keys-for-the-store]])
+
+(def ^:private lanes-rows
+  "Things in a lane whose limits fact holds `limits`, as a gate holds them
+  once it has read that fact. For each: the thing, the limits, and the word.
+  Each limit that a lane can raise, at the ceiling and one over it; each
+  that a lane lowers, at its edge, with the lane's word; and a limit that
+  the fact does not name, at its default."
+  [["257 facts in a lane whose limits name 512 facts" (notes 1 257) {:facts 512} :ok]
+   ["512 facts in that lane" (notes 1 512) {:facts 512} :ok]
+   ["513 facts in that lane: over the ceiling, the store's word" (notes 1 513) {:facts 512} :too-many-facts-for-the-store]
+   ["2 facts in a lane whose limits name 2" (notes 1 2) {:facts 2} :ok]
+   ["3 facts in that lane: the lane's word" (notes 1 3) {:facts 2} :too-many-facts]
+   ["257 facts in a lane whose limits name another limit alone: the default of facts holds" (notes 1 257) {:builds-on 1024} :too-many-facts]
+   ["1,025 entries of based-on in a lane whose limits name 0: over the ceiling, the store's word before the lane's" (with-based-on 1025) {:based-on 0} :too-many-based-on-for-the-store]
+   ["one entry of based-on in a lane whose limits name 0" (with-based-on 1) {:based-on 0} :too-many-based-on]
+   ["no entry of based-on in that lane" good {:based-on 0} :ok]
+   ["what a lane builds on, 1,024 lanes, in a lane whose limits name 1,024" (builds-on-lanes 1024) {:builds-on 1024} :ok]
+   ["what a lane builds on, 2 lanes, in a lane whose limits name 1" (builds-on-lanes 2) {:builds-on 1} :builds-on-too-many-lanes]
+   ["512 marked keys in a lane whose limits name 512" (marking 512) {:marked-keys 512} :ok]
+   ["one marked key in a lane whose limits name 0" (marking 1) {:marked-keys 0} :too-many-marked-keys]
+   ["a value of 1,024 bytes of text in a lane whose bound on one value is 1,024" (value-of-bytes 1024) {:value-bytes 1024} :ok]
+   ["a value of 1,025 bytes in that lane: the lane's word" (value-of-bytes 1025) {:value-bytes 1024} :value-too-large]
+   ["a value of 65,537 bytes in that lane: over the ceiling, the store's word" (value-of-bytes 65537) {:value-bytes 1024} :value-too-large-for-the-store]
+   ["a permission fact in a lane whose bound on one value is 0: a value under a store key keeps its own key's limits" (arrived 1 (perm/permission-fact bobs)) {:value-bytes 0} :ok]
+   ["an act whose row would hold 1,024 bytes of text, in a lane whose limits name 1,024" (act-of-bytes 1024) {:act-bytes 1024} :ok]
+   ["the same with 1,025 bytes: the lane's word" (act-of-bytes 1025) {:act-bytes 1024} :act-too-large]
+   ["a value of 1,025 bytes in an act of 1,100, in a lane whose limits name 1,024 for each: the value's word, the first of the two" (act-of-bytes 1100) {:value-bytes 1024 :act-bytes 1024} :value-too-large]
+   ["300 facts and two of them on one place, in a lane whose limits name 512: the rule's word" (apply limits-act 1 {} (value-at :note-1 :text "b") (map (fn [i] (value-at (keyword (str "note-" i)) :text)) (range 1 299))) {:facts 512} :place-named-twice]
+   ["the same in a lane with no limits fact: the lane's limit of the facts, which comes first" (apply limits-act 1 {} (value-at :note-1 :text "b") (map (fn [i] (value-at (keyword (str "note-" i)) :text)) (range 1 299))) nil :too-many-facts]])
+
+(defn- reads-of-the-walk
+  "Each read that the walk of `thing` asks of `record`, in order."
+  [record gate thing]
+  (loop [state (gate-walk/begin gate thing)
+         asked []]
+    (if-let [reads (seq (gate-walk/reads state))]
+      (recur (gate-walk/resume state (into {} (map (fn [r] [r (memory/read-one record r)])) reads))
+             (into asked reads))
+      asked)))
+
+(def ^:private limits-line
+  "A line of Alice's lane in which its limits change: the making act; a give
+  to Bob, a member; 257 facts, which a lane with no limits fact refuses as
+  each lane did before a lane could choose; Alice raises the facts to 512
+  and lowers one value to 1,024 bytes; 257 facts; 513; a value of 1,025
+  bytes; one of 1,024; Bob writes the limits; Alice writes them on another
+  entity, as a retract, over the ceiling, below the floor; Alice lowers the
+  facts to 2 in an act of three facts; three facts; two; a value of 1,025
+  bytes; Alice writes no limit; 257 facts; 256."
+  [alice-making
+   (arrived 2 (perm/permission-fact bobs))
+   (notes 3 257)
+   (limits-act 4 {:facts 512 :value-bytes 1024})
+   (notes 5 257)
+   (notes 6 513)
+   (assoc (value-of-bytes 1025) :act-id (act-id 7))
+   (assoc (value-of-bytes 1024) :act-id (act-id 8))
+   (with-facts 9 (person :bob) bobs {:e :alice :k limits-key :v {}})
+   (arrived 10 {:e :chair-7 :k limits-key :v {}})
+   (arrived 11 {:e :alice :k limits-key})
+   (limits-act 12 {:facts 513})
+   (limits-act 13 {:facts 0})
+   (limits-act 14 {:facts 2} (value-at :note-1 :text "a") (value-at :note-2 :text "b"))
+   (notes 15 3)
+   (notes 16 2)
+   (assoc (value-of-bytes 1025) :act-id (act-id 17))
+   (limits-act 18 {})
+   (notes 19 257)
+   (notes 20 256)])
+
+(def ^:private limits-cases
+  "The cases of a lane's limits: the declaration's words for a limits fact
+  and at the store's ceiling, a thing held to a lane's numbers, which reads a
+  walk asks before it refuses, a line in memory in which the limits change,
+  and the limits that a making act carries."
+  (let [made (delay (walked-line empty-task :streaming [alice-making]))
+        after-the-line (delay (walked-line empty-task :streaming limits-line))
+        as-the-lanes (into {} (map (fn [{:keys [lane store]}] [store lane])) (vals declaration/size-words))
+        word-of (fn [checked] (if (contains? checked :ok) :ok (:refuse checked)))
+        renumbered (fn [i x] (assoc x :act-id (act-id (+ 100 i))))]
+    [["held to a lane's numbers, each thing of `lanes-rows` gets its word"
+      (fn [] (vec (keep (fn [[what x limits word]]
+                          (let [got (verdict-under limits (declaration/check x))]
+                            (when (not= word got) [what word got])))
+                        lanes-rows)))
+      []]
+     ["held to a lane's numbers, each thing of `lanes-rows` that waits for them gets the word that the check gives it when it holds its counts to those numbers in the place of the store's ceiling, said as the lane's"
+      (fn [] (vec (keep (fn [[what x limits _]]
+                          (let [checked (declaration/check x)]
+                            (when (declaration/waits-for-the-lanes-limits? checked)
+                              (let [held (verdict-under limits checked)
+                                    at-the-lanes (let [w (with-redefs [declaration/ceiling (declaration/lane-limits limits)]
+                                                           (word-of (declaration/check x)))]
+                                                   (get as-the-lanes w w))]
+                                (when (not= held at-the-lanes) [what held at-the-lanes])))))
+                        lanes-rows)))
+      []]
+     ["a lane with no limits fact and a lane whose fact names each default number give each thing one word: nil, which is no fact, and the defaults are one set of numbers"
+      (fn [] [(= declaration/default-limits (declaration/lane-limits nil) (declaration/lane-limits {}) (declaration/lane-limits declaration/default-limits))
+              (decision/limits-of nil)
+              (vec (keep (fn [[what x]] (let [checked (declaration/check x)]
+                                          (when (not= (verdict-under nil checked) (verdict-under declaration/default-limits checked)) what)))
+                         (concat limit-rows ceiling-rows lanes-rows)))])
+      [true declaration/default-limits []]]
+     ["in a made lane with no limits fact, the walk in memory refuses each thing of `limit-rows` and `ceiling-rows` in Alice's lane that the declaration held to the default limits refuses, with its word; and so does it in a lane whose limits fact names each default"
+      (fn [] (let [with-defaults (walked-line @made :streaming [(limits-act 2 declaration/default-limits)])
+                   rows (keep-indexed (fn [i [what x]] (when (= :alice (:lane x)) [what (renumbered i x)])) (concat limit-rows ceiling-rows))
+                   gate-word (fn [record x] (get-in (memory/decide record :streaming x) [:outcome :verdict]))]
+               (vec (keep (fn [[what x]]
+                            (let [word (verdict (declaration/check x))]
+                              (when (not= :ok word)
+                                (let [words [(gate-word @made x) (gate-word with-defaults x)]]
+                                  (when (not= [word word] words) [what word words])))))
+                          rows))))
+      []]
+     ["an act over the store's ceiling, and a limits fact that names a number over it, are refused before the walk reads a row of the lane: after the answer under the thing's own act-id, the one read is the lane's last stamp, for the stamp of the refusal. A thing that a lane's numbers can still refuse reads the lane's limits next"
+      (fn [] (let [kinds (fn [x] (mapv first (reads-of-the-walk @made :streaming x)))]
+               [(kinds (notes 2 513)) (kinds (limits-act 3 {:facts 513}))
+                (kinds (assoc (value-of-bytes 65537) :act-id (act-id 4))) (kinds (assoc (marking 513) :act-id (act-id 7)))
+                (second (reads-of-the-walk @made :streaming (notes 5 257)))
+                (second (reads-of-the-walk @made :streaming (notes 6 1)))]))
+      [[:answer :last-stamp] [:answer :last-stamp] [:answer :last-stamp] [:answer :last-stamp]
+       [:fact (decision/limits-place :alice)] [:fact (decision/limits-place :alice)]]]
+     ["a line of Alice's lane in which its limits change, decided in memory: 257 facts are refused as before; from the act that raises them, 257 facts are taken and a value of 1,025 bytes is refused with the lane's word; 513 facts get the store's word; Bob, a member, may not write the limits; on another entity, as a retract, over the ceiling and below the floor, each has its word; the act that lowers the facts to 2 holds three facts and is held to the limits before it; then three are refused and two taken; a value of 1,025 bytes is taken again, since the fact that names 2 facts names no bound on one value; with no limit named, 257 facts are refused and 256 taken"
+      (fn [] (words-by-number @after-the-line))
+      (into (sorted-map) {1 :accepted 2 :accepted 3 :too-many-facts 4 :accepted 5 :accepted
+                          6 :too-many-facts-for-the-store 7 :value-too-large 8 :accepted
+                          9 :only-an-owner-writes-a-setting 10 :setting-not-on-the-lane
+                          11 :store-key-retract-not-built 12 :limit-over-the-ceiling 13 :limit-below-the-floor
+                          14 :accepted 15 :too-many-facts 16 :accepted 17 :accepted 18 :accepted
+                          19 :too-many-facts 20 :accepted})]
+     ["the limits of a lane are one setting on its own entity, in the row of its limits place: the row holds the one text of what the last act that wrote it named, with that act's stamp; before the first such act there is no row, and a lane reads as starting with no limit named"
+      (fn [] (let [row-after (fn [record] (get-in record [:facts (decision/limits-place :alice)]))
+                   after-4 (walked-line empty-task :streaming (take 4 limits-line))
+                   stamp-of (fn [record n] (:stamp (get-in record [:answers (record/answer-key :alice (uuid n))])))]
+               [(row-after @made)
+                (first-act/starts-with :alice limits-key)
+                ((juxt :value :stamp) (row-after after-4)) (stamp-of after-4 4)
+                ((juxt :value :stamp) (row-after @after-the-line)) (stamp-of @after-the-line 18)
+                (decision/limits-of (row-after after-4))]))
+      [nil {} ["{:facts 512 :value-bytes 1024}" 3] 3 ["{}" 17] 17
+       (assoc declaration/default-limits :facts 512 :value-bytes 1024)]]
+     ["an act of one fact that writes a lane's limits fits a lane whose limits are all at the floor, so an owner can always write them again: by a who of 256 characters, each of three bytes but those of its kind, naming each of the six limits at the ceiling"
+      (fn [] (let [who (keyword (str "person." (apply str (repeat 248 "ᄀ"))))
+                   x (assoc (limits-act 1 declaration/ceiling) :who who)]
+               [(count (declaration/id-text who)) (alength ^bytes (utf8 (declaration/id-text who)))
+                (<= (bytes-in-rows x) (:act-bytes declaration/floor))
+                (verdict-under declaration/floor (declaration/check x))]))
+      [256 752 true :ok]]
+     ["the limits key is a store key, a setting on the lane that takes a second write, of the shape of the limits"
+      (fn [] [(declaration/store-key? limits-key) (contains? declaration/setting-keys limits-key)
+              (contains? declaration/second-write-settings limits-key)
+              (get-in declaration/store-keys [limits-key :value]) declaration/limits-key])
+      [true true true :limits limits-key]]
+     ["the system's making act for a person may carry her lane's limits, as it carries the lane's other settings: it is taken, and her act of 300 facts after it is held to them; the same making act with a limit over the ceiling is refused with the limits' word; a making act by the person herself that carries limits is no making act"
+      (fn [] (let [lane :ada-notes
+                   ada (person :ada)
+                   lend (perm/lend-at-making (agent :bot) lane)
+                   thing (fn [n act] (assoc act :act-id [lane (uuid n)] declaration/time-part now))
+                   born (thing 1 (perm/making-act lane :system ada {:lend lend :limits {:facts 512}}))
+                   hers (thing 2 {:version 1 :who ada :lane lane :permission (first-act/first-permission-id lane)
+                                  :facts (mapv (fn [i] {:e (keyword (str "n" i)) :k :text :v i}) (range 300))})
+                   over (thing 3 (perm/making-act lane :system ada {:lend lend :limits {:facts 513}}))
+                   by-her (thing 4 (perm/making-act lane ada ada {:limits {:facts 512}}))]
+               [(first-act/making-act? :streaming (act-of born))
+                (words-by-number (walked-line empty-task :streaming [born hers]))
+                (words-by-number (walked-line empty-task :streaming [over]))
+                (first-act/making-act? :streaming (act-of by-her))
+                (words-by-number (walked-line empty-task :streaming [by-her]))]))
+      [true {1 :accepted 2 :accepted} {3 :limit-over-the-ceiling} false {4 :lane-not-made}]]]))
+
 (deftest the-one-text-and-the-digest
   (holds text-cases)
   (holds digest-cases)
@@ -5097,15 +5402,15 @@
   (shown "the" (count declaration/store-keys) "store keys:" (pr-str (sort (keys declaration/store-keys)))
          "the settings, which a gate takes only on the lane's own entity:" (pr-str (sort declaration/setting-keys))
          "the settings that take a second write:" (pr-str (sort declaration/second-write-settings))
-         "the limits:" (pr-str {:facts declaration/max-facts :based-on declaration/max-based-on
-                                :value-bytes declaration/max-value-bytes :act-bytes declaration/max-act-bytes
-                                :id-text declaration/max-id-text :builds-on declaration/max-builds-on
-                                :marked-keys declaration/max-marked-keys}))
-  (shown "the three settings that take a second write, each with a right value and a wrong one:"
+         "the limits, at their defaults:" (pr-str declaration/default-limits)
+         "| the store's ceiling:" (pr-str declaration/ceiling) "| the floor:" (pr-str declaration/floor)
+         "| the text of an id:" declaration/max-id-text)
+  (shown "the four settings that take a second write, each with a right value and a wrong one:"
          (pr-str (mapv (fn [[k v]] [k v (verdict (declaration/check (arrived 1 {:e :alice :k k :v v})))])
                        [[:softland.store/who-may-read-acts :everyone] [:softland.store/who-may-read-acts :owner]
                         [:softland.store/builds-on [:base]] [:softland.store/builds-on #{:base}]
-                        [:softland.store/marked-keys #{:on}] [:softland.store/marked-keys #{:softland.store/permission}]])))
+                        [:softland.store/marked-keys #{:on}] [:softland.store/marked-keys #{:softland.store/permission}]
+                        [:softland.store/limits {:facts 512}] [:softland.store/limits {:facts 513}]])))
   (shown "the store's namespace is" declaration/store-namespace
          "| a fact with a value under a key in it that the store does not know:"
          (pr-str (mapv (juxt identity valued-under) [:softland.store/owner :softland.store/class :softland.store/lock-request]))
@@ -5123,9 +5428,13 @@
         n (+ (holds (verdicts rows))
              (holds (verdicts times))
              (holds (verdicts (map (fn [[what x]] [what x :id-too-long]) id-rows)))
-             (holds (verdicts limit-rows)))
-        step-word (:refuse (#'declaration/with-texts (step-act-at-the-bound 1)))
-        earned (conj (into #{} (map #(nth % 2)) (concat rows times limit-rows [[nil nil :id-too-long]]))
+             (holds (verdicts limit-rows))
+             (holds (verdicts ceiling-rows))
+             (holds (verdicts limits-fact-rows)))
+        step-word (:refuse (#'declaration/with-texts (step-act-at-the-bound 1) []))
+        lanes-words (map (fn [[what x _ word]] [what x word]) lanes-rows)
+        earned (conj (into #{} (map #(nth % 2)) (concat rows times limit-rows ceiling-rows limits-fact-rows lanes-words
+                                                        [[nil nil :id-too-long]]))
                      step-word)]
     (is (= declaration/reasons (disj earned :ok)) "each word of the declaration comes from a thing that earns it")
     (shown "the check gives the word that the proof holds for" n "things, each with one fault, or at the edge of a limit or of the time's range. act.clj's words, by the maker's own faults:" (words makers-rows))
@@ -5133,7 +5442,9 @@
     (shown "the time on the act, the least thing with each kind of time:" (words times))
     (shown "an id that prints to 257 characters is refused :id-too-long in each place:" (str/join "; " (map first id-rows)))
     (shown "the limits at their edges:" (words limit-rows))
-    (shown "each of the" (count declaration/reasons) "reason words comes from a thing that earns it")))
+    (shown "the counts at the edge of the store's ceiling, in a lane with no limits fact:" (words ceiling-rows))
+    (shown "a lane's limits as a fact:" (words limits-fact-rows))
+    (shown "each of the" (count declaration/reasons) "reason words comes from a thing that earns it; the lane's words for the two bounds of bytes, whose ceiling is their default, from a lane that lowers them (`lanes-rows`)")))
 
 (deftest the-maker's-check-inside-the-door's
   (let [doors-parts [:act-id declaration/time-part]
@@ -5178,15 +5489,15 @@
 
 (deftest the-bounds
   (let [n (holds check-bound-cases)]
-    (shown "the two bounds of the check's last step," n "cases. One value: a text of" declaration/max-value-bytes
+    (shown "the two bounds of the check's last step," n "cases. One value: a text of" (:value-bytes declaration/ceiling)
            "bytes at most, counted in UTF-8, under a plain key; the proof's own count of the two values at the edge is"
            (pr-str [(alength ^bytes (utf8 (pr-str at-the-bound))) (alength ^bytes (utf8 (pr-str over-the-bound)))])
            "bytes, in" (pr-str [(count (pr-str at-the-bound)) (count (pr-str over-the-bound))]) "characters, and the check gives"
            (pr-str (mapv (fn [v] (verdict (declaration/check (arrived 1 (value-at :note-1 :text v))))) [at-the-bound over-the-bound])))
-    (shown "one act:" declaration/max-act-bytes "bytes of text at most in the rows of its facts, the text of each value and, for each fact, of who and of the permission id; 256 full values count"
+    (shown "one act:" (:act-bytes declaration/ceiling) "bytes of text at most in the rows of its facts, the text of each value and, for each fact, of who and of the permission id; 256 full values count"
            (bytes-in-rows (full-act 0)) "bytes, and at the last step's own edge"
            (pr-str [(bytes-in-rows (step-act-at-the-bound 0)) (bytes-in-rows (step-act-at-the-bound 1))]) "gives"
-           (pr-str (mapv (fn [more] (verdict (#'declaration/with-texts (step-act-at-the-bound more)))) [0 1]))
+           (pr-str (mapv (fn [more] (verdict (#'declaration/with-texts (step-act-at-the-bound more) []))) [0 1]))
            "| a value over its bound in an act over its bound:"
            (pr-str (verdict (declaration/check (assoc-in (full-act 0) [:facts 0 :v] (text-of-bytes 2100000))))))))
 
@@ -5361,6 +5672,14 @@
            "where the key from before the line keeps" (:since marks-line)
            "and each key that an act of the line marked has the stamp of that act; a fact under such a key in the act after is in the order by value, which holds"
            (count (:by-value after)) "rows after the line")))
+
+(deftest a-lanes-limits
+  (let [n (holds limits-cases)]
+    (shown "a lane's limits," n "cases. The setting's key is" declaration/limits-key
+           "| things held to a lane's numbers, as [what, the lane's limits fact, the word]:"
+           (str/join " | " (map (fn [[what _ limits word]] (str what " " (pr-str limits) " " word)) lanes-rows)))
+    (shown "the line in which Alice's limits change, the word of each answer by the number of its act-id:"
+           (pr-str (words-by-number (walked-line empty-task :streaming limits-line))))))
 
 (deftest the-doors-words
   (let [n (holds door-words-cases)]
@@ -5545,6 +5864,7 @@
   (the-line-of-a-lane)
   (a-line-is-decided-in-the-depots-order)
   (a-line-under-marked-keys)
+  (a-lanes-limits)
   (the-doors-words)
   (the-doors-additions)
   (the-doors-wait)

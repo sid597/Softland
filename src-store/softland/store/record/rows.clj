@@ -281,8 +281,8 @@
   bound whatever the value is, a value's text may hold a space, and two
   values share a run only by a collision of the hash. Every JVM has the
   algorithm. Cost: one hash over the bytes, 65,536 at most for a value that
-  a gate accepted under a plain key
-  (`softland.store.door.declaration/max-value-bytes`)."
+  a gate accepted under a plain key (the `:value-bytes` of
+  `softland.store.door.declaration/ceiling`)."
   [value-bytes]
   (text/hex (.digest (MessageDigest/getInstance "SHA-256") ^bytes value-bytes)))
 

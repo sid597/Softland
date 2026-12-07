@@ -70,15 +70,21 @@
 (def max-frame-bytes
   "How many bytes one word of somebody who is signed in can be, as it
   arrives. A face tests it before it reads the frame. It is the store's
-  bound on what one act can write into rows
-  (`softland.store.door.declaration/max-act-bytes`) and one MiB for the
-  form around the values: an act that a gate can take fits, and a thing
-  that is larger can only be refused, so the server does not put it into a
-  log that is never trimmed. A number of the build, kept and not decided.
+  bound on what one act can write into rows in any lane (the `:act-bytes`
+  of `softland.store.door.declaration/ceiling`) and four MiB for the form
+  around the values, which that bound does not count: the ids of the most
+  facts, what they replace, and the most entries of based-on, each at the
+  limit of an id. A thing that is larger can only be refused, so the
+  server does not put it into a log that is never trimmed. An act that a
+  gate can take fits when its frame prints its values as long as their one
+  text (`softland.store.door.text`); a comma between two entries of a map
+  and the trailing zeros of a decimal, which that text leaves out, can make
+  the frame of an act near the bound longer. A number of the build, kept
+  and not decided.
   It is no bound on how much one sender puts into the log, which the
   store's page names as not built (src-store/README.md, 12 October 2026,
   entry 7): it is of one request."
-  (+ declaration/max-act-bytes (* 1024 1024)))
+  (+ (:act-bytes declaration/ceiling) (* 4 1024 1024)))
 
 (def max-visitor-frame-bytes
   "How many bytes one word can be when no credential came with it that

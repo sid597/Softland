@@ -43,6 +43,7 @@ store, with one total order in each lane and overlay reads, built on Rama.
 | run | A party, `:run.<id>`: one sitting of a program, which acts and asks as itself. A give for one run is a give whose holder is the run, lent by its instance, the agent whose run it is; when the instance ends that give, the run's next act is refused. An act carries no sitting. | session; sitting |
 | stamp | An act's number in its lane's order, with no gaps. A refused act gets one too. | per-lane sequence number |
 | mark | A key that a lane indexes by value, so that a read can ask what points at a value. | secondary index |
+| limits | The numbers that a gate holds each act of a lane to: its facts, the entries of its `:based-on`, the bytes of one value and of the act, and the lanes and keys that the lane's own settings name. A lane's own limits are a setting, `[lane :softland.store/limits]`; a number that it does not name is the store's default, and no lane names one over the store's ceiling. | per-tenant limits; quotas |
 | the base | The one lane that everyone subscribes to. | |
 | the system | The id that makes the base, and each lane for a person: her own, and one that a program of hers asks for. | |
 
@@ -106,17 +107,17 @@ chair-7's colour is red and that its material is oak.
    send can make any lane that is not made
    ([store/README.md](softland/store/README.md#what-the-gate-does-not-check-said-plainly)).
    A new lane has no `:anyone` permission unless one is written in the log, and
-   reads as building on nothing and marking nothing until a fact says otherwise
-   (`starts-with`). When the system makes a lane for a person, the same act may
-   lend to one agent or run some of seeing and writing, under her first
-   permission and lent from it, and write what the lane builds on and the keys
-   that it marks: a lane that a program asks for is born as it means it, with
-   what it may do there.
-2. **She says what it builds on.** A lane has three settings that take a second
+   reads as building on nothing, marking nothing and holding its acts to the
+   store's default limits until a fact says otherwise (`starts-with`). When the
+   system makes a lane for a person, the same act may lend to one agent or run
+   some of seeing and writing, under her first permission and lent from it, and
+   write what the lane builds on, the keys that it marks and its limits: a lane
+   that a program asks for is born as it means it, with what it may do there.
+2. **She says what it builds on.** A lane has four settings that take a second
    write, each a fact on the lane's own entity: who may read its acts whole, the
-   lanes that it builds on in order, and the keys that it marks. A setting can
-   be written again and never retracted, and any standing owner of the lane
-   writes one ([gate/decision.clj](softland/store/gate/decision.clj),
+   lanes that it builds on in order, the keys that it marks, and its limits. A
+   setting can be written again and never retracted, and any standing owner of
+   the lane writes one ([gate/decision.clj](softland/store/gate/decision.clj),
    `who-may-write-fault`); the depot is written once
    ([door/declaration.clj](softland/store/door/declaration.clj), `store-keys`).
    Opening a lane to everyone is a permission in the log to `:anyone` (`:see`
@@ -305,6 +306,18 @@ the proof is named in the [verification map](../test-store/README.md)).
   ([door/declaration.clj](softland/store/door/declaration.clj)). Under a plain
   key a gate reads nothing of a tool's value: it keeps the value's text, counts
   its bytes and, under a marked key, hashes it (`with-texts`).
+- **The size:** the declaration counts an act's facts, the entries of its
+  `:based-on`, the bytes of each value and of the act, and the entries of a
+  setting that names lanes or keys, and refuses an act over the store's
+  `ceiling` before a gate reads any fact of its lane: only the answer under the
+  act's act-id and the lane's last stamp, which every decision reads. A limit
+  over the ceiling is refused so too. A gate then reads the lane's limits and
+  holds the counts to them, the default where the lane names none (`held-to`).
+  An act is held to the limits that the lane's line holds before it, so a change
+  of limits holds from the next act on. A refusal for size names the bound and
+  whose it is: `:too-many-facts` for the lane's number,
+  `:too-many-facts-for-the-store` for the ceiling, and so for each limit
+  (`size-words`).
 - **The standing:** the permission UUID that the act names stands in the record
   for the act's `:who` (or `:anyone-signed-in` for a signed-in person), covers
   the act (`[:default-group lane]` or an unused `[:exact-act digest]`), every
@@ -317,15 +330,16 @@ the proof is named in the [verification map](../test-store/README.md)).
   permissions its `:who` holds.
 - **A replace:** the fact that an act replaces is current, in the act's own
   lane ([record/rows.clj](softland/store/record/rows.clj), `written-by?`).
-- **The store's own keys:** five, each with its shape, its entity, and whether
+- **The store's own keys:** six, each with its shape, its entity, and whether
   it takes a second write: `:softland.store/depot`,
   `:softland.store/permission`, `:softland.store/who-may-read-acts`,
-  `:softland.store/builds-on`, and `:softland.store/marked-keys`. A retract
+  `:softland.store/builds-on`, `:softland.store/marked-keys`, and
+  `:softland.store/limits`. A retract
   under any store key other than `:softland.store/permission` is refused; under
   `:softland.store/permission` it ends that permission
   ([door/declaration.clj](softland/store/door/declaration.clj), `store-keys`).
 - **Who writes a setting, and who ends or changes a permission:** any standing
-  owner of the lane writes its three second-write settings; a permission is
+  owner of the lane writes its four second-write settings; a permission is
   ended by its holder, its giver (while her `:under` stands and passes it), a
   lender above on `:lent-from`, or a lane owner, and every act leaves at least
   one standing owner on the lane
@@ -418,7 +432,10 @@ Each is said in full where its code is.
   entry 3).
 - How deep a `:lent-from` chain can be (`max-chain-depth` in
   [gate/chain.clj](softland/store/gate/chain.clj)), and the numbers of the
-  build.
+  build: the store's ceiling of a lane's limits and how deep a value nests
+  among them, each measured (`softland.store.gate-measures`, D4 and D5).
+- How a person changes the limits of a lane that is already made: an agent
+  holds no owner permission there, and no page of hers sends that act.
 - A gate's check of a key's grammar. Sid decided that each lane holds a copy of
   each grammar that it uses, and that a gate reads it on its own task
   ([decisions of 7 October](README.md#decisions-of-7-october-2026--the-stores-module),
@@ -429,13 +446,8 @@ Each is said in full where its code is.
 
 | What is bounded | Where it is set |
 |---|---|
-| The facts of one act | `max-facts`, [door/declaration.clj](softland/store/door/declaration.clj) |
-| The entries of one act's `:based-on` | `max-based-on`, the same |
-| The bytes of one value under a plain key | `max-value-bytes`, the same |
-| The bytes that one act can write into rows | `max-act-bytes`, the same |
+| The facts of one act, the entries of its `:based-on`, the bytes of one value under a plain key and of the act, the lanes that one lane builds on, and the keys that it marks | each lane's own, in its fact under `:softland.store/limits`; where it names none, `default-limits`, [door/declaration.clj](softland/store/door/declaration.clj); no lane over `ceiling`, nor under `floor`, the same |
 | The characters of an id or a key | `max-id-text`, the same |
-| The lanes that one lane builds on | `max-builds-on`, the same |
-| The keys that one lane marks | `max-marked-keys`, the same |
 | The weight of an act that a gate keeps again, from a sender whose permission stands | `max-kept-weight`, [gate/decision.clj](softland/store/gate/decision.clj) |
 | The same, from a sender with none, or for a thing that the declaration refused | `max-kept-weight-with-no-standing`, the same |
 | How deep a value nests, and a permission | `max-depth`, [act.clj](softland/store/act.clj) |

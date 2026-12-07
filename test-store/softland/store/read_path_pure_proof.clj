@@ -1334,7 +1334,7 @@
                 ["no lanes"                       (dissoc good :lanes)                            [:lanes-not-named-one-way :lanes]]
                 ["a list and a start lane"        (assoc good :from-lane :team)                   [:lanes-not-named-one-way :lanes]]
                 ["an empty list"                   (assoc good :lanes [])                          [:lanes-not-named-one-way :lanes]]
-                ["66 lanes"                       (assoc good :lanes (mapv #(keyword (str "l" %)) (range 66))) [:too-many-lanes :lanes]]
+                ["one lane more than the most of one read" (assoc good :lanes (mapv #(keyword (str "l" %)) (range (inc query/max-lanes-of-one-read)))) [:too-many-lanes :lanes]]
                 ["a part of a row that is not known" (assoc good :with #{:value})                 [:part-of-a-row-not-known :with]]
                 ["a :with that is no set"          (assoc good :with [:writer])                     [:part-of-a-row-not-known :with]]
                 ["an asker of 300 characters"      (assoc good :asker (perm/long-person 300)) [:id-over-the-limit :asker]]
@@ -1381,10 +1381,11 @@
     (check "the check never throws: a thing that throws when it is read, of two kinds, and things that are no map"
            [:not-a-query :not-a-query :not-a-query :not-a-query :not-a-query]
            (mapv (comp :refuse query/check) [thrower throws nil "a query" [:place :e :k]]))
-    (check "a list of lanes with no end is turned away after 66, and its lanes are not read"
-           [:too-many-lanes :lanes]
-           (refuses (assoc good :lanes (map (fn [i] (if (< i 70) (keyword (str "l" i)) (throw (ex-info "read past the bound" {}))))
-                                             (iterate inc 0)))))
+    (check "a list of lanes with no end is turned away, and no more of it is read than two lanes past the most of one read, 1,025"
+           [:too-many-lanes :lanes 1025]
+           (conj (refuses (assoc good :lanes (map (fn [i] (if (<= i (inc query/max-lanes-of-one-read)) (keyword (str "l" i)) (throw (ex-info "read past the bound" {}))))
+                                                   (iterate inc 0))))
+                 query/max-lanes-of-one-read))
     (check "the numbers: a default for each that is left out or is none; a number that is given is taken"
            [query/default-numbers
             (assoc query/default-numbers :wait-ms 300 :run-start-places 4 :max-pushes-under-one-routing-id 5)
@@ -1401,7 +1402,7 @@
     (shown "the form of a query:" (count forms) "queries are taken, one for each word, party kind and kind of end;"
            (count faults) "faults are each turned away with a word and the part,"
            (count given) "different words, every word that the declaration holds:" (pr-str (sort given)))
-    (shown "the check never throws: a thing that throws when it is read gives :not-a-query, and a list of lanes with no end gives :too-many-lanes after 66 are counted")))
+    (shown "the check never throws: a thing that throws when it is read gives :not-a-query, and a list of lanes with no end gives :too-many-lanes after" (inc query/max-lanes-of-one-read) "are counted")))
 
 (deftest a-word-is-declared-in-three-places
   (check "the words of a query that read facts, what each reads in one lane, and how its rows are put together have the same keys; the word of a lane's acts and the word of what one holder holds are in the first map alone, since `softland.store.read-path.acts` reads the first and puts it together, and `softland.store.read-path.lanes` the second"

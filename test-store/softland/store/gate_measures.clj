@@ -5,12 +5,18 @@
 
     clojure -M:store-module -m softland.store.gate-measures
 
-  It takes about seven minutes, and more when a gate holds less of D3's
+  It takes about twelve minutes, and more when a gate holds less of D3's
   rates: every send of a rate is waited for before the next rate begins.
   With the one argument `small` it runs each shape with a small load, in
-  about a minute, to see that the run works:
+  a few minutes, to see that the run works:
 
     clojure -M:store-module -m softland.store.gate-measures small
+
+  D4 runs alone with `ceiling`, and D5 alone with `nesting`, best with the
+  interpreter alone, as D5 says below:
+
+    clojure -M:store-module -m softland.store.gate-measures ceiling
+    clojure -J-Xint -M:store-module -m softland.store.gate-measures nesting
 
   Each line of it starts with MEASURED. The first lines say which tree is
   measured: what `git rev-parse --short HEAD` gives, and how many paths
@@ -61,6 +67,24 @@
         with no wait for the one before, each rate for some seconds, with
         whether the last was answered within a second of its due moment;
         and one maker that sends each act when the one before is answered
+    D4  the ceiling of a lane's limits
+        (`softland.store.door.declaration/ceiling`): the least act, one
+        fact; then for each limit, the act that is the heaviest for it
+        alone, at the default and at powers of two about the ceiling, each
+        in a lane whose limits name that number, sent through the door into
+        the streaming gate; the door's own part of it, its digest and
+        Rama's serializer, timed alone; the gate's work, the middle of the
+        sends less the middles of the door's part, and less the least act's
+        middle as well; and of a value, EDN's reader of its text alone. The
+        ceiling is lifted for D4 alone, so that a lane can name a number
+        over it. The test of a ceiling is that one act stays under about
+        100 ms of a gate's work
+    D5  how deep a value can nest (`softland.store.act/max-depth`): for each
+        walk that a value passes through, the store's, the wire's, Clojure's
+        printer and reader and Rama's serializer, the greatest depth at
+        which it runs whole on a thread of 1 MiB of stack, the JVM's
+        default. With `-Xint` frames are at their largest, as on a cold
+        start. D5 runs in no cluster
 
   The setting at 1. The module `Store` does not name the setting and keeps
   Rama's default. This file holds a second module, `StoreAtOne`: it calls
@@ -81,16 +105,26 @@
   and closes it. In the first it opens two doors, the second with a wait
   that reads every 5 ms; in the second, one door. It opens no depot and no
   table itself. It starts `git` twice to say which tree it is on. It reads
-  the clock."
-  (:require [clojure.java.shell :as shell]
+  the clock. D4 changes the root of the var of the store's ceiling while it
+  runs, and D5 those of the two bounds on depth."
+  (:require [clojure.edn :as edn]
+            [clojure.java.shell :as shell]
             [clojure.string :as str]
             [com.rpl.rama :as rama]
             [com.rpl.rama.test :as rtest]
+            [softland.store.act :as act]
             [softland.store.door :as door]
+            [softland.store.door.declaration :as declaration]
+            [softland.store.door.digest :as digest]
+            [softland.store.door.text :as text]
             [softland.store.gate.first-act :as first-act]
             [softland.store.module :as module]
-            [softland.store.permissions :as perm])
+            [softland.store.permissions :as perm]
+            [softland.store.record.in-memory :as memory]
+            [taoensso.nippy :as nippy])
   (:import [com.rpl.rama RamaModule]
+           [java.lang.management ManagementFactory]
+           [java.util UUID]
            [java.util.concurrent ExecutorService Executors LinkedBlockingQueue ThreadFactory
             ThreadPoolExecutor TimeUnit]
            [java.util.concurrent.atomic AtomicLong]))
@@ -101,9 +135,12 @@
   second and those before them that are not counted; `:again` is how many
   acts D2 sends a second time; `:rates` are D3's rates in acts a second,
   each held for `:rate-seconds`; `:one-by-one-seconds` is how long D3's
-  maker sends one act after the other."
-  {:full  {:acts 3000 :warm 500 :again 1000 :rates [200 400 800 1600] :rate-seconds 10 :one-by-one-seconds 10}
-   :small {:acts 200 :warm 50 :again 100 :rates [200 400 800 1600] :rate-seconds 2 :one-by-one-seconds 2}})
+  maker sends one act after the other; `:limit-acts` is how many acts D4
+  times at each number."
+  {:full  {:acts 3000 :warm 500 :again 1000 :rates [200 400 800 1600] :rate-seconds 10 :one-by-one-seconds 10
+           :limit-acts 15}
+   :small {:acts 200 :warm 50 :again 100 :rates [200 400 800 1600] :rate-seconds 2 :one-by-one-seconds 2
+           :limit-acts 2}})
 
 (def ^:private most-senders
   "The most sends that D3's sender holds in `send-act` at once: each is a
@@ -528,6 +565,233 @@
     (print-streaming-shape "D3 the setting at 1," "the key not marked" plain)
     (d3-most door lane own "at 1" load)))
 
+
+;; ------------------------------------------------------------------------ D4
+
+(def ^:private letter-of-three-bytes "A letter that UTF-8 writes in three bytes." "\u1100")
+
+(defn- id-at-its-limit
+  "A keyword whose text is `softland.store.door.declaration/max-id-text`
+  characters: the colon, the tag, and letters of three bytes."
+  [tag]
+  (keyword (str tag (apply str (repeat (- declaration/max-id-text 1 (count tag)) letter-of-three-bytes)))))
+
+(defn- text-of-bytes
+  "A string whose text, quoted, is n bytes."
+  [n]
+  (apply str (repeat (- n 2) "x")))
+
+(def ^:private whole-number-of-bytes
+  "A whole number whose text is n bytes, the N of a big integer its last
+  letter. Made once for each n: reading the digits is itself slow."
+  (memoize (fn [n] (bigint (BigInteger. (str "1" (apply str (repeat (- n 2) "0"))))))))
+
+(def ^:private limit-shapes
+  "D4's shapes: for each limit, the act that is the heaviest for it alone,
+  each other part small, as a function of the lane, the number and the
+  act's own count, so that no two acts write one place; for the two limits
+  of bytes, with strings and with whole numbers, whose text costs more for
+  each byte. Each id is at its limit in letters of three bytes. `:at` holds
+  the numbers that D4 times: the default, and powers of two about the
+  ceiling. `:then` is an act that D4 times after the last act of the
+  shape, in the same lane. `:read` gives the text that a frame holds for
+  the value, which D4 reads alone with EDN's reader, the reader of a
+  frame."
+  [{:limit :facts :at [256 512 1024]
+    :act (fn [_ n i] {:facts (mapv (fn [j] {:e (id-at-its-limit (str "e" i "-" j "-")) :k (id-at-its-limit "k") :v "0123456789"})
+                                   (range n))})}
+   {:limit :based-on :at [1024 2048 4096]
+    :act (fn [_ n i] {:facts [{:e (keyword (str "p" i)) :k :text :v "x"}]
+                      :based-on (into {} (map (fn [j] [[[(id-at-its-limit "l") (UUID/randomUUID)] 0] j])) (range n))})}
+   {:limit :builds-on :at [64 1024 2048 4096]
+    :act (fn [lane n i] {:facts [{:e lane :k :softland.store/builds-on
+                                  :v (mapv (fn [j] (id-at-its-limit (str "b" i "-" j "-"))) (range n))}]})}
+   {:limit :marked-keys :at [32 512 1024 2048]
+    :act (fn [lane n i] {:facts [{:e lane :k :softland.store/marked-keys
+                                  :v (into #{} (map (fn [j] (id-at-its-limit (str "m" i "-" j "-")))) (range n))}]})
+    :then ["an act of one fact under a plain key that is not marked, after the lane marks that many keys"
+           (fn [_ i] {:facts [{:e (keyword (str "p" i)) :k :text :v "x"}]})]}
+   {:limit :value-bytes :what "a string" :at [65536]
+    :act (fn [_ _ i] {:facts [{:e (keyword (str "p" i)) :k :text :v (text-of-bytes 65536)}]})
+    :read (fn [_] (pr-str (text-of-bytes 65536)))}
+   {:limit :value-bytes :what "a whole number whose text is that many bytes, its last letter the N of a big integer" :at [65536 131072 262144]
+    :act (fn [_ n i] {:facts [{:e (keyword (str "p" i)) :k :text :v (whole-number-of-bytes n)}]})
+    :read (fn [n] (pr-str (whole-number-of-bytes n)))}
+   {:limit :act-bytes :what "strings of 64 KiB, as many as fit" :at [2097152 16777216]
+    :act (fn [_ n i] {:facts (mapv (fn [j] {:e (keyword (str "p" i "-" j)) :k :text :v (text-of-bytes 65536)}) (range (quot n 65536)))})}
+   {:limit :act-bytes :what "whole numbers of 64 KiB, as many as fit" :at [2097152 16777216]
+    :act (fn [_ n i] {:facts (mapv (fn [j] {:e (keyword (str "p" i "-" j)) :k :text :v (whole-number-of-bytes 65536)}) (range (quot n 65536)))})}])
+
+(defn- the-doors-part
+  "The door's own part of a send of a thing, measured alone, n times each:
+  the digest that the door takes, and Rama's serializer (Nippy's freeze), as
+  times in nanoseconds."
+  [thing n]
+  (let [timed (fn [f] (f) (vec (repeatedly n (fn [] (let [t (System/nanoTime)] (f) (- (System/nanoTime) t))))))]
+    {:digest (timed #(digest/readable-hex-of thing)) :freeze (timed #(nippy/freeze thing))}))
+
+(defn- middle
+  "The middle of times in nanoseconds."
+  [nanos]
+  (nth (vec (sort nanos)) (quot (count nanos) 2)))
+
+(defn- d4-limits
+  "D4, the ceiling of a lane's limits: first the least act, one fact under
+  a plain key, in a lane at the default; then for each shape of
+  `limit-shapes`, at each of its numbers, a lane of its own whose limits
+  name that number where it is above the default. In each lane one act
+  that is not counted, and then `:limit-acts` acts, each sent through the
+  door into the streaming gate and timed from the call of `send-act` to its
+  return. The door's own part of the last act, its digest and Rama's
+  serializer, is timed alone, and the gate's work is the middle of the
+  sends less the middles of those two: a bound from above, for it holds the
+  cluster's own way to the gate and back. Less the least act's middle as
+  well, which is that way and the least work of a gate, it is a bound from
+  below. The store's ceiling is lifted for D4 alone, to four times its
+  numbers, so that a lane can name a number over it."
+  [{:keys [door]} {:keys [limit-acts]}]
+  (let [the-ceiling declaration/ceiling]
+   (with-redefs [declaration/ceiling (update-vals the-ceiling (fn [n] (* 4 n)))]
+    (let [least (let [lane :d4-least
+                      own (make! door lane)
+                      one-fact (fn [i] {:version 1 :who maker :lane lane :permission own :facts [{:e (keyword (str "p" i)) :k :text :v "x"}]})
+                      _ (door/send-act door (one-fact 0))
+                      sends (vec (map (fn [i] (let [t (System/nanoTime) sent (door/send-act door (one-fact i))] [(- (System/nanoTime) t) sent]))
+                                      (range 1 (inc limit-acts))))]
+                  (said "D4 the least act, one fact under a plain key, in a lane at the default | the streaming gate, through the door | from the call of send-act to its return:"
+                        (times (map first sends)) "| the last act's answer, read once:" (pr-str (answer-word door (second (peek sends)))) "| no live read open")
+                  (middle (map first sends)))]
+    (doseq [[s {:keys [limit what at act then read]}] (map-indexed vector limit-shapes)
+            n at]
+      (let [lane (keyword (str "d4-" s "-" n))
+            own (make! door lane)
+            _ (when (< (get declaration/default-limits limit) n)
+                (accepted! door maker lane own [{:e lane :k declaration/limits-key :v {limit n}}]))
+            counter (atom 0)
+            next-act (fn [] (merge {:version 1 :who maker :lane lane :permission (perm/permission-id own)}
+                                   (act lane n (swap! counter inc))))
+            send-one (fn [a] (let [t (System/nanoTime) sent (door/send-act door a) took (- (System/nanoTime) t)]
+                               [took sent a]))
+            _ (send-one (next-act))
+            sends (vec (repeatedly limit-acts (fn [] (send-one (next-act)))))
+            [_ last-sent last-act] (peek sends)
+            word (answer-word door last-sent)
+            parts (the-doors-part (assoc last-act :act-id [lane (UUID/randomUUID)] declaration/time-part 1) limit-acts)
+            work (- (middle (map first sends)) (middle (:digest parts)) (middle (:freeze parts)))
+            mark (str/join " and " (keep (fn [[says holds?]] (when holds? says))
+                                         [["the default" (= n (get declaration/default-limits limit))]
+                                          ["the ceiling" (= n (get the-ceiling limit))]
+                                          ["over the ceiling" (< (get the-ceiling limit) n)]
+                                          ["under the ceiling, over the default" (< (get declaration/default-limits limit) n (get the-ceiling limit))]
+                                          ["under the default" (< n (get declaration/default-limits limit))]]))]
+        (said "D4" (name limit) (or what "") n (str "(" mark ")")
+              "| the streaming gate, through the door | from the call of send-act to its return:" (times (map first sends))
+              "| the door's own part, timed alone: its digest" (times (:digest parts))
+              "| Rama's serializer, Nippy's freeze:" (times (:freeze parts))
+              "| the gate's work, the middle less the two middles:" (ms work) "ms"
+              "| less the least act's middle as well:" (ms (- work least)) "ms"
+              (if read
+                (let [text (read n)]
+                  (str "| EDN's reader, the reader of a frame, of the value's text alone: "
+                       (times (vec (repeatedly limit-acts (fn [] (let [t (System/nanoTime)] (edn/read-string text) (- (System/nanoTime) t))))))))
+                "")
+              "| the last act's answer, read once:" (pr-str word) "| no live read open")
+        (when then
+          (let [[says act-of] then
+                sends (vec (repeatedly limit-acts
+                                       (fn [] (send-one (merge {:version 1 :who maker :lane lane :permission (perm/permission-id own)}
+                                                               (act-of lane (swap! counter inc)))))))]
+            (said "D4" (name limit) n "| then" says "| from the call of send-act to its return:" (times (map first sends))
+                  "| the last act's answer, read once:" (pr-str (answer-word door (second (peek sends)))) "| no live read open")))))))))
+
+;; ------------------------------------------------------------------------ D5
+
+(def ^:private stack-of-a-thread
+  "The stack of each thread of D5, in bytes: 1 MiB, the JVM's default, which
+  a thread gets when no `-Xss` names another."
+  1048576)
+
+(defn- on-a-thread
+  "Calls f on a new thread with `stack-of-a-thread`. Gives :ok, :overflow
+  for a stack that ran out, or what else threw."
+  [f]
+  (let [result (promise)
+        thread (Thread. nil
+                        (fn [] (deliver result (try (f) :ok
+                                                    (catch StackOverflowError _ :overflow)
+                                                    (catch Throwable t [:threw (.getName (class t))]))))
+                        "d5" (long stack-of-a-thread))]
+    (.start thread)
+    (.join thread)
+    @result))
+
+(defn- nested
+  "A value inside d collections, each made by `wrap` around the one inside."
+  [wrap d]
+  (loop [v 1 i 0] (if (< i d) (recur (wrap v) (inc i)) v)))
+
+(defn- whole!
+  "Throws for a text that is not whole: one that holds #too-deep, or the
+  word for a text that could not be made."
+  [t]
+  (when (or (= t "#unreadable") (str/includes? t "#too-deep"))
+    (throw (ex-info "not whole" {})))
+  t)
+
+(defn- deepest
+  "The greatest depth in [low, high] at which (probe d) is :ok, by halving,
+  with :ok at low taken as given."
+  [probe low high]
+  (loop [low low high high]
+    (if (>= low high)
+      low
+      (let [mid (quot (+ low high 1) 2)]
+        (if (= :ok (probe mid)) (recur mid high) (recur low (dec mid)))))))
+
+(defn- d5-nesting
+  "D5, how deep a value can nest: for each walk that a value of a fact passes
+  through, the greatest depth at which it runs whole on a thread of
+  `stack-of-a-thread`. The store's two bounds on depth are lifted for D5.
+  Each walk runs warm first unless the JVM runs with the interpreter alone
+  (`-Xint`), where nothing warms and frames are at their largest."
+  []
+  (let [interpreter? (some #{"-Xint"} (.getInputArguments (ManagementFactory/getRuntimeMXBean)))
+        maker (perm/person :maker)
+        lane :d5
+        own (perm/permission-id (perm/first-permission maker lane))
+        thing (fn [v] {:act-id [lane (UUID/randomUUID)] declaration/time-part 1
+                       :version 1 :who maker :lane lane :permission own :facts [{:e :p :k :n :v v}]})
+        record (:record (memory/decide memory/empty-record :streaming
+                                       (assoc (perm/making-act lane maker maker) :act-id [lane (UUID/randomUUID)] declaration/time-part 1)))
+        decided! (fn [v] (let [{:keys [outcome]} (memory/decide record :streaming (thing v))]
+                           (when-not (= :accepted (:verdict outcome)) (throw (ex-info "not accepted" {})))))
+        vectors (partial nested vector)
+        maps (partial nested (fn [v] {:a v}))
+        sets (partial nested hash-set)
+        maps-as-keys (partial nested (fn [v] {v 1}))
+        walks [["act/value?, vectors" (fn [d] (when-not (act/value? (vectors d)) (throw (ex-info "no" {}))))]
+               ["act/value?, maps" (fn [d] (when-not (act/value? (maps d)) (throw (ex-info "no" {}))))]
+               ["act/normal-value, maps" (fn [d] (act/normal-value (maps d)))]
+               ["the one text, vectors" (fn [d] (whole! (text/text (vectors d))))]
+               ["the one text, maps" (fn [d] (whole! (text/text (maps d))))]
+               ["the one text, sets" (fn [d] (whole! (text/text (sets d))))]
+               ["the one text, maps as keys" (fn [d] (whole! (text/text (maps-as-keys d))))]
+               ["a gate's whole walk in memory, vectors" (fn [d] (decided! (vectors d)))]
+               ["a gate's whole walk in memory, maps" (fn [d] (decided! (maps d)))]
+               ["a gate's whole walk in memory, sets" (fn [d] (decided! (sets d)))]
+               ["Clojure's printer, the wire's write, maps" (fn [d] (pr-str (maps d)))]
+               ["Clojure's printer, sets" (fn [d] (pr-str (sets d)))]
+               ["the EDN reader, the wire's read, vectors" (fn [d] (edn/read-string (str (apply str (repeat d "[")) "1" (apply str (repeat d "]")))))]
+               ["Rama's serializer, Nippy's freeze, vectors" (fn [d] (nippy/freeze (vectors d)))]
+               ["Rama's serializer, Nippy's freeze, maps" (fn [d] (nippy/freeze (maps d)))]]]
+    (said "D5 how deep a value can nest | each walk on a new thread of" stack-of-a-thread "bytes of stack"
+          "| the JVM" (System/getProperty "java.version") (if interpreter? "with the interpreter alone (-Xint)" "with its compilers")
+          "| the store's bound today:" act/max-depth "collections")
+    (with-redefs [act/max-depth 1000000000 text/max-depth 1000000000]
+      (doseq [[what f] walks]
+        (when-not interpreter? (dotimes [_ 300] (on-a-thread #(f 40))))
+        (said "D5" what "| the greatest depth that runs whole:" (deepest (fn [d] (on-a-thread #(f d))) 40 200000))))))
+
 ;; ----------------------------------------------------------------------- the run
 
 (defn- open-door
@@ -541,14 +805,20 @@
 
 (defn -main
   "Runs the measures and exits. It starts a cluster, launches `Store`, says
-  which tree it measures, runs D1, D2 and D3's half at Rama's default, and
-  closes the cluster; then it starts a second cluster, launches `StoreAtOne`,
-  runs D3's half at 1, and closes it. With the argument `small` each shape
-  has a small load."
+  which tree it measures, runs D1, D2, D3's half at Rama's default and D4,
+  and closes the cluster; then it starts a second cluster, launches
+  `StoreAtOne`, runs D3's half at 1, and closes it. With the argument
+  `small` each shape has a small load. With `ceiling` it runs D4 alone, in
+  the first cluster; with `nesting`, D5 alone, in no cluster."
   [& args]
-  (let [load-name (if (= "small" (first args)) :small :full)
+  (let [mode (first args)
+        load-name (if (= "small" mode) :small :full)
         load (get loads load-name)
         launch {:tasks 4 :threads 2 :workers 2}]
+    (when (= "nesting" mode)
+      (d5-nesting)
+      (shutdown-agents)
+      (System/exit 0))
     (with-open [ipc (rtest/create-ipc)]
       (rtest/launch-module! ipc module/Store launch)
       (let [m (rama/get-module-name module/Store)
@@ -568,11 +838,16 @@
         (said "a time of the streaming gate is to the return of send-act, which is the streaming depot's ack | a time of the base is to the read of the door's wait that gave accepted: the answer is there when the act's batch is committed on the base's task, and nothing waits for a later batch")
         (said "D1's lines of the streaming gate stand beside the M1 lines of the streaming gate in reads/runs/measures-final.txt; those are of the tree of the read build, whose door took the locks of a send from a stock that it kept, so a request's round is not in their middle | D1's lines of the base stand beside no line of that file: its lines of the base are to an answer that the door's read gave only for a closed batch, and this store closes no batch")
         (set-up! (:door hold))
-        (d1-streaming hold load)
-        (d1-base (:door hold) 200 0 load)
-        (d1-base (:door-5ms hold) 5 300000 load)
-        (d2-again hold load)
-        (d3-default hold load)))
+        (when-not (= "ceiling" mode)
+          (d1-streaming hold load)
+          (d1-base (:door hold) 200 0 load)
+          (d1-base (:door-5ms hold) 5 300000 load)
+          (d2-again hold load)
+          (d3-default hold load))
+        (d4-limits hold load)))
+    (when (= "ceiling" mode)
+      (shutdown-agents)
+      (System/exit 0))
     (with-open [ipc (rtest/create-ipc)]
       (rtest/launch-module! ipc StoreAtOne launch)
       (let [m (rama/get-module-name StoreAtOne)]

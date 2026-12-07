@@ -154,8 +154,10 @@
 
 (def ^:private settings-at-making
   "The settings that the system may write as it makes a lane for a person.
-  The declaration holds each value to the rule of its own key."
-  #{:softland.store/builds-on :softland.store/marked-keys})
+  The declaration holds each value to the rule of its own key. The making
+  act itself is held to the default limits: the limits that it writes hold
+  for the acts after it."
+  #{:softland.store/builds-on :softland.store/marked-keys :softland.store/limits})
 
 (defn- setting-at-making?
   [act fact]
@@ -177,10 +179,10 @@
     under the permission that its act names, which stood before the act;
   - when its `:who` is `system` and the first holder is a person: one lend
     to an agent or a run (`lend-at-making?`), and the lane's settings of
-    what it builds on and of the keys that it marks, each on the lane
-    (`settings-at-making`). So a lane that a program asks for is born with
-    what the program may do in it, and as the program means it, in one
-    act.
+    what it builds on, of the keys that it marks and of its limits, each on
+    the lane (`settings-at-making`). So a lane that a program asks for is
+    born with what the program may do in it, and as the program means it,
+    in one act.
 
   The act's `:who` is the first holder, or `system`, making a lane for its
   person. Whoever makes a lane for another holds nothing over it
@@ -229,4 +231,5 @@
     :softland.store/who-may-read-acts :members
     :softland.store/builds-on []
     :softland.store/marked-keys #{}
+    :softland.store/limits {}
     nil))

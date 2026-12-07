@@ -32,11 +32,14 @@
   The order. A stray gets no answer. An act-id that has an answer is not
   decided again: one act-id has one answer, that of the first thing that
   the gate decided under it, whether a later thing is the same act again
-  or a different one. Then the door's declaration, the digest and the
-  weight in one walk of the thing, and the time on it; the standing; the
+  or a different one. Then the door's declaration, held to the store's
+  ceiling, and the time on the thing; the lane's limits, for a thing that
+  a lane's numbers can still refuse, and the declaration held to them; the
+  digest and the weight in one walk of the thing; the standing; the
   places; the lane's marked keys, only for an act that no check refused;
   the stamp; the writes. A later stage's rows are read only when the
-  earlier checks passed.
+  earlier checks passed. A thing over the ceiling is refused before a row
+  of its lane is read.
 
   No function that it calls throws on what arrives, so no thing can stop a
   partition: a refusal is data, an answer with a reason word. It reads no
@@ -107,22 +110,39 @@
                  :makes? (boolean (and makes? (nil? refused)))
                  :writes (into (vec line-writes) record-writes)})))
 
+(defn- declared
+  "Goes on with what the declaration finally gave the thing, `{:ok act}` or
+  `{:refuse reason}`: the digest and the weight, then the standing, or the
+  stamp of a refusal."
+  [{:keys [thing] :as state} {act :ok declarations-reason :refuse}]
+  (let [{:keys [digest weight]} (digest/weighed thing (decision/weighing-bound declarations-reason))
+        state (assoc (dissoc state :checked)
+                     :act act
+                     :declarations-reason declarations-reason
+                     :digest digest
+                     :weight weight)]
+    (if declarations-reason
+      (to-stage (assoc state :refused declarations-reason :refused-standing declarations-reason) :stamp)
+      (to-stage state :standing))))
+
 (defn- step
   "Goes on from the state's stage until the walk wants a read or is done."
   [{:keys [gate thing act rows] :as state}]
   (case (:stage state)
     :declaration
-    (let [{act :ok declarations-reason :refuse} (declaration/check thing)
-          {:keys [digest weight]} (digest/weighed thing (decision/weighing-bound declarations-reason))
-          state (assoc state
-                       :act act
-                       :declarations-reason declarations-reason
-                       :digest digest
-                       :weight weight
-                       :time (decision/time-on thing))]
-      (if declarations-reason
-        (to-stage (assoc state :refused declarations-reason :refused-standing declarations-reason) :stamp)
-        (to-stage state :standing)))
+    (let [checked (declaration/check thing)
+          state (assoc state :time (decision/time-on thing))]
+      (if (declaration/waits-for-the-lanes-limits? checked)
+        (to-stage (assoc state :checked checked) :limits)
+        (declared state checked)))
+
+    ;; The numbers that stood before this thing: the act that writes the
+    ;; lane's limits is held to the ones before it.
+    :limits
+    (let [limits-key (decision/limits-place (:lane state))]
+      (if-not (contains? rows limits-key)
+        (asking state [limits-key])
+        (declared state (declaration/held-to (:checked state) (decision/limits-of (get rows limits-key))))))
 
     :standing
     (let [wanted (decision/standing-wanted act rows)]

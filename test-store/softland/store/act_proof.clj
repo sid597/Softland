@@ -188,7 +188,7 @@
     #{:malformed :unknown-part :unknown-version :who-not-a-party :permission-not-an-id :empty-act}]
    ["the version that this code knows, and the one limit: collections. A carried stamp has no limit of its own: no gate reads it, so its form is its one bound"
     (fn [] [act/version act/max-depth])
-    [1 32]]
+    [1 256]]
    ["no shape of the maker's declaration holds itself"
     (fn [] @#'act/nesting)
     {}]])
@@ -415,8 +415,8 @@
 
 (def ^:private limit-rows
   "Each limit at its edge."
-  [["a value inside 32 collections" (act-of (assoc a-fact :v (nested 32))) :ok]
-   ["a value inside 33 collections" (act-of (assoc a-fact :v (nested 33))) :malformed]
+  [["a value inside 256 collections" (act-of (assoc a-fact :v (nested 256))) :ok]
+   ["a value inside 257 collections" (act-of (assoc a-fact :v (nested 257))) :malformed]
    ["a carried stamp of zero" (assoc good :based-on {[earlier-act-id 0] 0}) :ok]
    ["a carried stamp of -1" (assoc good :based-on {[earlier-act-id 0] -1}) :malformed]
    ["a carried stamp below zero" (assoc good :based-on {[earlier-act-id 0] -5}) :malformed]
@@ -495,8 +495,8 @@
           (fn [] (mapv act/value? ['(1 2) 'sym \c 1/3 (float 1.5) Double/NaN Double/POSITIVE_INFINITY
                                    (keyword "a b") (->Thing 1 2) {:a '(1)} (java.util.Date. 0) (byte-array 1)]))
           (vec (repeat 12 false))]
-         ["a value inside 32 collections, and inside 33"
-          (fn [] [(act/value? (nested 32)) (act/value? (nested 33))])
+         ["a value inside 256 collections, and inside 257"
+          (fn [] [(act/value? (nested 256)) (act/value? (nested 257))])
           [true false]]
          ["a string in which each surrogate is half of a pair: an empty one, a letter, an emoji and a musical symbol outside the first plane, and a pair given as two escapes are; a high half at the end, a low half alone, a high half before a letter, a low half before a high one, and two high halves before a low one are not"
           (fn [] (mapv act/well-formed-string? ["" "a" "🚀" "𝄞" "\ud83d\ude80" "a\ud834" "\udd1e" "\ud834a" "\udd1e\ud834" "\ud834𝄞"]))

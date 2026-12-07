@@ -33,8 +33,15 @@
   1)
 
 (def max-depth
-  "How many collections a value can be inside."
-  32)
+  "How many collections a value can be inside. About half the least depth
+  at which a walk that a value passes through overflowed a thread of 1 MiB,
+  the JVM's default, with the interpreter alone: Rama's serializer, on maps
+  inside maps, at 472 (cloud machine, OpenJDK 21, 7 December 2026; D5 of
+  `softland.store.gate-measures`). The other half of the stack is left to
+  the frames above the walk on a task or a server. The store's own walks,
+  the text, `value?` and a gate's walk, overflowed later, from 540; the
+  reader of a frame, later again."
+  256)
 
 ;; ------------------------------------------------------- the declared shape
 

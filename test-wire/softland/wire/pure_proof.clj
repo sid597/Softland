@@ -15,6 +15,7 @@
 
   State. It changes nothing outside its own process."
   (:require [clojure.string :as str]
+            [softland.store.door.declaration :as declaration]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame]
             [softland.wire.proof :refer [check finish]]
@@ -287,6 +288,33 @@
          (let [thing {:softland.store/depot :streaming :text "a\nb" :n 12345678901234567890N :id (UUID/randomUUID)}
                text (frame/write thing)]
            (and (not (str/includes? text "\n")) (= [:ok thing] (frame/read-one text)))))
+  (let [letters (fn [tag n] (str tag (apply str (repeat (- n (count tag)) "ᄀ"))))
+        lane (keyword (letters "l" 255))
+        who (keyword (str "person." (letters "" 248)))
+        permission (UUID/randomUUID)
+        each-value (- (quot (- (:act-bytes declaration/ceiling)
+                               (* (:facts declaration/ceiling) (+ (count (.getBytes (str who) "UTF-8")) 36)))
+                            (:facts declaration/ceiling))
+                      2)
+        act {:version 1 :who who :lane lane :permission permission
+             :based-on (into {} (map (fn [i] [[[lane (UUID/randomUUID)] Long/MAX_VALUE] Long/MAX_VALUE]))
+                             (range (:based-on declaration/ceiling)))
+             :facts (mapv (fn [i] {:e (keyword (letters (str "e" i) 255)) :k (keyword (letters "k" 255))
+                                   :v (apply str (repeat each-value "x"))
+                                   :replaces [[lane (UUID/randomUUID)] Long/MAX_VALUE]})
+                          (range (:facts declaration/ceiling)))}
+        arrived (assoc act :act-id [lane (UUID/randomUUID)] declaration/time-part 1)
+        checked (declaration/check arrived)
+        sent {:word :send :act act :act-id (UUID/randomUUID) :wait-ms 5}
+        text (frame/write sent)
+        bytes (count (.getBytes ^String text "UTF-8"))
+        answer {:acts [{:stamp 7 :thing arrived}]}]
+    (check "An act at each of the store's ceilings at once that a lane can take, its values filling the ceiling's bytes of an act and each id at its limit in letters of three bytes: 512 facts, each replacing a fact, and 1,024 entries of based-on. Held to a lane whose limits are the ceiling, the store's check takes it; sent in a `:send`, it is one frame within the bound of a signed-in person's frame and reads back as the word; and an answer that gives it as a thing of a lane's acts reads back as that answer."
+           (and (contains? (declaration/held-to checked declaration/ceiling) :ok)
+                (<= bytes words/max-frame-bytes)
+                (= [:ok sent] (frame/read-one text))
+                (= [:ok answer] (frame/read-one (frame/write answer))))
+           {:held (keys (declaration/held-to checked declaration/ceiling)) :bytes bytes :bound words/max-frame-bytes}))
   (check "A map whose keys share a namespace is written whole, with no prefix in front of the map."
          (str/starts-with? (frame/write {:softland.store/depot 1 :softland.store/permission 2}) "{:softland.store/")))
 

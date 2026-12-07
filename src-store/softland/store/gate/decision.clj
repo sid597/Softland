@@ -767,6 +767,21 @@
   (or (fault-before-the-bound gate-depot act rows)
       (holders-fault gate-depot act rows)))
 
+;; ---------------------------------------------------- the limits of the lane
+
+(defn limits-place
+  "Its row holds the numbers that the lane holds its acts to, when a fact
+  is there (`softland.store.door.declaration/lane-limits`)."
+  [lane]
+  (record/place-key lane lane declaration/limits-key))
+
+(defn limits-of
+  "The numbers of a lane, from the row at its limits place: what the fact
+  there names, and the default of each other; every default when no fact
+  is there. It never throws."
+  [row]
+  (declaration/lane-limits (record/value-of row)))
+
 ;; ---------------------------------------------- the marked keys of the lane
 
 (defn marked-keys-place

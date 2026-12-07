@@ -280,12 +280,13 @@
 
 (defn making-facts
   "The facts of a lane's making act (`CONTRACT.md` §2.1–2.3). `opts`:
-  `{:open? bool, :lend permission, :builds-on [lane ...], :marked-keys #{key ...}}`;
-  a lend (`lend-at-making`) and the two settings are for a making act whose
-  `:who` is the system and whose first holder is a person."
+  `{:open? bool, :lend permission, :builds-on [lane ...], :marked-keys #{key ...},
+  :limits {limit n}}`; a lend (`lend-at-making`) and the three settings are
+  for a making act whose `:who` is the system and whose first holder is a
+  person."
   ([lane holder] (making-facts lane holder holder nil))
   ([lane holder given-by] (making-facts lane holder given-by nil))
-  ([lane holder given-by {:keys [open? lend builds-on marked-keys]}]
+  ([lane holder given-by {:keys [open? lend builds-on marked-keys limits]}]
    (let [own (first-permission holder lane {:given-by given-by})
          depot (first-act/depot-at-making lane)]
      (cond-> [{:e lane :k :softland.store/depot :v depot}
@@ -293,7 +294,8 @@
        open? (conj (open-fact lane given-by own))
        lend (conj (permission-fact lend))
        (some? builds-on) (conj {:e lane :k :softland.store/builds-on :v builds-on})
-       (some? marked-keys) (conj {:e lane :k :softland.store/marked-keys :v marked-keys})))))
+       (some? marked-keys) (conj {:e lane :k :softland.store/marked-keys :v marked-keys})
+       (some? limits) (conj {:e lane :k :softland.store/limits :v limits})))))
 
 (defn making-act
   "A maker's making act for `lane` (`CONTRACT.md` §2.2: omits `:permission`).

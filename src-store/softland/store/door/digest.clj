@@ -242,8 +242,10 @@
   "The digest by which a permission for one exact act names its act, for a
   maker who asks a yes for her act. nil where `act-for-a-yes` gives nil,
   and for an act that the declaration refuses under every permission that
-  could name it (`under-some-permission`): a yes for such an act could
-  never be used. It never throws.
+  could name it (`under-some-permission`), in every lane: a yes for such an
+  act could never be used. An act over a lane's own limits and within the
+  store's ceiling has its digest: no lane's limits are read here. It never
+  throws.
 
   The gate makes the same text of the thing that arrives under such a
   permission (`hex-of-the-act`). The act-id is no part of what it names, so

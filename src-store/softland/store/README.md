@@ -624,7 +624,7 @@ Before real data is kept (12 October), the entries that show in code:
 |---|---|---|
 | 1 | Every table can be made again from the logs | By a second run of the gates over the two logs of acts. `add-gates-and-reads` in [module.clj](module.clj) adds the gates and the reads to any module that has the two depots, or mirrors of them, under their names; such a module decides every thing again from the beginning of each depot, into tables of its own. Rule 19 says what that rests on. The box that a session had put under this entry, a log of what a gate decided and a rebuild that applies it, is set aside by decision 5 of 13 October: the module holds neither |
 | 2 | Every value is plain in the log, and the store keeps no locks | [door.clj](door.clj) appends the maker's act with `:act-id` and `:door-time` added, and nothing else changed. In [declaration.clj](door/declaration.clj) what arrives as a fact is the maker's fact, and a part that the shape does not name is refused `:unknown-part`. No PState and no query of the module holds a lock |
-| 6, its fourth | The limit of four on the depth of a permission is lifted, and a bound on the size of an act takes its place | `nesting` in [act.clj](act.clj) gives a permission the value's own number, 32. `max-act-bytes` in [declaration.clj](door/declaration.clj), held by the last step of the check with the word `:act-too-large`. "Engineering choices" says what each counts |
+| 6, its fourth | The limit of four on the depth of a permission is lifted, and a bound on the size of an act takes its place | `nesting` in [act.clj](act.clj) gives a permission the value's own number, `max-depth`. The `:act-bytes` of a lane's limits in [declaration.clj](door/declaration.clj), held by the last step of the check with the word `:act-too-large`, and of the store's `ceiling`, with `:act-too-large-for-the-store`. "Engineering choices" says what each counts |
 | 7 | An act from a maker who may not act is written to the log, and then refused. The door checks nothing first | The door's three tests, `reading` in [additions.clj](door/additions.clj): each is of what its two additions need; and since 7 December 2026 one more, that the thing's text holds no half of a surrogate pair alone (`readable-hex-of` in [digest.clj](door/digest.clj)), which departs from this entry's words and is Sid's to keep or turn ([the store source entry](../../README.md), 7 December 2026, entry 3). `standing` in [decision.clj](gate/decision.clj) refuses such an act under its own act-id, and no fact of it is in the tables |
 
 So that the store comes out the same when it is run again (13 October). Sid sent
@@ -832,21 +832,31 @@ write. That was run on Rama 1.6.0 in-process; its cause was not found, and is a
 question for Rama's team. The answers keep their byte array: no
 read is kept live on them.
 
-**The bound on one value, and the bound on one act.** A gate holds both, in the
-last step of the declaration's check, before it reads any row of the act's
-standing, of its places or of the marked keys. A value under a plain key holds
-65,536 bytes at most, counted as the UTF-8 bytes of its one text, which are the
-bytes that the fact's row holds; one over is refused `:value-too-large`. A value
-under a store key keeps its own limits. An accept of one act writes 18,874,368
-bytes of text at most into the rows of its facts: for each fact the text of its
-value, and the texts of the act's who and of its permission, which each fact's
-row holds. One over is refused `:act-too-large`; an act with both faults gets
-the first word. The number is 256 facts, each with 65,536 bytes of value and
-8,192 of who and permission. The bound does not count the rows of the facts by
-value: which keys are marked is read only after every check. The step is the
-last because it is the most costly: it makes the text of each value once, and
-the String that it counted is the String that the row holds. Each number is the
-builder's, kept, and decided by nobody.
+**The bounds of an act: a lane's limits, under the store's ceiling.** The
+declaration's check counts an act's facts, the entries of its `:based-on`, the
+entries of a setting that names lanes or keys, the bytes of its largest value
+under a plain key, counted as the UTF-8 bytes of its one text, which are the
+bytes that the fact's row holds, and the bytes of text that an accept of the act
+writes into the rows of its facts: for each fact the text of its value, and the
+texts of the act's who and of its permission, which each fact's row holds. It
+holds each count to the store's `ceiling`, and refuses an act over it with the
+store's word for that limit (`size-words`), before a gate reads any row of the
+act's standing, of its places or of the marked keys. A gate then reads the
+lane's limits, its fact under `:softland.store/limits`, and holds the counts to
+them in the order of the check (`held-to`): the first count over the lane's
+number gives the lane's word, `:too-many-facts`, `:value-too-large`,
+`:act-too-large` and the others. A limit that the lane does not name is the
+store's default (`default-limits`): 256 facts, 1,024 entries of `:based-on`,
+65,536 bytes of a value, 18,874,368 bytes of an act, 64 lanes built on and 32
+keys marked, the numbers that held for every lane before 7 December 2026. A
+value under a store key keeps its own limits. The bytes of an act do not count
+the rows of the facts by value: which keys are marked is read only after every
+check. The step of the values is the last because it is the most costly: it
+makes the text of each value once, the String that it counted is the String
+that the row holds, and it stops at the first value over the ceiling. Of an act
+with two faults the first word in the order of the check is given. The
+defaults, the ceiling and the floor are the builder's numbers; the ceiling was
+measured (D4 of `softland.store.gate-measures`), and none is decided.
 
 **Who wrote a fact, and under which permission, are two fields of its row**,
 each a String, the one text of what it is: a UUID has two texts, and the one
@@ -854,10 +864,10 @@ text reads back as a UUID. `:who` is what the act named, which is what the
 program that sent it said: a gate holds it against the act's permission and
 checks no sender (see "What the gate does not check").
 
-**The three keys that take a second write.** Who may see a lane, what it builds
-on, and its marked keys are each one fact on the lane's own entity, a setting in
-the code's sense, with a plain value. Each can be written again at any time,
-with `:replaces` or without: two writers at once leave the later one, and a
+**The four keys that take a second write.** Who may see a lane, what it builds
+on, its marked keys and its limits are each one fact on the lane's own entity, a
+setting in the code's sense, with a plain value. Each can be written again at any
+time, with `:replaces` or without: two writers at once leave the later one, and a
 writer who must not lose a write names what she replaces. A retract of one is
 refused; a list is emptied, and a mark taken off, by a second write of a value
 that says so. **Only the lane's first holder writes them** (Sid, 20 November
@@ -865,10 +875,11 @@ that says so. **Only the lane's first holder writes them** (Sid, 20 November
 of a given permission is refused `:only-the-first-holder-writes-a-setting`,
 whatever her permission allows. **What a lane starts with is
 not decided**; kept: a new lane is seen by its members, the base by everyone,
-and a lane builds on nothing and marks no key until a fact says so. No fact is
-written at the making: `starts-with` in [first_act.clj](gate/first_act.clj) reads
-"no fact", and is the one place for the other answer. A later change there
-changes how every lane with no fact reads.
+and a lane builds on nothing, marks no key and holds its acts to the store's
+default limits until a fact says so. No fact is written at the making:
+`starts-with` in [first_act.clj](gate/first_act.clj) reads "no fact", and is the
+one place for the other answer. A later change there changes how every lane with
+no fact reads.
 
 **The mark of a key is one fact that holds a set.** A gate then reads the marks
 of an act with one read, where one fact for each key would cost a read for each
@@ -1302,7 +1313,12 @@ order, and "digest" is this store's word since its module.
 | `id-keyword?`, `well-formed-string?` | In [act.clj](act.clj): a keyword that can be an id, one that reads back and holds no UTF-16 unit from U+D800 on; and a string in which each surrogate is half of a pair, which a value must be. Of 7 December 2026 |
 | `who-of`, `permission-of`, `marked-keys-of` | In [rows.clj](record/rows.clj): a row read back |
 | `with-level-since`, `by-value-key`, `by-value-run`, `by-value-row`, `by-value-entity`, `value-digest-of`, `id-of-text`, `place-of-key` | In [rows.clj](record/rows.clj): the keys and the rows of the order by value, and a key back to its parts |
-| `second-write-keys`, `max-builds-on`, `max-marked-keys` | In [declaration.clj](door/declaration.clj): the keys that take a second write, and the two limits, 64 and 32 |
+| `second-write-keys` | In [declaration.clj](door/declaration.clj): the keys that take a second write |
+| limits, `:softland.store/limits`, `limits-key` | In [declaration.clj](door/declaration.clj): the numbers that a gate holds a lane's acts to, a setting on the lane's own entity, and its store key. Of 7 December 2026; the key's name waits for Sid's word |
+| `default-limits`, `ceiling`, `floor` | In [declaration.clj](door/declaration.clj): a lane's number of each limit that its limits do not name; the most that a lane's limits can name, and so the most of an act in any lane; and the least |
+| `size-words` | In [declaration.clj](door/declaration.clj): for each limit, the word of a refusal at the lane's number and at the store's ceiling |
+| `limits-value`, `lane-limits`, `waits-for-the-lanes-limits?`, `held-to` | In [declaration.clj](door/declaration.clj): a limits fact's value in its one form; the numbers of a lane whose fact holds a value; whether what the check gave can still be changed by a lane's numbers; and what the check gave, held to them |
+| `limits-place`, `limits-of` | In [decision.clj](gate/decision.clj): the place of a lane's limits fact, and the numbers that its row holds |
 
 **The words of the build before real data is kept, for a value and its
 bounds.** Each is a session's. None was taken from the rig's code; whether the
@@ -1312,9 +1328,8 @@ rig's code holds one of them by chance is not known.
 |---|---|
 | `:text` | In a fact of the act's one form, as the declaration's check gives it to a gate: the one text of the fact's value in its normal form, which the fact's row holds. Beside it `:v` holds the value under a store key, and nil under a plain key |
 | `with-texts` | In [declaration.clj](door/declaration.clj), private: the last step of the check, which makes each text once and holds the two bounds |
-| `max-value-bytes` | In [declaration.clj](door/declaration.clj): the most UTF-8 bytes of the one text of a value under a plain key. 65,536 |
-| `max-act-bytes` | In [declaration.clj](door/declaration.clj): the most bytes of text that an accept of one act writes into the rows of its facts. 18,874,368 |
-| `:value-too-large`, `:act-too-large` | The two reason words of that step; each is in the list of the declaration's reason words, below |
+| `:value-bytes`, `:act-bytes` | Two limits of a lane: the most UTF-8 bytes of the one text of a value under a plain key, and the most bytes of text that an accept of one act writes into the rows of its facts |
+| `:value-too-large`, `:act-too-large`, and each with `-for-the-store` | The reason words of that step, at the lane's number and at the store's ceiling; each is in the list of the declaration's reason words, below |
 
 The door's words of that build, the namespace `softland.store.door.wait` among
 them, are in [door/README.md](door/README.md).
@@ -1429,8 +1444,11 @@ word.
 | Word | What it is |
 |---|---|
 | `:no-door-time` | The time on the act, under `:door-time`, is absent, nil, no fixed-width integer, below zero, or 2^45 milliseconds or more |
-| `:too-many-facts` | More than 256 facts in one act |
-| `:too-many-based-on` | More than 1,024 entries of `:based-on` |
+| `:limits-fact-not-limits` | A `:softland.store/limits` fact's value is not a map of some of the six limits, each a whole number |
+| `:limit-over-the-ceiling` | A `:softland.store/limits` fact names a number over the store's `ceiling` |
+| `:limit-below-the-floor` | A `:softland.store/limits` fact names a number under the store's `floor` |
+| `:too-many-facts` | More facts in one act than the lane's limits allow, 256 by default |
+| `:too-many-based-on` | More entries of `:based-on` than the lane's limits allow, 1,024 by default |
 | `:store-key-not-known` | A fact's key is in the namespace `softland.store` and is not one of the store keys |
 | `:depot-fact-not-a-depot-word` | A `:softland.store/depot` fact's value is not `:streaming` or `:microbatch` |
 | `:permission-fact-not-a-permission` | A permission fact's value, under any of the three keys of a permission, is not a permission id |
@@ -1440,20 +1458,23 @@ word.
 | `:who-may-see-fact-not-members-or-everyone` | A `:softland.store/who-may-see` fact's value is not `:members` or `:everyone` |
 | `:who-may-read-acts-fact-not-members-or-everyone` | A `:softland.store/who-may-read-acts` fact's value is not `:members` or `:everyone` |
 | `:builds-on-fact-not-a-list-of-lanes` | A `:softland.store/builds-on` fact's value is not a vector of ids |
-| `:builds-on-too-many-lanes` | A `:softland.store/builds-on` fact names more than 64 lanes |
+| `:builds-on-too-many-lanes` | A `:softland.store/builds-on` fact names more lanes than the lane's limits allow, 64 by default |
 | `:marked-keys-fact-not-a-set-of-keys` | A `:softland.store/marked-keys` fact's value is not a set of keys |
-| `:too-many-marked-keys` | A `:softland.store/marked-keys` fact holds more than 32 keys |
+| `:too-many-marked-keys` | A `:softland.store/marked-keys` fact holds more keys than the lane's limits allow, 32 by default |
 | `:marked-key-in-the-stores-namespace` | A `:softland.store/marked-keys` fact marks a key in the namespace `softland.store` |
 | `:place-named-twice` | Two facts of the act are on one entity and key |
 | `:replaces-own-fact` | A fact names a fact of its own act in `:replaces` |
 | `:id-too-long` | An id that the act holds, or a fact's key, prints to more than 256 characters |
-| `:value-too-large` | The one text of a value under a plain key holds more than 65,536 bytes |
-| `:act-too-large` | The texts that an accept of the act would write into the rows of its facts hold more than 18,874,368 bytes |
+| `:value-too-large` | The one text of a value under a plain key holds more bytes than the lane's limits allow, 65,536 by default |
+| `:act-too-large` | The texts that an accept of the act would write into the rows of its facts hold more bytes than the lane's limits allow, 18,874,368 by default |
+| `:too-many-facts-for-the-store`, `:too-many-based-on-for-the-store`, `:builds-on-too-many-lanes-for-the-store`, `:too-many-marked-keys-for-the-store`, `:value-too-large-for-the-store`, `:act-too-large-for-the-store` | The same counts over the store's `ceiling`, which no lane's limits raise: in every lane, before a gate reads a fact of the lane |
 
 **The names in the declaration.** Its shapes: `:arrived-act`,
-`:depot-word`, `:who-may-see-word`, `:who-may-read-acts-word`, `:lane-list`, `:key-set`.
+`:depot-word`, `:who-may-see-word`, `:who-may-read-acts-word`, `:lane-list`, `:key-set`,
+`:limits`.
 Its rules, each named for what must hold:
-`:facts-within-the-limit`, `:based-on-within-the-limit`, `:store-key-is-known`,
+`:limits-fact-holds-limits`, `:limits-not-over-the-ceiling`,
+`:limits-not-below-the-floor`, `:facts-within-the-limit`, `:based-on-within-the-limit`, `:store-key-is-known`,
 `:depot-fact-holds-a-depot-word`,
 `:permission-fact-holds-a-permission`, `:permission-fact-is-of-its-key`,
 `:permission-fact-sits-on-its-holder`, `:permission-fact-sits-on-what-it-covers`,

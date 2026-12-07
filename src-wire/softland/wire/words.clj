@@ -47,10 +47,17 @@
 (def max-frame-bytes
   "How many bytes one frame of somebody who is signed in can be. The line
   sets it on the connection, so a longer frame is never taken into memory.
-  It is the store's bound on what one act can write into rows
-  (`softland.store.door.declaration/max-act-bytes`) and one MiB for the
-  form around the values: an act that a gate can take fits."
-  (+ declaration/max-act-bytes (* 1024 1024)))
+  It is the store's bound on what one act can write into rows in any lane
+  (the `:act-bytes` of `softland.store.door.declaration/ceiling`) and four
+  MiB for the form around the values, which that bound does not count: the
+  ids of the most facts, what they replace, and the most entries of
+  based-on, each at the limit of an id. An act that a gate can take fits
+  when `softland.wire.frame/write` prints its values as long as their one
+  text (`softland.store.door.text`). It prints a comma between two entries
+  of a map and the trailing zeros of a decimal, which that text leaves out,
+  so an act near the bound that holds many of them can be longer than a
+  frame."
+  (+ (:act-bytes declaration/ceiling) (* 4 1024 1024)))
 
 (def max-visitor-frame-bytes
   "How many bytes one frame can be on a connection that stands for nobody.

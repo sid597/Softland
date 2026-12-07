@@ -37,10 +37,10 @@
 
 (def max-depth
   "A part inside more collections is written as #too-deep. A value of the
-  form is inside 32 collections at most (`softland.store.act/max-depth`),
-  and it sits in a fact, in the facts, in the act; so each thing that a
-  check accepts is written out whole."
-  64)
+  form is inside `softland.store.act/max-depth` collections at most, and it
+  sits in a fact, in the facts, in the act; so each thing that a check
+  accepts is written out whole."
+  (+ act/max-depth 3))
 
 (def ^:private hex-digits
   "0123456789abcdef")
