@@ -24,8 +24,8 @@
   What a text does not hold. The text of a part that is written as #other or
   #too-deep is a few bytes, whatever the part holds, and the text of a
   decimal leaves out its trailing zeros, whatever its digits hold. `feed`
-  hands each such part to a third function, so that one walk that feeds a
-  digest can also weigh the thing
+  hands each such part, with its text, to a third function, so that one walk
+  that feeds a digest can also weigh the thing
   (`softland.store.door.digest/weighed`); `text` hands them to none.
 
   What a text costs. A map is written in the order of the texts of its keys,
@@ -124,7 +124,7 @@
 
 (defn- none
   "The third function of `feed` that takes nothing: what `text` hands."
-  [_]
+  [_ _]
   nil)
 
 ;; ------------------------------------------------- a text made, in its pieces
@@ -457,8 +457,8 @@
           (recur))))))
 
 (defn- hand-held!
-  "Hands each part of a made text whose text does not hold it to
-  `take-held`, in the order of the walk, and nothing else."
+  "Hands each part of a made text whose text does not hold it, with its
+  text, to `take-held`, in the order of the walk, and nothing else."
   [t take-held]
   (when (held-inside? t)
     (let [stack (doto (ArrayList.) (.add t))]
@@ -466,7 +466,7 @@
         (when-not (.isEmpty stack)
           (let [t (.remove stack (int (dec (.size stack))))]
             (cond
-              (instance? Held t) (take-held (.-x ^Held t))
+              (instance? Held t) (take-held (.-x ^Held t) (.-text ^Held t))
               (instance? Made t)
               (let [^Made m t
                     ^objects parts (.-parts m)]
@@ -555,18 +555,19 @@
   collection whose parts the walk takes."
   [x depth take-text take-bytes take-held]
   (cond
-    (> (long depth) (long max-depth)) (do (take-held x) (take-text "#too-deep") true)
+    (> (long depth) (long max-depth)) (do (take-held x "#too-deep") (take-text "#too-deep") true)
     (bytes? x) (do (take-text (str "#bytes " (alength ^bytes x) " "))
                    (take-bytes x)
                    true)
     (vector? x) false
-    (record? x) (do (take-held x) (take-text (scalar-text x)) true)
+    (record? x) (let [t (scalar-text x)] (take-held x t) (take-text t) true)
     (map? x) false
     (set? x) false
     (sequential? x) false
-    :else (do (when-not (written-whole? x) (take-held x))
-              (take-text (scalar-text x))
-              true)))
+    :else (let [t (scalar-text x)]
+            (when-not (written-whole? x) (take-held x t))
+            (take-text t)
+            true)))
 
 (defn- feed-part!
   "One part of the thing whose text is not made, inside `depth`
@@ -601,7 +602,7 @@
   [t ^ArrayList stack take-text take-bytes take-held]
   (cond
     (string? t) (take-text t)
-    (instance? Held t) (do (take-held (.-x ^Held t)) (take-text (.-text ^Held t)))
+    (instance? Held t) (do (take-held (.-x ^Held t) (.-text ^Held t)) (take-text (.-text ^Held t)))
     (instance? Run t) (do (take-text (run-head t)) (take-bytes (.-b ^Run t)))
     :else
     (let [^Made m t
@@ -674,11 +675,12 @@
   it as hex, as the text as a string has it.
 
   `take-held`, when it is given, is called with each part whose text does
-  not hold what the part holds, right before that part's text: a part
-  inside more than `max-depth` collections, a record, a thing of a class
-  that the text writes as #other, a decimal. It is called once for each
-  such part, in the order of the walk, and with no part inside one that it
-  was called with: the text does not walk into it. The order of the walk:
+  not hold what the part holds, and with that part's text, as the one text
+  writes it there, before the text is handed: a part inside more than
+  `max-depth` collections, a record, a thing of a class that the text
+  writes as #other, a decimal. It is called once for each such part, in
+  the order of the walk, and with no part inside one that it was called
+  with: the text does not walk into it. The order of the walk:
   the parts of a map's keys, in the order in which the map gives its keys,
   before the map's text, and then the parts of its values in the order of
   the text; the parts of a set's parts in the order in which the set gives

@@ -77,11 +77,21 @@ group observed. This page does not retell the checks.
 
 ### What the pure proof does not reach
 
-- an act heavier than 39 MiB that the declaration takes, in each of its
-  forms: the cases of an act that a gate keeps whole walk the report's two
-  acts of decimals and one whose decimals hide five zeros each, and not an
-  act at the heaviest that the wire can carry, which is worked out beside
-  `max-kept-weight` and run by no check;
+- each act that the declaration takes, against the 32 MiB that a gate
+  keeps whole: the cases of an act that a gate keeps whole walk the
+  report's two acts of decimals, the same act with its decimals written
+  `1.00M`, and one whose decimals hide twelve zeros each. The case of what
+  the number promises builds one act in its normal form, each of whose
+  facts holds a value, with the most around its values, and weighs it with
+  no gate and no values of 18 MiB: the ceiling's `:act-bytes` stands in
+  for them. An act whose facts are retracts written with `:v nil` has
+  three bytes more around for each fact, 5,961,136 bytes in all against
+  that act's 5,958,064, still under the 5,978,837 beside
+  `softland.wire.words/max-frame-bytes`; a run outside the proofs measured
+  it, and no check builds it
+  (`/mnt/data/projects/research/softland/kept-bound-32-2026-12-08/fuller-forms.txt`).
+  No case sends an act through the wire in a spelling that weighs more
+  than its normal form;
 - what the weight of a thing is in bytes that Rama writes, on disk or on the
   wire: the weight is the gate's measure, and no run here compares the two;
 - the cost of the digest's walk on a decimal, whose text strips its trailing
@@ -221,7 +231,7 @@ No check holds a number of milliseconds.
 
 ### What the module's proof does not reach
 
-- a thing of 39 MiB kept again, on a cluster of more than one machine, with
+- a thing of 32 MiB kept again, on a cluster of more than one machine, with
   its replication: the groups of the line keep things of 300 KB, in process.
   An idea for a check: a holder's act refused at its places, of about 20 MB,
   in each gate, read back from its line;
@@ -692,7 +702,7 @@ Rama's test tool, and lets it go on.
 - a read of acts by an asker outside the base: her rows by who in the base
   are read on the base's task, as a holder's line is, and only a holder and a
   visitor read the base's acts here;
-- a thing of 39 MiB read back whole, and a page of 1,000 decisions: the test
+- a thing of 32 MiB read back whole, and a page of 1,000 decisions: the test
   `a-lanes-acts-by-stamp` reads a line of thirteen, with things of a few
   hundred bytes and one too heavy to keep. Piece 3's statements send a thing
   over 32 MiB, the bound that they were written for;
@@ -755,13 +765,14 @@ module is destroyed; they are no failed check.
 ### What the statements' run does not reach
 
 - what the judge does not generate: an act whose thing weighs more than
-  39 MiB, which a gate refuses since 8 December 2026, a decimal or a big
+  32 MiB, which a gate refuses since 8 December 2026, a decimal or a big
   number in a thing, a read kept live;
 - the judge's statements at a number of tasks other than four;
 - the judge's model where it differs from the spec: its probe of the bounds
-  holds the kept bound at 32 MiB, Sid's call of 22 November 2026, where the
-  gate keeps up to 39 MiB since 8 December 2026. Its K1, that every taken act
-  is kept whole, is now the gate's rule too.
+  holds the kept bound at 32 MiB, Sid's call of 22 November 2026, which is
+  the gate's number again since Sid's go of 8 December 2026 ("a decimal
+  weighs what it holds", in `src-store/README.md`). Its K1, that
+  every taken act is kept whole, is now the gate's rule too.
 
 ## The run-again proof
 

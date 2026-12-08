@@ -117,17 +117,10 @@
       (text/feed-part t 1
                       (fn [^String s] (add! (text/utf8-count s)) (stop!))
                       (fn [b] (add! (+ 2 (* 2 (alength ^bytes b)))) (stop!))
-                      (fn [part] (held! part) (stop!)))
+                      (fn [part part-text] (held! part part-text) (stop!)))
       (catch Throwable e
         (when-not (identical? e past-the-bound)
           (aset word 0 :not-weighed))))))
-
-(defn- zeros-the-text-strips
-  "How many trailing zeros of a decimal its one text leaves out: the text
-  writes a decimal without them (`softland.store.door.text`), so a decimal
-  in its normal form has none."
-  ^long [^BigDecimal x]
-  (max 0 (- (long (.scale x)) (long (.scale (.stripTrailingZeros x))))))
 
 (defn weighed
   "The digest of a thing and its weight, in one walk: {:digest :weight}.
@@ -138,14 +131,18 @@
   thing as it arrived; a run of bytes counts as its text does, two hex
   digits for each byte and two quotes. For each part that the text does not
   write out whole, more is added. In a thing that the declaration took, a
-  decimal adds only what its text leaves out, the trailing zeros that it
-  strips, a byte each: so an act in its normal form weighs the bytes of its
-  one text, and `1.50M` weighs the four bytes of `1.5M` and one. Every other
-  such part, and a decimal of a thing that the declaration refused, adds
-  what it holds (`softland.store.door.weight`), which for a decimal is its
-  unscaled digits whatever its text says. The digest's walk leaves the time out, so
-  the time's entry is added after it: its name, a space, the bytes of the
-  time's own text, and the space that parts it from an entry beside it.
+  decimal weighs the larger of its one text and the bytes of its unscaled
+  value (`softland.store.door.weight/big-integer-bytes`), read from the
+  length of its bits: what its text leaves out is weighed with no strip of
+  its zeros, and a decimal holds no more than that. So `1.50M` weighs the
+  four bytes of `1.5M`, and 10^2000 at the scale 2000, whose text is `1M`,
+  the 831 bytes of 10^2000. Every other such part, and a decimal of a thing
+  that the declaration refused, adds what it holds
+  (`softland.store.door.weight`), which for a decimal is its scale and its
+  unscaled value whatever its text says. The digest's walk leaves the time
+  out, so the time's entry is added after it: its name, a space, the bytes
+  of the time's own text, and the space that parts it from an entry beside
+  it.
 
   `:weight` is a long when it is not over the bound; `:too-heavy` when it
   passes the bound; `:not-weighed` when the thing holds a part of a class
@@ -168,10 +165,11 @@
                 (aset total 0 (+ (aget total 0) n))
                 (when (and (nil? (aget word 0)) (> (aget total 0) bound))
                   (aset word 0 :too-heavy)))
-         held! (fn [part]
+         held! (fn [part ^String part-text]
                  (when (nil? (aget word 0))
                    (if (and taken? (instance? BigDecimal part))
-                     (add! (zeros-the-text-strips part))
+                     (add! (max 0 (- (weight/big-integer-bytes (.unscaledValue ^BigDecimal part))
+                                     (text/utf8-count part-text))))
                      (let [w (weight/weight-of part (- bound (aget total 0)))]
                        (if (keyword? w) (aset word 0 w) (add! w))))))]
      (try

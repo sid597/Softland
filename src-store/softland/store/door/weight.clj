@@ -19,8 +19,9 @@
   decimal strips its trailing zeros, and that costs time that grows with
   the square of its digits (run on JDK 21 on 22 November 2026: 8.2 seconds
   for a decimal of 83 KB). A decimal of a thing that the declaration took
-  is not weighed here: it adds only the zeros that its text strips
-  (`softland.store.door.digest/weighed`).
+  is not weighed here: it weighs the larger of its one text and the bytes
+  of its unscaled value (`softland.store.door.digest/weighed`,
+  `big-integer-bytes`).
 
   The weight is a measure of the gate's own, and not the bytes that Rama
   writes: Rama gives a topology no call that says the bytes of a value. It
@@ -53,9 +54,10 @@
     (inc left)
     (long (text/utf8-count s))))
 
-(defn- big-integer-weight
-  "Its bits, in whole bytes, and one: what its two's complement holds.
-  `bitLength` reads the length and walks no digit."
+(defn big-integer-bytes
+  "Its bits, in whole bytes, and one: what its two's complement holds, the
+  length of `toByteArray`. `bitLength` reads the length and walks no
+  digit. What must hold: b is a BigInteger."
   ^long [^BigInteger b]
   (inc (quot (.bitLength b) 8)))
 
@@ -80,11 +82,11 @@
     (instance? Float x) 4
     (instance? Character x) 2
     (instance? UUID x) 16
-    (instance? BigInteger x) (big-integer-weight x)
-    (instance? BigInt x) (big-integer-weight (.toBigInteger ^BigInt x))
-    (instance? BigDecimal x) (+ 4 (big-integer-weight (.unscaledValue ^BigDecimal x)))
-    (instance? Ratio x) (+ (big-integer-weight (.numerator ^Ratio x))
-                           (big-integer-weight (.denominator ^Ratio x)))
+    (instance? BigInteger x) (big-integer-bytes x)
+    (instance? BigInt x) (big-integer-bytes (.toBigInteger ^BigInt x))
+    (instance? BigDecimal x) (+ 4 (big-integer-bytes (.unscaledValue ^BigDecimal x)))
+    (instance? Ratio x) (+ (big-integer-bytes (.numerator ^Ratio x))
+                           (big-integer-bytes (.denominator ^Ratio x)))
     (contains? primitive-widths (class x))
     (inc (* (long (java.lang.reflect.Array/getLength x)) (long (get primitive-widths (class x)))))
     (instance? object-array-class x)

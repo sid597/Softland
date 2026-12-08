@@ -2164,3 +2164,93 @@ options that he chose, given here as the session wrote them, without the
   proof holds the two equal.
 - **The run-again fixture was made again** for the weights of the kept acts
   that hold a decimal, its seventeenth making; its README says what changed.
+
+## Decisions of 8 December 2026 — a decimal weighs what it holds, and which acts a gate promises to keep
+
+One rule of how a gate weighs, and what the number of the rule above promises,
+decided before the first act that is kept for good. It replaces 3a's weight of a
+decimal and 3c's number, of the section above; 3b, the refusal and its word,
+stands as it is.
+
+The build of the section above worked its number, 39 MiB, out from the wire's
+frame, and a review of that day found by reading that an act through the wire
+could pass it. A later build was to bring the number back to 32 MiB by a new
+weight of a decimal, with new arithmetic from the frame. It stopped: it built an
+act, read it with the wire's reader, held it to the declaration at the store's
+ceiling, and weighed it.
+
+| What was measured, one act of 29,878,693 bytes of frame | |
+|---|---|
+| What `:act-bytes` counts of it | 18,858,254, of 18,874,368 at the ceiling |
+| Its one text | 24,749,171 bytes, 23.60 MiB |
+| Its weight by the rule of the section above | 48,579,171 bytes, 46.33 MiB, over that section's 39 MiB |
+| Its weight by the rule of this section | 34,624,323 bytes, 33.02 MiB, over 32 MiB |
+
+Two spellings made it. Eighteen values are maps that the frame writes as EDN's
+namespaced map, a namespace of 3,000 letters once for 347 keys: about 5 KB of
+frame for 1 MiB of one text, so the frame does not bound the text. And 2,383
+decimals are each written `1`, 10,000 zeros and `M`: nine bytes of one text,
+`1E+10000M`, for 4,153 bytes of unscaled value, so neither the frame nor
+`:act-bytes` bounds what a decimal holds. A third, run apart: `[0N]0N` a
+thousand times is 8,001 bytes as it arrived and 6,001 in its normal form
+(`/mnt/data/projects/research/softland/decimal-weight-2026-12-08/`, on Sid's
+desktop).
+
+| # | What was put to him | His word |
+|---|---|---|
+| 1 | The stopped build's two bases for the number, either of which keeps 32 MiB: (a) `:act-bytes` counts each value as it arrived, with what a decimal hides; (b) the promise covers acts in their normal form, and an act in another spelling that weighs more is refused `:too-heavy-to-keep`, through the wire too. This session's reply took (b) at 32 MiB, with the stopped build's weight of a decimal, and wrote the points of the build | "that session is closed you do it" |
+
+Where these words come from: he pasted the stopped build's report into another
+session on 8 December 2026, with no line of his own. That session answered with
+its pick, (b) at 32 MiB, and a brief for the session that had stopped. His line
+is his whole answer to that reply. The pick and its grounds are the session's;
+his line is the go to build what the reply put.
+
+### What it changes
+
+- **A decimal weighs what it holds.** In a thing that the declaration took, a
+  decimal weighs the larger of its one text and the bytes of its unscaled
+  value, read from the length of its bits (`weighed` in
+  `softland/store/door/digest.clj`). `1.50M` weighs the four bytes of `1.5M`;
+  `1.000000000000M` weighs six. The weighing strips no zeros of its own. A thing
+  that the declaration refused is weighed as before.
+- **`max-kept-weight` is 32 MiB again**, and `:max-thing-weight-of-one-read`
+  with it.
+- **What the number promises: an act in its normal form.** Such an act weighs
+  the bytes of its one text, 23.7 MiB at most at the store's ceiling: 18 MiB of
+  values, 5,978,837 bytes around them and the door's act-id and time. So no act
+  in its normal form within the ceiling is refused `:too-heavy-to-keep`, by
+  whatever road it came.
+- **An act in another spelling can be refused so, through the wire too.** The
+  limits of a lane count an act's normal form, which is what the rows of its
+  facts hold; the weight counts the thing as it arrived, which is what the line
+  keeps. Between the two stand the zeros that a decimal hides, and a byte for
+  each whole number with an `N` that fits in a long. Nothing counts those but
+  the weight. An act of ordinary spelling stays under the
+  number: `1.50M` and `12.00M` weigh their text, and 8.3 MiB lie between the
+  heaviest normal form and the number. Its writer sends the normal form, which
+  is what the wire already says of its own frame
+  (`softland.wire.words/max-frame-bytes`).
+- **The number is no longer worked out from the frame.** The frame bounds how a
+  thing was written on the wire, and no part of what a gate keeps.
+
+### What was not chosen, a session's
+
+- **(a), `:act-bytes` counts the thing as it arrived.** One count would bound
+  two things, what the fact rows hold and what the line keeps, and
+  `:value-bytes` and the token's bound would still count the normal form.
+- **Turning EDN's namespaced map away at the wire.** It closes one spelling
+  and leaves the others.
+- **A door that appends the normal form** would make every act through it
+  arrive in that form. It is no rule of a gate, so it can be built on any day;
+  it changes what a depot holds, and it was not put to Sid.
+
+### What comes with it, a session's
+
+- **The run-again fixture was made again** for the weights of the kept acts
+  that hold `1.50M`, its eighteenth making; its README says what changed.
+- **Found beside it, not mended.** One strip of a decimal of 65,533 zeros took
+  0.89 s on Sid's desktop, and in the run above the declaration's check took
+  47 s and the weighing 48 s for the one act. The store's page already says
+  that each thing pays the strip, a stranger's too
+  (`softland/store/README.md`, "One cost is in the digest's walk itself").

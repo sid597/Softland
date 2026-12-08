@@ -1395,10 +1395,10 @@
             (query/numbers {:wait-ms 300 :run-start-places 4 :max-places-of-one-run 0 :max-checks-of-one-read "many"
                             :max-pushes-on-one-table 5 :max-checks-of-one-live-read -1 :more 1})
             (query/numbers 7)])
-    (check "the read path's nine numbers, written out a second time: a read kept live may need 250 checks of nearer lanes where one asked once may need 40,000, and the read path holds 18,000 pushes on one table, every routing id of it counted as on one task, under the 20,000 to which the module sets Rama's bound on one table on one task; a read of acts gives 1,000 decisions at most, and things that weigh 39 MiB in all, the heaviest thing that a gate keeps"
+    (check "the read path's nine numbers, written out a second time: a read kept live may need 250 checks of nearer lanes where one asked once may need 40,000, and the read path holds 18,000 pushes on one table, every routing id of it counted as on one task, under the 20,000 to which the module sets Rama's bound on one table on one task; a read of acts gives 1,000 decisions at most, and things that weigh 32 MiB in all, the heaviest thing that a gate keeps"
            {:run-start-places 256 :max-places-of-one-run 20000 :max-checks-of-one-read 40000 :max-checks-of-one-live-read 250
             :max-pushes-on-one-table 18000 :max-paths-in-one-call 2000 :wait-ms 10000
-            :max-acts-of-one-read 1000 :max-thing-weight-of-one-read 40894464}
+            :max-acts-of-one-read 1000 :max-thing-weight-of-one-read 33554432}
            query/default-numbers)
     (check "the weight of one read of a lane's acts is the heaviest thing that a gate keeps, one number written in two places: the read path's query loads no code of a gate"
            decision/max-kept-weight

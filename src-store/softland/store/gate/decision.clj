@@ -1026,37 +1026,46 @@
 ;; ----------------------------------------------------------------- the line
 
 (def max-kept-weight
-  "39 MiB, in weight (`softland.store.door.digest/weighed`): the heaviest
+  "32 MiB, in weight (`softland.store.door.digest/weighed`): the heaviest
   thing that a gate keeps a second time, for the read by stamp, when its
   sender has standing (`kept-bound`). A gate takes no act that it could not
   keep whole (`not-kept-whole`), so this is also the heaviest act that a
-  gate takes. The number follows from what an act can weigh at the store's
-  ceiling (`softland.store.door.declaration/ceiling`):
+  gate takes.
 
-  - In its normal form, at most 23.7 MiB: an act that the declaration took
-    weighs the bytes of its one text, and it holds 18 MiB of values at most
-    (`:act-bytes`), under 6 MiB around them (5,978,837 bytes, the arithmetic
-    beside `softland.wire.words/max-frame-bytes`) and the door's act-id and
-    time, under 1 KiB.
-  - Through the wire, at most 38.6 MiB: the text of one frame, 28.5 MiB
-    (`max-frame-bytes`), 10.1 MiB more, and the act-id and the time. What
-    arrives weighs no more than the frame's text of it, but for a decimal
-    whose value is a whole number that ends in zeros, written out in the
-    frame: `120000000000M` is 13 bytes there, and weighs its one text,
-    `1.2E+11M`, and the ten zeros that the text strips, 18 bytes. Such a
-    decimal adds at most half of its one text and a 26th of its text in
-    the frame, each with the space after it, and a byte where it is a value
-    alone: within 18 MiB of `:act-bytes`, the frame's 28.5 MiB and 1,024
-    facts, 9,437,184, 1,149,401 and 1,024 bytes. That bound was worked out
-    on 8 December 2026 over 235,717 shapes of a decimal, and no check holds
-    it.
-  - From anything else that appends to a depot, an act can weigh more, by
-    the zeros that its decimals hide: a gate refuses such an act
-    (`not-kept-whole`).
+  What the number promises: no act in its normal form
+  (`softland.store.act/normal-value`) within the store's ceiling
+  (`softland.store.door.declaration/ceiling`) is over it, by whatever road
+  the act came. Such an act weighs the bytes of its one text, and that is
+  23.7 MiB at most: 18 MiB of values (`:act-bytes`), 5,978,837 bytes around
+  them (1,024 facts that each replace a fact, 4,096 entries of based-on,
+  each id at its longest; the arithmetic is beside
+  `softland.wire.words/max-frame-bytes`), and the door's act-id and time,
+  under 1 KiB.
+
+  An act that is not in its normal form can weigh more, and no limit of a
+  lane counts by how much: the limits count the normal form, which is what
+  the rows of the facts hold, and the weight counts the thing as it
+  arrived, which is what the line keeps. A decimal with trailing zeros
+  weighs the bytes of its unscaled value where those are more than its
+  text; a whole number with an `N` that fits in a long, a byte more than
+  its normal form. A gate refuses such an act when it is over the number,
+  through the wire too, and its writer can send the normal form, as for
+  the wire's own frame.
+
+  The number is not worked out from the frame. On 8 December 2026 it was,
+  twice, and an act through the wire passed each number: a frame can write
+  a value in far fewer bytes than its one text (EDN's namespaced map, 170
+  times fewer in a run), so the frame bounds neither the text nor what a
+  decimal holds
+  (`/mnt/data/projects/research/softland/decimal-weight-2026-12-08/`).
+
+  Relied on and not checked: that no act which the declaration takes has
+  more around its values than the act of the arithmetic above. The pure
+  proof builds that act and holds its weight to the number.
 
   So a thing over its bound is one that a gate refused: it is in its depot,
   and in no read by stamp."
-  40894464)
+  33554432)
 
 (def max-kept-weight-with-no-standing
   "256 KiB: the heaviest thing that a gate keeps a second time when its
