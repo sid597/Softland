@@ -33,11 +33,15 @@ make-fixture".
 
 ## How it was made, and how it is made
 
-This fixture was made on 8 December 2026. It is the sixteenth making. It
-replaced the fifteenth, of 7 December 2026, for one rule of a gate changed on
-purpose, on Sid's decision of 8 December 2026: only the system writes a lane's
-limits, so the two limits that Fern wrote in her own lane in the fifteenth are
-refused. The fifteenth
+This fixture was made on 8 December 2026. It is the seventeenth making. It
+replaced the sixteenth, of the same day, for how a gate weighs an act, changed
+on purpose on Sid's decision of 8 December 2026: an act that the declaration
+took weighs its one text and the zeros that the text of its decimals strips,
+so the two kept acts that hold the decimal `1.50M` weigh five bytes less. The
+sixteenth replaced the fifteenth, of 7 December 2026, for one rule of a gate
+changed on purpose, on Sid's decision of 8 December 2026: only the system
+writes a lane's limits, so the two limits that Fern wrote in her own lane in
+the fifteenth are refused. The fifteenth
 replaced the fourteenth, of the same day, for the store's ceiling and two
 rules of a gate changed on purpose, on the calls that Sid said yes to in the
 review of that day: the ceiling names 1,024 facts, so the fourteenth's limit
@@ -646,6 +650,35 @@ line row and one thing more, and one row more of the task's table, her row by
 who; as many facts, the row of Fern's limits now the system's. `acts.edn`
 grew 132 bytes and `tables.edn` 602. The run of the proof on it passed, 51
 checks of 51.
+
+The seventeenth making ran on 8 December 2026 at 08:46 UTC, on Sid's desktop
+(x86_64, 24 cores, OpenJDK 21.0.13.1), and replaced the sixteenth for how a
+gate weighs an act and one rule of a gate, changed on purpose on Sid's
+decision of 8 December 2026 (`src-store/README.md`, "Decisions of 8 December
+2026 — every act that a gate takes is kept whole"; `weighed` in
+`softland.store.door.digest`, `not-kept-whole` in
+`softland.store.gate.decision`):
+
+- in an act that the declaration took, a decimal weighs its one text and the
+  trailing zeros that its text strips, a byte each, where it weighed its text
+  and its unscaled digits;
+- a gate refuses `:too-heavy-to-keep` an act that every other check took and
+  that it could not keep whole, over `max-kept-weight`, now 39 MiB.
+
+The hand did not change: no kept act comes near the bound, and an act over it
+would weigh more than the two files together. Fed the sixteenth making's
+records, the store with the new rules gave its tables but for 2 rows of
+1,947, with 4 tasks and with 8 alike (run on the same machine, before the
+making): the line rows of the two kept acts that hold the decimal `1.50M`,
+Alice's act at stamp 2 of her lane in the streaming gate and her act at
+stamp 8 of the base, weigh 586 and 584 bytes where they weighed 591 and 589.
+Every answer, every word and every other row was the same; 47 checks of 51
+passed, and the four that failed held those two rows, with 4 tasks and with
+8. It was made again for the rule, and not to make the proof pass.
+
+It wrote `acts.edn`, 167,440 bytes, and `tables.edn`, 426,151 bytes, the same
+441 records and 1,947 rows as the sixteenth, under new act-ids and times. The
+run of the proof on it passed, 51 checks of 51.
 
 From the repository root, behind the lock of this machine's cluster runs:
 
