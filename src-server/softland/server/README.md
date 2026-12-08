@@ -137,10 +137,10 @@ link is who the program then acts as.
 
 **The credential is looked at before the frame is read.** Reading a frame can
 cost far more than its bytes say, so a request whose credential stands for
-nobody is held to a small frame, and every frame to a longest token
-([frame.clj](frame.clj)). The larger bound, for somebody signed in, is the
-store's own bound on one act and a little more: a thing that can only be
-refused does not reach a log that is never trimmed.
+nobody is held to a small frame, and every frame to a longest token outside
+a string, by the wire's scan ([frame.clj](frame.clj)). The larger bound, for
+somebody signed in, is the store's own bound on one act and a little more: a
+thing that can only be refused does not reach a log that is never trimmed.
 
 **Where a browser goes on to after a sign-in is built, not followed.** The
 text that a request gives for it is read for one of three places and written

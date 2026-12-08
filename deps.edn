@@ -44,10 +44,11 @@
                            :jvm-opts ["-Xss16m" "-Xmx4g"]}
             ; The server: the one program between every system that connects and
             ; Rama. Its own classpath: the store's source, for the door and the read
-            ; path, its own source and checks, and nothing of the root. It holds no
-            ; Electric: the seam and the words are called by every face.
+            ; path, the wire's, for the scan of a frame's tokens, its own source and
+            ; checks, and nothing of the root. It holds no Electric: the seam and the
+            ; words are called by every face.
             ;   clojure -M:server -m softland.server.pure-proof
-            :server {:replace-paths ["src-store" "src-server" "test-server"]
+            :server {:replace-paths ["src-store" "src-wire" "src-server" "test-server"]
                      :replace-deps {org.clojure/clojure {:mvn/version "1.12.4"}
                                     com.rpl/rama {:mvn/version "1.6.0"}
                                     missionary/missionary {:mvn/version "b.46"}
@@ -60,7 +61,7 @@
             ; A whole alias and not an addition to :server, so that :server stays
             ; the guard that the seam and the words load with no Electric.
             ;   clojure -M:server-browser -m softland.browser.main --stand-in-google
-            :server-browser {:replace-paths ["src-store" "src-server" "src-server-browser" "test-server"]
+            :server-browser {:replace-paths ["src-store" "src-wire" "src-server" "src-server-browser" "test-server"]
                              :replace-deps {org.clojure/clojure {:mvn/version "1.12.4"}
                                             org.clojure/clojurescript {:mvn/version "1.11.132"}
                                             com.rpl/rama {:mvn/version "1.6.0"}

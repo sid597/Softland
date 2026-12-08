@@ -16,8 +16,8 @@
   asks of it: one function calls the door's `send-act`, and one its
   `send-acts`; the server opens no
   table of the store; nothing requires Electric, the rig, the old server or
-  Inland; and `softland.server.sign-in` is the one caller of the seam's
-  `system`.
+  Inland; `softland.server.sign-in` is the one caller of the seam's
+  `system`; and no file has a scan of a frame's tokens of its own.
 
   State. It changes nothing outside its own process."
   (:require [clojure.java.io :as io]
@@ -30,7 +30,8 @@
             [softland.server.session.lately :as lately]
             [softland.server.session.record :as record]
             [softland.server.watching :as watching]
-            [softland.server.words :as words])
+            [softland.server.words :as words]
+            [softland.wire.frame :as wire-frame])
   (:import [java.util Random UUID]))
 
 ;; ---------------------------------------------------------- a session's record
@@ -234,15 +235,21 @@
          (= [[:no :empty] [:no :more-than-one-form] [:no :not-edn] [:no :not-edn] [:no :not-edn] [:no :not-edn]]
             [(frame/read-one "  ") (frame/read-one "{} {}") (frame/read-one "{:word") (frame/read-one "#=(+ 1 2)")
              (frame/read-one "#softland/evil {}") (frame/read-one nil)]))
-  (check "The longest token of a text is its longest run with no blank space, comma or character at which EDN ends a number."
-         (= [0 2 5 4 7]
-            (mapv frame/longest-token ["" "{:a 1}" "[12345 \"ab cd\"]" "1234,5678" "#{1234567}"])))
+  (check "A string with an unbroken run longer than the bound is read, alone and inside a word: the server holds a frame to the wire's scan, which passes over a string, so it takes a string that a gate takes."
+         (let [run (apply str (repeat (inc frame/max-token-chars) "7"))]
+           (= [[:ok run] [:ok {:word :send :act {:facts [{:e :note :k :text :v run}]}}]]
+              [(frame/read-one (str "\"" run "\""))
+               (frame/read-one (str "{:word :send :act {:facts [{:e :note :k :text :v \"" run "\"}]}}"))])))
+  (check "The server reads each text as the wire reads it: the same form or the same word, for a long run inside a string, outside one, in a comment, after a backslash, and in a string that does not end."
+         (let [run (apply str (repeat (inc frame/max-token-chars) "7"))
+               texts [(str "\"" run "\"") run (str "[\"a\" " run "]") (str ";" run "\n1") (str "\\" run)
+                      (str "\"" run) "{:a 1}" (str "{:k \"" run "\" :n 1}")]]
+           (= (mapv wire-frame/read-one texts) (mapv frame/read-one texts))))
   (check "A text with a token over the bound is no frame, and is turned away before it is read: a number of a million digits costs no more than a pass over the text."
          (let [long-number (apply str (repeat (inc frame/max-token-chars) "7"))
                began (System/nanoTime)
                got [(frame/read-one long-number)
                     (frame/read-one (str "{:word :read :query {:asks [:points-at :k " long-number "]}}"))
-                    (frame/read-one (str "\"" long-number "\""))
                     (frame/read-one (str "0x" (apply str (repeat frame/max-token-chars "f"))))]
                ms (quot (- (System/nanoTime) began) 1000000)]
            (and (every? #(= [:no :a-token-too-long] %) got) (< ms 2000)))
@@ -415,6 +422,10 @@
            (= ["src-server/softland/server/sign_in.clj"]
               (remove #{"src-server/softland/server/seam.clj"} (holding #"seam/system|\(system ")))
            (holding #"seam/system|\(system "))
+    (check "The server has no scan of a frame's tokens of its own: its frame holds a text to the wire's, and no file of the tree defines one."
+           (= [["src-server/softland/server/frame.clj"] []]
+              [(holding #"wire-frame/longest-token") (holding #"\(defn-?\s+longest-token")])
+           [(holding #"wire-frame/longest-token") (holding #"\(defn-?\s+longest-token")])
     (check "No file of the server's tree reads an environment file."
            (empty? (holding #"env\.clj|\.env\b")) (holding #"env\.clj|\.env\b"))))
 
