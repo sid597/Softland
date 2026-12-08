@@ -673,7 +673,7 @@
     :too-many-facts-for-the-store :too-many-based-on-for-the-store
     :builds-on-too-many-lanes-for-the-store :too-many-marked-keys-for-the-store
     :value-too-large-for-the-store :act-too-large-for-the-store
-    :token-too-long})
+    :number-or-keyword-too-long})
 
 (def ^:private declaration-parts-cases
   "The declarations of the door, each against its second writing here, and
@@ -1289,11 +1289,11 @@
    ["an act of 256 full values whose accept would write 16,851,968 bytes of text into the rows of its facts" (full-act 0) :ok]
    ["the same act with one byte more in one value" (full-act 1) :value-too-large]
    ["a keyword whose text is 65,536 characters, as the value: a token at its bound, in a value at the default bound" (arrived 1 (value-at :note-1 :text (keyword (apply str (repeat 65535 "k"))))) :ok]
-   ["a keyword inside a value whose text is 65,537 characters: a token over its bound, which no lane changes" (arrived 1 (value-at :note-1 :text [(keyword (apply str (repeat 65536 "k")))])) :token-too-long]
+   ["a keyword inside a value whose text is 65,537 characters: a token over its bound, which no lane changes" (arrived 1 (value-at :note-1 :text [(keyword (apply str (repeat 65536 "k")))])) :number-or-keyword-too-long]
    ["a whole number of 65,535 digits, whose text with its N is 65,536 characters" (arrived 1 (value-at :note-1 :text (bigint (apply str (repeat 65535 "7"))))) :ok]
-   ["a whole number of 65,536 digits inside a map, 65,537 characters with its N" (arrived 1 (value-at :note-1 :text {:n (bigint (apply str (repeat 65536 "7")))})) :token-too-long]
+   ["a whole number of 65,536 digits inside a map, 65,537 characters with its N" (arrived 1 (value-at :note-1 :text {:n (bigint (apply str (repeat 65536 "7")))})) :number-or-keyword-too-long]
    ["a decimal of 65,534 digits and a point, 65,536 characters with its M" (arrived 1 (value-at :note-1 :text (BigDecimal. (str (apply str (repeat 65529 "7")) "." (apply str (repeat 5 "7")))))) :ok]
-   ["a decimal of 65,535 digits and a point, 65,537 characters with its M" (arrived 1 (value-at :note-1 :text #{(BigDecimal. (str (apply str (repeat 65530 "7")) "." (apply str (repeat 5 "7"))))})) :token-too-long]
+   ["a decimal of 65,535 digits and a point, 65,537 characters with its M" (arrived 1 (value-at :note-1 :text #{(BigDecimal. (str (apply str (repeat 65530 "7")) "." (apply str (repeat 5 "7"))))})) :number-or-keyword-too-long]
    ["an entity of 256 characters" (arrived 1 (value-at (long-id 256) :text)) :ok]
    ["an entity of 257 characters" (arrived 1 (value-at (long-id 257) :text)) :id-too-long]
    ["what a lane builds on, 64 lanes" (arrived 1 {:e :alice :k :softland.store/builds-on :v (mapv #(keyword (str "lane-" %)) (range 64))}) :ok]
@@ -5301,7 +5301,7 @@
    ["a value of 1,025 bytes in that lane: the lane's word" (value-of-bytes 1025) {:value-bytes 1024} :value-too-large]
    ["a value of 1,048,577 bytes in that lane: over the ceiling, the store's word" (value-of-bytes 1048577) {:value-bytes 1024} :value-too-large-for-the-store]
    ["a string of a MiB of text in a lane whose bound on one value is a MiB: a string is held by the bytes of a value alone" (value-of-bytes 1048576) {:value-bytes 1048576} :ok]
-   ["a keyword of 65,537 characters in that lane: the bound of a token, which no lane changes" (arrived 1 (value-at :note-1 :text (keyword (apply str (repeat 65536 "k"))))) {:value-bytes 1048576} :token-too-long]
+   ["a keyword of 65,537 characters in that lane: the bound of a token, which no lane changes" (arrived 1 (value-at :note-1 :text (keyword (apply str (repeat 65536 "k"))))) {:value-bytes 1048576} :number-or-keyword-too-long]
    ["a permission fact in a lane whose bound on one value is 0: a value under a store key keeps its own key's limits" (arrived 1 (perm/permission-fact bobs)) {:value-bytes 0} :ok]
    ["an act whose row would hold 1,024 bytes of text, in a lane whose limits name 1,024" (act-of-bytes 1024) {:act-bytes 1024} :ok]
    ["the same with 1,025 bytes: the lane's word" (act-of-bytes 1025) {:act-bytes 1024} :act-too-large]

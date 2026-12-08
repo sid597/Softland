@@ -856,12 +856,12 @@ value under a store key keeps its own limits. The bytes of an act do not count
 the rows of the facts by value: which keys are marked is read only after every
 check. The step of the values is the last because it is the most costly: it
 first holds each number and keyword inside a value to `max-token-text`,
-65,536 characters in every lane (`:token-too-long`), then makes the text of
-each value once, the String that it counted is the String that the row holds,
-and it stops at the first value over the ceiling. Of an act with two faults the
-first word in the order of the check is given. The defaults and the floor are
-the builder's numbers. The ceiling's are Sid's calls of 7 December 2026, made
-by heuristics now, as he asked; what each rests on is in `ceiling`'s
+65,536 characters in every lane (`:number-or-keyword-too-long`), then makes
+the text of each value once, the String that it counted is the String that the
+row holds, and it stops at the first value over the ceiling. Of an act with two
+faults the first word in the order of the check is given. The defaults and the
+floor are the builder's numbers. The ceiling's are Sid's calls of 7 December
+2026, made by heuristics now, as he asked; what each rests on is in `ceiling`'s
 docstring, and D4 of `softland.store.gate-measures` measured them.
 
 **Who wrote a fact, and under which permission, are two fields of its row**,
@@ -1340,7 +1340,7 @@ rig's code holds one of them by chance is not known.
 | `with-texts` | In [declaration.clj](door/declaration.clj), private: the last step of the check, which makes each text once and holds the bound of one token and the two bounds of bytes |
 | `:value-bytes`, `:act-bytes` | Two limits of a lane: the most UTF-8 bytes of the one text of a value under a plain key, and the most bytes of text that an accept of one act writes into the rows of its facts |
 | `:value-too-large`, `:act-too-large`, and each with `-for-the-store` | The reason words of that step, at the lane's number and at the store's ceiling; each is in the list of the declaration's reason words, below |
-| `max-token-text`, `:token-too-long` | In [declaration.clj](door/declaration.clj): the most characters of one part of a value that EDN writes as one token outside a string (a number or a keyword), 65,536 in every lane, which no lane's limits change and the wire's scan shares; and the reason word of a value that holds a longer one, said by that step. Of 7 December 2026; the word waits for Sid's |
+| `max-token-text`, `:number-or-keyword-too-long` | In [declaration.clj](door/declaration.clj): the most characters of one part of a value that EDN writes as one token outside a string (a number or a keyword), 65,536 in every lane, which no lane's limits change and the wire's scan shares; and the reason word of a value that holds a longer one, said by that step. Of 7 December 2026; Sid gave the word on 8 December 2026 |
 
 The door's words of that build, the namespace `softland.store.door.wait` among
 them, are in [door/README.md](door/README.md).
@@ -1479,7 +1479,7 @@ word.
 | `:id-too-long` | An id that the act holds, or a fact's key, prints to more than 256 characters |
 | `:value-too-large` | The one text of a value under a plain key holds more bytes than the lane's limits allow, 65,536 by default |
 | `:act-too-large` | The texts that an accept of the act would write into the rows of its facts hold more bytes than the lane's limits allow, 18,874,368 by default |
-| `:token-too-long` | A part of a value that EDN writes as one token outside a string, a number or a keyword, is longer than `max-token-text`, 65,536 characters, in every lane, whatever its limits |
+| `:number-or-keyword-too-long` | A part of a value that EDN writes as one token outside a string, a number or a keyword, is longer than `max-token-text`, 65,536 characters, in every lane, whatever its limits |
 | `:too-many-facts-for-the-store`, `:too-many-based-on-for-the-store`, `:builds-on-too-many-lanes-for-the-store`, `:too-many-marked-keys-for-the-store`, `:value-too-large-for-the-store`, `:act-too-large-for-the-store` | The same counts over the store's `ceiling`, which no lane's limits raise: in every lane, before a gate reads a fact of the lane |
 
 **The names in the declaration.** Its shapes: `:arrived-act`,

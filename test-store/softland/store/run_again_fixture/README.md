@@ -527,7 +527,7 @@ build's brief; `ceiling` and `with-texts` in
   values of 1 MiB, where it named 512, 1,024 and 64 KiB; its act of 18 MiB,
   its 1,024 lanes built on and its 512 marked keys are as they were;
 - a number or a keyword inside a value is held to 65,536 characters in
-  every lane, `:token-too-long`;
+  every lane, `:number-or-keyword-too-long`;
 - any making act may name the lane's settings, a person's for her own lane
   too, and is held to the limits that it names, each default where it names
   none;

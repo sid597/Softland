@@ -454,7 +454,7 @@
 
 (def reasons
   "Every word with which `check` refuses."
-  (into #{:malformed :unknown-part :value-too-large :act-too-large :token-too-long}
+  (into #{:malformed :unknown-part :value-too-large :act-too-large :number-or-keyword-too-long}
         (concat (map second rules)
                 (map :store (vals size-words))
                 (for [shape (vals shapes)
@@ -762,7 +762,7 @@
   form.
 
   The step goes fact by fact, and ends at the first value that holds a
-  token longer than `max-token-text`, `:token-too-long`, or whose text is
+  token longer than `max-token-text`, `:number-or-keyword-too-long`, or whose text is
   over the ceiling's `:value-bytes`: no text of a later value is made. So
   of an act with such a value and too many bytes the word is the one of the
   value. `default-limits` says what the sum of `:act-bytes` counts. It
@@ -779,7 +779,7 @@
                              [(conj facts (assoc fact :text nil)) total largest]
 
                              (not (tokens-within-the-limit? v))
-                             (reduced :token-too-long)
+                             (reduced :number-or-keyword-too-long)
 
                              :else
                              (let [^String value-text (text/text v)
@@ -795,7 +795,7 @@
                        (:facts act))]
     (cond
       (identical? :over-the-ceiling texted) {:refuse (get-in size-words [:value-bytes :store])}
-      (identical? :token-too-long texted) {:refuse :token-too-long}
+      (identical? :number-or-keyword-too-long texted) {:refuse :number-or-keyword-too-long}
       :else
       (let [[facts values-total largest] texted
             for-each-fact (+ (long (text/utf8-count (id-text (:who act))))
