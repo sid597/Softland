@@ -4806,7 +4806,35 @@
         at-its-bound (decide! (making born :system alice {:limits {:facts 3}}))
         born-row (fact-row born born declaration/limits-key)
         four (decide! (thing born alice born-own (notes-of 4)))
-        three (decide! (thing born alice born-own (notes-of 3)))]
+        three (decide! (thing born alice born-own (notes-of 3)))
+        lent :limited-lent
+        bot (agent :limited-bot)
+        lend (perm/lend-at-making bot lent)
+        made-lent (decide! (making lent :system alice {:lend lend}))
+        agents-note (decide! (thing lent bot lend [(value-fact :n0 :text "under the lend")]))
+        agents-limits (decide! (thing lent bot lend [(limits-of lent {:facts 512})]))
+        lent-to-a-run :limited-lent-to-a-run
+        a-run (run :limited-r1)
+        run-lend (perm/lend-at-making a-run lent-to-a-run)
+        made-for-a-run (decide! (making lent-to-a-run :system alice {:lend run-lend}))
+        runs-note (decide! (thing lent-to-a-run a-run run-lend [(value-fact :n0 :text "under the lend")]))
+        runs-limits (decide! (thing lent-to-a-run a-run run-lend [(limits-of lent-to-a-run {:facts 512})]))
+        lent-rows [(fact-row lent lent declaration/limits-key) (fact-row lent-to-a-run lent-to-a-run declaration/limits-key)]
+        open (perm/given-permission :anyone-signed-in hers hers-own {:allows {:see true :write :all} :lent-from nil})
+        dana (person :limited-dana)
+        opened (decide! (thing hers alice hers-own [(perm/permission-fact open)]))
+        danas-note (decide! (thing hers dana open [(value-fact :n1 :text "through everyone")]))
+        danas-limits (decide! (thing hers dana open [(limits-of hers {:facts 512})]))
+        beside (decide! (thing hers alice hers-own [(value-fact :beside :text "a") (limits-of hers {:facts 512})]))
+        beside-rows [(fact-row hers :beside :text) (fact-row hers hers declaration/limits-key)]
+        sees (perm/given-permission :system hers hers-own {:allows :see :lent-from nil})
+        gave-the-system (decide! (thing hers alice hers-own [(perm/permission-fact sees)]))
+        under-its-permission (decide! (thing hers :system sees [(limits-of hers {:facts 512})]))
+        hers-row (fact-row hers hers declaration/limits-key)
+        with-a-plain-fact (decide! (thing hers :system sees [(limits-of hers {:facts 2}) (value-fact :n2 :text "a")]))
+        hers-row-after (fact-row hers hers declaration/limits-key)
+        on-the-microbatch-depot (as-the-gate-kept :microbatch
+                                                  (decide-in-base! (thing floor-lane :system nil [(limits-of floor-lane {:facts 2})])))]
     (check "through the streaming gate, in a lane whose limits are all at the floor, the system's act that writes them, naming no permission, is taken, and so is its act after it that names each at the ceiling, and Alice's act of 300 facts after that; its act with one entry of based-on is held to the floor that stood before it, and refused :too-many-based-on"
            [:accepted :accepted :too-many-based-on :accepted :accepted]
            (mapv :word [made-floor at-the-floor based-on-one to-the-ceiling three-hundred]))
@@ -4819,12 +4847,32 @@
     (check "the system's making act for her is held to the limits that it carries: with three facts and limits that name 2 it is refused :too-many-facts and makes no lane; with limits that name 3 it is taken, at their bound, and the row of the lane's limits holds them, written by the system at the making act's stamp; her act of four facts after it is refused :too-many-facts, and of three taken"
            [:too-many-facts :accepted ["{:facts 3}" (:stamp (:answer at-its-bound)) ":system"] :too-many-facts :accepted]
            [(:word too-short) (:word at-its-bound) ((juxt :value :stamp :who) born-row) (:word four) (:word three)])
+    (check "an agent or a run that borrows at the making of a lane may not write the lane's limits: in a lane that the system makes for Alice with a lend of seeing and writing to an agent, and in another with such a lend to a run, the borrower's fact under a plain key is taken under the lend, and its limits act under the same lend is refused :only-the-system-writes-limits; the place of neither lane's limits holds a row"
+           [[:accepted :accepted :only-the-system-writes-limits] [:accepted :accepted :only-the-system-writes-limits] [nil nil]]
+           [(mapv :word [made-lent agents-note agents-limits]) (mapv :word [made-for-a-run runs-note runs-limits]) lent-rows])
+    (check "a person who holds a permission through everyone may not write a lane's limits: Alice opens her lane to anyone signed in, for seeing and writing; Dana's fact under a plain key is taken under that permission, and her limits act under it is refused :only-the-system-writes-limits"
+           [:accepted :accepted :only-the-system-writes-limits]
+           (mapv :word [opened danas-note danas-limits]))
+    (check "an owner's limits fact beside a second fact refuses the whole act: Alice's act of a fact under a plain key and then her lane's limits is refused :only-the-system-writes-limits, and neither fact is written"
+           [:only-the-system-writes-limits [nil nil]]
+           [(:word beside) beside-rows])
+    (check "where the system holds a permission in a person's lane, its limits act under that permission is taken, read by its who and by nothing of the permission: Alice gives the system a permission that only sees; the system's limits act under it is taken, and the row of the lane's limits holds the system as its who and that permission; its act of the limits beside a fact under a plain key is refused :permission-does-not-allow-writing, the permission's own word, and the row stays as it was"
+           [:accepted :accepted ["{:facts 512}" ":system" (str (perm/permission-id sees))] :permission-does-not-allow-writing true]
+           [(:word gave-the-system) (:word under-its-permission) ((juxt :value :who :permission) hers-row)
+            (:word with-a-plain-fact) (= ((juxt :value :stamp :by-act) hers-row) ((juxt :value :stamp :by-act) hers-row-after))])
+    (check "the system's act that writes the limits of a streaming lane that is made, sent to the microbatch depot, is refused as an act into a lane of the other gate, in the microbatch gate's own answers"
+           [:lane-belongs-to-the-other-gate true]
+           [(:word on-the-microbatch-depot) (:mine? on-the-microbatch-depot)])
     (shown "only the system writes a lane's limits, through the streaming gate: in a lane at the floor"
            (pr-str (mapv :word [at-the-floor based-on-one to-the-ceiling three-hundred]))
            "| for a lane that is not made" (told not-made) "| for the base at the streaming gate" (:word base-on-streaming)
            "| her own making act with limits" (told with-limits) "| her act after it" (told not-made-after)
            "| her making act without" (told without-limits)
-           "| the system's for her, naming 2 facts" (told too-short) "| naming 3" (told at-its-bound))))
+           "| the system's for her, naming 2 facts" (told too-short) "| naming 3" (told at-its-bound)
+           "| an agent's under the lend at making" (told agents-limits) "| a run's" (told runs-limits)
+           "| Dana's through anyone signed in" (told danas-limits) "| Alice's beside another fact" (told beside)
+           "| the system's under a permission that only sees" (told under-its-permission)
+           "| the system's for that lane at the microbatch gate" (:word on-the-microbatch-depot))))
 
 (deftest a-lanes-limits-in-the-base
   (let [most (:facts declaration/ceiling)

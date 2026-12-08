@@ -2055,10 +2055,14 @@ data, or a program that changes any day. None of it is decided.
   `:system` gets `:only-the-system-writes-limits`: the lane's owner, and an
   act under a yes for that exact act. The check reads the act's `:who` and
   nothing of its permission (`fact-fault` in
-  `softland/store/gate/decision.clj`). Two words come before it, as they did:
-  a retract under the key is `:store-key-retract-not-built`, whoever sent it,
-  and a limits fact on another entity than the lane is
-  `:setting-not-on-the-lane`.
+  `softland/store/gate/decision.clj`). Three words come before it, as they
+  did, in an act that is heard under a permission, whoever sent it: a limits
+  fact that names a fact to replace which is not the current one is
+  `:replaced-fact-not-current`, a limits fact on another entity than the lane
+  is `:setting-not-on-the-lane`, and a retract under the key is
+  `:store-key-retract-not-built`. From the system with no permission the last
+  two are `:no-permission`: the act that needs none holds one valued fact on
+  the lane, and these are not that act.
 - **The system's limits act needs no permission.** An act whose `:who` is
   `:system`, that names no permission, and whose one fact is a valued fact
   under the key on the act's own lane, is heard in a made lane: the third act
@@ -2075,8 +2079,11 @@ data, or a program that changes any day. None of it is decided.
   refused `:only-the-system-writes-limits` at its standing
   (`making-act-but-for-its-limits?` in `softland/store/gate/first_act.clj`),
   so no limits are read for it and it is kept at the smaller bound. The same
-  act without the limits is taken. The system's making act is held to the
-  limits that it writes, as before.
+  act without the limits is a making act, held to the store's default limits:
+  it is taken when it fits them, and refused with the lane's word when the
+  limits were what let it in, as an act that marks 33 keys is. So a person's
+  own making act makes a lane at the default limits and no other. The
+  system's making act is held to the limits that it writes, as before.
 - **A gate checks the act's `:who` and no sender, so who may send an act in
   the system's name is the runtime's part, as `MODEL.md` already says of every
   act.** Any program that can reach the depots can name `:system`, and so can
@@ -2089,7 +2096,13 @@ data, or a program that changes any day. None of it is decided.
   starts with; stopping a lane through its limits. The runtime's `:make-lane`
   still passes its caller's limits to the system's making act: every ask is
   given, up to the ceiling. That is the runtime's default today and no rule of
-  the store. No word of the runtime changes a made lane's limits.
+  the store. No word of the runtime changes a made lane's limits. So today
+  only an agent that its person made sets a lane's limits, by what it asks at
+  the lane's making. The lane's owner cannot, at the making or after:
+  `:make-lane` refuses a person (`make-lane-now` in
+  `src-runtime/softland/runtime/seam.clj`), her own making act holds no
+  limits, the lane that the system makes at her sign-in names none, and no
+  word changes them afterwards.
 - **The run-again fixture was made again** for this rule, its sixteenth
   making; its README says what changed in the hand and what the store with the
   new rule gave when it was fed the fifteenth's records.

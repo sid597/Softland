@@ -199,8 +199,12 @@
     program may do in it, and as the program means it, in one act.
 
   The act's `:who` is the first holder, or `system`, making a lane for its
-  person. Whoever makes a lane for another holds nothing over it
-  afterwards.
+  person. The system holds no permission in a lane that it made for
+  another. It writes that lane's limits all the same, as it writes those of
+  each made lane (`softland.store.gate.decision`, `standing`); and limits
+  at the floor let in no fact under a plain key that has a value
+  (`softland.store.door.declaration/floor`). So the system can stop the
+  writing in a lane, and let it go on again.
 
   A making act that names something to replace is stale at the gate's check
   of replaced facts: nothing is current in a lane that is not made."
@@ -212,7 +216,9 @@
   "True for an act that is a making act in every part but one: it holds the
   lane's limits, and the system did not send it. A gate gives it
   `:only-the-system-writes-limits` and no `:lane-not-made`, so its maker
-  learns which fact to leave out."
+  learns which fact a gate refuses. Without that fact the act is a making
+  act, held to the default limits: it is taken only when the limits were
+  not what let it in."
   [gate-depot act]
   (and (limits-not-the-systems? act)
        (making-form? gate-depot act)))

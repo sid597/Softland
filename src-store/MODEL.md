@@ -465,7 +465,10 @@ Each is said in full where its code is.
   none of it is decided
   ([README.md](README.md#decisions-of-8-december-2026--only-the-system-writes-a-lanes-limits)).
   Today the runtime's `:make-lane` passes its caller's limits to the system's
-  making act, and no word changes them afterwards.
+  making act, and no word changes them afterwards. Its caller is an agent
+  that its person made, and never the person: so today only an agent sets a
+  lane's limits, at the lane's making, and the lane's owner cannot, at the
+  making or after.
 - A gate's check of a key's grammar. Sid decided that each lane holds a copy of
   each grammar that it uses, and that a gate reads it on its own task
   ([decisions of 7 October](README.md#decisions-of-7-october-2026--the-stores-module),

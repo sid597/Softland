@@ -5564,14 +5564,15 @@
                 (decision/limits-of (row-after after-4))]))
       [nil {} ["{:facts 512 :value-bytes 1024}" 3 ":system" nil] 3 ["{}" 21 ":system" nil] 21
        (assoc declaration/default-limits :facts 512 :value-bytes 1024)]]
-     ["an act of one fact that writes a lane's limits fits a lane whose limits are all at the floor, so the system can always write them again: its act that names each of the six limits at the ceiling, with no permission, as in a person's lane, and under its permission, as in the base, is 114 and 150 bytes by the proof's own count, within the floor's 1,024 bytes of one act, and the declaration held to the floor takes each"
+     ["an act of one fact that writes a lane's limits fits a lane whose limits are all at the floor, so the system can always write them again: its act that names each of the six limits at the ceiling, with no permission, as in a person's lane, and under its permission, as in the base, is 109 and 145 bytes by the declaration's own count of an act's bytes, the 102 of the value's one text with those of the who and of the permission's id, within the floor's 1,024 bytes of one act, and the declaration held to the floor takes each"
       (fn [] (let [x (systems-limits 1 declaration/ceiling)
                    in-the-base (assoc x :act-id [:base (uuid 1)] :lane :base :permission (perm/permission-id system-own)
-                                      :facts [{:e :base :k limits-key :v declaration/ceiling}])]
-               (mapv (fn [y] [(bytes-in-rows y) (<= (bytes-in-rows y) (:act-bytes declaration/floor))
+                                      :facts [{:e :base :k limits-key :v declaration/ceiling}])
+                   act-bytes (fn [y] (some (fn [[limit n]] (when (= :act-bytes limit) n)) (:measured (declaration/check y))))]
+               (mapv (fn [y] [(act-bytes y) (<= (act-bytes y) (:act-bytes declaration/floor))
                               (verdict-under declaration/floor (declaration/check y))])
                      [x in-the-base])))
-      [[114 true :ok] [150 true :ok]]]
+      [[109 true :ok] [145 true :ok]]]
      ["the limits key is a store key, a setting on the lane that takes a second write, of the shape of the limits"
       (fn [] [(declaration/store-key? limits-key) (contains? declaration/setting-keys limits-key)
               (contains? declaration/second-write-settings limits-key)
@@ -5678,7 +5679,62 @@
                [(= (comparable @after-the-line) (comparable (walked-line empty-task :streaming limits-line)))
                 (= (comparable (into (:wrote-line once) (:wrote once))) (comparable (into (:wrote-line twice) (:wrote twice))))
                 (mapv first (:wrote once))]))
-      [true true [:fact :answer :last-stamp]]]]))
+      [true true [:fact :answer :last-stamp]]]
+     ["an agent or a run that borrows at the making of a lane may not write the lane's limits: in a lane that the system makes for Ada with a lend of seeing and writing, to an agent in one lane and to a run in another, the borrower's act of one fact under a plain key is taken under the lend, and its limits act under the same lend is refused :only-the-system-writes-limits; the place of the lane's limits stays empty"
+      (fn [] (mapv (fn [[lane borrower]]
+                     (let [lend (perm/lend-at-making borrower lane)
+                           thing (fn [n act] (assoc act :act-id [lane (uuid n)] declaration/time-part now))
+                           under-the-lend (fn [n fact] (thing n {:version 1 :who borrower :lane lane
+                                                                  :permission (perm/permission-id lend) :facts [fact]}))
+                           after (walked-line empty-task :streaming
+                                              [(thing 1 (perm/making-act lane :system (person :ada) {:lend lend}))
+                                               (under-the-lend 2 (value-at :note-1 :text "a"))
+                                               (under-the-lend 3 {:e lane :k limits-key :v {:facts 512}})])]
+                       [(words-by-number after) (get-in after [:facts (decision/limits-place lane)])]))
+                   [[:ada-notes (agent :bot)] [:ada-runs (run :r1)]]))
+      [[{1 :accepted 2 :accepted 3 :only-the-system-writes-limits} nil]
+       [{1 :accepted 2 :accepted 3 :only-the-system-writes-limits} nil]]]
+     ["a person who holds a permission through everyone may not write a lane's limits: Alice opens her lane to anyone signed in, for seeing and writing; Dana's act of one fact under a plain key is taken under that permission, and her limits act under it is refused :only-the-system-writes-limits"
+      (fn [] (let [open (perm/given-permission :anyone-signed-in :alice alice-own {:allows {:see true :write :all} :lent-from nil})
+                   dana (person :dana)]
+               (words-by-number (walked-line empty-task :streaming
+                                             [alice-making
+                                              (arrived 2 (perm/permission-fact open))
+                                              (with-facts 3 dana open (value-at :note-1 :text "a"))
+                                              (with-facts 4 dana open {:e :alice :k limits-key :v {:facts 512}})]))))
+      {1 :accepted 2 :accepted 3 :accepted 4 :only-the-system-writes-limits}]
+     ["where the system holds a permission in a person's lane, its limits act under that permission is taken, read by its who and by nothing of the permission: Alice gives the system a permission that only sees; the system's limits act under it is taken, and the row of the lane's limits holds the system as its who and that permission; its act of the limits beside a fact under a plain key is refused :permission-does-not-allow-writing, the permission's own word, and the row stays as it was"
+      (fn [] (let [sees (perm/given-permission first-act/system :alice alice-own {:allows :see :lent-from nil})
+                   limits (fn [v] {:e :alice :k limits-key :v v})
+                   after (walked-line empty-task :streaming
+                                      [alice-making
+                                       (arrived 2 (perm/permission-fact sees))
+                                       (with-facts 3 first-act/system sees (limits {:facts 512}))
+                                       (with-facts 4 first-act/system sees (limits {:facts 2}) (value-at :note-1 :text "a"))])
+                   row (get-in after [:facts (decision/limits-place :alice)])]
+               [(words-by-number after)
+                (= (str (perm/permission-id sees)) (:permission row))
+                ((juxt :value :who) row)]))
+      [{1 :accepted 2 :accepted 3 :accepted 4 :permission-does-not-allow-writing} true ["{:facts 512}" ":system"]]]
+     ["an owner's limits fact beside a second fact refuses the whole act: Alice's act of a fact under a plain key and then her lane's limits is refused :only-the-system-writes-limits, and so is her act of the two facts in the other order; neither fact of either act is written"
+      (fn [] (let [note (value-at :note-1 :text "a")
+                   limits {:e :alice :k limits-key :v {:facts 512}}
+                   after (walked-line empty-task :streaming [alice-making (arrived 2 note limits) (arrived 3 limits note)])]
+               [(words-by-number after)
+                (get-in after [:facts (record/place-key :alice :note-1 :text)])
+                (get-in after [:facts (decision/limits-place :alice)])]))
+      [{1 :accepted 2 :only-the-system-writes-limits 3 :only-the-system-writes-limits} nil nil]]
+     ["limits at the floor let in no fact under a plain key that has a value, so the system, which holds no permission in Alice's lane, can stop the writing in it and let it go on again: after the system's act that names each limit at the floor, her fact with a value is refused :value-too-large, a string and a number alike, and her retract of a fact is taken; after the system's act that names no limit, her fact with a value is taken"
+      (fn [] (words-by-number (walked-line empty-task :streaming
+                                           [alice-making
+                                            (arrived 2 (value-at :note-1 :text "a"))
+                                            (systems-limits 3 declaration/floor)
+                                            (arrived 4 (value-at :note-1 :text "b"))
+                                            (arrived 5 (value-at :note-2 :text 1))
+                                            (arrived 6 {:e :note-1 :k :text})
+                                            (systems-limits 7 {})
+                                            (arrived 8 (value-at :note-1 :text "b"))])))
+      {1 :accepted 2 :accepted 3 :accepted 4 :value-too-large 5 :value-too-large 6 :accepted 7 :accepted 8 :accepted}]]))
 
 (deftest the-one-text-and-the-digest
   (holds text-cases)

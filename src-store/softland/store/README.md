@@ -270,7 +270,12 @@ shape must hold when each fact is wrong.
   entry 4). Rama asks no name: a session's note in that entry, read in Rama's
   docs and not run. The rule is a setting of the network, set when a cluster is
   first run for real data. That the sender is the who that an act names is the
-  sending program's to hold; none is built.
+  sending program's to hold. The runtime holds it for its callers: its seam
+  refuses a caller's act whose `:who` is not the caller's own or the run of
+  her session, and only its own code sends as the system (`act-fault` and
+  `send-as-system` in `src-runtime/softland/runtime/seam.clj`). What another
+  program that reaches Rama's ports sends is that program's to hold, and the
+  store holds none of it.
 - **Who makes a lane.** Any program that can send can make any lane that is
   not made: the base for `:system` alone, and any other lane for any holder.
   The form of a making act takes as the act's `:who` the holder, or `:system`,
@@ -281,7 +286,8 @@ shape must hold when each fact is wrong.
   entry 2: "The builder's part, not his"). The form is wider than that need: as
   `:system`, an act can make any lane but the base, for any holder. Any
   program that can send can name `:system`. That only the system's own steps do
-  is the sending program's to hold, which is not built; who may act as the
+  is the sending program's to hold: the runtime holds it for its callers, and
+  nothing holds another program ("Who sent an act", above); who may act as the
   system is an open row of the queue (K9). As `:system` for a person, the act
   can also lend to one agent or run and write the lane's two settings, and as
   `:system` for anyone its limits. The
@@ -293,10 +299,9 @@ shape must hold when each fact is wrong.
   checks the act's `:who` and no sender, so who may send an act in the system's
   name is the runtime's part, as of every act: any program that can send can
   name `:system`, and so can write the limits of any made lane, down to the
-  floor and up to the ceiling. The runtime's seam refuses a caller's act
-  whose `:who` is not the caller's own, and only its own code sends as the
-  system (`act-fault` and `send-as-system` in
-  `src-runtime/softland/runtime/seam.clj`).
+  floor and up to the ceiling. Who is held to that, and by what, is under
+  "Who sent an act", above: the runtime's callers by its seam, and no other
+  program.
 - **Where a thing sits on its depot.** Each depot's partitioner puts a thing on
   its lane's task, and neither gate makes a hop before it decides. Every
   client's append goes through that partitioner. A topology can append to the
