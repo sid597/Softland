@@ -153,7 +153,8 @@
           (= (:e first-fact) (:lent-from v))))))
 
 (def ^:private settings-at-making
-  "The settings that a making act may write on its lane. The declaration
+  "The settings that a making act may write on its lane; its limits only
+  when the system makes it (`limits-not-the-systems?`). The declaration
   holds each value to the rule of its own key, and a limits fact to the
   floor and the ceiling. The making act itself is held to the limits that
   it writes (`limits-at-making`), and the acts after it to those that
@@ -166,15 +167,27 @@
        (= (:lane act) (:e fact))
        (some? (:v fact))))
 
+(defn limits-not-the-systems?
+  "True for an act that holds a fact under the limits key and whose `:who`
+  is not `system`. Only the system writes a lane's limits
+  (src-store/README.md, 8 December 2026): in a made lane a gate refuses
+  such a fact (`softland.store.gate.decision`, `fact-fault`), and an act
+  that would make its lane with one does not make it."
+  [act]
+  (boolean (and (not= system (:who act))
+                (some #(= declaration/limits-key (:k %)) (:facts act)))))
+
+(declare making-form?)
+
 (defn making-act?
   "True says only that the act has the form. It reads no record: the caller
   must also know that the record holds nothing for the lane.
 
   A making act names no permission. It holds the lane's depot and the
   lane's first permission (`first-permission?`); any of the lane's
-  settings of what it builds on, of the keys that it marks and of its
-  limits, each on the lane (`settings-at-making`); and nothing else but one
-  of these two:
+  settings of what it builds on and of the keys that it marks, and of its
+  limits when its `:who` is `system`, each on the lane
+  (`settings-at-making`); and nothing else but one of these two:
 
   - when its maker opens the lane as she makes it, the permission to
     anyone at all (`opening-permission?`). That is a give under a
@@ -191,6 +204,20 @@
 
   A making act that names something to replace is stale at the gate's check
   of replaced facts: nothing is current in a lane that is not made."
+  [gate-depot act]
+  (and (making-form? gate-depot act)
+       (not (limits-not-the-systems? act))))
+
+(defn making-act-but-for-its-limits?
+  "True for an act that is a making act in every part but one: it holds the
+  lane's limits, and the system did not send it. A gate gives it
+  `:only-the-system-writes-limits` and no `:lane-not-made`, so its maker
+  learns which fact to leave out."
+  [gate-depot act]
+  (and (limits-not-the-systems? act)
+       (making-form? gate-depot act)))
+
+(defn- making-form?
   [gate-depot act]
   (let [lane (:lane act)
         starts-as (depot-at-making lane)

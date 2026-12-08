@@ -4720,10 +4720,18 @@
         own (perm/first-permission (person :alice) lane)
         act (fn [facts] (thing lane (person :alice) own facts))
         notes (fn [n] (act (mapv (fn [i] (value-fact (keyword (str "n" i)) :text i)) (range n))))
-        limits (fn [v] (act [{:e lane :k declaration/limits-key :v v}]))
+        limits-of (fn [l v] {:e l :k declaration/limits-key :v v})
+        limits (fn [v] (thing lane :system nil [(limits-of lane v)]))
         most (:facts declaration/ceiling)
         made (decide! (making lane (person :alice) (person :alice)))
         before (decide! (notes 300))
+        by-the-owner (decide! (act [(limits-of lane {:facts most})]))
+        bobs-act {:version 1 :who (person :limited-bob) :lane lane :facts [(limits-of lane {:facts most})]}
+        yes (perm/act-permission (person :limited-bob) lane own (UUID/randomUUID) (digest/hex-for-a-yes bobs-act))
+        gave-the-yes (decide! (act [(perm/permission-fact yes)]))
+        under-the-yes (decide! (thing lane (person :limited-bob) yes (:facts bobs-act)))
+        yes-row (fact-row lane (perm/permission-id yes) :softland.store/permission)
+        still-before (decide! (notes 300))
         raised (decide! (limits {:facts most :value-bytes 1024}))
         raised-row (fact-row lane lane declaration/limits-key)
         at-the-ceiling (decide! (notes most))
@@ -4731,37 +4739,106 @@
         over-the-ceiling (decide! (notes (inc most)))
         value-over (decide! (act [(value-fact :n0 :text (apply str (repeat 1100 "x")))]))
         over-the-ceiling-written (decide! (limits {:facts (inc most)}))
-        lowered (decide! (act [{:e lane :k declaration/limits-key :v {:facts 2}} (value-fact :n0 :text "a") (value-fact :n1 :text "b")]))
+        below-the-floor-written (decide! (limits {:facts 0}))
+        with-a-second-fact (decide! (thing lane :system nil [(limits-of lane {:facts 2}) (value-fact :n0 :text "a")]))
+        on-another-entity (decide! (thing lane :system nil [(limits-of :chair-7 {:facts 2})]))
+        lowered (decide! (limits {:facts 2}))
         three (decide! (notes 3))
         two (decide! (notes 2))
         value-again (decide! (act [(value-fact :n0 :text (apply str (repeat 1100 "x")))]))
         given-back (decide! (limits {}))
         given-back-row (fact-row lane lane declaration/limits-key)
-        after (decide! (notes 257))]
-    (check "through the streaming gate, a lane's limits are a setting on its own entity that its owner writes: 300 facts are refused before the lane says any; from the act that names the store's ceiling of facts, 1,024, and 1,024 bytes for one value, 1,024 facts are taken, each a row, and 1,025 get the store's word; a value of 1,100 bytes gets the lane's word; a limits fact over the ceiling is refused; the act that lowers the facts to 2 holds three facts and is taken under the limits before it; then three facts are refused and two taken, and a value of 1,100 bytes is taken, since the new fact names no bound on one value; with no limit named, 257 facts are refused"
-           [:accepted :too-many-facts :accepted :accepted (dec most) :too-many-facts-for-the-store :value-too-large
-            :limit-over-the-ceiling :accepted :too-many-facts :accepted :accepted :accepted :too-many-facts]
-           [(:word made) (:word before) (:word raised) (:word at-the-ceiling) (:by-index last-of-them)
-            (:word over-the-ceiling) (:word value-over) (:word over-the-ceiling-written) (:word lowered)
-            (:word three) (:word two) (:word value-again) (:word given-back) (:word after)])
-    (check "the row of the lane's limits holds the one text of what the act named, with that act's stamp, and the numbers that the gate holds the lane's acts to are those it names and the default of each other"
-           [[(str "{:facts " most " :value-bytes 1024}") (:stamp (:answer raised))] ["{}" (:stamp (:answer given-back))]
+        after (decide! (notes 257))
+        builds (decide! (act [{:e lane :k builds-on :v [:base]}]))
+        marks-one (decide! (act [{:e lane :k marks :v #{:topic}}]))
+        systems-setting (decide! (thing lane :system nil [{:e lane :k builds-on :v [:team]}]))]
+    (check "through the streaming gate, a lane's limits are a setting on its own entity that the system writes, naming no permission: 300 facts are refused before the lane says any; Alice, the lane's owner, writes them and is refused :only-the-system-writes-limits, and so is Bob under a yes that she gives him for exactly his act, which stands after, unused; 300 facts are refused still; from the system's act that names the store's ceiling of facts, 1,024, and 1,024 bytes for one value, 1,024 facts are taken, each a row, and 1,025 get the store's word; a value of 1,100 bytes gets the lane's word; the system's limits fact over the ceiling, and one below the floor, are refused with their words; its act that names 2 facts beside a fact under another key, and its limits on another entity, are refused :no-permission; its act that lowers the facts to 2 is taken; then three facts are refused and two taken, and a value of 1,100 bytes is taken, since the new fact names no bound on one value; with no limit named, 257 facts are refused"
+           [:accepted :too-many-facts :only-the-system-writes-limits :accepted :only-the-system-writes-limits
+            (perm/permission-value yes) :too-many-facts
+            :accepted :accepted (dec most) :too-many-facts-for-the-store :value-too-large
+            :limit-over-the-ceiling :limit-below-the-floor :no-permission :no-permission
+            :accepted :too-many-facts :accepted :accepted :accepted :too-many-facts]
+           [(:word made) (:word before) (:word by-the-owner) (:word gave-the-yes) (:word under-the-yes)
+            (record/held-permission yes-row) (:word still-before)
+            (:word raised) (:word at-the-ceiling) (:by-index last-of-them) (:word over-the-ceiling) (:word value-over)
+            (:word over-the-ceiling-written) (:word below-the-floor-written) (:word with-a-second-fact) (:word on-another-entity)
+            (:word lowered) (:word three) (:word two) (:word value-again) (:word given-back) (:word after)])
+    (check "the row of the lane's limits holds the one text of what the act named, with that act's stamp, the system as its who and no permission, and the numbers that the gate holds the lane's acts to are those it names and the default of each other"
+           [[(str "{:facts " most " :value-bytes 1024}") (:stamp (:answer raised)) ":system" nil]
+            ["{}" (:stamp (:answer given-back)) ":system" nil]
             (assoc declaration/default-limits :facts most :value-bytes 1024)]
-           [((juxt :value :stamp) raised-row) ((juxt :value :stamp) given-back-row) (decision/limits-of raised-row)])
+           [((juxt :value :stamp :who :permission) raised-row) ((juxt :value :stamp :who :permission) given-back-row)
+            (decision/limits-of raised-row)])
+    (check "Alice, the lane's owner, writes what it builds on and the keys that it marks, each taken as before; the system's act on what it builds on, naming no permission, is refused :no-permission"
+           [:accepted :accepted :no-permission]
+           [(:word builds) (:word marks-one) (:word systems-setting)])
     (shown "a lane's limits through the streaming gate, in the lane" lane ": before any, 300 facts" (told before)
-           "| names" (pr-str {:facts most :value-bytes 1024}) (told raised) "|" most "facts" (told at-the-ceiling)
+           "| Alice's own" (told by-the-owner) "| Bob's under a yes for exactly that act" (told under-the-yes)
+           "| the system names" (pr-str {:facts most :value-bytes 1024}) (told raised) "|" most "facts" (told at-the-ceiling)
            "|" (inc most) (told over-the-ceiling) "| a value of 1,100 bytes" (told value-over)
-           "| names 2 facts in an act of three" (told lowered) "| three" (told three) "| names none, then 257" (told after))))
+           "| the system names 2 facts beside another fact" (told with-a-second-fact) "| alone" (told lowered)
+           "| three" (told three) "| names none, then 257" (told after))))
+
+(deftest only-the-system-writes-a-lanes-limits
+  (let [alice (person :alice)
+        limits-of (fn [l v] {:e l :k declaration/limits-key :v v})
+        notes-of (fn [n] (mapv (fn [i] (value-fact (keyword (str "n" i)) :text i)) (range n)))
+        floor-lane :limited-floor
+        floor-own (perm/first-permission alice floor-lane)
+        made-floor (decide! (making floor-lane alice alice))
+        at-the-floor (decide! (thing floor-lane :system nil [(limits-of floor-lane declaration/floor)]))
+        based-on-one (decide! (thing floor-lane :system nil [(limits-of floor-lane {})]
+                                     {:based-on {[[floor-lane (UUID/randomUUID)] 0] 1}}))
+        to-the-ceiling (decide! (thing floor-lane :system nil [(limits-of floor-lane declaration/ceiling)]))
+        three-hundred (decide! (thing floor-lane alice floor-own (notes-of 300)))
+        not-made (decide! (thing :limited-not-made :system nil [(limits-of :limited-not-made {:facts 2})]))
+        base-on-streaming (as-the-gate-kept :streaming (decide! (thing :base :system nil [(limits-of :base {:facts 2})])))
+        hers :limited-hers
+        hers-own (perm/first-permission alice hers)
+        her-act (fn [] (thing hers alice hers-own [(value-fact :n0 :text "after the making act")]))
+        with-limits (decide! (making hers alice alice {:limits {:facts 512} :builds-on [:base] :marked-keys #{:topic}}))
+        not-made-after (decide! (her-act))
+        without-limits (decide! (making hers alice alice {:builds-on [:base] :marked-keys #{:topic}}))
+        made-after (decide! (her-act))
+        born :limited-born
+        born-own (perm/first-permission alice born {:given-by :system})
+        too-short (decide! (making born :system alice {:limits {:facts 2}}))
+        at-its-bound (decide! (making born :system alice {:limits {:facts 3}}))
+        born-row (fact-row born born declaration/limits-key)
+        four (decide! (thing born alice born-own (notes-of 4)))
+        three (decide! (thing born alice born-own (notes-of 3)))]
+    (check "through the streaming gate, in a lane whose limits are all at the floor, the system's act that writes them, naming no permission, is taken, and so is its act after it that names each at the ceiling, and Alice's act of 300 facts after that; its act with one entry of based-on is held to the floor that stood before it, and refused :too-many-based-on"
+           [:accepted :accepted :too-many-based-on :accepted :accepted]
+           (mapv :word [made-floor at-the-floor based-on-one to-the-ceiling three-hundred]))
+    (check "the system's act that writes a lane's limits, for a lane that is not made, gets the word that it got before: :lane-not-made, and for the base at the streaming gate :lane-belongs-to-the-other-gate"
+           [:lane-not-made :lane-belongs-to-the-other-gate]
+           [(:word not-made) (:word base-on-streaming)])
+    (check "a making act by the person herself that carries limits, beside what the lane builds on and the keys that it marks, is refused :only-the-system-writes-limits, and the lane is not made: her act after it is refused :lane-not-made. The same making act without limits is taken, and her act after it too"
+           [:only-the-system-writes-limits :lane-not-made :accepted :accepted]
+           (mapv :word [with-limits not-made-after without-limits made-after]))
+    (check "the system's making act for her is held to the limits that it carries: with three facts and limits that name 2 it is refused :too-many-facts and makes no lane; with limits that name 3 it is taken, at their bound, and the row of the lane's limits holds them, written by the system at the making act's stamp; her act of four facts after it is refused :too-many-facts, and of three taken"
+           [:too-many-facts :accepted ["{:facts 3}" (:stamp (:answer at-its-bound)) ":system"] :too-many-facts :accepted]
+           [(:word too-short) (:word at-its-bound) ((juxt :value :stamp :who) born-row) (:word four) (:word three)])
+    (shown "only the system writes a lane's limits, through the streaming gate: in a lane at the floor"
+           (pr-str (mapv :word [at-the-floor based-on-one to-the-ceiling three-hundred]))
+           "| for a lane that is not made" (told not-made) "| for the base at the streaming gate" (:word base-on-streaming)
+           "| her own making act with limits" (told with-limits) "| her act after it" (told not-made-after)
+           "| her making act without" (told without-limits)
+           "| the system's for her, naming 2 facts" (told too-short) "| naming 3" (told at-its-bound))))
 
 (deftest a-lanes-limits-in-the-base
   (let [most (:facts declaration/ceiling)
         notes (fn [n] (system-act (mapv (fn [i] (value-fact (keyword (str "limited-" i)) :text i)) (range n))))
         limits (fn [v] (system-act [{:e :base :k declaration/limits-key :v v}]))
+        limits-with-no-permission (fn [v] (thing :base :system nil [{:e :base :k declaration/limits-key :v v}]))
+        alices-limits (fn [v] (thing :base (person :alice) alice-in-base [{:e :base :k declaration/limits-key :v v}]))
         words (mapv :word (decide-in-one-batch! [(notes 300) (limits {:facts most}) (notes most) (notes (inc most))
-                                                  (limits {:facts 2}) (notes 3) (limits {}) (notes 257) (notes 256)]))
+                                                  (alices-limits {:facts 2}) (notes 3)
+                                                  (limits-with-no-permission {:facts 2}) (notes 3) (limits {}) (notes 257) (notes 256)]))
         last-of-them (facts-on-every-task (keyword (str "limited-" (dec most))) :text)]
-    (check "through the microbatch gate, in one batch, the base's limits hold from the act that writes them: 300 facts are refused before; after the system names the store's ceiling of facts, 1,024, 1,024 are taken, each a row on every task, and 1,025 get the store's word; after it names 2, three are refused; with no limit named, 257 are refused and 256 taken"
-           [[:too-many-facts :accepted :accepted :too-many-facts-for-the-store :accepted :too-many-facts :accepted :too-many-facts :accepted]
+    (check "through the microbatch gate, in one batch, the base's limits hold from the act that writes them: 300 facts are refused before; after the system names the store's ceiling of facts, 1,024, under its permission in the base, 1,024 are taken, each a row on every task, and 1,025 get the store's word; Alice, who holds a permission in the base, writes them and is refused :only-the-system-writes-limits, and three facts are taken still; after the system names 2, naming no permission, three are refused; with no limit named, under its permission, 257 are refused and 256 taken"
+           [[:too-many-facts :accepted :accepted :too-many-facts-for-the-store :only-the-system-writes-limits :accepted
+             :accepted :too-many-facts :accepted :too-many-facts :accepted]
             tasks #{(dec most)}]
            [words (count last-of-them) (set (map second (vals last-of-them)))])
     (shown "the base's limits through the microbatch gate, in one batch:" (pr-str words))))
@@ -5244,6 +5321,7 @@
   (what-points-at-a-thing-in-the-base)
   (one-batch-under-a-marked-key)
   (a-lanes-limits)
+  (only-the-system-writes-a-lanes-limits)
   (a-lanes-limits-in-the-base)
   (the-module-keeps-no-lock)
   (a-place-of-the-base-never-gives-nothing)

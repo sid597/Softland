@@ -152,6 +152,22 @@
                  (= (:who act) (:holder (record/held-permission (get rows (place-of act fact)))))))
           (:facts act)))
 
+(defn- system-writes-only-the-limits?
+  "True for an act of the system whose one fact is a valued fact under the
+  limits key on the act's own lane. In a lane that is made it needs no
+  permission: only the system writes a lane's limits, and it holds no
+  permission in a lane that it made for a person. A gate checks the act's
+  `:who` and no sender, so who may send an act in the system's name is the
+  runtime's part, as of every act."
+  [act]
+  (let [[fact & more] (:facts act)]
+    (boolean (and (= first-act/system (:who act))
+                  fact
+                  (empty? more)
+                  (= declaration/limits-key (:k fact))
+                  (= (:lane act) (:e fact))
+                  (some? (:v fact))))))
+
 (defn standing-wanted
   "The keys that `standing` wants next and `rows` does not hold; empty when
   it has what it needs.
@@ -198,8 +214,9 @@
 
 (defn makes-the-lane?
   "`standing` gives nil for such an act, for an act whose permission
-  stands, and for an act that ends only its author's own; this tells the
-  first from the others. What must hold: the row of the lane's depot was
+  stands, for an act that ends only its author's own, and for the system's
+  act that writes only the lane's limits; this tells the first from the
+  others. What must hold: the row of the lane's depot was
   read."
   [gate-depot act rows]
   (boolean (and (nil? (:permission act))
@@ -214,9 +231,17 @@
 
   An act is heard under a permission that stood just before it, held by
   its author; or it makes its lane; or all it does is end permissions that
-  its author holds, for which it names none. What the permission allows is
-  not asked here: a holder who may only see is heard, and writes nothing
+  its author holds, for which it names none; or it is the system's and all
+  it does is write the lane's limits, for which it names none
+  (`system-writes-only-the-limits?`). What the permission allows is not
+  asked here: a holder who may only see is heard, and writes nothing
   (`places`).
+
+  `:only-the-system-writes-limits`, for an act that names no permission in
+  a lane that is not made: it would make the lane but for the limits that
+  it holds, and the system did not send it
+  (`softland.store.gate.first-act/making-act-but-for-its-limits?`). The
+  lane is not made.
 
   The words of an act that names a permission, in the order of the checks.
   `:permission-never-given`: the place of the id that the act names is
@@ -283,8 +308,10 @@
       (cond
         (and (not lane-made?) (lane-is-the-other-gates? gate-depot act)) :lane-belongs-to-the-other-gate
         (and (not lane-made?) (first-act/making-act? gate-depot act)) nil
+        (and (not lane-made?) (first-act/making-act-but-for-its-limits? gate-depot act)) :only-the-system-writes-limits
         (not lane-made?) :lane-not-made
         (ends-only-her-own? act rows) nil
+        (system-writes-only-the-limits? act) nil
         :else :no-permission))))
 
 ;; ------------------------------------------------- what a permission lets do
@@ -618,8 +645,12 @@
   "What one fact of an act in a lane that is made is refused for, or nil.
 
   Under a plain key: a fact is written only under a permission that allows
-  writing at this moment. A setting that takes a second write: any owner of
-  the lane writes it, and nobody else. A lane's depot takes one write: in a
+  writing at this moment. The lane's limits: the system writes them, and
+  nobody else, an owner of the lane and an act under a yes for that exact
+  act among them (`:only-the-system-writes-limits`); the check reads the
+  act's `:who` and nothing of its permission. Each other setting that
+  takes a second write: any owner of the lane writes it, and nobody else
+  (`:only-an-owner-writes-a-setting`). A lane's depot takes one write: in a
   lane that is made, a depot fact is refused with the other depot and with
   the lane's own. A retract under a store key other than a permission's is
   not built. An id takes one permission for good: a value at an id whose
@@ -643,6 +674,9 @@
       (and (declaration/store-key? k) retract?) :store-key-retract-not-built
       (and (= :softland.store/depot k) (not= gate-depot (:v fact))) :changing-a-depot-not-decided
       (= :softland.store/depot k) :store-key-takes-one-write
+      (= declaration/limits-key k)
+      (when-not (= first-act/system (:who act))
+        :only-the-system-writes-limits)
       (contains? declaration/second-write-settings k)
       (when-not (owner-over? acts-own {:covers [:default-group (:lane act)]})
         :only-an-owner-writes-a-setting)
@@ -1031,7 +1065,8 @@
 (defn kept-bound
   "A sender has standing when the declaration took the thing and `standing`
   gave nil: the act's permission stands and is hers, a holder's who may
-  only see among them, or the act makes its lane or ends only her own.
+  only see among them, or the act makes its lane, ends only her own, or is
+  the system's and writes only the lane's limits.
 
   Whoever holds a permission through everyone has that standing only for
   an act that is taken. A gate checks no sender, so on a lane that is open

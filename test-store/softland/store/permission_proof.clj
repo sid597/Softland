@@ -520,7 +520,7 @@
   (let [settings (fn [who permission]
                    (by who permission {:e lane :k :softland.store/who-may-read-acts :v :everyone}))]
     (holds
-     [["owning can be given, any owner writes the lane's settings, and nobody else does"
+     [["owning can be given, any owner writes a setting of the lane but its limits, here who may read its acts, and nobody else does"
        (fn [] (verdicts (by asha g0 (gives (g 1) (says ben owner asha g0)))
                         (by asha g0 (gives (g 2) (says cal member asha g0)))
                         (settings ben (g 1))

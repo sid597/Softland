@@ -51,6 +51,11 @@ says no sitting, a query names none, and a run is the who of its own acts,
 `:run.<id>`. The system's making act for a person can also hold one lend to
 an agent or a run and the lane's two settings of what it builds on and the
 keys that it marks ([first_act.clj](gate/first_act.clj), `making-act?`).
+Since 8 December 2026 only the system writes a lane's limits
+([the store source entry](../../README.md#decisions-of-8-december-2026--only-the-system-writes-a-lanes-limits)):
+its act of that one fact needs no permission in a made lane, a making act
+holds limits only when the system makes it, and anyone else's limits fact is
+refused `:only-the-system-writes-limits`.
 Since 7 December 2026 ([the store source entry](../../README.md), "Mends and
 a decision of 7 December 2026"): a gate refuses an act that would leave one
 holder with more than 32 permissions over a lane's default group
@@ -250,8 +255,9 @@ shape must hold when each fact is wrong.
 ## What the gate does not check, said plainly
 
 - **Who sent an act.** A gate checks no sender. Beyond its form as an id, it
-  holds `:who` against the permission that the act names and against the form of
-  a making act, and against nothing else. An act carries no signature, and no
+  holds `:who` against the permission that the act names, against the form of
+  a making act, and against `:system` for a fact under the limits key and for
+  the act that writes only a lane's limits, and against nothing else. An act carries no signature, and no
   gate checks one. That is what Sid's go of 19 November 2026 to a session's
   answer chose; his words, and what stays his call, are in
   `src/proposal/first-act-2026-11-18/PROGRESS.md`, until a "Decisions of …"
@@ -277,9 +283,20 @@ shape must hold when each fact is wrong.
   program that can send can name `:system`. That only the system's own steps do
   is the sending program's to hold, which is not built; who may act as the
   system is an open row of the queue (K9). As `:system` for a person, the act
-  can also lend to one agent or run and write the lane's two settings. The
+  can also lend to one agent or run and write the lane's two settings, and as
+  `:system` for anyone its limits. The
   gate cannot tell which program sent an act that names a person, an agent or
   a run: the who is what the sender wrote.
+- **Who writes a lane's limits.** Only an act whose `:who` is `:system` writes
+  them, and in a made lane that act needs no permission
+  ([decision.clj](gate/decision.clj), `standing` and `fact-fault`). A gate
+  checks the act's `:who` and no sender, so who may send an act in the system's
+  name is the runtime's part, as of every act: any program that can send can
+  name `:system`, and so can write the limits of any made lane, down to the
+  floor and up to the ceiling. The runtime's seam refuses a caller's act
+  whose `:who` is not the caller's own, and only its own code sends as the
+  system (`act-fault` and `send-as-system` in
+  `src-runtime/softland/runtime/seam.clj`).
 - **Where a thing sits on its depot.** Each depot's partitioner puts a thing on
   its lane's task, and neither gate makes a hop before it decides. Every
   client's append goes through that partitioner. A topology can append to the
@@ -876,14 +893,32 @@ setting in the code's sense, with a plain value. Each can be written again at an
 time, with `:replaces` or without: two writers at once leave the later one, and a
 writer who must not lose a write names what she replaces. A retract of one is
 refused; a list is emptied, and a mark taken off, by a second write of a value
-that says so. **Any owner of the lane writes them**: a holder whose permission
+that says so. **Any owner of the lane writes three of them**, and **only the
+system writes its limits** (below). An owner is a holder whose permission
 over the lane's default group allows owning, which an owner's permission allows
 with everything else (`owner-allows` in [declaration.clj](door/declaration.clj)),
 the first holder among them. Entry 6 of 26 to 28 November 2026 put any owner in
 the place of the first holder alone, which Sid had decided on 20 November; on
 7 December 2026 he said again, as typed: "any owner and owner is who has all the
 permissions access". A holder whose permission does not allow owning is refused
-`:only-an-owner-writes-a-setting`, whatever else it allows. **What a lane starts with is
+`:only-an-owner-writes-a-setting`, whatever else it allows. On 8 December 2026
+he decided that only the system writes a lane's limits, and that the lane's
+owner asks
+([the store source entry](../../README.md#decisions-of-8-december-2026--only-the-system-writes-a-lanes-limits)).
+A valued fact under `:softland.store/limits` in an act whose `:who` is not
+`:system` is refused `:only-the-system-writes-limits`: the owner's, and an act
+under a yes for that exact act. The check reads the act's `:who` and nothing
+of its permission. The system's act whose one fact is the lane's limits needs
+no permission in a made lane, the third act that needs none beside the making
+act and the act that ends only its author's own; with any other fact in it, it
+is `:no-permission`. It is held to the limits that stood before it, to the
+floor and to the ceiling; the floor is set so that this act always fits. A
+making act holds limits only when its `:who` is `:system`: a person's making
+act that holds them is refused `:only-the-system-writes-limits` at its
+standing, and the lane is not made. A gate checks the act's `:who` and no
+sender, so who may send an act in the system's name is the runtime's part, as
+of every act (see "What the gate does not check"). How an owner asks, and what
+answers, is not built and not decided. **What a lane starts with is
 not decided**; kept: a new lane is seen by its members, the base by everyone,
 and a lane builds on nothing, marks no key and holds its acts to the store's
 default limits until a fact says so. No fact is written at the making:
@@ -1324,7 +1359,7 @@ order, and "digest" is this store's word since its module.
 | `who-of`, `permission-of`, `marked-keys-of` | In [rows.clj](record/rows.clj): a row read back |
 | `with-level-since`, `by-value-key`, `by-value-run`, `by-value-row`, `by-value-entity`, `value-digest-of`, `id-of-text`, `place-of-key` | In [rows.clj](record/rows.clj): the keys and the rows of the order by value, and a key back to its parts |
 | `second-write-keys` | In [declaration.clj](door/declaration.clj): the keys that take a second write |
-| limits, `:softland.store/limits`, `limits-key` | In [declaration.clj](door/declaration.clj): the numbers that a gate holds a lane's acts to, a setting on the lane's own entity, and its store key. Of 7 December 2026; the key's name waits for Sid's word |
+| limits, `:softland.store/limits`, `limits-key` | In [declaration.clj](door/declaration.clj): the numbers that a gate holds a lane's acts to, a setting on the lane's own entity, and its store key. Of 7 December 2026; on 8 December Sid said that the key keeps its name |
 | `default-limits`, `ceiling`, `floor` | In [declaration.clj](door/declaration.clj): a lane's number of each limit that its limits do not name; the most that a lane's limits can name, and so the most of an act in any lane; and the least |
 | `size-words` | In [declaration.clj](door/declaration.clj): for each limit, the word of a refusal at the lane's number and at the store's ceiling |
 | `limits-value`, `lane-limits`, `held-to` | In [declaration.clj](door/declaration.clj): a limits fact's value in its one form; the numbers of a lane whose fact holds a value; and what the check took, held to them, which a gate asks once the sender's standing is decided |
@@ -1520,7 +1555,8 @@ fact sits.
 | `:permission-fact-for-another-lane` | A permission fact, under any of the three keys, writes a permission for a lane that is not the act's |
 | `:permission-fact-granted-in-another-lane` | A permission fact, under any of the three keys, writes a permission whose `granted-in` is not the act's lane |
 | `:permission-fact-not-beneath-the-acts-own` | A permission fact, under any of the three keys, writes a permission that is not straight beneath the one the act acts under |
-| `:only-an-owner-writes-a-setting` | A fact under one of the four keys that take a second write, in an act under a permission that does not allow owning the lane's default group |
+| `:only-an-owner-writes-a-setting` | A fact under one of the three keys that an owner writes again (who may read the lane's acts, what it builds on, its marked keys), in an act under a permission that does not allow owning the lane's default group |
+| `:only-the-system-writes-limits` | A valued fact under `:softland.store/limits` in an act whose `:who` is not `:system`: in a made lane, whatever the act's permission allows; or in an act that would make its lane but for that fact, and the lane is not made |
 | `:no-permission-to-end` | An end at a place that holds no permission: it is empty, or holds an end; a used yes is one |
 | `:first-permission-does-not-end` | An end at the place of the lane's first permission |
 | `:not-above-the-permission` | An end by an act whose permission is not the one at the place and is not above it |

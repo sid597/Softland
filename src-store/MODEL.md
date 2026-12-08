@@ -109,17 +109,27 @@ chair-7's colour is red and that its material is oak.
    A new lane has no `:anyone` permission unless one is written in the log, and
    reads as building on nothing, marking nothing and holding its acts to the
    store's default limits until a fact says otherwise (`starts-with`). A making
-   act may write what the lane builds on, the keys that it marks and its limits,
-   and is held to the limits that it writes. When the system makes a lane for a
-   person, the same act may also lend to one agent or run some of seeing and
+   act may write what the lane builds on and the keys that it marks. It writes
+   the lane's limits only when the system makes it, and is then held to the
+   limits that it writes; a person's making act that holds limits is refused
+   `:only-the-system-writes-limits`, and the lane is not made. When the system
+   makes a lane for a person, the same act may also lend to one agent or run some of seeing and
    writing, under her first permission and lent from it: a lane that a program
    asks for is born as it means it, with what it may do there.
 2. **She says what it builds on.** A lane has four settings that take a second
    write, each a fact on the lane's own entity: who may read its acts whole, the
    lanes that it builds on in order, the keys that it marks, and its limits. A
-   setting can be written again and never retracted, and any standing owner of
-   the lane writes one ([gate/decision.clj](softland/store/gate/decision.clj),
-   `who-may-write-fault`); the depot is written once
+   setting can be written again and never retracted. Any standing owner of
+   the lane writes the first three. Only the system writes the limits: its
+   act of that one fact needs no permission in a made lane, and a limits
+   fact from anyone else is refused `:only-the-system-writes-limits`, the
+   lane's owner and an act under a yes for that exact act among them
+   ([gate/decision.clj](softland/store/gate/decision.clj), `fact-fault` and
+   `standing`;
+   [README.md](README.md#decisions-of-8-december-2026--only-the-system-writes-a-lanes-limits)).
+   A gate checks the act's `:who` and no sender, so who may send an act in
+   the system's name is the runtime's part, as of every act. The depot is
+   written once
    ([door/declaration.clj](softland/store/door/declaration.clj), `store-keys`).
    Opening a lane to everyone is a permission in the log to `:anyone` (`:see`
    only) or `:anyone-signed-in` (`:see` and `:write`).
@@ -255,8 +265,10 @@ Four kinds of thing.
   ([record/rows.clj](softland/store/record/rows.clj), "The line";
   [gate/decision.clj](softland/store/gate/decision.clj), `line-writes`). A gate
   keeps an act again when it weighs no more than 32 MiB, the bytes of its one
-  text, from a sender whose permission stands; and no more than 256 KiB from
-  a sender with none, or when the declaration refused it (`kept-bound`). An act
+  text, from a sender with standing: her permission stands, or the act makes its
+  lane, ends only her own permissions, or is the system's and writes only the
+  lane's limits. It keeps no more than 256 KiB from a sender with none, or
+  when the declaration refused it (`kept-bound`). An act
   over its bound is in its depot alone, and its row says so. A stray, and a
   second thing under a used act-id, are in no line. So the act's bytes are
   kept twice: once in its depot, and once in its line, in the tables.
@@ -347,7 +359,8 @@ the proof is named in the [verification map](../test-store/README.md)).
   `:softland.store/permission` it ends that permission
   ([door/declaration.clj](softland/store/door/declaration.clj), `store-keys`).
 - **Who writes a setting, and who ends or changes a permission:** any standing
-  owner of the lane writes its four second-write settings; a permission is
+  owner of the lane writes three of its four second-write settings, and only
+  the system writes the fourth, its limits; a permission is
   ended by its holder, its giver (while her `:under` stands and passes it), a
   lender above on `:lent-from`, or a lane owner, and every act leaves at least
   one standing owner on the lane
@@ -411,7 +424,8 @@ of a tool.
 - **Who sent an act.** For the store, `:who` is what the sending program said.
   Beyond its form as an author party, a gate holds it only against the
   permission UUID that the act names (which is public in the record), or against
-  the form of a making act or self-end. A gate checks no sender
+  the form of a making act, of a self-end or of the system's limits act, and
+  against `:system` for a fact under the limits key. A gate checks no sender
   ([store/README.md](softland/store/README.md#what-the-gate-does-not-check-said-plainly)).
 - **A table that only the read path can read.** Each program that can open
   Rama's ports is trusted with the whole store, in any person's name. The one
@@ -443,8 +457,13 @@ Each is said in full where its code is.
   nests (`softland.store.gate-measures`, D5). The store's ceiling of a lane's
   limits rests on Sid's calls of 7 December 2026, its grounds beside `ceiling`
   in [door/declaration.clj](softland/store/door/declaration.clj).
-- How a person changes the limits of a lane that is already made: an agent
-  holds no owner permission there, and no page of hers sends that act.
+- How a person changes the limits of a lane that is already made. Only the
+  system writes them, and the lane's owner asks: the word by which she asks,
+  what answers, and where an ask and its answer are kept are not built, and
+  none of it is decided
+  ([README.md](README.md#decisions-of-8-december-2026--only-the-system-writes-a-lanes-limits)).
+  Today the runtime's `:make-lane` passes its caller's limits to the system's
+  making act, and no word changes them afterwards.
 - A gate's check of a key's grammar. Sid decided that each lane holds a copy of
   each grammar that it uses, and that a gate reads it on its own task
   ([decisions of 7 October](README.md#decisions-of-7-october-2026--the-stores-module),

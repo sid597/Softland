@@ -111,8 +111,8 @@
    :marked-keys 512})
 
 (def floor
-  "The least that a lane's limits can name. So an owner can always write a
-  lane's limits again: an act of one fact under `:softland.store/limits`
+  "The least that a lane's limits can name. So the system can always write
+  a lane's limits again: its act of one fact under `:softland.store/limits`
   fits a lane whose limits are all at the floor."
   {:facts       1
    :based-on    0
@@ -214,9 +214,10 @@
   beside the value's text, for the rules and a gate's checks to read. A
   setting is a key whose fact a gate takes only on the lane's own entity.
   A key that is `:written-again` takes a second write on its place, and a
-  third: a setting by an owner of the lane, a permission by one who may
-  change it (`softland.store.gate.decision`). A lane's depot takes one
-  write. A retract under any key but a permission's is refused.
+  third: a lane's limits by the system, each other setting by an owner of
+  the lane, a permission by one who may change it
+  (`softland.store.gate.decision`). A lane's depot takes one write. A
+  retract under any key but a permission's is refused.
 
   A permission sits on an id of its own, a UUID that its giver makes, and
   its value says everything else: who holds it, what it allows, what it
@@ -295,7 +296,8 @@
   (into #{} (keep (fn [[k entry]] (when (:setting entry) k))) store-keys))
 
 (def second-write-settings
-  "The settings that take a second write: an owner of the lane writes each."
+  "The settings that take a second write: the system writes the lane's
+  limits, and an owner of the lane each of the others."
   (into #{} (keep (fn [[k entry]] (when (and (:setting entry) (:written-again entry)) k))) store-keys))
 
 (defn store-key?

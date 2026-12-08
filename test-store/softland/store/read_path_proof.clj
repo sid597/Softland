@@ -3384,7 +3384,7 @@
         _ (make! lane rae)
         _ (give! lane rae (person :seb) :see)
         limits {:facts 512 :builds-on 1024 :marked-keys 512}
-        _ (put! rae lane [(fact lane :softland.store/limits limits)])
+        _ (put! {:version 1 :who :system :lane lane :facts [(fact lane :softland.store/limits limits)]})
         read-limits (fn [asker] (ask {:asks [:place lane :softland.store/limits] :asker asker :lanes [lane] :stores-own-facts true}))
         by-owner (read-limits rae)
         by-seer (read-limits (person :seb))
@@ -3401,7 +3401,7 @@
         _ (put! rae lane [(fact :item-1 :key-511 :found)])
         settings (fn [k] (:value (:place (ask {:asks [:place lane k] :asker rae :lanes [lane] :stores-own-facts true}))))
         pointed (ask {:asks [:points-at :key-511 :found] :asker rae :lanes [lane]})]
-    (check "a lane's limits are read as its other settings are, at their place under :stores-own-facts: its owner and a holder who may only see read what the owner wrote; an asker who may not see the lane is told nothing of it"
+    (check "a lane's limits are read as its other settings are, at their place under :stores-own-facts: its owner and a holder who may only see read what the system wrote; an asker who may not see the lane is told nothing of it"
            [limits limits nil true]
            [(:value (:place by-owner)) (:value (:place by-seer)) (:value (:place by-outsider)) (boolean (seq (:left-out by-outsider)))])
     (check "under the lane's raised limits an act of 512 facts on one entity, twice the default, and 1,024 entries of based-on is taken, and comes back whole: a read of the entity by a holder who may only see gives the 512 places, each with its value, and a read of the lane's acts by its owner gives the thing as it arrived"
@@ -3428,7 +3428,8 @@
                             (make! lane wren {:marked-keys #{:pointer}})
                             (make! lane wren)))
                         lanes)
-        made (make! :wide wren {:limits {:builds-on 1024} :builds-on lanes})
+        made (do (swap! permissions assoc [wren :wide] (perm/first-permission wren :wide {:given-by :system}))
+                 (put! (perm/making-act :wide :system wren {:limits {:builds-on 1024} :builds-on lanes})))
         _ (put! wren :wide-700 [(fact :shelf-9 :colour "green")])
         _ (put! wren :wide-1023 [(fact :block-1 :pointer :target-9)])
         place-query {:asks [:place :shelf-9 :colour] :asker wren :from-lane :wide}
@@ -3439,7 +3440,7 @@
         too-many-checks (counting #(live at-default points-query))
         word-of (fn [counted] (select-keys (:result counted) [:could-not :what :most]))
         lanes-of (fn [answer] (into {} (map (fn [[place p]] [place (:lane p)])) (:places answer)))]
-    (check "a person makes 1,024 lanes, and then a lane whose making act carries limits that name 1,024 lanes to build on and a builds-on fact that names them all, each act at its maker's own limits: each is taken"
+    (check "a person makes 1,024 lanes, and then the system makes her a lane whose making act carries limits that name 1,024 lanes to build on and a builds-on fact that names them all, the making act held to the limits that it carries: each is taken"
            [1024 true]
            [(count (filter :accepted? made-each)) (:accepted? made)])
     (check "through that lane, a place asked once comes back from the one lane of the 1,025 that holds it, the 702nd"

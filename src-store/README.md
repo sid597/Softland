@@ -49,6 +49,7 @@ Start with the question you are carrying:
 | Why is a 33rd permission to one holder in a lane refused, and whose call is it? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 1, below |
 | Which letters can an id hold, and why not every letter? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 2, below |
 | Why is a string with half of a surrogate pair alone refused, by a gate, the door and the wire? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 3, below |
+| Who writes a lane's limits, and why is its owner refused? | [Decisions of 8 December 2026](#decisions-of-8-december-2026--only-the-system-writes-a-lanes-limits), below |
 | What is a stamp, and where is the time on an act? | The namespace docstring of [stamp.clj](softland/store/gate/stamp.clj); [Decisions of 14 October 2026](#decisions-of-14-october-2026--order-and-time-apart), below |
 | Where can I challenge a behavior with an existing check? | [Verification map](../test-store/README.md) |
 | What does the store rest on in Rama and not know? | [Open questions about Rama](OPEN-QUESTIONS-rama.md) |
@@ -2006,3 +2007,89 @@ door's test as built, is his to say.
 - **The run-again fixture** was not made again. Its acts hold four letters
   outside ASCII (日, 本, ß, ö), all below U+D800, no string with half of a
   pair, and no holder near 32; its tables come out the same.
+
+## Decisions of 8 December 2026 — only the system writes a lane's limits
+
+One rule of a gate, decided before the first act that is kept for good: who
+may write a lane's limits. Entry 6 of 2 December holds that no gate rule
+changes after that act until the rules' edition is built, and "What the three
+meet" of 7 December says that no act has been kept yet.
+
+Sid's rule for what is settled now, as the build's brief gives it: "anything
+that has to be has to be in clojure code i want to decide now anythign that
+can be data i don't want to sdecide now".
+
+| # | What was put to him | His word |
+|---|---|---|
+| 1 | Only the system writes a lane's limits. The lane's owner asks. | "Yes I agree and this seems right to me." |
+| 2 | The system's act gets into a made lane by a third exception: an act of the system that writes only the lane's limits needs no permission. | "yes to all" |
+| 3 | A making act carries limits only when the system makes it. | "yes to all" |
+| 4 | The word a gate gives when it refuses anyone else's limits act: `:only-the-system-writes-limits`. | "yes to all" |
+| 5 | The key keeps its name, `:softland.store/limits`. | "yes to all" |
+
+Where these words come from: the brief of this build, which he pasted on
+8 December 2026 to have it built. The record on his machine holds no line that
+he typed between 05:39 and 07:17 UTC that day, and none with these words, so
+this section cannot give their ids; they stand here as the brief gives them.
+
+Who asks, who says yes, what is free and what a person's numbers are can be
+data, or a program that changes any day. None of it is decided.
+
+### What it narrows, for limits only
+
+- **Entry 6 of 26 to 28 November**, "Any owner writes the lane's settings", and
+  his line of 7 December beneath it, "any owner and owner is who has all the
+  permissions access". Both stand for what a lane builds on, its marked keys
+  and who may read its acts whole. An owner no longer writes the limits.
+- **What a making act may carry.** Entry 5 of 2 December let the system's
+  making act hold the lane's settings of what it builds on and its marked
+  keys, and the build of the ceiling's numbers, of 7 December, let any making
+  act hold the lane's limits too (a point of that build's brief, a session's
+  text that he pasted to have it built). A making act now holds limits only
+  when its `:who` is `:system`. The other two settings are as they were.
+
+### What comes with it, a session's
+
+- **A limits fact from anyone but the system is refused.** In a made lane, a
+  valued fact under `:softland.store/limits` in an act whose `:who` is not
+  `:system` gets `:only-the-system-writes-limits`: the lane's owner, and an
+  act under a yes for that exact act. The check reads the act's `:who` and
+  nothing of its permission (`fact-fault` in
+  `softland/store/gate/decision.clj`). Two words come before it, as they did:
+  a retract under the key is `:store-key-retract-not-built`, whoever sent it,
+  and a limits fact on another entity than the lane is
+  `:setting-not-on-the-lane`.
+- **The system's limits act needs no permission.** An act whose `:who` is
+  `:system`, that names no permission, and whose one fact is a valued fact
+  under the key on the act's own lane, is heard in a made lane: the third act
+  that needs no permission, beside the making act and the act that ends only
+  its author's own (`standing`, `system-writes-only-the-limits?`). With any
+  other fact in it, it is `:no-permission`; in a lane that is not made, it is
+  `:lane-not-made` or `:lane-belongs-to-the-other-gate`. It is held to the
+  limits that stood before it, to the floor and to the ceiling. The floor's
+  ground is now that the system can always write a lane's limits again. Where
+  the system holds a permission in the lane, as in the base, its act under
+  that permission is taken as before; its limits fact is read by its `:who`
+  there too.
+- **A person's making act that holds limits does not make the lane.** It is
+  refused `:only-the-system-writes-limits` at its standing
+  (`making-act-but-for-its-limits?` in `softland/store/gate/first_act.clj`),
+  so no limits are read for it and it is kept at the smaller bound. The same
+  act without the limits is taken. The system's making act is held to the
+  limits that it writes, as before.
+- **A gate checks the act's `:who` and no sender, so who may send an act in
+  the system's name is the runtime's part, as `MODEL.md` already says of every
+  act.** Any program that can reach the depots can name `:system`, and so can
+  write the limits of any made lane between the floor and the ceiling. The
+  runtime's seam refuses a caller's act whose `:who` is not her own, and only
+  its own code sends as the system.
+- **Not built, and not decided:** a word by which an owner asks for limits, a
+  program that answers, and where an ask and its answer are kept; which raises
+  are free, need a yes or cost money; numbers for each person; what a new lane
+  starts with; stopping a lane through its limits. The runtime's `:make-lane`
+  still passes its caller's limits to the system's making act: every ask is
+  given, up to the ceiling. That is the runtime's default today and no rule of
+  the store. No word of the runtime changes a made lane's limits.
+- **The run-again fixture was made again** for this rule, its sixteenth
+  making; its README says what changed in the hand and what the store with the
+  new rule gave when it was fed the fifteenth's records.
