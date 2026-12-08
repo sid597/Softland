@@ -135,7 +135,10 @@ what the read path does is these keys. Whether the read path changes is Sid's, a
 
 **Open.** Whether the bound is of all clients together, or of each. What a higher value costs a task
 on a cluster, where the askers' functions run in another process. Whether a refused opening is meant
-to be slow and to log much.
+to be slow and to log much. Whether each reader ends on the rows that the table holds when many
+watch the rows being written: in the run of 8 December 2026 below, the askers of 17,997 live reads
+were told 4,091,555 changes where one for each act and each read would make 8,998,500, and no run
+has looked at each reader's last value against the table.
 
 **Rama's sources.** The option can be set for one PState when a module is launched; Rama's Clojure
 API uses it as its example: `(set-launch-pstate-dynamic-option! setup $$my-pstate
