@@ -1061,7 +1061,8 @@
 
   Relied on and not checked: that no act which the declaration takes has
   more around its values than the act of the arithmetic above. The pure
-  proof builds that act and holds its weight to the number.
+  proof builds that act, with a value in each fact and with none, and
+  holds its weight to the number.
 
   So a thing over its bound is one that a gate refused: it is in its depot,
   and in no read by stamp."

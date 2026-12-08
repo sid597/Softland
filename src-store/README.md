@@ -2204,7 +2204,8 @@ Where these words come from: he pasted the stopped build's report into another
 session on 8 December 2026, with no line of his own. That session answered with
 its pick, (b) at 32 MiB, and a brief for the session that had stopped. His line
 is his whole answer to that reply. The pick and its grounds are the session's;
-his line is the go to build what the reply put.
+his line is the go to build what the reply put (‹92da6315›, 18:01 UTC, answering
+«3c660aef»).
 
 ### What it changes
 

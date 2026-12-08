@@ -80,16 +80,12 @@ group observed. This page does not retell the checks.
 - each act that the declaration takes, against the 32 MiB that a gate
   keeps whole: the cases of an act that a gate keeps whole walk the
   report's two acts of decimals, the same act with its decimals written
-  `1.00M`, and one whose decimals hide twelve zeros each. The case of what
-  the number promises builds one act in its normal form, each of whose
-  facts holds a value, with the most around its values, and weighs it with
-  no gate and no values of 18 MiB: the ceiling's `:act-bytes` stands in
-  for them. An act whose facts are retracts written with `:v nil` has
-  three bytes more around for each fact, 5,961,136 bytes in all against
-  that act's 5,958,064, still under the 5,978,837 beside
-  `softland.wire.words/max-frame-bytes`; a run outside the proofs measured
-  it, and no check builds it
-  (`/mnt/data/projects/research/softland/kept-bound-32-2026-12-08/fuller-forms.txt`).
+  `1.00M`, and one whose decimals hide twelve zeros each. The cases of what
+  the number promises build one act in its normal form with the most
+  around its values, with a value in each fact and with `:v nil` in each,
+  which is three bytes more around for each fact, and weigh it with no
+  gate and no values of 18 MiB: the ceiling's `:act-bytes` stands in for
+  them.
   No case sends an act through the wire in a spelling that weighs more
   than its normal form;
 - what the weight of a thing is in bytes that Rama writes, on disk or on the

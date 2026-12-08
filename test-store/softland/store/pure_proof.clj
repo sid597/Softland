@@ -4957,31 +4957,33 @@
                   (apply str (repeat (- (long declaration/max-id-text) 3 (count head)) (letter 0)))
                   (letter (quot (long n) 4096)) (letter (mod (long n) 4096))))))
 
-(def ^:private most-around-values
-  "The act in its normal form, each of whose facts holds a value, with the
-  most around its values that the declaration takes at the store's
-  ceiling, built with no walk of a gate: as many facts as the ceiling's
-  `:facts`, each naming a fact to replace; as many entries of based-on as
+(defn- most-around
+  "The act in its normal form with the most around its values that the
+  declaration takes at the store's ceiling, each of whose facts holds a
+  value when `valued?`, and is written with `:v nil` when not, which is
+  three bytes more around for each fact. Built with no walk of a gate: as
+  many facts as the ceiling's `:facts`, each naming a fact to replace; as many entries of based-on as
   its `:based-on`; the lane, each entity, the key, the lane of each act-id
   and the who at `max-id-text` characters, their letters of three bytes
   but the colon and the who's `run.`, the shortest head of a party that
   acts but the system; the permission a UUID, which is all that the form
   takes for it; every whole number, the time among them, at 19 digits;
-  each value 0. Its act-id and its time are on it, as the door adds them.
-  Made once, when a case first asks for it."
-  (delay
-    (let [most Long/MAX_VALUE
+  each value 0. Its act-id and its time are on it, as the door adds them."
+  [valued?]
+  (let [most Long/MAX_VALUE
           lane (id-at-the-limit "" 0)
           other (id-at-the-limit "" 1)
           act {:act-id [lane (uuid 1)] declaration/time-part most
                :version 1 :who (id-at-the-limit "run." 0) :lane lane :permission (uuid 2)
                :based-on (into {} (map (fn [i] [[[other (uuid (+ 100000 i))] most] most]))
                                (range (:based-on declaration/ceiling)))
-               :facts (mapv (fn [i] {:e (id-at-the-limit "" (+ 2 i)) :k other :v 0
+               :facts (mapv (fn [i] {:e (id-at-the-limit "" (+ 2 i)) :k other :v (when valued? 0)
                                      :replaces [[other (uuid (+ 200000 i))] most]})
                             (range (:facts declaration/ceiling)))}
           checked (declaration/check act)
-          values (reduce + (map (fn [fact] (text/utf8-count (text/text (:v fact)))) (:facts act)))
+          values (if valued?
+                   (reduce + (map (fn [fact] (text/utf8-count (text/text (:v fact)))) (:facts act)))
+                   0)
           weight (:weight (digest/weighed act 100000000 true))
           without-the-doors-parts (dissoc act :act-id declaration/time-part)]
       {:act act
@@ -4993,7 +4995,13 @@
        :values values
        :around (- (long weight) (long values))
        :act-id-and-time (- (long (text/utf8-count (text/text act)))
-                           (long (text/utf8-count (text/text without-the-doors-parts))))})))
+                           (long (text/utf8-count (text/text without-the-doors-parts))))}))
+
+(def ^:private most-around-values
+  "`most-around` with a value in each fact, and with none. Each is made
+  once, when a case first asks for it."
+  {:valued (delay (most-around true))
+   :not-valued (delay (most-around false))})
 
 (def ^:private kept-bound-cases
   "The bounds on what a gate keeps of a thing: 256 KiB from a sender with
@@ -5009,10 +5017,17 @@
     (fn [] [(decision/weighing-bound :malformed) (decision/weighing-bound :value-too-large) (decision/weighing-bound nil)])
     [262144 262144 33554432]]
    ["the act in its normal form, each of whose facts holds a value, with the most around its values that the declaration takes at the store's ceiling, built here with no gate: 1,024 facts that each hold 0 and replace a fact, 4,096 entries of based-on, every id at 256 characters whose letters are of three bytes but the colon and the who's run., the permission a UUID, every whole number at 19 digits, its act-id and its time; the declaration takes it, and held to the ceiling it is taken; it weighs the bytes of its one text; and its weight, less the bytes of its values, with the ceiling's :act-bytes of values in their place, is no more than max-kept-weight"
-    (fn [] (let [{:keys [checked held weight text-bytes values]} (force most-around-values)]
+    (fn [] (let [{:keys [checked held weight text-bytes values]} (force (:valued most-around-values))]
              [checked held (= weight text-bytes)
               (<= (+ (- (long weight) (long values)) (long (:act-bytes declaration/ceiling))) (long decision/max-kept-weight))]))
     [:ok :ok true true]]
+   ["the same act with no value in a fact, each written :v nil, which is three bytes more around for each fact, 3,072 in all: the declaration takes it, and held to the ceiling it is taken; it weighs the bytes of its one text; and its weight with the ceiling's :act-bytes is no more than max-kept-weight"
+    (fn [] (let [{:keys [checked held weight text-bytes]} (force (:not-valued most-around-values))
+                 valued (force (:valued most-around-values))]
+             [checked held (= weight text-bytes)
+              (- (long weight) (- (long (:weight valued)) (long (:values valued))))
+              (<= (+ (long weight) (long (:act-bytes declaration/ceiling))) (long decision/max-kept-weight))]))
+    [:ok :ok true 3072 true]]
    ["a sender has standing when the declaration took the thing and `standing` gave nil, except that a permission held through everyone gets 32 MiB only when taken: an accept, a places refusal of a named party, and a named holder who may only see are kept up to 32 MiB; a places refusal under everyone, any refusal of standing, and any refusal of the declaration, up to 256 KiB"
     (fn [] (mapv (fn [[decl standing refused through-everyone?]]
                    (decision/kept-bound decl standing refused through-everyone?))
@@ -6085,8 +6100,8 @@
         after @a-line-walked]
     (shown "the weight of a thing," weights "cases: the bytes of its one text, counted in the walk of its digest, and what a part that the text does not write out holds, up to a bound. Of the plain things of the cases, as [the weight, the bytes of the text]:"
            (pr-str (mapv (fn [x] [(weight-of x) (text/utf8-count (text/text x))]) plain-things)))
-    (shown "the bounds on what a gate keeps," bounds "cases: 32 MiB with standing, 256 KiB with none or for a refusal of the declaration. The act in its normal form, each of whose facts holds a value, with the most around its values, as [its weight, the bytes of its values, the bytes around them, of which its act-id and its time]:"
-           (pr-str ((juxt :weight :values :around :act-id-and-time) (force most-around-values))))
+    (shown "the bounds on what a gate keeps," bounds "cases: 32 MiB with standing, 256 KiB with none or for a refusal of the declaration. The act in its normal form with the most around its values, with a value in each fact and with none, each as [its weight, the bytes of its values, the bytes around them, of which its act-id and its time]:"
+           (pr-str (mapv (fn [k] ((juxt :weight :values :around :act-id-and-time) (force (get most-around-values k)))) [:valued :not-valued])))
     (shown "an act that a gate keeps whole," whole "cases: the report's two acts of decimals and the act of 1.00M taken and kept, their weight the bytes of their one text, and the act of 1.000000000000M refused:"
            (pr-str (mapv (fn [k] (let [{:keys [row]} (force (get kept-whole-acts k))] [k (or (:refused row) :accepted) (or (:weight row) (:not-kept row))]))
                          [:at-the-ceiling :at-the-defaults :two-zeros :hiding-zeros])))
