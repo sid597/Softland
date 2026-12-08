@@ -33,7 +33,11 @@ make-fixture".
 
 ## How it was made, and how it is made
 
-This fixture was made on 7 December 2026. It is the fifteenth making. It
+This fixture was made on 8 December 2026. It is the sixteenth making. It
+replaced the fifteenth, of 7 December 2026, for one rule of a gate changed on
+purpose, on Sid's decision of 8 December 2026: only the system writes a lane's
+limits, so the two limits that Fern wrote in her own lane in the fifteenth are
+refused. The fifteenth
 replaced the fourteenth, of the same day, for the store's ceiling and two
 rules of a gate changed on purpose, on the calls that Sid said yes to in the
 review of that day: the ceiling names 1,024 facts, so the fourteenth's limit
@@ -458,7 +462,8 @@ the lane that its owners write (quoted in the brief of that build,
 
 - a lane's limits are a setting on the lane's own entity,
   `:softland.store/limits`: a map that names some of six numbers, each within
-  the store's floor and ceiling, written by an owner of the lane, and written
+  the store's floor and ceiling, written by an owner of the lane (by the
+  system alone since the sixteenth making), and written
   again. A gate holds each act to the limits that the lane's line holds
   before it, and to `default-limits`, the numbers of every lane before, for
   each that they do not name: a lane with no such fact takes and refuses
@@ -483,7 +488,8 @@ limit of 513 facts is refused `:limit-over-the-ceiling`, and an act of 513
 facts `:too-many-facts-for-the-store`. In one batch of the base the system
 writes the base's limits as 2 facts, three facts by Alice are refused
 `:too-many-facts` and two taken, the system writes 3 facts, three by Alice
-are taken, Alice's own limits are refused `:only-an-owner-writes-a-setting`,
+are taken, Alice's own limits are refused `:only-an-owner-writes-a-setting`
+(`:only-the-system-writes-limits` since the sixteenth making),
 the system writes `{}`, and three by Alice are taken. The making holds the
 word of each.
 
@@ -529,7 +535,8 @@ build's brief; `ceiling` and `with-texts` in
 - a number or a keyword inside a value is held to 65,536 characters in
   every lane, `:number-or-keyword-too-long`;
 - any making act may name the lane's settings, a person's for her own lane
-  too, and is held to the limits that it names, each default where it names
+  too (its limits, since the sixteenth making, only when the system makes
+  it), and is held to the limits that it names, each default where it names
   none;
 - a sender's standing is decided before the lane's limits.
 
@@ -571,6 +578,74 @@ of 4 take. Of the 19,575 bytes that `acts.edn` grew and the 19,792 that
 `tables.edn` grew, 19,506 in each are the 512 facts more of the act over
 the store's ceiling, in its record and in the streaming gate's things. The
 run of the proof on it passed, 51 checks of 51.
+
+The sixteenth making ran on 8 December 2026 at 07:37 UTC, on Sid's desktop
+(x86_64, 24 cores, OpenJDK 21.0.13.1), and replaced the fifteenth for one rule
+of a gate, changed on purpose on Sid's decision of 8 December 2026
+(`src-store/README.md`, "Decisions of 8 December 2026 — only the system
+writes a lane's limits"; `fact-fault` and `standing` in
+`softland.store.gate.decision`, `making-act?` in
+`softland.store.gate.first-act`):
+
+- only the system writes a lane's limits. In a made lane a limits fact in an
+  act whose `:who` is not `:system` is refused
+  `:only-the-system-writes-limits`, the lane's owner's and an act's under a
+  yes for exactly that act among them, where an owner's was taken. The other
+  settings that take a second write keep `:only-an-owner-writes-a-setting`;
+- the system's act whose one fact writes the lane's limits has standing in a
+  made lane with no permission, as the system holds none in a lane that a
+  person made or that it made for her. Beside any other fact it is
+  `:no-permission`;
+- a making act carries limits only when the system makes it: a person's
+  making act that carries them is refused `:only-the-system-writes-limits`,
+  and the lane is not made.
+
+The hand changed with the rule. In Fern's line the two limits that she wrote,
+4 facts and 33 marked keys and then none, are the system's acts, naming no
+permission. After the four facts under the first, Fern's own limits of 2
+facts, within the floor and the ceiling, are refused
+`:only-the-system-writes-limits`, and the mark of 33 keys after them is
+taken, which the limits of 2 facts, had they stood, would have refused. Her
+limit one over the ceiling stays hers, and is refused `:limit-over-the-ceiling`
+by the declaration as before. In the base Alice's own limits are refused
+`:only-the-system-writes-limits`, where they were refused
+`:only-an-owner-writes-a-setting`; the system writes the base's limits under
+its permission there, as before. Each other thing of the line gets the word
+that it got in the fifteenth.
+
+Fed the fifteenth making's records, the store with the new rule gave its
+tables but for 16 rows of 1,943, with 4 tasks and with 8 alike (run on the
+same machine, before the hand changed). In the streaming gate, all of Fern's
+lane: her two limits acts are refused `:only-the-system-writes-limits`, so
+the lane stays at the 3 facts that the making act names, her four facts
+under the first are refused `:too-many-facts`, and her mark of 33 keys
+`:too-many-marked-keys`, at the default of 32. So 4 answers and 4 line rows
+say another word; 5 rows of the facts are not written, her four facts and
+her marked keys; and the row of her limits holds the making act's
+`{:facts 3}`, written by the system at stamp 0, where it held her `{}` of
+stamp 6. In the microbatch gate, 1 answer and 1 line row: Alice's own limits,
+`:only-the-system-writes-limits`. The things, the facts by value, the
+permissions by holder and the task's table were the same. Check 1 failed on
+its hold of the words of the line of limits, for the same reason, while the
+first module and the run again agreed on every row; 46 checks of 51 passed.
+It was made again for the rule, and not to make the proof pass.
+
+No kept act holds a person's making act that carries limits, an act under a
+yes for exactly a limits act, or the system's limits act beside another
+fact: the hand did not grow for them, and their checks are in
+`softland.store.pure-proof` and `softland.store.module-proof`.
+
+It wrote `acts.edn`, 167,440 bytes, 441 records (the streaming depot's four
+partitions 175, 0, 17 and 17; the microbatch depot's 5, 0, 227 and 0), and
+`tables.edn`, 426,151 bytes, 1,947 rows: in the streaming gate 198 answers,
+96 facts, 32 facts by value, 16 permissions by holder, 198 line rows, 198
+things and 223 rows of the task's table; in the microbatch gate 219, 89, 7,
+7, 219, 219 and 226. Against the fifteenth: one record more in the streaming
+gate, Fern's own limits of 2 facts; in the streaming gate one answer, one
+line row and one thing more, and one row more of the task's table, her row by
+who; as many facts, the row of Fern's limits now the system's. `acts.edn`
+grew 132 bytes and `tables.edn` 602. The run of the proof on it passed, 51
+checks of 51.
 
 From the repository root, behind the lock of this machine's cluster runs:
 

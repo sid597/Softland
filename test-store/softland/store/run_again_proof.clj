@@ -1348,9 +1348,9 @@
 (def ^:private words-of-limits-in-the-line
   "The words that each gate gives the things of `limits-change-in-the-line!`,
   in the order in which they are sent."
-  {:streaming [:accepted :too-many-facts :accepted :accepted :accepted :accepted :accepted :accepted
-               :too-many-marked-keys :limit-over-the-ceiling :too-many-facts-for-the-store]
-   :microbatch [:accepted :too-many-facts :accepted :accepted :accepted :only-an-owner-writes-a-setting
+  {:streaming [:accepted :too-many-facts :accepted :accepted :accepted :only-the-system-writes-limits :accepted
+               :accepted :accepted :too-many-marked-keys :limit-over-the-ceiling :too-many-facts-for-the-store]
+   :microbatch [:accepted :too-many-facts :accepted :accepted :accepted :only-the-system-writes-limits
                 :accepted :accepted]})
 
 (defn- limits-change-in-the-line!
@@ -1358,15 +1358,18 @@
   word of each act hangs on the limits that the lane's line holds before
   it. In the streaming gate, Fern's lane (`lane-with-limits`): the system's
   making act for her, which names 3 facts as the lane's limits and holds
-  three, and so is held to them at their bound; four facts, then two; her
-  limits of 4 facts and 33 marked keys, four facts, and a mark of 33 keys;
-  her limits written again as none, three facts, and a mark of another 33
-  keys; a limit one over the store's ceiling of facts; and an act of that
-  many facts. In the base, in one batch of the
+  three, and so is held to them at their bound; four facts, then two; the
+  system's limits of 4 facts and 33 marked keys, naming no permission, as
+  it holds none in her lane; four facts; her own limits of 2 facts, which
+  she may not write, though she owns the lane; a mark of 33 keys; the
+  system's limits written again as none; three facts, and a mark of
+  another 33 keys; her limit one over the store's ceiling of facts; and an
+  act of that many facts. In the base, in one batch of the
   microbatch gate: the system's limits of 2 facts, three facts and two by
   Alice, the system's limits of 3 facts, three by Alice, Alice's own limits,
   which she may not write, the system's limits written again as none, and
-  three by Alice. Gives the things of each gate in the order sent;
+  three by Alice; the system writes the base's limits under its permission
+  there. Gives the things of each gate in the order sent;
   `words-of-limits-in-the-line` holds the word of each."
   []
   (let [{:keys [lane holder at-making]} lane-with-limits
@@ -1376,13 +1379,15 @@
         limits (fn [l v] {:e l :k declaration/limits-key :v v})
         making (assoc (perm/making-act lane :system holder {:limits at-making}) :act-id [lane (UUID/randomUUID)])
         hers (fn [fs] (arrived lane holder own fs))
+        systems-in-hers (fn [v] (dissoc (arrived lane :system nil [(limits lane v)]) :permission))
         streaming [making
                    (hers (facts "a" :text 4))
                    (hers (facts "b" :text 2))
-                   (hers [(limits lane {:facts 4 :marked-keys 33})])
+                   (systems-in-hers {:facts 4 :marked-keys 33})
                    (hers (facts "c" :text 4))
+                   (hers [(limits lane {:facts 2})])
                    (hers [{:e lane :k marks-key :v (marks 0)}])
-                   (hers [(limits lane {})])
+                   (systems-in-hers {})
                    (hers (facts "d" :text 3))
                    (hers [{:e lane :k marks-key :v (marks 1)}])
                    (hers [(limits lane {:facts (inc (:facts declaration/ceiling))})])
@@ -1974,10 +1979,11 @@
                            "and both settings, and for the agent's act under the lend, a fact under the key marked at the making; "
                            "and how many rows of the facts by value are under that key since the making act's stamp")]
    [:limits (str "the line in which a lane's limits change, by gate, the word of each thing in the order sent: in Fern's "
-                 "lane, the making act that names 3 facts and holds three, four facts, two, her limits of 4 facts and 33 marked "
-                 "keys, four facts, a mark of 33 keys, her limits as none, three facts, a mark of another 33 keys, a limit over the "
-                 "ceiling, one fact more than the ceiling's; in one batch of the base, the system's limits of 2 facts, three facts and two by Alice, "
-                 "the system's limits of 3 facts, three by Alice, Alice's own limits, the system's limits as none, three by Alice")]
+                 "lane, the making act that names 3 facts and holds three, four facts, two, the system's limits of 4 facts and 33 marked "
+                 "keys, four facts, her own limits of 2 facts, a mark of 33 keys, the system's limits as none, three facts, a mark of "
+                 "another 33 keys, her limit over the ceiling, one fact more than the ceiling's; in one batch of the base, the system's "
+                 "limits of 2 facts, three facts and two by Alice, the system's limits of 3 facts, three by Alice, Alice's own limits, "
+                 "the system's limits as none, three by Alice")]
    [:line (str "each gate's line against its answers: how many answers, how many line rows, and the answers whose line "
                "row at their stamp is not there or says another uuid, word, time or digest")]
    [:strays "the strays that each gate keeps: how many digests under each word"]
@@ -3434,7 +3440,7 @@
                                 (get-in gave [:keyed gate]))))]
      ["the system's making act of a person's lane with a lend to an agent and both settings is accepted, and so is the agent's act under the lend, a fact under the key marked at the making; the facts by value hold one row under that key, since the making act's stamp"
       (= {:words words-of-a-lane-made-with-a-lend :by-value 1} (:made-with-a-lend gave))]
-     ["in the line in which a lane's limits change, each act is held to the limits that the lane's line holds before it: in Fern's lane, the making act, which holds three facts and names a limit of 3 facts, is accepted, held to that limit at its bound; then four facts are refused :too-many-facts and two accepted; under her limits of 4 facts and 33 marked keys four facts and a mark of 33 keys are accepted; under her limits as none, three facts are accepted and a mark of 33 keys is refused :too-many-marked-keys; a limit one over the ceiling's facts is refused :limit-over-the-ceiling, and an act of that many facts :too-many-facts-for-the-store. In one batch of the base, under the system's limits of 2 facts three facts are refused and two accepted, under 3 facts three are accepted, Alice's own limits are refused :only-an-owner-writes-a-setting, and under the system's limits as none three facts are accepted"
+     ["in the line in which a lane's limits change, each act is held to the limits that the lane's line holds before it, and only the system writes them: in Fern's lane, the making act, which holds three facts and names a limit of 3 facts, is accepted, held to that limit at its bound; then four facts are refused :too-many-facts and two accepted; the system's limits of 4 facts and 33 marked keys, naming no permission, are accepted, and under them four facts; Fern's own limits of 2 facts are refused :only-the-system-writes-limits, though she owns the lane, and a mark of 33 keys is accepted after them; under the system's limits as none, three facts are accepted and a mark of 33 keys is refused :too-many-marked-keys; her limit one over the ceiling's facts is refused :limit-over-the-ceiling, and an act of that many facts :too-many-facts-for-the-store. In one batch of the base, under the system's limits of 2 facts three facts are refused and two accepted, under 3 facts three are accepted, Alice's own limits are refused :only-the-system-writes-limits, and under the system's limits as none three facts are accepted"
       (each-gate? (fn [gate] (= (get words-of-limits-in-the-line gate) (get-in gave [:limits gate]))))]]))
 
 (defn- makes-the-fixture!
