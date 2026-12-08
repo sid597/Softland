@@ -18,7 +18,9 @@
   length of their bits, with no division and no text: the text of a
   decimal strips its trailing zeros, and that costs time that grows with
   the square of its digits (run on JDK 21 on 22 November 2026: 8.2 seconds
-  for a decimal of 83 KB).
+  for a decimal of 83 KB). A decimal of a thing that the declaration took
+  is not weighed here: it adds only the zeros that its text strips
+  (`softland.store.door.digest/weighed`).
 
   The weight is a measure of the gate's own, and not the bytes that Rama
   writes: Rama gives a topology no call that says the bytes of a value. It

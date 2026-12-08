@@ -1026,18 +1026,37 @@
 ;; ----------------------------------------------------------------- the line
 
 (def max-kept-weight
-  "32 MiB, in weight (`softland.store.door.weight`): the heaviest thing that
-  a gate keeps a second time, for the read by stamp, when its sender has
-  standing (`kept-bound`). Every act in its normal form that passes the
-  declaration weighs less: at the store's ceiling its one text is 18 MiB of
-  values (`:act-bytes`) and under 6 MiB around them (the arithmetic is
-  beside `softland.wire.words/max-frame-bytes`), and the door's act-id and
-  time. An act in another form weighs more than its normal form when it
-  holds a whole number with an `N` that fits in a long, a part of a
-  permission or of limits given as nil, or decimals that hold more digits
-  than their text says. A thing over the bound is in its depot and in no
-  read by stamp."
-  33554432)
+  "39 MiB, in weight (`softland.store.door.digest/weighed`): the heaviest
+  thing that a gate keeps a second time, for the read by stamp, when its
+  sender has standing (`kept-bound`). A gate takes no act that it could not
+  keep whole (`not-kept-whole`), so this is also the heaviest act that a
+  gate takes. The number follows from what an act can weigh at the store's
+  ceiling (`softland.store.door.declaration/ceiling`):
+
+  - In its normal form, at most 23.7 MiB: an act that the declaration took
+    weighs the bytes of its one text, and it holds 18 MiB of values at most
+    (`:act-bytes`), under 6 MiB around them (5,978,837 bytes, the arithmetic
+    beside `softland.wire.words/max-frame-bytes`) and the door's act-id and
+    time, under 1 KiB.
+  - Through the wire, at most 38.6 MiB: the text of one frame, 28.5 MiB
+    (`max-frame-bytes`), 10.1 MiB more, and the act-id and the time. What
+    arrives weighs no more than the frame's text of it, but for a decimal
+    whose value is a whole number that ends in zeros, written out in the
+    frame: `120000000000M` is 13 bytes there, and weighs its one text,
+    `1.2E+11M`, and the ten zeros that the text strips, 18 bytes. Such a
+    decimal adds at most half of its one text and a 26th of its text in
+    the frame, each with the space after it, and a byte where it is a value
+    alone: within 18 MiB of `:act-bytes`, the frame's 28.5 MiB and 1,024
+    facts, 9,437,184, 1,149,401 and 1,024 bytes. That bound was worked out
+    on 8 December 2026 over 235,717 shapes of a decimal, and no check holds
+    it.
+  - From anything else that appends to a depot, an act can weigh more, by
+    the zeros that its decimals hide: a gate refuses such an act
+    (`not-kept-whole`).
+
+  So a thing over its bound is one that a gate refused: it is in its depot,
+  and in no read by stamp."
+  40894464)
 
 (def max-kept-weight-with-no-standing
   "256 KiB: the heaviest thing that a gate keeps a second time when its
@@ -1080,11 +1099,27 @@
     max-kept-weight
     max-kept-weight-with-no-standing))
 
+(defn not-kept-whole
+  "The word of an act that every other check took and whose thing a gate
+  could not keep whole, `:too-heavy-to-keep`; nil for one that it keeps
+  whole: whose weight is a long within `max-kept-weight`. So a gate keeps
+  each act that it takes, and no line row of a taken act says
+  `:too-heavy`. Sid's rule and word, of 8 December 2026.
+
+  A weight of `:not-weighed` gets the word too. No act that the declaration
+  took can have one: its parts are values, keywords and UUIDs, each of a
+  class that the weight knows (`softland.store.act/value?`), and the
+  declaration read each of them without a throw."
+  [weight]
+  (when-not (and (int? weight) (<= (long weight) (long max-kept-weight)))
+    :too-heavy-to-keep))
+
 (defn line-writes
   "The rows that one decision writes into the lane's line, as [which key
   row]. `weight` is what `softland.store.door.digest/weighed` gave: a long,
   `:too-heavy` or `:not-weighed`. `bound` is what `kept-bound` gave. A thing
-  that is not kept has no weight in its row, only the word.
+  that is not kept has no weight in its row, only the word; it is a refused
+  one (`not-kept-whole`).
 
   Each row is made of the thing, the stamp and the digest, and of nothing
   else: no task, no position in a depot, no clock. So a second run of the

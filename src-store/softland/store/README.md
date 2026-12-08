@@ -433,9 +433,11 @@ shape must hold when each fact is wrong.
   the whole thing before the declaration's check refuses it, and a value over
   its bound costs the making of its text, once, before its refusal. The digest's
   walk counts the thing's weight as it goes, and a gate writes the thing again
-  into the lane's line when it weighs no more than its bound: 32 MiB from a
+  into the lane's line when it weighs no more than its bound: 39 MiB from a
   sender whose permission stands, 256 KiB from any other
-  ([decision.clj](gate/decision.clj), `kept-bound`). So an act holds its task
+  ([decision.clj](gate/decision.clj), `kept-bound`). A gate takes no act that
+  it could not keep whole: an act over 39 MiB that every other check took is
+  refused `:too-heavy-to-keep` (`not-kept-whole`). So an act holds its task
   for the write of its own bytes once more, and a stranger's thing for 256 KiB
   of them at most; a thing that the declaration refused, whose text does not
   write a part of it out, for a walk of that part up to that bound
@@ -1565,6 +1567,7 @@ fact sits.
 | `:changing-a-depot-not-decided` | A `:softland.store/depot` fact, in a lane that is made, with a depot that is not the lane's |
 | `:store-key-takes-one-write` | A depot fact with the lane's own depot after the making. Not earned by the four keys that take a second write, or by a permission |
 | `:store-key-retract-not-built` | A fact with no value under any store key but a permission's |
+| `:too-heavy-to-keep` | An act that every other check took weighs more than a gate keeps whole, `max-kept-weight`, 39 MiB, in every lane. None that the wire carries can: only a sender who appends to a depot itself, by the zeros that the decimals of the act hide. Sid's rule and word, of 8 December 2026 |
 | `:holder-would-hold-too-many-permissions` | After the act, one holder would hold more than 32 permissions over the lane's default group that were not ended: more than a read of the holder's rights takes whole. A session's mend of 7 December 2026 ("Mends and a decision of 7 December 2026", entry 1, in [the store source entry](../../README.md)) |
 
 **The words of the line**, each a session's, of piece 3 of the store's line.
@@ -1575,9 +1578,9 @@ fact sits.
 | `line`, `things` | The two tables of the line in each gate's record: the row of each decision, and the thing again |
 | a line row | `{:act :refused :time :digest :who :weight :not-kept}` under `"<lane> <stamp>"` |
 | a row by who | The stamp of a decision under `"<lane> <who> <stamp>"`, in the field `:by-who` of the gate's table for a task |
-| the weight | The bytes of a thing's one text as it arrived, and what a part that the text does not write out holds ([digest.clj](door/digest.clj), `weighed`; [weight.clj](door/weight.clj)) |
+| the weight | The bytes of a thing's one text as it arrived, and what a part that the text does not write out holds; in a thing that the declaration took, a decimal adds only the zeros that its text strips, so an act in its normal form weighs the bytes of its one text ([digest.clj](door/digest.clj), `weighed`; [weight.clj](door/weight.clj)) |
 | `:not-kept`, `:too-heavy`, `:not-weighed` | The field of a line row whose thing the gate keeps not, and its two words |
-| `max-kept-weight`, `max-kept-weight-with-no-standing`, `weighing-bound`, `kept-bound`, `line-writes` | In [decision.clj](gate/decision.clj): the two bounds, the bound to weigh up to, the bound to keep up to, and the rows of the line |
+| `max-kept-weight`, `max-kept-weight-with-no-standing`, `weighing-bound`, `kept-bound`, `not-kept-whole`, `line-writes` | In [decision.clj](gate/decision.clj): the two bounds, the bound to weigh up to, the bound to keep up to, the word of an act that a gate could not keep whole, and the rows of the line |
 | `usable-who` | In [declaration.clj](door/declaration.clj): the who that a thing names, when it is an id within the limit |
 | `line-key`, `line-run`, `by-who-key`, `by-who-run`, `line-row`, `line-answer` | In [rows.clj](record/rows.clj): the keys, the runs and the row of the line, and the answer that a line row gives |
 

@@ -4672,7 +4672,7 @@
            (let [s (sent-at heavy-stranger) row (line-row-of :linebook s)]
              [(get-in heavy-stranger [:answer :reason]) (:not-kept row) (:weight row) (thing-of :linebook s)
               (:word behind) (= (:thing behind) (thing-of :linebook (sent-at behind)))]))
-    (check "a holder's act of 300 KB refused at the places, and one of a holder who may only see, are kept with their weight: a sender with standing is kept up to 32 MiB; so is an owner's act of a value of 300 KB, over the lane's default bound of one value and under the store's, which the gate refuses with the lane's word after her standing"
+    (check "a holder's act of 300 KB refused at the places, and one of a holder who may only see, are kept with their weight: a sender with standing is kept up to 39 MiB; so is an owner's act of a value of 300 KB, over the lane's default bound of one value and under the store's, which the gate refuses with the lane's word after her standing"
            [[:replaced-fact-not-current true] [:permission-does-not-allow-writing true] [:value-too-large nil true]]
            [[(:word heavy-holder) (= (:thing heavy-holder) (thing-of :linebook (sent-at heavy-holder)))]
             [(:word heavy-seer) (= (:thing heavy-seer) (thing-of :linebook (sent-at heavy-seer)))]

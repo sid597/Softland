@@ -2093,3 +2093,61 @@ data, or a program that changes any day. None of it is decided.
 - **The run-again fixture was made again** for this rule, its sixteenth
   making; its README says what changed in the hand and what the store with the
   new rule gave when it was fed the fifteenth's records.
+
+## Decisions of 8 December 2026 — every act that a gate takes is kept whole
+
+One rule of a gate, and how a gate weighs a thing, decided before the first act
+that is kept for good. The build of that day found that a gate could take an act
+and not keep it: the weight counted a decimal's text and, on top of it, the
+digits that it holds, so that an act in its normal form of 256 facts of 64 KiB,
+each a vector of `1M`, which every lane takes at its default limits, weighed
+44,744,253 bytes against a bound of 33,554,432; and the trailing zeros of a
+decimal, which the declaration does not count, weighed without a bound
+(`/mnt/data/projects/research/softland/kept-weight-2026-12-08/`).
+
+| # | What was put to him | His word |
+|---|---|---|
+| 1 | Point 3 of the plan: (3a) a number weighs its text plus only what its text hides, so an act in normal form weighs its own text, which changes the weight in line rows; (3b) a gate refuses an act it can't keep whole, a new gate rule with a new reason word; (3c) the bound set by arithmetic beside it | "Yes, build 3a, 3b and 3c" |
+| 2 | The reason word of that refusal | `:too-heavy-to-keep` |
+
+Where these words come from: a question that the build's session put to him in
+its own words on 8 December 2026, after he pasted the plan of 3a to 3c, a
+session's text, with no line of his own above it. His answers are the two
+options that he chose, given here as the session wrote them, without the
+"(Recommended)" that the session put after each.
+
+### What it changes
+
+- **3a.** In a thing that the declaration took, a decimal weighs its one text
+  and the trailing zeros that its text strips, a byte each, and no more
+  (`weighed` in `softland/store/door/digest.clj`). So an act in its normal
+  form weighs the bytes of its one text. A thing that the declaration refused
+  is weighed as before.
+- **3b.** After every other check, an act whose weight is over
+  `max-kept-weight` is refused `:too-heavy-to-keep`, and none of its facts is
+  written (`not-kept-whole` in `softland/store/gate/decision.clj`, at the
+  stage of the places in `softland/store/gate/walk.clj`). So no line row of a
+  taken act says `:too-heavy`.
+- **3c.** `max-kept-weight` is 39 MiB, where it was 32 MiB, Sid's call of 22
+  November 2026; the arithmetic is beside it. An act in its normal form weighs
+  23.7 MiB at most at the store's ceiling, and one that the wire carries 38.6
+  MiB at most: a decimal sent written out, such as `120000000000M`, weighs its
+  one text, `1.2E+11M`, and the zeros that it strips, more than the frame
+  held of it. `:max-thing-weight-of-one-read` is the same number.
+
+### What comes with it, a session's
+
+- **A whole number with an `N` weighs its text.** The plan asked whether `1N`
+  could weigh as `1`, its normal form, to keep the bound at 32 MiB. It could,
+  with the text walk handing such numbers to the weight; it would not keep the
+  bound at 32 MiB, since the decimals above take an act that the wire carries
+  to 38.6 MiB. So the build kept to decimals.
+- **An act that is not weighed gets the word too.** No act that the declaration
+  took can be one: its parts are values, ids and the act's own parts, each of a
+  class that the weight knows, and the declaration read each of them.
+- **Two numbers, one value.** `:max-thing-weight-of-one-read` is written in
+  `softland/store/read_path/query.clj` as well, so that the wire and the command
+  line, which load that namespace, load no code of a gate; the read path's pure
+  proof holds the two equal.
+- **The run-again fixture was made again** for the weights of the kept acts
+  that hold a decimal, its seventeenth making; its README says what changed.

@@ -41,7 +41,8 @@
             [softland.store.door.declaration :as declaration]
             [softland.store.door.text :as text]
             [softland.store.door.weight :as weight])
-  (:import [java.nio.charset StandardCharsets]
+  (:import [java.math BigDecimal]
+           [java.nio.charset StandardCharsets]
            [java.security MessageDigest]))
 
 (defn- sha-256
@@ -121,15 +122,28 @@
         (when-not (identical? e past-the-bound)
           (aset word 0 :not-weighed))))))
 
+(defn- zeros-the-text-strips
+  "How many trailing zeros of a decimal its one text leaves out: the text
+  writes a decimal without them (`softland.store.door.text`), so a decimal
+  in its normal form has none."
+  ^long [^BigDecimal x]
+  (max 0 (- (long (.scale x)) (long (.scale (.stripTrailingZeros x))))))
+
 (defn weighed
   "The digest of a thing and its weight, in one walk: {:digest :weight}.
-  `bound` is a whole number not below zero.
+  `bound` is a whole number not below zero. `taken?` is true for a thing
+  that the declaration took, and false when none is given.
 
   The weight is the number of bytes of the UTF-8 of the one text of the
   thing as it arrived; a run of bytes counts as its text does, two hex
   digits for each byte and two quotes. For each part that the text does not
-  write out whole, what the part holds is added
-  (`softland.store.door.weight`). The digest's walk leaves the time out, so
+  write out whole, more is added. In a thing that the declaration took, a
+  decimal adds only what its text leaves out, the trailing zeros that it
+  strips, a byte each: so an act in its normal form weighs the bytes of its
+  one text, and `1.50M` weighs the four bytes of `1.5M` and one. Every other
+  such part, and a decimal of a thing that the declaration refused, adds
+  what it holds (`softland.store.door.weight`), which for a decimal is its
+  unscaled digits whatever its text says. The digest's walk leaves the time out, so
   the time's entry is added after it: its name, a space, the bytes of the
   time's own text, and the space that parts it from an entry beside it.
 
@@ -144,35 +158,38 @@
 
   It never throws: a thing that throws while it is read has the digest of
   #unreadable and is not weighed."
-  [x bound]
-  (let [bound (long bound)
-        md (sha-256)
-        total (long-array 1)
-        word (object-array 1)
-        add! (fn [^long n]
-               (aset total 0 (+ (aget total 0) n))
-               (when (and (nil? (aget word 0)) (> (aget total 0) bound))
-                 (aset word 0 :too-heavy)))
-        held! (fn [part]
-                (when (nil? (aget word 0))
-                  (let [w (weight/weight-of part (- bound (aget total 0)))]
-                    (if (keyword? w) (aset word 0 w) (add! w)))))]
-    (try
-      (text/feed (without-the-time x)
-                 (fn [^String s] (let [b (.getBytes s StandardCharsets/UTF_8)]
-                                   (.update md b)
-                                   (add! (alength b))))
-                 (fn [b] (.update md ^bytes b)
-                   (add! (+ 2 (* 2 (alength ^bytes b)))))
-                 held!)
-      (let [d (.digest md)]
-        (when-let [[t beside?] (the-time-entry x)]
-          (add! (+ time-name-bytes (if beside? 1 0)))
-          (weigh-the-time! t add! held! word))
-        {:digest d :weight (or (aget word 0) (aget total 0))})
-      (catch Throwable _
-        {:digest (.digest (sha-256) (.getBytes "#unreadable" StandardCharsets/UTF_8))
-         :weight :not-weighed}))))
+  ([x bound] (weighed x bound false))
+  ([x bound taken?]
+   (let [bound (long bound)
+         md (sha-256)
+         total (long-array 1)
+         word (object-array 1)
+         add! (fn [^long n]
+                (aset total 0 (+ (aget total 0) n))
+                (when (and (nil? (aget word 0)) (> (aget total 0) bound))
+                  (aset word 0 :too-heavy)))
+         held! (fn [part]
+                 (when (nil? (aget word 0))
+                   (if (and taken? (instance? BigDecimal part))
+                     (add! (zeros-the-text-strips part))
+                     (let [w (weight/weight-of part (- bound (aget total 0)))]
+                       (if (keyword? w) (aset word 0 w) (add! w))))))]
+     (try
+       (text/feed (without-the-time x)
+                  (fn [^String s] (let [b (.getBytes s StandardCharsets/UTF_8)]
+                                    (.update md b)
+                                    (add! (alength b))))
+                  (fn [b] (.update md ^bytes b)
+                    (add! (+ 2 (* 2 (alength ^bytes b)))))
+                  held!)
+       (let [d (.digest md)]
+         (when-let [[t beside?] (the-time-entry x)]
+           (add! (+ time-name-bytes (if beside? 1 0)))
+           (weigh-the-time! t add! held! word))
+         {:digest d :weight (or (aget word 0) (aget total 0))})
+       (catch Throwable _
+         {:digest (.digest (sha-256) (.getBytes "#unreadable" StandardCharsets/UTF_8))
+          :weight :not-weighed})))))
 
 (def ^:private yes-shapes
   "`softland.store.act/shapes` and one entry more, `:act-for-a-yes`: the

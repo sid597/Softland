@@ -264,12 +264,14 @@ Four kinds of thing.
   when the gate keeps it; and a row under the who that the act names
   ([record/rows.clj](softland/store/record/rows.clj), "The line";
   [gate/decision.clj](softland/store/gate/decision.clj), `line-writes`). A gate
-  keeps an act again when it weighs no more than 32 MiB, the bytes of its one
+  keeps an act again when it weighs no more than 39 MiB, the bytes of its one
   text, from a sender with standing: her permission stands, or the act makes its
   lane, ends only her own permissions, or is the system's and writes only the
   lane's limits. It keeps no more than 256 KiB from a sender with none, or
-  when the declaration refused it (`kept-bound`). An act
-  over its bound is in its depot alone, and its row says so. A stray, and a
+  when the declaration refused it (`kept-bound`). A gate takes no act that it
+  could not keep whole: one over 39 MiB that every other check took is refused
+  `:too-heavy-to-keep` (Sid, 8 December 2026). So an act over its bound is a
+  refused one, in its depot alone, and its row says so. A stray, and a
   second thing under a used act-id, are in no line. So the act's bytes are
   kept twice: once in its depot, and once in its line, in the tables.
 

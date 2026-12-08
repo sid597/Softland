@@ -90,12 +90,17 @@
                              1,000 line rows is about 250 KB
     :max-thing-weight-of-one-read
                              the weight of the things that one read of a
-                             lane's acts fetches and gives, in all: 32 MiB,
-                             the heaviest thing that a gate keeps, so that
-                             each kept thing can be read. A thing that
-                             alone weighs more is given with no thing, and
-                             one that does not fit in what is left ends the
-                             read before it
+                             lane's acts fetches and gives, in all: 39 MiB,
+                             the heaviest thing that a gate keeps
+                             (`softland.store.gate.decision/max-kept-weight`),
+                             so that each kept thing can be read. The number
+                             is written here a second time, so that the
+                             wire and the command line, which load this
+                             namespace, load no code of a gate; the read
+                             path's pure proof holds the two as one. A
+                             thing that alone weighs more is given with no
+                             thing, and one that does not fit in what is
+                             left ends the read before it
 
   None of the first seven bounds the bytes of a run: no table gives the size
   of a run's values before it is read. Each row of the line holds its
@@ -108,7 +113,7 @@
    :max-paths-in-one-call           2000
    :wait-ms                         10000
    :max-acts-of-one-read            1000
-   :max-thing-weight-of-one-read    33554432})
+   :max-thing-weight-of-one-read    40894464})
 
 (defn numbers
   "It never throws: a thing that is no map gives the defaults."

@@ -35,9 +35,10 @@
   or a different one. Then the door's declaration, held to the store's
   ceiling, and the time on the thing; the digest and the weight in one
   walk of the thing; the standing; the lane's limits, and the declaration
-  held to them; the places; the lane's marked keys, only for an act that
-  no check refused; the stamp; the writes. A later stage's rows are read
-  only when the earlier checks passed. A thing over the ceiling is refused
+  held to them; the places; whether the gate can keep the act whole, by
+  its weight; the lane's marked keys, only for an act that no check
+  refused; the stamp; the writes. A later stage's rows are read only when
+  the earlier checks passed. A thing over the ceiling is refused
   before a row of its lane is read, and the lane's limits are read only
   for a sender with standing: so the answer to a sender with none says
   nothing of them. An act that makes its lane is held to the limits that
@@ -119,7 +120,8 @@
   counts}` or `{:refuse reason}`: the digest and the weight, then the
   standing, or the stamp of a refusal."
   [{:keys [thing] :as state} {act :ok declarations-reason :refuse :as checked}]
-  (let [{:keys [digest weight]} (digest/weighed thing (decision/weighing-bound declarations-reason))
+  (let [{:keys [digest weight]} (digest/weighed thing (decision/weighing-bound declarations-reason)
+                                                (nil? declarations-reason))
         state (assoc state
                      :act act
                      :checked checked
@@ -165,11 +167,15 @@
           (asking state [limits-key])
           (held state (decision/limits-of (get rows limits-key))))))
 
+    ;; The places, and then the weight: an act that every check took and
+    ;; that the gate could not keep whole is refused, before a row of its
+    ;; marked keys is read.
     :places
     (let [wanted (decision/places-wanted gate act rows)]
       (if (seq wanted)
         (asking state wanted)
-        (let [word (decision/places gate act rows)]
+        (let [word (or (decision/places gate act rows)
+                       (decision/not-kept-whole (:weight state)))]
           (cond
             word (to-stage (assoc state :refused word) :stamp)
             (decision/reads-marked-keys? act) (to-stage state :marks)

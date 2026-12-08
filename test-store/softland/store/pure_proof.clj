@@ -4919,6 +4919,11 @@
     (fn [] (let [d (BigDecimal. (.pow BigInteger/TEN 2000) 2000)]
              [(text/text d) (held d)]))
     ["1M" 835]]
+   ["in a thing that the declaration took, a decimal weighs its one text and the trailing zeros that its text strips, a byte each: 1.50M weighs the four bytes of 1.5M and one, 10^2000 at the scale 2000 the two of 1M and 2,000, 120M the seven of 1.2E+2M and one; a decimal in its normal form and a whole number with an N weigh their one text alone"
+    (fn [] (mapv (fn [part] (let [x {:p part}]
+                              [(text/text part) (- (:weight (digest/weighed x 100000000 true)) (text/utf8-count (text/text x)))]))
+                 [1.50M (BigDecimal. (.pow BigInteger/TEN 2000) 2000) 120M 1.5M 1N]))
+    [["1.5M" 1] ["1M" 2000] ["1.2E+2M" 1] ["1.5M" 0] ["1N" 0]]]
    ["a part nested deeper than the text writes is weighed whole, with a stack of its own: a vector 100,000 deep weighs its 99,741 vectors past the text's 259, and its long"
     (fn [] (held (nested 100000)))
     99749]
@@ -4943,16 +4948,18 @@
     [:ok true]]])
 
 (def ^:private kept-bound-cases
-  "The bounds on what a gate keeps of a thing (Sid's call of 22 November
-  2026): 32 MiB from a sender with standing, 256 KiB from one with none or
-  for a thing that the declaration refused."
-  [["the two bounds, in bytes of weight: 32 MiB and 256 KiB"
+  "The bounds on what a gate keeps of a thing: 256 KiB from a sender with
+  none or for a thing that the declaration refused (Sid's call of 22
+  November 2026), and from a sender with standing the number that follows
+  from what an act can weigh, 39 MiB (`max-kept-weight`; Sid's yes of
+  8 December 2026, where it was 32 MiB)."
+  [["the two bounds, in bytes of weight: 39 MiB and 256 KiB"
     (fn [] [decision/max-kept-weight decision/max-kept-weight-with-no-standing])
-    [33554432 262144]]
-   ["the walk weighs up to 256 KiB a thing that the declaration refused, and up to 32 MiB one that it took"
+    [40894464 262144]]
+   ["the walk weighs up to 256 KiB a thing that the declaration refused, and up to 39 MiB one that it took"
     (fn [] [(decision/weighing-bound :malformed) (decision/weighing-bound :value-too-large) (decision/weighing-bound nil)])
-    [262144 262144 33554432]]
-   ["a sender has standing when the declaration took the thing and `standing` gave nil, except that a permission held through everyone gets 32 MiB only when taken: an accept, a places refusal of a named party, and a named holder who may only see are kept up to 32 MiB; a places refusal under everyone, any refusal of standing, and any refusal of the declaration, up to 256 KiB"
+    [262144 262144 40894464]]
+   ["a sender has standing when the declaration took the thing and `standing` gave nil, except that a permission held through everyone gets 39 MiB only when taken: an accept, a places refusal of a named party, and a named holder who may only see are kept up to 32 MiB; a places refusal under everyone, any refusal of standing, and any refusal of the declaration, up to 256 KiB"
     (fn [] (mapv (fn [[decl standing refused through-everyone?]]
                    (decision/kept-bound decl standing refused through-everyone?))
                  [[nil nil nil false]
@@ -4971,8 +4978,84 @@
                   [nil :lane-belongs-to-the-other-gate :lane-belongs-to-the-other-gate false]
                   [:malformed :malformed :malformed false]
                   [:no-door-time :no-door-time :no-door-time false]]))
-    [33554432 33554432 33554432 33554432
+    [40894464 40894464 40894464 40894464
      262144 262144 262144 262144 262144 262144 262144 262144 262144 262144 262144 262144]]])
+
+(defn- decimals
+  "A fact as a maker gives it, under a plain key: a vector of n decimals,
+  each the decimal given."
+  [e n d]
+  (value-at e :n (vec (repeat n d))))
+
+(defn- one-act-after-its-making
+  "Takes a lane, the limits that the system's making act of the lane names
+  (nil for none), and the facts of one act of its first holder. Gives the
+  act and what the walk in memory leaves after the making act and that act:
+  the act's answer row, its line row, the thing kept under its stamp, and
+  the fact rows of the act."
+  [lane limits facts]
+  (let [holder (person :kim)
+        own (perm/first-permission holder lane {:given-by :system})
+        made (assoc (perm/making-act lane :system holder (when limits {:limits limits}))
+                    :act-id [lane (uuid 1)] declaration/time-part now)
+        act {:act-id [lane (uuid 2)] declaration/time-part now :version 1 :who holder :lane lane
+             :permission (perm/permission-id own) :facts facts}
+        record (walked-line empty-task :streaming [made act])
+        k (record/line-key lane 1)]
+    {:act act :made made :record record
+     :answer (get-in record [:answers (record/answer-key lane (uuid 2))])
+     :row (get-in record [:line k])
+     :kept (get-in record [:things k])
+     :fact-rows (count (filter #(= (uuid 2) (:by-act %)) (vals (:facts record))))}))
+
+(def ^:private kept-whole-acts
+  "The acts of the cases of an act that a gate keeps whole, each walked
+  once, when a case first asks for it: the report's two acts of decimals,
+  18 facts of 1 MiB of `1M` at the ceiling in a lane whose limits name
+  values of 1 MiB, and 256 facts of 64 KiB of them at the default limits;
+  and the second with each decimal written `1.00000M`."
+  (let [per-mib (quot (dec 1048576) 3)
+        per-64-kib (quot (dec 65536) 3)]
+    {:at-the-ceiling
+     (delay (one-act-after-its-making :kept-whole-ceiling {:value-bytes 1048576}
+                                      (vec (for [i (range 18)]
+                                             (decimals (keyword (str "e" i)) (if (< i 17) per-mib (- per-mib 400)) 1M)))))
+     :at-the-defaults
+     (delay (one-act-after-its-making :kept-whole-defaults nil
+                                      (vec (for [i (range 256)] (decimals (keyword (str "e" i)) per-64-kib 1M)))))
+     :hiding-zeros
+     (delay (one-act-after-its-making :kept-whole-zeros nil
+                                      (vec (for [i (range 256)] (decimals (keyword (str "e" i)) per-64-kib 1.00000M)))))}))
+
+(def ^:private kept-whole-cases
+  "A gate takes no act that it could not keep whole (Sid's rule and word of
+  8 December 2026; `softland.store.gate.decision/not-kept-whole`), and an
+  act in its normal form weighs the bytes of its one text
+  (`softland.store.door.digest/weighed`). Each act is walked in memory, in
+  the streaming gate, after the system's making act of its lane."
+  [["the act of the report at the store's ceiling, 18 facts that each hold 1 MiB of decimals 1M, in a lane whose limits name values of 1 MiB, is taken; it weighs the bytes of its one text, under 39 MiB; its line row holds that weight and the line keeps the thing whole, and its 18 facts are written"
+    (fn [] (let [{:keys [act answer row kept fact-rows]} (force (:at-the-ceiling kept-whole-acts))]
+             [(:refused answer) (= (:weight row) (text/utf8-count (text/text act))) (< (long (:weight row)) decision/max-kept-weight)
+              (:not-kept row) (= act kept) fact-rows]))
+    [nil true true nil true 18]]
+   ["the act of the report at the default limits, 256 facts that each hold 64 KiB of decimals 1M, in a lane that names no limits, is taken, weighs the bytes of its one text and is kept whole"
+    (fn [] (let [{:keys [act answer row kept fact-rows]} (force (:at-the-defaults kept-whole-acts))]
+             [(:refused answer) (= (:weight row) (text/utf8-count (text/text act))) (:not-kept row) (= act kept) fact-rows]))
+    [nil true nil true 256]]
+   ["the same act with each decimal written 1.00000M, five zeros that its text strips, passes every other check and weighs more than 39 MiB: it is refused :too-heavy-to-keep, none of its facts is written, its line row holds the word and :too-heavy and no weight, and the line keeps no thing"
+    (fn [] (let [{:keys [answer row kept fact-rows]} (force (:hiding-zeros kept-whole-acts))]
+             [(:refused answer) fact-rows (:refused row) (:not-kept row) (:weight row) kept]))
+    [:too-heavy-to-keep 0 :too-heavy-to-keep :too-heavy nil nil]]
+   ["a second walk of that line from nothing makes the same record: the same answer, line row and no fact"
+    (fn [] (let [{:keys [act made record]} (force (:hiding-zeros kept-whole-acts))]
+             (= (comparable record) (comparable (walked-line empty-task :streaming [made act])))))
+    true]
+   ["the word is the last of the checks: an act over the weight that a check before it refuses has that check's word, a stranger's for her standing"
+    (fn [] (let [{:keys [act]} (force (:hiding-zeros kept-whole-acts))
+                 stranger (assoc act :act-id [:kept-whole-zeros (uuid 3)] :who (person :zed))
+                 after (walked (:record (force (:hiding-zeros kept-whole-acts))) :streaming stranger)]
+             (:refused (get-in after [:answers (record/answer-key :kept-whole-zeros (uuid 3))]))))
+    :who-not-the-permissions-holder]])
 
 (def ^:private line-key-cases
   "The keys of the line and of the rows by who."
@@ -5876,6 +5959,7 @@
 (deftest the-line-of-a-lane
   (let [weights (holds weight-cases)
         bounds (holds kept-bound-cases)
+        whole (holds kept-whole-cases)
         keys-n (holds line-key-cases)
         rows-n (holds line-writes-cases)
         walk-n (holds line-walk-cases)
@@ -5883,7 +5967,10 @@
         after @a-line-walked]
     (shown "the weight of a thing," weights "cases: the bytes of its one text, counted in the walk of its digest, and what a part that the text does not write out holds, up to a bound. Of the plain things of the cases, as [the weight, the bytes of the text]:"
            (pr-str (mapv (fn [x] [(weight-of x) (text/utf8-count (text/text x))]) plain-things)))
-    (shown "the bounds on what a gate keeps," bounds "cases: 32 MiB with standing, 256 KiB with none or for a refusal of the declaration")
+    (shown "the bounds on what a gate keeps," bounds "cases: 39 MiB with standing, 256 KiB with none or for a refusal of the declaration")
+    (shown "an act that a gate keeps whole," whole "cases: the report's two acts of decimals taken and kept, their weight the bytes of their one text:"
+           (pr-str (mapv (fn [k] (let [{:keys [row]} (force (get kept-whole-acts k))] [k (or (:refused row) :accepted) (or (:weight row) (:not-kept row))]))
+                         [:at-the-ceiling :at-the-defaults :hiding-zeros])))
     (shown "the keys of the line," keys-n "cases, and its rows," rows-n "cases")
     (shown "a line of" (count a-line) "things walked in memory," walk-n "cases. Its line, by stamp, as [the word, the who, the weight or why no thing is kept]:"
            (pr-str (mapv (fn [s] (let [row (line-row-at after s)] [(:refused row) (:who row) (or (:weight row) (:not-kept row))]))
