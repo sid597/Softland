@@ -94,8 +94,13 @@ key" (`/mnt/data/projects/research/softland/rama-reference/docs/15-pstates.md:23
 **Seen.** Read, not run: no such call in Rama's public API of 1.6.0 (`reads/FULL_SPEC_REVIEW.md`, "A
 ruling that could not hold as worded"; `reads/PROGRESS.md`, ruling 93).
 
-**Meanwhile.** The read path counts its pushes by table and routing id, not by table and task: the
-docstring of `counted-under` in [read_path.clj](softland/store/read_path.clj).
+**Meanwhile.** Since 7 December 2026 the read path counts its pushes by table, every routing id of
+a table together, as if all were on one task: the docstring of `counted-under` in
+[read_path.clj](softland/store/read_path.clj). Before, it counted by table and routing id, which
+could pass Rama's bound on a task that held many routing ids. Two ways to the task, neither built:
+a key partitioner of the store's own on its PStates, which the client could run on the number of
+partitions that `getObjectInfo` gives; or a query of the module that gives `ops/current-task-id`
+behind each routing id's partitioner.
 
 ## 3. `genHashingIndexKeys` outside a test
 
@@ -149,14 +154,12 @@ that hold the rows being written, one act took a middle of 15.5 ms where it took
 open, 4.9 ms; with 898 open on rows that are not written, no more than with one (`reads/RECEIPT.md`,
 sections 1 and 12; `reads/PROGRESS.md`, rulings 87 and 91). No run set the option.
 
-**Meanwhile.** The read path holds 900 on one table under one routing id and turns a read away
-itself, at once: the namespace docstring of [read_path.clj](softland/store/read_path.clj), "How
-many pushes". The 900 is kept and not decided. In the base the routing id is the lane that a read
-starts from, so the 900 bounds the pushes on the base of the askers who start from one lane, and
-not what all such lanes of one task hold on the base together; Rama's own bound counts those.
-Derived, not run: each such lane holds a push on the base's own rows and one at least on a fact,
-so the default bound holds about 500 of them for each task (the read path's
-[page](softland/store/read_path/README.md), "The read path bounds its own pushes").
+**Meanwhile.** The read path holds 900 on one table, counting every routing id of the table as on
+one task, and turns a read away itself, at once (`:max-pushes-on-one-task` in
+[read_path/query.clj](softland/store/read_path/query.clj); the read path's
+[page](softland/store/read_path/README.md), "The read path bounds its own pushes"). The 900 is
+kept and not decided. So no task can be asked by one process for more than 900, whatever the
+routing ids; and one process holds 900 on one table in all, whatever the number of tasks.
 
 ## 5. The order of String keys with rare letters
 

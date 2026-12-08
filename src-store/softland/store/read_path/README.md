@@ -294,8 +294,10 @@ task of the home holds the rows: it rests on the gate's copy.
 **The numbers.** Seven that an opener can give, and two more, each kept and not
 decided: 256 places in the first read of a run; 20,000 places in one run; 40,000
 checks of nearer lanes in one read that is asked once, and 250 in one that is
-kept live; 900 pushes held on one table under one routing id; 2,000 paths in one
-call; a wait of 10 seconds; 65 lanes in one read; and the rounds before a read
+kept live; 900 pushes held on one table on one task; 2,000 paths in one
+call; a wait of 10 seconds; 65 lanes in a read that names its own, and in a read
+through one lane that lane and each lane that its builds-on fact names, as many
+as a gate lets one lane build on and one; and the rounds before a read
 that does not settle ends in a word: 6 for a read asked once, which the chains
 of its sources give, and 16 for a live read, the 8 that they give and 8 more for
 writes while it opens. None bounds the bytes of a run.
@@ -303,25 +305,23 @@ writes while it opens. None bounds the bytes of a run.
 **The read path bounds its own pushes.** Rama bounds the pushes on one table on
 one task, by a dynamic option of its own whose default is 1,000, and it refuses
 one opening at a time: a read that asked for about 10,000 was turned away only
-after seconds. So the read path counts the pushes that it holds on each table
-under each routing id, and turns a live read away at once, before it opens one
-of the pushes that would pass 900, with a word of its own; an open read that
-comes to need such a push ends. And one live read of what points at a thing may
-need 250 checks of nearer lanes, each of them a push. A read asked once opens
-no push and is held to neither. The count is by routing id and not by task,
-because Rama's client does not say which task a routing id is on; and it is of
-one process. In a streaming lane the routing id is the lane, so one count
-holds every push of every asker through that lane. In the base the routing id
-is the home of the read, so one count holds the pushes on the base of the
-askers of one home, and the 900 bounds those: it does not bound what all the
-homes of one task hold on the base together, which is what Rama's own bound
-counts there. Each home that reads the base live holds a push of its own on
-the base's own rows and one at least on a fact of it, so Rama's bound holds
-the homes of one task that read the base live to half its number at most
-(derived, not run). What that leaves to Rama's own bound, and that the read path sets
-none of Rama's options, is in the namespace docstring of
-[read_path.clj](../read_path.clj). Not decided here: whether Rama's option is
-raised, or the checks are made with fewer pushes.
+after seconds. So the read path counts the pushes that it holds on each table,
+and turns a live read away at once, before it opens one of the pushes that
+would pass 900, with a word of its own; an open read that comes to need such a
+push ends. And one live read of what points at a thing may need 250 checks of
+nearer lanes, each of them a push. A read asked once opens no push and is held
+to neither. Rama's client does not say which task a routing id is on: it gives
+a table's number of tasks, and no task of a key. So since 7 December 2026 the
+count is of every routing id of a table together, as if all were on one task,
+where before it was of each routing id apart and so could pass Rama's bound on
+a task that held many of them. It is of one process. What it costs: the 900
+bound every live read of the process on one table together, so a live read
+through a lane that builds on more lanes than that ends with the word of the
+pushes, since it holds a push of each lane's own rows. Counting by task needs
+the task of a routing id, which a query of the module could give
+(`ops/current-task-id` behind the routing id's own partitioner); that is work on
+Rama's side, not built. Not decided here: whether Rama's option is raised, or
+the checks are made with fewer pushes.
 
 **A read asked once reads the tables.** It makes its own calls also where a live
 read holds a push open on the same source, and takes no value of a push. A push
@@ -418,7 +418,7 @@ door's word for its own opening and is the read path's own.
 | `:because`, with `:the-store-ended-a-push`, `:a-step-did-not-settle`, `:a-run-grew-too-large`, `:a-read-it-came-to-need-failed`, `:no-room-for-a-push-it-came-to-need`, `:too-many-permissions`, `:its-function-threw` | Why a live read ended |
 | `:read-after` | In a source of a row above a permission of the asker's: the stamp of her row that names it, so that the row is read after hers |
 | `:why`, `:at`, `:what`, `:most`, `:lane`, `:stamp`, `:waited-ms`, `:module`, `:threw`, `:said` | What a word carries |
-| `:places-of-one-run`, `:checks-of-one-read`, `:pushes-under-one-routing-id` | What was too many: the first two for one read, the third for the read path |
+| `:places-of-one-run`, `:checks-of-one-read`, `:pushes-on-one-task` | What was too many: the first two for one read, the third for the read path |
 
 **Words of the explanations and of the code.**
 
@@ -435,7 +435,7 @@ door's word for its own opening and is the read path's own.
 | the read's turn | What lets one call of an asker's function run at a time for one read. Never called a lock: a lock is an encryption key in this tree |
 | a read's mark | What a live read holds between two changes: that the whole answer is owed; or what its asker was last told of each lane, and which lanes wait |
 | a lane that waits | One that she was told she may not see, whose standing a change of her rights has left not known yet, until its rows are given |
-| `:run-start-places`, `:max-places-of-one-run`, `:max-checks-of-one-read`, `:max-checks-of-one-live-read`, `:max-pushes-under-one-routing-id`, `:max-paths-in-one-call`, `:wait-ms`, `:max-acts-of-one-read`, `:max-thing-weight-of-one-read` | The nine numbers that an opener can give |
+| `:run-start-places`, `:max-places-of-one-run`, `:max-checks-of-one-read`, `:max-checks-of-one-live-read`, `:max-pushes-on-one-task`, `:max-paths-in-one-call`, `:wait-ms`, `:max-acts-of-one-read`, `:max-thing-weight-of-one-read` | The nine numbers that an opener can give |
 | `:acts`, `:next`, `:last-stamp`, `:thing`, `:no-thing` with `:heavier-than-the-read`; `:stamp`, `:act-id`, `:answer` | The parts of an answer of a read of acts, and of a decision given; `:too-heavy` and `:not-weighed` under `:no-thing` are the gate's |
 | `:held`, with `:permission`, `:allows`, `:given-by`, `:lent-from`, `:stamp` | The part of an answer of a read of what one holder holds: each permission of the holder that stands, oldest first, with what it allows now under its lenders, who gave it, what it is lent from when it is lent, and the stamp of its give or latest change |
 | a holder, a visitor, outside | What an asker is in a lane, for a read of its acts: her permission there stands; she may see the lane, which is open to everyone, and is no holder; she may not see it, or it is not made |
@@ -455,7 +455,7 @@ others are.
 | `:walk`, `:places`, `:holds?`, `:gives`; `:given`, `:none`, `:waits` | How the rows of one word of a query are put together; and the three outcomes of the walk of one place |
 | `:made?`, `:who-may-see`, `:permission` with `:stands`, `:none`, `:not-known-yet`, `:builds-on`, `:marked-since` | What a lane's own rows, an asker's permission row and the rows above it mean for one query |
 | `:pushes`, with `:opening`, `:readers`, `:called` | What the read path holds for each push: the one call that opens it, the live reads that hold it, and a mark that its first callback came |
-| `:counts` | How many pushes the read path holds on each table under each routing id: what its own bound is held to |
+| `:counts` | How many pushes the read path holds on each table, every routing id of it together: what its own bound is held to |
 | `:joined`, `:past-the-bound` | What the joining of sources gives: the read holds them; or they would take a count past the read path's bound, and it holds none of them |
 | `:reads`, with `:query`, `:tell`, `:turn`, `:sources`, `:opened?`, `:owed?` | What the read path holds for each live read: its query, its function, its turn, the sources that it holds, whether it is opened, and its mark |
 | `:whole`, `:first`, `:count`, `:size` | The step of a read for which a path is made: the row or the run itself; the first read of a run; its count; its size |

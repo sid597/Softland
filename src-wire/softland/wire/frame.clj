@@ -26,13 +26,13 @@
   JVM makes a number of n digits in time that grows with n times n. One
   request of 1.6 million digits, with no credential, held a thread of the
   server of 20 November 2026 for 22 seconds (its review ran it). So before
-  a text is read, its longest token is held to `max-token-chars`: a text
-  with a longer one is no frame. The number is the store's own bound on the
-  text of one value in any lane, so no act that a gate takes, and no query
-  that finds a thing, is turned away by it: a value whose text is that long
-  holds no longer run. The scan knows nothing of strings and so cannot be led
-  astray by one: a run inside a string is held to the same bound, which a
-  value that a gate takes keeps too.
+  a text is read, its longest token outside a string is held to
+  `max-token-chars`: a text with a longer one is no frame. The number is the
+  store's own bound on the text of one token of a value, in every lane, so
+  no act that a gate takes, and no query that finds a thing, is turned away
+  by it. A string is not held to it: EDN reads a string in time that grows
+  with its length alone, and a string is as long as a value can be. So the
+  scan follows the reader where a string begins and ends (`longest-token`).
 
   What is not bounded here. The size: a face tests the bytes of a frame
   against the bounds of `softland.wire.words` before it reads one."
@@ -42,25 +42,64 @@
   (:import [java.io PushbackReader StringReader]))
 
 (def max-token-chars
-  "How many characters one token of a frame can have: the store's bound on
-  the bytes of one value's text in any lane (the `:value-bytes` of
-  `softland.store.door.declaration/ceiling`). Reading one number of that
-  length takes some tens of milliseconds."
-  (:value-bytes declaration/ceiling))
+  "How many characters one token of a frame can have outside a string: the
+  store's bound on the text of one token of a value
+  (`softland.store.door.declaration/max-token-text`). On the container of
+  7 December 2026, EDN read a number of that many digits in 59 ms, one of
+  four times as many in a second, and a string of four times as many in
+  8 ms."
+  declaration/max-token-text)
+
+(defn- ends-a-run?
+  "True for a character at which EDN's reader ends a token: blank space, a
+  comma, and each character at which it ends a symbol. `#` and `'` are not
+  among them: EDN reads them inside a symbol. A number ends at `#` too; the
+  scan counts on past it, which only counts more."
+  [ch]
+  (case ch
+    (\" \; \^ \( \) \[ \] \{ \} \\ \,) true
+    (Character/isWhitespace (char ch))))
 
 (defn longest-token
-  "The length of the longest run of characters that EDN's reader takes as
-  one token. One pass, with no knowledge of where a string begins or ends."
+  "The length of the longest run of characters that EDN's reader can take
+  as one token outside a string. One pass, which follows the reader where
+  it begins and ends a string, a comment and a character:
+
+  - a string, from a `\"` outside one to the next `\"` that no `\\`
+    escapes, is passed over;
+  - the character after a `\\` outside a string begins a run, whatever it
+    is, as the reader takes it: `\\\"` begins no string;
+  - a comment, from a `;` outside a string to the end of its line, begins
+    no string, and its runs count as if they were outside one.
+
+  Where the scan could part from the reader, it counts: the rest of a
+  string that does not end is one run."
   [^String text]
-  (let [n (.length text)]
-    (loop [i 0 run 0 longest 0]
-      (if (= i n)
-        (max run longest)
+  (let [n (long (.length text))]
+    ;; in: 0 outside a string and a comment, 1 in a string, 2 in a comment.
+    (loop [i 0 in 0 run 0 longest 0 opened 0]
+      (if (== i n)
+        (if (== in 1) (max longest (- n opened)) (max longest run))
         (let [ch (.charAt text i)]
-          (if (or (Character/isWhitespace ch)
-                  (case ch (\, \" \; \^ \( \) \[ \] \{ \} \\ \#) true false))
-            (recur (inc i) 0 (max run longest))
-            (recur (inc i) (inc run) longest)))))))
+          (case in
+            0 (if (ends-a-run? ch)
+                (let [longest (max longest run)]
+                  (case ch
+                    \" (recur (inc i) 1 0 longest (inc i))
+                    \; (recur (inc i) 2 0 longest opened)
+                    \\ (if (< (inc i) n)
+                         (recur (+ i 2) 0 1 longest opened)
+                         (recur (inc i) 0 0 longest opened))
+                    (recur (inc i) 0 0 longest opened)))
+                (recur (inc i) 0 (inc run) longest opened))
+            1 (case ch
+                \\ (recur (min n (+ i 2)) 1 0 longest opened)
+                \" (recur (inc i) 0 0 longest opened)
+                (recur (inc i) 1 0 longest opened))
+            (cond
+              (or (= \newline ch) (= \return ch)) (recur (inc i) 0 0 (max longest run) opened)
+              (ends-a-run? ch) (recur (inc i) 2 0 (max longest run) opened)
+              :else (recur (inc i) 2 (inc run) longest opened))))))))
 
 (defn- carried-whole?
   "True when no string, keyword, symbol or character of the form, or of the

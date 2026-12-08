@@ -665,15 +665,19 @@ Rama's test tool, and lets it go on.
   make a crossing likely;
 - a number of tasks that changes under an open read;
 - many askers and many pushes at once: the tests `one-push-for-one-thing`, `the-read-paths-own-bound-on-its-pushes` and `the-function-and-its-threads` run a few threads.
-  No check opens as many pushes as the read path's own bound at its default,
-  900, or as Rama allows on one table on one task, 1,000 by default: the test `the-read-paths-own-bound-on-its-pushes`
-  holds the bound with the number 3, the measures ask for 1,000 reads on one
-  lane, and a probe of the build counted Rama's;
-- that the read path's count stands for Rama's: the read path counts by routing
-  id and one process, Rama by task and every client. Two routing ids on one
-  task, and a second runtime, are not played. The base is read under the
-  routing id of each read's home, so the homes that live on one task are
-  counted apart by the read path and together by Rama;
+  The test `the-read-paths-own-bound-on-its-pushes` holds the bound with the
+  numbers 3, 6 and 4; the test `a-lane-that-builds-on-1024-lanes` holds that a
+  read at the default, 900, is turned away before it opens the pushes of 1,025
+  lanes, and, on a read path that may hold 6,000 on one table, opens some
+  thousands of pushes across the cluster's four tasks with none refused by
+  Rama. No check opens on one table of one task as many pushes as Rama allows
+  there, 1,000 by default: the measures ask for 1,000 reads on one lane, and a
+  probe of the build counted Rama's;
+- that the read path's count stands for Rama's: the read path counts every
+  routing id of a table together, in one process; Rama counts by task, over
+  every client. So for its own pushes the read path's count is never below
+  Rama's on any one task. A second runtime is not played: the pushes of two
+  processes on one task add up at Rama and at neither read path;
 - a run between two ends that hold a letter from U+E000 on, or one outside the
   first plane: no id holds such a letter since 7 December 2026, so no query
   names such an end and no gate writes such a key. Before, a range of Rama's

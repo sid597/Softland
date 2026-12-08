@@ -11,17 +11,26 @@
   the ones of the server's pure proof of 20 November 2026, carried as they
   were: the two namespaces came over unchanged but for their names. Two
   checks of a frame were added on 7 December 2026, with the frame's test of
-  half of a surrogate pair.
+  half of a surrogate pair; and on the same day, the checks of the scan
+  that passes over a string, one of them over texts that test.check makes.
 
   State. It changes nothing outside its own process."
-  (:require [clojure.string :as str]
+  (:require [clojure.edn :as edn]
+            [clojure.string :as str]
+            [clojure.test.check :as tc]
+            [clojure.test.check.generators :as gen]
+            [clojure.test.check.properties :as prop]
+            [softland.store.act :as act]
             [softland.store.door.declaration :as declaration]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame]
             [softland.wire.proof :refer [check finish]]
             [softland.wire.watching :as watching]
             [softland.wire.words :as words])
-  (:import [java.util Random UUID]))
+  (:import [java.io PushbackReader StringReader]
+           [java.lang StackWalker StackWalker$StackFrame]
+           [java.util ArrayList Random UUID]
+           [java.util.function Function]))
 
 ;; ------------------------------------------------------------------ a credential
 
@@ -199,10 +208,13 @@
                       (refused (given {:lane :notes}))])
                   (every? words/reasons [:uuid-not-given :uuid-is-no-uuid :builds-on-has-no-form :marked-keys-has-no-form]))
              [(words/check lane-word) (refused (given {:builds-on #{:notes}})) (refused (given {:marked-keys [:tag]}))])
-      (check "A `:make-lane` may name the lane's limits in the store's own form of them: a map of some of the six limits, each a whole number of 0 or more, which comes back in that form. Limits given as a vector, as one number, with a number below zero or as a text, or with a name that the store has not, are turned away at that part with `:limits-has-no-form`, one word for each of them. A number over the store's ceiling has the form, and the store's gate refuses the making act that carries it."
+      (check "A `:make-lane` may name the lane's limits as a gate reads them: a value whose normal form is a map of some of the six limits, each a whole number of 0 or more, which comes back in the store's own form of them. A whole number written with an `N` that fits in a long is such a number, as in a gate's check, and a limit given as nil is left out. Limits given as a vector, as one number, with a number below zero or as a text, or with a name that the store has not, are turned away at that part with `:limits-has-no-form`, one word for each of them. A number over the store's ceiling has the form, and the store's gate refuses the making act that carries it."
              (and (= {:facts 512 :value-bytes 1024} (:limits (:ok (words/check (given {:limits {:facts 512 :value-bytes 1024}})))))
                   (= {} (:limits (:ok (words/check (given {:limits {}})))))
-                  (= {:facts 513} (:limits (:ok (words/check (given {:limits {:facts 513}})))))
+                  (= {:facts 512 :marked-keys 100} (:limits (:ok (words/check (given {:limits {:facts 512N :marked-keys 100 :based-on nil}})))))
+                  (= (declaration/limits-value (act/normal-value {:facts 512N})) {:facts 512})
+                  (= {:facts (inc (:facts declaration/ceiling))}
+                     (:limits (:ok (words/check (given {:limits {:facts (inc (:facts declaration/ceiling))}})))))
                   (every? (fn [limits] (= {:refuse :limits-has-no-form :at :limits} (refused (given {:limits limits}))))
                           [[[:facts 512]] 512 {:facts -1} {:facts "512"} {:facts 512 :rows 3}])
                   (contains? words/reasons :limits-has-no-form))
@@ -245,6 +257,72 @@
 
 ;; ------------------------------------------------------------------- one frame
 
+(defn- caller-of-read
+  "The class and the method of EDN's reader that asked for the read under
+  way: the frame after `EdnReader.read1`, through which the reader takes
+  each character."
+  ^String []
+  (.walk (StackWalker/getInstance)
+         (reify Function
+           (apply [_ frames]
+             (let [it (.iterator ^java.util.stream.Stream frames)]
+               (loop [after-read1 false]
+                 (when (.hasNext it)
+                   (let [^StackWalker$StackFrame f (.next it)]
+                     (cond
+                       after-read1 (str (.getClassName f) "." (.getMethodName f))
+                       (and (= "clojure.lang.EdnReader" (.getClassName f)) (= "read1" (.getMethodName f))) (recur true)
+                       :else (recur false))))))))))
+
+(def ^:private reads-of-a-token
+  #{"clojure.lang.EdnReader.readToken" "clojure.lang.EdnReader.readNumber"})
+
+(defn- longest-read-token
+  "The length of the longest token that clojure.edn reads of a text, as the
+  reader itself reads it: it reads one form after another until the text
+  ends or a form is no EDN. A token is a run of reads that `readToken` or
+  `readNumber` asks for; each such run ends with the one read that the
+  token does not keep, which stands for the token's first character, read
+  by its caller. Between two tokens the reader always reads once for
+  itself, so two runs never touch."
+  [^String text]
+  (let [runs (ArrayList.)
+        run (long-array 1)
+        close! (fn [] (when (pos? (aget run 0)) (.add runs (aget run 0)) (aset run 0 0)))
+        reader (proxy [PushbackReader] [(StringReader. text)]
+                 (read
+                   ([] (if (contains? reads-of-a-token (caller-of-read))
+                         (aset run 0 (inc (aget run 0)))
+                         (close!))
+                       (proxy-super read))
+                   ([buffer] (proxy-super read buffer))
+                   ([buffer offset length] (proxy-super read buffer offset length))))
+        end (Object.)]
+    (try
+      (loop [] (when-not (identical? end (edn/read {:eof end} reader)) (recur)))
+      (catch Throwable _ nil))
+    (close!)
+    (reduce max 0 runs)))
+
+(def ^:private texts-at-random
+  "Texts of EDN's own characters, among them the ones where a token, a
+  string, a comment and a character begin and end; runs of digits and
+  letters, long and short; escapes, tags and numbers of every form; and
+  forms as `frame/write` prints them."
+  (gen/fmap str/join
+            (gen/vector
+             (gen/frequency
+              [[6 (gen/elements [" " "," "\n" "\r" "\t" "\"" "\\" ";" "^" "(" ")" "[" "]" "{" "}" "#" "'"
+                                 ":" "/" "@" "~" "`" "_" "<" "." "+" "-" "N" "M" "u" "o" "x" "e" "r" "0" "7"
+                                 "a" "é" "ᄀ" "\u2028"])]
+               [3 (gen/fmap (fn [[piece n]] (apply str (repeat n piece)))
+                            (gen/tuple (gen/elements ["7" "0" "a" "f" "N" "#" "'" "x" "ᄀ"]) (gen/choose 0 120)))]
+               [2 (gen/elements ["\\\"" "\\\\" "\\u0041" "\\1" "\\n" "\\newline" "\\u" "\\o" "#_" "#{" "#:a{"
+                                 "##Inf" "#inst \"2020\"" "#uuid " "#a " "1/2" "1.5e3M" "0x1F" "2r101" "+1" "-7"
+                                 ":a/b" "nil" "true" "\"a\\\"b\"" "; x\n"])]
+               [2 (gen/fmap frame/write gen/any-printable-equatable)]])
+             0 40)))
+
 (defn- frame-checks []
   (check "A text that holds one EDN form gives the form, with a UUID and a set as what they are."
          (= [:ok {:word :send :act {:facts #{1 2} :id #uuid "36f0101c-7668-4998-8ae8-239266573e6b"}}]
@@ -253,23 +331,33 @@
          (= [[:no :empty] [:no :more-than-one-form] [:no :not-edn] [:no :not-edn] [:no :not-edn] [:no :not-edn]]
             [(frame/read-one "  ") (frame/read-one "{} {}") (frame/read-one "{:word") (frame/read-one "#=(+ 1 2)")
              (frame/read-one "#softland/evil {}") (frame/read-one nil)]))
-  (check "The longest token of a text is its longest run with no blank space, comma or character at which EDN ends a number."
-         (= [0 2 5 4 7]
-            (mapv frame/longest-token ["" "{:a 1}" "[12345 \"ab cd\"]" "1234,5678" "#{1234567}"])))
-  (check "A text with a token over the bound is no frame, and is turned away before it is read: a number of a million digits costs no more than a pass over the text."
+  (check "The longest token of a text is its longest run outside a string with no blank space, comma or character at which EDN ends a symbol: a string is passed over, `#` and `'` count as in a symbol, the character after a backslash begins a run whatever it is, a comment's runs count, and the rest of a string that does not end is one run."
+         (= [0 2 5 4 7 5 4 2 4 6 3]
+            (mapv frame/longest-token ["" "{:a 1}" "[12345 \"ab cd\"]" "1234,5678" "#{1234567}" "a#b'c"
+                                       "\\\"abc\"" "\"a\\\"bc\" 12" "; \"x\n1234" ";abcdef" "\"abc"])))
+  (check "A text with a token over the bound outside a string is no frame, and is turned away before it is read, in less time than reading the token takes: a number alone, in a query, and in hex; after a quote inside a comment, after a backslash and a quote, which is a character, and inside a string that does not end."
          (let [long-number (apply str (repeat (inc frame/max-token-chars) "7"))
                began (System/nanoTime)
                got [(frame/read-one long-number)
                     (frame/read-one (str "{:word :read :query {:asks [:points-at :k " long-number "]}}"))
-                    (frame/read-one (str "\"" long-number "\""))
-                    (frame/read-one (str "0x" (apply str (repeat frame/max-token-chars "f"))))]
+                    (frame/read-one (str "0x" (apply str (repeat frame/max-token-chars "f"))))
+                    (frame/read-one (str "[; \"\n" long-number "\n\"]"))
+                    (frame/read-one (str "[\\\" " long-number " \"]"))
+                    (frame/read-one (str "\"" long-number))]
                ms (quot (- (System/nanoTime) began) 1000000)]
            (and (every? #(= [:no :a-token-too-long] %) got) (< ms 2000)))
          :too-slow-or-read)
-  (check "A token at the bound is read: a string of the store's longest value text, and a number of that many digits."
-         (let [digits (apply str (repeat frame/max-token-chars "7"))]
-           (and (= :ok (first (frame/read-one (str "\"" digits "\""))))
-                (= :ok (first (frame/read-one digits))))))
+  (check "A token at the bound is read, a number of that many digits; and a string is held to no token's bound: a string as long as the store's longest value, with no blank space in it, is read."
+         (let [digits (apply str (repeat frame/max-token-chars "7"))
+               longest (apply str (repeat (:value-bytes declaration/ceiling) "7"))]
+           (and (= :ok (first (frame/read-one digits)))
+                (= [:ok longest] (frame/read-one (str "\"" longest "\""))))))
+  (let [trials 3000
+        result (tc/quick-check trials (prop/for-all [text texts-at-random]
+                                        (<= (longest-read-token text) (frame/longest-token text))))]
+    (check (str "For " trials " texts that test.check makes of EDN's own characters, runs of digits and letters, escapes, tags and printed forms, no token that clojure.edn reads outside a string is longer than the scan counts: so when the scan passes a text, the reader reads no token over the bound.")
+           (:pass? result)
+           (select-keys result [:seed :shrunk])))
   (check "A text that nests deeper than the reader's stack is turned away and does not throw."
          (= [:no :not-edn] (frame/read-one (apply str (repeat 200000 "[")))))
   (check "A text that is whole UTF-8 but whose form holds half of a surrogate pair alone, which EDN's reader makes of an escape, is no frame: in a string, as a map's key, and deep inside the act of a word. A character of half a pair is no EDN. A pair given as two escapes is read, and so is an emoji written out."
@@ -304,25 +392,33 @@
                                (* (:facts declaration/ceiling) (+ (count (.getBytes (str who) "UTF-8")) 36)))
                             (:facts declaration/ceiling))
                       2)
-        act {:version 1 :who who :lane lane :permission permission
-             :based-on (into {} (map (fn [i] [[[lane (UUID/randomUUID)] Long/MAX_VALUE] Long/MAX_VALUE]))
-                             (range (:based-on declaration/ceiling)))
-             :facts (mapv (fn [i] {:e (keyword (letters (str "e" i) 255)) :k (keyword (letters "k" 255))
-                                   :v (apply str (repeat each-value "x"))
-                                   :replaces [[lane (UUID/randomUUID)] Long/MAX_VALUE]})
-                          (range (:facts declaration/ceiling)))}
-        arrived (assoc act :act-id [lane (UUID/randomUUID)] declaration/time-part 1)
-        checked (declaration/check arrived)
-        sent {:word :send :act act :act-id (UUID/randomUUID) :wait-ms 5}
-        text (frame/write sent)
-        bytes (count (.getBytes ^String text "UTF-8"))
-        answer {:acts [{:stamp 7 :thing arrived}]}]
-    (check "An act at each of the store's ceilings at once that a lane can take, its values filling the ceiling's bytes of an act and each id at its limit in letters of three bytes: 512 facts, each replacing a fact, and 1,024 entries of based-on. Held to a lane whose limits are the ceiling, the store's check takes it; sent in a `:send`, it is one frame within the bound of a signed-in person's frame and reads back as the word; and an answer that gives it as a thing of a lane's acts reads back as that answer."
-           (and (contains? (declaration/held-to checked declaration/ceiling) :ok)
-                (<= bytes words/max-frame-bytes)
-                (= [:ok sent] (frame/read-one text))
-                (= [:ok answer] (frame/read-one (frame/write answer))))
-           {:held (keys (declaration/held-to checked declaration/ceiling)) :bytes bytes :bound words/max-frame-bytes}))
+        act-of (fn [value]
+                 {:version 1 :who who :lane lane :permission permission
+                  :based-on (into {} (map (fn [i] [[[lane (UUID/randomUUID)] Long/MAX_VALUE] Long/MAX_VALUE]))
+                                  (range (:based-on declaration/ceiling)))
+                  :facts (mapv (fn [i] {:e (keyword (letters (str "e" i) 255)) :k (keyword (letters "k" 255))
+                                        :v value
+                                        :replaces [[lane (UUID/randomUUID)] Long/MAX_VALUE]})
+                               (range (:facts declaration/ceiling)))})
+        ;; ten entries of one digit each, and ten such maps under one digit
+        ;; each: the text of one is 441 bytes, and it prints 99 commas more
+        tens (into {} (map (fn [k] [k 0])) (range 10))
+        hundreds (into {} (map (fn [k] [k tens])) (range 10))
+        seen (mapv (fn [act]
+                     (let [arrived (assoc act :act-id [lane (UUID/randomUUID)] declaration/time-part 1)
+                           checked (declaration/check arrived)
+                           sent {:word :send :act act :act-id (UUID/randomUUID) :wait-ms 5}
+                           text (frame/write sent)
+                           answer {:acts [{:stamp 7 :thing arrived}]}]
+                       {:held (keys (declaration/held-to checked declaration/ceiling))
+                        :bytes (count (.getBytes ^String text "UTF-8"))
+                        :read-back (and (= [:ok sent] (frame/read-one text))
+                                        (= [:ok answer] (frame/read-one (frame/write answer))))}))
+                   [(act-of (apply str (repeat each-value "x")))
+                    (act-of (vec (repeat (quot (inc each-value) 442) hundreds)))])]
+    (check "An act at each of the store's ceilings at once that a lane can take, each id at its limit in letters of three bytes: 1,024 facts, each replacing a fact, and 4,096 entries of based-on; once with its values strings that fill the ceiling's bytes of an act, and once maps of maps of ten entries, which print a comma between two entries that their one text leaves out. Held to a lane whose limits are the ceiling, the store's check takes each; sent in a `:send`, each is one frame within the bound of a signed-in person's frame and reads back as the word; and an answer that gives it as a thing of a lane's acts reads back as that answer."
+           (every? (fn [{:keys [held bytes read-back]}] (and (= [:ok] held) (<= bytes words/max-frame-bytes) read-back)) seen)
+           {:seen seen :bound words/max-frame-bytes}))
   (check "A map whose keys share a namespace is written whole, with no prefix in front of the map."
          (str/starts-with? (frame/write {:softland.store/depot 1 :softland.store/permission 2}) "{:softland.store/")))
 

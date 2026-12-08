@@ -139,7 +139,7 @@
         many (send facts)
         large (send [{:e :lamp-0 :k :note :v (apply str (repeat 1100 "a"))}])
         acts (:acts (h/say her {:word :read :query {:asks [:acts 0 10] :asker her-who :lanes [lane]}}))
-        over (h/say agent {:word :make-lane :uuid (UUID/randomUUID) :limits {:facts 513}})]
+        over (h/say agent {:word :make-lane :uuid (UUID/randomUUID) :limits {:facts (inc (:facts declaration/ceiling))}})]
     (check "`:make-lane` that names the lane's limits makes a lane whose act of making holds them as the lane's setting, which its owner and the agent that may see the lane both read. The lane's gate then takes an act of 300 facts, more than the store's default of 256, and refuses a value of 1,100 bytes with the lane's own word; the lane's acts read back whole, the making act's four facts, the 300 and the refused act's one."
            (and (uuid? lane)
                 (= [limits limits] [(setting-as her her-who) (setting-as agent who)])
@@ -149,7 +149,7 @@
                 (= facts (:facts (:thing (second acts)))))
            {:made made :settings [(setting-as her her-who) (setting-as agent who)]
             :many (:answer many) :large (:answer large) :acts (mapv (comp count :facts :thing) acts)})
-    (check "`:make-lane` that names a limit over the store's ceiling, 513 facts, makes no lane: the gate refuses the act of making with `:limit-over-the-ceiling`."
+    (check "`:make-lane` that names a limit over the store's ceiling, one fact more than its 1,024, makes no lane: the gate refuses the act of making with `:limit-over-the-ceiling`."
            (= [:refused :limit-over-the-ceiling] ((juxt :answer :reason) (:answer over)))
            over)
     (h/close-line! agent)))

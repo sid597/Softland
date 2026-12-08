@@ -30,8 +30,8 @@
     :pushes  a source -> {:opening a delay around the one call that opens
              its push, :readers the ids of the live reads that hold it,
              :called a mark that its first callback came}
-    :counts  a gate, a table and a routing id -> how many entries of
-             `:pushes` are under them (`counted-under`)
+    :counts  a gate and a table -> how many entries of `:pushes` are on
+             that table, on every task (`counted-under`)
     :reads   a read's id -> its query, its function, its turn, the set of
              the sources that it holds, whether it is opened, its mark
              (`softland.store.read-path.answer/mark-of`), and `:rights`,
@@ -229,8 +229,8 @@
 
 (defn- no-room
   [^ReadPath read-path]
-  {:what :pushes-under-one-routing-id
-   :most (:max-pushes-under-one-routing-id (.-numbers read-path))})
+  {:what :pushes-on-one-task
+   :most (:max-pushes-on-one-task (.-numbers read-path))})
 
 (defn- gather
   "Waits for async futures that were all sent already, up to `deadline`."
@@ -476,8 +476,14 @@
           (.getNow future nil))))))
 
 (defn- counted-under
+  "What one count of pushes is of: the pushes on one table of one gate. Rama
+  bounds the pushes on one table on one task, and its client does not say
+  which task a routing id is on: it gives a table's number of tasks, and no
+  task of a key. So every routing id of a table is counted as if it were on
+  one task, and the read path's number bounds the pushes of all its reads
+  on that table together."
   [source]
-  [(:gate source) (:table source) (:routing-id source)])
+  [(:gate source) (:table source)])
 
 (defn- one-fewer
   [counts source]
@@ -488,7 +494,7 @@
 (defn- join!
   [^ReadPath read-path id sources]
   (when (seq sources)
-    (let [most (:max-pushes-under-one-routing-id (.-numbers read-path))
+    (let [most (:max-pushes-on-one-task (.-numbers read-path))
           [_ after]
           (swap-vals! (.-held read-path)
                       (fn [held]

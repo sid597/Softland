@@ -280,7 +280,7 @@
   "The SHA-256 of a value's plain bytes, as 64 hex characters. So a key has a
   bound whatever the value is, a value's text may hold a space, and two
   values share a run only by a collision of the hash. Every JVM has the
-  algorithm. Cost: one hash over the bytes, 65,536 at most for a value that
+  algorithm. Cost: one hash over the bytes, a MiB at most for a value that
   a gate accepted under a plain key (the `:value-bytes` of
   `softland.store.door.declaration/ceiling`)."
   [value-bytes]
@@ -535,8 +535,8 @@
   "The lane's own rows: those of the lane's own entity under the keys of the
   store's namespace (`softland.store.door.declaration/store-namespace`).
   They are the lane's depot, who may read its acts whole, what it builds
-  on and its marked keys; and a permission, when its giver made it on the
-  id that is also the lane's.
+  on, its marked keys and its limits; and a permission, when its giver
+  made it on the id that is also the lane's.
 
   `to` is `from` with `0`, the character after `/`, in the place of its
   last character, and is not in the run."

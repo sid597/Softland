@@ -43,7 +43,7 @@ store, with one total order in each lane and overlay reads, built on Rama.
 | run | A party, `:run.<id>`: one sitting of a program, which acts and asks as itself. A give for one run is a give whose holder is the run, lent by its instance, the agent whose run it is; when the instance ends that give, the run's next act is refused. An act carries no sitting. | session; sitting |
 | stamp | An act's number in its lane's order, with no gaps. A refused act gets one too. | per-lane sequence number |
 | mark | A key that a lane indexes by value, so that a read can ask what points at a value. | secondary index |
-| limits | The numbers that a gate holds each act of a lane to: its facts, the entries of its `:based-on`, the bytes of one value and of the act, and the lanes and keys that the lane's own settings name. A lane's own limits are a setting, `[lane :softland.store/limits]`; a number that it does not name is the store's default, and no lane names one over the store's ceiling. | per-tenant limits; quotas |
+| limits | The numbers that a gate holds each act of a lane to: its facts, the entries of its `:based-on`, the bytes of one value and of the act, and the lanes and keys that a setting fact of the act names. They bound what one act writes, not what the lane holds. A lane's own limits are a setting, `[lane :softland.store/limits]`; a number that it does not name is the store's default, and no lane names one over the store's ceiling. | per-tenant limits; quotas |
 | the base | The one lane that everyone subscribes to. | |
 | the system | The id that makes the base, and each lane for a person: her own, and one that a program of hers asks for. | |
 
@@ -108,11 +108,12 @@ chair-7's colour is red and that its material is oak.
    ([store/README.md](softland/store/README.md#what-the-gate-does-not-check-said-plainly)).
    A new lane has no `:anyone` permission unless one is written in the log, and
    reads as building on nothing, marking nothing and holding its acts to the
-   store's default limits until a fact says otherwise (`starts-with`). When the
-   system makes a lane for a person, the same act may lend to one agent or run
-   some of seeing and writing, under her first permission and lent from it, and
-   write what the lane builds on, the keys that it marks and its limits: a lane
-   that a program asks for is born as it means it, with what it may do there.
+   store's default limits until a fact says otherwise (`starts-with`). A making
+   act may write what the lane builds on, the keys that it marks and its limits,
+   and is held to the limits that it writes. When the system makes a lane for a
+   person, the same act may also lend to one agent or run some of seeing and
+   writing, under her first permission and lent from it: a lane that a program
+   asks for is born as it means it, with what it may do there.
 2. **She says what it builds on.** A lane has four settings that take a second
    write, each a fact on the lane's own entity: who may read its acts whole, the
    lanes that it builds on in order, the keys that it marks, and its limits. A
@@ -311,13 +312,20 @@ the proof is named in the [verification map](../test-store/README.md)).
   setting that names lanes or keys, and refuses an act over the store's
   `ceiling` before a gate reads any fact of its lane: only the answer under the
   act's act-id and the lane's last stamp, which every decision reads. A limit
-  over the ceiling is refused so too. A gate then reads the lane's limits and
-  holds the counts to them, the default where the lane names none (`held-to`).
-  An act is held to the limits that the lane's line holds before it, so a change
-  of limits holds from the next act on. A refusal for size names the bound and
-  whose it is: `:too-many-facts` for the lane's number,
-  `:too-many-facts-for-the-store` for the ceiling, and so for each limit
-  (`size-words`).
+  over the ceiling is refused so too, and so is a value with a part that EDN
+  writes as one token outside a string, a number or a keyword, of more
+  than 65,536 characters, in any lane (`max-token-text`). A gate decides
+  the sender's standing first; then it reads the lane's limits and holds the
+  counts to them, the default where the lane names none (`held-to`). So the
+  answer to a sender with no standing says nothing of the lane's numbers. An
+  act is held to the limits that the lane's line holds before it, so a change
+  of limits holds from the next act on, and a making act to the limits that it
+  writes. The lanes that a builds-on fact names, and the keys that a
+  marked-keys fact names, are counted in the fact that an act writes, not in
+  what the lane holds. A refusal for size names the bound and whose it is:
+  `:too-many-facts` for the lane's number, `:too-many-facts-for-the-store` for
+  the ceiling, and so for each limit (`size-words`). A fault of a rule is the
+  act's word whatever its counts.
 - **The standing:** the permission UUID that the act names stands in the record
   for the act's `:who` (or `:anyone-signed-in` for a signed-in person), covers
   the act (`[:default-group lane]` or an unused `[:exact-act digest]`), every
@@ -431,9 +439,10 @@ Each is said in full where its code is.
   ([README.md](README.md#decisions-of-28-november-2026--the-form-of-an-act),
   entry 3).
 - How deep a `:lent-from` chain can be (`max-chain-depth` in
-  [gate/chain.clj](softland/store/gate/chain.clj)), and the numbers of the
-  build: the store's ceiling of a lane's limits and how deep a value nests
-  among them, each measured (`softland.store.gate-measures`, D4 and D5).
+  [gate/chain.clj](softland/store/gate/chain.clj)), and how deep a value
+  nests (`softland.store.gate-measures`, D5). The store's ceiling of a lane's
+  limits rests on Sid's calls of 7 December 2026, its grounds beside `ceiling`
+  in [door/declaration.clj](softland/store/door/declaration.clj).
 - How a person changes the limits of a lane that is already made: an agent
   holds no owner permission there, and no page of hers sends that act.
 - A gate's check of a key's grammar. Sid decided that each lane holds a copy of
@@ -448,10 +457,11 @@ Each is said in full where its code is.
 |---|---|
 | The facts of one act, the entries of its `:based-on`, the bytes of one value under a plain key and of the act, the lanes that one lane builds on, and the keys that it marks | each lane's own, in its fact under `:softland.store/limits`; where it names none, `default-limits`, [door/declaration.clj](softland/store/door/declaration.clj); no lane over `ceiling`, nor under `floor`, the same |
 | The characters of an id or a key | `max-id-text`, the same |
+| The characters of one part of a value that EDN writes as one token outside a string, in every lane | `max-token-text`, the same; the wire's scan of a frame shares it |
 | The weight of an act that a gate keeps again, from a sender whose permission stands | `max-kept-weight`, [gate/decision.clj](softland/store/gate/decision.clj) |
 | The same, from a sender with none, or for a thing that the declaration refused | `max-kept-weight-with-no-standing`, the same |
 | How deep a value nests, and a permission | `max-depth`, [act.clj](softland/store/act.clj) |
 | The permissions over a lane's default group that one holder holds there, not ended | `max-holder-permissions`, [record/rows.clj](softland/store/record/rows.clj) |
-| The lanes of one read | `max-lanes-of-one-read`, [read_path/query.clj](softland/store/read_path/query.clj) |
+| The lanes that a read names, 65; a read through one lane takes it and each lane of its builds-on fact, so as many as the ceiling lets a lane build on and one | `max-lanes-of-one-read`, [read_path/query.clj](softland/store/read_path/query.clj) |
 | A read's runs, checks, pushes and wait | `default-numbers`, the same |
 | The decisions of one read of a lane's acts, and the weight of its acts in all | `:max-acts-of-one-read` and `:max-thing-weight-of-one-read`, the same |

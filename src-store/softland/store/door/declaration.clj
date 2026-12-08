@@ -17,14 +17,17 @@
   thing that the shape or a rule refuses has no text made.
 
   The check holds each count to the store's `ceiling` and keeps it; a gate
-  holds what it kept to the lane's own numbers once it has read them
-  (`held-to`). So the text of a value is made once for both.
+  holds what it kept to the lane's own numbers once it has read them,
+  after the standing of the sender (`held-to`). So the text of a value is
+  made once for both.
 
   It reads no record: whether a permission stands, what it lets its holder
   do, and whether a replaced fact is current, are
   `softland.store.gate.decision`'s. A grammar check is not built."
   (:require [softland.store.act :as act]
-            [softland.store.door.text :as text]))
+            [softland.store.door.text :as text])
+  (:import [clojure.lang BigInt]
+           [java.math BigDecimal BigInteger]))
 
 ;; ------------------------------------------------------------- the limits
 
@@ -74,22 +77,35 @@
   in any lane. The check refuses an act over it, before a gate reads a row
   of the act's lane; and a limits fact that names a number over it.
 
-  Each number is the largest power of two, not below its default, at which
-  the act that is the heaviest for that limit alone stayed within about
-  100 ms of a gate's work, at most 110, in each of two runs of D4 of
-  `softland.store.gate-measures` (cloud machine of 4 cores, OpenJDK 21,
-  7 December 2026): the middle of its sends, less the door's part and less
-  the least act's middle. At the ceiling it took 72 and 94 ms for facts, 50
-  and 49 for the lanes built on, 71 and 62 for marked keys; at twice, 149
-  and 209, 99 and 127, 142 and 151. `:based-on` is its default: at 2,048 it
-  took 106 and 114 ms. The bytes of one value and of an act are their
-  defaults too: EDN's reader, which reads every frame, took 76 ms for a
-  whole number of 65,536 bytes of text, 316 ms at twice that and 1.2 s at
-  four times; and an act at the default of its bytes, 256 strings of
-  64 KiB, took a gate 1.3 s and 2.9 s already."
-  {:facts       512
-   :based-on    1024
-   :value-bytes 65536
+  The ceiling is sized for the machine that Softland runs on when it
+  succeeds, and not for the first small one, and its numbers are decided by
+  heuristics now (Sid, in the review of 7 December 2026: \"we should not be
+  making decisions on the loosing case but on the winning case\"). What
+  each rests on is the sessions' grounds, not his words. One act is
+  one event on one task, and the other lanes on that task wait while a
+  gate decides it; growth adds tasks, and no speed for one act. So the
+  bound of one act is the bound of one event: about 100 ms of a gate's
+  work, on a core about three times as fast as the container of the first
+  measures (D4 of `softland.store.gate-measures`: 4 vCPU Intel Xeon at
+  2.10 GHz, OpenJDK 21, Rama's in-process cluster of 4 tasks, which shows an
+  order of size and no more), and good to a factor of two.
+
+  `:facts` 1,024: that container took 149 and 209 ms for 1,024 small facts.
+  `:based-on` 4,096: an act's guards cannot be split across acts, and 4,096
+  keeps the defaults' four for each fact; 2,048 took 106 and 114 ms.
+  `:value-bytes` 1 MiB: one value cannot be split across acts, and an act
+  of 256 strings of 64 KiB took a gate 1.3 s and 2.9 s, about 80 to 180 ms
+  for each MiB. A number or a keyword inside a value is held to
+  `max-token-text` in every lane, whatever this number is. No read is yet
+  bounded in bytes: a read of a lane raised to 1 MiB can give sixteen times
+  what the largest read at the defaults gives. `:act-bytes` stays 18 MiB:
+  how big one change can be is another question, which a larger act does
+  not answer. `:builds-on` 1,024 and `:marked-keys` 512: their cost is paid
+  after the act that writes them, by each read through the lane and by
+  each later act in it."
+  {:facts       1024
+   :based-on    4096
+   :value-bytes 1048576
    :act-bytes   18874368
    :builds-on   1024
    :marked-keys 512})
@@ -124,6 +140,18 @@
   key is made of two or three of these texts; so without this limit a key
   had none. No lane changes it."
   256)
+
+(def max-token-text
+  "How many characters the text of a part of a value can have where EDN
+  writes it as one token outside a string: a keyword and a number. The text
+  is the one text of the value in its normal form
+  (`softland.store.door.text`). No lane changes it, as `max-id-text`: a
+  string is held by `:value-bytes` alone, and a token by this, in every
+  lane, so a lane that takes values of 1 MiB takes no token of 1 MiB. The
+  wire holds each token of a frame to the same number
+  (`softland.wire.frame`): EDN reads a run of digits as one number, and the
+  JVM makes a number of n digits in time that grows faster than n."
+  65536)
 
 ;; ------------------------------------------------------- the time on the act
 
@@ -426,7 +454,7 @@
 
 (def reasons
   "Every word with which `check` refuses."
-  (into #{:malformed :unknown-part :value-too-large :act-too-large}
+  (into #{:malformed :unknown-part :value-too-large :act-too-large :token-too-long}
         (concat (map second rules)
                 (map :store (vals size-words))
                 (for [shape (vals shapes)
@@ -462,6 +490,66 @@
        (catch Throwable _ false)))
 
 ;; ------------------------------------------------------ the code of the rules
+
+(def ^:private digits-in-a-bit
+  "log10 of 2: a whole number of n bits has about n times this many digits."
+  0.30102999566398120)
+
+(defn- digits-between
+  "Two bounds on the count of the decimal digits of the magnitude of b, from
+  its bits alone: no digit is made."
+  [^BigInteger b]
+  (let [bits (.bitLength (.abs b))]
+    (if (zero? bits)
+      [1 1]
+      [(long (Math/floor (* (dec bits) digits-in-a-bit)))
+       (+ 2 (long (Math/floor (* bits digits-in-a-bit))))])))
+
+(defn- token-within-the-limit?
+  "True when the one text of x, a part of a value in its normal form that is
+  no collection, is no token longer than `max-token-text`. A long and a
+  double are written in 25 characters at most, and a string, a UUID, nil
+  and a boolean in no token of their own that is long. For a large number
+  the count of its digits is bounded from its bits; only a number within
+  a few digits of the limit has its text made, which a gate makes anyway
+  when the act is taken."
+  [x]
+  (let [most (long max-token-text)
+        within? (fn [[least greatest] text-of]
+                  (cond
+                    (<= (long greatest) most) true
+                    (< most (long least)) false
+                    :else (<= (.length ^String (text-of)) most)))]
+    (cond
+      (keyword? x) (<= (+ 1 (count (name x)) (if-let [n (namespace x)] (inc (count n)) 0)) most)
+      ;; Its text: a sign, the digits, and N.
+      (instance? BigInt x) (let [b (.toBigInteger ^BigInt x)
+                                 [least greatest] (digits-between b)]
+                             (within? [(+ 1 (long least)) (+ 2 (long greatest))] #(str b "N")))
+      (instance? BigInteger x) (let [[least greatest] (digits-between x)]
+                                 (within? [(+ 1 (long least)) (+ 2 (long greatest))] #(str x "N")))
+      ;; Its text: its digits, with a sign, a point, "0." and five zeros,
+      ;; or an exponent of an int, which add 16 characters at most, and M.
+      (decimal? x) (let [[least greatest] (digits-between (.unscaledValue ^BigDecimal x))]
+                     (within? [(+ 1 (long least)) (+ 17 (long greatest))]
+                              #(str (.stripTrailingZeros ^BigDecimal x) "M")))
+      :else true)))
+
+(defn- tokens-within-the-limit?
+  "True when no part of v writes a token longer than `max-token-text`. The
+  walk keeps a stack of its own."
+  [v]
+  (let [stack (java.util.ArrayList.)]
+    (.add stack v)
+    (loop []
+      (if (.isEmpty stack)
+        true
+        (let [x (.remove stack (int (dec (.size stack))))]
+          (cond
+            (map? x) (do (doseq [e x] (.add stack (key e)) (.add stack (val e))) (recur))
+            (coll? x) (do (doseq [part x] (.add stack part)) (recur))
+            (token-within-the-limit? x) (recur)
+            :else false))))))
 
 (defn- plain-map?
   [x]
@@ -673,11 +761,12 @@
   form first (`in-its-one-form`), so the row's text is the text of that
   form.
 
-  The step ends at the first value over the ceiling's `:value-bytes`: no
-  text of a later value is made. So of an act with both faults the word is
-  the one of the value. `default-limits` says what the sum of `:act-bytes`
-  counts. It keeps the bytes of the largest value under a plain key, and
-  the sum.
+  The step goes fact by fact, and ends at the first value that holds a
+  token longer than `max-token-text`, `:token-too-long`, or whose text is
+  over the ceiling's `:value-bytes`: no text of a later value is made. So
+  of an act with such a value and too many bytes the word is the one of the
+  value. `default-limits` says what the sum of `:act-bytes` counts. It
+  keeps the bytes of the largest value under a plain key, and the sum.
 
   The text of each value is made once, and of the act's who and of its
   permission once. The count of a text makes no array."
@@ -685,8 +774,14 @@
   (let [most-of-one (long (:value-bytes ceiling))
         texted (reduce (fn [[facts total largest] fact]
                          (let [v (in-its-one-form (:k fact) (:v fact))]
-                           (if (nil? v)
+                           (cond
+                             (nil? v)
                              [(conj facts (assoc fact :text nil)) total largest]
+
+                             (not (tokens-within-the-limit? v))
+                             (reduced :token-too-long)
+
+                             :else
                              (let [^String value-text (text/text v)
                                    size (long (text/utf8-count value-text))
                                    plain? (not (store-key? (:k fact)))]
@@ -698,8 +793,10 @@
                                   (if plain? (max (long largest) size) largest)])))))
                        [[] 0 0]
                        (:facts act))]
-    (if (= :over-the-ceiling texted)
-      {:refuse (get-in size-words [:value-bytes :store])}
+    (cond
+      (identical? :over-the-ceiling texted) {:refuse (get-in size-words [:value-bytes :store])}
+      (identical? :token-too-long texted) {:refuse :token-too-long}
+      :else
       (let [[facts values-total largest] texted
             for-each-fact (+ (long (text/utf8-count (id-text (:who act))))
                              (long (if-let [permission (:permission act)]
@@ -726,25 +823,24 @@
                 (recur (rest left) (conj measured [limit n]))))
             (if ((get rule-checks rule) got)
               (recur (rest left) measured)
-              {:refuse reason :measured measured}))
+              {:refuse reason}))
           (with-texts got measured))))))
 
 (defn check
   "The check of what arrived, held to the store's ceiling. What must hold:
   the thing is no stray (`stray-reason` gave nil for it). It never throws:
-  each throw becomes :malformed. It gives one of three:
+  each throw becomes :malformed. It gives one of two:
 
     {:ok act :measured counts}
-    {:refuse reason :measured counts}
         it is within the ceiling; what a lane's numbers say of it is
-        `held-to`'s, after the lane's limits are read, when it kept a
-        count (`waits-for-the-lanes-limits?`)
+        `held-to`'s, once a gate has read them, after the standing of its
+        sender
     {:refuse reason}
-        no lane's numbers change it: a fault of the shape, or a count over
-        the ceiling, with the store's word for that limit (`size-words`)
+        no lane's numbers change it: a fault of the shape, of a rule or of
+        a value, or a count over the ceiling, with the store's word for
+        that limit (`size-words`)
 
-  `counts` is `[limit n]` for each limit that the check met before it
-  stopped, in the order of the check.
+  `counts` is `[limit n]` for each limit, in the order of the check.
 
   The shape, then the rules, then the values. So a fault of the maker's
   form comes out with `act.clj`'s own word, and of a thing with a fault that
@@ -765,19 +861,19 @@
   (try (check* thing)
        (catch Throwable _ {:refuse :malformed})))
 
-(defn waits-for-the-lanes-limits?
-  "True for what `check` gave when a lane's numbers can still change it: it
-  kept a count. A refusal that came before the first count keeps none."
-  [checked]
-  (boolean (seq (:measured checked))))
-
 (defn held-to
-  "What `check` gave, held to a lane's numbers, `limits`, each within the
-  ceiling: {:ok act} or {:refuse reason}. The first count that the check
-  kept, in its order, that is over the lane's number gives the lane's word
-  for that limit (`size-words`); else what the check gave. So the word is
-  the one that the check gives when it holds its counts to the lane's
-  numbers in the place of the ceiling's."
+  "What `check` took, `{:ok act :measured counts}`, held to a lane's
+  numbers, `limits`, each within the ceiling: {:ok act} or {:refuse
+  reason}. The first count that the check kept, in its order, that is over
+  the lane's number gives the lane's word for that limit (`size-words`).
+
+  A fault that the check found is its word whatever the counts are, since
+  no row of the lane is read for it: of an act with a count over the lane's
+  number and a later fault at the ceiling, the word is the ceiling's, and
+  of one with a later fault of a rule, the rule's. So the answer to a thing
+  that the check refused says nothing of the lane's numbers, nor does the
+  answer to one whose sender has no standing: a gate reads the numbers only
+  after the standing (`softland.store.gate.walk`)."
   [checked limits]
   (if-let [limit (some (fn [[limit n]] (when (< (long (get limits limit)) (long n)) limit))
                        (:measured checked))]

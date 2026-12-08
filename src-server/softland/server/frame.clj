@@ -29,11 +29,12 @@
   server for 22 seconds (the review of 20 November 2026 ran it). So before
   a text is read, its longest token is held to `max-token-chars`: a text
   with a longer one is no frame. The number is the store's own bound on the
-  text of one value, so no act that a gate takes, and no query that finds a
-  thing, is turned away by it: a value whose text is that long holds no
-  longer run. The scan knows nothing of strings and so cannot be led
-  astray by one: a run inside a string is held to the same bound, which a
-  value that a gate takes keeps too.
+  text of one token of a value. The scan knows nothing of strings and so
+  cannot be led astray by one: a run inside a string is held to the same
+  bound. So this server turns away a string with a run of more than that
+  many characters, which a gate takes since 7 December 2026 (a value's
+  bytes can be a MiB); the wire's scan passes over a string
+  (`softland.wire.frame`), and this server was not given it.
 
   What is not bounded here. The size: a face tests the bytes of a frame
   against the bounds of `softland.server.words` before it reads one.
@@ -45,10 +46,10 @@
 
 (def max-token-chars
   "How many characters one token of a frame can have: the store's bound on
-  the bytes of one value's text in any lane (the `:value-bytes` of
-  `softland.store.door.declaration/ceiling`). Reading one number of that
-  length takes some tens of milliseconds."
-  (:value-bytes declaration/ceiling))
+  the text of one token of a value
+  (`softland.store.door.declaration/max-token-text`). Reading one number of
+  that length takes some tens of milliseconds."
+  declaration/max-token-text)
 
 (defn longest-token
   "Takes a text. Gives the length of its longest run of characters that

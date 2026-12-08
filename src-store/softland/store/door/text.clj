@@ -28,12 +28,25 @@
   digest can also weigh the thing
   (`softland.store.door.digest/weighed`); `text` hands them to none.
 
+  What a text costs. A map is written in the order of the texts of its keys,
+  and of its values where two keys have one text, and a set in the order of
+  the texts of its parts; so the text of a part can be needed before it is
+  written. The walk makes the text of such a part once, as a tree of its
+  pieces that nothing copies, and writes and compares that tree. A part that
+  no order needs is written as the walk meets it, and its text is never
+  kept. So no part's text is made twice, whatever the depth; sorting
+  compares texts, as a sort of strings does. Each walk keeps a stack of its
+  own and calls itself nowhere, so no depth of a thing overflows a thread's
+  stack. The text of one large number is made by the JVM, in time that grows
+  faster than its digits.
+
   Limit. A sequence with no end does not come back from it. A thing that
   came off a depot has an end."
   (:require [softland.store.act :as act])
   (:import [clojure.lang BigInt]
            [java.math BigDecimal BigInteger]
-           [java.nio.charset StandardCharsets]))
+           [java.nio.charset StandardCharsets]
+           [java.util ArrayList Arrays Comparator]))
 
 (def max-depth
   "A part inside more collections is written as #too-deep. A value of the
@@ -114,68 +127,540 @@
   [_]
   nil)
 
-(declare feed*)
+;; ------------------------------------------------- a text made, in its pieces
+;;
+;; The text of a part, made once, is one of four. A String: the whole text
+;; of a part that is no collection and whose text holds what it holds. A
+;; `Held`: a part whose text does not (#too-deep, a record, #other, a
+;; decimal). A `Run`: a run of bytes. A `Made`: a collection, with the texts
+;; of its parts in the order of its own text.
 
-(defn- text*
-  "`depth` is the number of collections around x. It can throw, as `feed*`
-  can."
-  [x depth take-held]
-  (let [sb (StringBuilder.)]
-    (feed* x depth
-           (fn [^String s] (.append sb s))
-           (fn [b] (.append sb (quoted (hex b))))
-           take-held)
-    (.toString sb)))
+(deftype ^:private Held [x ^String text])
 
-(defn- feed-parts
-  [open parts close depth take-text take-bytes take-held]
-  (take-text open)
-  (loop [parts (seq parts) first? true]
-    (when parts
-      (when-not first? (take-text " "))
-      (feed* (first parts) (inc depth) take-text take-bytes take-held)
-      (recur (next parts) false)))
-  (take-text close))
+(deftype ^:private Run [^bytes b ^objects hex-text])
+;; `hex-text` keeps the text of the bytes once it is made, and its prefix.
 
-(defn- feed-map
-  "Entries are sorted by the text of the key, and by the text of the value
-  where two keys have one text. The text of a value is built only for such
-  a tie; so a large value is fed piece by piece and never built as one
-  string. The text that orders two tied entries hands no part to
-  `take-held`, since the value is fed after."
-  [m depth take-text take-bytes take-held]
-  (let [keyed (map (fn [[k v]] [(text* k (inc depth) take-held) v]) m)
-        tied? (and (seq keyed) (not (apply distinct? (map first keyed))))
-        ordered (if tied?
-                  (sort-by (fn [[kt v]] [kt (text* v (inc depth) none)]) keyed)
-                  (sort-by first keyed))]
-    (take-text "{")
-    (loop [entries (seq ordered) first? true]
-      (when entries
-        (let [[kt v] (first entries)]
-          (when-not first? (take-text " "))
-          (take-text kt)
-          (take-text " ")
-          (feed* v (inc depth) take-text take-bytes take-held))
-        (recur (next entries) false)))
-    (take-text "}")))
+(deftype ^:private Made [kind ^String open ^objects parts ^String close ^objects first-held
+                         ^String prefix whole held runs])
+;; `kind` is :seq for a vector and a list, :map or :set. `parts` are the
+;; texts of the parts in the order of the text; of a map, key, value, key,
+;; value. `first-held` gives the order of the walk where it is not the order
+;; of the text: of a map, its keys as the map gives them, whose held parts
+;; come before the map's text and before those of its values; of a set, its
+;; parts as the set gives them; nil for a :seq. `prefix` is the beginning
+;; of the text, `prefix-length` characters at most, and `whole` is true
+;; when it is the whole text. `held` is true when a part inside it is a
+;; `Held`, and `runs` when one is a `Run`. A collection whose whole text is
+;; its prefix and holds neither is made as a String, its text.
 
-(defn- feed*
-  "The walk. It can throw, for a thing that throws when it is read."
+(defn- run-head
+  ^String [^Run r]
+  (str "#bytes " (alength ^bytes (.-b r)) " "))
+
+(defn- run-text
+  "The bytes as hex in double quotes, as the text as a string has them; made
+  once for each run."
+  ^String [^Run r]
+  (let [^objects cache (.-hex-text r)]
+    (or (aget cache 0)
+        (let [s (quoted (hex (.-b r)))]
+          (aset cache 0 s)
+          s))))
+
+(def ^:private prefix-length
+  "How much of the beginning of a text that is made is kept beside it, so
+  that most comparisons of two such texts read no more than that."
+  64)
+
+(defn- prefix-of
+  "The beginning of a made text: the whole text of a String and of a `Held`,
+  `prefix-length` characters at most of another."
+  ^String [t]
+  (cond
+    (string? t) t
+    (instance? Held t) (.-text ^Held t)
+    (instance? Made t) (.-prefix ^Made t)
+    :else (let [^objects cache (.-hex-text ^Run t)]
+            (or (aget cache 1)
+                (let [whole (str (run-head t) (run-text t))
+                      p (if (<= (.length whole) (long prefix-length)) whole (subs whole 0 prefix-length))]
+                  (aset cache 1 p)
+                  p)))))
+
+(defn- whole?
+  "True when `prefix-of` gives the whole text."
+  [t]
+  (cond
+    (string? t) true
+    (instance? Held t) true
+    (instance? Made t) (boolean (.-whole ^Made t))
+    :else (< (+ (.length (run-head t)) (.length (run-text t))) (inc (long prefix-length)))))
+
+(defn- append-prefix!
+  "Appends to a prefix in the making as much of s as it has room for."
+  [^StringBuilder sb ^String s]
+  (let [room (- (long prefix-length) (.length sb))]
+    (when (pos? room)
+      (.append sb s 0 (int (min room (.length s)))))))
+
+(defn- held-inside?
+  [t]
+  (or (instance? Held t) (and (instance? Made t) (boolean (.-held ^Made t)))))
+
+(defn- runs-inside?
+  [t]
+  (or (instance? Run t) (and (instance? Made t) (boolean (.-runs ^Made t)))))
+
+(defn- made-text
+  "A collection's made text, with its prefix; a String, its text, for one
+  whose text is no longer than the prefix and holds no `Held` and no
+  `Run`."
+  [kind ^String open ^objects parts ^String close first-held]
+  (let [sb (StringBuilder.)
+        n (alength parts)
+        any? (fn [inside?] (loop [i 0]
+                             (cond
+                               (== i n) false
+                               (inside? (aget parts i)) true
+                               :else (recur (inc i)))))
+        held (any? held-inside?)
+        runs (any? runs-inside?)]
+    (append-prefix! sb open)
+    (loop [i 0 total (.length open) whole true]
+      (if (and (< i n) (or whole (< (.length sb) (long prefix-length))))
+        (let [t (aget parts i)
+              p (prefix-of t)
+              total (+ total (if (pos? i) 1 0) (.length p))]
+          (when (pos? i) (append-prefix! sb " "))
+          (append-prefix! sb p)
+          (recur (inc i) total (and whole (whole? t) (<= total (long prefix-length)))))
+        (let [whole (and whole (== i n) (<= (+ total (.length close)) (long prefix-length)))]
+          (when (== i n) (append-prefix! sb close))
+          (if (and whole (not held) (not runs))
+            (.toString sb)
+            (Made. kind open parts close first-held (.toString sb) whole held runs)))))))
+
+(defn- leaf
+  "The text of x, a part inside `depth` collections, when x is a leaf of the
+  walk: a String, a `Held` or a `Run`. nil for a collection whose parts the
+  walk takes."
+  [x depth]
+  (cond
+    (> (long depth) (long max-depth)) (Held. x "#too-deep")
+    (bytes? x) (Run. x (object-array 2))
+    (vector? x) nil
+    (record? x) (Held. x (scalar-text x))
+    (map? x) nil
+    (set? x) nil
+    (sequential? x) nil
+    (written-whole? x) (scalar-text x)
+    :else (Held. x (scalar-text x))))
+
+(defn- kind-of
+  "What must hold: `leaf` gave nil for x."
+  [x]
+  (cond
+    (vector? x) :vector
+    (map? x) :map
+    (set? x) :set
+    :else :list))
+
+;; --------------------------------------------------------- reading a made text
+
+(deftype ^:private At [^Made made ^ints at])
+;; A collection's text half read: `at` holds the next part, and 1 when a
+;; space comes before it.
+
+(defn- next-piece!
+  "The next piece of the text that `stack` holds, or nil at its end. The
+  stack holds texts made and `At`s."
+  [^ArrayList stack]
+  (loop []
+    (if (.isEmpty stack)
+      nil
+      (let [top-index (dec (.size stack))
+            top (.get stack top-index)]
+        (cond
+          (instance? At top)
+          (let [^At a top
+                ^Made made (.-made a)
+                ^ints at (.-at a)
+                ^objects parts (.-parts made)
+                i (aget at 0)]
+            (cond
+              (== i (alength parts)) (do (.remove stack (int top-index)) (.-close made))
+              (== 1 (aget at 1)) (do (aset at 1 (int 0)) " ")
+              :else (do (aset at 0 (int (inc i)))
+                        (aset at 1 (int 1))
+                        (.add stack (aget parts i))
+                        (recur))))
+
+          (instance? Made top)
+          (do (.set stack (int top-index) (At. top (int-array 2)))
+              (.-open ^Made top))
+
+          (instance? Held top)
+          (do (.remove stack (int top-index)) (.-text ^Held top))
+
+          (instance? Run top)
+          (do (.set stack (int top-index) (run-text top))
+              (run-head top))
+
+          :else
+          (do (.remove stack (int top-index)) top))))))
+
+(defn- compare-by-pieces
+  [a b]
+  (let [sa (doto (ArrayList.) (.add a))
+        sb (doto (ArrayList.) (.add b))]
+    (loop [^String pa (next-piece! sa) ia 0
+           ^String pb (next-piece! sb) ib 0]
+      (cond
+        (and pa (== ia (.length pa))) (recur (next-piece! sa) 0 pb ib)
+        (and pb (== ib (.length pb))) (recur pa ia (next-piece! sb) 0)
+        (nil? pa) (if (nil? pb) 0 -1)
+        (nil? pb) 1
+        :else (let [ca (.charAt pa ia)
+                    cb (.charAt pb ib)]
+                (if (= ca cb)
+                  (recur pa (inc ia) pb (inc ib))
+                  (- (int ca) (int cb))))))))
+
+(defn- compare-texts
+  "The texts of two made texts compared as two strings are: by their UTF-16
+  units, and a text before every longer text that it begins. It reads the
+  two prefixes, and walks the two texts from their beginning only where
+  both go on past prefixes that are one."
+  [a b]
+  (let [pa (prefix-of a)
+        pb (prefix-of b)
+        wa (whole? a)
+        wb (whole? b)]
+    (if (and wa wb)
+      (.compareTo pa pb)
+      (let [la (.length pa)
+            lb (.length pb)
+            n (min la lb)]
+        (cond
+          (not (.regionMatches pa 0 pb 0 n)) (.compareTo pa pb)
+          (and wa (== la n)) -1
+          (and wb (== lb n)) 1
+          :else (compare-by-pieces a b))))))
+
+(def ^:private by-text
+  (reify Comparator
+    (compare [_ a b] (compare-texts a b))))
+
+(def ^:private by-key-text
+  "Of two entries, each an array whose first item is the text of the key."
+  (reify Comparator
+    (compare [_ a b] (compare-texts (aget ^objects a 0) (aget ^objects b 0)))))
+
+(def ^:private by-value-text
+  "Of two entries whose values have their texts made, in the third item."
+  (reify Comparator
+    (compare [_ a b] (compare-texts (aget ^objects a 2) (aget ^objects b 2)))))
+
+(def ^:private by-key-then-value-text
+  "Of two entries whose keys and values have their texts made, in the first
+  and third items."
+  (reify Comparator
+    (compare [_ a b] (let [by-key (compare-texts (aget ^objects a 0) (aget ^objects b 0))]
+                       (if (zero? by-key)
+                         (compare-texts (aget ^objects a 2) (aget ^objects b 2))
+                         by-key)))))
+
+;; ------------------------------------------------------------ making a text
+
+(def ^:private no-value
+  "In the frame of a map: no value waits after the key that came."
+  (Object.))
+
+(defn- frame
+  "What `made` keeps of a collection that it is inside: its kind, what is
+  left of its parts (of a map, of its entries), the texts made of the parts
+  that came, the depth of its parts, and in a map the value that comes after
+  the key that came."
+  [x depth]
+  (object-array [(kind-of x) (seq x) (ArrayList.) (inc (long depth)) no-value]))
+
+(defn- made-of
+  "The made text of a collection, from the made texts of its parts in the
+  order in which it gives them."
+  [kind ^ArrayList done]
+  (case kind
+    :vector (made-text :seq "[" (.toArray done) "]" nil)
+    :list (made-text :seq "(" (.toArray done) ")" nil)
+    :set (let [in-order (.toArray done)
+               sorted (aclone in-order)]
+           (Arrays/sort sorted ^Comparator by-text)
+           (made-text :set "#{" sorted "}" in-order))
+    :map (let [n (quot (.size done) 2)
+               keys-in-order (object-array n)
+               entries (object-array n)]
+           (dotimes [i n]
+             (let [k (.get done (* 2 i))
+                   v (.get done (inc (* 2 i)))]
+               (aset keys-in-order i k)
+               (aset entries i (object-array [k nil v]))))
+           (Arrays/sort entries ^Comparator by-key-then-value-text)
+           (let [parts (object-array (* 2 n))]
+             (dotimes [i n]
+               (let [^objects e (aget entries i)]
+                 (aset parts (* 2 i) (aget e 0))
+                 (aset parts (inc (* 2 i)) (aget e 2))))
+             (made-text :map "{" parts "}" keys-in-order)))))
+
+(defn- made
+  "The text of x, a part inside `depth` collections, made once. A walk that
+  keeps its own stack: a frame for each collection that it is inside."
+  [x depth]
+  (or (leaf x depth)
+      (let [stack (ArrayList.)]
+        (.add stack (frame x depth))
+        (loop []
+          (let [^objects top (.get stack (dec (.size stack)))
+                waiting (aget top 4)
+                s (aget top 1)]
+            (if (or (not (identical? waiting no-value)) s)
+              (let [part (cond
+                           (not (identical? waiting no-value)) (do (aset top 4 no-value) waiting)
+                           (identical? :map (aget top 0)) (let [e (first s)]
+                                                            (aset top 1 (next s))
+                                                            (aset top 4 (val e))
+                                                            (key e))
+                           :else (do (aset top 1 (next s)) (first s)))
+                    depth (aget top 3)]
+                (if-let [t (leaf part depth)]
+                  (.add ^ArrayList (aget top 2) t)
+                  (.add stack (frame part depth)))
+                (recur))
+              (let [t (made-of (aget top 0) (aget top 2))]
+                (.remove stack (int (dec (.size stack))))
+                (if (.isEmpty stack)
+                  t
+                  (do (.add ^ArrayList (aget ^objects (.get stack (dec (.size stack))) 2) t)
+                      (recur))))))))))
+
+;; ------------------------------------------------------ handing a made text
+
+(defn- hand-text!
+  "Hands the text of a made text to `take-text`, piece by piece. A run of
+  bytes is in it as hex, and no part is handed to `take-held`."
+  [t take-text]
+  (if (or (string? t) (instance? Held t) (and (instance? Made t) (.-whole ^Made t)))
+    (take-text (prefix-of t))
+    (let [stack (doto (ArrayList.) (.add t))]
+      (loop []
+        (when-let [piece (next-piece! stack)]
+          (take-text piece)
+          (recur))))))
+
+(defn- hand-held!
+  "Hands each part of a made text whose text does not hold it to
+  `take-held`, in the order of the walk, and nothing else."
+  [t take-held]
+  (when (held-inside? t)
+    (let [stack (doto (ArrayList.) (.add t))]
+      (loop []
+        (when-not (.isEmpty stack)
+          (let [t (.remove stack (int (dec (.size stack))))]
+            (cond
+              (instance? Held t) (take-held (.-x ^Held t))
+              (instance? Made t)
+              (let [^Made m t
+                    ^objects parts (.-parts m)]
+                (case (.-kind m)
+                  :seq (loop [i (dec (alength parts))]
+                         (when (>= i 0) (.add stack (aget parts i)) (recur (dec i))))
+                  :set (let [^objects in-order (.-first-held m)]
+                         (loop [i (dec (alength in-order))]
+                           (when (>= i 0) (.add stack (aget in-order i)) (recur (dec i)))))
+                  :map (let [^objects keys-in-order (.-first-held m)]
+                         (loop [i (dec (alength parts))]
+                           (when (>= i 0) (.add stack (aget parts i)) (recur (- i 2))))
+                         (loop [i (dec (alength keys-in-order))]
+                           (when (>= i 0) (.add stack (aget keys-in-order i)) (recur (dec i)))))))
+              :else nil)
+            (recur)))))))
+
+;; ------------------------------------------------------------------ the walk
+
+(deftype ^:private Part [x depth])
+;; A part of the thing, inside `depth` collections, whose text is not made.
+
+(deftype ^:private Rest [s depth opening])
+;; The parts of a vector or a list that are still to come, and whether the
+;; next is its first.
+
+(deftype ^:private Text [t])
+;; A made text to hand as text alone: a key's, or a part of a set's.
+
+(defn- push-entries!
+  "Pushes the entries of a map, given in the order of its text as [text of
+  the key, what feeds the value], so that the walk takes them in that order."
+  [^ArrayList stack ^objects entries value-of]
+  (.add stack "}")
+  (loop [i (dec (alength entries))]
+    (when (>= i 0)
+      (let [^objects e (aget entries i)]
+        (.add stack (value-of e))
+        (.add stack " ")
+        (.add stack (Text. (aget e 0)))
+        (when (pos? i) (.add stack " ")))
+      (recur (dec i)))))
+
+(defn- push-texts!
+  [^ArrayList stack ^objects texts close]
+  (.add stack close)
+  (loop [i (dec (alength texts))]
+    (when (>= i 0)
+      (.add stack (Text. (aget texts i)))
+      (when (pos? i) (.add stack " "))
+      (recur (dec i)))))
+
+(defn- map-entries
+  "The entries of a map whose parts are inside `depth` collections, in the
+  order of its text: by the text of the key, and by the text of the value
+  where two keys have one text. Each entry is [text of the key, the value,
+  text of the value]; the text of a value is made only where its key's text
+  is tied, and is nil elsewhere. Also the texts of the keys in the order in
+  which the map gives them."
+  [m depth]
+  (let [entries (into [] (map (fn [e] (object-array [(made (key e) depth) (val e) nil]))) (seq m))
+        keys-in-order (object-array (map (fn [^objects e] (aget e 0)) entries))
+        ^objects sorted (to-array entries)
+        n (alength sorted)]
+    (Arrays/sort sorted ^Comparator by-key-text)
+    (loop [i 0]
+      (when (< i n)
+        (let [j (long (loop [j (inc i)]
+                        (if (and (< j n) (zero? (long (compare-texts (aget ^objects (aget sorted i) 0)
+                                                                     (aget ^objects (aget sorted j) 0)))))
+                          (recur (inc j))
+                          j)))]
+          (when (< 1 (- j i))
+            (loop [k i]
+              (when (< k j)
+                (let [^objects e (aget sorted k)]
+                  (aset e 2 (made (aget e 1) depth)))
+                (recur (inc k))))
+            (Arrays/sort sorted (int i) (int j) ^Comparator by-value-text))
+          (recur j))))
+    [keys-in-order sorted]))
+
+(defn- feed-leaf!
+  "Hands a part of the thing, inside `depth` collections, when it is a leaf
+  of the walk, as `leaf` knows one, and gives true; gives false for a
+  collection whose parts the walk takes."
   [x depth take-text take-bytes take-held]
   (cond
-    (> depth max-depth) (do (take-held x) (take-text "#too-deep"))
+    (> (long depth) (long max-depth)) (do (take-held x) (take-text "#too-deep") true)
     (bytes? x) (do (take-text (str "#bytes " (alength ^bytes x) " "))
-                   (take-bytes x))
-    (vector? x) (feed-parts "[" x "]" depth take-text take-bytes take-held)
-    (record? x) (do (take-held x) (take-text (scalar-text x)))
-    (map? x) (feed-map x depth take-text take-bytes take-held)
-    (set? x) (do (take-text "#{")
-                 (take-text (apply str (interpose " " (sort (map #(text* % (inc depth) take-held) x)))))
-                 (take-text "}"))
-    (sequential? x) (feed-parts "(" x ")" depth take-text take-bytes take-held)
+                   (take-bytes x)
+                   true)
+    (vector? x) false
+    (record? x) (do (take-held x) (take-text (scalar-text x)) true)
+    (map? x) false
+    (set? x) false
+    (sequential? x) false
     :else (do (when-not (written-whole? x) (take-held x))
-              (take-text (scalar-text x)))))
+              (take-text (scalar-text x))
+              true)))
+
+(defn- feed-part!
+  "One part of the thing whose text is not made, inside `depth`
+  collections."
+  [x depth ^ArrayList stack take-text take-bytes take-held]
+  (when-not (feed-leaf! x depth take-text take-bytes take-held)
+    (let [depth (long depth)]
+      (cond
+        (vector? x) (do (take-text "[")
+                        (.add stack "]")
+                        (.add stack (Rest. x (inc depth) true)))
+        (map? x) (let [[keys-in-order entries] (map-entries x (inc depth))]
+                   (dotimes [i (alength ^objects keys-in-order)]
+                     (hand-held! (aget ^objects keys-in-order i) take-held))
+                   (take-text "{")
+                   (push-entries! stack entries
+                                  (fn [^objects e] (or (aget e 2) (Part. (aget e 1) (inc depth))))))
+        (set? x) (do (take-text "#{")
+                     (let [^objects in-order (object-array (map #(made % (inc depth)) x))
+                           sorted (aclone in-order)]
+                       (dotimes [i (alength in-order)]
+                         (hand-held! (aget in-order i) take-held))
+                       (Arrays/sort sorted ^Comparator by-text)
+                       (push-texts! stack sorted "}")))
+        :else (do (take-text "(")
+                  (.add stack ")")
+                  (.add stack (Rest. x (inc depth) true)))))))
+
+(defn- feed-made!
+  "A made text, handed whole: as `feed-part!` hands the part whose text it
+  is."
+  [t ^ArrayList stack take-text take-bytes take-held]
+  (cond
+    (string? t) (take-text t)
+    (instance? Held t) (do (take-held (.-x ^Held t)) (take-text (.-text ^Held t)))
+    (instance? Run t) (do (take-text (run-head t)) (take-bytes (.-b ^Run t)))
+    :else
+    (let [^Made m t
+          ^objects parts (.-parts m)]
+      (case (.-kind m)
+        :seq (do (take-text (.-open m))
+                 (.add stack (.-close m))
+                 (loop [i (dec (alength parts))]
+                   (when (>= i 0)
+                     (.add stack (aget parts i))
+                     (when (pos? i) (.add stack " "))
+                     (recur (dec i)))))
+        :set (do (take-text "#{")
+                 (let [^objects in-order (.-first-held m)]
+                   (dotimes [i (alength in-order)]
+                     (hand-held! (aget in-order i) take-held)))
+                 (push-texts! stack parts "}"))
+        :map (let [^objects keys-in-order (.-first-held m)
+                   n (quot (alength parts) 2)
+                   entries (object-array n)]
+               (dotimes [i (alength keys-in-order)]
+                 (hand-held! (aget keys-in-order i) take-held))
+               (take-text "{")
+               (dotimes [i n]
+                 (aset entries i (object-array [(aget parts (* 2 i)) (aget parts (inc (* 2 i)))])))
+               (push-entries! stack entries (fn [^objects e] (aget e 1))))))))
+
+(defn- feed*
+  "The walk. It keeps a stack of its own. It can throw, for a thing that
+  throws when it is read."
+  [x depth take-text take-bytes take-held]
+  (let [stack (ArrayList.)]
+    (.add stack (Part. x depth))
+    (loop []
+      (when-not (.isEmpty stack)
+        (let [task (.remove stack (int (dec (.size stack))))]
+          (cond
+            (instance? Part task)
+            (feed-part! (.-x ^Part task) (.-depth ^Part task) stack take-text take-bytes take-held)
+
+            (instance? Rest task)
+            (let [^Rest r task
+                  depth (.-depth r)]
+              (loop [s (seq (.-s r))
+                     opening (.-opening r)]
+                (when s
+                  (let [x (first s)]
+                    (when-not opening (take-text " "))
+                    (if (feed-leaf! x depth take-text take-bytes take-held)
+                      (recur (next s) false)
+                      (do (.add stack (Rest. (rest s) depth false))
+                          (.add stack (Part. x depth))))))))
+
+            (instance? Text task)
+            (hand-text! (.-t ^Text task) take-text)
+
+            :else
+            (feed-made! task stack take-text take-bytes take-held))
+          (recur))))))
 
 (defn feed
   "Gives the one text of a thing piece by piece, in order. `take-text` is
@@ -183,14 +668,21 @@
   that the thing holds, the array itself, right after the piece `#bytes n `.
   The text as a string has the bytes as hex in double quotes at that point;
   a digest takes the bytes as they are. One walk feeds both, so the two
-  cannot drift apart.
+  cannot drift apart. A piece is never a part of the text of a string, a
+  keyword or another part that is no collection: that text is in one piece.
+  The text of a key of a map, and of a part of a set, has a run of bytes in
+  it as hex, as the text as a string has it.
 
   `take-held`, when it is given, is called with each part whose text does
   not hold what the part holds, right before that part's text: a part
   inside more than `max-depth` collections, a record, a thing of a class
   that the text writes as #other, a decimal. It is called once for each
   such part, in the order of the walk, and with no part inside one that it
-  was called with: the text does not walk into it.
+  was called with: the text does not walk into it. The order of the walk:
+  the parts of a map's keys, in the order in which the map gives its keys,
+  before the map's text, and then the parts of its values in the order of
+  the text; the parts of a set's parts in the order in which the set gives
+  them, after `#{`.
 
   It can throw, for a thing that throws when it is read. `text` and
   `softland.store.door.digest/digest` turn a throw into #unreadable."
@@ -214,7 +706,12 @@
   "It never throws: a thing that throws while it is read has the text
   #unreadable."
   [x]
-  (try (text* x 0 none)
+  (try (let [sb (StringBuilder.)]
+         (feed* x 0
+                (fn [^String s] (.append sb s))
+                (fn [b] (.append sb (quoted (hex b))))
+                none)
+         (.toString sb))
        (catch Throwable _ "#unreadable")))
 
 (defn utf8
