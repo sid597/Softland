@@ -24,8 +24,8 @@
       her, across all of their connections — may hold open at once in one
       copy of the runtime. Default: 256 (matches `line/max-watches` of one
       connection while holding a root's connections and agents in one copy
-      well under `read-path`'s 900 pushes per routing id and Rama's 1,000
-      proxies per task).
+      well under `read-path`'s 18,000 pushes on one table and Rama's 20,000
+      on one table on one task, as the store's module sets it).
 
     :max-visitor-watches
       The most live watches that visitors (connections with no credential)

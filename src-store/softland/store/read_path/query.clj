@@ -67,18 +67,22 @@
     :max-checks-of-one-live-read
                              the same kept live, where each check is one
                              push. Far fewer, since Rama bounds the pushes
-                             on one table on one task: three such reads are
+                             on one table on one task: 72 such reads are
                              open at once under the next number
-    :max-pushes-on-one-task  the pushes that the read path holds at one time
-                             on one table on one task. Rama's client does
-                             not say which task a routing id is on, so every
-                             routing id of a table is counted as if it were
-                             on one task (`counted-under` in
-                             `softland.store.read-path`). It stands under
-                             Rama's own bound of 1,000 pushes on one table
-                             on one task, the default of Rama's option
-                             `pstate.proxy.limit`. A read asked once opens
-                             no push and is not held to it
+    :max-pushes-on-one-table
+                             the pushes that the read path holds at one time
+                             on one table, every routing id of it together.
+                             Rama bounds the pushes on one table on one
+                             task, and its client does not say which task a
+                             routing id is on, so every routing id of a
+                             table is counted as if it were on one task
+                             (`counted-under` in `softland.store.read-path`).
+                             It stands under the 20,000 to which the module
+                             sets Rama's option `pstate.proxy.limit`
+                             (`softland.store.module/pushes-on-one-table`),
+                             as 900 stood under its default of 1,000 until
+                             8 December 2026. A read asked once opens no
+                             push and is not held to it
     :max-paths-in-one-call   of one call of Rama's client
     :wait-ms                 how long a call of the read path waits for
                              Rama, in all
@@ -100,7 +104,7 @@
    :max-places-of-one-run           20000
    :max-checks-of-one-read          40000
    :max-checks-of-one-live-read     250
-   :max-pushes-on-one-task          900
+   :max-pushes-on-one-table         18000
    :max-paths-in-one-call           2000
    :wait-ms                         10000
    :max-acts-of-one-read            1000

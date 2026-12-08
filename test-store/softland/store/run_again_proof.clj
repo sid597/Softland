@@ -279,7 +279,7 @@
 (rama/defmodule StoreAgain [setup topologies]
   (rama/mirror-depot setup *streaming-depot (rama/get-module-name module/Store) "*streaming-depot")
   (rama/mirror-depot setup *microbatch-depot (rama/get-module-name module/Store) "*microbatch-depot")
-  (module/add-gates-and-reads topologies))
+  (module/add-gates-and-reads setup topologies))
 
 (alter-meta! #'StoreAgain assoc
              :doc "The second module of check 1: a mirror of each of the two depots of

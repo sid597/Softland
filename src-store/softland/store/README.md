@@ -1365,6 +1365,7 @@ is one line" and "run again" are Sid's words, of 13 October. "Batch" and
 | deciding task | The task on which the walk decided a thing. For a thing that its depot placed, the lane's task |
 | a lane's line | The acts of a lane in the order of the lane's partition of its depot |
 | `add-gates-and-reads` | In [module.clj](module.clj): adds everything of the module but its two depots, so that a second module over the same depots runs the same gates and reads |
+| `pushes-on-one-table` | In [module.clj](module.clj): what `add-gates-and-reads` sets Rama's dynamic option `pstate.proxy.limit` to, once for the module and so for each of its tables, 20,000: how many pushes Rama opens on one table on one task. Of 8 December 2026 |
 | run again | A second run of the gates over the two depots from their beginning, by a second module, into tables of its own |
 | out of its line | Said of an act whose decision is not in the order of its lane's partition; "The order of a lane's acts after a failure" gives the rule |
 | routing id | The first argument of `answer-by-act-id`: the lane of the act-id, for both depots. `routing-id` in [rows.clj](record/rows.clj) |

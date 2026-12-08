@@ -55,15 +55,31 @@
             [softland.store.module.microbatch-gate :as microbatch-gate]
             [softland.store.module.streaming-gate :as streaming-gate]))
 
+(def pushes-on-one-table
+  "What the module sets Rama's dynamic option `pstate.proxy.limit` to, for
+  each of its tables: how many pushes Rama opens on one table on one task
+  before it refuses the next (its default is 1,000). The read path holds
+  fewer than this, counting every routing id of a table as on one task
+  (`:max-pushes-on-one-table` in `softland.store.read-path.query`).
+
+  The option is set once for the module, and Rama takes it for each table
+  that names none of its own, so no table of a gate is left at the
+  default. A deployment can set another value at deploy, or later on the
+  Cluster UI. `src-store/OPEN-QUESTIONS-rama.md`, section 4, says what was
+  seen of what it bounds and of what open pushes cost an act."
+  20000)
+
 (defn add-gates-and-reads
-  "Takes `topologies` alone: no part that it adds needs the module's
-  `setup`, since none declares a depot or a mirror. What must hold: the
+  "Takes the module's `setup` for one option of the gates' tables, the
+  number of pushes that Rama opens on one (`pushes-on-one-table`), and no
+  part that it adds declares a depot or a mirror. What must hold: the
   module has a depot, or a mirror of one, under each of the names
   `*streaming-depot` and `*microbatch-depot`, each partitioned by the
   thing's `:lane`. A module that mirrors those two depots, with the same
   number of tasks, and calls it runs the same gates over them from their
   beginning, into tables of its own."
-  [topologies]
+  [setup topologies]
+  (set-launch-module-dynamic-option! setup "pstate.proxy.limit" pushes-on-one-table)
   (streaming-gate/add-to topologies)
   (microbatch-gate/add-to topologies)
   (door-reads/add-to topologies))
@@ -72,7 +88,7 @@
 (defmodule Store [setup topologies]
   (declare-depot setup *streaming-depot (hash-by :lane))
   (declare-depot setup *microbatch-depot (hash-by :lane))
-  (add-gates-and-reads topologies))
+  (add-gates-and-reads setup topologies))
 
 (alter-meta! #'Store assoc
              :doc "The store's module: the two depots of acts, the two gates and the

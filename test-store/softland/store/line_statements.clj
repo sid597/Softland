@@ -103,7 +103,7 @@
   (rama/module {:module-name module-name} [setup topologies]
     (rama/declare-depot setup *streaming-depot (rama/hash-by :lane))
     (rama/declare-depot setup *microbatch-depot (rama/hash-by :lane))
-    (module/add-gates-and-reads topologies)))
+    (module/add-gates-and-reads setup topologies)))
 
 (defn- query-of
   "Takes a read of the judge's: {:lane :start :max-count :asker

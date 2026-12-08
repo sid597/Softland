@@ -40,7 +40,7 @@
 
    :keep-more-reads-live
    {:from #{:read-live}
-    :says "the read path already holds as many pushes on one table as it may on one task, counting every routing id of the table as on one task, and this read needs one more there; the read opened none of them, and a read asked once is not held to that number"}
+    :says "the read path already holds as many pushes on one table as it may, counting every routing id of the table as on one task, and this read needs one more there; the read opened none of them, and a read asked once is not held to that number"}
 
    :keep-the-read-live
    {:from #{:the-askers-function}
@@ -71,7 +71,7 @@
    :threw     "the name of the class of what Rama's client threw"
    :said      "the message of what Rama's client threw"
    :waited-ms "how long the call waited, in milliseconds"
-   :what      "what was too many: `:places-of-one-run`, `:checks-of-one-read`, or `:pushes-on-one-task`"
+   :what      "what was too many: `:places-of-one-run`, `:checks-of-one-read`, or `:pushes-on-one-table`"
    :most      "the greatest number of them that one read may hold, or for the pushes that the read path may hold"
    :lane      "the lane whose permissions passed the bound"
    :because   "why a live read ended, one of `because`"

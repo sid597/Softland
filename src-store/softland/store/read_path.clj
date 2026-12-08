@@ -229,8 +229,8 @@
 
 (defn- no-room
   [^ReadPath read-path]
-  {:what :pushes-on-one-task
-   :most (:max-pushes-on-one-task (.-numbers read-path))})
+  {:what :pushes-on-one-table
+   :most (:max-pushes-on-one-table (.-numbers read-path))})
 
 (defn- gather
   "Waits for async futures that were all sent already, up to `deadline`."
@@ -494,7 +494,7 @@
 (defn- join!
   [^ReadPath read-path id sources]
   (when (seq sources)
-    (let [most (:max-pushes-on-one-task (.-numbers read-path))
+    (let [most (:max-pushes-on-one-table (.-numbers read-path))
           [_ after]
           (swap-vals! (.-held read-path)
                       (fn [held]

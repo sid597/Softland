@@ -78,8 +78,7 @@
   read where the asker's lane lives opens one more, for its counts of
   pushes; the check of a lane's acts opens two more, each with small
   bounds of a read of acts; the check of a lane that builds on 1,024 lanes
-  opens two more: one at the default numbers, and one that may hold 6,000
-  pushes on one table and waits two minutes. It owns atoms: what
+  opens one more, at the default numbers. It owns atoms: what
   it holds of the cluster, the lines that it showed, each permission that it
   made, each thing that the door sent, and each live read that it opened.
   Near the end it starts the module again in the cluster, by Rama's module
@@ -1831,7 +1830,7 @@
   (let [ipc (:ipc @round)
         m (:module @round)
         ;; a read path that may hold three pushes on one table, every routing id of it together
-        rp (read-path/open ipc m {:max-pushes-on-one-task 3})
+        rp (read-path/open ipc m {:max-pushes-on-one-table 3})
         level? (fn [] (= (:counts (held rp)) (counts-of-pushes rp)))
         _ (doseq [lane [:p87 :q87]] (make! lane (person :alice)))
         _ (put! (person :alice) :p87 (into [(fact :a :text "a") (fact :b :text "b")]
@@ -1867,7 +1866,7 @@
                        (run! leave! opened)
                        [while-open (held rp)])))
         ;; the facts by value are another table; and an open read that comes to need more pushes
-        rp-tables (read-path/open ipc m {:max-pushes-on-one-task 6})
+        rp-tables (read-path/open ipc m {:max-pushes-on-one-table 6})
         level-tables? (fn [] (= (:counts (held rp-tables)) (counts-of-pushes rp-tables)))
         _ (doseq [lane [:n87 :f87]] (make! lane (person :alice)))
         _ (mark! :f87 (person :alice) #{:parent})
@@ -1884,7 +1883,7 @@
         _ (leave! in-base)
         ;; the base through a home: a read holds one push on the home's own rows, the home being a lane that is
         ;; not made, and on the base's facts the base's own rows, everyone's permission and the place, under the home
-        rp-home (read-path/open ipc m {:max-pushes-on-one-task 4})
+        rp-home (read-path/open ipc m {:max-pushes-on-one-table 4})
         level-home? (fn [] (= (:counts (held rp-home)) (counts-of-pushes rp-home)))
         via (fn [home e] {:asks [:place e :size] :asker (person :alice) :lanes [home :base]})
         first-of-home (live rp-home (via :unmade-87a :e-01))
@@ -1911,7 +1910,7 @@
         _ (put! (person :alice) :f88 [(fact :block-2 :parent :canvas-88)])
         outgrown (wait-until #(some :ended (changes outgrows)))
         after-outgrown [(read-path/open-count one-check) (held one-check) (leave! outgrows)]
-        full-word (fn [most] {:could-not :keep-more-reads-live :what :pushes-on-one-task :most most})]
+        full-word (fn [most] {:could-not :keep-more-reads-live :what :pushes-on-one-table :most most})]
     (check "a read path that may hold 3 pushes on one table: one live read of a place in a members lane holds 3 on the facts, the lane's own rows, her permission and the place, and 3 on the permissions by holder; the count is the count of the map's entries, one for each table"
            [{:live-reads 1 :pushes 6}
             {[:streaming :facts] 3 [:streaming :permissions-by-holder] 3} true]
@@ -1947,7 +1946,7 @@
            by-table)
     (check "two places come into the farther order in one act under that open read, so it comes to need two checks more, one push more on the facts than the read path may hold: the read ends with the word and why, and holds nothing"
            [{:ended {:could-not :keep-the-read-live :because :no-room-for-a-push-it-came-to-need
-                     :what :pushes-on-one-task :most 6}}
+                     :what :pushes-on-one-table :most 6}}
             [{:live-reads 0 :pushes 0} {:pushes {} :counts {} :reads {}} :not-open]]
            [(when ended (last (changes grows))) after-ended])
     (check "a read that starts from the base holds the base's own rows, everyone's permission and a place on its facts, and everyone's holder run on its permissions by holder"
@@ -3437,9 +3436,7 @@
         placed (counting #(ask place-query))
         pointed (counting #(ask points-query))
         at-default (read-path/open (:ipc @round) (:module @round))
-        turned-away (counting #(live at-default points-query))
-        raised (read-path/open (:ipc @round) (:module @round) {:max-pushes-on-one-task 6000 :wait-ms 120000})
-        too-many-checks (counting #(live raised points-query))
+        too-many-checks (counting #(live at-default points-query))
         word-of (fn [counted] (select-keys (:result counted) [:could-not :what :most]))
         lanes-of (fn [answer] (into {} (map (fn [[place p]] [place (:lane p)])) (:places answer)))]
     (check "a person makes 1,024 lanes, and then a lane whose making act carries limits that name 1,024 lanes to build on and a builds-on fact that names them all, each act at its maker's own limits: each is taken"
@@ -3451,17 +3448,17 @@
     (check "through that lane, what points at a thing, asked once, comes back from the last lane of the list, the one that marks the key: its place is checked in each of the 1,024 lanes nearer, under the 40,000 checks of one read asked once"
            {[:block-1 :pointer] :wide-1023}
            (lanes-of (:result pointed)))
-    (check "the same kept live, on a read path at the default numbers, is turned away as data and before its checks: a read through 1,025 lanes needs a push of each lane's own rows, all on one table, and the read path holds 900 pushes on one table, since it counts every routing id of a table as if it were on one task; each push that the read opened was closed, and the read path holds no live read and no push"
-           [{:could-not :keep-more-reads-live :what :pushes-on-one-task :most 900} true {:live-reads 0 :pushes 0}]
-           [(word-of turned-away) (= (:opens turned-away) (:closes turned-away)) (read-path/open-count at-default)])
-    (check "the same kept live, on a read path that holds 6,000 pushes on one table and waits two minutes, ends with the fault of :checks-of-one-read and no error: the match is in the 1,025th lane, so its place is checked in 1,024 lanes nearer, one push each, more than the 250 checks of one live read; no push was refused, each push that the read opened was closed, and the read path holds no live read and no push"
+    (check "the read path at its default numbers holds 18,000 pushes on one table, counting every routing id of a table as if it were on one task, under the 20,000 pushes to which the module sets Rama's bound on one table on one task"
+           [18000 true]
+           [(:max-pushes-on-one-table query/default-numbers)
+            (< (long (:max-pushes-on-one-table query/default-numbers)) (long module/pushes-on-one-table))])
+    (check "the same kept live, on a read path at the default numbers, ends with the fault of :checks-of-one-read and no error: it holds a push of each of the 1,025 lanes' own rows, all on one table, under the 18,000; the match is in the 1,025th lane, so its place is checked in 1,024 lanes nearer, one push each, more than the 250 checks of one live read; no push was refused, each push that the read opened was closed, and the read path holds no live read and no push"
            [{:could-not :serve-a-read-that-large :what :checks-of-one-read :most 250} true {:live-reads 0 :pushes 0}]
-           [(word-of too-many-checks) (= (:opens too-many-checks) (:closes too-many-checks)) (read-path/open-count raised)])
+           [(word-of too-many-checks) (= (:opens too-many-checks) (:closes too-many-checks)) (read-path/open-count at-default)])
     (shown "a lane that builds on 1,024 lanes: its making" (pr-str (:answer (:answer made)))
            "| a place asked once, from" (pr-str (:lane (:place (:result placed)))) "in" (:selects placed) "selects and" (:queries placed) "queries"
            "| what points at a thing, asked once:" (pr-str (lanes-of (:result pointed))) "in" (:selects pointed) "selects and" (:queries pointed) "queries"
-           "| kept live at the default numbers:" (pr-str (word-of turned-away)) "after" (:opens turned-away) "pushes opened"
-           "| kept live with 6,000 pushes on one table:" (pr-str (word-of too-many-checks)) "after" (:opens too-many-checks) "pushes opened and" (:closes too-many-checks) "closed")))
+           "| kept live at the default numbers:" (pr-str (word-of too-many-checks)) "after" (:opens too-many-checks) "pushes opened and" (:closes too-many-checks) "closed")))
 
 (defn- the-checks-of-the-first-cluster
   "Runs the checks in the order in which the proof tells them. Later checks

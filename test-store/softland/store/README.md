@@ -667,12 +667,13 @@ Rama's test tool, and lets it go on.
 - many askers and many pushes at once: the tests `one-push-for-one-thing`, `the-read-paths-own-bound-on-its-pushes` and `the-function-and-its-threads` run a few threads.
   The test `the-read-paths-own-bound-on-its-pushes` holds the bound with the
   numbers 3, 6 and 4; the test `a-lane-that-builds-on-1024-lanes` holds that a
-  read at the default, 900, is turned away before it opens the pushes of 1,025
-  lanes, and, on a read path that may hold 6,000 on one table, opens some
-  thousands of pushes across the cluster's four tasks with none refused by
-  Rama. No check opens on one table of one task as many pushes as Rama allows
-  there, 1,000 by default: the measures ask for 1,000 reads on one lane, and a
-  probe of the build counted Rama's;
+  read at the default numbers, which hold 18,000 pushes on one table, opens some
+  thousands of pushes across the cluster's four tasks, the pushes of 1,025
+  lanes' own rows among them, with none refused by Rama, and ends with the
+  fault of its checks. No check opens on one table of one task as many pushes
+  as Rama allows there, 20,000 as the module sets it: the measures ask for
+  1,000 reads on one lane, and a probe of 8 December 2026 counted Rama's
+  (`src-store/OPEN-QUESTIONS-rama.md`, 4);
 - that the read path's count stands for Rama's: the read path counts every
   routing id of a table together, in one process; Rama counts by task, over
   every client. So for its own pushes the read path's count is never below

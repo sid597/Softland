@@ -44,7 +44,7 @@ disassembling it. Nothing below comes from inside the jar.
 | 1 | A watched row that holds a byte array is sent whole | open |
 | 2 | Which task a partitioning key goes to | open |
 | 3 | `genHashingIndexKeys` outside a test | open, but for a select; the store no longer rests on it |
-| 4 | `pstate.proxy.limit` | open, but that it can be set |
+| 4 | `pstate.proxy.limit` | seen for what it bounds, one table on one task; open for all clients together, and for its cost on a cluster |
 | 5 | The order of String keys with rare letters | open |
 | 6 | The threads of Rama's client | answered for callbacks |
 | 7 | A path that Rama does not serve | open for the stopped worker |
@@ -133,9 +133,9 @@ what the read path does is these keys. Whether the read path changes is Sid's, a
 
 ## 4. `pstate.proxy.limit`
 
-**Open.** What the option bounds: one PState on one task, all the PStates of a task, or a module,
-and whether for all clients together. What a higher value costs a task. Whether a refused opening is
-meant to be slow and to log much.
+**Open.** Whether the bound is of all clients together, or of each. What a higher value costs a task
+on a cluster, where the askers' functions run in another process. Whether a refused opening is meant
+to be slow and to log much.
 
 **Rama's sources.** The option can be set for one PState when a module is launched; Rama's Clojure
 API uses it as its example: `(set-launch-pstate-dynamic-option! setup $$my-pstate
@@ -152,14 +152,49 @@ that was closed made room for one more. About 10,000 openings that Rama refused 
 98,794 that it refused in one run left 8.8 million lines of log, about 1.0 GB. With 898 open on runs
 that hold the rows being written, one act took a middle of 15.5 ms where it took 4.7 ms; with 100
 open, 4.9 ms; with 898 open on rows that are not written, no more than with one (`reads/RECEIPT.md`,
-sections 1 and 12; `reads/PROGRESS.md`, rulings 87 and 91). No run set the option.
+sections 1 and 12; `reads/PROGRESS.md`, rulings 87 and 91). No run of October set the option.
 
-**Meanwhile.** The read path holds 900 on one table, counting every routing id of the table as on
-one task, and turns a read away itself, at once (`:max-pushes-on-one-task` in
+**Seen on 8 December 2026, with the option set.** The store's module sets the option to 20,000, once
+for the module, and Rama takes it for each table (`pushes-on-one-table` in
+[module.clj](softland/store/module.clj)). One run on Sid's machine (AMD Ryzen 9 9900X, 24 threads,
+OpenJDK 21.0.13.1; the in-process cluster of 4 tasks, 2 threads and 2 workers; a heap of 24 GiB). The
+probe and its output are in `/mnt/data/projects/research/softland/pushes-2026-12-08/`: the probe of
+`reads/runs/raw-rp-probe-limit.clj` and M2 of the read measures, in one run.
+
+- What the option bounds: one table on one task. 20,000 pushes opened on the streaming facts, all on
+  one task, in 9.2 s, and the next was refused. Then the same table on another task opened the 3
+  that the probe asked for. On the first task, another table of the same gate (the streaming facts by value) then opened 20,000,
+  and a table of the other gate (the microbatch facts) 20,000, each then refused. With 10 of the
+  first 20,000 closed, 10 more opened on the first table and the next was refused. 60,003 pushes
+  were open at once on one machine.
+- What live reads cost an act, through the door and the read path. One maker sends acts of one fact
+  of 100 bytes into a streaming lane, 100 a second, 400 counted after 100 that are not, each timed
+  from the call of `send-act` to its return, which is the streaming depot's ack. One asker holds the
+  live reads in the lane, on a read path that holds 18,000 pushes on one table.
+  - Each read on another place that no act writes: a middle of 5.6 ms with 1 read, 5.2 ms with
+    1,000 and 4.7 ms with 17,997; the slowest 1 in 100 at 39, 40 and 105 ms.
+  - Each read on another run that holds the places that the acts write, which go round 256 places:
+    a middle of 5.4 ms with 1 read, 17.2 ms with 1,000 and 119 ms with 17,997; the slowest 1 in 100
+    at 41, 53 and 886 ms. With 1,000 the maker fell behind its pace by a middle of 1.6 s; with
+    17,997 it sent its 500 acts in 75.5 s where its pace was 5 s, about 6.6 acts a second.
+  - With 17,997 such runs the askers were told 4,091,555 changes, where one for each act and each
+    read would make 8,998,500, and Rama sent no resync. Whether Rama joined changes, or they were
+    still on their way 3 s after the last act, the run does not tell. The process held 4.3 GB of heap
+    with those reads open, 256 rows each.
+  - Asking for 18,000 reads took 18 s on places and 22 s on runs: 17,997 opened, and 3 were turned
+    away at once with the read path's own word, its count of the facts at 18,000.
+- Each number is of one process that is the cluster, the read path and the askers at once, so a
+  time holds the askers' own work beside the gate's.
+
+**Meanwhile.** The read path holds 18,000 on one table, counting every routing id of the table as on
+one task, and turns a read away itself, at once (`:max-pushes-on-one-table` in
 [read_path/query.clj](softland/store/read_path/query.clj); the read path's
-[page](softland/store/read_path/README.md), "The read path bounds its own pushes"). The 900 is
-kept and not decided. So no task can be asked by one process for more than 900, whatever the
-routing ids; and one process holds 900 on one table in all, whatever the number of tasks.
+[page](softland/store/read_path/README.md), "The read path bounds its own pushes"). The 20,000 and
+the 18,000 are the numbers of the build of 8 December 2026, which followed Sid's answers of that
+day. So no task can be asked by one process for more than 18,000 on one table, whatever the routing
+ids; and one process holds 18,000 on one table in all, whatever the number of tasks. A second
+process that reads the same tables keeps a count of its own, and Rama's 20,000 may be for both
+together, which is open.
 
 ## 5. The order of String keys with rare letters
 
