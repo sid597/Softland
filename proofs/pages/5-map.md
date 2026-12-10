@@ -1,14 +1,15 @@
 # 5 Map — the forms, and the mathematics that exists for them
 
-Provisional, RUN 1, 10 December 2026. A session's reading; nothing here is
-agreed. It rests on [4-forms.md](4-forms.md), and it takes the first map
-([seeds](seeds-2026-12-10.md), section 9) as done work: what stands there is
-not written again.
+RUN 1, 10 December 2026, with RUN 2's rows of 11 December, each marked
+**RUN 2**. A session's reading. It rests on [4-forms.md](4-forms.md), and it
+takes the first map ([seeds](seeds-2026-12-10.md), section 9) as done work:
+what stands there is not written again. Where the forms did not change, the
+map is as RUN 1 left it.
 
-After each result, how firm its statement is. **Checked**: looked up today on
-the web, in the paper's abstract or a source that quotes it. **Memory**: not
-looked up today. **Seeds**: looked up that day by the earlier session.
-**Lean**: a theorem in `proofs/Softland/`, by name.
+After each result, how firm its statement is. **Checked**: looked up on the
+web on the day the row was written, in the paper's abstract or a source that
+quotes it. **Memory**: not looked up. **Seeds**: looked up by the earlier
+session. **Lean**: a theorem in `proofs/Softland/`, by name.
 
 ## His question, answered straight
 
@@ -105,8 +106,9 @@ a finite history breaks.
 
 ### B. Can alone, can always alone
 
-`ThoseWhoMayCan`, `InsideCanAlways`, `NoWallAround`, `CanAlwaysReply`,
-`OthersCanEnd`. Field: branching-time logic, games, control theory. Object:
+`ThoseWhoMayCan`, `ContentCanBeAdded`, `CanReplyWhileAnswered`,
+`EnoughCanEnd`, `HoldersCanClose`; and "never alone": `FewerCannotEnd`,
+`OneAloneCannot`. Field: branching-time logic, games, control theory. Object:
 the tree of all histories, and sets of parties.
 
 - "From wherever it has led, it can still be reached" is not a property of
@@ -126,10 +128,22 @@ the tree of all histories, and sets of parties.
   sublanguage"). Ramadge and Wonham, 1987. Checked. That it is computed for a
   finite world: memory. This answers the seeds' fourth question: there is a
   largest such set of acts, not a least.
+- **RUN 2. So many of them, and no fewer.** The groups that can act alone
+  form a *quorum system*; two such groups must share a member, or each can
+  act against the other (a *coterie*: Garcia-Molina and Barbara, 1985.
+  Checked). With 1 of n, two holders are two groups that do not meet (X102).
+  When the members can change, the change must be agreed by a group of the
+  old members ("joint consensus": Ongaro and Ousterhout, 2014. Memory). So
+  letting a holder in takes the number too (X103).
+- **RUN 2. "Can always" as a property to check.** In a finite world it is
+  "from every state reached, some path reaches it", checked in time linear in
+  the world (Clarke, Emerson and Sistla, 1986. Memory). A "never alone" is
+  the denial of a coalition's "can" in ATL. With any number of parties no
+  method decides such questions in general (Apt and Kozen, 1986. Memory).
 
 ### C. Who may, and where a "may" comes from
 
-`GivenByAHolder`, `TiesBackToAPerson`, `LentIsCapped`, `CanGive`,
+`GivenByAHolder`, `TiesBackToAPerson`, `LentNeverEndsItsSource`, `CanGive`,
 `NothingByName`. Field: access-control theory, order theory. Object: a graph
 of who gave what to whom; least fixed points.
 
@@ -155,6 +169,18 @@ of who gave what to whom; least fixed points.
   deputy". Hardy, 1988. Memory. It is what S48 and S55 forbid.
 - A function that comes out the same under renaming depends on finitely many
   names, and they can be listed. Gabbay and Pitts, 2002. Memory. Not in Lean.
+- **RUN 2. Who can ever come to hold this, for rules like ours.** For rules
+  of who may add whom to a role and who may remove, the question is decided
+  and is PSPACE-complete in general, polynomial for some classes (Sasturkar,
+  Yang, Stoller and Ramakrishnan, 2006; Jha and others, 2008. Checked). Ours
+  adds a count and a lend: not covered as such.
+- **RUN 2. Lending and ending.** Taking back what was passed on is sorted
+  along three lines: whether it reaches those it was passed on to, whether it
+  overrides other grants of the same right, and whether it is a removal or a
+  lasting "no" (Hagström, Jajodia, Parisi-Presicce and Wijesekera, 2001.
+  Checked through sources that quote it; one names a fourth line). Falling
+  with the lender is their cascading removal (Griffiths and Wade, 1976.
+  Memory). "Never against its source" (S74) is not one of their lines: ours.
 
 ### D. Cannot tell
 
@@ -175,6 +201,13 @@ pairs of histories, and for each party, which states look alike.
   van der Meyden, 2017, who also carry Rushby's result over to a capability
   system. Checked. So "then or now" (X73) is a choice that the literature
   does not make for us.
+- **RUN 2. When a "may" begins or ends.** The definitions in use differ on
+  named kinds of flow ("facets") that some allow and others forbid (Broberg,
+  van Delft and Sands, 2015. Checked: the paper and that it sorts by facets).
+  Common to them: what a party has learned cannot be taken back, only what
+  she learns from now on (Askarov and Chong, 2012. Memory). `CannotTell` is
+  said that way; what she keeps of before, and what a newcomer reads of
+  before, are open choices (X107).
 
 ### E. The same in any order
 
@@ -193,6 +226,16 @@ that do not depend on each other (a *trace*; Mazurkiewicz, 1977; memory).
   stay possible has no algorithm in general. Pnueli and Rosner, 1990.
   Checked: undecidable already for two that do not see each other. For checks
   of this kind: Tripakis, 2004. Memory.
+- **RUN 2. A point of a line.** Reading another line as it stood at a point
+  never changes, so it is safe with no order (CALM). Following is reading the
+  present: safe for a read, unsafe for a verdict. `PointsKeep`.
+- **RUN 2. A thing that must reach every layer.** A rule can be kept with no
+  agreement between the lines exactly when any two states that each keep it
+  can be put together and still keep it (*invariant confluence*: Bailis and
+  others, 2014. Checked). "No act is judged by an older value than the
+  newest" is not of that kind. So S25 for verdicts needs an order, or becomes
+  "never older than its own line has named", with a marker put on each line
+  to bring it up (X104; the marker: memory).
 
 ### F. Reads, the road, a deploy, a choice
 
@@ -216,14 +259,18 @@ that do not depend on each other (a *trace*; Mazurkiewicz, 1977; memory).
 
 | A statement or a finding | What is known |
 |---|---|
-| S44, S50, X7, X64: ending one another | a race; a guard only with k of n |
-| S25, S49, S59, X5, X66: one moment across layers | without an order, only what never changes can be read |
-| S34 across time, X73 | more than one meaning once "may"s change, and no agreed one |
+| S44, S50, S73, X64, X102: ending one another | a race; a guard only with k of n, and groups that can act alone must meet: from 2 of n on |
+| S44, S73, X103: who lets a holder in | a change of the members is safe only if a group of the old members agrees |
+| S32, S74, W4: what is lent, and ending | three known lines (how far it reaches, what it overrides, removal or lasting "no"); "never against its source" is ours |
+| S25, S49, S59, X66, X104: one moment across layers | without an order, only what never changes can be read; "nobody stays behind" for verdicts is not kept without one |
+| S75, S46: following or staying at a point | staying is a snapshot and is safe; following is safe for reads only |
+| S34 across time, X73, X107 | more than one meaning once "may"s change; common ground: only what she learns from now on can be withheld |
 | S16, S18, S52, X72: sorting an ask | no general test; a reply is a claim |
 | S50 after S11 | more acts from inside can break a "can always" |
 | S53, X68: passing down | nothing stuck on a tree; on a circle it can be |
 | a "never" that speaks of two layers | checks that each see one line hold it only by refusing more; no algorithm says whether they can and still allow what must stay possible |
-| "can she ever hold this" (seeds, section 11) | no algorithm for free rules; polynomial for rules of delegation |
+| "can she ever hold this" (seeds, section 11) | no algorithm for free rules; polynomial for rules of delegation; PSPACE-complete for rules of who may add and remove whom |
+| "can always", as something to check | linear in a finite world; no general method for any number of parties |
 | "a set of acts that has both, and a least one" (seeds, section 11) | a largest exists; no least |
 | "it can be proved" (S31, S34) | a "never" by an invariant; "cannot tell" by three local checks; "can always" by a way and an invariant |
 
@@ -242,6 +289,8 @@ Not in the literature as such, as far as this session knows:
    with its range, its default, and the ones who set it.
 5. **The whole as one theory with a model**: must-hold sentences of all five
    kinds, and one design that holds them at once.
+6. **RUN 2. Closed only on purpose**, and **a lend that is never used
+   against its source**.
 
 ## What the map says that bears on a design
 
@@ -265,7 +314,8 @@ sentence of the first map that stands.
    thing never changes: the wall is one lemma for any design.
    `Theory.behind_the_wall`.
 7. Keep the rules for giving, lending and ending within the decided kind:
-   each grant by a holder, one condition for each rule. Not in Lean.
+   each grant by a holder, one condition for each rule; the number as a plain
+   threshold. Not in Lean.
 8. With no order between layers, a verdict reads from another layer only what
    never changes. A default that judges, the end of a lend, "does she still
    answer for it": each is named by its version, or is an act on the reader's
@@ -285,7 +335,9 @@ sentence of the first map that stands.
     change the thing, and which "may"s over it still tie back.
     `Building.adoption`.
 14. With two parties that can each end the other, whoever acts first holds
-    the layer alone. Not in Lean.
+    the layer alone. So the number is at least 2 wherever two hold a layer,
+    and "the others can end one" starts at three holders (RUN 2, X102).
+    `Theory.OneAloneCannot`, `Theory.EnoughCanEnd`; not proved.
 15. An old record runs the same after a deploy that leaves the step alone for
     old acts. `Theory.old_record_runs_the_same`.
 16. The floor can be counted: it is the parties named in `NothingByName`
@@ -293,6 +345,23 @@ sentence of the first map that stands.
     that" sentences, and a real "or" marks a choice (seeds 8). Not in Lean.
 17. A design proves "cannot tell" one act at a time, by three local facts,
     not by a search over pairs of histories. Not in Lean.
+18. RUN 2. Whatever takes the number to end a holder also takes it to let one
+    in and to lower the number (X103). `Theory.FewerCannotEnd`; not proved.
+19. RUN 2. A layer that is begun and not closed has, at every state, a holder
+    who is someone inside: "closed only on purpose" and "never left with
+    nobody" are one invariant. Not in Lean.
+20. RUN 2. A borrower's act is refused if it would narrow its source, and a
+    "may" does not outlive the "may" it came from (X108).
+    `Theory.LentNeverEndsItsSource`, `Theory.TiesBackToAPerson`; not proved.
+21. RUN 2. Each layer keeps what it said at each point; then staying is safe
+    with no order. `Theory.PointsKeep`; not proved.
+22. RUN 2. What the software decides by cannot both reach every layer's
+    verdicts at once and leave the layers without an order: each act names
+    the point that judges it, or this kind of change is ordered against every
+    line (X104). Not in Lean.
+23. RUN 2. A read takes from beneath only what the reader may see; an ask and
+    a resting are heard with no check on the other layer (X107, sentence 8).
+    `Theory.ReadIsNearestFirst`, `Theory.CannotTell`; not proved.
 
 ## What was looked up today
 
@@ -300,6 +369,11 @@ Looked up on the web on 10 December 2026, each for its statement only, in an
 abstract or a source that quotes the paper: Schneider 2000; Basin and others
 2012; Clarkson and Schneider 2010; Ramadge and Wonham 1987; Harrison, Ruzzo
 and Ullman 1976; Lipton and Snyder 1977; Li, Mitchell and Winsborough; Rushby
-1992; Eggert and van der Meyden 2017; Pnueli and Rosner 1990. No paper was
-read in full. What is marked "memory" was not looked up: a design or a proof
-that comes to lean on one of those should look it up first.
+1992; Eggert and van der Meyden 2017; Pnueli and Rosner 1990. On 11 December
+2026, in the same way: Garcia-Molina and Barbara 1985 (coteries meet
+pairwise); Sasturkar and others 2006, with Jha and others 2008 (PSPACE-
+complete); Hagström and others 2001 (the three lines; sources differ on a
+fourth); Bailis and others 2014 (invariant confluence is necessary and
+sufficient); Broberg, van Delft and Sands 2015 (facets). No paper was read in
+full. What is marked "memory" was not looked up: a design or a proof that
+comes to lean on one of those should look it up first.

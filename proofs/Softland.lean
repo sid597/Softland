@@ -12,5 +12,5 @@ import Softland.M0.Text
 import Softland.M0.World
 import Softland.Search
 import Softland.Theory
-import Softland.M0.Design
-import Softland.M0.Forms
+-- Softland.M0.Design and Softland.M0.Forms are not built here until a builder
+-- has held M0 to the theory of run 2 (the structure `Design` gained questions).
