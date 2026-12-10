@@ -226,7 +226,7 @@ starts.
 | `proofs/pages/sources.md`, `sources-earlier.md`, `store-as-built.md` | Gathered: his words of 9 and 10 December, his earlier lines by topic, the store's decisions. |
 | `proofs/pages/findings/` | Findings by kind: `contradictions.md`, `empty-cells.md`, `histories.md`, `forms.md`, `read-back.md`. |
 | `proofs/pages/read-back/` | The two blind read-backs, and the comment-free copy of the theory that one reader was given. |
-| `proofs/pages/packets/A.md` | Packet A: what RUN 1 asks of Sid. |
+| `proofs/pages/packets/A.md` | Packet A: what RUN 1 asks of Sid, on one short page. `A-detail.md` beside it is the full list, for looking a thing up. |
 | `proofs/pages/briefs/run-1/` | The briefs RUN 1 gave its subagents, as given. |
 | `proofs/compare/` | The harness: the same acts through the gate's own Clojure and through M0. `histories/` holds each history shown. |
 | `proofs/scripts/stale.py`, `bare.py` | Reports ids named at a version the pages no longer hold; prints a Lean file without its comments. |
