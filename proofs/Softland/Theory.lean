@@ -67,6 +67,16 @@ inductive Reply (L X : Type) where
   /-- It cannot be made inside: it needs new code from outside. -/
   | needsCode
 
+/-- What an act can say about the layer whose line it is on: a voice. That an
+act says "close" is the question `closes`. -/
+inductive Voice (P : Type) where
+  /-- End this party's holding of the layer. -/
+  | endHolding (p : P)
+  /-- Let this party hold the layer. -/
+  | letIn (p : P)
+  /-- Set the layer's number to this. -/
+  | setNumber (n : Nat)
+
 /-- The sorts of a design: its states, acts, parties, layers, things, and the
 values a thing can have. A value is opaque: no form looks inside one. -/
 structure Sorts where
@@ -77,7 +87,7 @@ structure Sorts where
   Thing : Type
   Val : Type
 
-/-- **The questions that any design answers.** The last six were added by
+/-- **The questions that any design answers.** The last seven were added by
 RUN 2; the others are as RUN 1 had them. -/
 structure Design (w : Sorts) where
   /-- The machine: one step, the first start, and which acts can be sent from
@@ -151,6 +161,10 @@ structure Design (w : Sorts) where
   point. A design in which no verdict on another layer's act leans on the
   common layer answers 0 for every act. -/
   judgedAt : w.State → w.Act → Nat
+  /-- Added by RUN 2 (third ask). If the act is a voice: what it says about
+  the layer whose line it is on. A design in which a deed over a layer itself
+  is done by one act of one holder answers `none` for every act. -/
+  voice : w.Act → Option (Voice w.Party)
 
 /-- Two histories that are the same but for the acts that `hidden` marks. -/
 inductive SameBut {α : Type} (hidden : α → Prop) : List α → List α → Prop where
@@ -184,6 +198,22 @@ inductive PassedFrom {w : Sorts} (d : Design w) : w.Act → w.Act → Prop where
       PassedFrom d q' q
   | more (q'' q' q : w.Act) : d.asks q'' ≠ none → d.names q'' q' → PassedFrom d q' q →
       PassedFrom d q'' q
+
+/-- A list of two or more different members has one that is not a given one. -/
+theorem exists_ne_of_two {α : Type} (p : α) :
+    ∀ l : List α, l.Nodup → 2 ≤ l.length → ∃ r, r ∈ l ∧ r ≠ p
+  | [], _, h => by simp at h
+  | [_], _, h => by simp at h
+  | x :: y :: rest, hn, _ => by
+    have hxy : x ≠ y := by
+      intro e
+      have h1 := (List.nodup_cons.mp hn).1
+      exact h1 (by rw [e]; simp)
+    by_cases hx : x = p
+    · refine ⟨y, by simp, ?_⟩
+      intro hy
+      exact hxy (hx.trans hy.symm)
+    · exact ⟨x, by simp, hx⟩
 
 namespace Design
 
@@ -270,20 +300,23 @@ def Unchanged (s t : w.State) : Prop :=
   (∀ L x, d.decidesBy s L x ↔ d.decidesBy t L x) ∧
   (∀ p, d.here s p ↔ d.here t p)
 
-/-- Two states that give every question the same answer, the lines and their
-points apart. -/
+/-- Two states that give every question the same answer, the lines and what
+was said at their points apart. The point at which each act is judged is
+among the answers. -/
 def Alike (s t : w.State) : Prop :=
-  d.Unchanged s t ∧ (∀ a, d.heard s a ↔ d.heard t a) ∧ (∀ p a, d.shown s p a ↔ d.shown t p a)
+  d.Unchanged s t ∧ (∀ a, d.heard s a ↔ d.heard t a) ∧
+  (∀ p a, d.shown s p a ↔ d.shown t p a) ∧ (∀ a, d.judgedAt s a = d.judgedAt t a)
 
 /-- A history in which every act comes after the acts it names. -/
 def Causal (h : List w.Act) : Prop :=
   ∀ h₁ b h₂, h = h₁ ++ b :: h₂ → ∀ a, d.names b a → a ∈ h₁
 
-/-- What a party can find out in a state: what a read from her own layer
-gives, what each layer says at each thing she may see, what she may, which
-acts she is shown, and whether an act of her own would be heard. -/
+/-- What a party can find out in a state: what a read from each layer she
+holds gives (her own layer among them, while she holds it), what each layer
+says at each thing she may see, what she may, which acts she is shown, and
+whether an act of her own would be heard. -/
 def SeesSame (p : w.Party) (s t : w.State) : Prop :=
-  d.reads s (d.own p) = d.reads t (d.own p) ∧
+  (∀ M, d.holds s p M → d.reads s M = d.reads t M) ∧
   (∀ M y, d.may s p Deed.see M y → d.says s M y = d.says t M y) ∧
   (∀ dd M y, d.may s p dd M y ↔ d.may t p dd M y) ∧
   (∀ a, d.shown s p a ↔ d.shown t p a) ∧
@@ -395,9 +428,10 @@ def PointsKeep : Prop :=
     d.saidAt s' L n = d.saidAt s L n
 
 /-- **Each party's own layer is hers alone.** No two parties have the same own
-layer.
+layer, and nobody's own layer is the common layer or the code.
 Rests on: S13@2. -/
-def OwnIsOnesOwn : Prop := ∀ p q, d.own p = d.own q → p = q
+def OwnIsOnesOwn : Prop :=
+  (∀ p q, d.own p = d.own q → p = q) ∧ ∀ p, d.own p ≠ d.ground ∧ d.own p ≠ d.code
 
 /-! ## Who may, who holds, and where a "may" comes from -/
 
@@ -448,7 +482,7 @@ def TiesBackToAPerson : Prop :=
     TiesTo d s dd L x (fun r => d.kind r = Kind.person ∧ ∀ q, ¬ d.cameFrom s r dd L x q) p
 
 /-- **Nothing comes along at a taking over.** Each act after which a layer
-says something at a thing where it was silent: every "may" over that thing of
+that someone holds says something at a thing where it was silent: every "may" over that thing of
 that layer ties back to one who holds the layer after the act. Each act after
 which a party holds a layer that others held and that she did not hold: every
 "may" in that layer ties back to one who holds it after the act. So a "may"
@@ -457,7 +491,8 @@ ended.
 Rests on: S37@1. -/
 def NothingComesAlong : Prop :=
   d.EachAct fun s _ s' =>
-    (∀ L x, d.says s L x = Overlay.Says.silent → d.says s' L x ≠ Overlay.Says.silent →
+    (∀ L x, (∃ r, d.holds s' r L) → d.says s L x = Overlay.Says.silent →
+      d.says s' L x ≠ Overlay.Says.silent →
       ∀ p dd, d.may s' p dd L x → TiesTo d s' dd L x (fun r => d.holds s' r L) p) ∧
     (∀ L p, (∃ r, d.holds s r L) → ¬ d.holds s p L → d.holds s' p L →
       ∀ q dd x, d.may s' q dd L x → TiesTo d s' dd L x (fun r => d.holds s' r L) q)
@@ -569,33 +604,108 @@ def EnoughCanEnd : Prop :=
     (∀ q, q ∈ l → d.holds s q L ∧ d.Someone s q) → d.number s L ≤ l.length →
     d.CanAlone (fun q => q ∈ l) s (fun t => ¬ d.holds t p L)
 
-/-- **Fewer than the number cannot.** At every state reached: take a holder of
-a layer, and any parties without her among whom fewer than the layer's number
-hold it. No history of their acts alone ends with her not holding the layer.
-Parties that do not hold the layer add nothing, so letting a new holder in,
-and lowering the number, take the number too.
-Rests on: S44@2, S73@1. -/
-def FewerCannotEnd : Prop :=
-  ∀ s, d.Reached s → ∀ L p, d.holds s p L → ∀ C : w.Party → Prop, ¬ C p →
-    (∀ l : List w.Party, l.Nodup → (∀ q, q ∈ l → C q ∧ d.holds s q L) →
-      l.length < d.number s L) →
-    ∀ h, d.By C h → d.holds (d.m.run s h) p L
-
 /-- **The holders can end what one who does not hold may.** At every state
-reached: where a party that does not hold a layer may change or give a thing
-of it, the layer's holders can, alone, bring it about that she no longer may.
+reached, in a layer that someone holds and that is not closed for good: where
+a party that does not hold the layer may change or give a thing of it, the
+layer's holders can, alone, bring it about that she no longer may. Of a layer
+that nobody holds it says nothing: there "may" is the rule for who may start
+it (X116).
 Rests on: S44@2. -/
 def HoldersCanEnd : Prop :=
-  ∀ s, d.Reached s → ∀ L p dd x, dd ≠ Deed.see → d.may s p dd L x → ¬ d.holds s p L →
+  ∀ s, d.Reached s → ∀ L p dd x, (∃ r, d.holds s r L) → ¬ d.ClosedForGood s L →
+    dd ≠ Deed.see → d.may s p dd L x → ¬ d.holds s p L →
     d.CanAlone (fun q => d.holds s q L) s (fun t => ¬ d.may t p dd L x)
 
+/-- The act says something about the layer itself: it is a voice, or it says
+"close this layer". -/
+def IsVoice (b : w.Act) (L : w.Layer) : Prop := d.voice b ≠ none ∨ d.closes b = some L
+
+/-- The party has said it, on the layer's line: by the act that is being
+judged, or by an act already on that line. -/
+def HasSaid (s : w.State) (a : w.Act) (q : w.Party) (L : w.Layer)
+    (said : w.Act → Prop) : Prop :=
+  (d.who a = q ∧ d.line a = L ∧ said a) ∨ ∃ b, b ∈ d.record s L ∧ d.who b = q ∧ said b
+
+/-- As many as the layer's number have said it: different parties, none of
+them left out by `ex`, each holding the layer now. -/
+def TheNumberHasSaid (s : w.State) (a : w.Act) (L : w.Layer) (ex : w.Party → Prop)
+    (said : w.Act → Prop) : Prop :=
+  ∃ l : List w.Party, l.Nodup ∧ d.number s L ≤ l.length ∧
+    ∀ r, r ∈ l → ¬ ex r ∧ d.holds s r L ∧ d.HasSaid s a r L said
+
+/-- Every party that holds the layer now has said it. -/
+def AllHaveSaid (s : w.State) (a : w.Act) (L : w.Layer) (said : w.Act → Prop) : Prop :=
+  ∀ r, d.holds s r L → d.HasSaid s a r L said
+
+/-- **A holding is ended only by as many voices as the number.** Each act
+after which a party no longer holds a layer that she held, that she did not
+send herself, and after which the layer is not closed for good: as many
+holders as the layer's number, she not among them, have each said "end her
+holding" on that layer's line, by this act or by an earlier one, and each of
+them holds the layer when this act is judged. All the others together do not
+do, when they are fewer than the number: with two holders that would be one
+alone.
+Rests on: S44@2, S73@1. -/
+def EndedOnlyByTheNumber : Prop :=
+  d.EachAct fun s a s' => ∀ L p, d.holds s p L → ¬ d.holds s' p L → d.who a ≠ p →
+    ¬ d.ClosedForGood s' L →
+    d.TheNumberHasSaid s a L (fun r => r = p)
+      (fun b => d.voice b = some (Voice.endHolding p))
+
+/-- **A holder is let in only by as many voices as the number.** Each act
+after which a party holds a layer that had holders and that she did not hold:
+as many holders as the number, or every holder when they are fewer, have each
+said "let her in" on that layer's line, and each holds the layer when this act
+is judged.
+Rests on: S44@2, S73@1, S29@1. -/
+def LetInOnlyByTheNumber : Prop :=
+  d.EachAct fun s a s' => ∀ L q, (∃ r, d.holds s r L) → ¬ d.holds s q L → d.holds s' q L →
+    d.TheNumberHasSaid s a L (fun _ => False) (fun b => d.voice b = some (Voice.letIn q)) ∨
+    d.AllHaveSaid s a L (fun b => d.voice b = some (Voice.letIn q))
+
+/-- **The number is lowered only by as many voices as the number.** Each act
+after which the number of a layer that has holders is lower than before: as
+many holders as the number before, or every holder when they are fewer, have
+each said "set the number to this" on that layer's line, and each holds the
+layer when this act is judged.
+Rests on: S44@2, S73@1. -/
+def NumberLoweredOnlyByTheNumber : Prop :=
+  d.EachAct fun s a s' => ∀ L, (∃ r, d.holds s r L) → d.number s' L < d.number s L →
+    d.TheNumberHasSaid s a L (fun _ => False)
+      (fun b => d.voice b = some (Voice.setNumber (d.number s' L))) ∨
+    d.AllHaveSaid s a L (fun b => d.voice b = some (Voice.setNumber (d.number s' L)))
+
+/-- **A layer is closed only by as many voices as the number.** Each act after
+which a layer that has holders is closed for good and before which it was not:
+as many holders as the number, or every holder when they are fewer, have each
+said "close this layer", and each holds the layer when this act is judged. It
+does not ask for every holder where they are more than the number: as many as
+the number could end the others and then close, so asking more of the closing
+act alone would guard nothing.
+Rests on: S72@1, S73@1. -/
+def ClosedOnlyByTheNumber : Prop :=
+  d.EachAct fun s a s' => ∀ L, (∃ r, d.holds s r L) → d.ClosedForGood s' L →
+    ¬ d.ClosedForGood s L →
+    d.TheNumberHasSaid s a L (fun _ => False) (fun b => d.closes b = some L) ∨
+    d.AllHaveSaid s a L (fun b => d.closes b = some L)
+
+/-- **Where two hold a layer, its number is at least 2.** Always.
+Rests on: S73@1. -/
+def NumberAtLeastTwo : Prop :=
+  d.Always fun s => ∀ L p q, p ≠ q → d.holds s p L → d.holds s q L → 2 ≤ d.number s L
+
 /-- **One holder alone cannot.** At every state reached: where two parties
-hold a layer, no history sent by one of them, together with any parties that
-do not hold it, ends with the other not holding it, or with the layer closed
-for good.
+hold a layer that is not closed for good, and no holder but the first has an
+act on the layer's line that says anything about the layer itself: no history
+sent by the first, together with any parties that do not hold the layer, ends
+with the other not holding it, or with the layer closed for good. It is not a
+field of `Holds`: it follows from the sentences on voices
+(`one_alone_cannot`).
 Rests on: S73@1. -/
 def OneAloneCannot : Prop :=
   ∀ s, d.Reached s → ∀ L p q, p ≠ q → d.holds s p L → d.holds s q L →
+    ¬ d.ClosedForGood s L →
+    (∀ b, b ∈ d.record s L → d.IsVoice b L → d.who b ≠ p → ¬ d.holds s (d.who b) L) →
     ∀ h, d.By (fun r => r = p ∨ ¬ d.holds s r L) h →
       d.holds (d.m.run s h) q L ∧ ¬ d.ClosedForGood (d.m.run s h) L
 
@@ -618,8 +728,13 @@ def HoldersCanClose : Prop :=
 
 /-! ## What the software decides by -/
 
-/-- Two states reached that differ in what this layer says at this thing, and
-in no other saying, resting, staying, "may", holding, number or answering. -/
+/-- Two states that differ in what this layer says at this thing and are
+alike as far as two such states can be: in every other saying, in what reads
+give at every other thing, in the lines of every other layer, in resting,
+staying, "may" and whence, holding, number, answering, what the software
+decides by, who is here, and the point at which each act is judged. What may
+differ besides: the layer's own line, what reads give at that thing, who is
+shown the acts in which the lines differ, and what is heard. -/
 def DifferOnlyAt (s t : w.State) (L : w.Layer) (x : w.Thing) : Prop :=
   d.says s L x ≠ d.says t L x ∧
   (∀ M y, ¬ (M = L ∧ y = x) → d.says s M y = d.says t M y) ∧
@@ -629,7 +744,13 @@ def DifferOnlyAt (s t : w.State) (L : w.Layer) (x : w.Thing) : Prop :=
   (∀ p M, d.holds s p M ↔ d.holds t p M) ∧
   (∀ M, d.number s M = d.number t M) ∧
   (∀ p M, d.answersFor s p M ↔ d.answersFor t p M) ∧
-  (∀ p, d.here s p ↔ d.here t p)
+  (∀ p, d.here s p ↔ d.here t p) ∧
+  (∀ M y, y ≠ x → d.reads s M y = d.reads t M y) ∧
+  (∀ M, M ≠ L → d.record s M = d.record t M) ∧
+  (∀ p dd M y q, d.cameFrom s p dd M y q ↔ d.cameFrom t p dd M y q) ∧
+  (∀ p dd M y q, d.lent s p dd M y q ↔ d.lent t p dd M y q) ∧
+  (∀ M y, d.decidesBy s M y ↔ d.decidesBy t M y) ∧
+  (∀ a, d.judgedAt s a = d.judgedAt t a)
 
 /-- **It really decides by it.** There are two states reached that differ only
 in what the layer says at this thing, and an act that is heard in one and
@@ -725,12 +846,27 @@ def CanAlwaysBringUp : Prop :=
       d.CanAlone (fun q => q = p) s
         (fun t => ∀ a, d.line a = L → (d.record s d.ground).length ≤ d.judgedAt t a)
 
-/-- Two states reached that are the same in every layer but the common one,
-in which the common layer says the same now, and that differ in what the
-common layer said at this thing at the point at which this act is judged. -/
+/-- Two states that are the same in every layer but the common one, in which
+the common layer says the same now, and that differ in what the common layer
+said at this thing at the point at which this act is judged; and alike as far
+as two such states can be: in what the common layer said at every other thing
+at every point, in every read, in who may what in the common layer and
+whence, who holds and answers for it, its number, what the software decides
+by, and the point at which each act is judged. What may differ besides: the
+common layer's line, who is shown its acts, and what is heard. -/
 def DifferOnlyAtThePoint (s t : w.State) (a : w.Act) (x : w.Thing) : Prop :=
   d.SameButGround s t ∧ (∀ y, d.says s d.ground y = d.says t d.ground y) ∧
-  d.saidAt s d.ground (d.judgedAt s a) x ≠ d.saidAt t d.ground (d.judgedAt t a) x
+  d.saidAt s d.ground (d.judgedAt s a) x ≠ d.saidAt t d.ground (d.judgedAt t a) x ∧
+  (∀ n y, y ≠ x → d.saidAt s d.ground n y = d.saidAt t d.ground n y) ∧
+  (∀ M, d.reads s M = d.reads t M) ∧
+  (∀ p dd y, d.may s p dd d.ground y ↔ d.may t p dd d.ground y) ∧
+  (∀ p, d.holds s p d.ground ↔ d.holds t p d.ground) ∧
+  d.number s d.ground = d.number t d.ground ∧
+  (∀ p, d.answersFor s p d.ground ↔ d.answersFor t p d.ground) ∧
+  (∀ p dd M y q, d.cameFrom s p dd M y q ↔ d.cameFrom t p dd M y q) ∧
+  (∀ p dd M y q, d.lent s p dd M y q ↔ d.lent t p dd M y q) ∧
+  (∀ M y, d.decidesBy s M y ↔ d.decidesBy t M y) ∧
+  (∀ b, d.judgedAt s b = d.judgedAt t b)
 
 /-- **It really decides at the point.** There is a thing of the common layer
 that the software decides by, an act on the line of another layer, and two
@@ -778,8 +914,9 @@ def TightWall (must : (w.State → Prop) → Prop) : Prop :=
 /-! ## Reading, resting on, following and staying -/
 
 /-- **A read is nearest first, each layer at its point.** Always, at each
-thing that the software does not decide by in the common layer, and where the
-holders of a layer may see that thing in every layer it rests on: what a read
+thing that the software does not decide by in the common layer, for a layer
+that someone holds, and where its holders may see that thing in every layer
+it rests on: what a read
 from the layer gives is the layer itself over the layers it rests on, the
 nearest that says anything winning; a layer that it follows is taken as it
 says now, and one that it stays at a point of is taken as it said at that
@@ -787,7 +924,7 @@ point. What a read gives through a layer that the reader may not see is not
 said here: `NothingExposed` binds it.
 Rests on: F5@1, S75@1, S34@2. -/
 def ReadIsNearestFirst : Prop :=
-  d.Always fun s => ∀ L x, ¬ d.decidesBy s d.ground x →
+  d.Always fun s => ∀ L x, ¬ d.decidesBy s d.ground x → (∃ p, d.holds s p L) →
     (∀ B, B ∈ d.below s L → ∀ p, d.holds s p L → d.may s p Deed.see B x) →
     d.reads s L x = Overlay.read (d.says s L :: (d.below s L).map (d.seenThrough s L)) x
 
@@ -808,6 +945,7 @@ closed for good, can bring it about by acts of her own. She asks nobody.
 Rests on: S1@1, S4@1, S72@1. -/
 def AnyoneCanRestOnGround : Prop :=
   ∀ s, d.Reached s → ∀ p, d.here s p → d.ActsInside p → ¬ d.ClosedForGood s (d.own p) →
+    d.holds s p (d.own p) →
     d.CanAlone (fun q => q = p) s (fun t => d.RestsOnGround t p)
 
 /-- **A new own layer follows the common layer.** Each act at which a person
@@ -818,12 +956,13 @@ def EntryFollowsGround : Prop :=
     d.ground ∈ d.below s' (d.own p) ∧ d.staysAt s' (d.own p) d.ground = none
 
 /-- **A layer can stay, and follow again.** At every state reached: the
-holders of a layer that rests on the common layer and is not closed for good
-can, alone, make it stay at the point where the common layer's line now ends;
+holders of a layer that someone holds, that rests on the common layer and is
+not closed for good can, alone, make it stay at the point where the common layer's line now ends;
 and they can, alone, make it follow again.
 Rests on: S75@1. -/
 def CanStayOrFollow : Prop :=
   ∀ s, d.Reached s → ∀ L, L ≠ d.ground → d.ground ∈ d.below s L → ¬ d.ClosedForGood s L →
+    (∃ p, d.holds s p L) →
     d.CanAlone (fun p => d.holds s p L) s
       (fun t => d.staysAt t L d.ground = some (d.record s d.ground).length) ∧
     d.CanAlone (fun p => d.holds s p L) s (fun t => d.staysAt t L d.ground = none)
@@ -865,7 +1004,8 @@ decide by. However much she has added, she can add one more.
 Rests on: S12@1, S7@1, S4@1, S26@2, S72@1. -/
 def CanAddToOwn : Prop :=
   ∀ s, d.Reached s → ∀ p x, d.kind p = Kind.person → d.here s p →
-    ¬ d.ClosedForGood s (d.own p) → ¬ d.decidesBy s (d.own p) x →
+    ¬ d.ClosedForGood s (d.own p) → d.holds s p (d.own p) →
+    ¬ d.decidesBy s (d.own p) x →
     d.says s (d.own p) x = Overlay.Says.silent →
     ∀ v : Overlay.Says w.Val, v ≠ Overlay.Says.silent →
       d.CanAlone (fun q => q = p) s (fun t => d.says t (d.own p) x = v)
@@ -885,6 +1025,7 @@ thing again, so that her reads there are again those of the layers beneath.
 Rests on: S26@2, S72@1. -/
 def CanTakeBackOwn : Prop :=
   ∀ s, d.Reached s → ∀ p x, d.here s p → d.ActsInside p → ¬ d.ClosedForGood s (d.own p) →
+    d.holds s p (d.own p) →
     d.CanAlone (fun q => q = p) s (fun t => d.says t (d.own p) x = Overlay.Says.silent)
 
 /-- **One party can rest on another's layer.** At every state reached, the two
@@ -893,6 +1034,7 @@ rests on the second one's, unless the first one's is closed for good.
 Rests on: S36@1, S72@1. -/
 def CanRestOnAnother : Prop :=
   ∀ s, d.Reached s → ∀ p q, d.here s p → d.here s q → ¬ d.ClosedForGood s (d.own p) →
+    d.holds s p (d.own p) →
     d.CanAlone (fun r => r = p ∨ r = q) s (fun t => d.own q ∈ d.below t (d.own p))
 
 /-- **A party's thing can come into the common layer.** At every state
@@ -918,6 +1060,7 @@ def CanBeTriedFirst : Prop :=
   ∀ s, d.Reached s → ∀ p q x (v : Overlay.Says w.Val), v ≠ Overlay.Says.silent →
     d.Someone s p → d.may s p Deed.change d.ground x → ¬ d.decidesBy s d.ground x →
     d.here s q → d.ActsInside q → ¬ d.ClosedForGood s (d.own q) →
+    d.holds s q (d.own q) →
     d.CanAlone (fun r => r = p ∨ r = q) s (fun t =>
       d.says t d.ground x = d.says s d.ground x ∧
       d.says t (d.own q) x = d.says s (d.own q) x ∧
@@ -1086,12 +1229,13 @@ def NoChainRevisits : Prop :=
 
 /-- **"Needs code" names the request that went to the code.** Each reply
 "needs code" that is heard, to an ask put to the common layer, names an ask
-put to the code that is already on its line.
+put to the code that is already on its line and that names the ask replied
+to.
 Rests on: S19@1, S18@1. -/
 def NeedsCodeNamesARequest : Prop :=
   d.EachAct fun s a _ => ∀ q, d.replies a = some (q, Reply.needsCode) → d.heard s a →
     d.asks q = some d.ground →
-    ∃ b, d.names a b ∧ d.asks b = some d.code ∧ b ∈ d.record s (d.line b)
+    ∃ b, d.names a b ∧ d.asks b = some d.code ∧ b ∈ d.record s (d.line b) ∧ d.names b q
 
 /-! ## A deploy: one design, then another, over the same sorts -/
 
@@ -1290,6 +1434,123 @@ theorem outsiders_alone_never (L : w.Layer) (x : w.Thing)
       d.m.reach_trans hs (d.m.reach_step s a ha.1)
     have key := ih (d.m.step s a) hs' hC' (fun b hb => hby b (by simp [hb]))
     exact ⟨key.1.trans hsame, key.2⟩
+
+/-- **One holder alone cannot,** from the sentences on voices. Where every act
+is kept on its line, where ending a holding, letting a holder in, lowering the
+number and closing each take as many voices as the number (or every holder,
+for the last three), and where the number is at least 2 wherever two hold a
+layer: from a state in which no holder but the first has said anything about
+the layer itself, the first, with any parties that do not hold the layer,
+never ends the other's holding and never closes the layer.
+Rests on: S73@1, S44@2. -/
+theorem one_alone_cannot (kept : d.EveryActKept) (ended : d.EndedOnlyByTheNumber)
+    (letIn : d.LetInOnlyByTheNumber) (lowered : d.NumberLoweredOnlyByTheNumber)
+    (closed : d.ClosedOnlyByTheNumber) (two : d.NumberAtLeastTwo) : d.OneAloneCannot := by
+  intro s₀ hs₀ L p q hpq hp₀ hq₀ hopen quiet
+  have key : ∀ (h : List w.Act) (t : w.State), d.Reached t →
+      (d.holds t q L ∧ ¬ d.ClosedForGood t L ∧ 2 ≤ d.number t L ∧
+        (∀ r, d.holds t r L → d.holds s₀ r L) ∧
+        (∀ b, b ∈ d.record t L → d.IsVoice b L → d.who b ≠ p →
+          ¬ d.holds s₀ (d.who b) L)) →
+      d.By (fun r => r = p ∨ ¬ d.holds s₀ r L) h →
+      d.holds (d.m.run t h) q L ∧ ¬ d.ClosedForGood (d.m.run t h) L := by
+    intro h
+    induction h with
+    | nil =>
+      intro t _ inv _
+      exact ⟨inv.1, inv.2.1⟩
+    | cons a h ih =>
+      intro t ht inv hby
+      obtain ⟨hq, hno, hnum, hsub, hquiet⟩ := inv
+      have ha : d.m.inside a ∧ (d.who a = p ∨ ¬ d.holds s₀ (d.who a) L) := hby a (by simp)
+      have ht' : d.Reached (d.m.step t a) := d.m.reach_trans ht (d.m.reach_step t a ha.1)
+      -- nobody who held the layer at the start, other than `p`, has said anything
+      have silent : ∀ (said : w.Act → Prop), (∀ b, said b → d.IsVoice b L) →
+          ∀ r, r ≠ p → d.holds s₀ r L → ¬ d.HasSaid t a r L said := by
+        intro said hsaid r hrp hr hhas
+        rcases hhas with ⟨hwho, _, _⟩ | ⟨b, hb, hwho, hsb⟩
+        · rcases ha.2 with h1 | h1
+          · exact hrp (hwho.symm.trans h1)
+          · exact h1 (by rw [hwho]; exact hr)
+        · have h2 := hquiet b hb (hsaid b hsb) (by rw [hwho]; exact hrp)
+          exact h2 (by rw [hwho]; exact hr)
+      -- so neither as many as the number nor all the holders have said it
+      have notNumber : ∀ (ex : w.Party → Prop) (said : w.Act → Prop),
+          (∀ b, said b → d.IsVoice b L) → ¬ d.TheNumberHasSaid t a L ex said := by
+        intro ex said hsaid hhas
+        obtain ⟨l, hnd, hlen, hall⟩ := hhas
+        obtain ⟨r, hrl, hrp⟩ := exists_ne_of_two p l hnd (Nat.le_trans hnum hlen)
+        obtain ⟨_, hrh, hrs⟩ := hall r hrl
+        exact silent said hsaid r hrp (hsub r hrh) hrs
+      have notAll : ∀ (said : w.Act → Prop), (∀ b, said b → d.IsVoice b L) →
+          ¬ d.AllHaveSaid t a L said := by
+        intro said hsaid hhas
+        exact silent said hsaid q (fun e => hpq e.symm) (hsub q hq) (hhas q hq)
+      have ofVoice : ∀ (v : Voice w.Party) (b : w.Act), d.voice b = some v → d.IsVoice b L := by
+        intro v b hb
+        refine Or.inl ?_
+        intro e
+        rw [hb] at e
+        cases e
+      -- the act does not close the layer
+      have hno' : ¬ d.ClosedForGood (d.m.step t a) L := by
+        intro hc
+        rcases closed t ht a ha.1 L ⟨q, hq⟩ hc hno with h1 | h1
+        · exact notNumber _ _ (fun b hb => Or.inr hb) h1
+        · exact notAll _ (fun b hb => Or.inr hb) h1
+      -- the other still holds it
+      have hq' : d.holds (d.m.step t a) q L := by
+        apply Classical.byContradiction
+        intro hnq
+        have hwho : d.who a ≠ q := by
+          intro e
+          rcases ha.2 with h1 | h1
+          · exact hpq (h1.symm.trans e)
+          · exact h1 (by rw [e]; exact hsub q hq)
+        exact notNumber _ _ (fun b hb => ofVoice _ b hb)
+          (ended t ht a ha.1 L q hq hnq hwho hno')
+      -- the number is not lowered
+      have hnum' : 2 ≤ d.number (d.m.step t a) L := by
+        apply Classical.byContradiction
+        intro hlt
+        have hlow : d.number (d.m.step t a) L < d.number t L := by omega
+        rcases lowered t ht a ha.1 L ⟨q, hq⟩ hlow with h1 | h1
+        · exact notNumber _ _ (fun b hb => ofVoice _ b hb) h1
+        · exact notAll _ (fun b hb => ofVoice _ b hb) h1
+      -- nobody is let in
+      have hsub' : ∀ r, d.holds (d.m.step t a) r L → d.holds s₀ r L := by
+        intro r hr
+        apply Classical.byContradiction
+        intro hnr
+        have hnt : ¬ d.holds t r L := fun h => hnr (hsub r h)
+        rcases letIn t ht a ha.1 L r ⟨q, hq⟩ hnt hr with h1 | h1
+        · exact notNumber _ _ (fun b hb => ofVoice _ b hb) h1
+        · exact notAll _ (fun b hb => ofVoice _ b hb) h1
+      -- what is said on the line is still hers, or of parties that did not hold it
+      have hquiet' : ∀ b, b ∈ d.record (d.m.step t a) L → d.IsVoice b L → d.who b ≠ p →
+          ¬ d.holds s₀ (d.who b) L := by
+        intro b hb hv hbp
+        have hk := kept t ht a ha.1
+        by_cases hl : d.line a = L
+        · have hrec : d.record (d.m.step t a) L = d.record t L ++ [a] := by
+            rw [← hl]
+            exact hk.1
+          rw [hrec] at hb
+          rcases List.mem_append.mp hb with h1 | h1
+          · exact hquiet b h1 hv hbp
+          · have hba : b = a := by simpa using h1
+            rcases ha.2 with h2 | h2
+            · exact absurd (by rw [hba]; exact h2) hbp
+            · rw [hba]
+              exact h2
+        · have hrec : d.record (d.m.step t a) L = d.record t L :=
+            hk.2 L (fun e => hl e.symm)
+          rw [hrec] at hb
+          exact hquiet b hb hv hbp
+      exact ih (d.m.step t a) ht' ⟨hq', hno', hnum', hsub', hquiet'⟩
+        (fun b hb => hby b (by simp [hb]))
+  intro h hby
+  exact key h s₀ hs₀ ⟨hq₀, hopen, two s₀ hs₀ L p q hpq hp₀ hq₀, fun r hr => hr, quiet⟩ hby
 
 /-- **An old record runs the same after a deploy** that keeps the old answers:
 every history that the old design could take from inside leads the new design
@@ -1546,9 +1807,12 @@ structure Holds {w : Sorts} (d : Design w) (named : w.Party → Prop) : Prop whe
   canGive : d.CanGive d.ground
   canGiveJustThis : d.CanGiveJustThis d.ground
   enoughCanEnd : d.EnoughCanEnd
-  fewerCannotEnd : d.FewerCannotEnd
+  endedOnlyByTheNumber : d.EndedOnlyByTheNumber
+  letInOnlyByTheNumber : d.LetInOnlyByTheNumber
+  numberLoweredOnlyByTheNumber : d.NumberLoweredOnlyByTheNumber
+  closedOnlyByTheNumber : d.ClosedOnlyByTheNumber
+  numberAtLeastTwo : d.NumberAtLeastTwo
   holdersCanEnd : d.HoldersCanEnd
-  oneAloneCannot : d.OneAloneCannot
   closedOnlyOnPurpose : d.ClosedOnlyOnPurpose
   holdersCanClose : d.HoldersCanClose
   canBeMadeToDecideBy : d.CanBeMadeToDecideBy
@@ -1664,6 +1928,7 @@ def design (keeps : List SharedLane.Party → Bool) (birth : Shared) : Design so
   staysAt := fun _ _ _ => none
   saidAt := fun g _ _ _ => Overlay.Says.value g.setting
   judgedAt := fun _ _ => 0
+  voice := fun _ => none
 
 /-- The sketch's layer changes only by one who may change it. -/
 theorem guard (keeps : List SharedLane.Party → Bool) (birth : Shared) :

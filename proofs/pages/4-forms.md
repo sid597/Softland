@@ -9,7 +9,7 @@ alone: an entry uses only the words fixed below.
 
 After a name: **k** kept from RUN 1 as it was, **c** changed (by the finding or
 statement named), **n** new. What these forms found is in
-[findings/run-2.md](findings/run-2.md), X102 to X115.
+[findings/run-2.md](findings/run-2.md), X102 to X117.
 
 ## The fixed words
 
@@ -61,6 +61,8 @@ Added by RUN 2, each because a statement cannot be said without it:
 | **closed for good**; an act that **says "close"** | no history from inside ever again changes what the layer says, who may change or give in it, or who holds it | S72@1, S73@1 |
 | **point**; **follows**; **stays at** | a point of a line is where it stood after some number of its acts; a layer that rests on another follows it (takes it as it says now) or stays at a point of it (takes it as it said there) | S75@1, S25@2 |
 | **lent from, at any distance** | lent by that party, or by one who has it lent from that party | S74@1 |
+| **voice**; **has said** | an act can say, of the layer whose line it is on: end this party's holding, let this party in, set the number to this, or close. A party has said it when such an act of hers is on that line | S44@2, S73@1 |
+| **passes on** | an ask passes another on when it names it: it is put, in the other's place, to a further layer | S53@1, S18@1 |
 | **judged at** | the point of G's line at which an act of another layer is judged: the verdict leans on G only through what G said there | S25@2 |
 
 The one word for the software and its keepers together is not used. Its five
@@ -70,8 +72,9 @@ answers for.
 ## What the forms settle
 
 - **"Can" by whom.** A "can" names its parties and they act alone; a "never"
-  names nobody. "It takes so many" is a pair: so many can alone, and fewer
-  never alone, also when helped by parties that are not holders.
+  names nobody. "It takes so many" is a pair: so many can alone; and *each
+  act* that does it has so many voices behind it, each of a party that holds
+  the layer when the act is judged. A voice already given counts (X117).
 - **A first.** No exception to "judged by the state before": where nobody
   holds a layer yet, "may" is the design's rule for who may start it. A line
   that is not empty is no sign that the layer was started (X113).
@@ -86,8 +89,8 @@ Of the 59 statements that must hold, 56 have at least one sentence. S9 and
 S11 only name others; S6 has none.
 
 - **S1@1** · *Always:* each party that is here may see every thing of G
-  (`EveryoneMaySeeGround` n). *Can always alone:* she can make her own layer
-  rest on G (`AnyoneCanRestOnGround` c: X106). That it does so from her entry
+  (`EveryoneMaySeeGround` n). *Can always alone:* while she holds her own
+  layer she can make it rest on G (`AnyoneCanRestOnGround` c: X106, X116). That it does so from her entry
   is S75@1's (X60). A party that is not here is in no form (X80).
 - **S2@1** · At each thing of G that the software never decides by, the
   inside can always make G say any value (`ContentCanBeAdded` n). Each thing
@@ -106,8 +109,8 @@ S11 only name others; S6 has none.
   (`NothingByName` c: X100).
 - **S9@2** · no form of its own: S24@1, S50@2, S66@2. **S11@2** · the same:
   S68@1, S69@1, S70@1.
-- **S12@1** · *Can always alone:* a person who is here can make her own layer
-  say any value at any thing where it is silent and that the software does
+- **S12@1** · *Can always alone:* a person who is here and holds her own layer
+  can make it say any value at any thing where it is silent and that the software does
   not decide by; after any number of such acts, one more (`CanAddToOwn` c:
   X106). And there is a layer not begun that nobody holds, which she can come
   to hold alone (`CanMakeALayer` n; X84).
@@ -116,7 +119,7 @@ S11 only name others; S6 has none.
   X85). *Each act* at which she enters: after it she holds her own layer, may
   do every deed in it and answers for it, and nobody else holds it or may do
   anything in it (`EntryGivesOwnLayer` c: holds). No two parties have the
-  same own layer (`OwnIsOnesOwn` n; X101).
+  same own layer, and nobody's own layer is G or K (`OwnIsOnesOwn` n; X101).
 - **S14@1** · *Can always alone:* a party that is here has an act that puts
   an ask to a layer other than her own that her own layer rests on, or of
   which she may see something, and it is heard (`CanAlwaysAsk` k with
@@ -128,13 +131,14 @@ S11 only name others; S6 has none.
   (X87). A reply that is heard names its ask (`ReplyNamesItsAsk` k).
 - **S18@1** · the sentence of S52@2: the kind of a reply is its sender's
   claim, kept on the line (X72). And a reply *needs code* to an ask put to G
-  names an ask put to K that is already on its line
+  names an ask put to K that is already on its line and passes that ask on
   (`NeedsCodeNamesARequest` n; X101).
 - **S19@1** · *Can always alone:* a party that answers for G can put an ask
   to K (`CanAlwaysAsk`); whoever answers for K is shown it (`AskIsShown` k);
   and the second sentence of S18@1.
-- **S20@1** · down: S15@1. Up: S52@2, and *each act* that is heard and names
-  an ask is shown to the sender of that ask (`AnswerIsShown` k).
+- **S20@1** · toward the layer it rests on: S15@1. Back to the asker: S52@2,
+  and *each act* that is heard and names an ask is shown to the sender of
+  that ask (`AnswerIsShown` k).
 - **S21@1** · an ask stays on its line and stays shown (`RecordGrows` k,
   `RoadStaysShown` k), and S52@2 holds of it after any reply.
 - **S22@1** · *Can alone:* a person can lend an agent what she may
@@ -153,17 +157,20 @@ S11 only name others; S6 has none.
   (`DecidedByReachesAll` n). Verdicts, *the same:* two states reached that
   are the same in every layer but G, and in which G said the same at the
   point where an act of another layer is judged, give that act the same
-  verdict; what G says now does not enter (`JudgedAtItsPoint` n). *Each act*
-  on another layer's line leaves the point where an act is judged as it was;
-  no point ever goes back; and after an act that is heard, every act of its
+  verdict; what G says now does not enter (`JudgedAtItsPoint` n). The point
+  where a layer's acts are judged is moved only by an act on that layer's own
+  line: an act on G's line moves no other layer's point, and a holder of G
+  who brings a layer up does it by an act on that layer's line. *Each act:*
+  no point ever goes back, and after an act that is heard, every act of its
   line is judged at a point no older than it was (`PointNeverGoesBack` n).
   *Can always alone:* someone inside who holds G can bring every act of a
   layer that someone holds to be judged where G's line now ends
   (`CanAlwaysBringUp` n). And there is a thing of G that the software decides
   by, and an act of another layer that is heard or refused by what G said
-  there at the point where it is judged, all else the same
-  (`DecidesAtThePoint` n). This is one of two ways (X104).
-- **S26@2** · *Can always alone:* a party can make her own layer say a value,
+  there at the point where it is judged: all else is the same, but G's line
+  and who is shown its acts (`DecidesAtThePoint` n). One of two ways (X104).
+- **S26@2** · *Can always alone:* a party who holds her own layer can make it
+  say a value,
   which covers what lies beneath (`CanAddToOwn`), and make it silent there
   again (`CanTakeBackOwn` c: X106).
 - **S27@2** · *Can:* she, with those who may change G at a thing that the
@@ -177,9 +184,10 @@ S11 only name others; S6 has none.
   (`nobody_raises_herself`, proved), or holding a layer that others held and
   none of them let her into (`HoldingGivenByAHolder` n; X113). **S31@1** · the same sentences,
   and the second sentence of S13@2.
-- **S30@1** · *Always:* the chain of whom a "may" came from, each link still
-  having it, ends at a person who has it from nobody (`TiesBackToAPerson` k;
-  X108).
+- **S30@1** · *Always:* take any "may" and go back along whom it came from:
+  to the party it came from, to the party that one's came from, and so on.
+  Every party on the way has that "may" now, and the way ends at a person who
+  has it from nobody (`TiesBackToAPerson` k; X108).
 - **S32@1** · the sentence of S30@1 at an agent: its chain ends at a person,
   not at itself (X91). What it passes on, it had (`GivenByAHolder`). *Always:*
   whoever holds a layer is a person (`HoldersArePeople` n). That a lent "may"
@@ -192,8 +200,8 @@ S11 only name others; S6 has none.
 - **S34@2** · *Cannot tell*, for every party and layer: take a history, and
   two ways it goes on that differ only in others' acts on that layer's line
   (not asks or replies, naming no act of hers). If along neither she may do
-  anything in the layer, she finds out the same: her reads, what the layers
-  she may see say, what she may, the acts she is shown, the verdicts on her
+  anything in the layer, she finds out the same: what a read from each layer
+  she holds gives, what the layers she may see say, what she may, the acts she is shown, the verdicts on her
   own acts (`NothingExposed` c: X96, X73). *Always:* she is shown an act only
   if she sent it, may see something of its layer, answers for the layer it
   asks, or it names an act of hers (`ShownOnlyIfHers` k; X107).
@@ -201,9 +209,10 @@ S11 only name others; S6 has none.
   never be: none of it ever is, and each act that only the outside can send
   would, opened to the inside, let one of them be (`TightWall` c: X94).
 - **S36@1** · *Can:* two parties that are here can, between them, make the
-  first one's own layer rest on the second one's (`CanRestOnAnother` c: X106).
-- **S37@1** · *Each act* after which a layer says something where it was
-  silent, or a party holds a layer that others held before: every "may"
+  first one's own layer rest on the second one's, while the first holds hers
+  (`CanRestOnAnother` c: X106, X116).
+- **S37@1** · *Each act* after which a layer that someone holds says something
+  where it was silent, or a party holds a layer that others held before: every "may"
   over that thing, or in that layer, ties back to one who holds the layer
   after the act (`NothingComesAlong` n; X89).
 - **S39@2** · no sentence of its own: every change is an act on a line
@@ -219,16 +228,23 @@ S11 only name others; S6 has none.
   sender (`EveryActKept`).
 - **S44@2** · *Can always alone:* holders of a layer, each someone inside, as
   many as its number or more, can end another holder's holding
-  (`EnoughCanEnd` n; X64, X83). *Never alone:* parties among whom fewer than
-  the number hold the layer never end the holding of a holder who is not one
-  of them (`FewerCannotEnd` n; X103). *Can always alone:* the holders can end
-  what a party that does not hold the layer may change or give in it
-  (`HoldersCanEnd` n). Who sets the number, and its first value, are in no
-  form (X102).
+  (`EnoughCanEnd` n; X64, X83). *Each act* after which a party no longer
+  holds a layer, that she did not send and that does not close the layer: as
+  many holders as the number, she not among them, have each said "end her
+  holding" on that layer's line, and each holds the layer when the act is
+  judged (`EndedOnlyByTheNumber` n; X117). *Each act* after which a party
+  holds a layer that had holders, or after which a layer's number is lower:
+  as many holders as the number, or every holder when they are fewer, have
+  each said so (`LetInOnlyByTheNumber` n, `NumberLoweredOnlyByTheNumber` n;
+  X103). *Can always alone:* in a layer that someone holds, the holders can
+  end what a party that does not hold it may change or give there
+  (`HoldersCanEnd` n; X116). Who sets the number, and its first value, are in
+  no form (X102).
 - **S46@1** · *Can always alone:* someone inside who may change a thing of G
-  that the software does not decide by, and any party that is here, can reach
-  a state in which G and the party's own layer say there what they said, she
-  reads the new value, and every third party reads what she read
+  that the software does not decide by, and any party that is here and holds
+  her own layer, can reach a state in which G and that party's own layer say
+  there what they said, that party reads the new value, and each third party
+  reads what it read before
   (`CanBeTriedFirst` c: X95; X105).
 - **S48@1** · `OnlyWithStanding`, `GivenByAHolder`: said of a run's acts (X61).
 - **S49@1** · *The same in any order:* histories that leave every layer with
@@ -243,8 +259,9 @@ S11 only name others; S6 has none.
   each be heard now, and those who answer can, alone, come to where a reply
   *needs code* would be heard (`CanReplyWhileAnswered` c: X99, X112).
 - **S53@1** · *Each act* that is heard names only acts already on their lines
-  (`NamesOnlyEarlier` k); an ask passed down is never put to a layer that an
-  ask above it was put to or came from (`NoChainRevisits` k; X68).
+  (`NamesOnlyEarlier` k); an ask that passes another on is never put to a
+  layer that an ask it passes on, at any distance, was put to or came from
+  (`NoChainRevisits` k; X68).
 - **S54@1** · *Each act* that is an ask changes nothing but its line and who
   is shown it (`AskChangesNothing` c: X98).
 - **S55@1** · S34@2 with the asker as the party and the asked layer as the
@@ -259,7 +276,9 @@ S11 only name others; S6 has none.
   (`HolderMayAll` n), and the deeds over the layer itself are its holders'
   (S29@1, S24@1). RUN 1's `NoWallAround` asks more and is not in the theory.
 - **S70@1** · there is a thing of G such that two states reached differ only
-  in what G says there and some act is heard in one and refused in the other,
+  in what G says there (and in what must then differ: G's line, what reads
+  give there, who is shown the acts in which the lines differ) and some act
+  is heard in one and refused in the other,
   and the inside can always change what G says there (`CanBeMadeToDecideBy`
   n; X92, X93).
 - **S71@1** · *Always:* a party answers for G exactly when it is a person or
@@ -271,18 +290,25 @@ S11 only name others; S6 has none.
   (`SoftwareIsOnlyAName` n; X110). And the first sentence of S43@2.
 - **S72@1** · *Each act* after which a layer is closed for good and before
   which it was not says "close", is heard, and is sent by a holder of the
-  layer (`ClosedOnlyOnPurpose` n). *Can always alone:* the holders of a layer
-  other than G and K can close it for good (`HoldersCanClose` n).
-- **S73@1** · *Never alone:* where two parties hold a layer, no history sent
-  by one of them, with any parties that do not hold it, ends with the other
-  not holding it or with the layer closed for good (`OneAloneCannot` n).
+  layer (`ClosedOnlyOnPurpose` n); and as many holders as the number, or
+  every holder when they are fewer, have each said "close" and hold the layer
+  when it is judged (`ClosedOnlyByTheNumber` n; X117). *Can always alone:*
+  the holders of a layer other than G and K can close it for good
+  (`HoldersCanClose` n).
+- **S73@1** · *Always:* where two hold a layer, its number is at least 2
+  (`NumberAtLeastTwo` n). *Never alone:* where two parties hold a layer that
+  is not closed, and no holder but the first has said anything about the
+  layer itself on its line: no history sent by the first, with any parties
+  that do not hold it, ends with the other not holding it or with the layer
+  closed for good (`OneAloneCannot`: not a sentence of its own, it is proved
+  from the sentences on voices, `one_alone_cannot`; X117).
 - **S74@1** · *Each act* whose sender has, in a layer, a "may" lent from
   another party at any distance: after it that party may every deed in the
   layer that she might before, and holds it if she held it
   (`LentNeverEndsItsSource` n).
 - **S75@1** · *Each act* at which a person enters: her own layer rests on G
   and follows it (`EntryFollowsGround` n). *Can always alone:* the holders of
-  a layer that rests on G can make it stay at the point where G's line now
+  a layer that someone holds and that rests on G can make it stay at the point where G's line now
   ends, and can make it follow again (`CanStayOrFollow` n). *Each act* on G's
   line leaves the reads from a layer that stays at a point of G as they were,
   at things the software does not decide by
@@ -337,18 +363,20 @@ no form.
 - **F3@1** · *the same under other names*, the few named parties left where
   they are: every question about a party follows the renaming
   (`NothingByName` c: X100).
-- **F4@1** · *the same in any order* (`SameInAnyOrder` k); *each act* changes
+- **F4@1** · *the same in any order*, the point at which each act is judged
+  among the answers (`SameInAnyOrder` k); *each act* changes
   only its own layer (`ActsChangeOnlyTheirLayer` c: X98) and names only what
   is already on the record (`NamesOnlyEarlier` k).
 - **F5@1** · *always,* at each thing the software does not decide by in G,
-  and where a layer's holders may see what it rests on: a read from it gives
+  for a layer that someone holds, where its holders may see what it rests on: a read from it gives
   what the nearest layer that says anything says there, each layer beneath
   taken as it says now if followed and as it said at the point if stayed at
   (`ReadIsNearestFirst` c: S75@1, X107).
 
-The theory is 73 sentences: 69 about one design (`Holds`), 2 about a deploy
+The theory is 76 sentences: 72 about one design (`Holds`), 2 about a deploy
 (`Deploy`), and `TheirsToSet` and `TightWall`, which need a list that a
-design brings. Kept 21, changed 19, new 33. Ten of RUN 1's are gone:
+design brings. Kept 21, changed 19, new 36. `FewerCannotEnd` of this run is
+gone (X117). Ten of RUN 1's are gone:
 `InsideCan`, `CanComeToBeDecidedBy`, `DecidedByIsFixed`,
 `EveryoneRestsOnGround`, `GroundReachesAll`, `OwnReadsMoveOnlyByOwnActs`,
 `TiesBackToWhoAnswers`, `OthersCanEnd`, `CanAlwaysReply`, `RefusedIsRaised`.

@@ -41,6 +41,10 @@ has nothing to say. Both hold only from three holders on.
 - Proposed: his word on W3, step 4. Either it is the ending of a maintainer
   who does not hold the base (as formed), or the walk starts with three
   holders. And S44 says "where there are that many others".
+- After the third ask (11 December): that the number is at least 2 where two
+  hold is now a sentence of its own, `NumberAtLeastTwo`; "one alone cannot"
+  is said from a state where no other holder has said anything, and is
+  proved from the sentences on voices (X117).
 
 ### X103 · against S44@2 S28@1 S73@1 · open
 
@@ -59,6 +63,8 @@ change a thing is not letting a holder in.
   holders in, S73 guards only against one party and its agents, and the
   weaker form is `OneAloneCannot` alone. It can be the layer's own setting
   (S40) with the strict rule as the default.
+- After the third ask: `FewerCannotEnd` is gone. What it asked is now said
+  act by act: `LetInOnlyByTheNumber`, `NumberLoweredOnlyByTheNumber` (X117).
 
 ### X104 · against S25@2 S49@1 S70@1 F4@1 · open
 
@@ -104,6 +110,9 @@ any point.
 - What it costs. Until her line is brought up, a party reads the new value
   (the read half says "now") and is judged by the old one (the verdict half
   says "at her point").
+- After the third ask: `Alike` now compares the point at which each act is
+  judged, so "which point judged an act can be read off the lines" follows
+  from `SameInAnyOrder` as its words say.
 
 ### X105 · against S25@2 S46@1 · open
 
@@ -131,6 +140,8 @@ form counts what it says, who may change or give in it, and who holds it.
 - Known by: `HoldersCanClose` against each of the five as RUN 1 had them.
 - Proposed: S12 and S26 say "while her layer is not closed". After a person
   has closed her own layer she can still make a further one (`CanMakeALayer`).
+- After the third ask: the same five sentences are also said "while she
+  holds her own layer" (X116).
 
 ### X107 · against S34@2 S36@1 S45@1 F4@1 F5@1 · open
 
@@ -236,6 +247,8 @@ statement asks that it does.
 
 - Proposed: say whether a user's layer that replies "needs code" must pass
   the need down itself, or whether the asker does.
+- After the third ask: the request to the code that the reply names must
+  itself name the ask replied to (`NeedsCodeNamesARequest`), as W9 has it.
 
 ### X113 · against S29@1 S31@1 S13@2 S33@1 · open
 
@@ -254,6 +267,8 @@ allow. The sentences now say "nobody held the layer before":
   joint check. The joint check had called that design sound.
 - Proposed: none for him. For the builder: a first is told by who holds the
   layer, never by its line.
+- After the third ask: the joint check was wrong about that design a second
+  time, for a different reason (X116).
 
 ### X114 · against S40@1 S44@2 · open
 
@@ -269,6 +284,8 @@ its range and the parties it takes. On the smallest design the list for
 
 - Proposed: S40 says "set by those of the layer that it takes" where a
   choice guards its holders against each other.
+- After the third ask: the sentence that keeps one party from lowering the
+  number alone is now `NumberLoweredOnlyByTheNumber` (X117).
 
 ### X115 · against S35@1 S58@2 · open
 
@@ -288,4 +305,77 @@ a layer over the heads of its holders: it breaks S29 and S73, but those are
   `TightWall`'s list should take sentences of every kind, said as "no line
   ever holds an act that broke it"; that needs a design to answer what each
   act on a line did, which the questions do not ask today.
+
+### X116 · against S44@2 S12@1 S13@2 S75@1 F5@1 · open
+
+**No design could hold the theory as it was written: a layer that nobody
+holds, and a person who no longer holds her own.** Found by the blind reader
+of the Lean, at `HoldersCanEnd`; checked against the Lean by the
+orchestrator. That sentence had no condition that someone holds the layer.
+Where nobody does, "its holders, alone" is the empty history, so it said
+that nobody may change or give anything there. Then nobody can start a
+layer: a person who comes to hold one may do every deed in it
+(`HolderMayAll`), and must have had each before (`GivenByAHolder`). The joint
+check had called the smallest design sound.
+
+- Mended, each now said of a layer that someone holds: `HoldersCanEnd`,
+  `CanStayOrFollow` (it forced a holder on every layer that rests on the
+  base), `ReadIsNearestFirst` (with no holder its condition was empty and
+  the read had to take everything beneath), `NothingComesAlong` (first
+  half).
+- Found on looking again, a sibling. A person can be ended as a holder of
+  her own layer by holders she let into it (`EnoughCanEnd`). Five sentences
+  said what she can always do with her own layer and now say "while she
+  holds it": `CanAddToOwn`, `CanTakeBackOwn`, `AnyoneCanRestOnGround`,
+  `CanRestOnAnother`, `CanBeTriedFirst`. And what she can find out is what a
+  read gives from each layer she holds, not from "her own" whoever holds it
+  (`SeesSame`).
+- Smaller, from the same reading: nobody's own layer is the base or the code
+  (`OwnIsOnesOwn`); "differ only in what the base says there" now names all
+  that stays the same and all that may differ (`DifferOnlyAt`,
+  `DifferOnlyAtThePoint`).
+- Proposed, his: may the holders a person let into her own layer end her
+  holding of it? By S44 as formed, yes. If not, S44 needs "but for a
+  person's own layer", and S13 says that she holds it for good.
+
+### X117 · against S44@2 S73@1 S72@1 · open
+
+**"It takes the number" was broken by the last voice.** Found by the
+orchestrator, from the blind reader's line on `OneAloneCannot`. The two
+sentences said "never alone" from every state reached. Take a design in
+which as many holders as the number end a third one's holding. Each act has
+one sender. In the state just before the act that ends her, she still holds
+the layer, and one party, alone, with one act, ends her. So both sentences
+failed there, and all could hold only where no layer ever has more holders
+than its number. The same for closing.
+
+- Mended: what the product means is that it takes so many voices, and a
+  voice already given counts. A design now answers which acts are voices
+  (`voice`; "close" was there). Four sentences of the kind "each act", for
+  ending a holder, letting one in, lowering the number and closing: the act
+  that does it has as many voices behind it as the number, each of a party
+  that holds the layer when that act is judged (`EndedOnlyByTheNumber`,
+  `LetInOnlyByTheNumber`, `NumberLoweredOnlyByTheNumber`,
+  `ClosedOnlyByTheNumber`), and `NumberAtLeastTwo`. `FewerCannotEnd` is gone.
+- For ending a holder the form does not let "all the others" do when they
+  are fewer than the number: with two holders that is one alone, which S73
+  forbids. For the other three every holder will do. Closing is not asked of
+  every holder where they are more than the number: as many as the number
+  could end the rest and then close.
+- "One alone cannot" follows and is proved in Lean for every design
+  (`one_alone_cannot`): from a state where no holder but the first has said
+  anything about the layer, she and any parties that do not hold it never
+  end another's holding and never close the layer.
+- What the sentences fix: a voice of one who no longer holds the layer does
+  not count. What they leave to a design: whether a voice can be taken back;
+  whether a voice counts once or for as long as it is on the line; whether a
+  voice sent before its sender held the layer counts; what raising the
+  number takes.
+- The weak point, for him: if a voice counts for as long as it is on the
+  line, one holder can finish alone, much later, what another once began and
+  let lie. The theory cannot say "a voice counts once" today: that needs a
+  design to answer what each act on a line did, which was left out on
+  purpose (X115).
+- Proposed: the mend counts a voice once, for the deed it was given for,
+  until that deed is done or its sender no longer holds the layer.
 

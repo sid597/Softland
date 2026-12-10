@@ -107,7 +107,7 @@ a finite history breaks.
 ### B. Can alone, can always alone
 
 `ThoseWhoMayCan`, `ContentCanBeAdded`, `CanReplyWhileAnswered`,
-`EnoughCanEnd`, `HoldersCanClose`; and "never alone": `FewerCannotEnd`,
+`EnoughCanEnd`, `HoldersCanClose`; and "never alone", proved from the voices:
 `OneAloneCannot`. Field: branching-time logic, games, control theory. Object:
 the tree of all histories, and sets of parties.
 
@@ -346,7 +346,8 @@ sentence of the first map that stands.
 17. A design proves "cannot tell" one act at a time, by three local facts,
     not by a search over pairs of histories. Not in Lean.
 18. RUN 2. Whatever takes the number to end a holder also takes it to let one
-    in and to lower the number (X103). `Theory.FewerCannotEnd`; not proved.
+    in and to lower the number (X103, X117). `Theory.LetInOnlyByTheNumber`,
+    `Theory.NumberLoweredOnlyByTheNumber`; `Theory.one_alone_cannot` is proved.
 19. RUN 2. A layer that is begun and not closed has, at every state, a holder
     who is someone inside: "closed only on purpose" and "never left with
     nobody" are one invariant. Not in Lean.

@@ -14,6 +14,15 @@ and a design can be written down that holds each of them and runs each walk**
 (the last section but one). It is an argument, sentence by sentence, not a
 proof: the builder's first job is to hold that design to `Holds` and `Runs`.
 
+**Twice this page called that design sound when it was not.** A first was
+told by an empty line (X113); and a sentence about "the holders, alone" was
+said of a layer that nobody holds, so that nobody could start a layer (X116,
+found by a blind reader of the Lean). A third fault was in the theory
+itself: "fewer than the number never, alone" fails at the last voice in any
+design that gathers voices (X117). All three are mended, and the design
+below was held to every sentence again on 11 December. Take "sound" here as
+"no fault found in a reading by its own author".
+
 **As worded, two pairs of statements cannot both hold in full in any
 design.** The forms take the reading under which each pair holds, and this is
 what was given up:
@@ -59,14 +68,21 @@ cannot be tried first (S46@1, X105). All three are his to turn.
    keep both: every layer that was started and is not closed has, at every state, a
    holder who is someone inside, and an act that would leave it with none is
    refused. This is S50 said of every layer.
-7. The number is at least 2 wherever two hold a layer. Ending a holder,
-   letting one in and lowering the number each take as many holders as the
-   number, or all of them when they are fewer. Closing takes at least that
-   many: the forms do not force "all", since as many as the number could end
-   the rest and then close. So a deed over the layer itself is done in parts:
-   one holder proposes, others join, and the act that brings the count up
-   takes effect (`OneAloneCannot`, `FewerCannotEnd`, `EnoughCanEnd`,
-   `HoldersCanClose`).
+7. The number is at least 2 wherever two hold a layer (`NumberAtLeastTwo`).
+   A deed over the layer itself is done by voices: acts on the layer's line
+   that say it, each of a party that holds the layer when the last one is
+   judged. Ending another's holding takes as many voices as the number, hers
+   not among them; all the others together do not do when they are fewer, or
+   with two holders one alone would end the other. Letting a holder in,
+   lowering the number and closing each take as many as the number, or every
+   holder when they are fewer. Closing is not asked of every holder where
+   they are more: as many as the number could end the rest and then close
+   (`EndedOnlyByTheNumber`, `LetInOnlyByTheNumber`,
+   `NumberLoweredOnlyByTheNumber`, `ClosedOnlyByTheNumber`, `EnoughCanEnd`,
+   `HoldersCanClose`). From these it is proved, for every design, that from
+   a state where no other holder has said anything about the layer, one
+   holder with any parties that do not hold it never ends another's holding
+   and never closes the layer (`one_alone_cannot`).
 8. An act of a party that has, in the layer, a "may" lent from another is
    refused if it would end or narrow anything of that other there
    (`LentNeverEndsItsSource`). And no holder has, in her layer, a "may" lent
@@ -116,6 +132,17 @@ cannot be tried first (S46@1, X105). All three are his to turn.
     `DecidesAtThePoint`; `NothingExposed`).
 20. A first is told by who holds a layer, never by its line: a refused act of
     a stranger may be on the line of a layer that nobody has started (X113).
+21. A reply is an act on the line of the layer that was asked: its verdict
+    leans on who answers for that layer, and no verdict reads another
+    layer's present (`ReplyNamesItsAsk`, forced 2).
+22. A sentence about what "the holders" can do is said of a layer that
+    someone holds; of a layer that nobody holds, "may" is the rule for who
+    may start it, and a person who may start it has every deed there
+    beforehand (`HolderMayAll`, `GivenByAHolder`, `CanMakeALayer`; X116).
+23. A person can be ended as a holder of her own layer by holders she let in
+    (`EnoughCanEnd`). What she can always do with her own layer is said
+    while she holds it. The own layer of a party that is not a person is
+    never started (`HoldersArePeople`, `NothingExposed`).
 
 ## Where the theory leaves a real "or"
 
@@ -130,12 +157,13 @@ cannot be tried first (S46@1, X105). All three are his to turn.
 | G. Staying: only where G's line now ends, or at any earlier point; by one holder or by all (X111) | Go back to an older G; one of several holders moving the layer | The layer's |
 | H. Ending what a party who does not hold the layer may: one holder, or the number | Under the first, one holder can stop a maintainer of a part | The layer's, default one |
 | I. Who sends an entry: the person, or the software's name | Nothing a person can tell; it decides whether the name ever sends from inside | One answer for all |
+| J. A voice counts once, for the thing it was given for, or for as long as it is on the line; and whether it can be taken back (X117) | Under the second, one holder can finish alone what another once began and let lie | One answer for all, or the layer's. The sentences allow both; the mend should take "once" |
 
 ## Pairs and triples that pull, and when all hold
 
 | Forms | They all hold exactly when |
 |---|---|
-| S44@2 · S73@1 · S72@1 | the number is at least 2 where two hold; S44's first sentence then speaks from three holders on (X102) |
+| S44@2 · S73@1 · S72@1 | the number is at least 2 where two hold; a deed over the layer takes voices, and a voice already given counts; S44's first sentence speaks from three holders on (X102); "one alone cannot" is promised from a state where no other holder has said anything about the layer (X117) |
 | S44@2 · S50@2 · S69@1 | an end is refused if it would leave no holder who is someone inside; those who end another remain |
 | S44@2 · S74@1 | no holder has, in the layer, a "may" lent from another holder; a lent "may" is never a voice |
 | S72@1 · S12@1 · S26@2 · S36@1 · S1@1 | each "can always" about her own layer is said while it is not closed (X106) |
@@ -165,8 +193,10 @@ one way among several.
   give each thing, with whom each "may" came from and whether it is lent (F).
   Its holders, all persons (F). Its number, 2 from the start (W: any value
   from 2). What it rests on, in order, each with "follows" or a point (F).
-  Whether it is closed (F). The motions of its holders that are open, each
-  with who has joined (W: any way of counting voices).
+  Whether it is closed (F). The voices on its line that are still open: a
+  voice counts once, for the deed it was given for, until that deed is done
+  or its sender no longer holds the layer (W: the sentences also allow a
+  voice that counts for as long as it is on the line).
 - Who is here (F).
 - For each layer, the point of G's line at which its acts are judged: the
   first start's until it is brought up (F).
@@ -189,11 +219,13 @@ the software's name (W: the name could send the entry).
    holder's: by a holder or by its giver (W: or the number); what was given
    from it falls with it (W: D). Refused if the sender has anything there
    lent from the one it would narrow (F).
-4. *Propose* and *join* a deed over the layer itself: let a holder in, end a
-   holder, set the number, close. It takes effect at the act that brings the
-   joined holders to the number, or to all of them when they are fewer;
-   ending a holder counts only the others (F). Closing takes all (W: at
-   least the number). The number cannot be set below 2 (F).
+4. *A voice* for a deed over the layer itself: end a holder, let a holder
+   in, set the number, close. It is on that layer's line, and counts if its
+   sender holds the layer (F). The deed is done by the act that brings the
+   open voices of present holders to the number; for ending a holder her own
+   voice does not count; for the other three every holder will do when they
+   are fewer (F). Raising the number takes as many as lowering it (W). The
+   number cannot be set below 2 (F).
 5. *Leave*, a holder ending her own holding: refused if no other holder who
    is someone inside remains (F).
 6. *Make a layer* that nobody holds: by any person who is here; she holds it
@@ -204,10 +236,10 @@ the software's name (W: the name could send the entry).
    holders of the reading layer may see (F), and nothing once that has ended
    (W: E).
 8. *Ask* a layer: on the asker's line, always heard, shown to those who
-   answer for it (F). *Reply* in one of three kinds, by one who answers,
-   naming the ask (F); "needs code" from G names a request already put to K
-   (F). An ask passed down names the one above and is refused if it would
-   come back (F).
+   answer for it (F). *Reply* in one of three kinds, by one who answers, on
+   the asked layer's line, naming the ask (F); "needs code" from G names a
+   request already put to K that names the ask (F). An ask that passes
+   another on names it and is refused if it would come back (F).
 9. *Close*, as a motion of all holders, for a layer other than G and K: after
    it nobody holds it or may change or give in it, and seeing stays as it was
    (F).
@@ -223,6 +255,12 @@ they made answer (W). What the software decides by in G judges an act on
 G's line by what G says now, and an act on any other line by what G said at
 that line's point (F). One such thing is enough: a bound on what one act may
 say (W). Every entry is heard, so no first act is judged by G at all (W).
+
+Three corners that the sentences force on it. A person who may start a
+layer that nobody holds has every deed there beforehand, and may lend it (F:
+`CanLend` is said of every "may"). A person who is not here may already see
+G, so her lend of that is heard (F). The own layer of an agent, a run, the
+software's name or whoever deploys is never started (F).
 
 **The walks on it.** Each step is one of the acts above. W3's refused act is
 the first holder setting the number to 1; W8's layer beside G is a further
@@ -252,7 +290,8 @@ themselves, set by those who may give (S8@2).
 
 **What must never be, and what only the outside sends.** `TightWall` takes
 sentences of the kind "never". On this design they are the denials of the
-"always" sentences of `Holds`: nobody inside holds G; a thing of G that
+"always" sentences of `Holds`: two hold a layer whose number is below 2;
+nobody inside holds G; a thing of G that
 nobody inside may change; a holder who is not a person; a holder who may not
 do some deed in her layer; a "may" that does not tie back to a person; a
 party that is here and may not see a thing of G; a party shown an act that
@@ -295,9 +334,17 @@ twenty): each needs one short history that the named parties can send, and
 the fact that its acts are always heard, which is an invariant. They are
 proved for all histories, not searched, when the witness has a fixed shape.
 
-**By induction on the history with a stronger claim** (the two "never alone"
-sentences, `FewerCannotEnd` and `OneAloneCannot`): the claim to carry is that
-at every step the holders among the named parties are fewer than the number.
+**The sentences on voices** (`EndedOnlyByTheNumber`, `LetInOnlyByTheNumber`,
+`NumberLoweredOnlyByTheNumber`, `ClosedOnlyByTheNumber`, `NumberAtLeastTwo`)
+are of the kind "each act" and "always": one act at a time, with the layer's
+line in view. The design shows that the act which does the deed finds the
+voices on the line. `OneAloneCannot` needs no proof for a design: it is
+proved once, for every design that holds those sentences and keeps every
+act, by carrying along the history that the other still holds the layer, the
+number is at least 2, nobody was let in, and no holder but the first has
+said anything (`one_alone_cannot`, in Lean). An earlier version of this page
+said "never alone" could be proved from every state by a stronger claim; it
+cannot, for a design that gathers voices over several acts (X117).
 
 **By a check on each pair of acts** (`SameInAnyOrder`, `NothingByName`): two
 acts of different layers give the same state in either order; the step
