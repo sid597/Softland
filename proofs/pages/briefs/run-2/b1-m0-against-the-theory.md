@@ -13,14 +13,14 @@ into the structure `Design`, and each of 65 provisional sentences was held to
 it (`M0/Design.lean`, `M0/Forms.lean`, the program `m0`, page
 `proofs/pages/6-m0-against-the-forms.md`).
 
-Since then Sid has set the statements and the theory was derived again: 73
-sentences now (69 gathered in `Holds`, 2 in `Deploy`, and `TheirsToSet`,
-`TightWall`), of which 21 are kept as they were, 19 changed and 33 new; ten
-of run 1's are gone. `Design` gained six questions. So `M0/Design.lean` and
-`M0/Forms.lean` no longer compile, they are left out of `proofs/Softland.lean`,
-and `lake build m0` fails.
+Since then Sid has set the statements and the theory was derived again: 76
+sentences now (72 gathered in `Holds`, 2 in `Deploy`, and `TheirsToSet`,
+`TightWall`), of which 21 are kept as they were, 19 changed and 36 new; of
+run 1's, eleven are gone. `Design` gained seven questions. So
+`M0/Design.lean` and `M0/Forms.lean` no longer compile, they are left out of
+`proofs/Softland.lean`, and `lake build m0` fails.
 
-You bring M0 back to the theory: it compiles again, and each of the 73
+You bring M0 back to the theory: it compiles again, and each of the 76
 sentences has an outcome on M0. Nothing here judges the store or mends it. A
 break is a fact about what the code does. This is not new research: most of
 what M0 does is known from run 1, and the cheapest honest account is wanted.
@@ -38,10 +38,10 @@ what M0 does is known from run 1, and the cheapest honest account is wanted.
   which marks each sentence k (kept), c (changed, and by what) or n (new),
   and lists the ten that are gone.
 - What changed in `Design`, as the maths side reported it:
-  - Six questions added at the end, none reshaped: `holds`, `number`,
-    `closes`, `staysAt`, `saidAt`, `judgedAt`.
-  - `Alike` is now `Unchanged ∧ heard ∧ shown`; `Unchanged` is new and
-    compares the added questions too.
+  - Seven questions added at the end, none reshaped: `holds`, `number`,
+    `closes`, `staysAt`, `saidAt`, `judgedAt`, `voice`.
+  - `Alike` is now `Unchanged ∧ heard ∧ shown ∧ judgedAt`; `Unchanged` is
+    new and compares the added questions too.
   - `NothingByName` asks for a third map (`onLayer`) and that may, holds,
     answersFor and shown follow.
   - `KeepsOldAnswers` lost its `old` argument; run 1's form is now
@@ -53,6 +53,18 @@ what M0 does is known from run 1, and the cheapest honest account is wanted.
   - Four sentences tell a first by "nobody held the layer before", not by an
     empty line: `HoldingGivenByAHolder`, `LayerDeedsAreHolders`,
     `NothingComesAlong`, `SoftwareIsOnlyAName`.
+  - "It takes the number" is now five sentences that count voices on a
+    layer's line: `EndedOnlyByTheNumber`, `LetInOnlyByTheNumber`,
+    `NumberLoweredOnlyByTheNumber`, `ClosedOnlyByTheNumber`,
+    `NumberAtLeastTwo`. `FewerCannotEnd` is gone, and `OneAloneCannot` is a
+    theorem about every design that holds those (`one_alone_cannot`), no
+    longer a sentence to check.
+  - `OwnIsOnesOwn` is a pair; `NeedsCodeNamesARequest` asks more; `SeesSame`
+    compares the reads from every layer a party holds; `DifferOnlyAt` and
+    `DifferOnlyAtThePoint` have more conjuncts; five sentences about a
+    person's own layer say "while she holds it"; `HoldersCanEnd`,
+    `CanStayOrFollow` and `ReadIsNearestFirst` are said of a layer that
+    someone holds. The docstrings in `Theory.lean` say each exactly.
 - `proofs/compare/run replay <history file>` and `proofs/compare/histories/`:
   the histories already shown on the gate's own code.
 
@@ -75,14 +87,18 @@ so on the page and build what the code supports.
 - **judgedAt**: 0 for every act. M0 judges no act of one lane by another
   lane's facts; if you find that it does (the limits, a lane not made), say
   where.
+- **voice**: an act that ends an owner's permission says "end her holding";
+  an act that gives an owner's permission says "let her in"; nothing sets a
+  number. With the number at 1 the voice sentences can hold of M0 and
+  `NumberAtLeastTwo` cannot: report what the checks find.
 
 ## What to make
 
 1. **`proofs/Softland/M0/Design.lean` and `M0/Forms.lean` compile again**
    against `Theory.lean` as it is, and are back in `proofs/Softland.lean`.
-   `lake build` and `lake build m0` end without an error. Checks for the ten
+   `lake build` and `lake build m0` end without an error. Checks for the
    sentences that are gone are removed.
-2. **An outcome for each of the 73 sentences**, on the page
+2. **An outcome for each of the 76 sentences**, on the page
    `proofs/pages/6-m0-against-the-theory.md`, in the order of `Holds`, then
    `Deploy`, `TheirsToSet`, `TightWall`:
    - **kept** sentences: run 1's outcome, run again on today's build (the
