@@ -1,0 +1,10 @@
+# The first person ends her own permission in the base, naming none: one act,
+# from inside. The rule that keeps an owner counts the system, so it passes.
+# After it no person or agent holds writing in the base, and only the system
+# could give it again.
+start birth
+x10 person.1 base - | u2 permission -
+# She can write nothing in the base now.
+x11 person.1 base u2 | n9 n10 v1
+# Nor can the second person, who never held anything there.
+x12 person.2 base u1 | n9 n10 v1
