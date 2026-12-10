@@ -221,6 +221,15 @@ starts.
 | `proofs/pages/seeds-2026-12-10.md` | What the session of 10 December held that is on no other page: candidates, foundations, contradictions in sight, a first map. |
 | `proofs/pages/gate-standing-rules.md` | The gate's rules on standing as gathered, with file and line: the base for M0. |
 
+**Who needs which page in their own context.** A session that orchestrates a
+run has to last until its stop. Each large file that it reads itself, and each
+report that wakes it, is paid for over the whole of what it already holds.
+This page, the seeds and Sid's notes are short, and they are what its judging
+rests on. The rest is for whoever does that part: the gathered rules and the
+gate's code for the builder of M0, the record for the gatherers, the Lean for
+its builders. For scale, `src-store/README.md` alone is about 38,000 tokens
+and `gate/decision.clj` about 14,000.
+
 ## Where each part stands
 
 Each run brings this table up to date in its last commit.
