@@ -9,6 +9,12 @@ new session ("ok now i want to use this in new session"). It is how the work is
 run today, not a fixed procedure. Every name and rule on it is a session's and
 his to turn, except the lines quoted as his.
 
+A session that runs a part of the work decides how to do it. Where it would
+turn a rule of this page, it says so with its reason and carries on. Three
+things it does not turn by itself: only Sid's word makes a statement "must
+hold" or changes parts 1 to 3; a rule of the store as built enters as a design
+on trial; and a run stops where something is his alone.
+
 ## What Sid asked for
 
 His first prompt of 10 December (‹b8efca83›, which the record holds as a paste):
@@ -207,7 +213,7 @@ starts.
 | Path | What it is |
 |---|---|
 | `proofs/WORK.md` | This page. |
-| `proofs/RUN-1.md` | The brief of the first run. |
+| `proofs/pages/run-1-sketch-2026-12-10.md` | One session's sketch of how it would do RUN 1. Not a brief. |
 | `proofs/README.md` | The Lean tree's entry: how to build, what each file holds. |
 | `proofs/Softland/` | The Lean. |
 | `proofs/pages/` | The pages of parts 1 to 5 and 7, as runs make them; `findings/` and `packets/` under it. |
