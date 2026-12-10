@@ -77,7 +77,7 @@ structure Sorts where
   Thing : Type
   Val : Type
 
-/-- **The questions that any design answers.** The last five were added by
+/-- **The questions that any design answers.** The last six were added by
 RUN 2; the others are as RUN 1 had them. -/
 structure Design (w : Sorts) where
   /-- The machine: one step, the first start, and which acts can be sent from
@@ -145,6 +145,12 @@ structure Design (w : Sorts) where
   /-- Added by RUN 2. What a layer said at a point of its line: after the
   first `n` acts of it. -/
   saidAt : w.State → w.Layer → Nat → w.Thing → Overlay.Says w.Val
+  /-- Added by RUN 2 (second ask). The point of the common layer's line at
+  which this act, sent in this state, is judged: the software's verdict on it
+  leans on the common layer only through what the common layer said at that
+  point. A design in which no verdict on another layer's act leans on the
+  common layer answers 0 for every act. -/
+  judgedAt : w.State → w.Act → Nat
 
 /-- Two histories that are the same but for the acts that `hidden` marks. -/
 inductive SameBut {α : Type} (hidden : α → Prop) : List α → List α → Prop where
@@ -413,24 +419,25 @@ def GivenByAHolder : Prop :=
     d.may s (d.who a) dd L x
 
 /-- **Holding is given only by a holder.** Each act: if after it a party holds
-a layer that she did not hold before, then the layer's line was empty before
-(a first), or the act was sent by a holder of the layer or under a lend from
-one.
+a layer that she did not hold before, then nobody held the layer before (a
+first), or the act was sent by a holder of the layer or under a lend from
+one. A first is not "the line was empty": a refused act of a stranger may be
+on the line of a layer that nobody has started (X113).
 Rests on: S31@1, S29@1, S69@1. -/
 def HoldingGivenByAHolder : Prop :=
   d.EachAct fun s a s' => ∀ q L, d.holds s' q L → ¬ d.holds s q L →
-    d.record s L = [] ∨ d.SentForAHolder s a L
+    (∀ r, ¬ d.holds s r L) ∨ d.SentForAHolder s a L
 
 /-- **The deeds over a layer itself are its holders'.** Each act that changes
-a layer's number, what it rests on, or where it stays: the layer's line was
-empty before, or the act was sent by a holder of the layer or under a lend
-from one.
+a layer's number, what it rests on, or where it stays: nobody held the layer
+before (a first), or the act was sent by a holder of the layer or under a
+lend from one.
 Rests on: S24@1, S8@2, S75@1, S69@1. -/
 def LayerDeedsAreHolders : Prop :=
   d.EachAct fun s a s' => ∀ L,
     (d.number s' L ≠ d.number s L ∨ d.below s' L ≠ d.below s L ∨
       ∃ B, d.staysAt s' L B ≠ d.staysAt s L B) →
-    d.record s L = [] ∨ d.SentForAHolder s a L
+    (∀ r, ¬ d.holds s r L) ∨ d.SentForAHolder s a L
 
 /-- **Every "may" ties back to a person.** Always: follow whom a "may" came
 from, and whom that came from, and the chain ends at a person who holds it
@@ -443,7 +450,7 @@ def TiesBackToAPerson : Prop :=
 /-- **Nothing comes along at a taking over.** Each act after which a layer
 says something at a thing where it was silent: every "may" over that thing of
 that layer ties back to one who holds the layer after the act. Each act after
-which a party holds a layer that was begun and that she did not hold: every
+which a party holds a layer that others held and that she did not hold: every
 "may" in that layer ties back to one who holds it after the act. So a "may"
 that came with the thing or the layer has been given again by a holder, or has
 ended.
@@ -452,7 +459,7 @@ def NothingComesAlong : Prop :=
   d.EachAct fun s _ s' =>
     (∀ L x, d.says s L x = Overlay.Says.silent → d.says s' L x ≠ Overlay.Says.silent →
       ∀ p dd, d.may s' p dd L x → TiesTo d s' dd L x (fun r => d.holds s' r L) p) ∧
-    (∀ L p, d.record s L ≠ [] → ¬ d.holds s p L → d.holds s' p L →
+    (∀ L p, (∃ r, d.holds s r L) → ¬ d.holds s p L → d.holds s' p L →
       ∀ q dd x, d.may s' q dd L x → TiesTo d s' dd L x (fun r => d.holds s' r L) q)
 
 /-- **Whoever holds a layer is a person.** Always. An agent or a run may be
@@ -660,6 +667,94 @@ Rests on: S25@2. -/
 def DecidedByReachesAll : Prop :=
   d.Always fun s => ∀ x, d.decidesBy s d.ground x → ∀ L, L ≠ d.code →
     d.record s L ≠ [] → d.reads s L x = d.says s d.ground x
+
+/-- Two states that are the same in every layer but the common one: the
+lines, what is said, who may what, who holds and answers, the numbers, what
+rests on what and where; and the same parties are here. -/
+def SameButGround (s t : w.State) : Prop :=
+  (∀ M, M ≠ d.ground →
+    d.record s M = d.record t M ∧ d.says s M = d.says t M ∧
+    (∀ p dd x, d.may s p dd M x ↔ d.may t p dd M x) ∧
+    (∀ p, d.holds s p M ↔ d.holds t p M) ∧ d.number s M = d.number t M ∧
+    (∀ p, d.answersFor s p M ↔ d.answersFor t p M) ∧
+    d.below s M = d.below t M ∧ (∀ B, d.staysAt s M B = d.staysAt t M B)) ∧
+  (∀ p, d.here s p ↔ d.here t p)
+
+/-- **Judged at its point.** Take two states reached that are the same in
+every layer but the common one, and an act on the line of another layer. If
+the common layer's line has the point at which the act is judged, in both; if
+the common layer said the same at that point, in both; and if the acts of the
+common layer's line that the act names are on that line in both or in
+neither: then the act is heard in both or refused in both. So the verdict on
+an act of another layer never leans on what the common layer says now.
+Rests on: S25@2, S49@1, F4@1. -/
+def JudgedAtItsPoint : Prop :=
+  ∀ s t, d.Reached s → d.Reached t → d.SameButGround s t →
+    ∀ a, d.line a ≠ d.ground →
+      d.judgedAt s a ≤ (d.record s d.ground).length →
+      d.judgedAt t a ≤ (d.record t d.ground).length →
+      (∀ x, d.saidAt s d.ground (d.judgedAt s a) x =
+        d.saidAt t d.ground (d.judgedAt t a) x) →
+      (∀ b, d.names a b → d.line b = d.ground →
+        (b ∈ d.record s d.ground ↔ b ∈ d.record t d.ground)) →
+      (d.heard s a ↔ d.heard t a)
+
+/-- **The point is read off the layer's own line, and never goes back.** Each
+act: an act on another layer's line leaves the point at which every act of
+this layer would be judged as it was; no act would afterwards be judged at an
+older point than before; and if the act is heard, it is judged at a point
+that the common layer's line has, and after it every act of its line is
+judged at a point no older than that.
+Rests on: S25@2, S49@1. -/
+def PointNeverGoesBack : Prop :=
+  d.EachAct fun s b s' =>
+    (∀ a, d.line a ≠ d.line b → d.judgedAt s' a = d.judgedAt s a) ∧
+    (∀ a, d.judgedAt s a ≤ d.judgedAt s' a) ∧
+    (d.heard s b → d.judgedAt s b ≤ (d.record s d.ground).length ∧
+      ∀ a, d.line a = d.line b → d.judgedAt s b ≤ d.judgedAt s' a)
+
+/-- **Any layer that someone holds can always be brought up.** At every state
+reached: someone inside who holds the common layer can, alone, bring it about
+that every act of a layer that someone holds is judged at the point where the
+common layer's line now ends, or a newer one. Nobody who holds or acts in
+that layer can keep it behind.
+Rests on: S25@2. -/
+def CanAlwaysBringUp : Prop :=
+  ∀ s, d.Reached s → ∀ L, L ≠ d.ground → L ≠ d.code → (∃ r, d.holds s r L) →
+    ∀ p, d.Someone s p → d.holds s p d.ground →
+      d.CanAlone (fun q => q = p) s
+        (fun t => ∀ a, d.line a = L → (d.record s d.ground).length ≤ d.judgedAt t a)
+
+/-- Two states reached that are the same in every layer but the common one,
+in which the common layer says the same now, and that differ in what the
+common layer said at this thing at the point at which this act is judged. -/
+def DifferOnlyAtThePoint (s t : w.State) (a : w.Act) (x : w.Thing) : Prop :=
+  d.SameButGround s t ∧ (∀ y, d.says s d.ground y = d.says t d.ground y) ∧
+  d.saidAt s d.ground (d.judgedAt s a) x ≠ d.saidAt t d.ground (d.judgedAt t a) x
+
+/-- **It really decides at the point.** There is a thing of the common layer
+that the software decides by, an act on the line of another layer, and two
+states reached that differ only in what the common layer said at that thing
+at the point at which the act is judged: the act is heard in one and refused
+in the other.
+Rests on: S25@2, S70@1. -/
+def DecidesAtThePoint : Prop :=
+  ∃ x a s t, d.line a ≠ d.ground ∧ d.Reached s ∧ d.Reached t ∧
+    d.decidesBy s d.ground x ∧ d.DifferOnlyAtThePoint s t a x ∧
+    d.heard s a ∧ ¬ d.heard t a
+
+/-- **A choice is the layer's, by those it takes.** `q` is a question that a
+layer answers for itself (its number, what it rests on), `range` the answers
+it may have, and `setters` says which parties it takes to set it: one holder,
+or as many as the number. At every state reached, for a layer that someone
+holds and that is not closed for good: such parties can, alone, bring the
+layer's answer to any value of the range. It is `TheirsToSet` for a choice
+that one who answers must not be able to make alone (X114).
+Rests on: S40@1, S44@2. -/
+def LayersToSet {V : Type} (q : w.State → w.Layer → V) (range : V → Prop)
+    (setters : w.State → w.Layer → (w.Party → Prop) → Prop) : Prop :=
+  ∀ s, d.Reached s → ∀ L, (∃ p, d.holds s p L) → ¬ d.ClosedForGood s L →
+    ∀ C, setters s L C → ∀ v, range v → d.CanAlone C s (fun t => q t L = v)
 
 /-- **A choice is theirs.** The software always decides by what the layer says
 at this thing, and at every state reached each party inside that answers for
@@ -880,13 +975,13 @@ def GroundAnswerersAreItsMaintainers : Prop :=
 
 /-- **The software's name is only a name.** Always: a party of the software's
 kind answers for no layer and holds no layer; and whatever it may do with a
-thing of a layer that is begun and not closed for good, someone inside may do
-too. Nothing is behind the name alone.
+thing of a layer that someone holds and that is not closed for good, someone
+inside may do too. Nothing is behind the name alone.
 Rests on: S71@1, S39@2. -/
 def SoftwareIsOnlyAName : Prop :=
   d.Always fun s => ∀ p, d.kind p = Kind.software →
     (∀ L, ¬ d.answersFor s p L ∧ ¬ d.holds s p L) ∧
-    (∀ dd L x, d.may s p dd L x → d.record s L ≠ [] → ¬ d.ClosedForGood s L →
+    (∀ dd L x, d.may s p dd L x → (∃ r, d.holds s r L) → ¬ d.ClosedForGood s L →
       ∃ q, d.Someone s q ∧ d.may s q dd L x)
 
 /-- **The common layer is changed by a party as itself.** Each act that
@@ -1418,8 +1513,9 @@ end Design
 `Holds d named` says that the design holds every sentence of the "must hold"
 statements. `named` are the few parties that the code knows by name (F3).
 Two sentences have no field because they need a list that a design brings:
-`TheirsToSet` (S40: which settings are theirs) and `TightWall` (S35: what must
-never be). Two are about a deploy and are gathered in `Deploy`. -/
+`TheirsToSet` (S40: which settings are theirs; `LayersToSet` is its form for
+a choice that takes several holders) and `TightWall` (S35: what must never
+be). Two are about a deploy and are gathered in `Deploy`. -/
 
 /-- **This design holds them all.** One field for each sentence. -/
 structure Holds {w : Sorts} (d : Design w) (named : w.Party → Prop) : Prop where
@@ -1458,6 +1554,10 @@ structure Holds {w : Sorts} (d : Design w) (named : w.Party → Prop) : Prop whe
   canBeMadeToDecideBy : d.CanBeMadeToDecideBy
   decidedByIsData : d.DecidedByIsData
   decidedByReachesAll : d.DecidedByReachesAll
+  judgedAtItsPoint : d.JudgedAtItsPoint
+  pointNeverGoesBack : d.PointNeverGoesBack
+  canAlwaysBringUp : d.CanAlwaysBringUp
+  decidesAtThePoint : d.DecidesAtThePoint
   readIsNearestFirst : d.ReadIsNearestFirst
   everyoneMaySeeGround : d.EveryoneMaySeeGround
   anyoneCanRestOnGround : d.AnyoneCanRestOnGround
@@ -1563,6 +1663,7 @@ def design (keeps : List SharedLane.Party → Bool) (birth : Shared) : Design so
   closes := fun _ => none
   staysAt := fun _ _ _ => none
   saidAt := fun g _ _ _ => Overlay.Says.value g.setting
+  judgedAt := fun _ _ => 0
 
 /-- The sketch's layer changes only by one who may change it. -/
 theorem guard (keeps : List SharedLane.Party → Bool) (birth : Shared) :

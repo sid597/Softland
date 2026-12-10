@@ -85,6 +85,25 @@ any point.
   can stop that; "nobody stays behind" then means "is brought up, and never
   goes back". (b) F4 gets one exception: changes to what the software decides
   by are ordered against every line. It cannot be a setting of a layer.
+- Taken into the theory as way (a) by the orchestrator on 11 December; way
+  (b) stays his to choose. The new sentences, with one new question of a
+  design (`judgedAt`: the point of the base's line at which an act is
+  judged): `JudgedAtItsPoint` (the verdict on an act of another layer leans
+  on the base only through what the base said at that point, never on what
+  it says now); `PointNeverGoesBack` (the point is moved only by acts on the
+  layer's own line, and never back); `CanAlwaysBringUp` (someone inside who
+  holds the base can, alone, bring any layer that someone holds to where the
+  base's line now ends); `DecidesAtThePoint` (it is not empty).
+- What way (a) cannot do. A first act has no line behind it, so no sentence
+  can make it be judged at a newer point than the one it carries, and nobody
+  can bring up a layer for every person who may yet enter. A design that
+  hears every entry is not touched: there is no verdict to be behind on. A
+  sign-in way can reach everyone under (a) only as something the software
+  reads before the act is sent (the read half, and "a sender is who the act
+  says", which is outside this work), not as a verdict on the entry.
+- What it costs. Until her line is brought up, a party reads the new value
+  (the read half says "now") and is judged by the old one (the verdict half
+  says "at her point").
 
 ### X105 · against S25@2 S46@1 · open
 
@@ -217,3 +236,56 @@ statement asks that it does.
 
 - Proposed: say whether a user's layer that replies "needs code" must pass
   the need down itself, or whether the asker does.
+
+### X113 · against S29@1 S31@1 S13@2 S33@1 · open
+
+**"A first" is not "the line was empty": a mend of four of this run's own
+sentences.** As committed in `a210f742`, a party could come to hold a layer
+with no holder's act only if the layer's line was empty. But a refused act
+is kept on the line of the layer it was for (S33). So a stranger writes to a
+person's own layer before she enters: refused, and on that line. Her entry
+then makes her hold a layer whose line is not empty, by an act of one who
+did not hold it, and the sentence was broken by a history that S13 must
+allow. The sentences now say "nobody held the layer before":
+`HoldingGivenByAHolder`, `LayerDeedsAreHolders`, `NothingComesAlong`,
+`SoftwareIsOnlyAName`.
+
+- Known by: the history above, three acts, on the smallest design of the
+  joint check. The joint check had called that design sound.
+- Proposed: none for him. For the builder: a first is told by who holds the
+  layer, never by its line.
+
+### X114 · against S40@1 S44@2 · open
+
+**The sentence for "theirs to set" fits none of the choices the theory
+forces.** `TheirsToSet` says that each party that answers for a layer can,
+alone, set the thing. The number of S44 must not be lowered by one party
+alone (`FewerCannotEnd`), and an agent that answers for a layer is no holder.
+So the number, and every other choice that guards holders against each
+other, is theirs in another way: set by as many holders as it takes. A
+second sentence was added for it, `LayersToSet`, which names the question,
+its range and the parties it takes. On the smallest design the list for
+`TheirsToSet` itself is empty (the joint check, "Theirs").
+
+- Proposed: S40 says "set by those of the layer that it takes" where a
+  choice guards its holders against each other.
+
+### X115 · against S35@1 S58@2 · open
+
+**Held to the smallest design, S35's sentence has rows with no "never".** That
+design keeps no act outside at all: the outside brings the first start and
+deploys, and neither is an act (the joint check, "The two lists"). For a
+mend that keeps acts outside, three kinds have no "never" that needs them
+there. An act under the software's name: S71 already gives the name no
+standing, so such an act is judged like any other and refused; nothing
+must-hold is broken by letting it be sent from inside. That is S58, on
+trial: by S35 it is a rule with no reason. A reply from whoever answers for
+the code: it is a message, not a deploy. And an act that makes a party hold
+a layer over the heads of its holders: it breaks S29 and S73, but those are
+"each act" and "never alone" sentences, and `TightWall` takes only "never".
+
+- Proposed: the mend keeps neither of the first two outside. For the third,
+  `TightWall`'s list should take sentences of every kind, said as "no line
+  ever holds an act that broke it"; that needs a design to answer what each
+  act on a line did, which the questions do not ask today.
+

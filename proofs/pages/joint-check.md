@@ -26,8 +26,11 @@ what was given up:
    act of another layer, and change it. Before the act or after it: the lines
    are the same and the verdict differs. So either layers have an order after
    all, for this kind of change, or a layer can be judged by an old value
-   until its own line names a newer one (X104). The theory holds S25 for
-   reads and has no sentence for verdicts.
+   until its own line names a newer one (X104). On 11 December the
+   orchestrator took the second way for the mend, and the theory now says it
+   in four sentences (forced, 19). What is given up: a layer is judged by an
+   old value until its line is brought up, and a first act cannot be reached
+   at all. The first way stays his to choose.
 
 A third narrowing follows from S25: a change to what the software decides by
 cannot be tried first (S46@1, X105). All three are his to turn.
@@ -53,7 +56,7 @@ cannot be tried first (S46@1, X105). All three are his to turn.
 6. No act but the one that says "close" may leave a layer such that nothing
    from inside can change it again (`ClosedOnlyOnPurpose`). For G someone
    inside holds it at every state (`SomeoneInsideHolds`). The plain way to
-   keep both: every layer that is begun and not closed has, at every state, a
+   keep both: every layer that was started and is not closed has, at every state, a
    holder who is someone inside, and an act that would leave it with none is
    refused. This is S50 said of every layer.
 7. The number is at least 2 wherever two hold a layer. Ending a holder,
@@ -102,12 +105,23 @@ cannot be tried first (S46@1, X105). All three are his to turn.
 18. A deploy steps and judges as before every act the old design could take,
     at every state it could reach. So a rule for an act that could be sent
     before never changes; a new rule needs a new act (`KeepsOldAnswers`).
+19. Each act of a layer other than G is judged at a point of G's line, and
+    its verdict leans on G only through what G said there. The point is moved
+    only by an act on the layer's own line that names an act of G's line,
+    and never back. Someone inside who holds G can always, alone, move the
+    point of any layer that someone holds to where G's line now ends; and
+    that act is heard for every layer, held or not, or she could tell which
+    layers there are. Some thing of G really decides in this way
+    (`JudgedAtItsPoint`, `PointNeverGoesBack`, `CanAlwaysBringUp`,
+    `DecidesAtThePoint`; `NothingExposed`).
+20. A first is told by who holds a layer, never by its line: a refused act of
+    a stranger may be on the line of a layer that nobody has started (X113).
 
 ## Where the theory leaves a real "or"
 
 | The "or" | What a person can do under one and not the other | Whose |
 |---|---|---|
-| A. Which "now" of G judges an act of another layer: the point its line names, or one order for all (X104) | Under the first, go on acting under an old sign-in way or limit until her line is brought up. Under the second, not; the price is an order between G and every line | One answer for all of Softland |
+| A. Which "now" of G judges an act of another layer: the point its line names, or one order for all (X104) | Under the first, go on acting under an old limit until her line is brought up, and a first act is never reached. Under the second, not; the price is an order between G and every line | One answer for all of Softland. The mend takes the first (the orchestrator, 11 December); the second stays his |
 | B. Letting a holder in: takes the number, or one holder (X103) | Under the second, one holder and a newcomer of her choice can end a third holder | As formed, one answer (the strict one). It can be the layer's setting if S44's form is weakened |
 | C. The number above 2, and who sets it | With 2, any two end a third. With "all the others", nobody is ended unless everyone else agrees | The layer's, default 2 (S40) |
 | D. When a "may" ends: what was given from it falls, or the holders take it over (X108) | Under the second, a party keeps what a removed holder gave her | The layer's, default falls |
@@ -125,7 +139,9 @@ cannot be tried first (S46@1, X105). All three are his to turn.
 | S44@2 · S50@2 · S69@1 | an end is refused if it would leave no holder who is someone inside; those who end another remain |
 | S44@2 · S74@1 | no holder has, in the layer, a "may" lent from another holder; a lent "may" is never a voice |
 | S72@1 · S12@1 · S26@2 · S36@1 · S1@1 | each "can always" about her own layer is said while it is not closed (X106) |
-| S25@2 · F4@1 · S70@1 | the verdict half of S25 is left out, or one of the two ways of A is taken (X104) |
+| S25@2 · F4@1 · S70@1 | each act of another layer is judged at a point named on its own line, never at G's now, and someone inside who holds G can always bring a line up (forced, 19); a first act stays out of reach (X104) |
+| S25@2, its two halves | she reads what G says now and is judged by what G said at her line's point: the two agree exactly when her line is at the point where G's line ends |
+| S25@2 · S34@2 | the act that brings a line up is heard for every layer, held or not |
 | S25@2 · S46@1 · S75@1 · F5@1 | trying first, staying and covering are said only of things the software does not decide by (X105) |
 | S34@2 · F4@1 · F5@1 | a read takes from beneath only what the reader may see; nothing in her layer changes when her seeing ends (X107) |
 | S30@1 · S37@1 · S44@2 | what was given from an ended "may" falls or is taken over in the same act (X108) |
@@ -152,6 +168,8 @@ one way among several.
   Whether it is closed (F). The motions of its holders that are open, each
   with who has joined (W: any way of counting voices).
 - Who is here (F).
+- For each layer, the point of G's line at which its acts are judged: the
+  first start's until it is brought up (F).
 - A fixed list of things of G that the software decides by, each with a range
   (F that some exist; W which).
 - At the first start: G with one person who is here and holds it (F); every
@@ -178,7 +196,7 @@ the software's name (W: the name could send the entry).
    least the number). The number cannot be set below 2 (F).
 5. *Leave*, a holder ending her own holding: refused if no other holder who
    is someone inside remains (F).
-6. *Make a layer* that is not begun: by any person who is here; she holds it
+6. *Make a layer* that nobody holds: by any person who is here; she holds it
    alone and it follows G (F that she can; W the default).
 7. *Rest on* a layer, following or staying at the point where its line now
    ends, and *stop resting*: by a holder of the resting layer or under her
@@ -193,15 +211,75 @@ the software's name (W: the name could send the entry).
 9. *Close*, as a motion of all holders, for a layer other than G and K: after
    it nobody holds it or may change or give in it, and seeing stays as it was
    (F).
+10. *Bring up* a layer to the point of a named act of G's line: by someone
+    inside who holds G (F) or by a holder of the layer (W). It is on that
+    layer's line, and is heard for every layer, held or not, when the named
+    act is on G's line (F). The layer's point becomes that point if it is
+    newer (F). No other act moves a point (W: an act could carry its own).
 
 Those who answer for G are the persons and agents that are here and may
 change a thing of it (F). For any other layer: its holders, and the agents
-they made answer (W). What the software decides by in G judges acts on G's
-own line only (W: this is where A is not yet chosen).
+they made answer (W). What the software decides by in G judges an act on
+G's line by what G says now, and an act on any other line by what G said at
+that line's point (F). One such thing is enough: a bound on what one act may
+say (W). Every entry is heard, so no first act is judged by G at all (W).
 
 **The walks on it.** Each step is one of the acts above. W3's refused act is
 the first holder setting the number to 1; W8's layer beside G is a further
 layer; W9 needs a second design that hears one more act.
+
+## The two lists
+
+**Theirs.** What a layer's holders choose on this design. `TheirsToSet` asks
+that one party that answers can set a thing alone; no forced choice is of
+that kind, so its list is empty here and `LayersToSet` carries the first
+row (X114). Rows 2 to 4 are already said by sentences of `Holds`.
+
+| The question | Kept at | Range | First value | Who can set it | Forced? |
+|---|---|---|---|---|---|
+| 1. The number | the layer's number | 2 and more | 2 | as many holders as the number now, or all when fewer | Forced to be the layer's (S44@2); raising it takes as many as lowering |
+| 2. What the layer rests on, in order | its own state | any layers | G | one holder, or under her lend | Forced that it can be chosen (S1@1, S36@1) |
+| 3. Follows or stays, for G | its own state | follows; stays where G's line now ends | follows | one holder, or under her lend | Forced (S75@1). An earlier point, and "all holders together": the mend may fix both as no |
+| 4. Who answers besides its holders | its own state | agents of a holder | none | a holder | Forced that an agent can (S22@1) |
+| 5. What was given from a "may" that ends | the rules | falls; the holders take it over | falls | nobody | One of the two is forced (X108); the mend may fix which |
+| 6. What she keeps when her seeing ends | the rules | nothing; what the layer said then | nothing | nobody | Not forced; the mend may fix it |
+| 7. What one newly let in reads of before | the rules | from then on; all | from then on | nobody | Not forced; with no staying at earlier points there is nothing to choose yet |
+| 8. Who ends what a non-holder may | the rules | one holder or its giver; the number | one holder or its giver | nobody | Not forced; the mend may fix it |
+| 9. Letting a holder in | the rules | takes the number | | nobody | Forced as formed (X103): not a setting |
+
+Who may see, change and give each thing is not on the list: it is the "may"s
+themselves, set by those who may give (S8@2).
+
+**What must never be, and what only the outside sends.** `TightWall` takes
+sentences of the kind "never". On this design they are the denials of the
+"always" sentences of `Holds`: nobody inside holds G; a thing of G that
+nobody inside may change; a holder who is not a person; a holder who may not
+do some deed in her layer; a "may" that does not tie back to a person; a
+party that is here and may not see a thing of G; a party shown an act that
+is not hers to see; one who answers for a layer and may not see it; one who
+answers for G and does not maintain it, or the other way round; the
+software's name answering, holding, or alone in a "may"; a read at a thing
+the software decides by that is not what G says now; a read that is not
+nearest first where its holders may see; a point of a line that no longer
+says what it said.
+
+**This design keeps no act outside.** Every act of its kind can be sent from
+inside and is judged. The outside does two things that are not acts: it
+brings the first start, and it deploys. So on this design the second half of
+`TightWall` is empty, and what the outside does is held by other sentences:
+the first start by the "always" sentences at the first state, a deploy by
+`Deploy`. For a mend that does keep acts outside, each kind with the "never"
+that needs it there:
+
+| A kind of act kept outside | The "never" that needs it there |
+|---|---|
+| ends the holding of the last holder of G, or of all of them | nobody inside holds G (S69@1, S50@2) |
+| makes an agent, a run or a name hold a layer | a holder who is not a person (S32@1) |
+| gives a "may" that comes from nobody who has it | a "may" that does not tie back to a person (S30@1) |
+| makes a party hold a layer that has holders, with no act of theirs | none of the kind "never": it breaks S29@1 and S73@1, which are "each act" and "never alone" (X115) |
+| is sent under the software's name | none: it can be sent from inside and refused (X115) |
+| is a reply from whoever answers for K | none: it is a message, not a deploy (X115) |
+| changes what K says | none in these questions: what K says is not tied to how acts are judged; the tie is the deploy |
 
 ## What can be proved for all histories, and what only searched
 
@@ -224,6 +302,12 @@ at every step the holders among the named parties are fewer than the number.
 **By a check on each pair of acts** (`SameInAnyOrder`, `NothingByName`): two
 acts of different layers give the same state in either order; the step
 compares party ids only for being the same. Tedious and finite in kind.
+
+**The four sentences of forced 19.** `PointNeverGoesBack` is one act at a
+time; `CanAlwaysBringUp` and `DecidesAtThePoint` are witnesses of one and of
+a few acts; `JudgedAtItsPoint` is proved by showing that the verdict is
+computed from the layer's own state, the named acts, and what G said at the
+point, and from nothing else.
 
 **By three local checks** (`NothingExposed`): a relation "looks alike to her"
 that every act keeps. It is the longest proof here. What makes it hard is the
