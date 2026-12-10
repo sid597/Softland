@@ -1,0 +1,6 @@
+name = "softland"
+version = "0.1.0"
+defaultTargets = ["Softland"]
+
+[[lean_lib]]
+name = "Softland"
