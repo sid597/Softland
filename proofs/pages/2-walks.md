@@ -1,8 +1,10 @@
 # 2 Walks — examples gone through step by step
 
-Draft of RUN 1, 10 December 2026. Not agreed: only Sid's word makes a walk
-part 2 ([WORK.md](../WORK.md)). "Walk" is a session's word for his "example of
-process". A step in quotation marks is his, from his handwritten pages
+Drafted by RUN 1 on 10 December 2026. Sid accepted the ten walks as drafted
+on 11 December (D3, ‹bd689ca6›: "yes to the rest", of packet A's line "the
+paragraph of the machinery and the ten walks, as drafted"). Only his word
+changes a walk ([WORK.md](../WORK.md)). "Walk" is a session's word for his
+"example of process". A step in quotation marks is his, from his handwritten pages
 (‹253a8749›, [transcribed](sids-notes-2026-12-10.md)) or from the line whose id
 is given ([sources.md](sources.md), [sources-earlier.md](sources-earlier.md)).
 Every other step is a session's.
@@ -26,7 +28,7 @@ statements are read off it, and it must be a history that a design can run.
 His words: "there are 3 work-layers"; "on codebase, first softland layer: the
 base and the next "sid" layer, N similar users" (‹6b504219›).
 
-### W1 · v1 · proposed
+### W1 · v1 · agreed (D3)
 
 **A need goes down, and its answer comes back: the import of a PDF.** His.
 
@@ -68,7 +70,7 @@ The three endings, as a session reads steps 3 to 5:
   the repo. A deploy changes what exists, and the change and the reply come
   back up to Sid.
 
-### W2 · v1 · proposed
+### W2 · v1 · agreed (D3)
 
 **A maintainer changes a shared thing.** A session's.
 
@@ -84,7 +86,7 @@ The three endings, as a session reads steps 3 to 5:
    and cannot. (Leans on: "And no one else would have access to it",
    ‹4123e23c›.)
 
-### W3 · v1 · proposed
+### W3 · v1 · agreed (D3)
 
 **Maintainers change.** A session's.
 
@@ -98,7 +100,7 @@ The three endings, as a session reads steps 3 to 5:
 5. The last maintainer tries to leave, or two try to end each other. Who is
    left, and whether anyone inside can still maintain the base.
 
-### W4 · v1 · proposed
+### W4 · v1 · agreed (D3)
 
 **An agent acts for its person.** A session's.
 
@@ -110,7 +112,7 @@ The three endings, as a session reads steps 3 to 5:
 4. Sid ends what he lent. The agent and the run can do nothing more under it.
 5. The agent tries to do more than Sid can, or to end Sid's own standing.
 
-### W5 · v1 · proposed
+### W5 · v1 · agreed (D3)
 
 **A new user arrives.** A session's.
 
@@ -125,7 +127,7 @@ The three endings, as a session reads steps 3 to 5:
    on: "i can add anythig to user i can create as many lanes tools etc as i
    want", ‹2abcfb34›, 9 Dec.)
 
-### W6 · v1 · proposed
+### W6 · v1 · agreed (D3)
 
 **One user builds on another.** A session's.
 
@@ -139,7 +141,7 @@ The three endings, as a session reads steps 3 to 5:
 5. B has a need that Sid's layer does not meet, and asks Sid's layer (W1, one
    layer up).
 
-### W7 · v1 · proposed
+### W7 · v1 · agreed (D3)
 
 **A person's thing becomes the base's.** A session's.
 
@@ -154,7 +156,7 @@ The three endings, as a session reads steps 3 to 5:
    its mine", ‹23c5e100›, 2 Dec.)
 4. Who maintains it after: Sid, the base's maintainers, or both.
 
-### W8 · v1 · proposed
+### W8 · v1 · agreed (D3)
 
 **A shared change is tried, lands, and is taken back.** A session's.
 
@@ -168,7 +170,7 @@ The three endings, as a session reads steps 3 to 5:
    undo and redo mean … maybe all this could be uh, tool choice", ‹85a64cfb›,
    9 Oct.)
 
-### W9 · v1 · proposed
+### W9 · v1 · agreed (D3)
 
 **The codebase ships, and it comes back up.** A session's; it is ending c of
 W1 seen from below.
@@ -181,7 +183,7 @@ W1 seen from below.
 4. The base's layer can now do what it could not, and answers the waiting ask.
 5. The answer reaches the user who asked, with no second ask from her.
 
-### W10 · v1 · proposed
+### W10 · v1 · agreed (D3)
 
 **A refused act is raised.** A session's.
 
@@ -193,6 +195,20 @@ W1 seen from below.
    is uh, trying to write this. Does she have an access or not to your tool or
    your group?", ‹071290dc›.)
 4. A holder of that place gives her standing, or does not.
+
+## What his answers of 11 December say to the walks' open steps
+
+The walks stand as drafted. Three of their steps ask something that D2 has
+since answered; the answers are statements, in
+[3-statements.md](3-statements.md), and the walks are run with them.
+
+- **W2, step 3** ("at once or when she takes it"): each layer follows the
+  base by default and can choose to stay at a point of it (S75); what the
+  software decides by reaches every layer (S25).
+- **W3, step 5** ("whether anyone inside can still maintain the base"):
+  someone inside always can (S50).
+- **W4, step 5** ("or to end Sid's own standing"): nothing that is lent can
+  be used to end what it is lent from (S74).
 
 ## What no walk covers yet
 

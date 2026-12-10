@@ -17,7 +17,9 @@ is a later run's.
 "From inside" is what a signed-in person or her agent can cause through the
 runtime, with no deploy ([m0.md](../m0.md), section 4).
 
-### X40 · against S11@1 S50@1 S57@1 S60@1 · open
+### X40 · against S11@1 S50@1 S57@1 S60@1 · answered (D2)
+
+> After gate A, 11 December 2026: answered (D2). A3: wrong. S50 at v2.
 
 **The first person leaves, and the base can never be changed from inside
 again.** Shown: `h6-first-person-leaves-the-base.txt`.
@@ -36,7 +38,9 @@ good.
 
 - Position: wrong. It breaks S50, and with it S11.
 
-### X41 · against S12@1 S58@1 S60@1 · open
+### X41 · against S12@1 S58@1 S60@1 · answered (D2)
+
+> After gate A, 11 December 2026: answered (D2). A4: wrong as it happens today. S72.
 
 **A person hands her own lane to the system and cannot get it back.** Shown:
 `h1b-system-left-owner-of-her-lane.txt`. The search found it by itself, one
@@ -55,7 +59,9 @@ and what she had lent to her agent falls.
   The rule that keeps an owner should not count a party that nobody inside
   can act as.
 
-### X42 · against S32@1 S48@1 S59@1 · open
+### X42 · against S32@1 S48@1 S59@1 · answered (D2)
+
+> After gate A, 11 December 2026: answered (D2). A5: wrong. S74.
 
 **Her agent, lent an owner's permission, ends her own.** Shown:
 `h2-agent-ends-its-owner.txt`; and alone, refused:
@@ -75,7 +81,9 @@ With no other owner, step 3 is refused (`lane-would-have-no-owner`).
   held it on her behalf and used it against her. A sentence that would hold
   it: nothing that is lent can be used to end what it is lent from.
 
-### X43 · against S44@1 S50@1 S60@1 · open
+### X43 · against S44@1 S50@1 S60@1 · answered (D2)
+
+> After gate A, 11 December 2026: answered (D2). A4: step 3 is wrong (S72, S73); step 2 is read with the number of S44.
 
 **One owner takes the lane, then closes it for good.** Shown:
 `h7-one-owner-takes-the-lane.txt`.
@@ -93,7 +101,9 @@ by someone else.
   maintainers of the ground, may one remove all the others by herself? Step 3
   is wrong.
 
-### X44 · against S13@1 · open
+### X44 · against S13@2 · open
+
+> After gate A, 11 December 2026: open. S13 must hold (D3), and this history breaks it: for the mend. Read again against the new wordings named above; it stands as written.
 
 **Someone else makes her lane first.** Shown on the gate:
 `h4-a-lane-made-by-another.txt`. Not shown: that the id which sign-in keeps
@@ -125,7 +135,9 @@ held by every person, never by an agent, a run or the system.
   that "everyone stands on" leaves agents out until each is lent to is his to
   say. S22 has agents carrying the road between layers.
 
-### X46 · against S61@1 · open
+### X46 · against S61@2 · open
+
+> After gate A, 11 December 2026: open. Read again against the new wordings named above; it stands as written.
 
 **An agent chooses its new lane's limits.** Read from the runtime's code, not
 run (`seam.clj:788-791`, by M0's builder). The word that makes a lane takes
@@ -153,7 +165,9 @@ by the way a sentence was written or by how M0 was read into the questions
 about the product. The findings below are the ones that do. Rests on:
 M0@f12eebfb.
 
-### X48 · against S10@1 S11@1 S57@1 · open
+### X48 · against S10@1 S11@1 S57@1 · answered (D2)
+
+> After gate A, 11 December 2026: answered (D2). A1: all three must hold.
 
 **The wall, as a run shows it.** In the base, from the first start, by
 histories from inside:
@@ -175,7 +189,9 @@ runtime sends them).
 - Position: this is X1 made exact. S11 is three statements, and the store
   has the first.
 
-### X49 · against S44@1 · open
+### X49 · against S44@2 · open
+
+> After gate A, 11 December 2026: open. S44 must hold (D3), and this breaks it: for the mend. Read again against the new wordings named above; it stands as written.
 
 **Nobody inside can remove the first person from the base.** Shown by the
 search: within 3 acts of the others (9,428 and 13,993 states) nothing ends
@@ -188,6 +204,8 @@ to give cannot end her.
 
 ### X50 · against S37@1 · open
 
+> After gate A, 11 December 2026: open. Not covered. S37 must hold (D3); whether a removal is a case of it waits on him.
+
 **What a removed owner gave stays.** Shown:
 `f6-what-she-gave-after-another-ends-her.txt`. She makes a second person an
 owner of her lane and gives a third party seeing and writing. The second
@@ -198,7 +216,9 @@ permission that came from someone who now holds nothing there.
   are "re checked and presented or revoked": at a removal, what the removed
   one gave is put before those who remain, to keep or to end.
 
-### X51 · against S34@1 · open
+### X51 · against S34@2 · open
+
+> After gate A, 11 December 2026: open. Read again against the new wordings named above; it stands as written.
 
 **She can tell that a lane she may not see is made.** Shown:
 `f5a-she-makes-a-lane-not-made.txt` and `f5b-she-makes-a-lane-another-made.txt`.
@@ -210,7 +230,9 @@ lane before or after.
   S34 has to say what it guards: what a layer holds, or also that it is
   there. His.
 
-### X52 · against S26@1 S67@1 · open
+### X52 · against S26@2 S67@1 · open
+
+> After gate A, 11 December 2026: open. Not covered. S26 must hold (D3); the mend takes "she can say 'as beneath' again" as its reading. Read again against the new wordings named above; it stands as written.
 
 **Once she has written at a thing, she cannot go back to the ground's.**
 Shown on the gate's rows: a retract leaves "nothing here" at the place for
@@ -222,7 +244,9 @@ confirmed.
 - Position: wrong for S26. Either a saying "as beneath" is added, or S26 says
   the choice is made once.
 
-### X53 · against S30@1 S57@1 · open
+### X53 · against S30@1 S57@2 · open
+
+> After gate A, 11 December 2026: open. Read again against the new wordings named above; it stands as written.
 
 **Every chain ends at the system's name, not at a person.** Proved in Lean
 for the first start (`not_tiesBackToAPerson`), and shown at a sign-in: a
@@ -234,7 +258,9 @@ the first person's in the base.
   a sign-in give comes from whoever deploys, and everything after ties back
   to a person (X76).
 
-### X54 · against S14@1 S15@1 S33@1 S52@1 · open
+### X54 · against S14@1 S15@1 S33@1 S52@2 · open
+
+> After gate A, 11 December 2026: open. Read again against the new wordings named above; it stands as written.
 
 **The store has no act that is an ask or a reply, and shows a refused act to
 nobody.** Ten of the road's sentences are empty on M0: they hold only

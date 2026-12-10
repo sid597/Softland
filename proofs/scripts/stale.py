@@ -16,6 +16,11 @@ the id is not set down anywhere, when it is set down at another version, or
 when it is struck. What is stale is derived again from the changed statement;
 it is not patched (proofs/WORK.md, "What crosses a boundary").
 
+Two things are history and are not read: a finding whose heading no longer
+ends in "open" (answered by a word of Sid's, or closed), and a page that
+records what was asked or read on a day (a packet that has its answer, a
+run's blind read-backs).
+
 Run from anywhere:  python3 proofs/scripts/stale.py
 Ends with status 1 when something is stale, 0 when nothing is.
 """
@@ -35,7 +40,14 @@ MENTION = re.compile(r"\b([SWFM]\d+)@([0-9a-z]+)\b")
 
 # Pages that record what was said or handed over on a day, and are not derived
 # from the statements: a mention in them is history, not a dependency.
-NOT_DERIVED = ("pages/briefs/", "pages/seeds-", "pages/sids-notes-", "pages/run-1-sketch-")
+NOT_DERIVED = (
+    "pages/briefs/", "pages/seeds-", "pages/sids-notes-", "pages/run-1-sketch-",
+    "pages/packets/A", "pages/read-back/run-1/", "gemini/",
+)
+
+# A finding's heading: "### X12 · against S7@2 · open". Its section runs to the
+# next heading. A section whose status is not "open" is history.
+FINDING = re.compile(r"^#{1,6}\s+X\d+\s+·\s+against\b.*·\s*([^·\n]+?)\s*$")
 
 
 def files():
@@ -68,7 +80,15 @@ def main():
         rel = str(path.relative_to(ROOT))
         if rel.startswith(NOT_DERIVED) or rel == "scripts/stale.py":
             continue
+        settled = False  # inside a finding that is answered or closed
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            f = FINDING.match(line)
+            if f:
+                settled = not f.group(1).strip().lower().startswith("open")
+            elif line.startswith("#"):
+                settled = False
+            if settled:
+                continue
             for m in MENTION.finditer(line):
                 mentions += 1
                 ident, version = m.group(1), m.group(2)

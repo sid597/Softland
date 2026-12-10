@@ -1,8 +1,10 @@
 # 1 Machinery — what is inside this work
 
-Draft of RUN 1, 10 December 2026. The paragraph is a session's wording and is
-not agreed: only Sid's word makes it part 1 ([WORK.md](../WORK.md)). His words
-that it rests on are under it, each with its record id; all are in
+Drafted by RUN 1 on 10 December 2026. The paragraph is a session's wording.
+Sid accepted it as drafted on 11 December (D3, ‹bd689ca6›: "yes to the rest",
+of packet A's line "the paragraph of the machinery and the ten walks, as
+drafted"). Only his word changes it ([WORK.md](../WORK.md)). His words that
+it rests on are under it, each with its record id; all are in
 [sources.md](sources.md), copied from the record.
 
 ## The paragraph
@@ -55,8 +57,10 @@ base can be added to from inside, and stays stable as it is added to.
 in no line of his as a sentence. He says the first half as a lack ("no way to
 extend the base system") and the second half as a question with its answer
 ("how will be make the system more stable as it evolves"). That both must hold
-together is the session's reading, and it is the point where the statements
-contradict ([findings](findings/contradictions.md), X1).
+together was the session's reading, and it was the point where the draft
+statements contradicted ([findings](findings/contradictions.md), X1). He has
+since said what each half means: A1 and A7 of packet A (D2), which are S11
+and S9 in [3-statements.md](3-statements.md).
 
 ## "Layer" on these pages
 
