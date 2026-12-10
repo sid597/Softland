@@ -1,0 +1,11 @@
+# Run 1, page 6 (M0 against the forms). The first person makes her own lane
+# herself, as herself: one act from inside, the first kind. The gate checks
+# no sender, and a making act needs no permission (R16, R17).
+start birth
+x10 person.1 u100 - | u100 depot streaming | u3 permission P(h=person.1,a=all,c=dg:u100,by=person.1)
+# Her lane is made and she owns it; it rests on nothing, and its depot says
+# streaming for good. Her agent is here with her and holds nothing.
+x11 agent.1 u100 - | n9 n10 v1
+# She may not change the depot, and she may not write limits.
+x12 person.1 u100 u3 | u100 depot streaming
+x13 person.1 u100 u3 | u100 limits L{}

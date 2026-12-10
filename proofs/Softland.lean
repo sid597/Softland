@@ -12,3 +12,5 @@ import Softland.M0.Text
 import Softland.M0.World
 import Softland.Search
 import Softland.Theory
+import Softland.M0.Design
+import Softland.M0.Forms

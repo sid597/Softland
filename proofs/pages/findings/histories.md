@@ -142,3 +142,164 @@ then by nobody inside.
 `:session` to every act it sends, and the gate refuses an act with that part
 (`unknown-part`). If that server still sends, every act of it is refused.
 Outside this work; told to Sid in the report.
+
+## From holding M0 to each sentence
+
+The run of all 65 sentences against M0 is in
+[6-m0-against-the-forms.md](../6-m0-against-the-forms.md), one row each: 40
+broken, 12 stand, 10 empty on M0, 3 not checked. Many of the 40 are broken
+by the way a sentence was written or by how M0 was read into the questions
+(that page, "Where the reading of the brief met the code"), and say nothing
+about the product. The findings below are the ones that do. Rests on:
+M0@f12eebfb.
+
+### X48 · against S10@1 S11@1 S57@1 · open
+
+**The wall, as a run shows it.** In the base, from the first start, by
+histories from inside:
+
+| Change of the base | From inside? |
+|---|---|
+| a plain fact | yes, one act: the first person writes |
+| giving seeing, writing, the right to give | yes, one act each |
+| making an owner | no, within 3 acts (84,694 and 140,415 states) |
+| what it builds on, its marked keys, who may read its acts | no, within 3 acts |
+| the limits | no, within 3 acts |
+| ending the first person's permission, by another | no, within 3 acts |
+
+"No, within 3 acts" is how far the search went, not a proof; the reason in
+each case is one line of the gate (a setting needs an owner, and the base's
+only owner is the system; only the system writes limits, and no word of the
+runtime sends them).
+
+- Position: this is X1 made exact. S11 is three statements, and the store
+  has the first.
+
+### X49 · against S44@1 · open
+
+**Nobody inside can remove the first person from the base.** Shown by the
+search: within 3 acts of the others (9,428 and 13,993 states) nothing ends
+her permission. Only she, the system that gave it, or an owner can, and the
+base's only owner is the system. A second person to whom she gave the right
+to give cannot end her.
+
+- Position: wrong, if S44 is a statement. It is the other side of X40: she
+  can leave by herself, and nobody can make her.
+
+### X50 · against S37@1 · open
+
+**What a removed owner gave stays.** Shown:
+`f6-what-she-gave-after-another-ends-her.txt`. She makes a second person an
+owner of her lane and gives a third party seeing and writing. The second
+person ends her permission. The third party still writes in the lane, under a
+permission that came from someone who now holds nothing there.
+
+- Position: this is the back door of S37, on the store as built. His words
+  are "re checked and presented or revoked": at a removal, what the removed
+  one gave is put before those who remain, to keep or to end.
+
+### X51 · against S34@1 · open
+
+**She can tell that a lane she may not see is made.** Shown:
+`f5a-she-makes-a-lane-not-made.txt` and `f5b-she-makes-a-lane-another-made.txt`.
+Her making act for a lane's id is accepted when nobody has made it, and
+refused `no-permission` when another has, though she may see nothing of that
+lane before or after.
+
+- Position: small, since an id is a random UUID she would have to know. But
+  S34 has to say what it guards: what a layer holds, or also that it is
+  there. His.
+
+### X52 · against S26@1 S67@1 · open
+
+**Once she has written at a thing, she cannot go back to the ground's.**
+Shown on the gate's rows: a retract leaves "nothing here" at the place for
+good, and no act removes a row. By the store's documents a read takes the
+nearest layer that says anything, a retract too. So "use her own or the
+system's" (S26) is a choice she can make once for each thing. This is X74,
+confirmed.
+
+- Position: wrong for S26. Either a saying "as beneath" is added, or S26 says
+  the choice is made once.
+
+### X53 · against S30@1 S57@1 · open
+
+**Every chain ends at the system's name, not at a person.** Proved in Lean
+for the first start (`not_tiesBackToAPerson`), and shown at a sign-in: a
+person's owner permission in her own lane is given by the system, and so is
+the first person's in the base.
+
+- Position: S30 and his "1. system" for the top of the base's chain (7 Oct)
+  do not agree as worded. S30 should name the root: what the first start and
+  a sign-in give comes from whoever deploys, and everything after ties back
+  to a person (X76).
+
+### X54 · against S14@1 S15@1 S33@1 S52@1 · open
+
+**The store has no act that is an ask or a reply, and shows a refused act to
+nobody.** Ten of the road's sentences are empty on M0: they hold only
+because there is nothing for them to be about. `CanAlwaysAsk` and
+`RefusedIsRaised` fail outright (proved: `not_canAlwaysAsk_both`,
+`not_refusedIsRaised`). A refused act is kept, which stands; nothing puts it
+before the place it was for.
+
+- Position: the road (S14 to S23, S51 to S56) is new building. Nothing in
+  the store has to be undone for it.
+
+### X55 · against S45@1 S63@1 · open
+
+**A part of a lane cannot be given.** Shown: `f1-she-makes-her-own-lane.txt`
+and the search. A give of writing covers every plain thing of the lane. The
+one narrower grant, the yes for one exact act, is narrower than a thing: one
+act, its one value, once. So the store holds neither S45 nor S63 as the
+forms write them (X70): rights go by the whole lane for plain things, and by
+the kind of thing for settings and limits.
+
+- Position: S45 is the statement; the grain between a lane and one act is
+  what is missing.
+
+### X56 · against S64@1 · open
+
+**A person can make her own lane herself, resting on the base.** Shown:
+`f1-she-makes-her-own-lane.txt`, `f2-her-lane-made-resting-on-the-base.txt`.
+The gate lets any person make a lane that is not made, and the making act can
+say what the lane builds on. That a new person's lane rests on nothing (X4)
+is what the runtime's sign-in sends, not a rule of the gate.
+
+- Position: good news for S1. "A new layer rests on the ground" can be the
+  default of the making act, with no rule of the store changed.
+
+### X57 · against F3@1 · open
+
+**What an agent can make the runtime do depends on a fact that the record
+does not hold.** Shown by the renaming check: the word that makes a lane is
+from inside when one agent says it and not when another does, because the
+runtime asks Auth which person made the agent. The first person is likewise
+named by the setup, not by the record.
+
+- Position: known and listed as open in the store's documents ("Nothing at
+  the store ties that agent to the person; the runtime does"). It is truth
+  outside the log, and F3's "few names" grows by it.
+
+### X58 · against no statement · open
+
+**What stands on the store as built.** Each of these held on every step or
+state the search reached, or is proved:
+
+- Each change in a lane is by a sender who might make it, judged before
+  (`OnlyWithStanding`; 19.9 and 26.4 million steps, to depth 2).
+- A standing is gained only from a sender who held it (`GivenByAHolder`, to
+  depth 2, with "may see a lane not made" read as "may make it").
+- An act changes only its own lane, and acts of two lanes come out the same
+  in either order (`ActsChangeOnlyTheirLayer` to depth 2, `SameInAnyOrder`
+  to depth 1).
+- A refused act changes nothing but its answer (`refusedChangesNothing`,
+  proved).
+- Only the system's acts change limits; only an owner's change a setting
+  (`OnlyKindChanges`, `OnlyWith`, to depth 1 and 2).
+- No act sent as oneself is under the system's name
+  (`insideIsPeopleAgentsRuns_self`, proved). The runtime does send two kinds
+  of act under that name at a caller's word: her own lane at her first
+  sign-in, and the word that makes a lane.
+- What the software decides by is fixed by the code (`decidedByIsFixed`,
+  proved). That is S65, and it is why S11's third part fails.

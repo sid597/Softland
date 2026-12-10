@@ -220,6 +220,16 @@ starts.
 | `proofs/pages/sids-notes-2026-12-10.md` | Sid's two handwritten pages, transcribed. |
 | `proofs/pages/seeds-2026-12-10.md` | What the session of 10 December held that is on no other page: candidates, foundations, contradictions in sight, a first map. |
 | `proofs/pages/gate-standing-rules.md` | The gate's rules on standing as gathered, with file and line: the base for M0. |
+| `proofs/pages/1-machinery.md`, `2-walks.md`, `3-statements.md` | RUN 1's drafts of parts 1 to 3. Not agreed. |
+| `proofs/pages/4-forms.md`, `5-map.md` | RUN 1's provisional forms and map. Derived again once he has set the statements. |
+| `proofs/pages/m0.md`, `6-m0-against-the-forms.md` | What M0 holds and how it was held to the gate; each sentence against M0. |
+| `proofs/pages/sources.md`, `sources-earlier.md`, `store-as-built.md` | Gathered: his words of 9 and 10 December, his earlier lines by topic, the store's decisions. |
+| `proofs/pages/findings/` | Findings by kind: `contradictions.md`, `empty-cells.md`, `histories.md`, `forms.md`, `read-back.md`. |
+| `proofs/pages/read-back/` | The two blind read-backs, and the comment-free copy of the theory that one reader was given. |
+| `proofs/pages/packets/A.md` | Packet A: what RUN 1 asks of Sid. |
+| `proofs/pages/briefs/run-1/` | The briefs RUN 1 gave its subagents, as given. |
+| `proofs/compare/` | The harness: the same acts through the gate's own Clojure and through M0. `histories/` holds each history shown. |
+| `proofs/scripts/stale.py`, `bare.py` | Reports ids named at a version the pages no longer hold; prints a Lean file without its comments. |
 
 **Who needs which page in their own context.** A session that orchestrates a
 run has to last until its stop. Each large file that it reads itself, and each
@@ -234,14 +244,14 @@ and `gate/decision.clj` about 14,000.
 
 Each run brings this table up to date in its last commit.
 
-| Part | Stands, on 10 December 2026 |
+| Part | Stands, on 10 December 2026, after RUN 1 |
 |---|---|
-| 1 Machinery | Said by Sid across his prompts of 10 December and two pages of notes. Not yet one paragraph that he approved. |
-| 2 Walks | His notes walk three layers for one need (import a PDF). The N users, and who holds each layer, are not written. |
-| 3 Statements | No page. Candidates, with the source and weight that the session gave each, are in the seeds page. No pass for contradictions has been made. |
-| 4 Forms | Pieces proposed by a session (four kinds of sentence, three grades, the questions any design answers). Not agreed; no statement is rewritten in them. |
-| 5 Map | A first map of a session's own reading, in the seeds page. To be made again from the forms. |
-| 6 Lean | `proofs/Softland/`, six files that compile: the kinds of sentence for any machine, four forms that the store has today, one sketch. No theory of the statements, no M0. |
+| 1 Machinery | Drafted in `pages/1-machinery.md`: a session's paragraph with his words beside it. Waits for his word in packet A. |
+| 2 Walks | Drafted in `pages/2-walks.md`: W1 is his, step by step in his words; W2 to W10 are proposed. Wait for his word. |
+| 3 Statements | Drafted in `pages/3-statements.md`: 67 statements, each with its source and a proposed weight, and five foundations. Findings against them: 14 contradictions, 16 empty cells, 19 on histories, 17 from the forms, 22 from the read-backs. Nothing is agreed; D1 is the one word of his that the page holds. |
+| 4 Forms | Provisional, in `pages/4-forms.md`: five kinds of sentence, the questions any design answers, 68 of 72 ids in a form. Read back blind; 11 forms differ from their statement. To be derived again after gate A. |
+| 5 Map | Provisional, in `pages/5-map.md`: made from the forms, on top of the seeds' map. |
+| 6 Lean | `Softland/Theory.lean`: 65 sentences over any design, read back blind (11 differ from their form). `Softland/M0/`: the store's gate at `f12eebfb`, held to the gate's own code over 21 million pairs with no difference; M0 as a design; each sentence held against it (40 broken, 12 stand, 10 empty, 3 not checked). No theory of agreed statements, and no mend. |
 | 7 Spec | Nothing. |
 | 8 Build | Nothing. |
 

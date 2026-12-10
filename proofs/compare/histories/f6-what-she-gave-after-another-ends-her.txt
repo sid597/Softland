@@ -1,0 +1,10 @@
+# Run 1, page 6. What a person gave, standing on its own, after her own
+# permission is ended by another owner: her lane, the second person made an
+# owner, the system given seeing and writing; the second person ends her.
+# The system's seeing and writing came from her, and she may nothing now.
+start birth
+x10 system u100 - | u100 depot streaming | u3 permission P(h=person.1,a=all,c=dg:u100,by=system)
+x11 person.1 u100 u3 | u4 permission P(h=person.2,a=all,c=dg:u100,by=person.1,under=u3)
+x12 person.1 u100 u3 | u5 permission P(h=system,a=see+write,c=dg:u100,by=person.1,under=u3)
+x13 person.2 u100 u4 | u3 permission -
+x14 system u100 u5 | n9 n10 v1

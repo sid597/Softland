@@ -1,0 +1,13 @@
+# Run 1, page 6. A person lends her agent seeing in the base under the
+# permission that anyone at all holds (u1): the gate counts it hers, since a
+# permission held by anyone at all is held by every person (R3, R9). The lend
+# is lent from u1, whose holder is anyone at all, which is no party.
+start birth
+x10 person.1 base u1 | u4 permission P(h=agent.1,a=see,c=dg:base,by=person.1,under=u1,lent=u1)
+# The agent lends itself seeing, lent from what it was lent. Who may end u5:
+# the agent (its holder, and the holder of u4 above it) and the system (an
+# owner over the base); the first person may not (she holds nothing that u5
+# is lent from: u1 is anyone's).
+x11 agent.1 base u4 | u5 permission P(h=agent.1,a=see,c=dg:base,by=agent.1,under=u4,lent=u4)
+x12 person.1 base u1 | u5 permission -
+x13 person.1 base u2 | u5 permission -

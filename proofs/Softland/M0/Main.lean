@@ -2,6 +2,7 @@ import Softland.M0.World
 import Softland.M0.Read
 import Softland.M0.Text
 import Softland.Search
+import Softland.M0.Forms
 
 /-!
 # The program `m0`
@@ -12,6 +13,7 @@ import Softland.Search
                                   history H, and every act, to OUT
     m0 search WORLD D DI          states at each depth within D by every act and within
                                   DI by acts from inside, and the searches of the page
+    m0 forms [CHECK]              every check of `Softland.M0.Forms`, or the one named
 
 WORLD is `full` or `small` (`Softland.M0.World`). The Clojure harness under
 `proofs/compare/` reads what `replay` and `sweep` write.
@@ -234,7 +236,7 @@ def search (w : World) (wname : String) (depthAll depthInside : Nat) : IO UInt32
   return 0
 
 def usage : String :=
-  "m0 birth | m0 replay FILE | m0 sweep full|small DEPTH OUT [START-HISTORY] | m0 search full|small DEPTH DEPTH-FROM-INSIDE"
+  "m0 birth | m0 forms [CHECK] | m0 replay FILE | m0 sweep full|small DEPTH OUT [START-HISTORY] | m0 search full|small DEPTH DEPTH-FROM-INSIDE"
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -254,6 +256,8 @@ def main (args : List String) : IO UInt32 := do
       | .ok h => sweep w wn d out h.acts h.yeses
       | .error e => IO.eprintln e; return 1
     | _, _ => IO.eprintln usage; return 2
+  | ["forms"] => Softland.M0.Forms.all none; return 0
+  | ["forms", n] => Softland.M0.Forms.all (some n); return 0
   | ["search", wn, d, di] =>
     match worldOf wn, d.toNat?, di.toNat? with
     | some w, some d, some di => search w wn d di

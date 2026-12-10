@@ -130,8 +130,10 @@ Nothing says that party is another one, or that the chain of lenders ends at
 one who is no borrower. `Standing.lean` already proves that a circle of lends
 stands nowhere; the sentences do not use it.
 - Next writing: the chain of lenders ties to a person (`TiesTo`).
-- For M0 meanwhile: M0's rows cannot hold a lend to oneself, so its result
-  for these two is not touched.
+- For M0 meanwhile: the gate does take a lend from an agent to itself
+  (`f3-a-lend-under-anyone-at-all.txt`, shown). It falls with the lend above
+  it, so nothing is kept by it; but M0's results for these two sentences are
+  read with that in mind.
 
 ### X92 · against S2@1 S11@1 · open
 **`ReallyDecidesBy` does not hold what "a verdict really changes with it"

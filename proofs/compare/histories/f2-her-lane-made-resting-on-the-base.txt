@@ -1,0 +1,4 @@
+# Run 1, page 6. She makes her own lane resting on the base, in one act from
+# inside: at her entry, her own lane does not rest on nothing.
+start birth
+x10 person.1 u100 - | u100 depot streaming | u3 permission P(h=person.1,a=all,c=dg:u100,by=person.1) | u100 builds-on lanes:1
