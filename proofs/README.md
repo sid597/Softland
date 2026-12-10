@@ -1,5 +1,8 @@
 # Proofs — sentences about Softland's machinery, held by Lean
 
+This tree is the Lean of a larger work. The work, its parts and its rules are
+in [WORK.md](WORK.md): read that page first.
+
 This tree states sentences about every history of a machine and proves them in
 Lean 4. A sentence is a theorem; its plain words are the theorem's docstring,
 and that docstring is its one home.
@@ -47,7 +50,7 @@ error is the proof; a failing proof is an error with its file and line.
   must".
 - **The store's own rules as a model.** `SharedLane` has no permission ids, no
   lending and no yes for one act. The rules to model are gathered, with file
-  and line, in `src/proposal/proofs-2026-12-10/gate-standing-rules.md`.
+  and line, in [pages/gate-standing-rules.md](pages/gate-standing-rules.md).
 - **The tie to Mathlib's objects** (double complement, closure operator, least
   fixed point). It needs Mathlib as a dependency, which is several GB under
   `.lake`.
