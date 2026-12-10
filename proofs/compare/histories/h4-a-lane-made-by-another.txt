@@ -1,0 +1,7 @@
+# Any person can make any lane that is not made, under any id. Here the
+# second person makes the lane that Auth has kept for the first person's own,
+# before her first sign-in; her sign-in's making act is then refused.
+start birth
+x10 person.2 u100 - | u100 depot streaming | u3 permission P(h=person.2,a=all,c=dg:u100,by=person.2)
+x11 system u100 - | u100 depot streaming | u3 permission P(h=person.1,a=all,c=dg:u100,by=system)
+x12 person.1 u100 u3 | n9 n10 v1

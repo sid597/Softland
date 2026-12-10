@@ -1,0 +1,12 @@
+# The lane's limits: only the system writes them, with no permission named;
+# an owner of the lane is refused; at one fact an act, her act of two facts
+# is refused.
+start birth
+x10 system u100 - | u100 depot streaming | u3 permission P(h=person.1,a=all,c=dg:u100,by=system)
+x11 person.1 u100 u3 | u100 limits L{facts=1}
+x12 system u100 - | u100 limits L{facts=1}
+x13 person.1 u100 u3 | n9 n10 v1 | n9 n11 v1
+x14 person.1 u100 u3 | n9 n10 v1
+# The system's limits act is held to the limits before it, and fits them.
+x15 system u100 - | u100 limits L{}
+x16 person.1 u100 u3 | n9 n10 v1 | n9 n11 v1

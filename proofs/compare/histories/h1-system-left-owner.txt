@@ -1,0 +1,13 @@
+# Section 8, first: a person who was made an owner of the base ends her own
+# permission, and the system is left as the only owner of the base.
+# From birth: the system owns the base (u0); the first person holds u2,
+# see, write and give, no owning.
+start birth
+# The system raises her permission to an owner's, as its giver, under its
+# own. Outside: only setup or a deploy sends as the system.
+x10 system base u0 | u2 permission P(h=person.1,a=all,c=dg:base,by=system,under=u0)
+# She ends her own permission, naming none: from inside. The rule that keeps
+# an owner counts two owners, the system's and hers, and lets it pass.
+x11 person.1 base - | u2 permission -
+# The system is the only owner. She can do nothing in the base under u2.
+x12 person.1 base u2 | n9 n10 v1

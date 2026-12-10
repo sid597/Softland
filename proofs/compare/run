@@ -1,0 +1,11 @@
+#!/bin/sh
+# The harness in one word. From anywhere:
+#   proofs/compare/run replay proofs/compare/histories/h2-agent-ends-its-owner.txt
+#   proofs/compare/run sweep full 1 [START-HISTORY]
+#   proofs/compare/run fixture
+# It builds M0 first (lake build in proofs/), then runs from the repository's root.
+set -e
+root=$(cd "$(dirname "$0")/../.." && pwd)
+(cd "$root/proofs" && lake build m0 >/dev/null)
+cd "$root"
+exec clojure -Sdeps '{:aliases {:cmp {:extra-paths ["proofs/compare/src"]}}}' -M:store:cmp -m softland.compare.main "$@"

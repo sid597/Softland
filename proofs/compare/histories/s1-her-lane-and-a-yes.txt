@@ -1,0 +1,6 @@
+# A start for a sweep: the first person's lane, and a permission for one
+# exact act given to the second person (the world's yes 1: she writes v1 at
+# n9 n10 in the first person's lane), at u4.
+start birth
+x10 system u100 - | u100 depot streaming | u3 permission P(h=person.1,a=all,c=dg:u100,by=system)
+x11 person.1 u100 u3 | u4 permission P(h=person.2,a=see+write,c=exact:#1,by=person.1,under=u3)

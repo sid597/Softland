@@ -1,0 +1,16 @@
+# Section 8, second: an owner lends an owner's permission to her agent, and
+# the agent ends the owner's own permission while another owner stands.
+start birth
+# Her first sign-in: the system makes her lane.
+x10 system u100 - | u100 depot streaming | u3 permission P(h=person.1,a=all,c=dg:u100,by=system)
+# She makes the second person an owner too.
+x11 person.1 u100 u3 | u21 permission P(h=person.2,a=all,c=dg:u100,by=person.1,under=u3)
+# She lends her agent an owner's permission, lent from hers.
+x12 person.1 u100 u3 | u22 permission P(h=agent.1,a=all,c=dg:u100,by=person.1,under=u3,lent=u3)
+# The agent, under what she lent it, ends her own permission: as an owner
+# over what it covers. Another owner stands, so the lane keeps one.
+x13 agent.1 u100 u22 | u3 permission -
+# The agent's own permission fell with hers.
+x14 agent.1 u100 u22 | n9 n10 v1
+# She has nothing left in her own lane.
+x15 person.1 u100 u3 | n9 n10 v1

@@ -4,3 +4,7 @@ defaultTargets = ["Softland"]
 
 [[lean_lib]]
 name = "Softland"
+
+[[lean_exe]]
+name = "m0"
+root = "Softland.M0.Main"
