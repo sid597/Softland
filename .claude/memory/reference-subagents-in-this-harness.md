@@ -38,5 +38,5 @@ Agent tool. Facts of that day's harness; check one before you lean on it.
 - **Another session can write to this one** (a cross-session message arrived from a session named
   softland-99, asking where this one ran). It is a teammate's word, not Sid's.
 
-Related: [[feedback-fable-thinks-opus-builds]], [[feedback-parallel-sessions-share-the-working-tree]],
+Related: [[feedback-parallel-sessions-share-the-working-tree]],
 [[reference-store-proof-runs-and-the-shell]].

@@ -39,5 +39,5 @@ in front of you):
 - A skill's trigger line is a session's wording. That a request matches the line does not show
   that the skill fits the request.
 
-Related: [[feedback-a-pasted-prompt-is-not-sids-word]], [[feedback-fable-thinks-opus-builds]],
+Related: [[feedback-a-pasted-prompt-is-not-sids-word]],
 [[reference-subagents-in-this-harness]].
