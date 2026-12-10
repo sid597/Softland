@@ -227,6 +227,7 @@ starts.
 | `proofs/pages/findings/` | Findings by kind: `contradictions.md`, `empty-cells.md`, `histories.md`, `forms.md`, `read-back.md`. |
 | `proofs/pages/read-back/` | The two blind read-backs, and the comment-free copy of the theory that one reader was given. |
 | `proofs/pages/packets/A.md` | Packet A: what RUN 1 asks of Sid, on one short page. `A-detail.md` beside it is the full list, for looking a thing up. |
+| `proofs/pages/packets/A-answers.md` | Sid's word on packet A (D2), and what a session reads it to mean for the statements. |
 | `proofs/pages/briefs/run-1/` | The briefs RUN 1 gave its subagents, as given. |
 | `proofs/compare/` | The harness: the same acts through the gate's own Clojure and through M0. `histories/` holds each history shown. |
 | `proofs/scripts/stale.py`, `bare.py` | Reports ids named at a version the pages no longer hold; prints a Lean file without its comments. |
@@ -248,6 +249,7 @@ Each run brings this table up to date in its last commit.
 |---|---|
 | 1 Machinery | Drafted in `pages/1-machinery.md`: a session's paragraph with his words beside it. Waits for his word in packet A. |
 | 2 Walks | Drafted in `pages/2-walks.md`: W1 is his, step by step in his words; W2 to W10 are proposed. Wait for his word. |
+| Gate A | Answered in part on 11 December: Sid approved the seven positions of packet A (D2, `pages/packets/A-answers.md`). "Yes to the rest" is not said, so the other weights stay proposed. RUN 2 begins by applying D2 to the statements. |
 | 3 Statements | Drafted in `pages/3-statements.md`: 67 statements, each with its source and a proposed weight, and five foundations. Findings against them: 14 contradictions, 16 empty cells, 19 on histories, 17 from the forms, 22 from the read-backs. Nothing is agreed; D1 is the one word of his that the page holds. |
 | 4 Forms | Provisional, in `pages/4-forms.md`: five kinds of sentence, the questions any design answers, 68 of 72 ids in a form. Read back blind; 11 forms differ from their statement. To be derived again after gate A. |
 | 5 Map | Provisional, in `pages/5-map.md`: made from the forms, on top of the seeds' map. |

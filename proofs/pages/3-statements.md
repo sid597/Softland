@@ -26,6 +26,12 @@ months (E), a session's text (F), the store as built (G).
   holds the line as a paste; no one wrote the sentence before him, and the
   spelling around it is his. D1 covers the paragraph's own words; the split
   into four and each wording are a session's.
+- **D2** — 11 Dec, in the session that ran RUN 1: "yess i read al the A7's
+  and I agree with the positions made there. These are all approved by me."
+  Said of the seven positions of packet A. What it covers, and what a session
+  reads it to mean for S9, S11, S24, S25, S26, S44, S46, S50 and S66, is in
+  [packets/A-answers.md](packets/A-answers.md). It is not yet applied to the
+  entries below: RUN 2 begins with that.
 
 ## A. The paragraph he adopted
 
