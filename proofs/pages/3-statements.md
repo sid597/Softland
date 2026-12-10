@@ -32,6 +32,11 @@ months (E), a session's text (F), the store as built (G).
   reads it to mean for S9, S11, S24, S25, S26, S44, S46, S50 and S66, is in
   [packets/A-answers.md](packets/A-answers.md). It is not yet applied to the
   entries below: RUN 2 begins with that.
+- **D3** — 11 Dec, same session: "yes to the rest". Said of the six lines
+  under "What "yes to the rest" accepts" on packet A: the weights proposed
+  below for S1 to S67 and the foundations, the paragraph and the walks. What
+  it covers and does not is in [packets/A-answers.md](packets/A-answers.md).
+  Not yet applied to the entries below: RUN 2 begins with that.
 
 ## A. The paragraph he adopted
 

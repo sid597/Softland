@@ -17,10 +17,36 @@ The record did not yet hold the line when this page was written. Its id:
 **What it covers:** the positions of A1 to A7 on [A.md](A.md), as worded
 there.
 
-**What it does not cover:** "yes to the rest". He has not said it. Until he
-does, everything on [A.md](A.md) under "What "yes to the rest" accepts" stays
-proposed: the paragraph, the walks, the weights of the other statements, the
-earlier lines carried, the session's statements, the foundations.
+**What it does not cover:** the rest of the page. That is D3.
+
+## D3 — his word, 11 December 2026
+
+Typed in the same session, after this page's D2 was shown to him with the
+question whether he also said "yes to the rest":
+
+> yes to the rest and also we should include in new seeeion what i said to you about the subagents and also be able to use fable-max but only for what type of tasks
+
+**What it covers:** the six lines under "What "yes to the rest" accepts" on
+[A.md](A.md), as worded there at commit `7a04e72b`:
+
+- the paragraph of the machinery and the ten walks, as drafted;
+- S1 to S23 as "must hold", except S5 (an example: the bigger vision) and
+  S10 (on trial);
+- of his earlier lines: S24, S26 to S37, S39 and S40 carried as "must hold";
+  S25 and S38 not carried; S41 and S42 as examples;
+- S43 to S56, the statements a session worded, with the weight proposed for
+  each on [A-detail.md](A-detail.md) (all "must hold" but S47, an example);
+- S57 to S67, the store's own rules, on trial;
+- the foundations F1 to F5.
+
+**What it does not cover:** the positions on [A-detail.md](A-detail.md) that
+the short page does not list: the further histories (B1 to B8), the other
+contradictions, what the forms found, the open questions. He was not shown
+those as part of "the rest". They stay a session's proposals, and the short
+page says the next run brings back the ones it cannot go round.
+
+His second sentence, on subagents, is kept in [WORK.md](../../WORK.md), "Who
+does what".
 
 ## What the seven mean for the statements — a session's reading
 

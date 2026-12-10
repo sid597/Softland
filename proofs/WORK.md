@@ -208,6 +208,37 @@ reached.
 Judgment is not handed to a lower model. The cost of a step is said before it
 starts.
 
+**Sid's words on models and subagents.** As typed, in the session that ran
+RUN 1 (`181182ea`, 10 and 11 December 2026; ids by `memtool who`), and one
+line of the session before it:
+
+- "you can also use some subagents for data gathering note all thinking has
+  to be yours" (‹6d8469d2›, 10 Dec)
+- "ok if you need 1 or 2 subagents for you to help out with thinking part on
+  maths or catogrizing you can even fable-max but not data gathering please"
+- After a session proposed a Fable subagent as a second reader of his words:
+  "no no do not use it for as a second opinion on already done data i meant
+  categorizing as in mapping the product to mathematical fields that side not
+  redoign things again that are arlaidy done nope" and "do not use any fable
+  subagent to redo this kind of work i don't want to spend tokens on these
+  type of rework 0 value"
+- "we should include in new seeeion what i said to you about the subagents
+  and also be able to use fable-max but only for what type of tasks" (11 Dec)
+
+How RUN 1 read them, a session's reading and his to turn:
+
+- **Fable at max, one or two subagents, for thinking on the mathematics
+  only:** putting statements into forms, the Lean signatures of the
+  sentences, mapping the product to fields of mathematics, the mathematics of
+  a mend.
+- **Never a Fable subagent for:** gathering; building or proof runs; a second
+  opinion on, or a redoing of, work that is done.
+- **Sonnet** gathers. **Opus** builds, runs proofs and searches, and reads
+  back blind. No subagent above high effort except the Fable ones above.
+- What RUN 1 spent, for scale: Sonnet 663K tokens (three gatherers), Opus
+  945K (two builders, two readers), Fable 389K (one subagent), and the
+  orchestrating session itself, which reached about 470K of context.
+
 ## Where things are
 
 | Path | What it is |
@@ -249,7 +280,7 @@ Each run brings this table up to date in its last commit.
 |---|---|
 | 1 Machinery | Drafted in `pages/1-machinery.md`: a session's paragraph with his words beside it. Waits for his word in packet A. |
 | 2 Walks | Drafted in `pages/2-walks.md`: W1 is his, step by step in his words; W2 to W10 are proposed. Wait for his word. |
-| Gate A | Answered in part on 11 December: Sid approved the seven positions of packet A (D2, `pages/packets/A-answers.md`). "Yes to the rest" is not said, so the other weights stay proposed. RUN 2 begins by applying D2 to the statements. |
+| Gate A | Answered on 11 December. Sid approved the seven positions of packet A (D2) and said "yes to the rest" (D3): `pages/packets/A-answers.md` holds both, what each covers, and a session's reading of what they change. Not yet applied to `pages/3-statements.md`: RUN 2 begins with that. |
 | 3 Statements | Drafted in `pages/3-statements.md`: 67 statements, each with its source and a proposed weight, and five foundations. Findings against them: 14 contradictions, 16 empty cells, 19 on histories, 17 from the forms, 22 from the read-backs. Nothing is agreed; D1 is the one word of his that the page holds. |
 | 4 Forms | Provisional, in `pages/4-forms.md`: five kinds of sentence, the questions any design answers, 68 of 72 ids in a form. Read back blind; 11 forms differ from their statement. To be derived again after gate A. |
 | 5 Map | Provisional, in `pages/5-map.md`: made from the forms, on top of the seeds' map. |
