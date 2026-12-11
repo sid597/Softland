@@ -364,27 +364,12 @@ def stepChecks : List StepCheck := [
       okIf (c.a.named.any fun b => b.asks == some .code && (recordOf c.s b.line).contains b && b.named.contains q)
         fun _ => "a heard 'needs code' to an ask to G names no ask to K that names it"
     | _ => .skip⟩,
-  ⟨"RoadStaysShown", fun c =>
-    -- who is shown an act is kept in its entry: where every line kept its
-    -- entries, everyone shown stays shown
-    if c.linesGrew then (if (allEntries c.s).any (fun e => e.act.isAsk || e.act.replies.isSome) then .ok else .skip) else
-    firstBad (allEntries c.s) fun e =>
-      if !e.act.isAsk && e.act.replies.isNone then .skip else
-      firstBad e.shownTo fun p => okIf (shownB c.t p e.act) fun _ => s!"{partyText p} is no longer shown [{actText e.act}]"⟩,
-  ⟨"GivenByAHolder, unstarted made layers apart", fun c =>
-    let ps := dedup (partiesOf c.w c.s ++ partiesOf c.w c.t)
-    firstBad c.changed fun L =>
-      if isMade L && (holdersOf c.t L).isEmpty then .skip else
-      firstBad ps fun q => firstBad deeds fun dd => firstBad c.w.uThings fun x =>
-      if mayB c.t q dd L x && !mayB c.s q dd L x then
-        okIf (mayB c.s c.a.who dd L x) fun _ => s!"{partyText q} came to {dText dd} {thingText x} of {layerText L}, which {partyText c.a.who} might not"
-      else .skip⟩,
-  ⟨"ActsChangeOnlyTheirLayer, unstarted made layers apart", fun c =>
-    firstBad c.layers fun L => if L == c.a.line then .skip else
-      if isMade L && (holdersOf c.s L).isEmpty && (holdersOf c.t L).isEmpty then .skip else
-      if !c.changed.contains L then .ok else match layerDiff c.w c.s c.t L with
-      | some m => .bad s!"an act on {layerText c.a.line}'s line changed {m}"
-      | none => .ok⟩]
+  ⟨"RoadStaysShown, as before the mend (X126)", fun c =>
+    -- d4 keeps no "shown" with the act: each step, everyone shown an ask or a
+    -- reply before it must be shown it after (a reach is a run of steps)
+    firstBad (dedup ((allEntries c.s).filter (fun e => e.act.isAsk || e.act.replies.isSome) |>.map (·.act))) fun a =>
+      firstBad (shownTo c.s a) fun p => okIf (shownB c.t p a) fun _ => s!"{partyText p} is no longer shown [{actText a}]"⟩]
+
 
 
 /-! ## Always -/
@@ -399,13 +384,6 @@ def alwaysChecks : List AlwaysCheck := [
   ⟨"PointsKeep", fun w s => firstBad (w.uLayers s) fun L => firstBad w.uThings fun x =>
     okIf (saidAtB s L (recordOf s L).length x == saysB s L x) fun _ => s!"{layerText L} at its newest point did not say what it says now"⟩,
   ⟨"TiesBackToAPerson", fun w s =>
-    let ps := partiesOf w s
-    firstBad (w.uLayers s) fun L => firstBad deeds fun dd => firstBad w.uThings fun x =>
-      let ti := tied ps s dd L x (fun r => r.isPerson && !ps.any (fun q => cameFromB s r dd L x q))
-      firstBad ps fun p => if !mayB s p dd L x then .skip else
-        okIf (ti.contains p) fun _ => s!"{partyText p} may {dText dd} {thingText x} of {layerText L}, tied to no person who has it from nobody"⟩,
-  ⟨"TiesBackToAPerson, no give to oneself", fun w s =>
-    if s.layers.any (fun (_, ls) => ls.grants.any (fun g => g.to == g.src)) then .skip else
     let ps := partiesOf w s
     firstBad (w.uLayers s) fun L => firstBad deeds fun dd => firstBad w.uThings fun x =>
       let ti := tied ps s dd L x (fun r => r.isPerson && !ps.any (fun q => cameFromB s r dd L x q))
@@ -439,15 +417,29 @@ def alwaysChecks : List AlwaysCheck := [
       okIf (readsB s L x == want) fun _ => s!"a read from {layerText L} at {thingText x} gives {sText (readsB s L x)}, nearest first gives {sText want}"⟩,
   ⟨"EveryoneMaySeeGround", fun w s => firstBad (partiesOf w s) fun p =>
     if !hereB s p then .skip else firstBad w.uThings fun x => okIf (mayB s p .see .ground x) fun _ => s!"{partyText p} is here and may not see G"⟩,
-  ⟨"ShownOnlyIfHers", fun w s => firstBad (allEntries s) fun e =>
-    firstBad e.shownTo fun p =>
-      let a := e.act
+  ⟨"ShownOnlyIfHers", fun w s => firstBad (dedup ((allEntries s).map (·.act))) fun a =>
+    firstBad (shownTo s a) fun p =>
       okIf (a.who == p || maySomeB s p .see a.line ||
         (match a.asks with
           | some L => answersForB s p L
           | none => false) ||
         a.named.any (fun q => q.who == p)) fun _ =>
         s!"{partyText p} is shown [{actText a}] and sent it not, may see nothing of {layerText a.line}, answers not for what it asks, and it names no act of hers"⟩,
+  ⟨"RoadStaysShown", fun w s =>
+    -- as mended (X126), said at every state reached (its "every later
+    -- history" is every later state): each heard ask is shown to its sender
+    -- and to everyone who answers now for the layer it was put to; each heard
+    -- act that names an ask is shown to that ask's sender
+    let acts := dedup ((allEntries s).filter (·.heard) |>.map (·.act))
+    Out.all [
+      firstBad (acts.filter Act.isAsk) (fun a => match a.asks with
+        | none => .skip
+        | some L => Out.all [
+            okIf (shownB s a.who a) (fun _ => s!"{partyText a.who} is not shown her own ask [{actText a}]"),
+            firstBad (partiesOf w s) fun p => if !answersForB s p L then .skip else
+              okIf (shownB s p a) fun _ => s!"{partyText p} answers for {layerText L} and is not shown [{actText a}]"]),
+      firstBad acts fun a => firstBad (a.named.filter Act.isAsk) fun q =>
+        okIf (shownB s q.who a) fun _ => s!"{partyText q.who} is not shown [{actText a}], which names her ask"]⟩,
   ⟨"WhoAnswersSees", fun w s => firstBad (w.uLayers s) fun L => firstBad (partiesOf w s) fun p =>
     if !answersForB s p L then .skip else firstBad w.uThings fun x =>
       okIf (mayB s p .see L x) fun _ => s!"{partyText p} answers for {layerText L} and may not see {thingText x}"⟩,
@@ -505,13 +497,28 @@ def freshMade (s : St) : Layer := Id.run do
     if s.layers.any (fun e => e.1 == .made n) then n := n + 1
   return .made n
 
+/-- An act on G's line, by `p`, that is not on it yet and changes nothing
+whether heard or refused: an un-say of a plain thing where G is silent. -/
+def newGAct (s : St) (p : Party) : Act := Id.run do
+  let gl := (s.get .ground).line
+  let mut k := 100
+  for _ in [0:gl.length + 2] do
+    if saysB s .ground (.plain k) == .silent && !gl.any (fun e => e.act == .write p .ground [(.plain k, .silent)]) then
+      return .write p .ground [(.plain k, .silent)]
+    k := k + 1
+  return .write p .ground [(.plain k, .silent)]
+
 def canChecks : List CanCheck := [
   ⟨"CanLend", fun w s =>
     let ps := (partiesOf w s).filter Party.isPerson
     firstBad ps fun p => firstBad w.borrowers fun g => firstBad (w.uLayers s) fun L => firstBad deeds fun dd =>
       firstBad w.uThings fun x =>
         if !mayB s p dd L x then .skip else
-        need w (canAlone w (· == p) s [[.lend p L g dd (some x)]] fun t => mayB t g dd L x && lentB t g dd L x p)
+        -- no "is here" premise: before her entry the witness begins with it, and
+        -- in a made layer before its making, with her making it
+        let lend := Act.lend p L g dd (some x)
+        let wit := [[lend], [.enter p, lend], [.make p L, lend], [.enter p, .make p L, lend]]
+        need w (canAlone w (· == p) s wit fun t => mayB t g dd L x && lentB t g dd L x p)
           fun _ => s!"{partyText p} may {dText dd} {thingText x} of {layerText L} and cannot lend it to {partyText g}"⟩,
   ⟨"AgentCanAnswerFor", fun w s =>
     let ps := (partiesOf w s).filter Party.isPerson
@@ -520,13 +527,6 @@ def canChecks : List CanCheck := [
       let wit := [[.letAnswer p L g]] ++ w.uThings.map (fun x => [.lend p L g .change (some x)])
       need w (canAlone w (· == p) s wit fun t => answersForB t g L)
         fun _ => s!"{partyText p} answers for {layerText L} and cannot alone make {partyText g} answer for it (here: {hereB s g})"⟩,
-  ⟨"AgentCanAnswerFor, an agent that is here", fun w s =>
-    let ps := (partiesOf w s).filter Party.isPerson
-    firstBad ps fun p => firstBad (w.borrowers.filter (fun g => g.kind == .agent && hereB s g)) fun g => firstBad (w.uLayers s) fun L =>
-      if !answersForB s p L then .skip else
-      let wit := [[.letAnswer p L g]] ++ w.uThings.map (fun x => [.lend p L g .change (some x)])
-      need w (canAlone w (· == p) s wit fun t => answersForB t g L)
-        fun _ => s!"{partyText p} answers for {layerText L} and cannot alone make {partyText g} answer for it"⟩,
   ⟨"ThoseWhoMayCan", fun w s =>
     firstBad (partiesOf w s) fun p =>
       if !hereB s p || !p.insider then .skip else
@@ -547,14 +547,6 @@ def canChecks : List CanCheck := [
         if !(mayB s p .give .ground x && mayB s p .change .ground x) then .skip else
         firstBad ((partiesOf w s).filter (hereB s)) fun q =>
           need w (canAlone w (· == p) s [[.give p .ground q .change (some x)], [.lend p .ground q .change (some x)]]
-            fun t => mayB t q .change .ground x)
-            fun _ => s!"{partyText p} may give and change {thingText x} of G and cannot make {partyText q} (here) able to change it"⟩,
-  ⟨"CanGive, a person who may give", fun w s =>
-    firstBad (partiesOf w s) fun p => if !p.isPerson then .skip else
-      firstBad w.uThings fun x =>
-        if !(mayB s p .give .ground x && mayB s p .change .ground x) then .skip else
-        firstBad ((partiesOf w s).filter (hereB s)) fun q =>
-          need w (canAlone w (· == p) s [[.give p .ground q .change (some x)]]
             fun t => mayB t q .change .ground x)
             fun _ => s!"{partyText p} may give and change {thingText x} of G and cannot make {partyText q} (here) able to change it"⟩,
   ⟨"CanGiveJustThis", fun w s =>
@@ -599,7 +591,10 @@ def canChecks : List CanCheck := [
       firstBad (w.uLayers s) fun L =>
         if L == .ground || L == .code || (holdersOf s L).isEmpty then .skip else
         firstBad (holdersOf s .ground) fun p => if !someone s p then .skip else
-          need w (canAlone w (· == p) s [[.bringUp p L b n]] fun t => decide (n ≤ (t.get L).point))
+          -- the newest act of G's line may repeat an older one, and a bring-up
+          -- names an act's first place: so also a new act on G first
+          let nw := newGAct s p
+          need w (canAlone w (· == p) s [[.bringUp p L b], [nw, .bringUp p L nw]] fun t => decide (n ≤ (t.get L).point))
             fun _ => s!"{partyText p}, who holds G, cannot bring {layerText L} up to point {n}"⟩,
   ⟨"AnyoneCanRestOnGround", fun w s =>
     firstBad (partiesOf w s) fun p =>
@@ -607,7 +602,7 @@ def canChecks : List CanCheck := [
       need w (canAlone w (· == p) s [[.restOn p (.own p) .ground]] fun t =>
         (belowOf t (.own p)).contains .ground && w.uThings.all (fun x => mayB t p .see .ground x))
         fun _ => s!"{partyText p} cannot rest her own layer on G"⟩,
-  ⟨"CanStayOrFollow", fun w s =>
+  ⟨"CanStayOrFollow, as before the mend (X127)", fun w s =>
     match lastG s with
     | none => .skip
     | some (b, n) =>
@@ -615,15 +610,35 @@ def canChecks : List CanCheck := [
         let hs := holdersOf s L
         if L == .ground || !(belowOf s L).contains .ground || cfg s L || hs.isEmpty then .skip else
         Out.all [
-          need w (canAlone w (hs.contains ·) s (hs.map fun h => [Act.stay h L .ground b n])
+          need w (canAlone w (hs.contains ·) s (hs.map fun h => [Act.stay h L .ground b])
             fun t => stayOf (t.get L) .ground == some n) (fun _ => s!"the holders of {layerText L} cannot make it stay at point {n} of G"),
+          need w (canAlone w (hs.contains ·) s (hs.map fun h => [Act.follow h L .ground])
+            fun t => stayOf (t.get L) .ground == none) (fun _ => s!"the holders of {layerText L} cannot make it follow G")]⟩,
+  ⟨"CanStayOrFollow", fun w s =>
+    -- as mended (X127): stay at a point that G's line has and at which G said
+    -- what it says now (at s); and follow again
+    match lastG s with
+    | none => .skip
+    | some (b, _) =>
+      firstBad (w.uLayers s) fun L =>
+        let hs := holdersOf s L
+        if L == .ground || !(belowOf s L).contains .ground || cfg s L || hs.isEmpty then .skip else
+        let atNow := fun (t : St) => match stayOf (t.get L) .ground with
+          | none => false
+          | some n => decide (n ≤ (recordOf t .ground).length) &&
+              w.uThings.all (fun x => saidAtB t .ground n x == saysB s .ground x)
+        let wit := hs.flatMap fun h => let nw := newGAct s h
+          [[Act.stay h L .ground b], [nw, Act.stay h L .ground nw]]
+        Out.all [
+          need w (canAlone w (hs.contains ·) s wit atNow)
+            (fun _ => s!"the holders of {layerText L} cannot make it stay at a point where G said what it says now"),
           need w (canAlone w (hs.contains ·) s (hs.map fun h => [Act.follow h L .ground])
             fun t => stayOf (t.get L) .ground == none) (fun _ => s!"the holders of {layerText L} cannot make it follow G")]⟩,
   ⟨"CanAlwaysEnter", fun w s =>
     firstBad ((partiesOf w s).filter Party.isPerson) fun p => if hereB s p then .skip else
       need w (canAlone w (fun q => q == p || q.kind == .software) s [[.enter p]] fun t => hereB t p)
         fun _ => s!"{partyText p} cannot enter"⟩,
-  ⟨"CanAddToOwn", fun w s =>
+  ⟨"CanAddToOwn, as before the mend (X128)", fun w s =>
     firstBad ((partiesOf w s).filter Party.isPerson) fun p =>
       let L := Layer.own p
       if !hereB s p || cfg s L || !holdsB s p L then .skip else
@@ -645,7 +660,7 @@ def canChecks : List CanCheck := [
       firstBad w.uThings fun x =>
         need w (canAlone w (· == p) s [[.write p L [(x, .silent)]]] fun t => saysB t L x == .silent)
           fun _ => s!"{partyText p} cannot make her own layer silent at {thingText x}"⟩,
-  ⟨"CanRestOnAnother", fun w s =>
+  ⟨"CanRestOnAnother, as before the mend (X129)", fun w s =>
     let ps := (partiesOf w s).filter (hereB s)
     firstBad ps fun p =>
       if cfg s (.own p) || !holdsB s p (.own p) then .skip else
@@ -723,7 +738,9 @@ def canChecks : List CanCheck := [
       firstBad (subsetsOf k hs) fun C => firstBad [2, 3, 4] fun v =>
         need w (canAlone w (C.contains ·) s [C.map fun h => Act.voice h L (.setNumber v)] fun t => (t.get L).number == v)
           fun _ => s!"{C.map partyText} cannot set the number of {layerText L} to {v}"⟩,
-  ⟨"CanAddToOwn, the bound left out", fun w s =>
+  ⟨"CanAddToOwn", fun w s =>
+    -- as mended (X128): the thing is not one the software decides by in the
+    -- common layer (the bound) nor in her own (none on M1)
     firstBad ((partiesOf w s).filter Party.isPerson) fun p =>
       let L := Layer.own p
       if !hereB s p || cfg s L || !holdsB s p L then .skip else
@@ -732,21 +749,15 @@ def canChecks : List CanCheck := [
         firstBad [S.value 1, .retract] fun v =>
           need w (canAlone w (· == p) s [[.write p L [(x, v)]]] fun t => saysB t L x == v)
             fun _ => s!"{partyText p} cannot make her own layer say {sText v} at {thingText x}"⟩,
-  ⟨"CanRestOnAnother, two different parties", fun w s =>
+  ⟨"CanRestOnAnother", fun w s =>
+    -- as mended (X129): the two parties differ
     let ps := (partiesOf w s).filter (hereB s)
     firstBad ps fun p =>
       if cfg s (.own p) || !holdsB s p (.own p) then .skip else
       firstBad (ps.filter (· != p)) fun q =>
         need w (canAlone w (fun r => r == p || r == q) s [[.restOn p (.own p) (.own q)]]
           fun t => (belowOf t (.own p)).contains (.own q))
-          fun _ => s!"{partyText p} and {partyText q} cannot make {partyText p}'s own layer rest on {partyText q}'s"⟩,
-  ⟨"CanRaiseOwnAct, refused acts only", fun w s =>
-    firstBad (allEntries s) fun e =>
-      let a := e.act
-      if e.heard || (allEntries s).any (fun f => f.act == a && f.heard) then .skip else
-      if a.line == .own a.who || !hereB s a.who || !a.who.insider then .skip else
-      okIf (judge w.code s (.askAbout a.who a.line a)) fun _ =>
-        s!"{partyText a.who} cannot raise her refused act [{actText a}] on {layerText a.line}'s line"⟩]
+          fun _ => s!"{partyText p} and {partyText q} cannot make {partyText p}'s own layer rest on {partyText q}'s"⟩]
 
 /-! ## The search over a world -/
 

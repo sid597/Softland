@@ -51,7 +51,7 @@ def main (args : List String) : IO UInt32 := do
     Pairs.runPairs (· == name)
     return 0
   | ["world", wn] =>
-    match World.all.find? (·.name == wn) with
+    match (World.all ++ World.more).find? (·.name == wn) with
     | some w => runWorlds [w] (fun _ => true); return 0
     | none => IO.eprintln s!"no world {wn}"; return 1
   | ["all"] =>

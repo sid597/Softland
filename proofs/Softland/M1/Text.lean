@@ -70,14 +70,14 @@ partial def actText : Act → String
   | .make w L => s!"{partyText w} makes {layerText L}"
   | .restOn w L B => s!"{partyText w} rests {layerText L} on {layerText B}"
   | .stopResting w L B => s!"{partyText w} stops {layerText L} resting on {layerText B}"
-  | .stay w L B b n => s!"{partyText w} makes {layerText L} stay on {layerText B} at point {n} (after [{actText b}])"
+  | .stay w L B b => s!"{partyText w} makes {layerText L} stay on {layerText B} after [{actText b}]"
   | .follow w L B => s!"{partyText w} makes {layerText L} follow {layerText B}"
   | .ask w L => s!"{partyText w} asks {layerText L}"
   | .askAbout w L b => s!"{partyText w} asks {layerText L} about [{actText b}]"
   | .reply w L q k => s!"{partyText w} replies on {layerText L} to [{actText q}]: {rkText k}"
   | .replyCode w L q b => s!"{partyText w} replies on {layerText L} to [{actText q}]: needs code, naming [{actText b}]"
   | .letAnswer w L g => s!"{partyText w} lets {partyText g} answer for {layerText L}"
-  | .bringUp w L b n => s!"{partyText w} brings {layerText L} up to point {n} of G (after [{actText b}])"
+  | .bringUp w L b => s!"{partyText w} brings {layerText L} up to G after [{actText b}]"
   | .extra w L => s!"{partyText w} sends the new kind of act on {layerText L}"
 
 def histText (h : List Act) : String :=

@@ -208,6 +208,16 @@ pairs of histories, and for each party, which states look alike.
   she learns from now on (Askarov and Chong, 2012. Memory). `CannotTell` is
   said that way; what she keeps of before, and what a newcomer reads of
   before, are open choices (X107).
+- **RUN 2, after M1. What a layer tells on purpose.** A flow that is allowed
+  through one named channel and no other is *intransitive* noninterference:
+  the layer may reach her through the road (an ask, a reply) and in no other
+  way (Haigh and Young, 1987; Rushby, 1992. Memory). What is released has to
+  be named exactly: what, and through where (Sabelfeld and Sands, 2005.
+  Memory). `CannotTell` now names it: the two histories agree on which of
+  the acts that the layer's own line tells her were heard (X133). An act
+  named by a guess is a question put to a line she may not see; where an id
+  cannot be guessed, a name is a capability (group C), and the question
+  cannot be put (X130).
 
 ### E. The same in any order
 
@@ -236,11 +246,26 @@ that do not depend on each other (a *trace*; Mazurkiewicz, 1977; memory).
   newest" is not of that kind. So S25 for verdicts needs an order, or becomes
   "never older than its own line has named", with a marker put on each line
   to bring it up (X104; the marker: memory).
+- **RUN 2, after M1. A name knows an act, not a place.** With no ids the
+  same act can be on a line twice. A name then reaches the first place of
+  the act: the one place that later acts never move, so reading it is safe
+  with no order (CALM). The place where a line now ends is not of that kind,
+  and cannot always be named (X127, X137). `CanStayOrFollow`.
+- **RUN 2, after M1. Two states, or two histories.** States that give every
+  question the same answer can still judge an act differently, where a
+  verdict reads what no question asks. A sentence over two states holds only
+  what the questions pin down; over two histories with the same lines it
+  holds what the design does (X140). `JudgedAtItsPoint`, mended so.
 
 ### F. Reads, the road, a deploy, a choice
 
 - A read through a stack: order matters, a repeat does not (a *left-regular
   band*). Lean: `Overlay.read_repeat`. The live read (DBSP): seeds.
+- **RUN 2, after M1. Shown is a view.** Who is shown an ask is read off the
+  lines and who answers now: a function of the record, kept up to date, as
+  a read is. Fixing it when the ask is put makes the order of two lines
+  matter, and cannot be kept once someone who answers is ended (X126).
+  `RoadStaysShown`.
 - Asks and replies as typed protocols: on a tree of who asks whom nothing is
   ever stuck, and on a circle it can be. Caires and Pfenning, 2010; Wadler,
   2012. Memory.
@@ -273,6 +298,10 @@ that do not depend on each other (a *trace*; Mazurkiewicz, 1977; memory).
 | "can always", as something to check | linear in a finite world; no general method for any number of parties |
 | "a set of acts that has both, and a least one" (seeds, section 11) | a largest exists; no least |
 | "it can be proved" (S31, S34) | a "never" by an invariant; "cannot tell" by three local checks; "can always" by a way and an invariant |
+| S34, S52, S56, X133: what a reply tells | a flow allowed through one channel only is a property of its own; what is released has to be named exactly, or no design that replies holds "cannot tell" |
+| S51, S44, X126: shown, after one who answers is ended | a view of the present, not a grant that was stored |
+| S75, S25, X127, X137: naming a point of a line | with no ids, a name reaches the first place of an act; the end of a line is reached by putting an act there first |
+| S74, X138: ending a "may" that others were given from | a removal that reaches what was passed on has to be checked against every party it reaches, not only the one it names |
 
 ## What is ours
 
@@ -363,6 +392,22 @@ sentence of the first map that stands.
 23. RUN 2. A read takes from beneath only what the reader may see; an ask and
     a resting are heard with no check on the other layer (X107, sentence 8).
     `Theory.ReadIsNearestFirst`, `Theory.CannotTell`; not proved.
+24. RUN 2, after M1. "Cannot tell" has to say what a layer tells on purpose:
+    the two histories agree on which asks and replies of its line were
+    heard. Without that, a design holds it only by showing an asker every
+    reply sent to her, a refused one too (X133). `Theory.ToldAlike`; not
+    proved.
+25. RUN 2, after M1. A stay or a bring-up reaches the first place of the act
+    it names. Whoever needs the end of a line puts an act of her own there
+    first; or acts carry ids and a second sending is refused (X137). Not in
+    Lean.
+26. RUN 2, after M1. A given "may" falls with either of two things of its
+    giver, her deed and her right to give, and a holder holds from nobody;
+    an end is refused if anything that falls with it belongs to a party the
+    sender borrows from (X138, X139). Not in Lean.
+27. RUN 2, after M1. Hold a sentence about verdicts over two histories with
+    the same lines, not over two states that answer alike (X140). Not in
+    Lean.
 
 ## What was looked up today
 
@@ -375,6 +420,8 @@ and Ullman 1976; Lipton and Snyder 1977; Li, Mitchell and Winsborough; Rushby
 pairwise); Sasturkar and others 2006, with Jha and others 2008 (PSPACE-
 complete); Hagström and others 2001 (the three lines; sources differ on a
 fourth); Bailis and others 2014 (invariant confluence is necessary and
-sufficient); Broberg, van Delft and Sands 2015 (facets). No paper was read in
-full. What is marked "memory" was not looked up: a design or a proof that
+sufficient); Broberg, van Delft and Sands 2015 (facets). The rows marked
+"after M1" were written on 11 December 2026 with nothing looked up: Haigh
+and Young 1987 and Sabelfeld and Sands 2005 are from memory. No paper was
+read in full. What is marked "memory" was not looked up: a design or a proof that
 comes to lean on one of those should look it up first.

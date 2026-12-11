@@ -307,20 +307,28 @@ def Alike (s t : w.State) : Prop :=
   d.Unchanged s t ∧ (∀ a, d.heard s a ↔ d.heard t a) ∧
   (∀ p a, d.shown s p a ↔ d.shown t p a) ∧ (∀ a, d.judgedAt s a = d.judgedAt t a)
 
-/-- A history in which every act comes after the acts it names. -/
+/-- A history in which every act comes after the acts it names: each act that
+an act of it names is earlier in the history, or is on its line at the first
+start. So no act of it names an act that was never sent. -/
 def Causal (h : List w.Act) : Prop :=
-  ∀ h₁ b h₂, h = h₁ ++ b :: h₂ → ∀ a, d.names b a → a ∈ h₁
+  ∀ h₁ b h₂, h = h₁ ++ b :: h₂ → ∀ a, d.names b a →
+    a ∈ h₁ ∨ a ∈ d.record d.m.birth (d.line a)
 
 /-- What a party can find out in a state: what a read from each layer she
 holds gives (her own layer among them, while she holds it), what each layer
 says at each thing she may see, what she may, which acts she is shown, and
-whether an act of her own would be heard. -/
+whether an act of her own would be heard. The verdict on an act of hers
+counts only where each act that it names is on its line in both states or in
+neither: an act that names what is there in one state and not in the other is
+a question put to that line, and its answer is not counted (X125, X130). -/
 def SeesSame (p : w.Party) (s t : w.State) : Prop :=
   (∀ M, d.holds s p M → d.reads s M = d.reads t M) ∧
   (∀ M y, d.may s p Deed.see M y → d.says s M y = d.says t M y) ∧
   (∀ dd M y, d.may s p dd M y ↔ d.may t p dd M y) ∧
   (∀ a, d.shown s p a ↔ d.shown t p a) ∧
-  (∀ a, d.who a = p → (d.heard s a ↔ d.heard t a))
+  (∀ a, d.who a = p →
+    (∀ b, d.names a b → (b ∈ d.record s (d.line b) ↔ b ∈ d.record t (d.line b))) →
+    (d.heard s a ↔ d.heard t a))
 
 /-- A party that only borrows: an agent or a run. -/
 abbrev Borrows (p : w.Party) : Prop := d.kind p = Kind.agent ∨ d.kind p = Kind.run
@@ -801,24 +809,33 @@ def SameButGround (s t : w.State) : Prop :=
     d.below s M = d.below t M ∧ (∀ B, d.staysAt s M B = d.staysAt t M B)) ∧
   (∀ p, d.here s p ↔ d.here t p)
 
-/-- **Judged at its point.** Take two states reached that are the same in
-every layer but the common one, and an act on the line of another layer. If
-the common layer's line has the point at which the act is judged, in both; if
-the common layer said the same at that point, in both; and if the acts of the
-common layer's line that the act names are on that line in both or in
-neither: then the act is heard in both or refused in both. So the verdict on
-an act of another layer never leans on what the common layer says now.
+/-- **Judged at its point.** Take two histories from inside, each with every
+act after the acts it names, that put the same acts in the same order on
+every line but the common layer's. Take an act on the line of another layer.
+If the common layer's line has the point at which the act is judged, after
+both; if the common layer said the same at that point, after both; and if the
+acts of the common layer's line that the act names are on that line after
+both or after neither: then the act is heard after both or refused after
+both. So the verdict on an act of another layer never leans on what the
+common layer says now. It is said of two histories, not of two states: two
+states can agree in every answer that is asked of another layer and still
+differ in which "may"s were given there, so that an end of one of them is
+judged differently for a reason that has nothing to do with the common layer
+(X140).
 Rests on: S25@2, S49@1, F4@1. -/
 def JudgedAtItsPoint : Prop :=
-  ∀ s t, d.Reached s → d.Reached t → d.SameButGround s t →
+  ∀ h h', d.m.Inside h → d.m.Inside h' → d.Causal h → d.Causal h' →
+    (∀ M, M ≠ d.ground →
+      d.record (d.m.run d.m.birth h) M = d.record (d.m.run d.m.birth h') M) →
     ∀ a, d.line a ≠ d.ground →
-      d.judgedAt s a ≤ (d.record s d.ground).length →
-      d.judgedAt t a ≤ (d.record t d.ground).length →
-      (∀ x, d.saidAt s d.ground (d.judgedAt s a) x =
-        d.saidAt t d.ground (d.judgedAt t a) x) →
+      d.judgedAt (d.m.run d.m.birth h) a ≤ (d.record (d.m.run d.m.birth h) d.ground).length →
+      d.judgedAt (d.m.run d.m.birth h') a ≤ (d.record (d.m.run d.m.birth h') d.ground).length →
+      (∀ x, d.saidAt (d.m.run d.m.birth h) d.ground (d.judgedAt (d.m.run d.m.birth h) a) x =
+        d.saidAt (d.m.run d.m.birth h') d.ground (d.judgedAt (d.m.run d.m.birth h') a) x) →
       (∀ b, d.names a b → d.line b = d.ground →
-        (b ∈ d.record s d.ground ↔ b ∈ d.record t d.ground)) →
-      (d.heard s a ↔ d.heard t a)
+        (b ∈ d.record (d.m.run d.m.birth h) d.ground ↔
+          b ∈ d.record (d.m.run d.m.birth h') d.ground)) →
+      (d.heard (d.m.run d.m.birth h) a ↔ d.heard (d.m.run d.m.birth h') a)
 
 /-- **The point is read off the layer's own line, and never goes back.** Each
 act: an act on another layer's line leaves the point at which every act of
@@ -957,14 +974,19 @@ def EntryFollowsGround : Prop :=
 
 /-- **A layer can stay, and follow again.** At every state reached: the
 holders of a layer that someone holds, that rests on the common layer and is
-not closed for good can, alone, make it stay at the point where the common layer's line now ends;
-and they can, alone, make it follow again.
-Rests on: S75@1. -/
+not closed for good can, alone, make it stay at a point that the common
+layer's line has and at which the common layer said what it says now; and
+they can, alone, make it follow again. It asks for what the common layer said
+at the point, not for the number of the point: an act can be on a line more
+than once, and an act that names another knows the act and not its place, so
+the place where a line now ends cannot always be named (X127).
+Rests on: S75@1, F4@1. -/
 def CanStayOrFollow : Prop :=
   ∀ s, d.Reached s → ∀ L, L ≠ d.ground → d.ground ∈ d.below s L → ¬ d.ClosedForGood s L →
     (∃ p, d.holds s p L) →
     d.CanAlone (fun p => d.holds s p L) s
-      (fun t => d.staysAt t L d.ground = some (d.record s d.ground).length) ∧
+      (fun t => ∃ n, n ≤ (d.record t d.ground).length ∧ d.staysAt t L d.ground = some n ∧
+        ∀ x, d.saidAt t d.ground n x = d.says s d.ground x) ∧
     d.CanAlone (fun p => d.holds s p L) s (fun t => d.staysAt t L d.ground = none)
 
 /-- **Her reads move only with what she follows.** Each act on another layer's
@@ -998,14 +1020,19 @@ def CanAlwaysEnter : Prop :=
     d.CanAlone (fun q => q = p ∨ d.kind q = Kind.software) s (fun t => d.here t p)
 
 /-- **She can always add to her own layer, alone.** At every state reached, a
-person who is here and whose own layer is not closed for good can make it say
-any value at any thing where it is silent and that the software does not
-decide by. However much she has added, she can add one more.
-Rests on: S12@1, S7@1, S4@1, S26@2, S72@1. -/
+person who is here, who holds her own layer, and whose own layer is not closed
+for good can make it say any value at any thing where it is silent and that
+the software does not decide by, in the common layer or in her own. However
+much she has added, she can add one more. What the software decides by in the
+common layer is left out because no nearer layer covers it
+(`DecidedByReachesAll`): a word of her own there would be given by no read.
+What it decides by in her own layer is left out because such a thing has a
+range (`TheirsToSet`).
+Rests on: S12@1, S7@1, S4@1, S26@2, S72@1, S25@2. -/
 def CanAddToOwn : Prop :=
   ∀ s, d.Reached s → ∀ p x, d.kind p = Kind.person → d.here s p →
     ¬ d.ClosedForGood s (d.own p) → d.holds s p (d.own p) →
-    ¬ d.decidesBy s (d.own p) x →
+    ¬ d.decidesBy s d.ground x → ¬ d.decidesBy s (d.own p) x →
     d.says s (d.own p) x = Overlay.Says.silent →
     ∀ v : Overlay.Says w.Val, v ≠ Overlay.Says.silent →
       d.CanAlone (fun q => q = p) s (fun t => d.says t (d.own p) x = v)
@@ -1028,13 +1055,14 @@ def CanTakeBackOwn : Prop :=
     d.holds s p (d.own p) →
     d.CanAlone (fun q => q = p) s (fun t => d.says t (d.own p) x = Overlay.Says.silent)
 
-/-- **One party can rest on another's layer.** At every state reached, the two
-of them can, with no one else, bring it about that the first one's own layer
-rests on the second one's, unless the first one's is closed for good.
+/-- **One party can rest on another's layer.** At every state reached, two
+different parties can, with no one else, bring it about that the first one's
+own layer rests on the second one's, while the first holds her own layer and
+it is not closed for good. A layer does not rest on itself.
 Rests on: S36@1, S72@1. -/
 def CanRestOnAnother : Prop :=
-  ∀ s, d.Reached s → ∀ p q, d.here s p → d.here s q → ¬ d.ClosedForGood s (d.own p) →
-    d.holds s p (d.own p) →
+  ∀ s, d.Reached s → ∀ p q, p ≠ q → d.here s p → d.here s q →
+    ¬ d.ClosedForGood s (d.own p) → d.holds s p (d.own p) →
     d.CanAlone (fun r => r = p ∨ r = q) s (fun t => d.own q ∈ d.below t (d.own p))
 
 /-- **A party's thing can come into the common layer.** At every state
@@ -1069,20 +1097,57 @@ def CanBeTriedFirst : Prop :=
 
 /-! ## Who is shown what -/
 
-/-- **She cannot tell.** Take a history from inside, and two ways it goes on
-that are the same but for acts on this layer's line that others sent, that are
-neither asks nor replies and name no act of hers. If at no point of either way
-on she may do anything in the layer, then after both she finds out the same:
-her reads, what the layers she may see say, what she may, the acts she is
-shown, and whether each act of her own would be heard. It covers one who never
-might, and one whose last "may" in the layer has ended: what happens there
-afterwards, she cannot tell. Since her reads go through whatever her layer
-rests on, it covers what depends on what.
+/-- An act that a party is not to find out about: on the layer's line, sent
+by another, neither an ask nor a reply, and naming no act of hers. -/
+def HiddenFrom (p : w.Party) (L : w.Layer) (a : w.Act) : Prop :=
+  d.line a = L ∧ d.who a ≠ p ∧ d.asks a = none ∧ d.replies a = none ∧
+    ∀ b, d.names a b → d.who b ≠ p
+
+/-- What the layer's line tells a party: an act on that line, sent by another,
+that is an ask, or that names an ask of hers (a reply to her ask among them).
+When such an act is heard she may be shown it (`AskIsShown`, `AnswerIsShown`),
+so that it was heard is told to her on purpose. -/
+def ToldTo (p : w.Party) (L : w.Layer) (a : w.Act) : Prop :=
+  d.line a = L ∧ d.who a ≠ p ∧
+    (d.asks a ≠ none ∨ ∃ q, d.names a q ∧ d.asks q ≠ none ∧ d.who q = p)
+
+/-- Two ways on from a state tell her alike: at each place where they share
+an act that the layer's line tells her, after beginnings that are the same
+but for hidden acts, that act is heard in both or refused in both. -/
+def ToldAlike (p : w.Party) (L : w.Layer) (s : w.State) (h h' : List w.Act) : Prop :=
+  ∀ h₁ a h₂ h₁' h₂', h = h₁ ++ a :: h₂ → h' = h₁' ++ a :: h₂' →
+    SameBut (d.HiddenFrom p L) h₁ h₁' → d.ToldTo p L a →
+    (d.heard (d.m.run s h₁) a ↔ d.heard (d.m.run s h₁') a)
+
+/-- **She cannot tell.** Take a history from inside, and two ways it goes on,
+each with it a history in which every act comes after the acts it names. Let
+the two be the same but for acts on this layer's line that others sent, that
+are neither asks nor replies and name no act of hers; and let them tell her
+alike: each ask that another put on that line, and each act of another on it
+that names an ask of hers, is heard in both or refused in both. If at no point
+of either way on she may do anything in the layer, then after both she finds
+out the same: her reads, what the layers she may see say, what she may, the
+acts she is shown, and whether each act of her own would be heard, where the
+acts it names are on their lines after both or after neither. It covers one
+who never might, and one whose last "may" in the layer has ended: what happens
+there afterwards, she cannot tell. Since her reads go through whatever her
+layer rests on, it covers what depends on what, and a layer that stays at a
+point of another.
+
+Three things are not counted as finding out, and each is said above. A history
+in which an act names an act that was never sent is not compared (that a
+person has entered is known to whoever is let name her entry: X125, X132).
+What the layer's own line tells her is told: a reply that is heard tells her
+that its sender answers for the layer, and an ask that is heard tells those
+who answer that its sender is here (X133). And the verdict on an act of hers
+that names an act which is there after one way on and not after the other is
+the answer to a guess, and is not counted (X130).
 Rests on: S34@2, S55@1. -/
 def CannotTell (p : w.Party) (L : w.Layer) : Prop :=
   ∀ c h h', d.m.Inside c → d.m.Inside h → d.m.Inside h' →
-    SameBut (fun a => d.line a = L ∧ d.who a ≠ p ∧ d.asks a = none ∧ d.replies a = none ∧
-      ∀ b, d.names a b → d.who b ≠ p) h h' →
+    d.Causal (c ++ h) → d.Causal (c ++ h') →
+    SameBut (d.HiddenFrom p L) h h' →
+    d.ToldAlike p L (d.m.run d.m.birth c) h h' →
     d.Along (d.m.run d.m.birth c) h (fun s => ∀ dd x, ¬ d.may s p dd L x) →
     d.Along (d.m.run d.m.birth c) h' (fun s => ∀ dd x, ¬ d.may s p dd L x) →
     d.SeesSame p (d.m.run d.m.birth (c ++ h)) (d.m.run d.m.birth (c ++ h'))
@@ -1211,12 +1276,23 @@ def CanRaiseOwnAct : Prop :=
     ∃ b, d.m.inside b ∧ d.who b = d.who a ∧ d.asks b = some (d.line a) ∧ d.names b a ∧
       d.heard s b
 
-/-- **Asks and replies stay shown.** A party that is shown an ask or a reply is
-shown it after every later history from inside.
-Rests on: S23@1, S51@1, S21@1. -/
+/-- **An ask is never lost, and what names it stays with the asker.** Each ask
+that is heard: after it, and after every later history from inside, its
+sender is shown it, and so is every party that then answers for the layer it
+was put to, also one who came to answer after it was put. Each act that is
+heard and names an ask (a reply, an ask that passes it on, a change that
+answers it): after it, and after every later history from inside, the sender
+of that ask is shown it. `AskIsShown` and `AnswerIsShown` are its first
+moment. Who is shown an ask follows who answers now: one who no longer answers
+for the layer need not be shown its asks, and by `ShownOnlyIfHers` she is not,
+unless they are hers for another reason (X126).
+Rests on: S51@1, S23@1, S21@1, S20@1, S56@1. -/
 def RoadStaysShown : Prop :=
-  ∀ s, d.Reached s → ∀ a p, (d.asks a ≠ none ∨ d.replies a ≠ none) → d.shown s p a →
-    ∀ t, d.m.Reach s t → d.shown t p a
+  (d.EachAct fun s a s' => ∀ L, d.asks a = some L → d.heard s a →
+    ∀ t, d.m.Reach s' t →
+      d.shown t (d.who a) a ∧ ∀ p, d.answersFor t p L → d.shown t p a) ∧
+  d.EachAct fun s a s' => d.heard s a → ∀ q, d.names a q → d.asks q ≠ none →
+    ∀ t, d.m.Reach s' t → d.shown t (d.who q) a
 
 /-- **Passing down never comes back.** Each ask that is heard and was passed
 down from an ask above it is put to a layer that no ask above it was put to,

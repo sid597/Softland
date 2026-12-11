@@ -1,0 +1,73 @@
+## world numberDown: 22429 states within depth 4
+RecordGrows [numberDown]: stands to depth 4: 273819 checked, premise met 273819
+EveryActKept [numberDown]: stands to depth 4: 273819 checked, premise met 273819
+RefusedChangesNothing [numberDown]: stands to depth 4: 273819 checked, premise met 195
+ActsChangeOnlyTheirLayer [numberDown]: stands to depth 4: 273819 checked, premise met 273819
+NamesOnlyEarlier [numberDown]: stands to depth 4: 273819 checked, premise met 39202
+PointsKeep [numberDown]: stands to depth 4: 273819 checked, premise met 273819
+OnlyWithStanding [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+GivenByAHolder [numberDown]: stands to depth 4: 273819 checked, premise met 9520
+HoldingGivenByAHolder [numberDown]: stands to depth 4: 273819 checked, premise met 9520
+LayerDeedsAreHolders [numberDown]: stands to depth 4: 273819 checked, premise met 18160
+NothingComesAlong [numberDown]: stands to depth 4: 273819 checked, premise met 9520
+LentNeverEndsItsSource [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+EndedOnlyByTheNumber [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+LetInOnlyByTheNumber [numberDown]: stands to depth 4: 273819 checked, premise met 9520
+NumberLoweredOnlyByTheNumber [numberDown]: stands to depth 4: 273819 checked, premise met 9080
+ClosedOnlyByTheNumber [numberDown]: stands to depth 4: 273819 checked, premise met 9548
+ClosedOnlyOnPurpose [numberDown]: stands to depth 4: 273819 checked, premise met 9548
+PointNeverGoesBack [numberDown]: stands to depth 4: 273819 checked, premise met 273819
+EntryFollowsGround [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+ReadsMoveOnlyWithWhatSheFollows [numberDown]: stands to depth 4: 273819 checked, premise met 273819
+EntryGivesOwnLayer [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+GroundChangedAsOneself [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+AskChangesNothing [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+ReplyNamesItsAsk [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+AskIsShown [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+AnswerIsShown [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+NoChainRevisits [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+NeedsCodeNamesARequest [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+RoadStaysShown, as before the mend (X126) [numberDown]: EMPTY to depth 4: premise never met (273819 checked)
+PointsKeep [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+TiesBackToAPerson [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+HoldersArePeople [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+HolderMayAll [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+SomeoneInsideMay [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+SomeoneInsideHolds [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+NumberAtLeastTwo [numberDown]: stands to depth 4: 22429 checked, premise met 21735
+DecidedByReachesAll [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+ReadIsNearestFirst [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+EveryoneMaySeeGround [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+ShownOnlyIfHers [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+RoadStaysShown [numberDown]: EMPTY to depth 4: premise never met (22429 checked)
+WhoAnswersSees [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+GroundAnswerersAreItsMaintainers [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+SoftwareIsOnlyAName [numberDown]: stands to depth 4: 22429 checked, premise met 22429
+CanLend [numberDown]: EMPTY to depth 2: premise never met (157 checked)
+AgentCanAnswerFor [numberDown]: EMPTY to depth 2: premise never met (157 checked)
+ThoseWhoMayCan [numberDown]: stands to depth 2: 157 checked, premise met 157
+ContentCanBeAdded [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanGive [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanGiveJustThis [numberDown]: stands to depth 2: 157 checked, premise met 157
+EnoughCanEnd [numberDown]: EMPTY to depth 2: premise never met (157 checked)
+HoldersCanEnd [numberDown]: EMPTY to depth 2: premise never met (157 checked)
+HoldersCanClose [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanAlwaysBringUp [numberDown]: stands to depth 2: 157 checked, premise met 157
+AnyoneCanRestOnGround [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanStayOrFollow, as before the mend (X127) [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanStayOrFollow [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanAlwaysEnter [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanAddToOwn, as before the mend (X128) [numberDown]: BROKEN after 6 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 on made0: set the number to 3 [heard] ; p1 on made0: set the number to 3 [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanTakeBackOwn [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanRestOnAnother, as before the mend (X129) [numberDown]: BROKEN after 6 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 on made0: set the number to 3 [heard] ; p1 on made0: set the number to 3 [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [numberDown]: EMPTY to depth 2: premise never met (157 checked)
+CanBeTriedFirst [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanAlwaysAsk [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanReplyWhileAnswered [numberDown]: EMPTY to depth 2: premise never met (157 checked)
+CanRaiseOwnAct [numberDown]: stands to depth 2: 157 checked, premise met 157
+DecidedByIsData [numberDown]: stands to depth 2: 157 checked, premise met 157
+LayersToSet (the number) [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanAddToOwn [numberDown]: stands to depth 2: 157 checked, premise met 157
+CanRestOnAnother [numberDown]: stands to depth 2: 157 checked, premise met 157
+   (6015 ms)

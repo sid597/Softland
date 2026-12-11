@@ -18,11 +18,12 @@ code (`code0` before a deploy, `code1` after). The answers, one line each:
   the point where it stays (`none`: it follows; also `none` for a layer it does
   not rest on). **reads**: `readsB`.
 * **ground, code, own**: G, K, `own p` for every party.
-* **here**: the list of who is here. **may, cameFrom, lent**: `mayB`,
+* **here**: every agent and run, and the persons on the list of who is here. **may, cameFrom, lent**: `mayB`,
   `cameFromB`, `lentB`. **answersFor**: `answersForB`.
 * **asks, replies, closes, voice**: read off the act.
-* **shown**: the party is among those an entry of the act was shown to when it
-  was put on its line.
+* **shown**: read off the lines and who answers now (d4): the act is on its
+  line, and she sent it, or it is a heard ask put to a layer she answers for
+  now, or it was heard and names an ask of hers (`shownB`).
 * **decidesBy**: G at the bound, at every state (the page: "In M1 there is one:
   the bound").
 * **holds, number**: the layer's holders and number.
@@ -77,9 +78,6 @@ abbrev sorts : Sorts where
 /-- The record of a layer: the acts of its line. -/
 def recordOf (s : St) (L : Layer) : List Act := (s.get L).line.map (·.act)
 
-def shownB (s : St) (p : Party) (a : Act) : Bool :=
-  (s.get a.line).line.any (fun e => e.act == a && e.shownTo.contains p)
-
 def judgedAtB (s : St) (a : Act) : Nat :=
   if a.line == .ground then (s.get .ground).line.length else (s.get a.line).point
 
@@ -129,9 +127,13 @@ The code is read by the verdict only for the one more kind of act, which is not
 from inside before the deploy. So the deploy keeps every old answer and takes
 nothing from the inside. -/
 
+theorem judgeRule_same (s : St) (a : Act) (h : insideB code0 a = true) :
+    judgeRule code1 s a = judgeRule code0 s a := by
+  cases a <;> simp_all [judgeRule, insideB, code0]
+
 theorem judge_same (s : St) (a : Act) (h : insideB code0 a = true) :
     judge code1 s a = judge code0 s a := by
-  cases a <;> simp_all [judge, insideB, code0]
+  simp only [judge, judgeRule_same s a h]
 
 theorem step_same (s : St) (a : Act) (h : insideB code0 a = true) :
     step code1 s a = step code0 s a := by

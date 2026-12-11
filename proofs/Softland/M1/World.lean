@@ -97,7 +97,7 @@ def candidates (w : World) (s : St) : List Act := Id.run do
       | x :: y :: _, v :: _ => out := out.push (.write p L [(x, .value v), (y, .value v)])
       | _, _ => pure ()
   if w.has .give then
-    for p in w.persons do for L in w.layers do for q in ps do for dd in w.deeds do for o in overs w do
+    for p in ps do for L in w.layers do for q in ps do for dd in w.deeds do for o in overs w do
       out := out.push (.give p L q dd o)
   if w.has .lend then
     for p in ps do for L in w.layers do for q in w.borrowers do for dd in w.deeds do for o in overs w do
@@ -123,11 +123,8 @@ def candidates (w : World) (s : St) : List Act := Id.run do
   if w.has .stay then
     for p in ps do for L in w.layers do
       for (B, _) in (s.get L).below do
-        let line := (s.get B).line
-        let mut i := 0
-        for e in line do
-          i := i + 1
-          out := out.push (.stay p L B e.act i)
+        for b in dedup ((s.get B).line.map (·.act)) do
+          out := out.push (.stay p L B b)
   if w.has .ask then
     for p in ps do for L in w.layers ++ [.code] do out := out.push (.ask p L)
   if w.has .askAbout then
@@ -155,13 +152,10 @@ def candidates (w : World) (s : St) : List Act := Id.run do
     for p in w.persons do for L in w.layers do for g in w.borrowers do
       if g.kind == .agent then out := out.push (.letAnswer p L g)
   if w.has .bringUp then
-    let gl := (s.get .ground).line
-    let n := gl.length
+    let gacts := dedup ((s.get .ground).line.map (·.act))
     for p in ps do for L in w.layers do
       if L != .ground then
-        match gl.getLast? with
-        | some e => out := out.push (.bringUp p L e.act n)
-        | none => pure ()
+        for b in gacts do out := out.push (.bringUp p L b)
   if w.has .extra then
     for p in ps do for L in w.layers do out := out.push (.extra p L)
   return out.toList.filter (insideB w.code)
@@ -185,7 +179,7 @@ holders of one layer and its number. made0 is held by p0, p1 and p2; p3 is a
 friend of p0; every act that touches the holders is sent. -/
 def holders : World where
   name := "holders"
-  pre := [.enter p1, .enter p2, .enter p3, .enter g0, .enter r0, .make p0 (.made 0),
+  pre := [.enter p1, .enter p2, .enter p3, .make p0 (.made 0),
     .voice p0 (.made 0) (.letIn p1), .voice p0 (.made 0) (.letIn p2), .voice p1 (.made 0) (.letIn p2)]
   persons := [p0, p1, p2, p3]
   borrowers := [g0, r0]
@@ -202,7 +196,7 @@ def holders : World where
 outside; p1 is here, p2 and p3 are not. -/
 def ground : World where
   name := "ground"
-  pre := [.enter p1, .enter g0]
+  pre := [.enter p1]
   persons := [p0, p1, p2]
   borrowers := [g0]
   layers := [.ground]
@@ -219,7 +213,7 @@ def ground : World where
 to agent1 to run0), an agent with lends from two persons, and the ends. -/
 def lending : World where
   name := "lending"
-  pre := [.enter p1, .enter p2, .enter g0, .enter g1, .enter r0, .voice p0 .ground (.letIn p1)]
+  pre := [.enter p1, .enter p2, .voice p0 .ground (.letIn p1)]
   persons := [p0, p1, p2]
   borrowers := [g0, g1, r0]
   layers := [.ground]
@@ -247,10 +241,11 @@ def resting : World where
   canDepth := 1
 
 /-- **The road**: asks, an ask passed down twice, replies, K and whoever
-answers for it, an agent let answer, a refused act raised. -/
+answers for it, an agent let answer, a refused act raised. (d4: the agent is
+here from the first start; the world's `pre` no longer enters it.) -/
 def road : World where
   name := "road"
-  pre := [.enter p1, .enter p2, .enter g0, .give p0 (.own p0) p1 .see none, .write p1 (.own p0) [(x0, .value 1)]]
+  pre := [.enter p1, .enter p2, .give p0 (.own p0) p1 .see none, .write p1 (.own p0) [(x0, .value 1)]]
   persons := [p0, p1, p2]
   borrowers := [g0]
   layers := [.ground, .own p0, .own p1]
@@ -260,9 +255,10 @@ def road : World where
   depth := 3
   canDepth := 2
 
-/-- **Entering and first acts**: persons and an agent who are not here, made
-layers nobody has started, and a stranger's act on the line of a layer that
-nobody has started (sent whether heard or not). -/
+/-- **Entering and first acts**: persons who are not here, an agent (here from
+the first start; its entry is sent and refused), made layers nobody has
+started, and a stranger's act on the line of a layer that nobody has started
+(sent whether heard or not). -/
 def entering : World where
   name := "entering"
   pre := []
@@ -279,6 +275,114 @@ def entering : World where
   depth := 3
   canDepth := 2
 
-def all : List World := [holders, ground, lending, resting, road, entering]
+/-- **The road mixed with holders (X126)**: three persons hold G, p3 has put
+an ask to G, and the holders can end one another; an agent can be let answer
+by a lend. Who is shown the ask after a holder who was shown it is ended. -/
+def roadHolders : World where
+  name := "roadHolders"
+  pre := [.enter p1, .enter p2, .enter p3, .voice p0 .ground (.letIn p1),
+    .voice p0 .ground (.letIn p2), .voice p1 .ground (.letIn p2), .ask p3 .ground]
+  persons := [p0, p1, p2, p3]
+  borrowers := [g0]
+  layers := [.ground]
+  things := [x0]
+  vals := [1]
+  kinds := [.endHolding, .ask, .reply, .lend, .askAbout]
+  deeds := [.change]
+  overAll := false
+  depth := 3
+  canDepth := 2
+
+/-- **A repeated act on G's line (X127)**: G's line ends with an act that it
+already had (p0 says x0=1, then 2, then 1 again); own(p1) and made0 rest on G;
+stays and bring-ups name any act of G's line, the repeated one among them. -/
+def repeatG : World where
+  name := "repeatG"
+  pre := [.enter p1, .write p0 .ground [(x0, .value 1)], .write p0 .ground [(x0, .value 2)],
+    .write p0 .ground [(x0, .value 1)], .make p0 (.made 0)]
+  persons := [p0, p1]
+  borrowers := []
+  layers := [.ground, .own p1, .made 0]
+  things := [x0]
+  vals := [1, 2]
+  kinds := [.write, .rest, .stay, .bringUp]
+  depth := 3
+  canDepth := 2
+
+/-- **An agent that may give (d4: whoever has the deed and may give, gives)**:
+p0 has lent agent0 the giving and the changing of every thing of G; agent0
+gives to persons, to the run and to itself. -/
+def agentGives : World where
+  name := "agentGives"
+  pre := [.enter p1, .lend p0 .ground g0 .give none, .lend p0 .ground g0 .change none]
+  persons := [p0, p1]
+  borrowers := [g0, r0]
+  layers := [.ground]
+  things := [x0]
+  vals := [1]
+  kinds := [.give, .lend, .endMay, .write]
+  deeds := [.change, .give]
+  overAll := false
+  depth := 3
+  canDepth := 2
+
+/-- **A person who has not entered, named in a give and a let-in**: p2 has
+not entered; gives to p2 and let-ins of p2 are sent before and after her
+entry. -/
+def unentered : World where
+  name := "unentered"
+  pre := [.enter p1, .voice p0 .ground (.letIn p1)]
+  persons := [p0, p1, p2]
+  borrowers := []
+  layers := [.ground]
+  things := [x0]
+  vals := [1]
+  kinds := [.enter, .give, .letIn, .endHolding]
+  deeds := [.change]
+  overAll := false
+  depth := 3
+  canDepth := 2
+
+/-- **A closed layer** (not in the brief; added for the corrected second bullet
+of d4: a closed layer is not a layer before its start): made0 is held by p0
+and p1, agent0 answers for it, p2 has put an ask to it; its holders can close
+it, and seeing can be lent and asks replied to after the close. -/
+def closing : World where
+  name := "closing"
+  pre := [.enter p1, .enter p2, .make p0 (.made 0), .voice p0 (.made 0) (.letIn p1),
+    .letAnswer p0 (.made 0) g0, .ask p2 (.made 0)]
+  persons := [p0, p1, p2]
+  borrowers := [g0]
+  layers := [.made 0]
+  things := [x0]
+  vals := [1]
+  kinds := [.close, .lend, .reply, .ask, .endMay]
+  deeds := [.see]
+  overAll := false
+  depth := 3
+  canDepth := 2
+
+/-- **The number lowered** (added after the d4 run, in which no world could
+lower a number): made0 is held by p0 and p1 with its number raised to 3; its
+holders can set it to 2 or 4, let p2 in and end one another. -/
+def numberDown : World where
+  name := "numberDown"
+  pre := [.enter p1, .enter p2, .make p0 (.made 0), .voice p0 (.made 0) (.letIn p1),
+    .voice p0 (.made 0) (.setNumber 3), .voice p1 (.made 0) (.setNumber 3)]
+  persons := [p0, p1, p2]
+  borrowers := []
+  layers := [.made 0]
+  things := [x0]
+  vals := [1]
+  numbers := [2, 4]
+  kinds := [.setNumber, .letIn, .endHolding, .close]
+  depth := 4
+  canDepth := 2
+
+def all : List World := [holders, ground, lending, resting, road, entering, roadHolders, repeatG,
+  agentGives, unentered, closing]
+
+/-- Worlds run on their own (`m1 world NAME`), not in `m1 all`. -/
+def more : List World := [numberDown]
 
 end Softland.M1.World

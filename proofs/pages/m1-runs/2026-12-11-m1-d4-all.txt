@@ -1,0 +1,950 @@
+W1: runs
+  [ok] history from inside, from the first start
+  [ok] p1 is a person, here, and her own layer rests on G
+  [ok] p1 asks G: heard
+  [ok] p0 answers for G and is shown the ask
+  [ok] p0 replies on G to [p1 asks G]: there (G x0): heard
+  [ok] p0 replies on G to [p1 asks G]: make here (G): would be heard too
+  [ok] p1 is shown the reply
+W2: runs
+  [ok] history from inside
+  [ok] p0 is a person, here; p1 here; G and own(p1) silent at x0
+  [ok] p0 writes G: x0=5: heard, on G's line
+  [ok] G says 5 at x0, the act is on G's line, p1 reads 5
+  [ok] p1 writes G: x0=6: refused, and G still says 5
+W3: runs
+  [ok] history from inside
+  [ok] p0 alone holds G; p1, p2 here; p2 may change neither x0 nor x1
+  [ok] p0 on G: let p1 in: heard, and p1 holds G
+  [ok] p0 gives p2 change x0 of G: heard; p2 may change x0, not x1, and does not hold G
+  [ok] p0 ends p2's change x0 of G (from p0) (by a holder): p2 may no longer change x0
+  [ok] p0 on G: set the number to 1: refused, and both still hold G
+W4: runs
+  [ok] history from inside
+  [ok] p0 holds her own layer
+  [ok] p0 lends agent0 change x0 of own(p0): heard; agent0 may change x0, lent from p0
+  [ok] agent0 writes own(p0): x0=7: heard; own(p0) says 7
+  [ok] agent0 lends run0 change x0 of own(p0): heard; run0 may change x0, lent from agent0
+  [ok] p0 ends agent0's change x0 of own(p0) (from p0): heard; neither agent0 nor run0 may change x0
+  [ok] agent0 writes own(p0): x0=8: refused; p0 still holds her layer
+W5: runs
+  [ok] history from inside
+  [ok] p1 is a person and not here
+  [ok] p1 enters: heard
+  [ok] p1 is here, holds own(p1), which rests on G and follows it
+  [ok] she reads what G says, at every thing checked
+  [ok] p1 writes own(p1): x0=3: heard; own(p1) says 3
+W6: runs
+  [ok] history from inside
+  [ok] own(p0) says 1 at x0, own(p1) silent
+  [ok] p0 gives p1 see x0 of own(p0): heard; p1 may see x0 of own(p0)
+  [ok] p1 rests own(p1) on own(p0): heard; p1 reads 1
+  [ok] p0 writes own(p0): x0=2: heard; p1 reads 2
+  [ok] p1 asks own(p0): heard; p0 is shown it
+W7: runs
+  [ok] history from inside
+  [ok] own(p1) says 4, G silent, p1 may not change G at x0
+  [ok] p0 writes G: x0=4: heard; G says 4
+  [ok] p1 still may not change it
+  [ok] every 'may' over x0 of G ties back to one who holds G (parties checked)
+W8: runs
+  [ok] history from inside
+  [ok] G silent at x0; p1 and p2 read silent
+  [ok] p0 makes made0 [heard] ; p0 writes made0: x0=9 [heard]: made0 says 9, G silent
+  [ok] p0 gives p1 see x0 of made0 [heard] ; p1 rests own(p1) on made0 [heard]: p1 reads 9, p2 silent, G silent
+  [ok] p0 writes G: x0=9: heard; G says 9, p2 reads 9
+  [ok] p0 writes G: un-say x0: heard; G no longer says 9, p2 reads what G says
+W9: runs
+  [ok] history from inside
+  [ok] the record holds p1's ask to G and p0's ask to K naming it
+  [ok] p0 answers for G
+  [ok] the deploy keeps the old answers and takes nothing: proved (Softland.M1.deploy)
+  [ok] p0 sends the new kind of act on G: refused before the deploy, heard after
+  [ok] p0 replies on G to [p1 asks G]: there (G x0): heard, and p1 is shown it
+W10: runs
+  [ok] history from inside
+  [ok] p1 may not change x0 of own(p0)
+  [ok] p1 writes own(p0): x0=1: refused, and on own(p0)'s line
+  [ok] p1 asks own(p0) about [p1 writes own(p0): x0=1]: heard; p0 answers for own(p0) and is shown it
+  [ok] p0 gives p1 change x0 of own(p0): heard; p1 may change x0
+## world holders: 239908 states within depth 4
+RecordGrows [holders]: stands to depth 4: 4997672 checked, premise met 4997672
+EveryActKept [holders]: stands to depth 4: 4997672 checked, premise met 4997672
+RefusedChangesNothing [holders]: stands to depth 4: 4997672 checked, premise met 61411
+ActsChangeOnlyTheirLayer [holders]: stands to depth 4: 4997672 checked, premise met 4997672
+NamesOnlyEarlier [holders]: stands to depth 4: 4997672 checked, premise met 741921
+PointsKeep [holders]: stands to depth 4: 4997672 checked, premise met 4997672
+OnlyWithStanding [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+GivenByAHolder [holders]: stands to depth 4: 4997672 checked, premise met 456566
+HoldingGivenByAHolder [holders]: stands to depth 4: 4997672 checked, premise met 169950
+LayerDeedsAreHolders [holders]: stands to depth 4: 4997672 checked, premise met 159510
+NothingComesAlong [holders]: stands to depth 4: 4997672 checked, premise met 169950
+LentNeverEndsItsSource [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+EndedOnlyByTheNumber [holders]: stands to depth 4: 4997672 checked, premise met 161148
+LetInOnlyByTheNumber [holders]: stands to depth 4: 4997672 checked, premise met 169950
+NumberLoweredOnlyByTheNumber [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+ClosedOnlyByTheNumber [holders]: stands to depth 4: 4997672 checked, premise met 39438
+ClosedOnlyOnPurpose [holders]: stands to depth 4: 4997672 checked, premise met 39438
+PointNeverGoesBack [holders]: stands to depth 4: 4997672 checked, premise met 4997672
+EntryFollowsGround [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+ReadsMoveOnlyWithWhatSheFollows [holders]: stands to depth 4: 4997672 checked, premise met 4997672
+EntryGivesOwnLayer [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+GroundChangedAsOneself [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+AskChangesNothing [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+ReplyNamesItsAsk [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+AskIsShown [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+AnswerIsShown [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+NoChainRevisits [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+NeedsCodeNamesARequest [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+RoadStaysShown, as before the mend (X126) [holders]: EMPTY to depth 4: premise never met (4997672 checked)
+PointsKeep [holders]: stands to depth 4: 239908 checked, premise met 239908
+TiesBackToAPerson [holders]: stands to depth 4: 239908 checked, premise met 239908
+HoldersArePeople [holders]: stands to depth 4: 239908 checked, premise met 239908
+HolderMayAll [holders]: stands to depth 4: 239908 checked, premise met 239908
+SomeoneInsideMay [holders]: stands to depth 4: 239908 checked, premise met 239908
+SomeoneInsideHolds [holders]: stands to depth 4: 239908 checked, premise met 239908
+NumberAtLeastTwo [holders]: stands to depth 4: 239908 checked, premise met 231688
+DecidedByReachesAll [holders]: stands to depth 4: 239908 checked, premise met 239908
+ReadIsNearestFirst [holders]: stands to depth 4: 239908 checked, premise met 239908
+EveryoneMaySeeGround [holders]: stands to depth 4: 239908 checked, premise met 239908
+ShownOnlyIfHers [holders]: stands to depth 4: 239908 checked, premise met 239908
+RoadStaysShown [holders]: EMPTY to depth 4: premise never met (239908 checked)
+WhoAnswersSees [holders]: stands to depth 4: 239908 checked, premise met 239908
+GroundAnswerersAreItsMaintainers [holders]: stands to depth 4: 239908 checked, premise met 239908
+SoftwareIsOnlyAName [holders]: stands to depth 4: 239908 checked, premise met 239908
+CanLend [holders]: stands to depth 2: 532 checked, premise met 532
+AgentCanAnswerFor [holders]: stands to depth 2: 532 checked, premise met 532
+ThoseWhoMayCan [holders]: stands to depth 2: 532 checked, premise met 532
+ContentCanBeAdded [holders]: stands to depth 2: 532 checked, premise met 532
+CanGive [holders]: stands to depth 2: 532 checked, premise met 532
+CanGiveJustThis [holders]: stands to depth 2: 532 checked, premise met 532
+EnoughCanEnd [holders]: stands to depth 2: 532 checked, premise met 409
+HoldersCanEnd [holders]: stands to depth 2: 532 checked, premise met 86
+HoldersCanClose [holders]: stands to depth 2: 532 checked, premise met 532
+CanAlwaysBringUp [holders]: stands to depth 2: 532 checked, premise met 532
+AnyoneCanRestOnGround [holders]: stands to depth 2: 532 checked, premise met 532
+CanStayOrFollow, as before the mend (X127) [holders]: stands to depth 2: 532 checked, premise met 532
+CanStayOrFollow [holders]: stands to depth 2: 532 checked, premise met 532
+CanAlwaysEnter [holders]: stands to depth 2: 532 checked, premise met 532
+CanAddToOwn, as before the mend (X128) [holders]: BROKEN after 7 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p3 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 on made0: let p2 in [heard] ; p1 on made0: let p2 in [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [holders]: stands to depth 2: 532 checked, premise met 532
+CanTakeBackOwn [holders]: stands to depth 2: 532 checked, premise met 532
+CanRestOnAnother, as before the mend (X129) [holders]: BROKEN after 7 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p3 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 on made0: let p2 in [heard] ; p1 on made0: let p2 in [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [holders]: EMPTY to depth 2: premise never met (532 checked)
+CanBeTriedFirst [holders]: stands to depth 2: 532 checked, premise met 532
+CanAlwaysAsk [holders]: stands to depth 2: 532 checked, premise met 532
+CanReplyWhileAnswered [holders]: EMPTY to depth 2: premise never met (532 checked)
+CanRaiseOwnAct [holders]: stands to depth 2: 532 checked, premise met 532
+DecidedByIsData [holders]: stands to depth 2: 532 checked, premise met 532
+LayersToSet (the number) [holders]: stands to depth 2: 532 checked, premise met 532
+CanAddToOwn [holders]: stands to depth 2: 532 checked, premise met 532
+CanRestOnAnother [holders]: stands to depth 2: 532 checked, premise met 532
+   (159339 ms)
+## world ground: 3353 states within depth 3
+RecordGrows [ground]: stands to depth 3: 67055 checked, premise met 67055
+EveryActKept [ground]: stands to depth 3: 67055 checked, premise met 67055
+RefusedChangesNothing [ground]: stands to depth 3: 67055 checked, premise met 820
+ActsChangeOnlyTheirLayer [ground]: stands to depth 3: 67055 checked, premise met 67055
+NamesOnlyEarlier [ground]: stands to depth 3: 67055 checked, premise met 8706
+PointsKeep [ground]: stands to depth 3: 67055 checked, premise met 67055
+OnlyWithStanding [ground]: stands to depth 3: 67055 checked, premise met 12200
+GivenByAHolder [ground]: stands to depth 3: 67055 checked, premise met 19042
+HoldingGivenByAHolder [ground]: stands to depth 3: 67055 checked, premise met 2494
+LayerDeedsAreHolders [ground]: stands to depth 3: 67055 checked, premise met 2155
+NothingComesAlong [ground]: stands to depth 3: 67055 checked, premise met 10434
+LentNeverEndsItsSource [ground]: BROKEN after 1 + 4 acts: p1 enters [heard] ; p0 gives agent0 give x0 of G [heard] ; agent0 gives p1 give x0 of G [heard] ; p1 lends agent0 give x0 of G [heard] ; agent0 ends agent0's give x0 of G (from p0) [heard] || p1, from whom agent0 has a lend in G, may no longer give x0
+EndedOnlyByTheNumber [ground]: EMPTY to depth 3: premise never met (67055 checked)
+LetInOnlyByTheNumber [ground]: stands to depth 3: 67055 checked, premise met 2494
+NumberLoweredOnlyByTheNumber [ground]: EMPTY to depth 3: premise never met (67055 checked)
+ClosedOnlyByTheNumber [ground]: EMPTY to depth 3: premise never met (67055 checked)
+ClosedOnlyOnPurpose [ground]: EMPTY to depth 3: premise never met (67055 checked)
+PointNeverGoesBack [ground]: stands to depth 3: 67055 checked, premise met 67055
+EntryFollowsGround [ground]: EMPTY to depth 3: premise never met (67055 checked)
+ReadsMoveOnlyWithWhatSheFollows [ground]: stands to depth 3: 67055 checked, premise met 67055
+EntryGivesOwnLayer [ground]: EMPTY to depth 3: premise never met (67055 checked)
+GroundChangedAsOneself [ground]: stands to depth 3: 67055 checked, premise met 12200
+AskChangesNothing [ground]: EMPTY to depth 3: premise never met (67055 checked)
+ReplyNamesItsAsk [ground]: EMPTY to depth 3: premise never met (67055 checked)
+AskIsShown [ground]: EMPTY to depth 3: premise never met (67055 checked)
+AnswerIsShown [ground]: EMPTY to depth 3: premise never met (67055 checked)
+NoChainRevisits [ground]: EMPTY to depth 3: premise never met (67055 checked)
+NeedsCodeNamesARequest [ground]: EMPTY to depth 3: premise never met (67055 checked)
+RoadStaysShown, as before the mend (X126) [ground]: EMPTY to depth 3: premise never met (67055 checked)
+PointsKeep [ground]: stands to depth 3: 3353 checked, premise met 3353
+TiesBackToAPerson [ground]: stands to depth 3: 3353 checked, premise met 3353
+HoldersArePeople [ground]: stands to depth 3: 3353 checked, premise met 3353
+HolderMayAll [ground]: stands to depth 3: 3353 checked, premise met 3353
+SomeoneInsideMay [ground]: stands to depth 3: 3353 checked, premise met 3353
+SomeoneInsideHolds [ground]: stands to depth 3: 3353 checked, premise met 3353
+NumberAtLeastTwo [ground]: stands to depth 3: 3353 checked, premise met 859
+DecidedByReachesAll [ground]: stands to depth 3: 3353 checked, premise met 3353
+ReadIsNearestFirst [ground]: stands to depth 3: 3353 checked, premise met 3353
+EveryoneMaySeeGround [ground]: stands to depth 3: 3353 checked, premise met 3353
+ShownOnlyIfHers [ground]: stands to depth 3: 3353 checked, premise met 3353
+RoadStaysShown [ground]: EMPTY to depth 3: premise never met (3353 checked)
+WhoAnswersSees [ground]: stands to depth 3: 3353 checked, premise met 3353
+GroundAnswerersAreItsMaintainers [ground]: stands to depth 3: 3353 checked, premise met 3353
+SoftwareIsOnlyAName [ground]: stands to depth 3: 3353 checked, premise met 3353
+CanLend [ground]: stands to depth 2: 193 checked, premise met 193
+AgentCanAnswerFor [ground]: stands to depth 2: 193 checked, premise met 193
+ThoseWhoMayCan [ground]: stands to depth 2: 193 checked, premise met 193
+ContentCanBeAdded [ground]: stands to depth 2: 193 checked, premise met 193
+CanGive [ground]: stands to depth 2: 193 checked, premise met 193
+CanGiveJustThis [ground]: stands to depth 2: 193 checked, premise met 193
+EnoughCanEnd [ground]: EMPTY to depth 2: premise never met (193 checked)
+HoldersCanEnd [ground]: stands to depth 2: 193 checked, premise met 128
+HoldersCanClose [ground]: stands to depth 2: 193 checked, premise met 193
+CanAlwaysBringUp [ground]: stands to depth 2: 193 checked, premise met 193
+AnyoneCanRestOnGround [ground]: stands to depth 2: 193 checked, premise met 193
+CanStayOrFollow, as before the mend (X127) [ground]: BROKEN after 1 + 2 acts: p1 enters [heard] ; p0 writes G: x0=1 [heard] ; p0 writes G: x0=1 [heard] || the holders of own(p0) cannot make it stay at point 3 of G (no witness, and none within 2 acts of the world)
+CanStayOrFollow [ground]: stands to depth 2: 193 checked, premise met 193
+CanAlwaysEnter [ground]: stands to depth 2: 193 checked, premise met 193
+CanAddToOwn, as before the mend (X128) [ground]: BROKEN after 1 + 0 acts: p1 enters [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [ground]: stands to depth 2: 193 checked, premise met 193
+CanTakeBackOwn [ground]: stands to depth 2: 193 checked, premise met 193
+CanRestOnAnother, as before the mend (X129) [ground]: BROKEN after 1 + 0 acts: p1 enters [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [ground]: EMPTY to depth 2: premise never met (193 checked)
+CanBeTriedFirst [ground]: stands to depth 2: 193 checked, premise met 193
+CanAlwaysAsk [ground]: stands to depth 2: 193 checked, premise met 193
+CanReplyWhileAnswered [ground]: EMPTY to depth 2: premise never met (193 checked)
+CanRaiseOwnAct [ground]: stands to depth 2: 193 checked, premise met 192
+DecidedByIsData [ground]: stands to depth 2: 193 checked, premise met 193
+LayersToSet (the number) [ground]: stands to depth 2: 193 checked, premise met 193
+CanAddToOwn [ground]: stands to depth 2: 193 checked, premise met 193
+CanRestOnAnother [ground]: stands to depth 2: 193 checked, premise met 193
+   (1321 ms)
+## world lending: 90553 states within depth 3
+RecordGrows [lending]: stands to depth 3: 4935736 checked, premise met 4935736
+EveryActKept [lending]: stands to depth 3: 4935736 checked, premise met 4935736
+RefusedChangesNothing [lending]: stands to depth 3: 4935736 checked, premise met 3998
+ActsChangeOnlyTheirLayer [lending]: stands to depth 3: 4935736 checked, premise met 4935736
+NamesOnlyEarlier [lending]: stands to depth 3: 4935736 checked, premise met 450390
+PointsKeep [lending]: stands to depth 3: 4935736 checked, premise met 4935736
+OnlyWithStanding [lending]: stands to depth 3: 4935736 checked, premise met 510068
+GivenByAHolder [lending]: stands to depth 3: 4935736 checked, premise met 2373158
+HoldingGivenByAHolder [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+LayerDeedsAreHolders [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+NothingComesAlong [lending]: stands to depth 3: 4935736 checked, premise met 391460
+LentNeverEndsItsSource [lending]: BROKEN after 3 + 4 acts: p1 enters [heard] ; p2 enters [heard] ; p0 on G: let p1 in [heard] ; p0 gives agent0 give x0 of G [heard] ; agent0 gives p2 give x0 of G [heard] ; p2 lends agent0 give x0 of G [heard] ; agent0 ends agent0's give x0 of G (from p0) [heard] || p2, from whom agent0 has a lend in G, may no longer give x0
+EndedOnlyByTheNumber [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+LetInOnlyByTheNumber [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+NumberLoweredOnlyByTheNumber [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+ClosedOnlyByTheNumber [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+ClosedOnlyOnPurpose [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+PointNeverGoesBack [lending]: stands to depth 3: 4935736 checked, premise met 4935736
+EntryFollowsGround [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+ReadsMoveOnlyWithWhatSheFollows [lending]: stands to depth 3: 4935736 checked, premise met 4935736
+EntryGivesOwnLayer [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+GroundChangedAsOneself [lending]: stands to depth 3: 4935736 checked, premise met 510068
+AskChangesNothing [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+ReplyNamesItsAsk [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+AskIsShown [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+AnswerIsShown [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+NoChainRevisits [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+NeedsCodeNamesARequest [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+RoadStaysShown, as before the mend (X126) [lending]: EMPTY to depth 3: premise never met (4935736 checked)
+PointsKeep [lending]: stands to depth 3: 90553 checked, premise met 90553
+TiesBackToAPerson [lending]: stands to depth 3: 90553 checked, premise met 90553
+HoldersArePeople [lending]: stands to depth 3: 90553 checked, premise met 90553
+HolderMayAll [lending]: stands to depth 3: 90553 checked, premise met 90553
+SomeoneInsideMay [lending]: stands to depth 3: 90553 checked, premise met 90553
+SomeoneInsideHolds [lending]: stands to depth 3: 90553 checked, premise met 90553
+NumberAtLeastTwo [lending]: stands to depth 3: 90553 checked, premise met 84309
+DecidedByReachesAll [lending]: stands to depth 3: 90553 checked, premise met 90553
+ReadIsNearestFirst [lending]: stands to depth 3: 90553 checked, premise met 90553
+EveryoneMaySeeGround [lending]: stands to depth 3: 90553 checked, premise met 90553
+ShownOnlyIfHers [lending]: stands to depth 3: 90553 checked, premise met 90553
+RoadStaysShown [lending]: EMPTY to depth 3: premise never met (90553 checked)
+WhoAnswersSees [lending]: stands to depth 3: 90553 checked, premise met 90553
+GroundAnswerersAreItsMaintainers [lending]: stands to depth 3: 90553 checked, premise met 90553
+SoftwareIsOnlyAName [lending]: stands to depth 3: 90553 checked, premise met 90553
+CanLend [lending]: stands to depth 2: 1829 checked, premise met 1829
+AgentCanAnswerFor [lending]: stands to depth 2: 1829 checked, premise met 1829
+ThoseWhoMayCan [lending]: stands to depth 2: 1829 checked, premise met 1829
+ContentCanBeAdded [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanGive [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanGiveJustThis [lending]: stands to depth 2: 1829 checked, premise met 1829
+EnoughCanEnd [lending]: EMPTY to depth 2: premise never met (1829 checked)
+HoldersCanEnd [lending]: stands to depth 2: 1829 checked, premise met 1576
+HoldersCanClose [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanAlwaysBringUp [lending]: stands to depth 2: 1829 checked, premise met 1829
+AnyoneCanRestOnGround [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanStayOrFollow, as before the mend (X127) [lending]: BROKEN after 3 + 2 acts: p1 enters [heard] ; p2 enters [heard] ; p0 on G: let p1 in [heard] ; p0 writes G: x0=1 [heard] ; p0 writes G: x0=1 [heard] || the holders of own(p0) cannot make it stay at point 4 of G (no witness, and none within 2 acts of the world)
+CanStayOrFollow [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanAlwaysEnter [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanAddToOwn, as before the mend (X128) [lending]: BROKEN after 3 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p0 on G: let p1 in [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanTakeBackOwn [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanRestOnAnother, as before the mend (X129) [lending]: BROKEN after 3 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p0 on G: let p1 in [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [lending]: EMPTY to depth 2: premise never met (1829 checked)
+CanBeTriedFirst [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanAlwaysAsk [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanReplyWhileAnswered [lending]: EMPTY to depth 2: premise never met (1829 checked)
+CanRaiseOwnAct [lending]: stands to depth 2: 1829 checked, premise met 1829
+DecidedByIsData [lending]: stands to depth 2: 1829 checked, premise met 1829
+LayersToSet (the number) [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanAddToOwn [lending]: stands to depth 2: 1829 checked, premise met 1829
+CanRestOnAnother [lending]: stands to depth 2: 1829 checked, premise met 1829
+   (94274 ms)
+## world resting: 18279 states within depth 3
+RecordGrows [resting]: stands to depth 3: 715403 checked, premise met 715403
+EveryActKept [resting]: stands to depth 3: 715403 checked, premise met 715403
+RefusedChangesNothing [resting]: stands to depth 3: 715403 checked, premise met 2445
+ActsChangeOnlyTheirLayer [resting]: stands to depth 3: 715403 checked, premise met 715403
+NamesOnlyEarlier [resting]: stands to depth 3: 715403 checked, premise met 275775
+PointsKeep [resting]: stands to depth 3: 715403 checked, premise met 715403
+OnlyWithStanding [resting]: stands to depth 3: 715403 checked, premise met 198269
+GivenByAHolder [resting]: EMPTY to depth 3: premise never met (715403 checked)
+HoldingGivenByAHolder [resting]: EMPTY to depth 3: premise never met (715403 checked)
+LayerDeedsAreHolders [resting]: stands to depth 3: 715403 checked, premise met 251997
+NothingComesAlong [resting]: stands to depth 3: 715403 checked, premise met 97572
+LentNeverEndsItsSource [resting]: EMPTY to depth 3: premise never met (715403 checked)
+EndedOnlyByTheNumber [resting]: EMPTY to depth 3: premise never met (715403 checked)
+LetInOnlyByTheNumber [resting]: EMPTY to depth 3: premise never met (715403 checked)
+NumberLoweredOnlyByTheNumber [resting]: EMPTY to depth 3: premise never met (715403 checked)
+ClosedOnlyByTheNumber [resting]: EMPTY to depth 3: premise never met (715403 checked)
+ClosedOnlyOnPurpose [resting]: EMPTY to depth 3: premise never met (715403 checked)
+PointNeverGoesBack [resting]: stands to depth 3: 715403 checked, premise met 715403
+EntryFollowsGround [resting]: EMPTY to depth 3: premise never met (715403 checked)
+ReadsMoveOnlyWithWhatSheFollows [resting]: stands to depth 3: 715403 checked, premise met 715403
+EntryGivesOwnLayer [resting]: EMPTY to depth 3: premise never met (715403 checked)
+GroundChangedAsOneself [resting]: stands to depth 3: 715403 checked, premise met 88595
+AskChangesNothing [resting]: EMPTY to depth 3: premise never met (715403 checked)
+ReplyNamesItsAsk [resting]: EMPTY to depth 3: premise never met (715403 checked)
+AskIsShown [resting]: EMPTY to depth 3: premise never met (715403 checked)
+AnswerIsShown [resting]: EMPTY to depth 3: premise never met (715403 checked)
+NoChainRevisits [resting]: EMPTY to depth 3: premise never met (715403 checked)
+NeedsCodeNamesARequest [resting]: EMPTY to depth 3: premise never met (715403 checked)
+RoadStaysShown, as before the mend (X126) [resting]: EMPTY to depth 3: premise never met (715403 checked)
+PointsKeep [resting]: stands to depth 3: 18279 checked, premise met 18279
+TiesBackToAPerson [resting]: stands to depth 3: 18279 checked, premise met 18279
+HoldersArePeople [resting]: stands to depth 3: 18279 checked, premise met 18279
+HolderMayAll [resting]: stands to depth 3: 18279 checked, premise met 18279
+SomeoneInsideMay [resting]: stands to depth 3: 18279 checked, premise met 18279
+SomeoneInsideHolds [resting]: stands to depth 3: 18279 checked, premise met 18279
+NumberAtLeastTwo [resting]: EMPTY to depth 3: premise never met (18279 checked)
+DecidedByReachesAll [resting]: stands to depth 3: 18279 checked, premise met 18279
+ReadIsNearestFirst [resting]: stands to depth 3: 18279 checked, premise met 18279
+EveryoneMaySeeGround [resting]: stands to depth 3: 18279 checked, premise met 18279
+ShownOnlyIfHers [resting]: stands to depth 3: 18279 checked, premise met 18279
+RoadStaysShown [resting]: EMPTY to depth 3: premise never met (18279 checked)
+WhoAnswersSees [resting]: stands to depth 3: 18279 checked, premise met 18279
+GroundAnswerersAreItsMaintainers [resting]: stands to depth 3: 18279 checked, premise met 18279
+SoftwareIsOnlyAName [resting]: stands to depth 3: 18279 checked, premise met 18279
+CanLend [resting]: EMPTY to depth 1: premise never met (34 checked)
+AgentCanAnswerFor [resting]: EMPTY to depth 1: premise never met (34 checked)
+ThoseWhoMayCan [resting]: stands to depth 1: 34 checked, premise met 34
+ContentCanBeAdded [resting]: stands to depth 1: 34 checked, premise met 34
+CanGive [resting]: stands to depth 1: 34 checked, premise met 34
+CanGiveJustThis [resting]: stands to depth 1: 34 checked, premise met 34
+EnoughCanEnd [resting]: EMPTY to depth 1: premise never met (34 checked)
+HoldersCanEnd [resting]: EMPTY to depth 1: premise never met (34 checked)
+HoldersCanClose [resting]: stands to depth 1: 34 checked, premise met 34
+CanAlwaysBringUp [resting]: stands to depth 1: 34 checked, premise met 34
+AnyoneCanRestOnGround [resting]: stands to depth 1: 34 checked, premise met 34
+CanStayOrFollow, as before the mend (X127) [resting]: stands to depth 1: 34 checked, premise met 34
+CanStayOrFollow [resting]: stands to depth 1: 34 checked, premise met 34
+CanAlwaysEnter [resting]: stands to depth 1: 34 checked, premise met 34
+CanAddToOwn, as before the mend (X128) [resting]: BROKEN after 5 + 0 acts: p1 enters [heard] ; p0 makes made0 [heard] ; p0 gives p1 see every thing of made0 [heard] ; p1 rests own(p1) on made0 [heard] ; p0 writes made0: x0=1 [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [resting]: stands to depth 1: 34 checked, premise met 34
+CanTakeBackOwn [resting]: stands to depth 1: 34 checked, premise met 34
+CanRestOnAnother, as before the mend (X129) [resting]: BROKEN after 5 + 0 acts: p1 enters [heard] ; p0 makes made0 [heard] ; p0 gives p1 see every thing of made0 [heard] ; p1 rests own(p1) on made0 [heard] ; p0 writes made0: x0=1 [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [resting]: stands to depth 1: 34 checked, premise met 2
+CanBeTriedFirst [resting]: stands to depth 1: 34 checked, premise met 34
+CanAlwaysAsk [resting]: stands to depth 1: 34 checked, premise met 34
+CanReplyWhileAnswered [resting]: EMPTY to depth 1: premise never met (34 checked)
+CanRaiseOwnAct [resting]: stands to depth 1: 34 checked, premise met 34
+DecidedByIsData [resting]: stands to depth 1: 34 checked, premise met 34
+LayersToSet (the number) [resting]: stands to depth 1: 34 checked, premise met 34
+CanAddToOwn [resting]: stands to depth 1: 34 checked, premise met 34
+CanRestOnAnother [resting]: stands to depth 1: 34 checked, premise met 34
+   (11346 ms)
+## world road: 11562 states within depth 3
+RecordGrows [road]: stands to depth 3: 549659 checked, premise met 549659
+EveryActKept [road]: stands to depth 3: 549659 checked, premise met 549659
+RefusedChangesNothing [road]: stands to depth 3: 549659 checked, premise met 405
+ActsChangeOnlyTheirLayer [road]: stands to depth 3: 549659 checked, premise met 549659
+NamesOnlyEarlier [road]: stands to depth 3: 549659 checked, premise met 341138
+PointsKeep [road]: stands to depth 3: 549659 checked, premise met 549659
+OnlyWithStanding [road]: EMPTY to depth 3: premise never met (549659 checked)
+GivenByAHolder [road]: stands to depth 3: 549659 checked, premise met 21740
+HoldingGivenByAHolder [road]: EMPTY to depth 3: premise never met (549659 checked)
+LayerDeedsAreHolders [road]: EMPTY to depth 3: premise never met (549659 checked)
+NothingComesAlong [road]: EMPTY to depth 3: premise never met (549659 checked)
+LentNeverEndsItsSource [road]: stands to depth 3: 549659 checked, premise met 12782
+EndedOnlyByTheNumber [road]: EMPTY to depth 3: premise never met (549659 checked)
+LetInOnlyByTheNumber [road]: EMPTY to depth 3: premise never met (549659 checked)
+NumberLoweredOnlyByTheNumber [road]: EMPTY to depth 3: premise never met (549659 checked)
+ClosedOnlyByTheNumber [road]: EMPTY to depth 3: premise never met (549659 checked)
+ClosedOnlyOnPurpose [road]: EMPTY to depth 3: premise never met (549659 checked)
+PointNeverGoesBack [road]: stands to depth 3: 549659 checked, premise met 549659
+EntryFollowsGround [road]: EMPTY to depth 3: premise never met (549659 checked)
+ReadsMoveOnlyWithWhatSheFollows [road]: stands to depth 3: 549659 checked, premise met 549659
+EntryGivesOwnLayer [road]: EMPTY to depth 3: premise never met (549659 checked)
+GroundChangedAsOneself [road]: EMPTY to depth 3: premise never met (549659 checked)
+AskChangesNothing [road]: stands to depth 3: 549659 checked, premise met 462766
+ReplyNamesItsAsk [road]: stands to depth 3: 549659 checked, premise met 63460
+AskIsShown [road]: stands to depth 3: 549659 checked, premise met 462670
+AnswerIsShown [road]: stands to depth 3: 549659 checked, premise met 329576
+NoChainRevisits [road]: stands to depth 3: 549659 checked, premise met 266116
+NeedsCodeNamesARequest [road]: stands to depth 3: 549659 checked, premise met 904
+RoadStaysShown, as before the mend (X126) [road]: stands to depth 3: 549659 checked, premise met 549448
+PointsKeep [road]: stands to depth 3: 11562 checked, premise met 11562
+TiesBackToAPerson [road]: stands to depth 3: 11562 checked, premise met 11562
+HoldersArePeople [road]: stands to depth 3: 11562 checked, premise met 11562
+HolderMayAll [road]: stands to depth 3: 11562 checked, premise met 11562
+SomeoneInsideMay [road]: stands to depth 3: 11562 checked, premise met 11562
+SomeoneInsideHolds [road]: stands to depth 3: 11562 checked, premise met 11562
+NumberAtLeastTwo [road]: EMPTY to depth 3: premise never met (11562 checked)
+DecidedByReachesAll [road]: stands to depth 3: 11562 checked, premise met 11562
+ReadIsNearestFirst [road]: stands to depth 3: 11562 checked, premise met 11562
+EveryoneMaySeeGround [road]: stands to depth 3: 11562 checked, premise met 11562
+ShownOnlyIfHers [road]: stands to depth 3: 11562 checked, premise met 11562
+RoadStaysShown [road]: stands to depth 3: 11562 checked, premise met 11552
+WhoAnswersSees [road]: stands to depth 3: 11562 checked, premise met 11562
+GroundAnswerersAreItsMaintainers [road]: stands to depth 3: 11562 checked, premise met 11562
+SoftwareIsOnlyAName [road]: stands to depth 3: 11562 checked, premise met 11562
+CanLend [road]: stands to depth 2: 458 checked, premise met 458
+AgentCanAnswerFor [road]: stands to depth 2: 458 checked, premise met 458
+ThoseWhoMayCan [road]: stands to depth 2: 458 checked, premise met 458
+ContentCanBeAdded [road]: stands to depth 2: 458 checked, premise met 458
+CanGive [road]: stands to depth 2: 458 checked, premise met 458
+CanGiveJustThis [road]: stands to depth 2: 458 checked, premise met 458
+EnoughCanEnd [road]: EMPTY to depth 2: premise never met (458 checked)
+HoldersCanEnd [road]: EMPTY to depth 2: premise never met (458 checked)
+HoldersCanClose [road]: stands to depth 2: 458 checked, premise met 458
+CanAlwaysBringUp [road]: stands to depth 2: 458 checked, premise met 458
+AnyoneCanRestOnGround [road]: stands to depth 2: 458 checked, premise met 458
+CanStayOrFollow, as before the mend (X127) [road]: stands to depth 2: 458 checked, premise met 458
+CanStayOrFollow [road]: stands to depth 2: 458 checked, premise met 458
+CanAlwaysEnter [road]: stands to depth 2: 458 checked, premise met 458
+CanAddToOwn, as before the mend (X128) [road]: BROKEN after 4 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p0 gives p1 see every thing of own(p0) [heard] ; p1 writes own(p0): x0=1 [refused] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [road]: stands to depth 2: 458 checked, premise met 458
+CanTakeBackOwn [road]: stands to depth 2: 458 checked, premise met 458
+CanRestOnAnother, as before the mend (X129) [road]: BROKEN after 4 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p0 gives p1 see every thing of own(p0) [heard] ; p1 writes own(p0): x0=1 [refused] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [road]: EMPTY to depth 2: premise never met (458 checked)
+CanBeTriedFirst [road]: stands to depth 2: 458 checked, premise met 458
+CanAlwaysAsk [road]: stands to depth 2: 458 checked, premise met 458
+CanReplyWhileAnswered [road]: stands to depth 2: 458 checked, premise met 428
+CanRaiseOwnAct [road]: stands to depth 2: 458 checked, premise met 458
+DecidedByIsData [road]: stands to depth 2: 458 checked, premise met 458
+LayersToSet (the number) [road]: stands to depth 2: 458 checked, premise met 458
+CanAddToOwn [road]: stands to depth 2: 458 checked, premise met 458
+CanRestOnAnother [road]: stands to depth 2: 458 checked, premise met 458
+   (10018 ms)
+## world entering: 1000 states within depth 3
+RecordGrows [entering]: stands to depth 3: 20766 checked, premise met 20766
+EveryActKept [entering]: stands to depth 3: 20766 checked, premise met 20766
+RefusedChangesNothing [entering]: stands to depth 3: 20766 checked, premise met 3323
+ActsChangeOnlyTheirLayer [entering]: stands to depth 3: 20766 checked, premise met 20766
+NamesOnlyEarlier [entering]: stands to depth 3: 20766 checked, premise met 2356
+PointsKeep [entering]: stands to depth 3: 20766 checked, premise met 20766
+OnlyWithStanding [entering]: stands to depth 3: 20766 checked, premise met 1883
+GivenByAHolder [entering]: stands to depth 3: 20766 checked, premise met 3608
+HoldingGivenByAHolder [entering]: stands to depth 3: 20766 checked, premise met 2584
+LayerDeedsAreHolders [entering]: stands to depth 3: 20766 checked, premise met 2584
+NothingComesAlong [entering]: stands to depth 3: 20766 checked, premise met 1558
+LentNeverEndsItsSource [entering]: stands to depth 3: 20766 checked, premise met 630
+EndedOnlyByTheNumber [entering]: EMPTY to depth 3: premise never met (20766 checked)
+LetInOnlyByTheNumber [entering]: EMPTY to depth 3: premise never met (20766 checked)
+NumberLoweredOnlyByTheNumber [entering]: EMPTY to depth 3: premise never met (20766 checked)
+ClosedOnlyByTheNumber [entering]: EMPTY to depth 3: premise never met (20766 checked)
+ClosedOnlyOnPurpose [entering]: EMPTY to depth 3: premise never met (20766 checked)
+PointNeverGoesBack [entering]: stands to depth 3: 20766 checked, premise met 20766
+EntryFollowsGround [entering]: stands to depth 3: 20766 checked, premise met 1398
+ReadsMoveOnlyWithWhatSheFollows [entering]: stands to depth 3: 20766 checked, premise met 20766
+EntryGivesOwnLayer [entering]: stands to depth 3: 20766 checked, premise met 1398
+GroundChangedAsOneself [entering]: EMPTY to depth 3: premise never met (20766 checked)
+AskChangesNothing [entering]: stands to depth 3: 20766 checked, premise met 7872
+ReplyNamesItsAsk [entering]: EMPTY to depth 3: premise never met (20766 checked)
+AskIsShown [entering]: stands to depth 3: 20766 checked, premise met 4677
+AnswerIsShown [entering]: EMPTY to depth 3: premise never met (20766 checked)
+NoChainRevisits [entering]: EMPTY to depth 3: premise never met (20766 checked)
+NeedsCodeNamesARequest [entering]: EMPTY to depth 3: premise never met (20766 checked)
+RoadStaysShown, as before the mend (X126) [entering]: stands to depth 3: 20766 checked, premise met 11919
+PointsKeep [entering]: stands to depth 3: 1000 checked, premise met 1000
+TiesBackToAPerson [entering]: stands to depth 3: 1000 checked, premise met 1000
+HoldersArePeople [entering]: stands to depth 3: 1000 checked, premise met 1000
+HolderMayAll [entering]: stands to depth 3: 1000 checked, premise met 1000
+SomeoneInsideMay [entering]: stands to depth 3: 1000 checked, premise met 1000
+SomeoneInsideHolds [entering]: stands to depth 3: 1000 checked, premise met 1000
+NumberAtLeastTwo [entering]: EMPTY to depth 3: premise never met (1000 checked)
+DecidedByReachesAll [entering]: stands to depth 3: 1000 checked, premise met 1000
+ReadIsNearestFirst [entering]: stands to depth 3: 1000 checked, premise met 1000
+EveryoneMaySeeGround [entering]: stands to depth 3: 1000 checked, premise met 1000
+ShownOnlyIfHers [entering]: stands to depth 3: 1000 checked, premise met 1000
+RoadStaysShown [entering]: stands to depth 3: 1000 checked, premise met 648
+WhoAnswersSees [entering]: stands to depth 3: 1000 checked, premise met 1000
+GroundAnswerersAreItsMaintainers [entering]: stands to depth 3: 1000 checked, premise met 1000
+SoftwareIsOnlyAName [entering]: stands to depth 3: 1000 checked, premise met 1000
+CanLend [entering]: stands to depth 2: 107 checked, premise met 107
+AgentCanAnswerFor [entering]: stands to depth 2: 107 checked, premise met 107
+ThoseWhoMayCan [entering]: stands to depth 2: 107 checked, premise met 107
+ContentCanBeAdded [entering]: stands to depth 2: 107 checked, premise met 107
+CanGive [entering]: stands to depth 2: 107 checked, premise met 107
+CanGiveJustThis [entering]: stands to depth 2: 107 checked, premise met 107
+EnoughCanEnd [entering]: EMPTY to depth 2: premise never met (107 checked)
+HoldersCanEnd [entering]: stands to depth 2: 107 checked, premise met 5
+HoldersCanClose [entering]: stands to depth 2: 107 checked, premise met 107
+CanAlwaysBringUp [entering]: stands to depth 2: 107 checked, premise met 107
+AnyoneCanRestOnGround [entering]: stands to depth 2: 107 checked, premise met 107
+CanStayOrFollow, as before the mend (X127) [entering]: stands to depth 2: 107 checked, premise met 107
+CanStayOrFollow [entering]: stands to depth 2: 107 checked, premise met 107
+CanAlwaysEnter [entering]: stands to depth 2: 107 checked, premise met 107
+CanAddToOwn, as before the mend (X128) [entering]: BROKEN after 0 + 0 acts: (the first start) || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [entering]: stands to depth 2: 107 checked, premise met 107
+CanTakeBackOwn [entering]: stands to depth 2: 107 checked, premise met 107
+CanRestOnAnother, as before the mend (X129) [entering]: BROKEN after 0 + 0 acts: (the first start) || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [entering]: stands to depth 2: 107 checked, premise met 1
+CanBeTriedFirst [entering]: stands to depth 2: 107 checked, premise met 107
+CanAlwaysAsk [entering]: stands to depth 2: 107 checked, premise met 107
+CanReplyWhileAnswered [entering]: stands to depth 2: 107 checked, premise met 5
+CanRaiseOwnAct [entering]: stands to depth 2: 107 checked, premise met 23
+DecidedByIsData [entering]: stands to depth 2: 107 checked, premise met 107
+LayersToSet (the number) [entering]: stands to depth 2: 107 checked, premise met 107
+CanAddToOwn [entering]: stands to depth 2: 107 checked, premise met 107
+CanRestOnAnother [entering]: stands to depth 2: 107 checked, premise met 107
+   (813 ms)
+## world roadHolders: 18820 states within depth 3
+RecordGrows [roadHolders]: stands to depth 3: 734838 checked, premise met 734838
+EveryActKept [roadHolders]: stands to depth 3: 734838 checked, premise met 734838
+RefusedChangesNothing [roadHolders]: stands to depth 3: 734838 checked, premise met 1057
+ActsChangeOnlyTheirLayer [roadHolders]: stands to depth 3: 734838 checked, premise met 734838
+NamesOnlyEarlier [roadHolders]: stands to depth 3: 734838 checked, premise met 321865
+PointsKeep [roadHolders]: stands to depth 3: 734838 checked, premise met 734838
+OnlyWithStanding [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+GivenByAHolder [roadHolders]: stands to depth 3: 734838 checked, premise met 40563
+HoldingGivenByAHolder [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+LayerDeedsAreHolders [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+NothingComesAlong [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+LentNeverEndsItsSource [roadHolders]: stands to depth 3: 734838 checked, premise met 29586
+EndedOnlyByTheNumber [roadHolders]: stands to depth 3: 734838 checked, premise met 9570
+LetInOnlyByTheNumber [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+NumberLoweredOnlyByTheNumber [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+ClosedOnlyByTheNumber [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+ClosedOnlyOnPurpose [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+PointNeverGoesBack [roadHolders]: stands to depth 3: 734838 checked, premise met 734838
+EntryFollowsGround [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+ReadsMoveOnlyWithWhatSheFollows [roadHolders]: stands to depth 3: 734838 checked, premise met 734838
+EntryGivesOwnLayer [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+GroundChangedAsOneself [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+AskChangesNothing [roadHolders]: stands to depth 3: 734838 checked, premise met 341970
+ReplyNamesItsAsk [roadHolders]: stands to depth 3: 734838 checked, premise met 168360
+AskIsShown [roadHolders]: stands to depth 3: 734838 checked, premise met 341705
+AnswerIsShown [roadHolders]: stands to depth 3: 734838 checked, premise met 321865
+NoChainRevisits [roadHolders]: stands to depth 3: 734838 checked, premise met 153505
+NeedsCodeNamesARequest [roadHolders]: EMPTY to depth 3: premise never met (734838 checked)
+RoadStaysShown, as before the mend (X126) [roadHolders]: BROKEN after 7 + 2 acts: p1 enters [heard] ; p2 enters [heard] ; p3 enters [heard] ; p0 on G: let p1 in [heard] ; p0 on G: let p2 in [heard] ; p1 on G: let p2 in [heard] ; p3 asks G [heard] ; p0 on G: end p1's holding [heard] ; p2 on G: end p1's holding [heard] || p1 is no longer shown [p3 asks G]
+PointsKeep [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+TiesBackToAPerson [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+HoldersArePeople [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+HolderMayAll [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+SomeoneInsideMay [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+SomeoneInsideHolds [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+NumberAtLeastTwo [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+DecidedByReachesAll [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+ReadIsNearestFirst [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+EveryoneMaySeeGround [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+ShownOnlyIfHers [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+RoadStaysShown [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+WhoAnswersSees [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+GroundAnswerersAreItsMaintainers [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+SoftwareIsOnlyAName [roadHolders]: stands to depth 3: 18820 checked, premise met 18820
+CanLend [roadHolders]: stands to depth 2: 838 checked, premise met 838
+AgentCanAnswerFor [roadHolders]: stands to depth 2: 838 checked, premise met 838
+ThoseWhoMayCan [roadHolders]: stands to depth 2: 838 checked, premise met 838
+ContentCanBeAdded [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanGive [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanGiveJustThis [roadHolders]: stands to depth 2: 838 checked, premise met 838
+EnoughCanEnd [roadHolders]: stands to depth 2: 838 checked, premise met 832
+HoldersCanEnd [roadHolders]: stands to depth 2: 838 checked, premise met 153
+HoldersCanClose [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanAlwaysBringUp [roadHolders]: stands to depth 2: 838 checked, premise met 838
+AnyoneCanRestOnGround [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanStayOrFollow, as before the mend (X127) [roadHolders]: BROKEN after 7 + 2 acts: p1 enters [heard] ; p2 enters [heard] ; p3 enters [heard] ; p0 on G: let p1 in [heard] ; p0 on G: let p2 in [heard] ; p1 on G: let p2 in [heard] ; p3 asks G [heard] ; p0 lends agent0 change x0 of G [heard] ; p0 lends agent0 change x0 of G [heard] || the holders of own(p0) cannot make it stay at point 6 of G (no witness, and none within 2 acts of the world)
+CanStayOrFollow [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanAlwaysEnter [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanAddToOwn, as before the mend (X128) [roadHolders]: BROKEN after 7 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p3 enters [heard] ; p0 on G: let p1 in [heard] ; p0 on G: let p2 in [heard] ; p1 on G: let p2 in [heard] ; p3 asks G [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanTakeBackOwn [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanRestOnAnother, as before the mend (X129) [roadHolders]: BROKEN after 7 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p3 enters [heard] ; p0 on G: let p1 in [heard] ; p0 on G: let p2 in [heard] ; p1 on G: let p2 in [heard] ; p3 asks G [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [roadHolders]: EMPTY to depth 2: premise never met (838 checked)
+CanBeTriedFirst [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanAlwaysAsk [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanReplyWhileAnswered [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanRaiseOwnAct [roadHolders]: stands to depth 2: 838 checked, premise met 838
+DecidedByIsData [roadHolders]: stands to depth 2: 838 checked, premise met 838
+LayersToSet (the number) [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanAddToOwn [roadHolders]: stands to depth 2: 838 checked, premise met 838
+CanRestOnAnother [roadHolders]: stands to depth 2: 838 checked, premise met 838
+   (14352 ms)
+## world repeatG: 25033 states within depth 3
+RecordGrows [repeatG]: stands to depth 3: 1004612 checked, premise met 1004612
+EveryActKept [repeatG]: stands to depth 3: 1004612 checked, premise met 1004612
+RefusedChangesNothing [repeatG]: stands to depth 3: 1004612 checked, premise met 1798
+ActsChangeOnlyTheirLayer [repeatG]: stands to depth 3: 1004612 checked, premise met 1004612
+NamesOnlyEarlier [repeatG]: stands to depth 3: 1004612 checked, premise met 497824
+PointsKeep [repeatG]: stands to depth 3: 1004612 checked, premise met 1004612
+OnlyWithStanding [repeatG]: stands to depth 3: 1004612 checked, premise met 225297
+GivenByAHolder [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+HoldingGivenByAHolder [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+LayerDeedsAreHolders [repeatG]: stands to depth 3: 1004612 checked, premise met 317842
+NothingComesAlong [repeatG]: stands to depth 3: 1004612 checked, premise met 124506
+LentNeverEndsItsSource [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+EndedOnlyByTheNumber [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+LetInOnlyByTheNumber [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+NumberLoweredOnlyByTheNumber [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+ClosedOnlyByTheNumber [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+ClosedOnlyOnPurpose [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+PointNeverGoesBack [repeatG]: stands to depth 3: 1004612 checked, premise met 1004612
+EntryFollowsGround [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+ReadsMoveOnlyWithWhatSheFollows [repeatG]: stands to depth 3: 1004612 checked, premise met 1004612
+EntryGivesOwnLayer [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+GroundChangedAsOneself [repeatG]: stands to depth 3: 1004612 checked, premise met 75099
+AskChangesNothing [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+ReplyNamesItsAsk [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+AskIsShown [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+AnswerIsShown [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+NoChainRevisits [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+NeedsCodeNamesARequest [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+RoadStaysShown, as before the mend (X126) [repeatG]: EMPTY to depth 3: premise never met (1004612 checked)
+PointsKeep [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+TiesBackToAPerson [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+HoldersArePeople [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+HolderMayAll [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+SomeoneInsideMay [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+SomeoneInsideHolds [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+NumberAtLeastTwo [repeatG]: EMPTY to depth 3: premise never met (25033 checked)
+DecidedByReachesAll [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+ReadIsNearestFirst [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+EveryoneMaySeeGround [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+ShownOnlyIfHers [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+RoadStaysShown [repeatG]: EMPTY to depth 3: premise never met (25033 checked)
+WhoAnswersSees [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+GroundAnswerersAreItsMaintainers [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+SoftwareIsOnlyAName [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+CanLend [repeatG]: EMPTY to depth 2: premise never met (1059 checked)
+AgentCanAnswerFor [repeatG]: EMPTY to depth 2: premise never met (1059 checked)
+ThoseWhoMayCan [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+ContentCanBeAdded [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanGive [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanGiveJustThis [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+EnoughCanEnd [repeatG]: EMPTY to depth 2: premise never met (1059 checked)
+HoldersCanEnd [repeatG]: EMPTY to depth 2: premise never met (1059 checked)
+HoldersCanClose [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanAlwaysBringUp [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+AnyoneCanRestOnGround [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanStayOrFollow, as before the mend (X127) [repeatG]: BROKEN after 5 + 0 acts: p1 enters [heard] ; p0 writes G: x0=1 [heard] ; p0 writes G: x0=2 [heard] ; p0 writes G: x0=1 [heard] ; p0 makes made0 [heard] || the holders of own(p1) cannot make it stay at point 4 of G (no witness, and none within 2 acts of the world)
+CanStayOrFollow [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanAlwaysEnter [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanAddToOwn, as before the mend (X128) [repeatG]: BROKEN after 5 + 0 acts: p1 enters [heard] ; p0 writes G: x0=1 [heard] ; p0 writes G: x0=2 [heard] ; p0 writes G: x0=1 [heard] ; p0 makes made0 [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanTakeBackOwn [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanRestOnAnother, as before the mend (X129) [repeatG]: BROKEN after 5 + 0 acts: p1 enters [heard] ; p0 writes G: x0=1 [heard] ; p0 writes G: x0=2 [heard] ; p0 writes G: x0=1 [heard] ; p0 makes made0 [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [repeatG]: stands to depth 2: 1059 checked, premise met 102
+CanBeTriedFirst [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanAlwaysAsk [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanReplyWhileAnswered [repeatG]: EMPTY to depth 2: premise never met (1059 checked)
+CanRaiseOwnAct [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+DecidedByIsData [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+LayersToSet (the number) [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanAddToOwn [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+CanRestOnAnother [repeatG]: stands to depth 2: 1059 checked, premise met 1059
+   (15326 ms)
+## world agentGives: 23007 states within depth 3
+RecordGrows [agentGives]: stands to depth 3: 757721 checked, premise met 757721
+EveryActKept [agentGives]: stands to depth 3: 757721 checked, premise met 757721
+RefusedChangesNothing [agentGives]: stands to depth 3: 757721 checked, premise met 1128
+ActsChangeOnlyTheirLayer [agentGives]: stands to depth 3: 757721 checked, premise met 757721
+NamesOnlyEarlier [agentGives]: stands to depth 3: 757721 checked, premise met 95314
+PointsKeep [agentGives]: stands to depth 3: 757721 checked, premise met 757721
+OnlyWithStanding [agentGives]: stands to depth 3: 757721 checked, premise met 113046
+GivenByAHolder [agentGives]: stands to depth 3: 757721 checked, premise met 204113
+HoldingGivenByAHolder [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+LayerDeedsAreHolders [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+NothingComesAlong [agentGives]: stands to depth 3: 757721 checked, premise met 75022
+LentNeverEndsItsSource [agentGives]: BROKEN after 3 + 3 acts: p1 enters [heard] ; p0 lends agent0 give every thing of G [heard] ; p0 lends agent0 change every thing of G [heard] ; agent0 gives p1 change x0 of G [heard] ; p1 lends agent0 change x0 of G [heard] ; agent0 ends agent0's change every thing of G (from p0) [heard] || p1, from whom agent0 has a lend in G, may no longer change x0
+EndedOnlyByTheNumber [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+LetInOnlyByTheNumber [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+NumberLoweredOnlyByTheNumber [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+ClosedOnlyByTheNumber [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+ClosedOnlyOnPurpose [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+PointNeverGoesBack [agentGives]: stands to depth 3: 757721 checked, premise met 757721
+EntryFollowsGround [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+ReadsMoveOnlyWithWhatSheFollows [agentGives]: stands to depth 3: 757721 checked, premise met 757721
+EntryGivesOwnLayer [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+GroundChangedAsOneself [agentGives]: stands to depth 3: 757721 checked, premise met 113046
+AskChangesNothing [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+ReplyNamesItsAsk [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+AskIsShown [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+AnswerIsShown [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+NoChainRevisits [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+NeedsCodeNamesARequest [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+RoadStaysShown, as before the mend (X126) [agentGives]: EMPTY to depth 3: premise never met (757721 checked)
+PointsKeep [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+TiesBackToAPerson [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+HoldersArePeople [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+HolderMayAll [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+SomeoneInsideMay [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+SomeoneInsideHolds [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+NumberAtLeastTwo [agentGives]: EMPTY to depth 3: premise never met (23007 checked)
+DecidedByReachesAll [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+ReadIsNearestFirst [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+EveryoneMaySeeGround [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+ShownOnlyIfHers [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+RoadStaysShown [agentGives]: EMPTY to depth 3: premise never met (23007 checked)
+WhoAnswersSees [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+GroundAnswerersAreItsMaintainers [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+SoftwareIsOnlyAName [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+CanLend [agentGives]: stands to depth 2: 757 checked, premise met 757
+AgentCanAnswerFor [agentGives]: stands to depth 2: 757 checked, premise met 757
+ThoseWhoMayCan [agentGives]: stands to depth 2: 757 checked, premise met 757
+ContentCanBeAdded [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanGive [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanGiveJustThis [agentGives]: stands to depth 2: 757 checked, premise met 757
+EnoughCanEnd [agentGives]: EMPTY to depth 2: premise never met (757 checked)
+HoldersCanEnd [agentGives]: stands to depth 2: 757 checked, premise met 749
+HoldersCanClose [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanAlwaysBringUp [agentGives]: stands to depth 2: 757 checked, premise met 757
+AnyoneCanRestOnGround [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanStayOrFollow, as before the mend (X127) [agentGives]: BROKEN after 3 + 2 acts: p1 enters [heard] ; p0 lends agent0 give every thing of G [heard] ; p0 lends agent0 change every thing of G [heard] ; p0 writes G: x0=1 [heard] ; p0 writes G: x0=1 [heard] || the holders of own(p0) cannot make it stay at point 5 of G (no witness, and none within 2 acts of the world)
+CanStayOrFollow [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanAlwaysEnter [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanAddToOwn, as before the mend (X128) [agentGives]: BROKEN after 3 + 0 acts: p1 enters [heard] ; p0 lends agent0 give every thing of G [heard] ; p0 lends agent0 change every thing of G [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanTakeBackOwn [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanRestOnAnother, as before the mend (X129) [agentGives]: BROKEN after 3 + 0 acts: p1 enters [heard] ; p0 lends agent0 give every thing of G [heard] ; p0 lends agent0 change every thing of G [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [agentGives]: EMPTY to depth 2: premise never met (757 checked)
+CanBeTriedFirst [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanAlwaysAsk [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanReplyWhileAnswered [agentGives]: EMPTY to depth 2: premise never met (757 checked)
+CanRaiseOwnAct [agentGives]: stands to depth 2: 757 checked, premise met 757
+DecidedByIsData [agentGives]: stands to depth 2: 757 checked, premise met 757
+LayersToSet (the number) [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanAddToOwn [agentGives]: stands to depth 2: 757 checked, premise met 757
+CanRestOnAnother [agentGives]: stands to depth 2: 757 checked, premise met 757
+   (12228 ms)
+## world unentered: 158 states within depth 3
+RecordGrows [unentered]: stands to depth 3: 1158 checked, premise met 1158
+EveryActKept [unentered]: stands to depth 3: 1158 checked, premise met 1158
+RefusedChangesNothing [unentered]: stands to depth 3: 1158 checked, premise met 147
+ActsChangeOnlyTheirLayer [unentered]: stands to depth 3: 1158 checked, premise met 1158
+NamesOnlyEarlier [unentered]: stands to depth 3: 1158 checked, premise met 284
+PointsKeep [unentered]: stands to depth 3: 1158 checked, premise met 1158
+OnlyWithStanding [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+GivenByAHolder [unentered]: stands to depth 3: 1158 checked, premise met 110
+HoldingGivenByAHolder [unentered]: stands to depth 3: 1158 checked, premise met 113
+LayerDeedsAreHolders [unentered]: stands to depth 3: 1158 checked, premise met 85
+NothingComesAlong [unentered]: stands to depth 3: 1158 checked, premise met 28
+LentNeverEndsItsSource [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+EndedOnlyByTheNumber [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+LetInOnlyByTheNumber [unentered]: stands to depth 3: 1158 checked, premise met 28
+NumberLoweredOnlyByTheNumber [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+ClosedOnlyByTheNumber [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+ClosedOnlyOnPurpose [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+PointNeverGoesBack [unentered]: stands to depth 3: 1158 checked, premise met 1158
+EntryFollowsGround [unentered]: stands to depth 3: 1158 checked, premise met 85
+ReadsMoveOnlyWithWhatSheFollows [unentered]: stands to depth 3: 1158 checked, premise met 1158
+EntryGivesOwnLayer [unentered]: stands to depth 3: 1158 checked, premise met 85
+GroundChangedAsOneself [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+AskChangesNothing [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+ReplyNamesItsAsk [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+AskIsShown [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+AnswerIsShown [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+NoChainRevisits [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+NeedsCodeNamesARequest [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+RoadStaysShown, as before the mend (X126) [unentered]: EMPTY to depth 3: premise never met (1158 checked)
+PointsKeep [unentered]: stands to depth 3: 158 checked, premise met 158
+TiesBackToAPerson [unentered]: stands to depth 3: 158 checked, premise met 158
+HoldersArePeople [unentered]: stands to depth 3: 158 checked, premise met 158
+HolderMayAll [unentered]: stands to depth 3: 158 checked, premise met 158
+SomeoneInsideMay [unentered]: stands to depth 3: 158 checked, premise met 158
+SomeoneInsideHolds [unentered]: stands to depth 3: 158 checked, premise met 158
+NumberAtLeastTwo [unentered]: stands to depth 3: 158 checked, premise met 158
+DecidedByReachesAll [unentered]: stands to depth 3: 158 checked, premise met 158
+ReadIsNearestFirst [unentered]: stands to depth 3: 158 checked, premise met 158
+EveryoneMaySeeGround [unentered]: stands to depth 3: 158 checked, premise met 158
+ShownOnlyIfHers [unentered]: stands to depth 3: 158 checked, premise met 158
+RoadStaysShown [unentered]: EMPTY to depth 3: premise never met (158 checked)
+WhoAnswersSees [unentered]: stands to depth 3: 158 checked, premise met 158
+GroundAnswerersAreItsMaintainers [unentered]: stands to depth 3: 158 checked, premise met 158
+SoftwareIsOnlyAName [unentered]: stands to depth 3: 158 checked, premise met 158
+CanLend [unentered]: EMPTY to depth 2: premise never met (30 checked)
+AgentCanAnswerFor [unentered]: EMPTY to depth 2: premise never met (30 checked)
+ThoseWhoMayCan [unentered]: stands to depth 2: 30 checked, premise met 30
+ContentCanBeAdded [unentered]: stands to depth 2: 30 checked, premise met 30
+CanGive [unentered]: stands to depth 2: 30 checked, premise met 30
+CanGiveJustThis [unentered]: stands to depth 2: 30 checked, premise met 30
+EnoughCanEnd [unentered]: EMPTY to depth 2: premise never met (30 checked)
+HoldersCanEnd [unentered]: stands to depth 2: 30 checked, premise met 2
+HoldersCanClose [unentered]: stands to depth 2: 30 checked, premise met 30
+CanAlwaysBringUp [unentered]: stands to depth 2: 30 checked, premise met 30
+AnyoneCanRestOnGround [unentered]: stands to depth 2: 30 checked, premise met 30
+CanStayOrFollow, as before the mend (X127) [unentered]: BROKEN after 2 + 2 acts: p1 enters [heard] ; p0 on G: let p1 in [heard] ; p0 on G: end p0's holding [heard] ; p0 on G: end p0's holding [heard] || the holders of own(p0) cannot make it stay at point 4 of G (no witness, and none within 2 acts of the world)
+CanStayOrFollow [unentered]: stands to depth 2: 30 checked, premise met 30
+CanAlwaysEnter [unentered]: stands to depth 2: 30 checked, premise met 30
+CanAddToOwn, as before the mend (X128) [unentered]: BROKEN after 2 + 0 acts: p1 enters [heard] ; p0 on G: let p1 in [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [unentered]: stands to depth 2: 30 checked, premise met 30
+CanTakeBackOwn [unentered]: stands to depth 2: 30 checked, premise met 30
+CanRestOnAnother, as before the mend (X129) [unentered]: BROKEN after 2 + 0 acts: p1 enters [heard] ; p0 on G: let p1 in [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [unentered]: EMPTY to depth 2: premise never met (30 checked)
+CanBeTriedFirst [unentered]: stands to depth 2: 30 checked, premise met 30
+CanAlwaysAsk [unentered]: stands to depth 2: 30 checked, premise met 30
+CanReplyWhileAnswered [unentered]: EMPTY to depth 2: premise never met (30 checked)
+CanRaiseOwnAct [unentered]: stands to depth 2: 30 checked, premise met 30
+DecidedByIsData [unentered]: stands to depth 2: 30 checked, premise met 30
+LayersToSet (the number) [unentered]: stands to depth 2: 30 checked, premise met 30
+CanAddToOwn [unentered]: stands to depth 2: 30 checked, premise met 30
+CanRestOnAnother [unentered]: stands to depth 2: 30 checked, premise met 30
+   (41 ms)
+## world closing: 8197 states within depth 3
+RecordGrows [closing]: stands to depth 3: 213421 checked, premise met 213421
+EveryActKept [closing]: stands to depth 3: 213421 checked, premise met 213421
+RefusedChangesNothing [closing]: stands to depth 3: 213421 checked, premise met 240
+ActsChangeOnlyTheirLayer [closing]: stands to depth 3: 213421 checked, premise met 213421
+NamesOnlyEarlier [closing]: stands to depth 3: 213421 checked, premise met 90582
+PointsKeep [closing]: stands to depth 3: 213421 checked, premise met 213421
+OnlyWithStanding [closing]: EMPTY to depth 3: premise never met (213421 checked)
+GivenByAHolder [closing]: stands to depth 3: 213421 checked, premise met 3332
+HoldingGivenByAHolder [closing]: EMPTY to depth 3: premise never met (213421 checked)
+LayerDeedsAreHolders [closing]: EMPTY to depth 3: premise never met (213421 checked)
+NothingComesAlong [closing]: EMPTY to depth 3: premise never met (213421 checked)
+LentNeverEndsItsSource [closing]: stands to depth 3: 213421 checked, premise met 46481
+EndedOnlyByTheNumber [closing]: EMPTY to depth 3: premise never met (213421 checked)
+LetInOnlyByTheNumber [closing]: EMPTY to depth 3: premise never met (213421 checked)
+NumberLoweredOnlyByTheNumber [closing]: EMPTY to depth 3: premise never met (213421 checked)
+ClosedOnlyByTheNumber [closing]: stands to depth 3: 213421 checked, premise met 1918
+ClosedOnlyOnPurpose [closing]: stands to depth 3: 213421 checked, premise met 1918
+PointNeverGoesBack [closing]: stands to depth 3: 213421 checked, premise met 213421
+EntryFollowsGround [closing]: EMPTY to depth 3: premise never met (213421 checked)
+ReadsMoveOnlyWithWhatSheFollows [closing]: stands to depth 3: 213421 checked, premise met 213421
+EntryGivesOwnLayer [closing]: EMPTY to depth 3: premise never met (213421 checked)
+GroundChangedAsOneself [closing]: EMPTY to depth 3: premise never met (213421 checked)
+AskChangesNothing [closing]: stands to depth 3: 213421 checked, premise met 65576
+ReplyNamesItsAsk [closing]: stands to depth 3: 213421 checked, premise met 90582
+AskIsShown [closing]: stands to depth 3: 213421 checked, premise met 65512
+AnswerIsShown [closing]: stands to depth 3: 213421 checked, premise met 90582
+NoChainRevisits [closing]: EMPTY to depth 3: premise never met (213421 checked)
+NeedsCodeNamesARequest [closing]: EMPTY to depth 3: premise never met (213421 checked)
+RoadStaysShown, as before the mend (X126) [closing]: BROKEN after 6 + 1 acts: p1 enters [heard] ; p2 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 lets agent0 answer for made0 [heard] ; p2 asks made0 [heard] ; p0 ends agent0's see every thing of made0 (from p0) [heard] || agent0 is no longer shown [p2 asks made0]
+PointsKeep [closing]: stands to depth 3: 8197 checked, premise met 8197
+TiesBackToAPerson [closing]: stands to depth 3: 8197 checked, premise met 8197
+HoldersArePeople [closing]: stands to depth 3: 8197 checked, premise met 8197
+HolderMayAll [closing]: stands to depth 3: 8197 checked, premise met 8197
+SomeoneInsideMay [closing]: stands to depth 3: 8197 checked, premise met 8197
+SomeoneInsideHolds [closing]: stands to depth 3: 8197 checked, premise met 8197
+NumberAtLeastTwo [closing]: stands to depth 3: 8197 checked, premise met 8107
+DecidedByReachesAll [closing]: stands to depth 3: 8197 checked, premise met 8197
+ReadIsNearestFirst [closing]: stands to depth 3: 8197 checked, premise met 8197
+EveryoneMaySeeGround [closing]: stands to depth 3: 8197 checked, premise met 8197
+ShownOnlyIfHers [closing]: stands to depth 3: 8197 checked, premise met 8197
+RoadStaysShown [closing]: stands to depth 3: 8197 checked, premise met 8197
+WhoAnswersSees [closing]: stands to depth 3: 8197 checked, premise met 8197
+GroundAnswerersAreItsMaintainers [closing]: stands to depth 3: 8197 checked, premise met 8197
+SoftwareIsOnlyAName [closing]: stands to depth 3: 8197 checked, premise met 8197
+CanLend [closing]: stands to depth 2: 464 checked, premise met 464
+AgentCanAnswerFor [closing]: stands to depth 2: 464 checked, premise met 464
+ThoseWhoMayCan [closing]: stands to depth 2: 464 checked, premise met 464
+ContentCanBeAdded [closing]: stands to depth 2: 464 checked, premise met 464
+CanGive [closing]: stands to depth 2: 464 checked, premise met 464
+CanGiveJustThis [closing]: stands to depth 2: 464 checked, premise met 464
+EnoughCanEnd [closing]: EMPTY to depth 2: premise never met (464 checked)
+HoldersCanEnd [closing]: EMPTY to depth 2: premise never met (464 checked)
+HoldersCanClose [closing]: stands to depth 2: 464 checked, premise met 464
+CanAlwaysBringUp [closing]: stands to depth 2: 464 checked, premise met 464
+AnyoneCanRestOnGround [closing]: stands to depth 2: 464 checked, premise met 464
+CanStayOrFollow, as before the mend (X127) [closing]: stands to depth 2: 464 checked, premise met 464
+CanStayOrFollow [closing]: stands to depth 2: 464 checked, premise met 464
+CanAlwaysEnter [closing]: stands to depth 2: 464 checked, premise met 464
+CanAddToOwn, as before the mend (X128) [closing]: BROKEN after 6 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 lets agent0 answer for made0 [heard] ; p2 asks made0 [heard] || p0 cannot make her own layer say 1 at bound (no witness, and none within 2 acts of the world)
+CanMakeALayer [closing]: stands to depth 2: 464 checked, premise met 464
+CanTakeBackOwn [closing]: stands to depth 2: 464 checked, premise met 464
+CanRestOnAnother, as before the mend (X129) [closing]: BROKEN after 6 + 0 acts: p1 enters [heard] ; p2 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 lets agent0 answer for made0 [heard] ; p2 asks made0 [heard] || p0 and p0 cannot make p0's own layer rest on p0's (no witness, and none within 2 acts of the world)
+CanMoveToGround [closing]: EMPTY to depth 2: premise never met (464 checked)
+CanBeTriedFirst [closing]: stands to depth 2: 464 checked, premise met 464
+CanAlwaysAsk [closing]: stands to depth 2: 464 checked, premise met 464
+CanReplyWhileAnswered [closing]: stands to depth 2: 464 checked, premise met 464
+CanRaiseOwnAct [closing]: stands to depth 2: 464 checked, premise met 464
+DecidedByIsData [closing]: stands to depth 2: 464 checked, premise met 464
+LayersToSet (the number) [closing]: stands to depth 2: 464 checked, premise met 464
+CanAddToOwn [closing]: stands to depth 2: 464 checked, premise met 464
+CanRestOnAnother [closing]: stands to depth 2: 464 checked, premise met 464
+   (4458 ms)
+SameInAnyOrder [holders]: stands to depth 3: 3 checked, premise met 3
+NothingByName [holders]: stands to depth 3: 68472 checked, premise met 68472
+NothingExposed, as before the mend (X125) [holders]: BROKEN: p1 enters [heard] ; p2 enters [heard] ; p3 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 on made0: let p2 in [heard] ; p1 on made0: let p2 in [heard]  AND  p1 enters [heard] ; p2 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 on made0: let p2 in [heard] ; p1 on made0: let p2 in [heard] || p2 may do nothing in own(p3) along both, and can tell them apart by the verdict on her act [p2 on made0: let p3 in]
+NothingExposed [holders]: stands to depth 3: 1038492 checked, premise met 129000
+JudgedAtItsPoint [holders]: EMPTY to depth 4: premise never met (0 checked)
+SameInAnyOrder [ground]: stands to depth 3: 2161 checked, premise met 2161
+NothingByName [ground]: stands to depth 3: 10059 checked, premise met 10059
+NothingExposed, as before the mend (X125) [ground]: BROKEN: p1 enters [heard]  AND  (the first start) || p0 may do nothing in own(p1) along both, and can tell them apart by the verdict on her act [p0 gives p1 change x0 of G]
+NothingExposed [ground]: stands to depth 3: 167650 checked, premise met 9712
+JudgedAtItsPoint [ground]: stands to depth 3: 671200 checked, premise met 671200
+SameInAnyOrder [lending]: stands to depth 3: 2 checked, premise met 2
+NothingByName [lending]: stands to depth 3: 362212 checked, premise met 362212
+NothingExposed, as before the mend (X125) [lending]: BROKEN: p1 enters [heard] ; p2 enters [heard] ; p0 on G: let p1 in [heard]  AND  p1 enters [heard] ; p0 on G: let p1 in [heard] || p1 may do nothing in own(p2) along both, and can tell them apart by the verdict on her act [p1 gives p2 change x0 of G]
+NothingExposed [lending]: stands to depth 3: 7606452 checked, premise met 781020
+JudgedAtItsPoint [lending]: stands to depth 3: 1573200 checked, premise met 1573200
+SameInAnyOrder [resting]: stands to depth 3: 27980 checked, premise met 27980
+NothingByName [resting]: stands to depth 3: 18279 checked, premise met 18279
+NothingExposed, as before the mend (X125) [resting]: BROKEN: p1 enters [heard] ; p0 makes made0 [heard] ; p0 gives p1 see every thing of made0 [heard] ; p1 rests own(p1) on made0 [heard] ; p0 writes made0: x0=1 [heard] ; p0 rests G on own(p1) [heard]  AND  p0 makes made0 [heard] ; p0 gives p1 see every thing of made0 [refused] ; p1 rests own(p1) on made0 [refused] ; p0 writes made0: x0=1 [heard] ; p0 rests G on own(p1) [heard] || p0 may do nothing in own(p1) along both, and can tell them apart by the verdict on her act [p0 makes G stay on own(p1) after [p1 enters]]
+NothingExposed [resting]: EMPTY to depth 3: premise never met (493533 checked)
+JudgedAtItsPoint [resting]: stands to depth 3: 31708230 checked, premise met 31233902
+SameInAnyOrder [road]: stands to depth 3: 15794 checked, premise met 15794
+NothingByName [road]: stands to depth 3: 34686 checked, premise met 34686
+NothingExposed, as before the mend (X125) [road]: BROKEN: p1 enters [heard] ; p2 enters [heard] ; p0 gives p1 see every thing of own(p0) [heard] ; p1 writes own(p0): x0=1 [refused] ; p1 asks G [heard]  AND  p2 enters [heard] ; p0 gives p1 see every thing of own(p0) [refused] ; p1 writes own(p0): x0=1 [refused] ; p1 asks G [refused] || p0 may do nothing in own(p1) along both, and can tell them apart by whether she is shown [p1 asks G]
+NothingExposed [road]: stands to depth 3: 578100 checked, premise met 112027
+JudgedAtItsPoint [road]: stands to depth 3: 1701786 checked, premise met 1692318
+SameInAnyOrder [entering]: stands to depth 3: 731 checked, premise met 731
+NothingByName [entering]: stands to depth 3: 3000 checked, premise met 3000
+NothingExposed, as before the mend (X125) [entering]: BROKEN: p1 enters [heard] ; p2 enters [heard]  AND  p1 enters [heard] || p1 may do nothing in own(p2) along both, and can tell them apart by the verdict on her act [p1 gives p2 see x0 of own(p1)]
+NothingExposed [entering]: stands to depth 3: 55000 checked, premise met 3884
+JudgedAtItsPoint [entering]: EMPTY to depth 3: premise never met (0 checked)
+SameInAnyOrder [roadHolders]: stands to depth 3: 29729 checked, premise met 29729
+NothingByName [roadHolders]: stands to depth 3: 112920 checked, premise met 112920
+NothingExposed, as before the mend (X125) [roadHolders]: BROKEN: p1 enters [heard] ; p2 enters [heard] ; p3 enters [heard] ; p0 on G: let p1 in [heard] ; p0 on G: let p2 in [heard] ; p1 on G: let p2 in [heard] ; p3 asks G [heard]  AND  p1 enters [heard] ; p2 enters [heard] ; p0 on G: let p1 in [heard] ; p0 on G: let p2 in [heard] ; p1 on G: let p2 in [heard] ; p3 asks G [refused] || p2 may do nothing in own(p3) along both, and can tell them apart by whether she is shown [p3 asks G]
+NothingExposed [roadHolders]: EMPTY to depth 3: premise never met (1242120 checked)
+JudgedAtItsPoint [roadHolders]: stands to depth 3: 132854755 checked, premise met 130774455
+SameInAnyOrder [repeatG]: stands to depth 3: 34687 checked, premise met 34687
+NothingByName [repeatG]: stands to depth 3: 25033 checked, premise met 25033
+NothingExposed, as before the mend (X125) [repeatG]: BROKEN: p1 enters [heard] ; p0 writes G: x0=1 [heard] ; p0 writes G: x0=2 [heard] ; p0 writes G: x0=1 [heard] ; p0 makes made0 [heard] ; p0 rests G on own(p1) [heard]  AND  p0 writes G: x0=1 [heard] ; p0 writes G: x0=2 [heard] ; p0 writes G: x0=1 [heard] ; p0 makes made0 [heard] ; p0 rests G on own(p1) [heard] || p0 may do nothing in own(p1) along both, and can tell them apart by the verdict on her act [p0 makes G stay on own(p1) after [p1 enters]]
+NothingExposed [repeatG]: stands to depth 3: 675891 checked, premise met 99535
+JudgedAtItsPoint [repeatG]: stands to depth 3: 23458908 checked, premise met 23307000
+SameInAnyOrder [agentGives]: stands to depth 3: 1 checked, premise met 1
+NothingByName [agentGives]: stands to depth 3: 23007 checked, premise met 23007
+NothingExposed, as before the mend (X125) [agentGives]: BROKEN: p1 enters [heard] ; p0 lends agent0 give every thing of G [heard] ; p0 lends agent0 change every thing of G [heard]  AND  p0 lends agent0 give every thing of G [heard] ; p0 lends agent0 change every thing of G [heard] || agent0 may do nothing in own(p1) along both, and can tell them apart by the verdict on her act [agent0 gives p1 change x0 of G]
+NothingExposed [agentGives]: stands to depth 3: 1150350 checked, premise met 105840
+JudgedAtItsPoint [agentGives]: stands to depth 3: 678400 checked, premise met 678400
+SameInAnyOrder [unentered]: stands to depth 3: 109 checked, premise met 109
+NothingByName [unentered]: stands to depth 3: 474 checked, premise met 474
+NothingExposed, as before the mend (X125) [unentered]: BROKEN: p1 enters [heard] ; p0 on G: let p1 in [heard]  AND  p0 on G: let p1 in [refused] || p0 may do nothing in own(p1) along both, and can tell them apart by the verdict on her act [p0 on G: end p1's holding]
+NothingExposed [unentered]: stands to depth 3: 5688 checked, premise met 126
+JudgedAtItsPoint [unentered]: stands to depth 3: 766656 checked, premise met 756936
+SameInAnyOrder [closing]: stands to depth 3: 9851 checked, premise met 9851
+NothingByName [closing]: stands to depth 3: 24591 checked, premise met 24591
+NothingExposed, as before the mend (X125) [closing]: BROKEN: p1 enters [heard] ; p2 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 lets agent0 answer for made0 [heard] ; p2 asks made0 [heard]  AND  p1 enters [heard] ; p0 makes made0 [heard] ; p0 on made0: let p1 in [heard] ; p0 lets agent0 answer for made0 [heard] ; p2 asks made0 [refused] || agent0 may do nothing in own(p2) along both, and can tell them apart by whether she is shown [p2 asks made0]
+NothingExposed [closing]: EMPTY to depth 3: premise never met (450835 checked)
+JudgedAtItsPoint [closing]: EMPTY to depth 3: premise never met (0 checked)
+DecidesAtThePoint [witness]: HOLDS: p0 writes G: bound=2 [heard] ; p0 writes G: x0=1 [heard] ; p0 writes G: bound=2 [heard] ; p0 brings own(p0) up to G after [p0 writes G: x0=1] [heard]  AND  p0 writes G: bound=1 [heard] ; p0 writes G: x0=1 [heard] ; p0 writes G: bound=2 [heard] ; p0 brings own(p0) up to G after [p0 writes G: x0=1] [heard], then [p0 writes own(p0): x0=1, x1=1]
+  [ok] the same in every layer but G, and the same here
+  [ok] G says the same now
+  [ok] G said differently at the bound at the act's point
+  [ok] G said the same at every other thing at every point
+  [ok] every read the same
+  [ok] the same may, holders, number and answerers in G, and whence every may
+  [ok] every act judged at the same point
+  [ok] decides by the bound
+  [ok] the act is on another layer's line
+  [ok] the act is heard in the first
+  [ok] the act is refused in the second
+CanBeMadeToDecideBy [witness, ReallyDecidesBy G bound]: HOLDS: p0 writes G: bound=2 [heard]  AND  p0 writes G: bound=1 [heard], then [p0 writes G: x0=1, x1=1]; that the inside can always change it is DecidedByIsData's check
+  [ok] G says differently at the bound
+  [ok] every other saying the same
+  [ok] every layer the same in may, whence, lent, below, holders, number, answerers
+  [ok] the same here
+  [ok] every read the same at every other thing
+  [ok] every other line the same
+  [ok] every act judged at the same point
+  [ok] the act is heard in the first
+  [ok] the act is refused in the second
+.lake/build/bin/m1 all  572.60s user 0.05s system 99% cpu 9:32.74 total

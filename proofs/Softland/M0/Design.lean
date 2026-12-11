@@ -466,7 +466,9 @@ theorem empty_askIsShown : (design r ins ss).AskIsShown := by
 theorem empty_answerIsShown : (design r ins ss).AnswerIsShown := by
   intro _ _ _ _ _ q h; exact h.elim
 theorem empty_roadStaysShown : (design r ins ss).RoadStaysShown := by
-  intro _ _ _ _ _ h; exact h.elim
+  constructor
+  · intro _ _ _ _ L h; cases h
+  · intro _ _ _ _ _ q h; exact h.elim
 theorem empty_noChainRevisits : (design r ins ss).NoChainRevisits := by
   intro _ _ _ _ _ q hp
   cases hp with
