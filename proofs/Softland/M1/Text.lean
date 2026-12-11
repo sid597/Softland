@@ -56,29 +56,32 @@ def chText (ch : List (Thing × S)) : String :=
     | .retract => s!"retire {thingText x}"
     | .value n => s!"{thingText x}={n}")
 
-partial def actText : Act → String
+/-- An act in words; an id other than 0 is shown as `#n`. -/
+partial def actText (a : Act) : String :=
+  let base : String := match a with
   | .begin w f b0 => s!"{partyText w} begins G with {partyText f} holding it, bound {b0}"
-  | .write w L ch => s!"{partyText w} writes {layerText L}: {chText ch}"
-  | .give w L q dd o => s!"{partyText w} gives {partyText q} {dText dd} {overText o} of {layerText L}"
-  | .lend w L q dd o => s!"{partyText w} lends {partyText q} {dText dd} {overText o} of {layerText L}"
-  | .endMay w L q dd o src =>
+  | .write w L ch _ => s!"{partyText w} writes {layerText L}: {chText ch}"
+  | .give w L q dd o _ => s!"{partyText w} gives {partyText q} {dText dd} {overText o} of {layerText L}"
+  | .lend w L q dd o _ => s!"{partyText w} lends {partyText q} {dText dd} {overText o} of {layerText L}"
+  | .endMay w L q dd o src _ =>
     s!"{partyText w} ends {partyText q}'s {dText dd} {overText o} of {layerText L} (from {partyText src})"
-  | .voice w L v => s!"{partyText w} on {layerText L}: {vcText v}"
-  | .close w L => s!"{partyText w} on {layerText L}: close"
-  | .leave w L => s!"{partyText w} leaves {layerText L}"
+  | .voice w L v _ => s!"{partyText w} on {layerText L}: {vcText v}"
+  | .close w L _ => s!"{partyText w} on {layerText L}: close"
+  | .leave w L _ => s!"{partyText w} leaves {layerText L}"
   | .enter w => s!"{partyText w} enters"
-  | .make w L => s!"{partyText w} makes {layerText L}"
-  | .restOn w L B => s!"{partyText w} rests {layerText L} on {layerText B}"
-  | .stopResting w L B => s!"{partyText w} stops {layerText L} resting on {layerText B}"
-  | .stay w L B b => s!"{partyText w} makes {layerText L} stay on {layerText B} after [{actText b}]"
-  | .follow w L B => s!"{partyText w} makes {layerText L} follow {layerText B}"
-  | .ask w L => s!"{partyText w} asks {layerText L}"
-  | .askAbout w L b => s!"{partyText w} asks {layerText L} about [{actText b}]"
-  | .reply w L q k => s!"{partyText w} replies on {layerText L} to [{actText q}]: {rkText k}"
-  | .replyCode w L q b => s!"{partyText w} replies on {layerText L} to [{actText q}]: needs code, naming [{actText b}]"
-  | .letAnswer w L g => s!"{partyText w} lets {partyText g} answer for {layerText L}"
-  | .bringUp w L b => s!"{partyText w} brings {layerText L} up to G after [{actText b}]"
-  | .extra w L => s!"{partyText w} sends the new kind of act on {layerText L}"
+  | .make w L _ => s!"{partyText w} makes {layerText L}"
+  | .restOn w L B _ => s!"{partyText w} rests {layerText L} on {layerText B}"
+  | .stopResting w L B _ => s!"{partyText w} stops {layerText L} resting on {layerText B}"
+  | .stay w L B b _ => s!"{partyText w} makes {layerText L} stay on {layerText B} after [{actText b}]"
+  | .follow w L B _ => s!"{partyText w} makes {layerText L} follow {layerText B}"
+  | .ask w L _ => s!"{partyText w} asks {layerText L}"
+  | .askAbout w L b _ => s!"{partyText w} asks {layerText L} about [{actText b}]"
+  | .reply w L q k _ => s!"{partyText w} replies on {layerText L} to [{actText q}]: {rkText k}"
+  | .replyCode w L q b _ => s!"{partyText w} replies on {layerText L} to [{actText q}]: needs code, naming [{actText b}]"
+  | .letAnswer w L g _ => s!"{partyText w} lets {partyText g} answer for {layerText L}"
+  | .bringUp w L b _ => s!"{partyText w} brings {layerText L} up to G after [{actText b}]"
+  | .extra w L _ => s!"{partyText w} sends the new kind of act on {layerText L}"
+  if a.ident == 0 then base else s!"{base} #{a.ident}"
 
 def histText (h : List Act) : String :=
   if h.isEmpty then "(the first start)" else " ; ".intercalate (h.map actText)

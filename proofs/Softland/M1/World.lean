@@ -56,6 +56,9 @@ structure World where
   take. -/
   pairDepth : Nat := 3
   code : Code := code0
+  /-- The ids the world's acts carry (d5): 0 only, unless the world is about
+  saying the same thing twice. -/
+  ids : List Nat := [0]
 
 def stranger : Party := ⟨.person, 9⟩
 def software : Party := ⟨.software, 0⟩
@@ -158,7 +161,7 @@ def candidates (w : World) (s : St) : List Act := Id.run do
         for b in gacts do out := out.push (.bringUp p L b)
   if w.has .extra then
     for p in ps do for L in w.layers do out := out.push (.extra p L)
-  return out.toList.filter (insideB w.code)
+  return dedup ((out.toList.filter (insideB w.code)).flatMap (fun a => w.ids.map a.withId))
 
 /-- The acts the search sends from a state: the heard candidates, and the
 world's extra acts. -/
@@ -293,9 +296,10 @@ def roadHolders : World where
   depth := 3
   canDepth := 2
 
-/-- **A repeated act on G's line (X127)**: G's line ends with an act that it
-already had (p0 says x0=1, then 2, then 1 again); own(p1) and made0 rest on G;
-stays and bring-ups name any act of G's line, the repeated one among them. -/
+/-- **A repeated act on G's line (X127, X137)**: p0 says x0=1, then 2, then
+sends the first act again. On d5 the second sending is refused, and kept on
+G's line, which so ends with an act it already had. own(p1) and made0 rest on
+G; stays and bring-ups name any act of G's line. -/
 def repeatG : World where
   name := "repeatG"
   pre := [.enter p1, .write p0 .ground [(x0, .value 1)], .write p0 .ground [(x0, .value 2)],
@@ -362,6 +366,122 @@ def closing : World where
   depth := 3
   canDepth := 2
 
+/-- **X140, judged at its point**: p1 gives p3 the changing of x0 of her own
+layer and then of every thing of it, with p3's entry before both or between
+them (the first give then refused). The two states have the same lines. -/
+def x140 : World where
+  name := "x140"
+  pre := [.enter p1]
+  persons := [p1, p3]
+  borrowers := []
+  layers := [.own p1]
+  things := [x0]
+  vals := [1]
+  kinds := [.enter, .give, .endMay]
+  deeds := [.change]
+  extra := [.give p1 (.own p1) p3 .change (some x0)]
+  depth := 3
+  canDepth := 1
+
+/-- **X133, told by the layer's own line**: p1 has made made0 and p2 has asked
+it; p1 can let agent0 answer, and agent0 can reply. -/
+def x133 : World where
+  name := "x133"
+  pre := [.enter p1, .make p1 (.made 0), .enter p2, .ask p2 (.made 0)]
+  persons := [p1, p2]
+  borrowers := [g0]
+  layers := [.made 0]
+  things := [x0]
+  vals := [1]
+  kinds := [.letAnswer, .reply]
+  depth := 2
+  canDepth := 2
+
+/-- **X138, the lend-back, the builder's history**: p0 gave agent0 the giving
+of x0 of G, agent0 gave it to p1, p1 lent it back; agent0 can end its own. -/
+def lendBack : World where
+  name := "lendBack"
+  pre := [.enter p1, .give p0 .ground g0 .give (some x0), .give g0 .ground p1 .give (some x0),
+    .lend p1 .ground g0 .give (some x0)]
+  persons := [p0, p1]
+  borrowers := [g0]
+  layers := [.ground]
+  things := [x0]
+  vals := [1]
+  kinds := [.endMay, .give, .lend]
+  deeds := [.give]
+  overAll := false
+  depth := 2
+  canDepth := 2
+
+/-- **X138, the lend-back, the maths side's six acts**: p2 lent agent0 the
+seeing of x0 of G; p0 lent it the changing and the giving of every thing;
+agent0 gave p2 the changing of every thing; agent0 can end its own. -/
+def lendBack6 : World where
+  name := "lendBack6"
+  pre := [.enter p2, .lend p2 .ground g0 .see (some x0), .lend p0 .ground g0 .change none,
+    .lend p0 .ground g0 .give none, .give g0 .ground p2 .change none]
+  persons := [p0, p2]
+  borrowers := [g0]
+  layers := [.ground]
+  things := [x0]
+  vals := [1]
+  kinds := [.endMay, .write]
+  depth := 2
+  canDepth := 2
+
+/-- **X139, a holder given something**: p0 lent agent0 the giving of x0 of G,
+agent0 gave p1 the seeing of x0; p0 can let p1 in and leave. -/
+def x139 : World where
+  name := "x139"
+  pre := [.enter p1, .lend p0 .ground g0 .give (some x0), .give g0 .ground p1 .see (some x0)]
+  persons := [p0, p1]
+  borrowers := [g0]
+  layers := [.ground]
+  things := [x0]
+  vals := [1]
+  kinds := [.letIn, .leave, .endMay, .give, .lend]
+  deeds := [.see, .give]
+  overAll := false
+  depth := 3
+  canDepth := 2
+
+/-- **The same words twice**: every act can be sent with id 0 or 1, so the
+same words go on a line as two acts, and one act can be sent a second time
+(refused). own(p1) rests on G and can stay at, or be brought up to, any act of
+G's line. -/
+def twice : World where
+  name := "twice"
+  pre := [.enter p1]
+  persons := [p0, p1]
+  borrowers := []
+  layers := [.ground, .own p1]
+  things := [x0]
+  vals := [1]
+  kinds := [.write, .stay, .bringUp, .rest]
+  ids := [0, 1]
+  depth := 3
+  canDepth := 2
+
+/-- **A voice of a holder who is ended and let in again**: made0 is held by
+p0, p1 and p2 (number 2); p1's voice to let p3 in is open; p0 and p2 have
+ended p1's holding. They can let p1 in again (ids 0 and 1, since p0's let-in
+of p1 is on the line already). -/
+def voiceAgain : World where
+  name := "voiceAgain"
+  pre := [.enter p1, .enter p2, .enter p3, .make p0 (.made 0), .voice p0 (.made 0) (.letIn p1),
+    .voice p0 (.made 0) (.letIn p2), .voice p1 (.made 0) (.letIn p2), .voice p1 (.made 0) (.letIn p3),
+    .voice p0 (.made 0) (.endHolding p1), .voice p2 (.made 0) (.endHolding p1)]
+  persons := [p0, p1, p2, p3]
+  borrowers := []
+  layers := [.made 0]
+  things := [x0]
+  vals := [1]
+  kinds := [.letIn, .endHolding]
+  ids := [0, 1]
+  depth := 3
+  canDepth := 2
+
 /-- **The number lowered** (added after the d4 run, in which no world could
 lower a number): made0 is held by p0 and p1 with its number raised to 3; its
 holders can set it to 2 or 4, let p2 in and end one another. -/
@@ -380,7 +500,7 @@ def numberDown : World where
   canDepth := 2
 
 def all : List World := [holders, ground, lending, resting, road, entering, roadHolders, repeatG,
-  agentGives, unentered, closing]
+  agentGives, unentered, closing, x140, x133, lendBack, lendBack6, x139, twice, voiceAgain]
 
 /-- Worlds run on their own (`m1 world NAME`), not in `m1 all`. -/
 def more : List World := [numberDown]

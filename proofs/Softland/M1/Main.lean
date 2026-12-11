@@ -7,6 +7,7 @@ import Softland.M1.Pairs
     m1 walks              the ten walks, step by step
     m1 check NAME         the check of one sentence, in every world
     m1 world WORLD        every check in one world
+    m1 pairs WORLD        the sentences over pairs of histories, in one world
     m1 all                every check in every world, and the pairs and witnesses
 
 A break is printed with its whole history from the first start (the world's
@@ -54,13 +55,17 @@ def main (args : List String) : IO UInt32 := do
     match (World.all ++ World.more).find? (·.name == wn) with
     | some w => runWorlds [w] (fun _ => true); return 0
     | none => IO.eprintln s!"no world {wn}"; return 1
+  | ["pairs", wn] =>
+    match (World.all ++ World.more).find? (·.name == wn) with
+    | some w => Pairs.runPairs (fun _ => true) [w]; return 0
+    | none => IO.eprintln s!"no world {wn}"; return 1
   | ["all"] =>
     walks
     runWorlds World.all (fun _ => true)
     Pairs.runPairs (fun _ => true)
     return 0
   | _ =>
-    IO.eprintln "usage: m1 walks | m1 check NAME | m1 world WORLD | m1 all"
+    IO.eprintln "usage: m1 walks | m1 check NAME | m1 world WORLD | m1 pairs WORLD | m1 all"
     return 1
 
 end Softland.M1.Main

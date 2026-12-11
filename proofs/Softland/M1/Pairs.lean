@@ -112,26 +112,26 @@ def rnVc (ρ : Party → Party) : Vc → Vc
 
 def rnAct (ρ : Party → Party) : Act → Act
   | .begin w f b => .begin (ρ w) (ρ f) b
-  | .write w L ch => .write (ρ w) (rnLayer ρ L) ch
-  | .give w L q dd o => .give (ρ w) (rnLayer ρ L) (ρ q) dd o
-  | .lend w L q dd o => .lend (ρ w) (rnLayer ρ L) (ρ q) dd o
-  | .endMay w L q dd o src => .endMay (ρ w) (rnLayer ρ L) (ρ q) dd o (ρ src)
-  | .voice w L v => .voice (ρ w) (rnLayer ρ L) (rnVc ρ v)
-  | .close w L => .close (ρ w) (rnLayer ρ L)
-  | .leave w L => .leave (ρ w) (rnLayer ρ L)
+  | .write w L ch i => .write (ρ w) (rnLayer ρ L) ch i
+  | .give w L q dd o i => .give (ρ w) (rnLayer ρ L) (ρ q) dd o i
+  | .lend w L q dd o i => .lend (ρ w) (rnLayer ρ L) (ρ q) dd o i
+  | .endMay w L q dd o src i => .endMay (ρ w) (rnLayer ρ L) (ρ q) dd o (ρ src) i
+  | .voice w L v i => .voice (ρ w) (rnLayer ρ L) (rnVc ρ v) i
+  | .close w L i => .close (ρ w) (rnLayer ρ L) i
+  | .leave w L i => .leave (ρ w) (rnLayer ρ L) i
   | .enter w => .enter (ρ w)
-  | .make w L => .make (ρ w) (rnLayer ρ L)
-  | .restOn w L B => .restOn (ρ w) (rnLayer ρ L) (rnLayer ρ B)
-  | .stopResting w L B => .stopResting (ρ w) (rnLayer ρ L) (rnLayer ρ B)
-  | .stay w L B b => .stay (ρ w) (rnLayer ρ L) (rnLayer ρ B) (rnAct ρ b)
-  | .follow w L B => .follow (ρ w) (rnLayer ρ L) (rnLayer ρ B)
-  | .ask w L => .ask (ρ w) (rnLayer ρ L)
-  | .askAbout w L b => .askAbout (ρ w) (rnLayer ρ L) (rnAct ρ b)
-  | .reply w L q k => .reply (ρ w) (rnLayer ρ L) (rnAct ρ q) (rnRK ρ k)
-  | .replyCode w L q b => .replyCode (ρ w) (rnLayer ρ L) (rnAct ρ q) (rnAct ρ b)
-  | .letAnswer w L g => .letAnswer (ρ w) (rnLayer ρ L) (ρ g)
-  | .bringUp w L b => .bringUp (ρ w) (rnLayer ρ L) (rnAct ρ b)
-  | .extra w L => .extra (ρ w) (rnLayer ρ L)
+  | .make w L i => .make (ρ w) (rnLayer ρ L) i
+  | .restOn w L B i => .restOn (ρ w) (rnLayer ρ L) (rnLayer ρ B) i
+  | .stopResting w L B i => .stopResting (ρ w) (rnLayer ρ L) (rnLayer ρ B) i
+  | .stay w L B b i => .stay (ρ w) (rnLayer ρ L) (rnLayer ρ B) (rnAct ρ b) i
+  | .follow w L B i => .follow (ρ w) (rnLayer ρ L) (rnLayer ρ B) i
+  | .ask w L i => .ask (ρ w) (rnLayer ρ L) i
+  | .askAbout w L b i => .askAbout (ρ w) (rnLayer ρ L) (rnAct ρ b) i
+  | .reply w L q k i => .reply (ρ w) (rnLayer ρ L) (rnAct ρ q) (rnRK ρ k) i
+  | .replyCode w L q b i => .replyCode (ρ w) (rnLayer ρ L) (rnAct ρ q) (rnAct ρ b) i
+  | .letAnswer w L g i => .letAnswer (ρ w) (rnLayer ρ L) (ρ g) i
+  | .bringUp w L b i => .bringUp (ρ w) (rnLayer ρ L) (rnAct ρ b) i
+  | .extra w L i => .extra (ρ w) (rnLayer ρ L) i
 
 def rnMotion (ρ : Party → Party) : Motion → Motion
   | .voice v => .voice (rnVc ρ v)
@@ -226,45 +226,57 @@ def along (w : World) (c h : List Act) (p : Party) (L : Layer) : Bool := Id.run 
     if !mayNothing w s p L then return false
   return true
 
-/-- `NothingExposed`. With `mended` (X125): both ways on are causal, and the
-verdict on an act of hers counts only where the acts it names are on their
-lines after both or after neither. -/
-def nothingExposed (w : World) (mended : Bool := false) (fromStart : Bool := false) : IO Unit := do
+/-- Which hidden acts the search takes away from a history: each one alone,
+each two (when there are at most four), and all of them. -/
+def removals (hid : List Nat) : List (List Nat) :=
+  let singles := hid.map (fun i => [i])
+  let twos := if hid.length ≤ 4 then subsetsOf 2 hid else []
+  dedup (singles ++ twos ++ (if 2 ≤ hid.length then [hid] else []))
+
+/-- `NothingExposed`, in three forms over the same pairs of ways on: as it
+stood before X125's mend; X125's form (both ways on causal, and the verdict
+rule), without `ToldAlike`; and the sentence as it stands (with `ToldAlike`).
+A history is compared with the same history with some of its hidden acts
+taken away, at any places (`removals`). -/
+def nothingExposed (w : World) : IO Unit := do
   let ls := pairStates w
+  let names : Array String := #["NothingExposed, as before the mend (X125)",
+    "NothingExposed, X125's form without ToldAlike (X133)", "NothingExposed"]
   let mut checked := 0
-  let mut met := 0
-  let mut found : Option (String × String) := none
+  let mut met : Array Nat := #[0, 0, 0]
+  let mut found : Array (Option (String × String)) := #[none, none, none]
   for layer in ls do
-    if found.isSome then break
+    if found.all (·.isSome) then break
     for (_, h) in layer do
-      if found.isSome then break
       let full := w.pre ++ h
       for p in w.parties ++ [stranger] do
         for L in w.uLayers birth do
+          let hid := (List.range full.length).filter (fun k => match full[k]? with
+            | some a => hiddenFor p L a
+            | none => false)
+          if hid.isEmpty then continue
           checked := checked + 1
-          match full.findIdx? (hiddenFor p L) with
-          | none => pure ()
-          | some i =>
-            let c := full.take i
-            let h1 := full.drop i
-            -- the places of h1 kept in each h2, for `ToldAlike`
-            let kept := (List.range h1.length).filter (fun k => match h1[k]? with
-              | some a => !hiddenFor p L a
-              | none => false)
-            let pf := kept.zip (List.range kept.length)
-            let pd := (List.range (h1.length - 1)).map (fun k => (k + 1, k))
-            for (h2, prs) in [(h1.filter (fun a => !hiddenFor p L a), pf), (h1.drop 1, pd)] do
-              if mended && !(causal (c ++ h1) fromStart && causal (c ++ h2) fromStart) then continue
-              if mended && !toldAlike w c h1 h2 prs p L then continue
-              if along w c h1 p L && along w c h2 p L then
-                met := met + 1
-                let s := runH w.code (c ++ h1)
-                let t := runH w.code (c ++ h2)
-                if let some m := seesSameDiff w p s t mended then
-                  found := some (s!"{runText w.code birth (c ++ h1)}  AND  {runText w.code birth (c ++ h2)}",
-                    s!"{partyText p} may do nothing in {layerText L} along both, and can tell them apart by {m}")
-  let nm := if !mended then "NothingExposed, as before the mend (X125)" else if fromStart then "NothingExposed" else "NothingExposed, the first start's act not counted"
-  report nm w.name found checked met (ls.size - 1)
+          for S in removals hid do
+            let i0 := S.foldl min full.length
+            let c := full.take i0
+            let h1 := full.drop i0
+            let keptIdx := (List.range h1.length).filter (fun k => !S.contains (k + i0))
+            let h2 := keptIdx.filterMap (fun k => h1[k]?)
+            let prs := keptIdx.zip (List.range keptIdx.length)
+            if !(along w c h1 p L && along w c h2 p L) then continue
+            let cz := causal (c ++ h1) true && causal (c ++ h2) true
+            let told := cz && toldAlike w c h1 h2 prs p L
+            let s := runH w.code (c ++ h1)
+            let t := runH w.code (c ++ h2)
+            for v in [0, 1, 2] do
+              let inForm := v == 0 || (v == 1 && cz) || (v == 2 && told)
+              if !inForm || found[v]!.isSome then continue
+              met := met.set! v (met[v]! + 1)
+              if let some m := seesSameDiff w p s t (v != 0) then
+                found := found.set! v (some (s!"{runText w.code birth (c ++ h1)}  AND  {runText w.code birth (c ++ h2)}",
+                  s!"{partyText p} may do nothing in {layerText L} along both, and can tell them apart by {m}"))
+  for v in [0, 1, 2] do
+    report names[v]! w.name found[v]! checked met[v]! (ls.size - 1)
 
 /-! ## Judged at its point -/
 
@@ -274,39 +286,59 @@ universe but G, and a bring-up to each act of G's line. -/
 def jProbes (w : World) (s : St) : List Act :=
   let Ls := (w.uLayers s).filter (· != .ground)
   let w' : World := { w with layers := Ls, kinds := [.write, .write2, .give, .lend, .letIn, .endHolding,
-    .setNumber, .close, .leave, .rest, .ask, .letAnswer] }
+    .setNumber, .close, .leave, .rest, .ask, .letAnswer, .endMay] }
   let gl := (s.get .ground).line
   let ups := (w.parties.flatMap fun p => Ls.flatMap fun L =>
     (dedup (gl.map (·.act))).map fun b => Act.bringUp p L b)
   (candidates w' s ++ ups).filter (·.line != .ground)
 
-def keyOf (s : St) : UInt64 := hash (s.layers.filter (·.1 != .ground), s.here)
+/-- The lines of every layer but G: the acts, heard or refused (a line is
+its acts; the verdicts are not part of it). -/
+def linesKey (s : St) : UInt64 :=
+  hash ((s.layers.filter (fun e => e.1 != .ground && !e.2.line.isEmpty)).map (fun e => (e.1, e.2.line.map (·.act))))
 
-def sameButGround (w : World) (s t : St) : Bool :=
-  s.here == t.here && (layersOf w s t).all fun L => L == .ground || s.get L == t.get L
+def sameLinesButGround (w : World) (s t : St) : Bool :=
+  (layersOf w s t).all fun L => L == .ground || recordOf s L == recordOf t L
 
+/-- `SameButGround` as the old form of the sentence asked it: in every layer
+but G the same lines, sayings, "may"s, holders, number, answerers and
+resting; and the same here. Read over the world's universe. -/
+def sameButGroundAnswers (w : World) (s t : St) : Bool :=
+  let ps := dedup (partiesOf w s ++ partiesOf w t)
+  s.here == t.here && (layersOf w s t).all fun M => M == .ground ||
+    (recordOf s M == recordOf t M && (s.get M).below == (t.get M).below &&
+      (s.get M).number == (t.get M).number &&
+      w.uThings.all (fun x => saysB s M x == saysB t M x) &&
+      ps.all (fun p => holdsB s p M == holdsB t p M && answersForB s p M == answersForB t p M &&
+        deeds.all (fun dd => w.uThings.all (fun x => mayB s p dd M x == mayB t p dd M x))))
+
+/-- `JudgedAtItsPoint` in two forms over the states of a world, paired when
+their lines are the same on every layer but G: the sentence as it stands
+(two causal histories from the first start with the same line on every layer
+but G, X140), and as it stood (two states that `SameButGround` pairs). -/
 def judgedAtItsPoint (w : World) : IO Unit := do
   let ls := statesOf w
-  let mut groups : HashMap UInt64 (Array St) := {}
+  let mut groups : HashMap UInt64 (Array (St × List Act)) := {}
   for layer in ls do
-    for (s, _) in layer do
-      groups := groups.insert (keyOf s) ((groups.getD (keyOf s) #[]).push s)
+    for (s, h) in layer do
+      groups := groups.insert (linesKey s) ((groups.getD (linesKey s) #[]).push (s, h))
   let mut checked := 0
-  let mut met := 0
-  let mut found : Option (String × String) := none
-  let hist : HashMap UInt64 (List Act) := ls.foldl (fun m l => l.foldl (fun m (s, h) => m.insert (hash s) h) m) {}
+  let mut met : Array Nat := #[0, 0]
+  let mut found : Array (Option (String × String)) := #[none, none]
   for (_, g) in groups.toList do
-    if found.isSome then break
+    if found.all (·.isSome) then break
     if g.size < 2 then continue
     let mut pairsHere := 0
     for i in [0:g.size] do
       for j in [i+1:g.size] do
-        if found.isSome || pairsHere ≥ 400 then break
+        if found.all (·.isSome) || pairsHere ≥ 400 then break
         pairsHere := pairsHere + 1
-        let s := g[i]!
-        let t := g[j]!
-        if !sameButGround w s t then continue
-        for a in jProbes w s do
+        let (s, hs) := g[i]!
+        let (t, ht) := g[j]!
+        let formNow := sameLinesButGround w s t && causal (w.pre ++ hs) true && causal (w.pre ++ ht) true
+        let formOld := sameButGroundAnswers w s t
+        if !formNow && !formOld then continue
+        for a in dedup (jProbes w s ++ jProbes w t) do
           checked := checked + 1
           let ja := judgedAtL s a.line
           let jt := judgedAtL t a.line
@@ -315,21 +347,22 @@ def judgedAtItsPoint (w : World) : IO Unit := do
           if !(decide (ja ≤ gs) && decide (jt ≤ gt)) then continue
           if !w.uThings.all (fun x => saidAtB s .ground ja x == saidAtB t .ground jt x) then continue
           if !a.named.all (fun b => b.line != .ground || (recordOf s .ground).contains b == (recordOf t .ground).contains b) then continue
-          met := met + 1
-          if judge w.code s a != judge w.code t a then
-            let hs := hist.getD (hash s) []
-            let ht := hist.getD (hash t) []
-            found := some (s!"{runText w.code birth (w.pre ++ hs)}  AND  {runText w.code birth (w.pre ++ ht)}, then [{actText a}]",
-              s!"the two states differ only in G, G said the same at the act's point {ja}, and the act is {if judge w.code s a then "heard" else "refused"} after the first and {if judge w.code t a then "heard" else "refused"} after the second")
-            break
-  report "JudgedAtItsPoint" w.name found checked met (ls.size - 1)
+          let differs := judge w.code s a != judge w.code t a
+          for (v, inForm) in [(0, formNow), (1, formOld)] do
+            if !inForm || found[v]!.isSome then continue
+            met := met.set! v (met[v]! + 1)
+            if differs then
+              found := found.set! v (some (s!"{runText w.code birth (w.pre ++ hs)}  AND  {runText w.code birth (w.pre ++ ht)}, then [{actText a}]",
+                s!"G said the same at the act's point {ja}, and the act is {if judge w.code s a then "heard" else "refused"} after the first and {if judge w.code t a then "heard" else "refused"} after the second"))
+  report "JudgedAtItsPoint" w.name found[0]! checked met[0]! (ls.size - 1)
+  report "JudgedAtItsPoint, as before the mend (X140)" w.name found[1]! checked met[1]! (ls.size - 1)
 
 /-! ## The two witnesses -/
 
 def gb : Thing := .bound
 def b3 : Act := .write p0 .ground [(x0, .value 1)]
-def dapS : List Act := [.write p0 .ground [(gb, .value 2)], b3, .write p0 .ground [(gb, .value 2)], .bringUp p0 (.own p0) b3]
-def dapT : List Act := [.write p0 .ground [(gb, .value 1)], b3, .write p0 .ground [(gb, .value 2)], .bringUp p0 (.own p0) b3]
+def dapS : List Act := [.write p0 .ground [(gb, .value 2)], b3, .write p0 .ground [(gb, .value 2)] 1, .bringUp p0 (.own p0) b3]
+def dapT : List Act := [.write p0 .ground [(gb, .value 1)], b3, .write p0 .ground [(gb, .value 2)] 1, .bringUp p0 (.own p0) b3]
 def dapA : Act := .write p0 (.own p0) [(x0, .value 1), (x1, .value 1)]
 
 def witnessWorld : World := { World.resting with name := "witness", persons := [p0, p1], borrowers := [] }
@@ -393,14 +426,12 @@ def witnesses : IO Unit := do
   IO.println s!"CanBeMadeToDecideBy [witness, ReallyDecidesBy G bound]: {if ok2 then "HOLDS" else "NOT SHOWN"}: {runText code0 birth ronlyS}  AND  {runText code0 birth ronlyT}, then [{actText ronlyA}]; that the inside can always change it is DecidedByIsData's check"
   for (d, b) in r2 do IO.println s!"  [{if b then "ok" else "FAILS"}] {d}"
 
-def runPairs (only : String → Bool) : IO Unit := do
-  for w in World.all do
+def runPairs (only : String → Bool) (ws : List World := World.all) : IO Unit := do
+  for w in ws do
     if only "SameInAnyOrder" then
       sameInAnyOrder w (fromStart := true)
     if only "NothingByName" then nothingByName w
-    if only "NothingExposed" then
-      nothingExposed w
-      nothingExposed w (mended := true) (fromStart := true)
+    if only "NothingExposed" then nothingExposed w
     if only "JudgedAtItsPoint" then judgedAtItsPoint w
   if only "DecidesAtThePoint" || only "CanBeMadeToDecideBy" then witnesses
 

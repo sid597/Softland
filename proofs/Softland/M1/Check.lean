@@ -461,11 +461,14 @@ def alwaysChecks : List AlwaysCheck := [
 def runFrom (c : Code) (s : St) (h : List Act) : St := h.foldl (step c) s
 
 /-- Within the world's acts sent by parties of `C`, from `s`: the given
-witnesses first, then a search of `w.canSearch` acts. -/
+witnesses first, then a search of `w.canSearch` acts. Every act of a witness
+is put through `newAct` (d5: it must not be on its line yet); a witness that
+names one of its own acts builds that act with `newAct` itself. -/
 def canAlone (w : World) (C : Party → Bool) (s : St) (witnesses : List (List Act)) (goal : St → Bool) :
     Option (List Act) :=
   if goal s then some [] else
-  match witnesses.find? (fun h => h.all (fun a => C a.who && insideB w.code a) && goal (runFrom w.code s h)) with
+  let wits := witnesses.map (·.map (newAct s))
+  match wits.find? (fun h => h.all (fun a => C a.who && insideB w.code a) && goal (runFrom w.code s h)) with
   | some h => some h
   | none =>
     let acts := fun t => (expand w t).filter (fun a => C a.who)
@@ -498,15 +501,9 @@ def freshMade (s : St) : Layer := Id.run do
   return .made n
 
 /-- An act on G's line, by `p`, that is not on it yet and changes nothing
-whether heard or refused: an un-say of a plain thing where G is silent. -/
-def newGAct (s : St) (p : Party) : Act := Id.run do
-  let gl := (s.get .ground).line
-  let mut k := 100
-  for _ in [0:gl.length + 2] do
-    if saysB s .ground (.plain k) == .silent && !gl.any (fun e => e.act == .write p .ground [(.plain k, .silent)]) then
-      return .write p .ground [(.plain k, .silent)]
-    k := k + 1
-  return .write p .ground [(.plain k, .silent)]
+whether heard or refused: an un-say of a plain thing that no world names
+(G is silent there), with a new id. -/
+def newGAct (s : St) (p : Party) : Act := newAct s (.write p .ground [(.plain 100, .silent)])
 
 def canChecks : List CanCheck := [
   ⟨"CanLend", fun w s =>
@@ -701,7 +698,7 @@ def canChecks : List CanCheck := [
         let open_ := L != .own p && ((belowOf s (.own p)).contains L || maySomeB s p .see L ||
           (L == .code && answersForB s p .ground))
         if !open_ then .skip else
-        okIf (judge w.code s (.ask p L)) fun _ => s!"the road from {partyText p} to {layerText L} is open and her ask is refused"⟩,
+        okIf (judge w.code s (newAct s (.ask p L))) fun _ => s!"the road from {partyText p} to {layerText L} is open and her ask is refused"⟩,
   ⟨"CanReplyWhileAnswered", fun w s =>
     firstBad (asksOnRecord s) fun q =>
       match q.asks with
@@ -709,11 +706,12 @@ def canChecks : List CanCheck := [
       | some L =>
         let ans := (partiesOf w s).filter (fun p => answersForB s p L && p.insider)
         if !ans.any (someone s) then .skip else
-        let now := fun (k : RK) => ans.any fun p => judge w.code s (.reply p L q k)
-        let codeWit := ans.map fun p => [Act.askAbout p .code q, .replyCode p .ground q (.askAbout p .code q)]
+        let now := fun (k : RK) => ans.any fun p => judge w.code s (newAct s (.reply p L q k))
+        let toK := fun p => newAct s (Act.askAbout p .code q)
+        let codeWit := ans.map fun p => [toK p, .replyCode p .ground q (toK p)]
         let needs := if L == .ground then
             need w (canAlone w (ans.contains ·) s codeWit fun t =>
-              ans.any fun p => judge w.code t (.replyCode p .ground q (.askAbout p .code q)))
+              ans.any fun p => judge w.code t (newAct t (.replyCode p .ground q (toK p))))
               (fun _ => s!"those who answer for G cannot come to reply 'needs code' to [{actText q}]")
           else okIf (now .needsCode) (fun _ => s!"no 'needs code' to [{actText q}]")
         Out.all [okIf (now (.there L (w.things.headD fresh))) (fun _ => s!"no 'there' to [{actText q}]"),
@@ -722,7 +720,7 @@ def canChecks : List CanCheck := [
     firstBad (allEntries s) fun e =>
       let a := e.act
       if a.line == .own a.who || !hereB s a.who || !a.who.insider then .skip else
-      okIf (judge w.code s (.askAbout a.who a.line a)) fun _ =>
+      okIf (judge w.code s (newAct s (.askAbout a.who a.line a))) fun _ =>
         s!"{partyText a.who} cannot raise her {if e.heard then "heard" else "refused"} act [{actText a}] on {layerText a.line}'s line"⟩,
   ⟨"DecidedByIsData", fun w s =>
     let ins := (partiesOf w s).filter Party.insider

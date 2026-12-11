@@ -47,7 +47,7 @@ error is the proof; a failing proof is an error with its file and line.
 | [Softland/Lanes.lean](Softland/Lanes.lean) | Acts in two lanes commute when each gate reads its own lane; a gate that reads another lane's present does not come out the same in every order. |
 | [Softland/Theory.lean](Softland/Theory.lean) | RUN 2. The questions that any design answers (`Design`), and 76 sentences about a design, each naming the statements it rests on at their versions: 72 gathered in `Holds`, 2 in `Deploy`, and the ten walks in `Runs`. Derived from the statements as Sid set them on 11 December 2026. A few consequences are proved for every design (`one_alone_cannot` among them). |
 | [Softland/M0/](Softland/M0/) | RUN 1. M0: the store's gate at `src-store` commit `f12eebfb` as a machine that can be run (`Basic`, `Gate`, `Read`, `Machine`), its small world (`World`), M0 as a `Design` with the theorems about it (`Design`), a compiled check for each sentence (`Forms`), and the program `m0` (`Main`, `Text`). What it holds and leaves out: [pages/m0.md](pages/m0.md). |
-| [Softland/M1/](Softland/M1/) | RUN 2, unfinished. M1, the first mend ([pages/m1.md](pages/m1.md)), as a machine that can be run, filled into `Design`; the ten walks as histories, with `Runs` proved; small worlds and a compiled check for each sentence; the program `m1` (`lake build m1`; `m1 walks`, `m1 check NAME`, `m1 all`). The search reports breaks that are not yet judged: [pages/run-2-handoff.md](pages/run-2-handoff.md). `Scratch.lean` there is a builder's scratch file, imported by nothing. |
+| [Softland/M1/](Softland/M1/) | RUN 2. M1, the first mend, at **d5** ([pages/m1.md](pages/m1.md)): a machine that can be run (each act with an id, sent once), filled into `Design`; the ten walks as histories, with `Runs`, `Deploy` and `OwnIsOnesOwn` proved; small worlds and a compiled check for each sentence; the program `m1` (`lake build m1`; `m1 walks`, `m1 check NAME`, `m1 world WORLD`, `m1 pairs WORLD`, `m1 all`). On d5 the search breaks no sentence of the theory as it stands; sentence by sentence: [pages/6-m1-against-the-theory.md](pages/6-m1-against-the-theory.md); the runs are under [pages/m1-runs/](pages/m1-runs/). Nothing is proved of every history yet. `Scratch.lean` there is a builder's scratch file, imported by nothing. |
 | [Softland/Search.lean](Softland/Search.lean) | A bounded search over any machine that can be run: the states within a depth, the shortest history to a state, a state from which a goal is not reached. |
 | [compare/](compare/) | Not Lean: the harness that puts the same acts through the gate's own Clojure and through M0. `compare/run replay <history>` shows one history on both. |
 
@@ -58,8 +58,8 @@ error is the proof; a failing proof is an error with its file and line.
   `Theory.lean` is derived from them. M0, the store as built, breaks 42 of
   the 76 sentences
   ([pages/6-m0-against-the-theory.md](pages/6-m0-against-the-theory.md)). M1,
-  a mend, is built and runs every walk, but its own search still breaks 14
-  sentences, and none is proved of it.
+  a mend, is built at d5 and runs every walk; its search in small worlds
+  breaks no sentence, but none is proved of it for every history.
 - **Proofs of what stands.** Most sentences that stand on M0 stand up to a
   depth of search, not by proof.
 - **The tie to Mathlib's objects** (double complement, closure operator, least

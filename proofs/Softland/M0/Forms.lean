@@ -649,12 +649,15 @@ def holdersCanClose (k : Inside) : IO Unit := do
     | none => "not within 2 acts"
 
 /-- `Theory.Design.CanStayOrFollow`: nothing stays in M0. The first state with
-a lane that someone holds and that rests on the base. -/
+a lane that someone holds and that rests on the base. Brought to the mended
+sentence (X127, 11 December 2026): it asks a stay at a point that the base's
+line has and at which the base said what it says now, not at the point where
+the line ends. M0's `staysAt` is `none` in every state, so neither is met. -/
 def canStayOrFollow (k : Inside) : IO Unit := do
   let ls := reachFrom k extraActs start 1
   out "CanStayOrFollow" k.name <| resAlways ls fun _ s => lanesL.findSome? fun L =>
     if L != .base && (below s L).contains .base && !(holdersOf s L).isEmpty && !frozen s L then
-      some s!"{idText L} rests on the base and {(holdersOf s L).map idText} hold it; nothing stays in M0 (staysAt is none), so they cannot make it stay at a point"
+      some s!"{idText L} rests on the base and {(holdersOf s L).map idText} hold it; nothing stays in M0 (staysAt is none), so they cannot make it stay at any point, also one where the base said what it says now"
     else none
 
 /-- `Theory.Design.CanAlwaysEnter`. -/
@@ -705,7 +708,9 @@ def restingCan (k : Inside) (which : String) : IO Unit := do
   if which == "canAddToOwn" then
     out "CanAddToOwn" k.name <| resCan (reachFrom k [] start 2)
       (fun s => [firstPerson, secondPerson].flatMap fun p => if !(actLanes.contains (ownL p) && hereB s p && holdsB s p (ownL p) && !frozen s (ownL p)) then [] else
-        ((plainThings.take 1).filter (!decidesBy (ownL p) ·)).flatMap fun x =>
+        -- mended (X128, X135): left out what the software decides by in the
+        -- base and in her own lane
+        ((plainThings.take 1).filter (fun x => !decidesBy (ownL p) x && !decidesBy .base x)).flatMap fun x =>
           if says s (ownL p) x != .silent then [] else (valuesOf x).map fun v => (p, x, v))
       (fun s (p, x, v) d => canAlone k [] (· == p) s d (fun t => says t (ownL p) x == v)) 2
       (fun (p, x, v) => s!"{idText p} cannot make own {idText (ownL p)} say {saysText v} at {thingText x}")
@@ -720,6 +725,8 @@ def restingCan (k : Inside) (which : String) : IO Unit := do
         (plainThings.take 1).map fun x => (p, x))
       (fun s (p, x) d => canAlone k [] (· == p) s d (fun t => says t (ownL p) x == .silent)) 2
       (fun (p, x) => s!"{idText p} cannot make own {idText (ownL p)} silent at {thingText x}; it says something")
+  -- `CanRestOnAnother` as mended (X129) asks that the two parties differ;
+  -- the check asked it already (`p != q`)
   if which == "canRestOnAnother" then
     for (tag, firsts) in [("", parties), (", the first a person", [firstPerson, secondPerson])] do
       out s!"CanRestOnAnother{tag}" k.name <| resCan ls
@@ -901,10 +908,10 @@ def nothingByName : IO Unit := do
       | some m => s!"the natural renaming fails: {m}"
       | none => s!"the natural renaming keeps everything: {count ls} states within depth 1, {n} acts"
 
-/-- `Theory.Design.JudgedAtItsPoint`: among states within depth 2 that are
-the same in every lane but the base, the verdict on every act of the world
-on another lane is the same. -/
-def judgedAtItsPoint (k : Inside) : IO Unit := do
+/-- `Theory.Design.JudgedAtItsPoint` as it stood before X140's mend: among
+states within depth 2 that are the same in every lane but the base, the
+verdict on every act of the world on another lane is the same. -/
+def judgedAtItsPointOld (k : Inside) : IO Unit := do
   let ls := reachFrom k [] start 2
   let states := ls.toList.flatMap (fun l => l.toList.map (·.state))
   let strip (s : St) : St :=
@@ -928,9 +935,53 @@ def judgedAtItsPoint (k : Inside) : IO Unit := do
             if bad.isNone && (judge s0 a == .passed) != (judge t a == .passed) then
               bad := some s!"{bodyText ys a} is {verdictText (judge s0 a)} in one and {verdictText (judge t a)} in the other"
     | [] => pure ()
-  out "JudgedAtItsPoint" k.name <| match bad with
+  out "JudgedAtItsPoint, as before the mend (X140)" k.name <| match bad with
     | some m => s!"BROKEN: {m}"
     | none => s!"no verdict on an act of another lane leans on the base: {states.length} states within depth 2, {groups.size} classes, {pairs} pairs that differ in the base alone, {acts} verdicts the same"
+
+/-- The line of each lane but the base after a history from the first start
+(the first start's acts are the same in every history). -/
+def linesButBase (h : Hist) : List (Id × Hist) :=
+  ((lanesL ++ [freshLane]).filter (· != .base)).map fun L => (L, h.filter (·.lane == L))
+
+/-- `Theory.Design.JudgedAtItsPoint`, as mended (X140, 11 December 2026): two
+histories from the first start, each causal, with the same line on every lane
+but the base. On M0 no act names another (`names` is false), so every history
+is causal; every act is judged at 0, and what the base said there is what it
+says now, so the premise asks the base to say the same now. Among the states
+within depth 2, paired by their lines on every other lane: the verdict on
+every act of the world on another lane is the same. -/
+def judgedAtItsPoint (k : Inside) : IO Unit := do
+  let ls := reachFrom k [] start 2
+  let rs := ls.toList.flatMap (fun l => l.toList)
+  let mut groups : Std.HashMap (List (Id × Hist)) (List (Reached St Act)) := {}
+  for r in rs do
+    let key := linesButBase r.history
+    groups := groups.insert key (r :: (groups.getD key []))
+  let mut pairs := 0
+  let mut met := 0
+  let mut acts := 0
+  let mut bad : Option String := none
+  for (_, g) in groups.toList do
+    match g with
+    | r0 :: rest =>
+      let s0 := r0.state
+      let as := (World.full.acts s0).filter (·.lane != .base)
+      for r in rest do
+        pairs := pairs + 1
+        let t := r.state
+        if !(allThings s0 ++ allThings t).all (fun x => says s0 .base x == says t .base x) then continue
+        met := met + 1
+        if bad.isNone then
+          for a in as do
+            acts := acts + 1
+            if bad.isNone && (judge s0 a == .passed) != (judge t a == .passed) then
+              bad := some s!"{showH r0.history} AND {showH r.history}: {bodyText ys a} is {verdictText (judge s0 a)} after the first and {verdictText (judge t a)} after the second"
+    | [] => pure ()
+  out "JudgedAtItsPoint" k.name <| match bad with
+    | some m => s!"BROKEN: {m}"
+    | none => if met == 0 then s!"EMPTY to depth 2: {rs.length} states, {groups.size} classes by their lines on every lane but the base, {pairs} pairs, none in which the base says the same now"
+      else s!"stands to depth 2: {rs.length} states, {groups.size} classes by their lines on every lane but the base, {pairs} pairs, {met} with the base saying the same now, {acts} verdicts the same"
 
 /-- The second person makes the lane `u101`. -/
 def otherMakes : Act :=
@@ -946,7 +997,15 @@ def herMaking : Act :=
 
 /-- `Theory.Design.NothingExposed`, one probe: whether the verdict on her own
 act tells a party that a lane she may not see is made. Two ways on from the
-first start that differ only in another's making act in that lane. -/
+first start that differ only in another's making act in that lane.
+
+The sentence as mended (X125, X133, 11 December 2026) adds three things, and
+none changes anything on M0: both ways on must be causal (no act of M0 names
+another, so every history is); they must tell her alike (`ToldAlike` speaks
+only of asks and of acts that name an ask, and M0 has none); and the verdict
+on an act of hers counts only where what it names is on its lines after both
+or after neither (it names nothing). So this check, and the one by a read
+below, are the mended sentence's as they stand. -/
 def nothingExposed : IO Unit := do
   let other := otherMakes
   let hers := herMaking
@@ -1073,6 +1132,7 @@ def all (only : Option String) : IO Unit := do
     run "always" (alwaysMany k (reachFrom k [] start 2))
     run "sameInAnyOrder" (sameInAnyOrder k)
     run "judgedAtItsPoint" (judgedAtItsPoint k)
+    run "judgedAtItsPoint" (judgedAtItsPointOld k)
     run "canLend" (canLend k)
     run "agentCanAnswerFor" (agentCanAnswerFor k)
     run "thoseWhoMayCan" (thoseWhoMayCan k)

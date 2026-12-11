@@ -3,7 +3,7 @@ import Softland.Machine
 /-!
 # M1: the first mend, as a machine that can be run
 
-RUN 2, 11 December 2026. The design of `proofs/pages/m1.md` at **d4**, built
+RUN 2, 11 December 2026. The design of `proofs/pages/m1.md` at **d5**, built
 as that page says. Where the page is silent or loose, the plainest answer that
 the sentences allow is taken; each such place is marked **Filled in** below and
 listed on `proofs/pages/6-m1-against-the-theory.md`.
@@ -16,6 +16,15 @@ holder; an ask is heard whenever its sender is here; a raise can name a heard
 act; who is shown an act is read off the lines and who answers now; anyone can
 bring a layer up; a stay and a bring-up name an act and no place; in a layer
 before its start nothing is heard but its start (asks and bring-ups apart).
+
+What d5 changed from d4 (the page's "What changed from d4"): each act but an
+entry and the first start carries an id, and a second sending of an act that
+is on its line is refused; an end is refused when anything that falls with it
+is a party's the sender borrows from; a given "may" hangs on its giver's deed
+and on her right to give, a lent one on its lender's deed; one who is let in
+has what she was given there ended, and what she gave from it hangs on her
+holding; every ask is heard, from whoever sends it; a voice falls with its
+sender's holding.
 
 The types are not finite: any number of persons, agents, runs, layers and
 things. A state keeps, for each layer that an act has touched, its line (every
@@ -112,54 +121,59 @@ ask, which are on the sender's own line, and the first start, which is on G's.
 
 An act names another by carrying it (a stay, a raise, a pass-down, a reply, a
 bring-up), or, for a give to a person, a let-in and a making, by whom it is
-for: see `Act.named`. A stay and a bring-up name an act and no place (d4). -/
+for: see `Act.named`. A stay and a bring-up name an act and no place (d4).
+
+**Each act is sent once** (d5): every act but the first start and an entry
+carries an id (`id`, last; 0 where none is given) beside what it says. Two
+acts that say the same with different ids are two acts; a second sending of
+the same act is refused (`judge`). -/
 inductive Act where
   /-- The first start (whoever deploys; never from inside). -/
   | begin (who first : Party) (b0 : Nat)
   /-- Say (`value`), retire (`retract`) and un-say (`silent`), one or more
   things. -/
-  | write (who : Party) (L : Layer) (ch : List (Thing × S))
+  | write (who : Party) (L : Layer) (ch : List (Thing × S)) (id : Nat := 0)
   /-- Give a deed over one thing (`some x`) or every thing (`none`). -/
-  | give (who : Party) (L : Layer) (q : Party) (dd : D) (over : Option Thing)
+  | give (who : Party) (L : Layer) (q : Party) (dd : D) (over : Option Thing) (id : Nat := 0)
   /-- Lend a deed she has. -/
-  | lend (who : Party) (L : Layer) (q : Party) (dd : D) (over : Option Thing)
+  | lend (who : Party) (L : Layer) (q : Party) (dd : D) (over : Option Thing) (id : Nat := 0)
   /-- End a "may" that is not a holding: the one given or lent to `q`, of this
   deed and reach, that came from `src`. -/
-  | endMay (who : Party) (L : Layer) (q : Party) (dd : D) (over : Option Thing) (src : Party)
+  | endMay (who : Party) (L : Layer) (q : Party) (dd : D) (over : Option Thing) (src : Party) (id : Nat := 0)
   /-- A voice over the layer itself. -/
-  | voice (who : Party) (L : Layer) (v : Vc)
+  | voice (who : Party) (L : Layer) (v : Vc) (id : Nat := 0)
   /-- The voice "close this layer". -/
-  | close (who : Party) (L : Layer)
+  | close (who : Party) (L : Layer) (id : Nat := 0)
   /-- A holder ends her own holding. -/
-  | leave (who : Party) (L : Layer)
+  | leave (who : Party) (L : Layer) (id : Nat := 0)
   /-- Enter: on the sender's own line. -/
   | enter (who : Party)
   /-- Make a layer that nobody holds. -/
-  | make (who : Party) (L : Layer)
+  | make (who : Party) (L : Layer) (id : Nat := 0)
   /-- Make `L` rest on `B`, nearest. -/
-  | restOn (who : Party) (L B : Layer)
-  | stopResting (who : Party) (L B : Layer)
+  | restOn (who : Party) (L B : Layer) (id : Nat := 0)
+  | stopResting (who : Party) (L B : Layer) (id : Nat := 0)
   /-- Make `L` stay at the point just after the first place of act `b` on
   `B`'s line. -/
-  | stay (who : Party) (L B : Layer) (b : Act)
-  | follow (who : Party) (L B : Layer)
+  | stay (who : Party) (L B : Layer) (b : Act) (id : Nat := 0)
+  | follow (who : Party) (L B : Layer) (id : Nat := 0)
   /-- Ask a layer: on the asker's own line. -/
-  | ask (who : Party) (L : Layer)
+  | ask (who : Party) (L : Layer) (id : Nat := 0)
   /-- Ask a layer, naming an act: an act of hers on that layer's line, heard or
   refused (a raise), or an ask that this one passes down. -/
-  | askAbout (who : Party) (L : Layer) (b : Act)
+  | askAbout (who : Party) (L : Layer) (b : Act) (id : Nat := 0)
   /-- Reply on `L`'s line to ask `q`. -/
-  | reply (who : Party) (L : Layer) (q : Act) (k : RK)
+  | reply (who : Party) (L : Layer) (q : Act) (k : RK) (id : Nat := 0)
   /-- Reply "needs code" on G's line to ask `q`, naming the ask `b` put to K. -/
-  | replyCode (who : Party) (L : Layer) (q : Act) (b : Act)
+  | replyCode (who : Party) (L : Layer) (q : Act) (b : Act) (id : Nat := 0)
   /-- Let an agent answer for `L`, lending it the seeing of every thing. -/
-  | letAnswer (who : Party) (L : Layer) (g : Party)
+  | letAnswer (who : Party) (L : Layer) (g : Party) (id : Nat := 0)
   /-- Bring `L` up to the point just after the first place of act `b` on G's
   line. -/
-  | bringUp (who : Party) (L : Layer) (b : Act)
+  | bringUp (who : Party) (L : Layer) (b : Act) (id : Nat := 0)
   /-- The one more kind of act that a deployed code knows (W9). **Filled in**:
   it changes nothing but its line. -/
-  | extra (who : Party) (L : Layer)
+  | extra (who : Party) (L : Layer) (id : Nat := 0)
   deriving DecidableEq, Hashable, Repr, Inhabited
 
 /-- The bound at the first start. **Filled in**: 2. -/
@@ -176,92 +190,142 @@ namespace Act
 
 def who : Act → Party
   | .begin w _ _ => w
-  | .write w _ _ => w
-  | .give w _ _ _ _ => w
-  | .lend w _ _ _ _ => w
-  | .endMay w _ _ _ _ _ => w
-  | .voice w _ _ => w
-  | .close w _ => w
-  | .leave w _ => w
+  | .write w _ _ _ => w
+  | .give w _ _ _ _ _ => w
+  | .lend w _ _ _ _ _ => w
+  | .endMay w _ _ _ _ _ _ => w
+  | .voice w _ _ _ => w
+  | .close w _ _ => w
+  | .leave w _ _ => w
   | .enter w => w
-  | .make w _ => w
-  | .restOn w _ _ => w
-  | .stopResting w _ _ => w
-  | .stay w _ _ _ => w
-  | .follow w _ _ => w
-  | .ask w _ => w
-  | .askAbout w _ _ => w
-  | .reply w _ _ _ => w
-  | .replyCode w _ _ _ => w
-  | .letAnswer w _ _ => w
-  | .bringUp w _ _ => w
-  | .extra w _ => w
+  | .make w _ _ => w
+  | .restOn w _ _ _ => w
+  | .stopResting w _ _ _ => w
+  | .stay w _ _ _ _ => w
+  | .follow w _ _ _ => w
+  | .ask w _ _ => w
+  | .askAbout w _ _ _ => w
+  | .reply w _ _ _ _ => w
+  | .replyCode w _ _ _ _ => w
+  | .letAnswer w _ _ _ => w
+  | .bringUp w _ _ _ => w
+  | .extra w _ _ => w
+
+/-- The act's id (0 for the first start and an entry, which carry none). -/
+def ident : Act → Nat
+  | .begin .. => 0
+  | .enter _ => 0
+  | .write _ _ _ i => i
+  | .give _ _ _ _ _ i => i
+  | .lend _ _ _ _ _ i => i
+  | .endMay _ _ _ _ _ _ i => i
+  | .voice _ _ _ i => i
+  | .close _ _ i => i
+  | .leave _ _ i => i
+  | .make _ _ i => i
+  | .restOn _ _ _ i => i
+  | .stopResting _ _ _ i => i
+  | .stay _ _ _ _ i => i
+  | .follow _ _ _ i => i
+  | .ask _ _ i => i
+  | .askAbout _ _ _ i => i
+  | .reply _ _ _ _ i => i
+  | .replyCode _ _ _ _ i => i
+  | .letAnswer _ _ _ i => i
+  | .bringUp _ _ _ i => i
+  | .extra _ _ i => i
+
+/-- The same act with another id (the first start and an entry are left as
+they are). -/
+def withId (a : Act) (i : Nat) : Act :=
+  match a with
+  | .begin .. => a
+  | .enter _ => a
+  | .write w L ch _ => .write w L ch i
+  | .give w L q dd o _ => .give w L q dd o i
+  | .lend w L q dd o _ => .lend w L q dd o i
+  | .endMay w L q dd o src _ => .endMay w L q dd o src i
+  | .voice w L v _ => .voice w L v i
+  | .close w L _ => .close w L i
+  | .leave w L _ => .leave w L i
+  | .make w L _ => .make w L i
+  | .restOn w L B _ => .restOn w L B i
+  | .stopResting w L B _ => .stopResting w L B i
+  | .stay w L B b _ => .stay w L B b i
+  | .follow w L B _ => .follow w L B i
+  | .ask w L _ => .ask w L i
+  | .askAbout w L b _ => .askAbout w L b i
+  | .reply w L q k _ => .reply w L q k i
+  | .replyCode w L q b _ => .replyCode w L q b i
+  | .letAnswer w L g _ => .letAnswer w L g i
+  | .bringUp w L b _ => .bringUp w L b i
+  | .extra w L _ => .extra w L i
 
 /-- The layer whose line the act is put on. -/
 def line : Act → Layer
   | .begin _ _ _ => .ground
-  | .write _ L _ => L
-  | .give _ L _ _ _ => L
-  | .lend _ L _ _ _ => L
-  | .endMay _ L _ _ _ _ => L
-  | .voice _ L _ => L
-  | .close _ L => L
-  | .leave _ L => L
+  | .write _ L _ _ => L
+  | .give _ L _ _ _ _ => L
+  | .lend _ L _ _ _ _ => L
+  | .endMay _ L _ _ _ _ _ => L
+  | .voice _ L _ _ => L
+  | .close _ L _ => L
+  | .leave _ L _ => L
   | .enter w => .own w
-  | .make _ L => L
-  | .restOn _ L _ => L
-  | .stopResting _ L _ => L
-  | .stay _ L _ _ => L
-  | .follow _ L _ => L
-  | .ask w _ => .own w
-  | .askAbout w _ _ => .own w
-  | .reply _ L _ _ => L
-  | .replyCode _ L _ _ => L
-  | .letAnswer _ L _ => L
-  | .bringUp _ L _ => L
-  | .extra _ L => L
+  | .make _ L _ => L
+  | .restOn _ L _ _ => L
+  | .stopResting _ L _ _ => L
+  | .stay _ L _ _ _ => L
+  | .follow _ L _ _ => L
+  | .ask w _ _ => .own w
+  | .askAbout w _ _ _ => .own w
+  | .reply _ L _ _ _ => L
+  | .replyCode _ L _ _ _ => L
+  | .letAnswer _ L _ _ => L
+  | .bringUp _ L _ _ => L
+  | .extra _ L _ => L
 
 /-- The acts this act names. A give to a person, a let-in of a person, and a
 making name that person's entry (**Filled in**: by whom they are for, since
 her entry is one act that her name fixes; the act need not carry it). -/
 def named : Act → List Act
-  | .give _ _ q _ _ => if q.isPerson then [entryOf q] else []
-  | .voice _ _ (.letIn p) => if p.isPerson then [entryOf p] else []
-  | .make w _ => [entryOf w]
-  | .stay _ _ _ b => [b]
-  | .askAbout _ _ b => [b]
-  | .reply _ _ q _ => [q]
-  | .replyCode _ _ q b => [q, b]
-  | .bringUp _ _ b => [b]
+  | .give _ _ q _ _ _ => if q.isPerson then [entryOf q] else []
+  | .voice _ _ (.letIn p) _ => if p.isPerson then [entryOf p] else []
+  | .make w _ _ => [entryOf w]
+  | .stay _ _ _ b _ => [b]
+  | .askAbout _ _ b _ => [b]
+  | .reply _ _ q _ _ => [q]
+  | .replyCode _ _ q b _ => [q, b]
+  | .bringUp _ _ b _ => [b]
   | _ => []
 
 /-- If an ask: the layer it is put to. -/
 def asks : Act → Option Layer
-  | .ask _ L => some L
-  | .askAbout _ L _ => some L
+  | .ask _ L _ => some L
+  | .askAbout _ L _ _ => some L
   | _ => none
 
 def isAsk (a : Act) : Bool := a.asks.isSome
 
 /-- If a reply: the ask and the kind. -/
 def replies : Act → Option (Act × RK)
-  | .reply _ _ q k => some (q, k)
-  | .replyCode _ _ q _ => some (q, .needsCode)
+  | .reply _ _ q k _ => some (q, k)
+  | .replyCode _ _ q _ _ => some (q, .needsCode)
   | _ => none
 
 def closes : Act → Option Layer
-  | .close _ L => some L
+  | .close _ L _ => some L
   | _ => none
 
 def voiceOf : Act → Option Vc
-  | .voice _ _ v => some v
+  | .voice _ _ v _ => some v
   | _ => none
 
 /-- The layers an ask's chain has been through: for it and each ask above it,
 the layer it was put to and the layer whose line it is on. -/
 def chain : Act → List Layer
-  | .ask w L => [L, .own w]
-  | .askAbout w L b => [L, .own w] ++ (match b with
+  | .ask w L _ => [L, .own w]
+  | .askAbout w L b _ => [L, .own w] ++ (match b with
       | .ask .. => chain b
       | .askAbout .. => chain b
       | _ => [])
@@ -270,7 +334,7 @@ def chain : Act → List Layer
 /-- The act that starts a layer: an entry or a making. -/
 def startsIt : Act → Bool
   | .enter _ => true
-  | .make _ _ => true
+  | .make _ _ _ => true
   | _ => false
 
 /-- A bring-up: heard for every layer. -/
@@ -289,9 +353,9 @@ structure Entry where
   heard : Bool
   deriving DecidableEq, Hashable, Repr, Inhabited
 
-/-- Whom a given or lent "may" hangs on: the giver's holding, a rule that never
-ends (every party sees G and K; who saw a layer at its close still sees it), or
-another given or lent "may" (by the index of the act that made it). -/
+/-- One thing a given or lent "may" hangs on: the giver's holding, a rule that
+never ends (every party sees G and K; who saw a layer at its close still sees
+it), or another given or lent "may" (by the index of the act that made it). -/
 inductive Parent where
   | holding
   | rule
@@ -307,7 +371,10 @@ structure Grant where
   over : Option Thing
   src : Party
   lent : Bool
-  parent : Parent
+  /-- What it hangs on (d5): for a give, what the giver's deed hangs on and
+  what her right to give there hangs on; for a lend, what the lender's deed
+  hangs on. It lives while each lives. -/
+  hangs : List Parent
   deriving DecidableEq, Hashable, Repr, Inhabited
 
 def Grant.covers (g : Grant) (dd : D) (x : Thing) : Bool :=
@@ -548,7 +615,7 @@ def replay : List Entry → List (Thing × S) → List (Thing × S)
     replay rest
       (if e.heard then
         match e.act with
-        | .write _ _ ch => applyCh acc ch
+        | .write _ _ ch _ => applyCh acc ch
         | .begin _ _ b0 => setSays .bound (.value b0) acc
         | _ => acc
       else acc)
@@ -603,7 +670,7 @@ def okAt (L : Layer) (x : Thing) (v : S) : Bool :=
     | .value n => decide (1 ≤ n)
     | _ => false)
 
-/-! ## The verdict -/
+/-! ## Lines, points, and acts not yet on a line -/
 
 /-- The code: whether it knows the one more kind of act. -/
 structure Code where
@@ -616,9 +683,17 @@ def onLine (s : St) (b : Act) : Bool := (s.get b.line).line.any (fun e => e.act 
 /-- The act is on its line with the verdict "heard". -/
 def heardOn (s : St) (b : Act) : Bool := (s.get b.line).line.any (fun e => e.act == b && e.heard)
 
-/-- The point just after the first place of `b` on `B`'s line (0 if it is not
-there; no heard act asks for it then). -/
+/-- The point just after the place where `b` was first put on `B`'s line (0
+if it is not there; no heard act asks for it then). -/
 def pointOf (s : St) (B : Layer) (b : Act) : Nat := (firstPlace b (s.get B).line 0).getD 0
+
+/-- An id that no act on the layer's line has. -/
+def freshId (s : St) (L : Layer) : Nat := (s.get L).line.foldl (fun m e => max m (e.act.ident + 1)) 0
+
+/-- **An act that is not yet on its line**: the same act with an id that no act
+on that line has. Every "can" witness of the checks puts its acts through it
+(d5: a second sending of an act is refused). -/
+def newAct (s : St) (a : Act) : Act := a.withId (freshId s a.line)
 
 /-- A holder of the layer, or an agent that a holder lent the changing of every
 thing of it. -/
@@ -634,77 +709,10 @@ def isMade : Layer → Bool
   | .made _ => true
   | _ => false
 
-/-- The rule of each kind of act, by the state before. Nothing here reads
-another layer as it is now: only the act's own line and the lines of the acts
-it names (`onLine`, `pointOf`), and, for an entry and an ask, whether the
-sender is here, on the sender's own line. -/
-def judgeRule (c : Code) (s : St) (a : Act) : Bool :=
-  match a with
-  | .begin _ _ _ => false
-  | .write w L ch =>
-    !ch.isEmpty && nodupB (ch.map (·.1)) && !closedB s L &&
-      ch.all (fun e => mayB s w .change L e.1 && okAt L e.1 e.2) &&
-      (match boundFor s L with
-        | some n => decide (ch.length ≤ n)
-        | none => true)
-  | .give w L q dd over =>
-    q != w && !holdsB s q L &&
-      (if q.isPerson then onLine s (entryOf q) else q.borrows) &&
-      mayScopeB s w dd L over && mayScopeB s w .give L over
-  | .lend w L q dd over =>
-    q.borrows && q != w && mayScopeB s w dd L over
-  | .endMay w L q dd over src =>
-    let ls := s.get L
-    ls.grants.any (fun g => g.to == q && g.deed == dd && g.over == over && g.src == src) &&
-      (ls.holders.contains w || w == src || w == q) && !lentDownB ls w q
-  | .voice w L v =>
-    let ls := s.get L
-    ls.holders.contains w &&
-      (match v with
-        | .letIn p => p.isPerson && !ls.holders.contains p && onLine s (entryOf p)
-        | .endHolding p => ls.holders.contains p
-        | .setNumber n => decide (2 ≤ n))
-  | .close w L => L != .ground && L != .code && holdsB s w L
-  | .leave w L =>
-    let hs := (s.get L).holders
-    hs.contains w && hs.any (fun h => h != w)
-  | .enter w => w.isPerson && !hereB s w
-  | .make w L =>
-    isMade L && w.isPerson && onLine s (entryOf w) && (s.get L).holders.isEmpty && !closedB s L
-  | .restOn w L B =>
-    restSender s w L && B != L && !restsOnB s L B
-  | .stopResting w L B => restSender s w L && restsOnB s L B
-  | .stay w L B b =>
-    restSender s w L && restsOnB s L B && b.line == B && onLine s b
-  | .follow w L B => restSender s w L && restsOnB s L B
-  | .ask w _ => hereB s w
-  | .askAbout w L b =>
-    hereB s w && onLine s b &&
-      ((b.who == w && b.line == L) || b.isAsk) &&
-      (!b.isAsk || !(b.chain.contains L))
-  | .reply w L q k =>
-    q.asks == some L && onLine s q && answersRule s w L &&
-      (match k with
-        | .needsCode => L != .ground
-        | _ => true)
-  | .replyCode w L q b =>
-    L == .ground && q.asks == some .ground && onLine s q && answersRule s w .ground &&
-      b.asks == some .code && onLine s b && b.named.contains q
-  | .letAnswer w L g => L != .ground && L != .code && holdsB s w L && g.kind == .agent
-  | .bringUp _ _ b => b.line == .ground && onLine s b
-  | .extra w L => c.extra && maySomeB s w .change L
+/-! ## What a "may" hangs on, and what falls with it -/
 
-/-- **Heard or refused**, by the state before. In a layer before its start,
-only the act that starts it is heard (asks and bring-ups apart: an ask is on
-its sender's own line and changes no layer; a bring-up is heard for every
-layer). -/
-def judge (c : Code) (s : St) (a : Act) : Bool :=
-  (a.startsIt || a.isAsk || a.isBringUp || !beforeStartLS (s.get a.line) a.line) &&
-    judgeRule c s a
-
-/-! ## What a heard act does -/
-
-/-- Whom a "may" that the sender passes on hangs on. -/
+/-- What a "may" of the sender, of this deed and reach, hangs on: her holding;
+a rule; or the given or lent "may" she has it from. -/
 def parentFor (s : St) (p : Party) (dd : D) (L : Layer) (over : Option Thing) : Parent :=
   let ls := s.get L
   if ls.holders.contains p then .holding
@@ -713,18 +721,15 @@ def parentFor (s : St) (p : Party) (dd : D) (L : Layer) (over : Option Thing) : 
     | some g => .grant g.id
     | none => .rule
 
-/-- A given or lent "may" lives while what it hangs on lives. In a closed
+def hangAlive (ls : LS) (gs : List Grant) (src : Party) : Parent → Bool
+  | .holding => ls.closed || ls.holders.contains src
+  | .rule => true
+  | .grant i => gs.any (fun h => h.id == i)
+
+/-- A given or lent "may" lives while each thing it hangs on lives. In a closed
 layer only seeing lives, and seeing that hung on a holding stays. -/
 def Grant.alive (ls : LS) (gs : List Grant) (g : Grant) : Bool :=
-  if ls.closed then
-    g.deed == .see && (match g.parent with
-      | .grant i => gs.any (fun h => h.id == i)
-      | _ => true)
-  else
-    match g.parent with
-    | .holding => ls.holders.contains g.src
-    | .rule => true
-    | .grant i => gs.any (fun h => h.id == i)
+  (!ls.closed || g.deed == .see) && g.hangs.all (hangAlive ls gs g.src)
 
 def pruneGs (ls : LS) : Nat → List Grant → List Grant
   | 0, gs => gs
@@ -732,25 +737,114 @@ def pruneGs (ls : LS) : Nat → List Grant → List Grant
     let gs' := gs.filter (Grant.alive ls gs)
     if gs'.length == gs.length then gs else pruneGs ls n gs'
 
-/-- **What was given or lent from a "may" that ends falls**, in the same act,
-at any distance. **Filled in**: this is said of every way a "may" ends (an
-end, a holder ended or leaving, a close), not only of an end. -/
+/-- **What hangs on a "may" that ends falls**, in the same act, at any
+distance. **Filled in**: this is said of every way a "may" ends (an end, a
+holder ended or leaving, a close), not only of an end. -/
 def prune (ls : LS) : LS :=
   let gs := pruneGs ls (ls.grants.length + 1) ls.grants
   { ls with grants := gs, answerers := ls.answerers.filter (fun e => gs.any (fun g => g.id == e.2)) }
+
+/-- The layer after an end of the "may" given or lent to `q`, of this deed and
+reach, from `src`, and all that falls with it. -/
+def endResult (ls : LS) (q : Party) (dd : D) (over : Option Thing) (src : Party) : LS :=
+  prune { ls with grants := ls.grants.filter (fun g =>
+    !(g.to == q && g.deed == dd && g.over == over && g.src == src)) }
+
+/-- The parties whose "may" an end would end: the one it names, and every one
+whose "may" falls with it. -/
+def endVictims (ls : LS) (q : Party) (dd : D) (over : Option Thing) (src : Party) : List Party :=
+  let after := (endResult ls q dd over src).grants
+  dedup ((ls.grants.filter (fun g => !after.any (fun h => h.id == g.id))).map (·.to))
+
+/-! ## The verdict -/
+
+/-- The rule of each kind of act, by the state before. Nothing here reads
+another layer as it is now: only the act's own line and the lines of the acts
+it names (`onLine`, `pointOf`), and, for an entry, whether the sender is
+here, on the sender's own line. -/
+def judgeRule (c : Code) (s : St) (a : Act) : Bool :=
+  match a with
+  | .begin _ _ _ => false
+  | .write w L ch _ =>
+    !ch.isEmpty && nodupB (ch.map (·.1)) && !closedB s L &&
+      ch.all (fun e => mayB s w .change L e.1 && okAt L e.1 e.2) &&
+      (match boundFor s L with
+        | some n => decide (ch.length ≤ n)
+        | none => true)
+  | .give w L q dd over _ =>
+    q != w && !holdsB s q L &&
+      (if q.isPerson then onLine s (entryOf q) else q.borrows) &&
+      mayScopeB s w dd L over && mayScopeB s w .give L over
+  | .lend w L q dd over _ =>
+    q.borrows && q != w && mayScopeB s w dd L over
+  | .endMay w L q dd over src _ =>
+    let ls := s.get L
+    ls.grants.any (fun g => g.to == q && g.deed == dd && g.over == over && g.src == src) &&
+      (ls.holders.contains w || w == src || w == q) &&
+      (endVictims ls q dd over src).all (fun v => !lentDownB ls w v)
+  | .voice w L v _ =>
+    let ls := s.get L
+    ls.holders.contains w &&
+      (match v with
+        | .letIn p => p.isPerson && !ls.holders.contains p && onLine s (entryOf p)
+        | .endHolding p => ls.holders.contains p
+        | .setNumber n => decide (2 ≤ n))
+  | .close w L _ => L != .ground && L != .code && holdsB s w L
+  | .leave w L _ =>
+    let hs := (s.get L).holders
+    hs.contains w && hs.any (fun h => h != w)
+  | .enter w => w.isPerson && !hereB s w
+  | .make w L _ =>
+    isMade L && w.isPerson && onLine s (entryOf w) && (s.get L).holders.isEmpty && !closedB s L
+  | .restOn w L B _ =>
+    restSender s w L && B != L && !restsOnB s L B
+  | .stopResting w L B _ => restSender s w L && restsOnB s L B
+  | .stay w L B b _ =>
+    restSender s w L && restsOnB s L B && b.line == B && onLine s b
+  | .follow w L B _ => restSender s w L && restsOnB s L B
+  | .ask _ _ _ => true
+  | .askAbout w L b _ =>
+    onLine s b &&
+      ((b.who == w && b.line == L) || b.isAsk) &&
+      (!b.isAsk || !(b.chain.contains L))
+  | .reply w L q k _ =>
+    q.asks == some L && onLine s q && answersRule s w L &&
+      (match k with
+        | .needsCode => L != .ground
+        | _ => true)
+  | .replyCode w L q b _ =>
+    L == .ground && q.asks == some .ground && onLine s q && answersRule s w .ground &&
+      b.asks == some .code && onLine s b && b.named.contains q
+  | .letAnswer w L g _ => L != .ground && L != .code && holdsB s w L && g.kind == .agent
+  | .bringUp _ _ b _ => b.line == .ground && onLine s b
+  | .extra w L _ => c.extra && maySomeB s w .change L
+
+/-- **Heard or refused**, by the state before. A second sending of an act that
+is on its line is refused (d5). In a layer before its start, only the act that
+starts it is heard (asks and bring-ups apart: an ask is on its sender's own
+line and changes no layer; a bring-up is heard for every layer). -/
+def judge (c : Code) (s : St) (a : Act) : Bool :=
+  !onLine s a &&
+    (a.startsIt || a.isAsk || a.isBringUp || !beforeStartLS (s.get a.line) a.line) &&
+    judgeRule c s a
+
+/-! ## What a heard act does -/
 
 /-- The same "may" already there: same party, deed, reach, giver and kind. -/
 def sameGrant (g : Grant) (q : Party) (dd : D) (over : Option Thing) (w : Party) (lent : Bool) : Bool :=
   g.to == q && g.deed == dd && g.over == over && g.src == w && g.lent == lent
 
 /-- **Filled in**: a give or lend of a "may" that is already there adds
-nothing. -/
+nothing. What is given hangs on the giver's deed and on her right to give
+there; what is lent, on the lender's deed (d5). -/
 def addGrant (s : St) (L : Layer) (w q : Party) (dd : D) (over : Option Thing) (lent : Bool) : St :=
   let ls := s.get L
   if ls.grants.any (fun g => sameGrant g q dd over w lent) then s
   else
+    let hangs := if lent then [parentFor s w dd L over]
+      else dedup [parentFor s w dd L over, parentFor s w .give L over]
     let g : Grant := { id := ls.line.length, to := q, deed := dd, over := over, src := w,
-                       lent := lent, parent := parentFor s w dd L over }
+                       lent := lent, hangs := hangs }
     s.set L { ls with grants := ls.grants ++ [g] }
 
 def addMotion (w : Party) (m : Motion) (ms : List (Party × Motion)) : List (Party × Motion) :=
@@ -763,11 +857,26 @@ def votersFor (ls : LS) (m : Motion) (ex : Option Party) : List Party :=
 def dropMotion (m : Motion) (ls : LS) : LS :=
   { ls with motions := ls.motions.filter (fun e => e.2 != m) }
 
+/-- A holding ends: she no longer holds, her open voices go (d5), and what
+hangs on her holding falls. -/
+def endHoldingLS (ls : LS) (p : Party) : LS :=
+  prune { ls with holders := ls.holders.erase p, motions := ls.motions.filter (fun e => e.1 != p) }
+
+/-- A person is let in: she holds, what she was given in the layer ends (as a
+holder she has every deed from nobody), and what she gave or lent from it
+hangs on her holding from then on (d5). -/
+def letInLS (ls : LS) (p : Party) : LS :=
+  let ids := (ls.grants.filter (·.to == p)).map (·.id)
+  let rehang := fun (h : Parent) => match h with
+    | .grant i => if ids.contains i then Parent.holding else h
+    | _ => h
+  let gs := (ls.grants.filter (·.to != p)).map (fun g => { g with hangs := dedup (g.hangs.map rehang) })
+  prune { ls with holders := insertP p ls.holders, grants := gs }
+
 /-- A voice: on the line as an open voice; the deed takes effect at the voice
 that brings the open voices of present holders to what it takes, and then
 those voices are used up. **Filled in**: a deed is looked at only at a voice
-for it; a voice of one who no longer holds stays open and counts again if she
-is let in again ("counting only those who hold the layer at that act"). -/
+for it. A voice falls with its sender's holding (d5, `endHoldingLS`). -/
 def voiceEffect (s : St) (w : Party) (L : Layer) (v : Vc) : St :=
   let ls0 := s.get L
   let m : Motion := .voice v
@@ -775,7 +884,7 @@ def voiceEffect (s : St) (w : Party) (L : Layer) (v : Vc) : St :=
   match v with
   | .letIn p =>
     if min ls.number ls.holders.length ≤ (votersFor ls m none).length then
-      s.set L (dropMotion m { ls with holders := insertP p ls.holders })
+      s.set L (letInLS (dropMotion m ls) p)
     else s.set L ls
   | .setNumber n =>
     if min ls.number ls.holders.length ≤ (votersFor ls m none).length then
@@ -783,7 +892,7 @@ def voiceEffect (s : St) (w : Party) (L : Layer) (v : Vc) : St :=
     else s.set L ls
   | .endHolding p =>
     if ls.number ≤ (votersFor ls m (some p)).length then
-      s.set L (prune (dropMotion m { ls with holders := ls.holders.erase p }))
+      s.set L (endHoldingLS (dropMotion m ls) p)
     else s.set L ls
 
 /-- Closing takes every holder. After it nobody holds the layer or may change
@@ -808,35 +917,30 @@ def setStay (B : Layer) (o : Option Nat) (below : List (Layer × Option Nat)) :
 
 def effect (s : St) (a : Act) : St :=
   match a with
-  | .write _ L ch => s.modify L (fun ls => { ls with says := applyCh ls.says ch })
-  | .give w L q dd over => addGrant s L w q dd over false
-  | .lend w L q dd over => addGrant s L w q dd over true
-  | .endMay _ L q dd over src =>
-    let ls := s.get L
-    s.set L (prune { ls with grants := ls.grants.filter (fun g =>
-      !(g.to == q && g.deed == dd && g.over == over && g.src == src)) })
-  | .voice w L v => voiceEffect s w L v
-  | .close w L => closeEffect s w L
-  | .leave w L =>
-    let ls := s.get L
-    s.set L (prune { ls with holders := ls.holders.erase w })
+  | .write _ L ch _ => s.modify L (fun ls => { ls with says := applyCh ls.says ch })
+  | .give w L q dd over _ => addGrant s L w q dd over false
+  | .lend w L q dd over _ => addGrant s L w q dd over true
+  | .endMay _ L q dd over src _ => s.set L (endResult (s.get L) q dd over src)
+  | .voice w L v _ => voiceEffect s w L v
+  | .close w L _ => closeEffect s w L
+  | .leave w L _ => s.set L (endHoldingLS (s.get L) w)
   | .enter w =>
     let s1 := { s with here := insertP w s.here }
     s1.modify (.own w) (fun ls => { ls with holders := [w], below := [(.ground, none)] })
-  | .make w L => s.modify L (fun ls => { ls with holders := [w], below := [(.ground, none)] })
-  | .restOn _ L B => s.modify L (fun ls => { ls with below := (B, none) :: ls.below })
-  | .stopResting _ L B => s.modify L (fun ls => { ls with below := ls.below.filter (fun e => e.1 != B) })
-  | .stay _ L B b =>
+  | .make w L _ => s.modify L (fun ls => { ls with holders := [w], below := [(.ground, none)] })
+  | .restOn _ L B _ => s.modify L (fun ls => { ls with below := (B, none) :: ls.below })
+  | .stopResting _ L B _ => s.modify L (fun ls => { ls with below := ls.below.filter (fun e => e.1 != B) })
+  | .stay _ L B b _ =>
     let n := pointOf s B b
     s.modify L (fun ls => { ls with below := setStay B (some n) ls.below })
-  | .follow _ L B => s.modify L (fun ls => { ls with below := setStay B none ls.below })
-  | .letAnswer w L g =>
+  | .follow _ L B _ => s.modify L (fun ls => { ls with below := setStay B none ls.below })
+  | .letAnswer w L g _ =>
     let s1 := addGrant s L w g .see none true
     let ls := s1.get L
     match ls.grants.find? (fun h => sameGrant h g .see none w true) with
     | some h => s1.set L { ls with answerers := addNew (g, h.id) ls.answerers }
     | none => s1
-  | .bringUp _ L b =>
+  | .bringUp _ L b _ =>
     let n := pointOf s .ground b
     s.modify L (fun ls => { ls with point := max ls.point n })
   | _ => s
@@ -848,18 +952,18 @@ def step (c : Code) (s : St) (a : Act) : St :=
   let s1 := if h then effect s a else s
   s1.modify a.line (fun ls => { ls with line := ls.line ++ [⟨a, h⟩] })
 
-/-! ## Who is shown what (d4: read off the lines and who answers now) -/
+/-! ## Who is shown what (read off the lines and who answers now) -/
 
-/-- The parties shown an act that is on its line: its sender; if it is an ask
-that was heard, those who answer for the asked layer now; if it was heard and
-names asks, their senders. -/
+/-- The parties shown an act that is on its line: its sender; if it is an ask,
+those who answer for the asked layer now (d5: every ask on its line, so that
+whoever can reply to it can read it); if it was heard and names asks, their
+senders. -/
 def shownTo (s : St) (a : Act) : List Party :=
   if !onLine s a then [] else
-  let h := heardOn s a
-  let toAnswerers := if h then (match a.asks with
+  let toAnswerers := match a.asks with
     | some L => answerersOf s L
-    | none => []) else []
-  let toAskers := if h then (a.named.filter Act.isAsk).map Act.who else []
+    | none => []
+  let toAskers := if heardOn s a then (a.named.filter Act.isAsk).map Act.who else []
   sortP ([a.who] ++ toAnswerers ++ toAskers)
 
 def shownB (s : St) (p : Party) (a : Act) : Bool := (shownTo s a).contains p
@@ -884,7 +988,7 @@ run. -/
 def insideB (c : Code) (a : Act) : Bool :=
   a.who.insider && match a with
     | .begin _ _ _ => false
-    | .extra _ _ => c.extra
+    | .extra _ _ _ => c.extra
     | _ => true
 
 /-- **M1 as a machine**, for a code. -/
