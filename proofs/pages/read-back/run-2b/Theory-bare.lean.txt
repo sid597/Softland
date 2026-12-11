@@ -1,0 +1,1271 @@
+import Softland.Machine
+import Softland.Overlay
+import Softland.SharedLane
+
+namespace Softland.Theory
+
+inductive Kind where
+
+  | person
+
+  | agent
+
+  | run
+
+  | software
+
+  | deployer
+  deriving DecidableEq
+
+inductive Deed where
+
+  | see
+
+  | change
+
+  | give
+  deriving DecidableEq
+
+inductive Reply (L X : Type) where
+
+  | there (l : L) (x : X)
+
+  | makeHere (l : L)
+
+  | needsCode
+
+inductive Voice (P : Type) where
+
+  | endHolding (p : P)
+
+  | letIn (p : P)
+
+  | setNumber (n : Nat)
+
+structure Sorts where
+  State : Type
+  Act : Type
+  Party : Type
+  Layer : Type
+  Thing : Type
+  Val : Type
+
+structure Design (w : Sorts) where
+
+  m : Machine w.State w.Act
+
+  who : w.Act → w.Party
+
+  kind : w.Party → Kind
+
+  line : w.Act → w.Layer
+
+  names : w.Act → w.Act → Prop
+
+  heard : w.State → w.Act → Prop
+
+  record : w.State → w.Layer → List w.Act
+
+  says : w.State → w.Layer → w.Thing → Overlay.Says w.Val
+
+  below : w.State → w.Layer → List w.Layer
+
+  reads : w.State → w.Layer → w.Thing → Overlay.Says w.Val
+
+  ground : w.Layer
+
+  code : w.Layer
+
+  own : w.Party → w.Layer
+
+  here : w.State → w.Party → Prop
+
+  may : w.State → w.Party → Deed → w.Layer → w.Thing → Prop
+
+  cameFrom : w.State → w.Party → Deed → w.Layer → w.Thing → w.Party → Prop
+
+  lent : w.State → w.Party → Deed → w.Layer → w.Thing → w.Party → Prop
+
+  answersFor : w.State → w.Party → w.Layer → Prop
+
+  asks : w.Act → Option w.Layer
+
+  replies : w.Act → Option (w.Act × Reply w.Layer w.Thing)
+
+  shown : w.State → w.Party → w.Act → Prop
+
+  decidesBy : w.State → w.Layer → w.Thing → Prop
+
+  holds : w.State → w.Party → w.Layer → Prop
+
+  number : w.State → w.Layer → Nat
+
+  closes : w.Act → Option w.Layer
+
+  staysAt : w.State → w.Layer → w.Layer → Option Nat
+
+  saidAt : w.State → w.Layer → Nat → w.Thing → Overlay.Says w.Val
+
+  judgedAt : w.State → w.Act → Nat
+
+  voice : w.Act → Option (Voice w.Party)
+
+inductive SameBut {α : Type} (hidden : α → Prop) : List α → List α → Prop where
+  | nil : SameBut hidden [] []
+  | both (a : α) {h h' : List α} : SameBut hidden h h' → SameBut hidden (a :: h) (a :: h')
+  | left (a : α) {h h' : List α} : hidden a → SameBut hidden h h' → SameBut hidden (a :: h) h'
+  | right (a : α) {h h' : List α} : hidden a → SameBut hidden h h' → SameBut hidden h (a :: h')
+
+inductive TiesTo {w : Sorts} (d : Design w) (s : w.State) (dd : Deed) (L : w.Layer)
+    (x : w.Thing) (root : w.Party → Prop) : w.Party → Prop where
+  | atRoot (p : w.Party) : root p → d.may s p dd L x → TiesTo d s dd L x root p
+  | through (p q : w.Party) : d.may s p dd L x → d.cameFrom s p dd L x q →
+      TiesTo d s dd L x root q → TiesTo d s dd L x root p
+
+inductive LentDown {w : Sorts} (d : Design w) (s : w.State) (L : w.Layer) :
+    w.Party → w.Party → Prop where
+  | one (p q : w.Party) (dd : Deed) (x : w.Thing) : d.lent s p dd L x q → LentDown d s L p q
+  | more (p r q : w.Party) (dd : Deed) (x : w.Thing) : d.lent s p dd L x r →
+      LentDown d s L r q → LentDown d s L p q
+
+inductive PassedFrom {w : Sorts} (d : Design w) : w.Act → w.Act → Prop where
+  | one (q' q : w.Act) : d.asks q' ≠ none → d.asks q ≠ none → d.names q' q →
+      PassedFrom d q' q
+  | more (q'' q' q : w.Act) : d.asks q'' ≠ none → d.names q'' q' → PassedFrom d q' q →
+      PassedFrom d q'' q
+
+theorem exists_ne_of_two {α : Type} (p : α) :
+    ∀ l : List α, l.Nodup → 2 ≤ l.length → ∃ r, r ∈ l ∧ r ≠ p
+  | [], _, h => by simp at h
+  | [_], _, h => by simp at h
+  | x :: y :: rest, hn, _ => by
+    have hxy : x ≠ y := by
+      intro e
+      have h1 := (List.nodup_cons.mp hn).1
+      exact h1 (by rw [e]; simp)
+    by_cases hx : x = p
+    · refine ⟨y, by simp, ?_⟩
+      intro hy
+      exact hxy (hx.trans hy.symm)
+    · exact ⟨x, by simp, hx⟩
+
+namespace Design
+
+variable {w : Sorts} (d : Design w)
+
+abbrev Reached (s : w.State) : Prop := d.m.Reach d.m.birth s
+
+abbrev ActsInside (p : w.Party) : Prop := ∃ a, d.m.inside a ∧ d.who a = p
+
+abbrev Someone (s : w.State) (p : w.Party) : Prop :=
+  (d.kind p = Kind.person ∨ d.kind p = Kind.agent) ∧ d.ActsInside p ∧ d.here s p
+
+abbrev By (C : w.Party → Prop) (h : List w.Act) : Prop :=
+  ∀ a ∈ h, d.m.inside a ∧ C (d.who a)
+
+abbrev Always (P : w.State → Prop) : Prop := ∀ s, d.Reached s → P s
+
+abbrev Never (P : w.State → Prop) : Prop := ∀ s, d.Reached s → ¬ P s
+
+abbrev EachAct (R : w.State → w.Act → w.State → Prop) : Prop :=
+  ∀ s, d.Reached s → ∀ a, d.m.inside a → R s a (d.m.step s a)
+
+abbrev CanAlone (C : w.Party → Prop) (s : w.State) (P : w.State → Prop) : Prop :=
+  ∃ h, d.By C h ∧ P (d.m.run s h)
+
+theorem never_iff (P : w.State → Prop) : d.Never P ↔ d.m.Never d.m.birth P := Iff.rfl
+
+def Along (s : w.State) (h : List w.Act) (Q : w.State → Prop) : Prop :=
+  ∀ h₁ h₂, h = h₁ ++ h₂ → Q (d.m.run s h₁)
+
+def ClosedForGood (s : w.State) (L : w.Layer) : Prop :=
+  ∀ t, d.m.Reach s t →
+    (∀ x, d.says t L x = d.says s L x) ∧
+    (∀ p x, (d.may t p Deed.change L x ↔ d.may s p Deed.change L x) ∧
+      (d.may t p Deed.give L x ↔ d.may s p Deed.give L x)) ∧
+    (∀ p, d.holds t p L ↔ d.holds s p L)
+
+def seenThrough (s : w.State) (L B : w.Layer) : w.Thing → Overlay.Says w.Val :=
+  match d.staysAt s L B with
+  | none => d.says s B
+  | some n => d.saidAt s B n
+
+def Unchanged (s t : w.State) : Prop :=
+  (∀ L, d.says s L = d.says t L) ∧
+  (∀ L, d.reads s L = d.reads t L) ∧
+  (∀ L, d.below s L = d.below t L) ∧
+  (∀ L B, d.staysAt s L B = d.staysAt t L B) ∧
+  (∀ p dd L x, d.may s p dd L x ↔ d.may t p dd L x) ∧
+  (∀ p dd L x q, d.cameFrom s p dd L x q ↔ d.cameFrom t p dd L x q) ∧
+  (∀ p dd L x q, d.lent s p dd L x q ↔ d.lent t p dd L x q) ∧
+  (∀ p L, d.holds s p L ↔ d.holds t p L) ∧
+  (∀ L, d.number s L = d.number t L) ∧
+  (∀ p L, d.answersFor s p L ↔ d.answersFor t p L) ∧
+  (∀ L x, d.decidesBy s L x ↔ d.decidesBy t L x) ∧
+  (∀ p, d.here s p ↔ d.here t p)
+
+def Alike (s t : w.State) : Prop :=
+  d.Unchanged s t ∧ (∀ a, d.heard s a ↔ d.heard t a) ∧
+  (∀ p a, d.shown s p a ↔ d.shown t p a) ∧ (∀ a, d.judgedAt s a = d.judgedAt t a)
+
+def Causal (h : List w.Act) : Prop :=
+  ∀ h₁ b h₂, h = h₁ ++ b :: h₂ → ∀ a, d.names b a →
+    a ∈ h₁ ∨ a ∈ d.record d.m.birth (d.line a)
+
+def SeesSame (p : w.Party) (s t : w.State) : Prop :=
+  (∀ M, d.holds s p M → d.reads s M = d.reads t M) ∧
+  (∀ M y, d.may s p Deed.see M y → d.says s M y = d.says t M y) ∧
+  (∀ dd M y, d.may s p dd M y ↔ d.may t p dd M y) ∧
+  (∀ a, d.shown s p a ↔ d.shown t p a) ∧
+  (∀ a, d.who a = p →
+    (∀ b, d.names a b → (b ∈ d.record s (d.line b) ↔ b ∈ d.record t (d.line b))) →
+    (d.heard s a ↔ d.heard t a))
+
+abbrev Borrows (p : w.Party) : Prop := d.kind p = Kind.agent ∨ d.kind p = Kind.run
+
+def SentForAHolder (s : w.State) (a : w.Act) (L : w.Layer) : Prop :=
+  d.holds s (d.who a) L ∨ ∃ r, LentDown d s L (d.who a) r ∧ d.holds s r L
+
+def RecordGrows : Prop :=
+  d.EachAct fun s _ s' => ∀ L, ∃ rest, d.record s' L = d.record s L ++ rest
+
+def EveryActKept : Prop :=
+  d.EachAct fun s a s' =>
+    d.record s' (d.line a) = d.record s (d.line a) ++ [a] ∧
+    ∀ L, L ≠ d.line a → d.record s' L = d.record s L
+
+def RefusedChangesNothing : Prop :=
+  d.EachAct fun s a s' => ¬ d.heard s a → d.Unchanged s s'
+
+def ActsChangeOnlyTheirLayer : Prop :=
+  d.EachAct fun s a s' => ∀ L, L ≠ d.line a →
+    (∀ x, d.says s' L x = d.says s L x) ∧
+    (∀ p dd x, d.may s' p dd L x ↔ d.may s p dd L x) ∧
+    (∀ p dd x q, d.cameFrom s' p dd L x q ↔ d.cameFrom s p dd L x q) ∧
+    (∀ p dd x q, d.lent s' p dd L x q ↔ d.lent s p dd L x q) ∧
+    d.below s' L = d.below s L ∧
+    (∀ B, d.staysAt s' L B = d.staysAt s L B) ∧
+    (∀ p, d.holds s' p L ↔ d.holds s p L) ∧
+    d.number s' L = d.number s L ∧
+    (∀ p, d.answersFor s' p L ↔ d.answersFor s p L)
+
+def NamesOnlyEarlier : Prop :=
+  d.EachAct fun s a _ => d.heard s a → ∀ b, d.names a b → b ∈ d.record s (d.line b)
+
+def SameInAnyOrder : Prop :=
+  ∀ h h', d.m.Inside h → d.m.Inside h' → d.Causal h → d.Causal h' →
+    (∀ L, d.record (d.m.run d.m.birth h) L = d.record (d.m.run d.m.birth h') L) →
+    d.Alike (d.m.run d.m.birth h) (d.m.run d.m.birth h')
+
+def NothingByName (named : w.Party → Prop) : Prop :=
+  ∀ ρ ρ' : w.Party → w.Party,
+    (∀ p, ρ' (ρ p) = p) → (∀ p, ρ (ρ' p) = p) →
+    (∀ p, d.kind (ρ p) = d.kind p) → (∀ p, named p → ρ p = p) →
+    ∃ (onAct : w.Act → w.Act) (onState : w.State → w.State) (onLayer : w.Layer → w.Layer),
+      (∀ a, d.who (onAct a) = ρ (d.who a)) ∧
+      (∀ a, d.line (onAct a) = onLayer (d.line a)) ∧
+      (∀ p, d.own (ρ p) = onLayer (d.own p)) ∧
+      onLayer d.ground = d.ground ∧ onLayer d.code = d.code ∧
+      (∀ a, d.m.inside (onAct a) ↔ d.m.inside a) ∧
+      onState d.m.birth = d.m.birth ∧
+      (∀ s a, d.m.step (onState s) (onAct a) = onState (d.m.step s a)) ∧
+      (∀ s a, d.heard (onState s) (onAct a) ↔ d.heard s a) ∧
+      (∀ s p, d.here (onState s) (ρ p) ↔ d.here s p) ∧
+      (∀ s p dd L x, d.may (onState s) (ρ p) dd (onLayer L) x ↔ d.may s p dd L x) ∧
+      (∀ s p L, d.holds (onState s) (ρ p) (onLayer L) ↔ d.holds s p L) ∧
+      (∀ s p L, d.answersFor (onState s) (ρ p) (onLayer L) ↔ d.answersFor s p L) ∧
+      (∀ s p a, d.shown (onState s) (ρ p) (onAct a) ↔ d.shown s p a)
+
+def PointsKeep : Prop :=
+  (d.Always fun s => ∀ L, d.saidAt s L (d.record s L).length = d.says s L) ∧
+  d.EachAct fun s _ s' => ∀ L n, n ≤ (d.record s L).length →
+    d.saidAt s' L n = d.saidAt s L n
+
+def OwnIsOnesOwn : Prop :=
+  (∀ p q, d.own p = d.own q → p = q) ∧ ∀ p, d.own p ≠ d.ground ∧ d.own p ≠ d.code
+
+def OnlyWithStanding (L : w.Layer) : Prop :=
+  d.EachAct fun s a s' => ∀ x, d.says s' L x ≠ d.says s L x →
+    d.may s (d.who a) Deed.change L x
+
+def GivenByAHolder : Prop :=
+  d.EachAct fun s a s' => ∀ q dd L x, d.may s' q dd L x → ¬ d.may s q dd L x →
+    d.may s (d.who a) dd L x
+
+def HoldingGivenByAHolder : Prop :=
+  d.EachAct fun s a s' => ∀ q L, d.holds s' q L → ¬ d.holds s q L →
+    (∀ r, ¬ d.holds s r L) ∨ d.SentForAHolder s a L
+
+def LayerDeedsAreHolders : Prop :=
+  d.EachAct fun s a s' => ∀ L,
+    (d.number s' L ≠ d.number s L ∨ d.below s' L ≠ d.below s L ∨
+      ∃ B, d.staysAt s' L B ≠ d.staysAt s L B) →
+    (∀ r, ¬ d.holds s r L) ∨ d.SentForAHolder s a L
+
+def TiesBackToAPerson : Prop :=
+  d.Always fun s => ∀ p dd L x, d.may s p dd L x →
+    TiesTo d s dd L x (fun r => d.kind r = Kind.person ∧ ∀ q, ¬ d.cameFrom s r dd L x q) p
+
+def NothingComesAlong : Prop :=
+  d.EachAct fun s _ s' =>
+    (∀ L x, (∃ r, d.holds s' r L) → d.says s L x = Overlay.Says.silent →
+      d.says s' L x ≠ Overlay.Says.silent →
+      ∀ p dd, d.may s' p dd L x → TiesTo d s' dd L x (fun r => d.holds s' r L) p) ∧
+    (∀ L p, (∃ r, d.holds s r L) → ¬ d.holds s p L → d.holds s' p L →
+      ∀ q dd x, d.may s' q dd L x → TiesTo d s' dd L x (fun r => d.holds s' r L) q)
+
+def HoldersArePeople : Prop :=
+  d.Always fun s => ∀ p L, d.holds s p L → d.kind p = Kind.person
+
+def HolderMayAll : Prop :=
+  d.Always fun s => ∀ p L, d.holds s p L → ∀ dd x, d.may s p dd L x
+
+def CanLend : Prop :=
+  ∀ s, d.Reached s → ∀ p g dd L x, d.kind p = Kind.person → d.ActsInside p →
+    d.Borrows g → d.may s p dd L x →
+    d.CanAlone (fun q => q = p) s (fun t => d.may t g dd L x ∧ d.lent t g dd L x p)
+
+def AgentCanAnswerFor : Prop :=
+  ∀ s, d.Reached s → ∀ p g L, d.kind p = Kind.person → d.ActsInside p →
+    d.kind g = Kind.agent → d.answersFor s p L →
+    d.CanAlone (fun q => q = p) s (fun t => d.answersFor t g L)
+
+def LentNeverEndsItsSource : Prop :=
+  d.EachAct fun s a s' => ∀ L q, LentDown d s L (d.who a) q →
+    (∀ dd x, d.may s q dd L x → d.may s' q dd L x) ∧ (d.holds s q L → d.holds s' q L)
+
+def ThoseWhoMayCan (L : w.Layer) : Prop :=
+  ∀ s, d.Reached s → ∀ p x, d.here s p → d.ActsInside p → d.may s p Deed.change L x →
+    ¬ d.decidesBy s L x →
+    ∀ v : Overlay.Says w.Val, v ≠ Overlay.Says.silent →
+      d.CanAlone (fun q => q = p) s (fun t => d.says t L x = v)
+
+def SomeoneInsideMay (L : w.Layer) : Prop :=
+  d.Always fun s => ∀ x, ∃ p, d.Someone s p ∧ d.may s p Deed.change L x
+
+def SomeoneInsideHolds (L : w.Layer) : Prop :=
+  d.Always fun s => ∃ p, d.Someone s p ∧ d.holds s p L
+
+def InsideCanAlways (L : w.Layer) (x : w.Thing) : Prop :=
+  ∀ s, d.Reached s → ∀ v : Overlay.Says w.Val, v ≠ Overlay.Says.silent →
+    d.CanAlone d.ActsInside s (fun t => d.says t L x = v)
+
+def ContentCanBeAdded : Prop :=
+  ∀ x, (∀ s, d.Reached s → ¬ d.decidesBy s d.ground x) → d.InsideCanAlways d.ground x
+
+def CanGive (L : w.Layer) : Prop :=
+  ∀ s, d.Reached s → ∀ p x, d.ActsInside p → d.may s p Deed.give L x →
+    d.may s p Deed.change L x → ∀ q, d.here s q →
+      d.CanAlone (fun r => r = p) s (fun t => d.may t q Deed.change L x)
+
+def CanGiveJustThis (L : w.Layer) : Prop :=
+  ∀ s, d.Reached s → ∀ p x, d.ActsInside p → d.may s p Deed.give L x →
+    d.may s p Deed.change L x → ∀ q, d.here s q →
+      d.CanAlone (fun r => r = p) s (fun t =>
+        d.may t q Deed.change L x ∧
+        ∀ y, y ≠ x → d.may t q Deed.change L y → d.may s q Deed.change L y)
+
+def EnoughCanEnd : Prop :=
+  ∀ s, d.Reached s → ∀ L p, d.holds s p L → ∀ l : List w.Party, l.Nodup → p ∉ l →
+    (∀ q, q ∈ l → d.holds s q L ∧ d.Someone s q) → d.number s L ≤ l.length →
+    d.CanAlone (fun q => q ∈ l) s (fun t => ¬ d.holds t p L)
+
+def HoldersCanEnd : Prop :=
+  ∀ s, d.Reached s → ∀ L p dd x, (∃ r, d.holds s r L) → ¬ d.ClosedForGood s L →
+    dd ≠ Deed.see → d.may s p dd L x → ¬ d.holds s p L →
+    d.CanAlone (fun q => d.holds s q L) s (fun t => ¬ d.may t p dd L x)
+
+def IsVoice (b : w.Act) (L : w.Layer) : Prop := d.voice b ≠ none ∨ d.closes b = some L
+
+def HasSaid (s : w.State) (a : w.Act) (q : w.Party) (L : w.Layer)
+    (said : w.Act → Prop) : Prop :=
+  (d.who a = q ∧ d.line a = L ∧ said a) ∨ ∃ b, b ∈ d.record s L ∧ d.who b = q ∧ said b
+
+def TheNumberHasSaid (s : w.State) (a : w.Act) (L : w.Layer) (ex : w.Party → Prop)
+    (said : w.Act → Prop) : Prop :=
+  ∃ l : List w.Party, l.Nodup ∧ d.number s L ≤ l.length ∧
+    ∀ r, r ∈ l → ¬ ex r ∧ d.holds s r L ∧ d.HasSaid s a r L said
+
+def AllHaveSaid (s : w.State) (a : w.Act) (L : w.Layer) (said : w.Act → Prop) : Prop :=
+  ∀ r, d.holds s r L → d.HasSaid s a r L said
+
+def EndedOnlyByTheNumber : Prop :=
+  d.EachAct fun s a s' => ∀ L p, d.holds s p L → ¬ d.holds s' p L → d.who a ≠ p →
+    ¬ d.ClosedForGood s' L →
+    d.TheNumberHasSaid s a L (fun r => r = p)
+      (fun b => d.voice b = some (Voice.endHolding p))
+
+def LetInOnlyByTheNumber : Prop :=
+  d.EachAct fun s a s' => ∀ L q, (∃ r, d.holds s r L) → ¬ d.holds s q L → d.holds s' q L →
+    d.TheNumberHasSaid s a L (fun _ => False) (fun b => d.voice b = some (Voice.letIn q)) ∨
+    d.AllHaveSaid s a L (fun b => d.voice b = some (Voice.letIn q))
+
+def NumberLoweredOnlyByTheNumber : Prop :=
+  d.EachAct fun s a s' => ∀ L, (∃ r, d.holds s r L) → d.number s' L < d.number s L →
+    d.TheNumberHasSaid s a L (fun _ => False)
+      (fun b => d.voice b = some (Voice.setNumber (d.number s' L))) ∨
+    d.AllHaveSaid s a L (fun b => d.voice b = some (Voice.setNumber (d.number s' L)))
+
+def ClosedOnlyByTheNumber : Prop :=
+  d.EachAct fun s a s' => ∀ L, (∃ r, d.holds s r L) → d.ClosedForGood s' L →
+    ¬ d.ClosedForGood s L →
+    d.TheNumberHasSaid s a L (fun _ => False) (fun b => d.closes b = some L) ∨
+    d.AllHaveSaid s a L (fun b => d.closes b = some L)
+
+def NumberAtLeastTwo : Prop :=
+  d.Always fun s => ∀ L p q, p ≠ q → d.holds s p L → d.holds s q L → 2 ≤ d.number s L
+
+def OneAloneCannot : Prop :=
+  ∀ s, d.Reached s → ∀ L p q, p ≠ q → d.holds s p L → d.holds s q L →
+    ¬ d.ClosedForGood s L →
+    (∀ b, b ∈ d.record s L → d.IsVoice b L → d.who b ≠ p → ¬ d.holds s (d.who b) L) →
+    ∀ h, d.By (fun r => r = p ∨ ¬ d.holds s r L) h →
+      d.holds (d.m.run s h) q L ∧ ¬ d.ClosedForGood (d.m.run s h) L
+
+def ClosedOnlyOnPurpose : Prop :=
+  d.EachAct fun s a s' => ∀ L, d.ClosedForGood s' L → ¬ d.ClosedForGood s L →
+    d.closes a = some L ∧ d.heard s a ∧ d.holds s (d.who a) L
+
+def HoldersCanClose : Prop :=
+  ∀ s, d.Reached s → ∀ L, L ≠ d.ground → L ≠ d.code → (∃ p, d.holds s p L) →
+    (∀ p, d.holds s p L → d.Someone s p) →
+    d.CanAlone (fun p => d.holds s p L) s (fun t => d.ClosedForGood t L)
+
+def DifferOnlyAt (s t : w.State) (L : w.Layer) (x : w.Thing) : Prop :=
+  d.says s L x ≠ d.says t L x ∧
+  (∀ M y, ¬ (M = L ∧ y = x) → d.says s M y = d.says t M y) ∧
+  (∀ M, d.below s M = d.below t M) ∧
+  (∀ M B, d.staysAt s M B = d.staysAt t M B) ∧
+  (∀ p dd M y, d.may s p dd M y ↔ d.may t p dd M y) ∧
+  (∀ p M, d.holds s p M ↔ d.holds t p M) ∧
+  (∀ M, d.number s M = d.number t M) ∧
+  (∀ p M, d.answersFor s p M ↔ d.answersFor t p M) ∧
+  (∀ p, d.here s p ↔ d.here t p) ∧
+  (∀ M y, y ≠ x → d.reads s M y = d.reads t M y) ∧
+  (∀ M, M ≠ L → d.record s M = d.record t M) ∧
+  (∀ p dd M y q, d.cameFrom s p dd M y q ↔ d.cameFrom t p dd M y q) ∧
+  (∀ p dd M y q, d.lent s p dd M y q ↔ d.lent t p dd M y q) ∧
+  (∀ M y, d.decidesBy s M y ↔ d.decidesBy t M y) ∧
+  (∀ a, d.judgedAt s a = d.judgedAt t a)
+
+def ReallyDecidesBy (L : w.Layer) (x : w.Thing) : Prop :=
+  ∃ s t a, d.Reached s ∧ d.Reached t ∧ d.DifferOnlyAt s t L x ∧
+    d.heard s a ∧ ¬ d.heard t a
+
+def InsideCanAlwaysChange (L : w.Layer) (x : w.Thing) : Prop :=
+  ∀ s, d.Reached s → ∃ v, v ≠ d.says s L x ∧
+    d.CanAlone d.ActsInside s (fun t => d.says t L x = v)
+
+def CanBeMadeToDecideBy : Prop :=
+  ∃ x, d.ReallyDecidesBy d.ground x ∧ d.InsideCanAlwaysChange d.ground x
+
+def DecidedByIsData : Prop :=
+  ∀ x, (∃ s, d.Reached s ∧ d.decidesBy s d.ground x) → d.InsideCanAlwaysChange d.ground x
+
+def DecidedByReachesAll : Prop :=
+  d.Always fun s => ∀ x, d.decidesBy s d.ground x → ∀ L, L ≠ d.code →
+    d.record s L ≠ [] → d.reads s L x = d.says s d.ground x
+
+def SameButGround (s t : w.State) : Prop :=
+  (∀ M, M ≠ d.ground →
+    d.record s M = d.record t M ∧ d.says s M = d.says t M ∧
+    (∀ p dd x, d.may s p dd M x ↔ d.may t p dd M x) ∧
+    (∀ p, d.holds s p M ↔ d.holds t p M) ∧ d.number s M = d.number t M ∧
+    (∀ p, d.answersFor s p M ↔ d.answersFor t p M) ∧
+    d.below s M = d.below t M ∧ (∀ B, d.staysAt s M B = d.staysAt t M B)) ∧
+  (∀ p, d.here s p ↔ d.here t p)
+
+def JudgedAtItsPoint : Prop :=
+  ∀ h h', d.m.Inside h → d.m.Inside h' → d.Causal h → d.Causal h' →
+    (∀ M, M ≠ d.ground →
+      d.record (d.m.run d.m.birth h) M = d.record (d.m.run d.m.birth h') M) →
+    ∀ a, d.line a ≠ d.ground →
+      d.judgedAt (d.m.run d.m.birth h) a ≤ (d.record (d.m.run d.m.birth h) d.ground).length →
+      d.judgedAt (d.m.run d.m.birth h') a ≤ (d.record (d.m.run d.m.birth h') d.ground).length →
+      (∀ x, d.saidAt (d.m.run d.m.birth h) d.ground (d.judgedAt (d.m.run d.m.birth h) a) x =
+        d.saidAt (d.m.run d.m.birth h') d.ground (d.judgedAt (d.m.run d.m.birth h') a) x) →
+      (∀ b, d.names a b → d.line b = d.ground →
+        (b ∈ d.record (d.m.run d.m.birth h) d.ground ↔
+          b ∈ d.record (d.m.run d.m.birth h') d.ground)) →
+      (d.heard (d.m.run d.m.birth h) a ↔ d.heard (d.m.run d.m.birth h') a)
+
+def PointNeverGoesBack : Prop :=
+  d.EachAct fun s b s' =>
+    (∀ a, d.line a ≠ d.line b → d.judgedAt s' a = d.judgedAt s a) ∧
+    (∀ a, d.judgedAt s a ≤ d.judgedAt s' a) ∧
+    (d.heard s b → d.judgedAt s b ≤ (d.record s d.ground).length ∧
+      ∀ a, d.line a = d.line b → d.judgedAt s b ≤ d.judgedAt s' a)
+
+def CanAlwaysBringUp : Prop :=
+  ∀ s, d.Reached s → ∀ L, L ≠ d.ground → L ≠ d.code → (∃ r, d.holds s r L) →
+    ∀ p, d.Someone s p → d.holds s p d.ground →
+      d.CanAlone (fun q => q = p) s
+        (fun t => ∀ a, d.line a = L → (d.record s d.ground).length ≤ d.judgedAt t a)
+
+def DifferOnlyAtThePoint (s t : w.State) (a : w.Act) (x : w.Thing) : Prop :=
+  d.SameButGround s t ∧ (∀ y, d.says s d.ground y = d.says t d.ground y) ∧
+  d.saidAt s d.ground (d.judgedAt s a) x ≠ d.saidAt t d.ground (d.judgedAt t a) x ∧
+  (∀ n y, y ≠ x → d.saidAt s d.ground n y = d.saidAt t d.ground n y) ∧
+  (∀ M, d.reads s M = d.reads t M) ∧
+  (∀ p dd y, d.may s p dd d.ground y ↔ d.may t p dd d.ground y) ∧
+  (∀ p, d.holds s p d.ground ↔ d.holds t p d.ground) ∧
+  d.number s d.ground = d.number t d.ground ∧
+  (∀ p, d.answersFor s p d.ground ↔ d.answersFor t p d.ground) ∧
+  (∀ p dd M y q, d.cameFrom s p dd M y q ↔ d.cameFrom t p dd M y q) ∧
+  (∀ p dd M y q, d.lent s p dd M y q ↔ d.lent t p dd M y q) ∧
+  (∀ M y, d.decidesBy s M y ↔ d.decidesBy t M y) ∧
+  (∀ b, d.judgedAt s b = d.judgedAt t b)
+
+def DecidesAtThePoint : Prop :=
+  ∃ x a s t, d.line a ≠ d.ground ∧ d.Reached s ∧ d.Reached t ∧
+    d.decidesBy s d.ground x ∧ d.DifferOnlyAtThePoint s t a x ∧
+    d.heard s a ∧ ¬ d.heard t a
+
+def LayersToSet {V : Type} (q : w.State → w.Layer → V) (range : V → Prop)
+    (setters : w.State → w.Layer → (w.Party → Prop) → Prop) : Prop :=
+  ∀ s, d.Reached s → ∀ L, (∃ p, d.holds s p L) → ¬ d.ClosedForGood s L →
+    ∀ C, setters s L C → ∀ v, range v → d.CanAlone C s (fun t => q t L = v)
+
+def TheirsToSet (L : w.Layer) (c : w.Thing) (range : Overlay.Says w.Val → Prop) : Prop :=
+  (d.Always fun s => d.decidesBy s L c) ∧
+  ∀ s, d.Reached s → ∀ p, d.answersFor s p L → d.ActsInside p → ∀ v, range v →
+    d.CanAlone (fun q => q = p) s (fun t => d.says t L c = v)
+
+def TightWall (must : (w.State → Prop) → Prop) : Prop :=
+  (∀ P, must P → d.Never P) ∧
+  ∀ a, ¬ d.m.inside a →
+    ∃ P, must P ∧ ¬ (d.m.widen (fun b => b = a)).Never d.m.birth P
+
+def ReadIsNearestFirst : Prop :=
+  d.Always fun s => ∀ L x, ¬ d.decidesBy s d.ground x → (∃ p, d.holds s p L) →
+    (∀ B, B ∈ d.below s L → ∀ p, d.holds s p L → d.may s p Deed.see B x) →
+    d.reads s L x = Overlay.read (d.says s L :: (d.below s L).map (d.seenThrough s L)) x
+
+def EveryoneMaySeeGround : Prop :=
+  d.Always fun s => ∀ p, d.here s p → ∀ x, d.may s p Deed.see d.ground x
+
+def RestsOnGround (s : w.State) (p : w.Party) : Prop :=
+  d.ground ∈ d.below s (d.own p) ∧ ∀ x, d.may s p Deed.see d.ground x
+
+def AnyoneCanRestOnGround : Prop :=
+  ∀ s, d.Reached s → ∀ p, d.here s p → d.ActsInside p → ¬ d.ClosedForGood s (d.own p) →
+    d.holds s p (d.own p) →
+    d.CanAlone (fun q => q = p) s (fun t => d.RestsOnGround t p)
+
+def EntryFollowsGround : Prop :=
+  d.EachAct fun s _ s' => ∀ p, d.kind p = Kind.person → ¬ d.here s p → d.here s' p →
+    d.ground ∈ d.below s' (d.own p) ∧ d.staysAt s' (d.own p) d.ground = none
+
+def CanStayOrFollow : Prop :=
+  ∀ s, d.Reached s → ∀ L, L ≠ d.ground → d.ground ∈ d.below s L → ¬ d.ClosedForGood s L →
+    (∃ p, d.holds s p L) →
+    d.CanAlone (fun p => d.holds s p L) s
+      (fun t => ∃ n, n ≤ (d.record t d.ground).length ∧ d.staysAt t L d.ground = some n ∧
+        ∀ x, d.saidAt t d.ground n x = d.says s d.ground x) ∧
+    d.CanAlone (fun p => d.holds s p L) s (fun t => d.staysAt t L d.ground = none)
+
+def ReadsMoveOnlyWithWhatSheFollows : Prop :=
+  d.EachAct fun s a s' => ∀ L, L ≠ d.line a →
+    (d.line a ∉ d.below s L ∨ (d.line a = d.ground ∧ d.staysAt s L d.ground ≠ none)) →
+    ∀ x, ¬ d.decidesBy s d.ground x → d.reads s' L x = d.reads s L x
+
+def EntryGivesOwnLayer : Prop :=
+  d.EachAct fun s _ s' => ∀ p, d.kind p = Kind.person → ¬ d.here s p → d.here s' p →
+    d.holds s' p (d.own p) ∧ (∀ dd x, d.may s' p dd (d.own p) x) ∧
+    d.answersFor s' p (d.own p) ∧
+    (∀ q, d.holds s' q (d.own p) → q = p) ∧ (∀ q dd x, d.may s' q dd (d.own p) x → q = p)
+
+def CanAlwaysEnter : Prop :=
+  ∀ s, d.Reached s → ∀ p, d.kind p = Kind.person → ¬ d.here s p →
+    d.CanAlone (fun q => q = p ∨ d.kind q = Kind.software) s (fun t => d.here t p)
+
+def CanAddToOwn : Prop :=
+  ∀ s, d.Reached s → ∀ p x, d.kind p = Kind.person → d.here s p →
+    ¬ d.ClosedForGood s (d.own p) → d.holds s p (d.own p) →
+    ¬ d.decidesBy s d.ground x → ¬ d.decidesBy s (d.own p) x →
+    d.says s (d.own p) x = Overlay.Says.silent →
+    ∀ v : Overlay.Says w.Val, v ≠ Overlay.Says.silent →
+      d.CanAlone (fun q => q = p) s (fun t => d.says t (d.own p) x = v)
+
+def CanMakeALayer : Prop :=
+  ∀ s, d.Reached s → ∀ p, d.kind p = Kind.person → d.here s p →
+    ∃ L, d.record s L = [] ∧ (∀ q, ¬ d.holds s q L) ∧
+      d.CanAlone (fun q => q = p) s (fun t => d.holds t p L ∧ ∀ q, d.holds t q L → q = p)
+
+def CanTakeBackOwn : Prop :=
+  ∀ s, d.Reached s → ∀ p x, d.here s p → d.ActsInside p → ¬ d.ClosedForGood s (d.own p) →
+    d.holds s p (d.own p) →
+    d.CanAlone (fun q => q = p) s (fun t => d.says t (d.own p) x = Overlay.Says.silent)
+
+def CanRestOnAnother : Prop :=
+  ∀ s, d.Reached s → ∀ p q, p ≠ q → d.here s p → d.here s q →
+    ¬ d.ClosedForGood s (d.own p) → d.holds s p (d.own p) →
+    d.CanAlone (fun r => r = p ∨ r = q) s (fun t => d.own q ∈ d.below t (d.own p))
+
+def CanMoveToGround : Prop :=
+  ∀ s, d.Reached s → ∀ p x v, d.here s p → d.says s (d.own p) x = Overlay.Says.value v →
+    ¬ d.decidesBy s d.ground x →
+    d.CanAlone (fun r => r = p ∨ d.may s r Deed.change d.ground x) s
+      (fun t => d.says t d.ground x = Overlay.Says.value v)
+
+def CanBeTriedFirst : Prop :=
+  ∀ s, d.Reached s → ∀ p q x (v : Overlay.Says w.Val), v ≠ Overlay.Says.silent →
+    d.Someone s p → d.may s p Deed.change d.ground x → ¬ d.decidesBy s d.ground x →
+    d.here s q → d.ActsInside q → ¬ d.ClosedForGood s (d.own q) →
+    d.holds s q (d.own q) →
+    d.CanAlone (fun r => r = p ∨ r = q) s (fun t =>
+      d.says t d.ground x = d.says s d.ground x ∧
+      d.says t (d.own q) x = d.says s (d.own q) x ∧
+      (d.says s (d.own q) x = Overlay.Says.silent → d.reads t (d.own q) x = v) ∧
+      ∀ r, r ≠ p → r ≠ q → d.reads t (d.own r) = d.reads s (d.own r))
+
+def HiddenFrom (p : w.Party) (L : w.Layer) (a : w.Act) : Prop :=
+  d.line a = L ∧ d.who a ≠ p ∧ d.asks a = none ∧ d.replies a = none ∧
+    ∀ b, d.names a b → d.who b ≠ p
+
+def ToldTo (p : w.Party) (L : w.Layer) (a : w.Act) : Prop :=
+  d.line a = L ∧ d.who a ≠ p ∧
+    (d.asks a ≠ none ∨ ∃ q, d.names a q ∧ d.asks q ≠ none ∧ d.who q = p)
+
+def ToldAlike (p : w.Party) (L : w.Layer) (s : w.State) (h h' : List w.Act) : Prop :=
+  ∀ h₁ a h₂ h₁' h₂', h = h₁ ++ a :: h₂ → h' = h₁' ++ a :: h₂' →
+    SameBut (d.HiddenFrom p L) h₁ h₁' → d.ToldTo p L a →
+    (d.heard (d.m.run s h₁) a ↔ d.heard (d.m.run s h₁') a)
+
+def CannotTell (p : w.Party) (L : w.Layer) : Prop :=
+  ∀ c h h', d.m.Inside c → d.m.Inside h → d.m.Inside h' →
+    d.Causal (c ++ h) → d.Causal (c ++ h') →
+    SameBut (d.HiddenFrom p L) h h' →
+    d.ToldAlike p L (d.m.run d.m.birth c) h h' →
+    d.Along (d.m.run d.m.birth c) h (fun s => ∀ dd x, ¬ d.may s p dd L x) →
+    d.Along (d.m.run d.m.birth c) h' (fun s => ∀ dd x, ¬ d.may s p dd L x) →
+    d.SeesSame p (d.m.run d.m.birth (c ++ h)) (d.m.run d.m.birth (c ++ h'))
+
+def NothingExposed : Prop := ∀ p L, d.CannotTell p L
+
+def ShownOnlyIfHers : Prop :=
+  d.Always fun s => ∀ p a, d.shown s p a →
+    d.who a = p ∨ (∃ x, d.may s p Deed.see (d.line a) x) ∨
+    (∃ L, d.asks a = some L ∧ d.answersFor s p L) ∨
+    (∃ q, d.names a q ∧ d.who q = p)
+
+def WhoAnswersSees : Prop :=
+  d.Always fun s => ∀ p L, d.answersFor s p L → ∀ x, d.may s p Deed.see L x
+
+def GroundAnswerersAreItsMaintainers : Prop :=
+  d.Always fun s => ∀ p, d.answersFor s p d.ground ↔
+    ((d.kind p = Kind.person ∨ d.kind p = Kind.agent) ∧ d.here s p ∧
+      ∃ x, d.may s p Deed.change d.ground x)
+
+def SoftwareIsOnlyAName : Prop :=
+  d.Always fun s => ∀ p, d.kind p = Kind.software →
+    (∀ L, ¬ d.answersFor s p L ∧ ¬ d.holds s p L) ∧
+    (∀ dd L x, d.may s p dd L x → (∃ r, d.holds s r L) → ¬ d.ClosedForGood s L →
+      ∃ q, d.Someone s q ∧ d.may s q dd L x)
+
+def GroundChangedAsOneself : Prop :=
+  d.EachAct fun s a s' => ∀ x, d.says s' d.ground x ≠ d.says s d.ground x →
+    d.kind (d.who a) ≠ Kind.software
+
+def RoadOpen (s : w.State) (p : w.Party) (L : w.Layer) : Prop :=
+  L ≠ d.own p ∧ (L ∈ d.below s (d.own p) ∨ (∃ x, d.may s p Deed.see L x) ∨
+    (L = d.code ∧ d.answersFor s p d.ground))
+
+def CanAlwaysAsk (to : w.State → w.Party → w.Layer → Prop) : Prop :=
+  ∀ s, d.Reached s → ∀ p L, d.here s p → d.ActsInside p → to s p L →
+    ∃ a, d.m.inside a ∧ d.who a = p ∧ d.asks a = some L ∧ d.heard s a
+
+def AskChangesNothing : Prop :=
+  d.EachAct fun s a s' => d.asks a ≠ none → d.Unchanged s s'
+
+def ReplyNamesItsAsk : Prop :=
+  d.EachAct fun s a _ => ∀ q k, d.replies a = some (q, k) → d.heard s a →
+    d.names a q ∧ q ∈ d.record s (d.line q) ∧
+    ∃ L, d.asks q = some L ∧ d.answersFor s (d.who a) L
+
+def CanReplyNow (s : w.State) (q : w.Act) (L : w.Layer) (k : Reply w.Layer w.Thing) : Prop :=
+  ∃ r, d.m.inside r ∧ d.answersFor s (d.who r) L ∧ d.replies r = some (q, k) ∧ d.heard s r
+
+def CanReplyWhileAnswered : Prop :=
+  ∀ s, d.Reached s → ∀ q L, q ∈ d.record s (d.line q) → d.asks q = some L →
+    (∃ p, d.Someone s p ∧ d.answersFor s p L) →
+    (∃ l x, d.CanReplyNow s q L (Reply.there l x)) ∧
+    (∃ l, d.CanReplyNow s q L (Reply.makeHere l)) ∧
+    d.CanAlone (fun p => d.answersFor s p L) s (fun t => d.CanReplyNow t q L Reply.needsCode)
+
+def AskIsShown : Prop :=
+  d.EachAct fun s a s' => ∀ L, d.asks a = some L → d.heard s a →
+    ∀ p, d.answersFor s' p L → d.shown s' p a
+
+def AnswerIsShown : Prop :=
+  d.EachAct fun s a s' => d.heard s a → ∀ q, d.names a q → d.asks q ≠ none →
+    d.shown s' (d.who q) a
+
+def CanRaiseOwnAct : Prop :=
+  ∀ s, d.Reached s → ∀ a, a ∈ d.record s (d.line a) → d.line a ≠ d.own (d.who a) →
+    d.here s (d.who a) →
+    ∃ b, d.m.inside b ∧ d.who b = d.who a ∧ d.asks b = some (d.line a) ∧ d.names b a ∧
+      d.heard s b
+
+def RoadStaysShown : Prop :=
+  (d.EachAct fun s a s' => ∀ L, d.asks a = some L → d.heard s a →
+    ∀ t, d.m.Reach s' t →
+      d.shown t (d.who a) a ∧ ∀ p, d.answersFor t p L → d.shown t p a) ∧
+  d.EachAct fun s a s' => d.heard s a → ∀ q, d.names a q → d.asks q ≠ none →
+    ∀ t, d.m.Reach s' t → d.shown t (d.who q) a
+
+def NoChainRevisits : Prop :=
+  d.EachAct fun s a _ => d.heard s a → ∀ q, PassedFrom d a q →
+    d.asks a ≠ d.asks q ∧ d.asks a ≠ some (d.line q)
+
+def NeedsCodeNamesARequest : Prop :=
+  d.EachAct fun s a _ => ∀ q, d.replies a = some (q, Reply.needsCode) → d.heard s a →
+    d.asks q = some d.ground →
+    ∃ b, d.names a b ∧ d.asks b = some d.code ∧ b ∈ d.record s (d.line b) ∧ d.names b q
+
+def KeepsOldAnswers (d' : Design w) : Prop :=
+  d'.m.birth = d.m.birth ∧
+  ∀ s, d.Reached s → ∀ a, d.m.inside a →
+    d'.m.step s a = d.m.step s a ∧ (d'.heard s a ↔ d.heard s a)
+
+def TakesNothingFromInside (d' : Design w) : Prop :=
+  ∀ a, d.m.inside a → d'.m.inside a
+
+def InsideIsPeopleAgentsRuns : Prop :=
+  ∀ a, d.m.inside a → d.kind (d.who a) ≠ Kind.software ∧ d.kind (d.who a) ≠ Kind.deployer
+
+def OnlyKindMay (k : Kind) (dd : Deed) (L : w.Layer) (X : w.Thing → Prop) : Prop :=
+  d.Always fun s => ∀ p x, X x → d.may s p dd L x → d.kind p = k
+
+def OnlyKindChanges (k : Kind) (L : w.Layer) (X : w.Thing → Prop) : Prop :=
+  ∀ s, d.Reached s → ∀ a x, X x → d.says (d.m.step s a) L x ≠ d.says s L x →
+    d.kind (d.who a) = k
+
+def OnlyKindHolds (k : Kind) (L : w.Layer) : Prop :=
+  d.Always fun s => ∀ p, d.holds s p L → d.kind p = k
+
+def OnlyWith (dd : Deed) (L : w.Layer) (X : w.Thing → Prop) : Prop :=
+  d.EachAct fun s a s' => ∀ x, X x → d.says s' L x ≠ d.says s L x →
+    d.may s (d.who a) dd L x
+
+def BelowOnlyWith (dd : Deed) : Prop :=
+  d.EachAct fun s a s' => ∀ L, d.below s' L ≠ d.below s L →
+    ∃ x, d.may s (d.who a) dd L x
+
+def BorrowersOnlyBorrow : Prop :=
+  d.Always fun s => ∀ p, d.Borrows p → ∀ dd L x, d.may s p dd L x →
+    ∃ q, ¬ d.Borrows q ∧ LentDown d s L p q
+
+def LentIsCapped : Prop :=
+  d.Always fun s => ∀ p, d.Borrows p → ∀ dd L x, d.may s p dd L x →
+    ∃ q, ¬ d.Borrows q ∧ LentDown d s L p q ∧ d.may s q dd L x
+
+def SomeoneMay (L : w.Layer) : Prop :=
+  d.Always fun s => ∀ x, ∃ p, d.may s p Deed.change L x
+
+def AnyOneCanEnd (L : w.Layer) : Prop :=
+  ∀ s, d.Reached s → ∀ p q x, q ≠ p → d.ActsInside q → d.may s q Deed.give L x →
+    d.may s p Deed.give L x →
+    d.CanAlone (fun r => r = q) s (fun t => ¬ d.may t p Deed.give L x)
+
+def StandingIsWholeLayer : Prop :=
+  d.Always fun s => ∀ p dd L x y, d.may s p dd L x → d.may s p dd L y
+
+def NewLayerRestsOnNothing : Prop :=
+  d.EachAct fun s _ s' => ∀ p, ¬ d.here s p → d.here s' p → d.below s' (d.own p) = []
+
+def OldKindsJudgedAsBefore (d' : Design w) (old : w.Act → Prop) : Prop :=
+  d'.m.birth = d.m.birth ∧
+  ∀ s a, old a → d'.m.step s a = d.m.step s a ∧ (d'.heard s a ↔ d.heard s a)
+
+def NoWallAround (L : w.Layer) : Prop :=
+  ∀ s, d.Reached s → ∀ a,
+    (∀ x, d.CanAlone d.ActsInside s (fun t => d.says t L x = d.says (d.m.step s a) L x)) ∧
+    (∀ p dd x, d.may (d.m.step s a) p dd L x →
+      d.CanAlone d.ActsInside s (fun t => d.may t p dd L x))
+
+theorem behind_the_wall (L : w.Layer) (x : w.Thing)
+    (guard : d.OnlyWithStanding L)
+    (nobody : d.Never fun s => ∃ a, d.m.inside a ∧ d.may s (d.who a) Deed.change L x) :
+    d.Always fun s => d.says s L x = d.says d.m.birth L x := by
+  intro s hs
+  obtain ⟨h, hin, rfl⟩ := hs
+  have hI : d.m.Invariant
+      (fun t => d.Reached t ∧ d.says t L x = d.says d.m.birth L x) := by
+    intro t a ht ha
+    obtain ⟨hr, he⟩ := ht
+    refine ⟨d.m.reach_trans hr (d.m.reach_step t a ha), ?_⟩
+    apply Classical.byContradiction
+    intro hne
+    have hch : d.says (d.m.step t a) L x ≠ d.says t L x := by
+      rw [he]
+      exact hne
+    exact nobody t hr ⟨a, ha, guard t hr a ha x hch⟩
+  have key := d.m.invariant_run hI h d.m.birth ⟨d.m.reach_refl _, rfl⟩ hin
+  exact key.2
+
+theorem nobody_raises_herself (given : d.GivenByAHolder) :
+    d.EachAct fun s a s' => ∀ dd L x,
+      d.may s' (d.who a) dd L x → d.may s (d.who a) dd L x := by
+  intro s hs a ha dd L x hmay
+  apply Classical.byContradiction
+  intro hno
+  exact hno (given s hs a ha (d.who a) dd L x hmay hno)
+
+theorem outsiders_alone_never (L : w.Layer) (x : w.Thing)
+    (guard : d.OnlyWithStanding L) (given : d.GivenByAHolder) (C : w.Party → Prop) :
+    ∀ (h : List w.Act) (s : w.State), d.Reached s →
+      (∀ p, C p → ¬ d.may s p Deed.change L x) → d.By C h →
+      d.says (d.m.run s h) L x = d.says s L x ∧
+        ∀ p, C p → ¬ d.may (d.m.run s h) p Deed.change L x := by
+  intro h
+  induction h with
+  | nil =>
+    intro s _ hC _
+    exact ⟨rfl, hC⟩
+  | cons a h ih =>
+    intro s hs hC hby
+    have ha : d.m.inside a ∧ C (d.who a) := hby a (by simp)
+    have hno : ¬ d.may s (d.who a) Deed.change L x := hC _ ha.2
+    have hsame : d.says (d.m.step s a) L x = d.says s L x := by
+      apply Classical.byContradiction
+      intro hne
+      exact hno (guard s hs a ha.1 x hne)
+    have hC' : ∀ p, C p → ¬ d.may (d.m.step s a) p Deed.change L x := by
+      intro p hp hmay
+      exact hno (given s hs a ha.1 p Deed.change L x hmay (hC p hp))
+    have hs' : d.Reached (d.m.step s a) :=
+      d.m.reach_trans hs (d.m.reach_step s a ha.1)
+    have key := ih (d.m.step s a) hs' hC' (fun b hb => hby b (by simp [hb]))
+    exact ⟨key.1.trans hsame, key.2⟩
+
+theorem one_alone_cannot (kept : d.EveryActKept) (ended : d.EndedOnlyByTheNumber)
+    (letIn : d.LetInOnlyByTheNumber) (lowered : d.NumberLoweredOnlyByTheNumber)
+    (closed : d.ClosedOnlyByTheNumber) (two : d.NumberAtLeastTwo) : d.OneAloneCannot := by
+  intro s₀ hs₀ L p q hpq hp₀ hq₀ hopen quiet
+  have key : ∀ (h : List w.Act) (t : w.State), d.Reached t →
+      (d.holds t q L ∧ ¬ d.ClosedForGood t L ∧ 2 ≤ d.number t L ∧
+        (∀ r, d.holds t r L → d.holds s₀ r L) ∧
+        (∀ b, b ∈ d.record t L → d.IsVoice b L → d.who b ≠ p →
+          ¬ d.holds s₀ (d.who b) L)) →
+      d.By (fun r => r = p ∨ ¬ d.holds s₀ r L) h →
+      d.holds (d.m.run t h) q L ∧ ¬ d.ClosedForGood (d.m.run t h) L := by
+    intro h
+    induction h with
+    | nil =>
+      intro t _ inv _
+      exact ⟨inv.1, inv.2.1⟩
+    | cons a h ih =>
+      intro t ht inv hby
+      obtain ⟨hq, hno, hnum, hsub, hquiet⟩ := inv
+      have ha : d.m.inside a ∧ (d.who a = p ∨ ¬ d.holds s₀ (d.who a) L) := hby a (by simp)
+      have ht' : d.Reached (d.m.step t a) := d.m.reach_trans ht (d.m.reach_step t a ha.1)
+
+      have silent : ∀ (said : w.Act → Prop), (∀ b, said b → d.IsVoice b L) →
+          ∀ r, r ≠ p → d.holds s₀ r L → ¬ d.HasSaid t a r L said := by
+        intro said hsaid r hrp hr hhas
+        rcases hhas with ⟨hwho, _, _⟩ | ⟨b, hb, hwho, hsb⟩
+        · rcases ha.2 with h1 | h1
+          · exact hrp (hwho.symm.trans h1)
+          · exact h1 (by rw [hwho]; exact hr)
+        · have h2 := hquiet b hb (hsaid b hsb) (by rw [hwho]; exact hrp)
+          exact h2 (by rw [hwho]; exact hr)
+
+      have notNumber : ∀ (ex : w.Party → Prop) (said : w.Act → Prop),
+          (∀ b, said b → d.IsVoice b L) → ¬ d.TheNumberHasSaid t a L ex said := by
+        intro ex said hsaid hhas
+        obtain ⟨l, hnd, hlen, hall⟩ := hhas
+        obtain ⟨r, hrl, hrp⟩ := exists_ne_of_two p l hnd (Nat.le_trans hnum hlen)
+        obtain ⟨_, hrh, hrs⟩ := hall r hrl
+        exact silent said hsaid r hrp (hsub r hrh) hrs
+      have notAll : ∀ (said : w.Act → Prop), (∀ b, said b → d.IsVoice b L) →
+          ¬ d.AllHaveSaid t a L said := by
+        intro said hsaid hhas
+        exact silent said hsaid q (fun e => hpq e.symm) (hsub q hq) (hhas q hq)
+      have ofVoice : ∀ (v : Voice w.Party) (b : w.Act), d.voice b = some v → d.IsVoice b L := by
+        intro v b hb
+        refine Or.inl ?_
+        intro e
+        rw [hb] at e
+        cases e
+
+      have hno' : ¬ d.ClosedForGood (d.m.step t a) L := by
+        intro hc
+        rcases closed t ht a ha.1 L ⟨q, hq⟩ hc hno with h1 | h1
+        · exact notNumber _ _ (fun b hb => Or.inr hb) h1
+        · exact notAll _ (fun b hb => Or.inr hb) h1
+
+      have hq' : d.holds (d.m.step t a) q L := by
+        apply Classical.byContradiction
+        intro hnq
+        have hwho : d.who a ≠ q := by
+          intro e
+          rcases ha.2 with h1 | h1
+          · exact hpq (h1.symm.trans e)
+          · exact h1 (by rw [e]; exact hsub q hq)
+        exact notNumber _ _ (fun b hb => ofVoice _ b hb)
+          (ended t ht a ha.1 L q hq hnq hwho hno')
+
+      have hnum' : 2 ≤ d.number (d.m.step t a) L := by
+        apply Classical.byContradiction
+        intro hlt
+        have hlow : d.number (d.m.step t a) L < d.number t L := by omega
+        rcases lowered t ht a ha.1 L ⟨q, hq⟩ hlow with h1 | h1
+        · exact notNumber _ _ (fun b hb => ofVoice _ b hb) h1
+        · exact notAll _ (fun b hb => ofVoice _ b hb) h1
+
+      have hsub' : ∀ r, d.holds (d.m.step t a) r L → d.holds s₀ r L := by
+        intro r hr
+        apply Classical.byContradiction
+        intro hnr
+        have hnt : ¬ d.holds t r L := fun h => hnr (hsub r h)
+        rcases letIn t ht a ha.1 L r ⟨q, hq⟩ hnt hr with h1 | h1
+        · exact notNumber _ _ (fun b hb => ofVoice _ b hb) h1
+        · exact notAll _ (fun b hb => ofVoice _ b hb) h1
+
+      have hquiet' : ∀ b, b ∈ d.record (d.m.step t a) L → d.IsVoice b L → d.who b ≠ p →
+          ¬ d.holds s₀ (d.who b) L := by
+        intro b hb hv hbp
+        have hk := kept t ht a ha.1
+        by_cases hl : d.line a = L
+        · have hrec : d.record (d.m.step t a) L = d.record t L ++ [a] := by
+            rw [← hl]
+            exact hk.1
+          rw [hrec] at hb
+          rcases List.mem_append.mp hb with h1 | h1
+          · exact hquiet b h1 hv hbp
+          · have hba : b = a := by simpa using h1
+            rcases ha.2 with h2 | h2
+            · exact absurd (by rw [hba]; exact h2) hbp
+            · rw [hba]
+              exact h2
+        · have hrec : d.record (d.m.step t a) L = d.record t L :=
+            hk.2 L (fun e => hl e.symm)
+          rw [hrec] at hb
+          exact hquiet b hb hv hbp
+      exact ih (d.m.step t a) ht' ⟨hq', hno', hnum', hsub', hquiet'⟩
+        (fun b hb => hby b (by simp [hb]))
+  intro h hby
+  exact key h s₀ hs₀ ⟨hq₀, hopen, two s₀ hs₀ L p q hpq hp₀ hq₀, fun r hr => hr, quiet⟩ hby
+
+theorem old_record_runs_the_same (d' : Design w) (keeps : d.KeepsOldAnswers d') :
+    ∀ (h : List w.Act) (s : w.State), d.Reached s → d.m.Inside h →
+      d'.m.run s h = d.m.run s h := by
+  intro h
+  induction h with
+  | nil =>
+    intro s _ _
+    rfl
+  | cons a h ih =>
+    intro s hs hin
+    have ha : d.m.inside a := hin a (by simp)
+    have hstep : d'.m.step s a = d.m.step s a := (keeps.2 s hs a ha).1
+    have hs' : d.Reached (d.m.step s a) :=
+      d.m.reach_trans hs (d.m.reach_step s a ha)
+    show d'.m.run (d'.m.step s a) h = d.m.run (d.m.step s a) h
+    rw [hstep]
+    exact ih (d.m.step s a) hs' (fun b hb => hin b (by simp [hb]))
+
+def W1 : Prop :=
+  ∃ s u m ask rep rep' l x l', d.Reached s ∧ d.m.inside ask ∧ d.m.inside rep ∧
+    d.m.inside rep' ∧ d.kind u = Kind.person ∧ d.here s u ∧
+    d.ground ∈ d.below s (d.own u) ∧
+    d.who ask = u ∧ d.asks ask = some d.ground ∧ d.heard s ask ∧
+    ∃ s₁, s₁ = d.m.step s ask ∧ d.answersFor s₁ m d.ground ∧ d.shown s₁ m ask ∧
+      d.who rep = m ∧ d.replies rep = some (ask, Reply.there l x) ∧ d.heard s₁ rep ∧
+      d.who rep' = m ∧ d.replies rep' = some (ask, Reply.makeHere l') ∧ d.heard s₁ rep' ∧
+      d.shown (d.m.step s₁ rep) u rep
+
+def W2 : Prop :=
+  ∃ s m u a b x v, d.Reached s ∧ d.m.inside a ∧ d.m.inside b ∧ m ≠ u ∧
+    d.kind m = Kind.person ∧ d.here s m ∧ d.here s u ∧
+    d.says s d.ground x = Overlay.Says.silent ∧
+    d.says s (d.own u) x = Overlay.Says.silent ∧
+    d.who a = m ∧ d.line a = d.ground ∧ d.heard s a ∧
+    ∃ s₁, s₁ = d.m.step s a ∧ d.says s₁ d.ground x = Overlay.Says.value v ∧
+      a ∈ d.record s₁ d.ground ∧ d.reads s₁ (d.own u) x = Overlay.Says.value v ∧
+      d.who b = u ∧ d.line b = d.ground ∧ ¬ d.heard s₁ b ∧
+      d.says (d.m.step s₁ b) d.ground x = Overlay.Says.value v
+
+def W3 : Prop :=
+  ∃ s p₁ p₂ p₃ a₂ a₃ h₄ a₅ x y, d.Reached s ∧ d.m.inside a₂ ∧ d.m.inside a₃ ∧
+    d.m.inside a₅ ∧ p₁ ≠ p₂ ∧ p₁ ≠ p₃ ∧ p₂ ≠ p₃ ∧ x ≠ y ∧
+    d.holds s p₁ d.ground ∧ (∀ q, d.holds s q d.ground → q = p₁) ∧
+    d.here s p₂ ∧ d.here s p₃ ∧
+    ¬ d.may s p₃ Deed.change d.ground x ∧ ¬ d.may s p₃ Deed.change d.ground y ∧
+    d.who a₂ = p₁ ∧ d.heard s a₂ ∧
+    ∃ s₂, s₂ = d.m.step s a₂ ∧ d.holds s₂ p₂ d.ground ∧
+      d.who a₃ = p₁ ∧ d.heard s₂ a₃ ∧
+      ∃ s₃, s₃ = d.m.step s₂ a₃ ∧ d.may s₃ p₃ Deed.change d.ground x ∧
+        ¬ d.may s₃ p₃ Deed.change d.ground y ∧ ¬ d.holds s₃ p₃ d.ground ∧
+        d.By (fun r => r = p₁ ∨ r = p₂) h₄ ∧
+        ∃ s₄, s₄ = d.m.run s₃ h₄ ∧ ¬ d.may s₄ p₃ Deed.change d.ground x ∧
+          d.who a₅ = p₁ ∧ ¬ d.heard s₄ a₅ ∧
+          d.holds (d.m.step s₄ a₅) p₁ d.ground ∧ d.holds (d.m.step s₄ a₅) p₂ d.ground
+
+def W4 : Prop :=
+  ∃ s p g r a₁ a₂ a₃ a₄ a₅ x v, d.Reached s ∧ d.m.inside a₁ ∧ d.m.inside a₂ ∧
+    d.m.inside a₃ ∧ d.m.inside a₄ ∧ d.m.inside a₅ ∧
+    d.kind p = Kind.person ∧ d.kind g = Kind.agent ∧ d.kind r = Kind.run ∧
+    d.holds s p (d.own p) ∧ d.who a₁ = p ∧ d.heard s a₁ ∧
+    ∃ s₁, s₁ = d.m.step s a₁ ∧ d.may s₁ g Deed.change (d.own p) x ∧
+      d.lent s₁ g Deed.change (d.own p) x p ∧
+      d.who a₂ = g ∧ d.line a₂ = d.own p ∧ d.heard s₁ a₂ ∧
+      ∃ s₂, s₂ = d.m.step s₁ a₂ ∧ d.says s₂ (d.own p) x = Overlay.Says.value v ∧
+        d.who a₃ = g ∧ d.heard s₂ a₃ ∧
+        ∃ s₃, s₃ = d.m.step s₂ a₃ ∧ d.may s₃ r Deed.change (d.own p) x ∧
+          d.lent s₃ r Deed.change (d.own p) x g ∧
+          d.who a₄ = p ∧ d.heard s₃ a₄ ∧
+          ∃ s₄, s₄ = d.m.step s₃ a₄ ∧ ¬ d.may s₄ g Deed.change (d.own p) x ∧
+            ¬ d.may s₄ r Deed.change (d.own p) x ∧
+            d.who a₅ = g ∧ d.line a₅ = d.own p ∧ ¬ d.heard s₄ a₅ ∧
+            d.holds (d.m.step s₄ a₅) p (d.own p)
+
+def W5 : Prop :=
+  ∃ s p a b x v, d.Reached s ∧ d.m.inside a ∧ d.m.inside b ∧
+    d.kind p = Kind.person ∧ ¬ d.here s p ∧ d.heard s a ∧
+    ∃ s₁, s₁ = d.m.step s a ∧ d.here s₁ p ∧ d.holds s₁ p (d.own p) ∧
+      d.ground ∈ d.below s₁ (d.own p) ∧ d.staysAt s₁ (d.own p) d.ground = none ∧
+      (∀ y, d.reads s₁ (d.own p) y = d.says s₁ d.ground y) ∧
+      d.who b = p ∧ d.line b = d.own p ∧ d.heard s₁ b ∧
+      d.says (d.m.step s₁ b) (d.own p) x = Overlay.Says.value v
+
+def W6 : Prop :=
+  ∃ s p b a₁ a₂ a₃ a₄ x v v', d.Reached s ∧ d.m.inside a₁ ∧ d.m.inside a₂ ∧
+    d.m.inside a₃ ∧ d.m.inside a₄ ∧ p ≠ b ∧ v ≠ v' ∧ d.here s p ∧ d.here s b ∧
+    d.says s (d.own p) x = Overlay.Says.value v ∧
+    d.says s (d.own b) x = Overlay.Says.silent ∧
+    d.who a₁ = p ∧ d.heard s a₁ ∧
+    ∃ s₁, s₁ = d.m.step s a₁ ∧ d.may s₁ b Deed.see (d.own p) x ∧
+      d.who a₂ = b ∧ d.heard s₁ a₂ ∧
+      ∃ s₂, s₂ = d.m.step s₁ a₂ ∧ d.own p ∈ d.below s₂ (d.own b) ∧
+        d.reads s₂ (d.own b) x = Overlay.Says.value v ∧
+        d.who a₃ = p ∧ d.heard s₂ a₃ ∧
+        ∃ s₃, s₃ = d.m.step s₂ a₃ ∧ d.says s₃ (d.own p) x = Overlay.Says.value v' ∧
+          d.reads s₃ (d.own b) x = Overlay.Says.value v' ∧
+          d.who a₄ = b ∧ d.asks a₄ = some (d.own p) ∧ d.heard s₃ a₄ ∧
+          d.shown (d.m.step s₃ a₄) p a₄
+
+def W7 : Prop :=
+  ∃ s p m a x v, d.Reached s ∧ d.m.inside a ∧ p ≠ m ∧ d.here s p ∧
+    d.says s (d.own p) x = Overlay.Says.value v ∧
+    d.says s d.ground x = Overlay.Says.silent ∧
+    ¬ d.may s p Deed.change d.ground x ∧
+    d.who a = m ∧ d.line a = d.ground ∧ d.heard s a ∧
+    ∃ s₁, s₁ = d.m.step s a ∧ d.says s₁ d.ground x = Overlay.Says.value v ∧
+      ¬ d.may s₁ p Deed.change d.ground x ∧
+      ∀ q dd, d.may s₁ q dd d.ground x →
+        TiesTo d s₁ dd d.ground x (fun r => d.holds s₁ r d.ground) q
+
+def W8 : Prop :=
+  ∃ s m t u P h₁ h₂ a₃ a₅ x v, d.Reached s ∧ m ≠ t ∧ m ≠ u ∧ t ≠ u ∧ P ≠ d.ground ∧
+    d.here s t ∧ d.here s u ∧ d.says s d.ground x = Overlay.Says.silent ∧
+    d.reads s (d.own t) x = Overlay.Says.silent ∧
+    d.reads s (d.own u) x = Overlay.Says.silent ∧
+    d.By (fun r => r = m) h₁ ∧
+    ∃ s₁, s₁ = d.m.run s h₁ ∧ d.says s₁ P x = Overlay.Says.value v ∧
+      d.says s₁ d.ground x = Overlay.Says.silent ∧
+      d.By (fun r => r = m ∨ r = t) h₂ ∧
+      ∃ s₂, s₂ = d.m.run s₁ h₂ ∧ d.reads s₂ (d.own t) x = Overlay.Says.value v ∧
+        d.reads s₂ (d.own u) x = Overlay.Says.silent ∧
+        d.says s₂ d.ground x = Overlay.Says.silent ∧
+        d.m.inside a₃ ∧ d.who a₃ = m ∧ d.heard s₂ a₃ ∧
+        ∃ s₃, s₃ = d.m.step s₂ a₃ ∧ d.says s₃ d.ground x = Overlay.Says.value v ∧
+          d.reads s₃ (d.own u) x = Overlay.Says.value v ∧
+          d.m.inside a₅ ∧ d.who a₅ = m ∧ d.heard s₃ a₅ ∧
+          d.says (d.m.step s₃ a₅) d.ground x ≠ Overlay.Says.value v ∧
+          d.reads (d.m.step s₃ a₅) (d.own u) x = d.says (d.m.step s₃ a₅) d.ground x
+
+def W9 (d' : Design w) : Prop :=
+  ∃ s u m q b a r l x, d.Reached s ∧ d.who q = u ∧ d.asks q = some d.ground ∧
+    q ∈ d.record s (d.line q) ∧ d.who b = m ∧ d.asks b = some d.code ∧ d.names b q ∧
+    b ∈ d.record s (d.line b) ∧ d.answersFor s m d.ground ∧
+    d.KeepsOldAnswers d' ∧ d.TakesNothingFromInside d' ∧
+    d'.m.inside a ∧ d'.who a = m ∧ ¬ d.heard s a ∧ d'.heard s a ∧
+    ∃ s₁, s₁ = d'.m.step s a ∧ d'.m.inside r ∧ d'.who r = m ∧
+      d'.replies r = some (q, Reply.there l x) ∧ d'.heard s₁ r ∧
+      d'.shown (d'.m.step s₁ r) u r
+
+def W10 : Prop :=
+  ∃ s u h L a b c x, d.Reached s ∧ d.m.inside a ∧ d.m.inside b ∧ d.m.inside c ∧
+    u ≠ h ∧ L ≠ d.own u ∧ ¬ d.may s u Deed.change L x ∧
+    d.who a = u ∧ d.line a = L ∧ ¬ d.heard s a ∧
+    ∃ s₁, s₁ = d.m.step s a ∧ a ∈ d.record s₁ L ∧
+      d.who b = u ∧ d.asks b = some L ∧ d.names b a ∧ d.heard s₁ b ∧
+      ∃ s₂, s₂ = d.m.step s₁ b ∧ d.answersFor s₂ h L ∧ d.shown s₂ h b ∧
+        d.who c = h ∧ d.heard s₂ c ∧ d.may (d.m.step s₂ c) u Deed.change L x
+
+end Design
+
+structure Holds {w : Sorts} (d : Design w) (named : w.Party → Prop) : Prop where
+  recordGrows : d.RecordGrows
+  everyActKept : d.EveryActKept
+  refusedChangesNothing : d.RefusedChangesNothing
+  actsChangeOnlyTheirLayer : d.ActsChangeOnlyTheirLayer
+  namesOnlyEarlier : d.NamesOnlyEarlier
+  sameInAnyOrder : d.SameInAnyOrder
+  nothingByName : d.NothingByName named
+  pointsKeep : d.PointsKeep
+  ownIsOnesOwn : d.OwnIsOnesOwn
+  onlyWithStanding : ∀ L, d.OnlyWithStanding L
+  givenByAHolder : d.GivenByAHolder
+  holdingGivenByAHolder : d.HoldingGivenByAHolder
+  layerDeedsAreHolders : d.LayerDeedsAreHolders
+  tiesBackToAPerson : d.TiesBackToAPerson
+  nothingComesAlong : d.NothingComesAlong
+  holdersArePeople : d.HoldersArePeople
+  holderMayAll : d.HolderMayAll
+  canLend : d.CanLend
+  agentCanAnswerFor : d.AgentCanAnswerFor
+  lentNeverEndsItsSource : d.LentNeverEndsItsSource
+  thoseWhoMayCan : d.ThoseWhoMayCan d.ground
+  someoneInsideMay : d.SomeoneInsideMay d.ground
+  someoneInsideHolds : d.SomeoneInsideHolds d.ground
+  contentCanBeAdded : d.ContentCanBeAdded
+  canGive : d.CanGive d.ground
+  canGiveJustThis : d.CanGiveJustThis d.ground
+  enoughCanEnd : d.EnoughCanEnd
+  endedOnlyByTheNumber : d.EndedOnlyByTheNumber
+  letInOnlyByTheNumber : d.LetInOnlyByTheNumber
+  numberLoweredOnlyByTheNumber : d.NumberLoweredOnlyByTheNumber
+  closedOnlyByTheNumber : d.ClosedOnlyByTheNumber
+  numberAtLeastTwo : d.NumberAtLeastTwo
+  holdersCanEnd : d.HoldersCanEnd
+  closedOnlyOnPurpose : d.ClosedOnlyOnPurpose
+  holdersCanClose : d.HoldersCanClose
+  canBeMadeToDecideBy : d.CanBeMadeToDecideBy
+  decidedByIsData : d.DecidedByIsData
+  decidedByReachesAll : d.DecidedByReachesAll
+  judgedAtItsPoint : d.JudgedAtItsPoint
+  pointNeverGoesBack : d.PointNeverGoesBack
+  canAlwaysBringUp : d.CanAlwaysBringUp
+  decidesAtThePoint : d.DecidesAtThePoint
+  readIsNearestFirst : d.ReadIsNearestFirst
+  everyoneMaySeeGround : d.EveryoneMaySeeGround
+  anyoneCanRestOnGround : d.AnyoneCanRestOnGround
+  entryFollowsGround : d.EntryFollowsGround
+  canStayOrFollow : d.CanStayOrFollow
+  readsMoveOnlyWithWhatSheFollows : d.ReadsMoveOnlyWithWhatSheFollows
+  entryGivesOwnLayer : d.EntryGivesOwnLayer
+  canAlwaysEnter : d.CanAlwaysEnter
+  canAddToOwn : d.CanAddToOwn
+  canMakeALayer : d.CanMakeALayer
+  canTakeBackOwn : d.CanTakeBackOwn
+  canRestOnAnother : d.CanRestOnAnother
+  canMoveToGround : d.CanMoveToGround
+  canBeTriedFirst : d.CanBeTriedFirst
+  nothingExposed : d.NothingExposed
+  shownOnlyIfHers : d.ShownOnlyIfHers
+  whoAnswersSees : d.WhoAnswersSees
+  groundAnswerersAreItsMaintainers : d.GroundAnswerersAreItsMaintainers
+  softwareIsOnlyAName : d.SoftwareIsOnlyAName
+  groundChangedAsOneself : d.GroundChangedAsOneself
+  canAlwaysAsk : d.CanAlwaysAsk d.RoadOpen
+  askChangesNothing : d.AskChangesNothing
+  replyNamesItsAsk : d.ReplyNamesItsAsk
+  canReplyWhileAnswered : d.CanReplyWhileAnswered
+  askIsShown : d.AskIsShown
+  answerIsShown : d.AnswerIsShown
+  canRaiseOwnAct : d.CanRaiseOwnAct
+  roadStaysShown : d.RoadStaysShown
+  noChainRevisits : d.NoChainRevisits
+  needsCodeNamesARequest : d.NeedsCodeNamesARequest
+
+structure Deploy {w : Sorts} (d d' : Design w) : Prop where
+  keepsOldAnswers : d.KeepsOldAnswers d'
+  takesNothingFromInside : d.TakesNothingFromInside d'
+
+structure Runs {w : Sorts} (d : Design w) : Prop where
+  w1 : d.W1
+  w2 : d.W2
+  w3 : d.W3
+  w4 : d.W4
+  w5 : d.W5
+  w6 : d.W6
+  w7 : d.W7
+  w8 : d.W8
+  w9 : ∃ d' : Design w, d.W9 d'
+  w10 : d.W10
+
+namespace Sketch
+
+open Softland.SharedLane
+
+abbrev sorts : Sorts where
+  State := Shared
+  Act := Sent
+  Party := SharedLane.Party
+  Layer := Unit
+  Thing := Unit
+  Val := Nat
+
+def design (keeps : List SharedLane.Party → Bool) (birth : Shared) : Design sorts where
+  m := machine keeps birth
+  who := fun a => a.who
+  kind := fun p =>
+    match p with
+    | SharedLane.Party.system => Kind.software
+    | SharedLane.Party.person _ => Kind.person
+  line := fun _ => ()
+  names := fun _ _ => False
+  heard := fun g a => a.who ∈ g.owners
+  record := fun _ _ => []
+  says := fun g _ _ => Overlay.Says.value g.setting
+  below := fun _ _ => []
+  reads := fun g _ _ => Overlay.Says.value g.setting
+  ground := ()
+  code := ()
+  own := fun _ => ()
+  here := fun _ _ => True
+  may := fun g p _ _ _ => p ∈ g.owners
+  cameFrom := fun _ _ _ _ _ _ => False
+  lent := fun _ _ _ _ _ _ => False
+  answersFor := fun g p _ => p ∈ g.owners
+  asks := fun _ => none
+  replies := fun _ => none
+  shown := fun _ _ _ => False
+  decidesBy := fun _ _ _ => False
+  holds := fun g p _ => p ∈ g.owners
+  number := fun _ _ => 1
+  closes := fun _ => none
+  staysAt := fun _ _ _ => none
+  saidAt := fun g _ _ _ => Overlay.Says.value g.setting
+  judgedAt := fun _ _ => 0
+  voice := fun _ => none
+
+theorem guard (keeps : List SharedLane.Party → Bool) (birth : Shared) :
+    (design keeps birth).OnlyWithStanding () := by
+  intro s _ a _ x hx
+  show a.who ∈ s.owners
+  apply Classical.byContradiction
+  intro hn
+  apply hx
+  show Overlay.Says.value (step keeps s a).setting = Overlay.Says.value s.setting
+  rw [step_of_not_owner keeps s a hn]
+
+theorem setting_stays (keeps : List SharedLane.Party → Bool) :
+    (design keeps today).Always fun s =>
+      (design keeps today).says s () () = (design keeps today).says today () () := by
+  apply Design.behind_the_wall (design keeps today) () () (guard keeps today)
+  intro s hs hex
+  obtain ⟨a, ha, hmay⟩ := hex
+  have hst : s = today := wall keeps today s hs
+  have h1 : a.who ∈ s.owners := hmay
+  rw [hst] at h1
+  have h2 : a.who ≠ SharedLane.Party.system := ha
+  simp [today] at h1
+  exact h2 h1
+
+theorem someone_inside_may (keeps : List SharedLane.Party → Bool)
+    (rule : LeavesAnActor keeps) :
+    (design keeps mended).SomeoneInsideMay () := by
+  intro s hs x
+  obtain ⟨p, hp, hne⟩ := someone_can_act keeps rule mended s hs
+  refine ⟨p, ⟨?_, ⟨⟨p, Act.setting 0⟩, hne, rfl⟩, trivial⟩, hp⟩
+  cases p with
+  | system => exact absurd rfl hne
+  | person n => exact Or.inl rfl
+
+end Sketch
+
+end Softland.Theory
