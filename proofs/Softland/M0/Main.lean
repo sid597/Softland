@@ -14,6 +14,8 @@ import Softland.M0.Forms
     m0 search WORLD D DI          states at each depth within D by every act and within
                                   DI by acts from inside, and the searches of the page
     m0 forms [CHECK]              every check of `Softland.M0.Forms`, or the one named
+    m0 check FILE [NAME]          a history held to the checks of each act and of each
+                                  state (those whose name begins NAME)
 
 WORLD is `full` or `small` (`Softland.M0.World`). The Clojure harness under
 `proofs/compare/` reads what `replay` and `sweep` write.
@@ -235,8 +237,18 @@ def search (w : World) (wname : String) (depthAll depthInside : Nat) : IO UInt32
   IO.println s!"the two searches: {t4 - t3} ms and {t5 - t4} ms"
   return 0
 
+/-- A history file held to the checks of `Softland.M0.Forms` said of each act
+and of every state. -/
+def check (path : String) (only : Option String) : IO UInt32 := do
+  match parseHistory (← IO.FS.readFile path) World.full.yesTable with
+  | .error e => IO.eprintln e; return 1
+  | .ok h =>
+    if h.start != "birth" then IO.eprintln "check: a history from birth"; return 1
+    Softland.M0.Forms.onHistory h.acts only
+    return 0
+
 def usage : String :=
-  "m0 birth | m0 forms [CHECK] | m0 replay FILE | m0 sweep full|small DEPTH OUT [START-HISTORY] | m0 search full|small DEPTH DEPTH-FROM-INSIDE"
+  "m0 birth | m0 forms [CHECK] | m0 check FILE [NAME] | m0 replay FILE | m0 sweep full|small DEPTH OUT [START-HISTORY] | m0 search full|small DEPTH DEPTH-FROM-INSIDE"
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -256,6 +268,8 @@ def main (args : List String) : IO UInt32 := do
       | .ok h => sweep w wn d out h.acts h.yeses
       | .error e => IO.eprintln e; return 1
     | _, _ => IO.eprintln usage; return 2
+  | ["check", path] => check path none
+  | ["check", path, n] => check path (some n)
   | ["forms"] => Softland.M0.Forms.all none; return 0
   | ["forms", n] => Softland.M0.Forms.all (some n); return 0
   | ["search", wn, d, di] =>

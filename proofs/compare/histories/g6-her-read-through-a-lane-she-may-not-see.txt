@@ -1,0 +1,13 @@
+# Run 2, page 6. The common start: the second person makes u100 (the lane
+# Auth keeps for the first person), in which the first person then may do
+# nothing; the first person makes u101 and rests it on u100. Then one act of
+# the second person in u100. A read from u101 (whose reader by name is the
+# second person, by the reading of run 1) moves, and the first person holds
+# u101 (NothingExposed, by the documents: reads are not compared).
+start birth
+x10 person.2 u100 - | u100 depot streaming | u3 permission P(h=person.2,a=all,c=dg:u100,by=person.2)
+x11 person.1 u101 - | u101 depot streaming | u6 permission P(h=person.1,a=all,c=dg:u101,by=person.1)
+x12 person.1 u101 u6 | u101 builds-on lanes:2
+x13 person.2 u100 u3 | n9 n10 v1
+# Her own acts in u100 are refused, before and after.
+x14 person.1 u100 - | n9 n10 v1

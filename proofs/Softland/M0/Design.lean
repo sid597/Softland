@@ -8,9 +8,11 @@ import Softland.M0.Read
 The store's gate at `f12eebfb` (M0), filled into the questions that every
 design answers (`Softland.Theory.Design`), so that each sentence of
 `Theory.lean` is stated of M0 in Lean. The reading is the one of the brief
-`proofs/pages/briefs/run-1/b2-m0-against-the-forms.md`; where the code makes
-a line of it wrong, this file builds what the code supports and
-`proofs/pages/6-m0-against-the-forms.md` says so.
+`proofs/pages/briefs/run-1/b2-m0-against-the-forms.md` for the questions of
+RUN 1, and of `proofs/pages/briefs/run-2/b1-m0-against-the-theory.md` for the
+seven that RUN 2 added; where the code makes a line of it wrong, this file
+builds what the code supports and `proofs/pages/6-m0-against-the-theory.md`
+says so.
 
 Each question is first a computable function of the rows (`State`), used by
 the checks in `Softland.M0.Forms`; the design then reads them off the rows
@@ -60,6 +62,24 @@ The answers, in one line each:
 * **Decides by**: the store's own things that the gate or the read reads: a
   permission's id, every setting on the lane, the limits. Fixed by the code.
 * **Asks, replies, names, shown**: M0 has none.
+
+The seven of RUN 2:
+
+* **Holds**: an owner of the lane, as answers for (the gate's owners table):
+  an owner's permission over the lane's default group that stands on its own.
+  The software's name can hold; an agent cannot, since what it has is lent.
+* **Number**: 1 in every lane: one owner alone does each deed over the lane.
+* **Closes**: no act says "close".
+* **Stays at**: nothing stays at a point. **Said at**: M0 keeps no past; a
+  lane "said at" every point what it says now. Every result that leans on it
+  is marked "M0 keeps no points".
+* **Judged at**: 0 for every act: the gate judges an act by its own lane's
+  rows alone.
+* **Voice**: read off the act alone, as the theory asks. A fact that writes an
+  owner's permission of the lane (a give, or a change that raises one) names
+  its holder: "let her in". An end names a permission's id and no party, so
+  M0's act cannot say "end her holding": no act of M0 has that voice. Nothing
+  sets a number.
 -/
 
 namespace Softland.M0.Design
@@ -275,6 +295,17 @@ def answersFor (s : State) (p L : Id) : Bool :=
 def decidesBy (L : Id) (x : Thing) : Bool :=
   x.2.store && (if x.2 == .permission then x.1.isUuid else x.1 == L)
 
+/-- What an act says about its lane itself, read off the act: the first fact
+that writes an owner's permission of the lane lets its holder in. An end
+names an id, not a party, and says nothing. -/
+def voiceOf (a : Act) : Option (Softland.Theory.Voice Id) :=
+  a.facts.findSome? fun f =>
+    if f.k == .permission then
+      match f.perm with
+      | some v => if ownerOfTheLane a.lane (some v) then some (.letIn v.holder) else none
+      | none => none
+    else none
+
 /-! ## The design -/
 
 /-- The design's state: the rows, and the line of every act, heard or
@@ -326,6 +357,13 @@ def design (r : Roots) (ins : Act → Bool) (startSees : Bool := false) : Softla
   replies := fun _ => none
   shown := fun _ _ _ => False
   decidesBy := fun _ L x => decidesBy L x = true
+  holds := fun s p L => answersFor s.view p L = true
+  number := fun _ _ => 1
+  closes := fun _ => none
+  staysAt := fun _ _ _ => none
+  saidAt := fun s L _ x => says s.view L x
+  judgedAt := fun _ _ => 0
+  voice := voiceOf
 
 /-- The roots of the small and the full world: agent 1 is the first person's. -/
 abbrev roots : Roots := World.full.roots
@@ -372,32 +410,46 @@ theorem everyActKept : (design r ins ss).EveryActKept := by
       exact fun h => hL h.symm
     simp [this]
 
+
+/-- Every question but "heard", "shown" and the line reads the rows with the
+answers forgotten: two states with the same such rows answer them alike. -/
+theorem unchanged_of_view (s t : DState) (e : t.rows.forgetAnswers = s.rows.forgetAnswers) :
+    (design r ins ss).Unchanged s t := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro L; funext x; show says s.view L x = says t.view L x; simp only [DState.view, e]
+  · intro L; funext x; show reads s.view L x = reads t.view L x; simp only [DState.view, e]
+  · intro L; show below s.view L = below t.view L; simp only [DState.view, e]
+  · intro _ _; rfl
+  · intro p dd L x
+    show may ss s.view p dd L x = true ↔ may ss t.view p dd L x = true
+    simp only [DState.view, e]
+  · intro p dd L x q
+    show cameFrom ss s.view p dd L x q = true ↔ cameFrom ss t.view p dd L x q = true
+    simp only [DState.view, e]
+  · intro p dd L x q
+    show lent ss s.view p dd L x q = true ↔ lent ss t.view p dd L x q = true
+    simp only [DState.view, e]
+  · intro p L
+    show answersFor s.view p L = true ↔ answersFor t.view p L = true
+    simp only [DState.view, e]
+  · intro _; rfl
+  · intro p L
+    show answersFor s.view p L = true ↔ answersFor t.view p L = true
+    simp only [DState.view, e]
+  · intro _ _; exact Iff.rfl
+  · intro p
+    show here r s.view p = true ↔ here r t.view p = true
+    simp only [DState.view, e]
+
 /-- **A refused act changes nothing** but the record: every question reads
 the rows, and a refused act writes none of them. -/
 theorem refusedChangesNothing : (design r ins ss).RefusedChangesNothing := by
   intro s _ a _ hn
-  have hv : (step s.rows a).forgetAnswers = s.rows.forgetAnswers := view_of_not_passed s.rows a hn
-  have e : ((dmachine ins).step s a).view = s.view := hv
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro L x; show Design.says ((dmachine ins).step s a).view L x = Design.says s.view L x; rw [e]
-  · intro L x; show Design.reads ((dmachine ins).step s a).view L x = Design.reads s.view L x; rw [e]
-  · intro L; show Design.below ((dmachine ins).step s a).view L = Design.below s.view L; rw [e]
-  · intro p dd L x; show may ss ((dmachine ins).step s a).view p dd L x = true ↔ may ss s.view p dd L x = true; rw [e]
-  · intro L x; exact Iff.rfl
+  exact unchanged_of_view r ins ss s ((dmachine ins).step s a) (view_of_not_passed s.rows a hn)
 
-/-- **Fixed at the first start**: what the gate and the read decide by is the
-code's, the same in every state. -/
-theorem decidedByIsFixed : (design r ins ss).DecidedByIsFixed := by
-  intro s _ L x h
-  exact h
-
-/-- So nothing can come to be decided by. -/
-theorem not_canComeToBeDecidedBy : ¬ (design r ins ss).CanComeToBeDecidedBy := by
-  rintro ⟨L, x, hn, h, _, hx⟩
-  exact hn hx
-
-/-! Empty on M0: M0 has no names, asks, replies, nor anyone shown an act.
-Each of these holds only for that. -/
+/-! Empty on M0: M0 has no names, asks, replies, nor anyone shown an act; its
+number never moves, and no act is judged at a point. Each of these holds only
+for that. -/
 
 theorem empty_namesOnlyEarlier : (design r ins ss).NamesOnlyEarlier := by
   intro _ _ _ _ _ b hb; exact hb.elim
@@ -407,8 +459,6 @@ theorem empty_askChangesNothing : (design r ins ss).AskChangesNothing := by
   intro _ _ _ _ h; exact absurd rfl h
 theorem empty_replyNamesItsAsk : (design r ins ss).ReplyNamesItsAsk := by
   intro _ _ _ _ q k h; cases h
-theorem empty_canAlwaysReply : (design r ins ss).CanAlwaysReply := by
-  intro _ _ q L _ h; cases h
 theorem empty_canReplyWhileAnswered : (design r ins ss).CanReplyWhileAnswered := by
   intro _ _ q L _ h; cases h
 theorem empty_askIsShown : (design r ins ss).AskIsShown := by
@@ -422,6 +472,27 @@ theorem empty_noChainRevisits : (design r ins ss).NoChainRevisits := by
   cases hp with
   | one _ _ h _ _ => exact absurd rfl h
   | more _ _ _ h _ _ => exact absurd rfl h
+theorem empty_needsCodeNamesARequest : (design r ins ss).NeedsCodeNamesARequest := by
+  intro _ _ _ _ q h; cases h
+/-- The number is 1 in every state, so it is never lowered. -/
+theorem empty_numberLoweredOnlyByTheNumber : (design r ins ss).NumberLoweredOnlyByTheNumber := by
+  intro _ _ _ _ L _ h; exact absurd h (Nat.lt_irrefl 1)
+/-- Every act is judged at the point 0, which never moves. -/
+theorem empty_pointNeverGoesBack : (design r ins ss).PointNeverGoesBack := by
+  intro _ _ _ _
+  exact ⟨fun _ _ => rfl, fun _ => Nat.le_refl 0, fun _ => ⟨Nat.zero_le _, fun _ _ => Nat.le_refl 0⟩⟩
+
+/-- **No verdict at a point** (M0 keeps no points): what the base said at a
+point is what it says now, so two states in which the base says the same now
+never differ in what it said at the point where an act is judged. -/
+theorem not_decidesAtThePoint : ¬ (design r ins ss).DecidesAtThePoint := by
+  rintro ⟨x, a, s, t, _, _, _, _, ⟨_, hsays, hsaid, _⟩, _, _⟩
+  exact hsaid (hsays x)
+
+/-- **Not one's own alone**: the software's name has the base as its own. M0
+gives the system no lane but the base, and an agent none (its own is its
+person's). -/
+theorem not_ownIsOnesOwn : ¬ (design r ins ss).OwnIsOnesOwn := fun h => (h.2 .system).1 rfl
 
 /-- From inside, sent as herself: never under the software's name. -/
 theorem insideIsPeopleAgentsRuns_self : (design r insideSelf ss).InsideIsPeopleAgentsRuns := by
@@ -430,6 +501,12 @@ theorem insideIsPeopleAgentsRuns_self : (design r insideSelf ss).InsideIsPeopleA
   show kindOf a.who ≠ _ ∧ kindOf a.who ≠ _
   unfold insideSelf at ha'
   cases hw : a.who <;> simp_all [Id.kind, kindOf]
+
+/-- From inside, sent as herself, no act is under the software's name, so none
+that changes the base. -/
+theorem groundChangedAsOneself_self : (design r insideSelf ss).GroundChangedAsOneself := by
+  intro _ _ a ha _ _
+  exact (insideIsPeopleAgentsRuns_self r ss a ha).1
 
 end
 
@@ -459,31 +536,77 @@ theorem not_standingIsWholeLayer (ins : Act → Bool) :
   rw [h2] at h3
   cases h3
 
-/-- A write by the second person in the base, with no permission: refused. -/
-def refusedInBase : Act :=
-  { id := 20, who := secondPerson, lane := .base, facts := [{ e := plainEntity, k := plainKey, v := some (.plain 1) }] }
+/-- At the first start the system holds the base: it is the base's one owner. -/
+theorem system_holds_base_at_birth : answersFor birth.forgetAnswers .system .base = true := by
+  decide
 
-/-- **No refusal is raised**: at the first start, the system answers for the
-base, and a refused act there is shown to nobody. -/
-theorem not_refusedIsRaised (ins : Act → Bool) (hin : ins refusedInBase = true) :
-    ¬ (design roots ins).RefusedIsRaised := by
+/-- **A holder that is no person**: at the first start the software's name
+holds the base. -/
+theorem not_holdersArePeople (ins : Act → Bool) : ¬ (design roots ins).HoldersArePeople := by
   intro h
   have hr : (design roots ins).Reached (design roots ins).m.birth := (design roots ins).m.reach_refl _
-  have href : judge birth refusedInBase ≠ .passed := by decide
-  have hans : answersFor (step birth refusedInBase).forgetAnswers .system .base = true := by decide
-  exact h _ hr refusedInBase hin href .system hans
+  have := h _ hr .system .base system_holds_base_at_birth
+  cases this
 
-theorem selfSends_refusedInBase : insideSelf refusedInBase = true := by decide
+/-- **The software's name is more than a name**: at the first start it holds
+the base. -/
+theorem not_softwareIsOnlyAName (ins : Act → Bool) : ¬ (design roots ins).SoftwareIsOnlyAName := by
+  intro h
+  have hr : (design roots ins).Reached (design roots ins).m.birth := (design roots ins).m.reach_refl _
+  exact ((h _ hr .system rfl).1 .base).2 system_holds_base_at_birth
 
-/-- **No ask at all**: at the first start the system is here and sends from
-inside (both kinds), and no act of M0 is an ask. -/
-theorem not_canAlwaysAsk_both : ¬ dBoth.CanAlwaysAsk (fun _ _ _ => True) := by
+/-- **The base's answerer is no maintainer**: at the first start the system
+answers for the base, and it is no person and no agent. -/
+theorem not_groundAnswerersAreItsMaintainers (ins : Act → Bool) :
+    ¬ (design roots ins).GroundAnswerersAreItsMaintainers := by
+  intro h
+  have hr : (design roots ins).Reached (design roots ins).m.birth := (design roots ins).m.reach_refl _
+  have hk := ((h _ hr .system).mp system_holds_base_at_birth).1
+  rcases hk with hk | hk <;> cases hk
+
+/-- **A holder may not do every deed**: at the first start the system holds
+the base and may not change its depot, which takes one write. -/
+theorem not_holderMayAll (ins : Act → Bool) : ¬ (design roots ins).HolderMayAll := by
+  intro h
+  have hr : (design roots ins).Reached (design roots ins).m.birth := (design roots ins).m.reach_refl _
+  have h1 : may false birth.forgetAnswers .system .change .base (.base, .depot) = false := by
+    decide
+  have h2 : may false birth.forgetAnswers .system .change .base (.base, .depot) = true :=
+    h _ hr .system .base system_holds_base_at_birth .change (.base, .depot)
+  rw [h1] at h2
+  cases h2
+
+/-- **No ask at all**: at the first start the system is here, sends from
+inside (both kinds) and answers for the base, so the road to the code is open
+to it, and no act of M0 is an ask. -/
+theorem not_canAlwaysAsk_both : ¬ dBoth.CanAlwaysAsk dBoth.RoadOpen := by
   intro h
   have hr : dBoth.Reached dBoth.m.birth := dBoth.m.reach_refl _
   have hhere : here roots birth.forgetAnswers .system = true := by decide
   have hin : dBoth.ActsInside .system := ⟨firstSignIn, by show inside roots firstSignIn = true; decide, rfl⟩
-  obtain ⟨a, _, _, ha, _⟩ := h _ hr .system .base hhere hin trivial
+  have hroad : dBoth.RoadOpen dBoth.m.birth .system noLane :=
+    ⟨by decide, Or.inr (Or.inr ⟨rfl, system_holds_base_at_birth⟩)⟩
+  obtain ⟨a, _, _, ha, _⟩ := h _ hr .system noLane hhere hin hroad
   cases ha
+
+/-- **No act can be raised**: after her first sign-in, the system's making act
+is on her lane's line, the system is here, and no act of M0 is an ask. -/
+theorem not_canRaiseOwnAct_both : ¬ dBoth.CanRaiseOwnAct := by
+  intro h
+  have hin : dBoth.m.inside firstSignIn := by
+    show inside roots firstSignIn = true
+    decide
+  have hr : dBoth.Reached (dBoth.m.step dBoth.m.birth firstSignIn) :=
+    dBoth.m.reach_trans (dBoth.m.reach_refl _) (dBoth.m.reach_step _ _ hin)
+  have hmem : firstSignIn ∈ dBoth.record (dBoth.m.step dBoth.m.birth firstSignIn) (dBoth.line firstSignIn) := by
+    show firstSignIn ∈ (setupActs ++ [firstSignIn]).filter (fun b => b.lane == firstSignIn.lane)
+    decide
+  have hown : dBoth.line firstSignIn ≠ dBoth.own (dBoth.who firstSignIn) := by decide
+  have hhere : dBoth.here (dBoth.m.step dBoth.m.birth firstSignIn) (dBoth.who firstSignIn) := by
+    show here roots (step birth firstSignIn).forgetAnswers .system = true
+    decide
+  obtain ⟨b, _, _, hb, _⟩ := h _ hr firstSignIn hmem hown hhere
+  cases hb
 
 /-- What the system's "may" over the base's limits came from, at the first
 start: the system alone. -/

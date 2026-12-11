@@ -1,0 +1,9 @@
+# Run 2, page 6. She lends herself seeing in the base from her own
+# permission, then ends her own: an act whose sender has a "may" lent from
+# herself ends what it is lent from (LentNeverEndsItsSource as the Lean says
+# it, which lets the lender be the sender).
+start birth
+x10 person.1 base u2 | u4 permission P(h=person.1,a=see,c=dg:base,by=person.1,under=u2,lent=u2)
+x11 person.1 base - | u2 permission -
+# She may write nothing in the base now.
+x12 person.1 base u2 | n9 n10 v1

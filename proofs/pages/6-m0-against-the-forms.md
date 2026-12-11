@@ -1,3 +1,4 @@
+*Run 1's page, against run 1's forms. M0 against the theory of run 2 is [6-m0-against-the-theory.md](6-m0-against-the-theory.md).*
 # 6 M0 against the forms
 
 Provisional, run 1, 10 December 2026. A session's; nothing here is agreed.
