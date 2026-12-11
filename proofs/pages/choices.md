@@ -17,6 +17,14 @@ found on M1 and mended the design from d3 to d4
 where that changed a choice. "This session" is the one that orchestrated
 RUN 2 until the shutdown; "the carrying session" is the one after it.
 
+**Brought to d5.** The carrying session then built d4, found it wanting
+twice more (once by the search, once by argument), and mended it to d5
+(commit `0bb48f32`): [m1.md](m1.md), "What changed from d4". It added the
+lines marked **d5** below, at entries 4, 19, 21, 24, 28, 40, 41, 45 and 51,
+and entries 54 to 57. Those lines are the carrying session's, and "I think"
+in them is its own. [packets/B.md](packets/B.md) asks about thirteen of the
+entries.
+
 **What this page is.** Between your statements and the Lean, sessions made
 choices: how to read a sentence of yours exactly, and what the mended design
 (M1) does where your statements leave room. Lean proved or searched what it
@@ -89,6 +97,8 @@ cannot be taken back, and is used up when the deed is done.
   today, and as the builder filled it in, the voice of an owner who was
   removed counts again if she is let back in. I would add taking it back.
   (X117; m1 rule 5, way 10)
+- **d5**: a voice now ends with its sender's ownership, so it does not count
+  again if she is let back in. Taking a voice back is still not there.
 
 **5. The person a layer was made for is not special.** If she lets two others
 in as owners, those two can remove her from her own layer. She keeps it by
@@ -225,6 +235,12 @@ someone who already has it as an owner.
   session: without it two people could give each other the right to give,
   and the permission traced back to no one.
 - **I think**: right. Sure. (`GivenByAHolder`; m1 rule 3)
+- **d5**: when someone is made an owner, what she was given in that layer
+  ends: as an owner she has everything there from nobody. What she gave from
+  it stands, on her ownership. **Chosen** by the carrying session, after the
+  maths side found a circle: the base's one owner held her seeing of it also
+  from an agent, and the agent sees the base "from its owners". Other way:
+  she keeps what she was given beside her ownership (55). (X139; m1 rule 5)
 
 **20. A permission is to see, to change or to give, over one thing or over
 every thing of a layer. There are no named parts yet.**
@@ -245,6 +261,10 @@ everything given from it ends in the same act.**
 - **I think**: it must not silently stay. Between "falls" and "is put before
   those who remain", unsure; I would offer taking over in the removing act.
   (X50, X108; m1 way 1)
+- **d5**: a permission that was given also ends when its giver's right to
+  give ends, not only when she loses the thing itself. **Chosen** by the
+  carrying session. Other way: it stands while she still has the thing.
+  (X139; m1 rule 3, way 18)
 
 **22. One owner alone, the one who gave it, or the one who has it can end a
 permission of someone who is not an owner.**
@@ -269,6 +289,10 @@ cannot by any act take away what she may do there, or her ownership.
 - **Yours** (A5). Taken by the maths side at any distance, and for every act
   of the borrower, not only acts under that lend.
 - **I think**: right. Sure. (S74; `LentNeverEndsItsSource`)
+- **d5**: the search found a way round it at d4. An agent ended a permission
+  of its own, and what it had given to someone it borrows from fell with it.
+  Now an end is refused when anything that would fall with it belongs to a
+  party the sender borrows from. (X138; m1 rule 4)
 
 **25. What is lent ends when its lender ends it, or when her own permission
 ends.** **Yours** for the first (the walk W4). The second **follows** from
@@ -301,6 +325,8 @@ able to make a layer, before she has signed in.
   in is left open (X130, X132).
 - **I think**: the first sentence I should have brought to you. Unsure.
   (S13; `CanAlwaysEnter`; m1 rule 1, way 16)
+- **d5**: who is shown that she has signed in is 56. A person who has not
+  signed in can still put a need to a layer (41).
 
 **29. Signing in gives her a layer of her own. She is its only owner, nobody
 else may do anything in it, and nobody else can start it.**
@@ -374,6 +400,15 @@ reads, what she is shown, the verdicts on her own acts.
   was told (an ask, a reply, an act that names hers).
 - **I think**: right as far as it goes. The case within one layer is owed,
   and waits on parts. (X124; `NothingExposed`)
+- **d5**: the sentence was narrowed three more times, each because no design
+  could hold it beside 2 and 7 or beside the road. Left out on purpose now:
+  a history in which an act names an act that was never sent; what an ask
+  or a reply that is heard tells (that the asker is there; that the replier
+  answers for the layer); and the verdict on an act of hers that names an
+  act she was never shown. The last is right only if, in the store, the id
+  of an act cannot be guessed: that goes into the spec as something assumed.
+  What it still forbids is on [findings/m1-breaks.md](findings/m1-breaks.md),
+  X133. (X125, X130, X133)
 
 ## E. The road
 
@@ -388,6 +423,8 @@ it or not. Every ask is heard.**
 - **I think**: d4 is right, and I was wrong at d3. What is still open is
   what the owners of a layer she cannot see do with her ask. (X120, X131;
   m1 rule 9, way 13)
+- **d5**: also from a person who has not signed in. At d4 her ask was
+  refused, and a reply to it was heard all the same. (X136; m1 way 19)
 
 **42. An ask is an act on the asker's own line. It changes nothing else
 anywhere, and those who answer for the asked layer are shown it.**
@@ -412,6 +449,10 @@ layer is open may pass on an ask that is on the record.
   filled in by the builder.
 - **I think**: the second is too wide. I would let only those who answer for
   the asked layer pass an ask on.
+- **d5**: since every ask is heard, anyone can pass an ask on. To let only
+  those who answer for the asked layer do it would look at that layer as it
+  is now (51), so it cannot be a verdict. It can be what a layer's owners do
+  with what reaches them.
 
 **46. Every act is kept on the line of the layer it was sent to, heard or
 refused. A refused act changes nothing else. Its sender can raise any act of
@@ -449,6 +490,7 @@ So no verdict may look at what another layer says or allows now, only at
 acts that it names. F4. Sure. This is what the search broke M1 on at d3: a
 give that looked at whether the receiver had signed in, an ask that looked
 at whether the asker sees the layer. At d4 it is one rule for every act.
+At d5 an act names another by its id (54).
 
 **52. Nobody has power by a name.** An id says its kind and no more. The few
 that the code knows are `:system`, whoever deploys, and the first person.
@@ -456,6 +498,39 @@ F3, S39. That the first person is one of the few **follows** (X110).
 
 **53. It can be said which point of the base judged an act: it is on the
 layer's own line.** S49. Sure.
+
+**54. Each act is sent once and has an id of its own. A second sending of
+the same act is refused, kept on the line, and changes nothing. Two acts
+that say the same are two acts.**
+- **Follows** from how the store is: it refuses a repeat. **Chosen** for the
+  model by the carrying session at d5, on the maths side's word. At d4 an
+  act was what it says, so the same words sent twice were one act on a line
+  twice, and "stay at the point after that act" could not tell them apart.
+- **I think** (the carrying session): right. Sure. (X127, X137; m1, "Each act
+  is sent once")
+
+**55. An owner who is removed has nothing left in the layer, not even what
+she was given before she was made an owner.**
+- **Chosen** by the carrying session at d5 (see 19). Other way: she falls
+  back to what she had before.
+- **I think**: right as the floor; removed should mean out. Fairly sure.
+  (X139; m1 way 17)
+
+**56. Whoever gives something to a person, or makes her an owner, has to
+name her sign-in act. In M1 that act is shown to nobody but her.**
+- **Follows**: that it has to be named (28, 51). **Open**: who is shown it.
+  The model lets anyone name it; in the store she has to have been shown it.
+- **I think**: the base's owners are shown every sign-in, and she tells
+  whoever else is to give to her. Unsure. (X132, X130; packet B, B8)
+
+**57. An answer comes back one link at a time.** When a need was passed on,
+a reply to the last layer is shown to whoever passed it on, and reaches the
+first asker when that one replies to her.
+- **Chosen** by RUN 1's forms, kept. Other way: it is shown at once to every
+  asker above. Your line: "the replies and changes and all that should flow
+  back up as well".
+- **I think**: either fits your words. The other way costs one clause.
+  (X144)
 
 ## G. Not in the model at all
 
@@ -470,6 +545,7 @@ is silent, so no proof says anything about it.
 - Two deployments that merge (S41).
 - Handing a whole layer over to the base (39).
 - Who may read the trail (48). How a tool runs.
+- Who is shown that a person has signed in (56).
 
 ## Where these came from
 

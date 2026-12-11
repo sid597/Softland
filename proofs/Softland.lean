@@ -25,3 +25,4 @@ import Softland.M1.World
 import Softland.M1.Check
 import Softland.M1.Pairs
 import Softland.M1.Main
+import Softland.M1.Proofs.Foundations
