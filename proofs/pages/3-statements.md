@@ -45,11 +45,13 @@ software writes under. The quotes of his lines keep his word.
   holds the line as a paste; no one wrote the sentence before him, and the
   spelling around it is his. D1 covers the paragraph's own words; the split
   into four and each wording are a session's.
-- **D2** — ‹d952ec1d›, 11 Dec (typed): "yess i read al the A7's and I agree
+- **D2** — ‹d952ec1d›, 11 Dec by his clock (the record has 10 Dec 21:06
+  UTC; typed): "yess i read al the A7's and I agree
   with the positions made there. These are all approved by me." Said of the
   seven positions A1 to A7 of [packet A](packets/A.md), as worded on that
   short page.
-- **D3** — ‹bd689ca6›, 11 Dec (typed): "yes to the rest". Said of the six
+- **D3** — ‹bd689ca6›, 11 Dec by his clock (10 Dec 21:09 UTC; typed): "yes
+  to the rest". Said of the six
   lines under "What "yes to the rest" accepts" on packet A: the weights
   proposed for S1 to S67 and the foundations, the paragraph and the walks.
   It does not cover the positions that only
