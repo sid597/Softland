@@ -244,6 +244,7 @@ How RUN 1 read them, a session's reading and his to turn:
 | Path | What it is |
 |---|---|
 | `proofs/WORK.md` | This page. |
+| `proofs/pages/run-2-handoff.md` | Where RUN 2 stands and what to do next, for the session that carries it on. Read it second. |
 | `proofs/pages/run-1-sketch-2026-12-10.md` | One session's sketch of how it would do RUN 1. Not a brief. |
 | `proofs/README.md` | The Lean tree's entry: how to build, what each file holds. |
 | `proofs/Softland/` | The Lean. |
@@ -251,15 +252,19 @@ How RUN 1 read them, a session's reading and his to turn:
 | `proofs/pages/sids-notes-2026-12-10.md` | Sid's two handwritten pages, transcribed. |
 | `proofs/pages/seeds-2026-12-10.md` | What the session of 10 December held that is on no other page: candidates, foundations, contradictions in sight, a first map. |
 | `proofs/pages/gate-standing-rules.md` | The gate's rules on standing as gathered, with file and line: the base for M0. |
-| `proofs/pages/1-machinery.md`, `2-walks.md`, `3-statements.md` | RUN 1's drafts of parts 1 to 3. Not agreed. |
-| `proofs/pages/4-forms.md`, `5-map.md` | RUN 1's provisional forms and map. Derived again once he has set the statements. |
-| `proofs/pages/m0.md`, `6-m0-against-the-forms.md` | What M0 holds and how it was held to the gate; each sentence against M0. |
+| `proofs/pages/1-machinery.md`, `2-walks.md`, `3-statements.md` | Parts 1 to 3: drafted by RUN 1, set by Sid on 11 December (D2, D3), which RUN 2 applied. |
+| `proofs/pages/4-forms.md`, `5-map.md` | The forms and the map, derived again by RUN 2 from the statements as he set them. |
+| `proofs/pages/joint-check.md` | The maths side's argument that one design can hold every sentence: what is forced, the real "or"s, what pulls, the smallest design. An argument, not a proof. |
+| `proofs/pages/m1.md` | M1, the first mend: its design, the ways it does not take, what it changes of M0. |
+| `proofs/pages/m0.md`, `6-m0-against-the-theory.md` | What M0 holds and how it was held to the gate; each sentence of RUN 2's theory against M0, and the rules of the store that a must-hold sentence breaks. `6-m0-against-the-forms.md` is RUN 1's. |
+| `proofs/pages/6-m1-against-the-theory.md`, `m1-runs/` | M1 in Lean, the walks on it, and the search for breaks. Unfinished; `m1-runs/` keeps the output of a whole run of the program `m1`. |
+| `proofs/pages/sources-open-questions.md` | Gathered: Sid's own lines on twenty questions that the mend has to go round. |
 | `proofs/pages/sources.md`, `sources-earlier.md`, `store-as-built.md` | Gathered: his words of 9 and 10 December, his earlier lines by topic, the store's decisions. |
-| `proofs/pages/findings/` | Findings by kind: `contradictions.md`, `empty-cells.md`, `histories.md`, `forms.md`, `read-back.md`. |
-| `proofs/pages/read-back/` | The two blind read-backs, and the comment-free copy of the theory that one reader was given. |
+| `proofs/pages/findings/` | Findings by kind. RUN 1: `contradictions.md`, `empty-cells.md`, `histories.md`, `forms.md`, `read-back.md`, each finding marked answered, closed or open after gate A. RUN 2: `run-2.md` (X102 to X117, from the forms), `read-back-2.md` (X118 to X124). |
+| `proofs/pages/read-back/` | The blind read-backs, by run (`run-1/`, `run-2/`), each with the comment-free copy of the theory that one reader was given. `run-2/differences.md` sets both beside the statements and the forms. |
 | `proofs/pages/packets/A.md` | Packet A: what RUN 1 asks of Sid, on one short page. `A-detail.md` beside it is the full list, for looking a thing up. |
 | `proofs/pages/packets/A-answers.md` | Sid's word on packet A (D2), and what a session reads it to mean for the statements. |
-| `proofs/pages/briefs/run-1/` | The briefs RUN 1 gave its subagents, as given. |
+| `proofs/pages/briefs/run-1/`, `run-2/` | The briefs each run gave its subagents, as given. |
 | `proofs/compare/` | The harness: the same acts through the gate's own Clojure and through M0. `histories/` holds each history shown. |
 | `proofs/scripts/stale.py`, `bare.py` | Reports ids named at a version the pages no longer hold; prints a Lean file without its comments. |
 
@@ -276,15 +281,15 @@ and `gate/decision.clj` about 14,000.
 
 Each run brings this table up to date in its last commit.
 
-| Part | Stands, on 10 December 2026, after RUN 1 |
+| Part | Stands, on 11 December 2026, with RUN 2 under way |
 |---|---|
-| 1 Machinery | Drafted in `pages/1-machinery.md`: a session's paragraph with his words beside it. Waits for his word in packet A. |
-| 2 Walks | Drafted in `pages/2-walks.md`: W1 is his, step by step in his words; W2 to W10 are proposed. Wait for his word. |
-| Gate A | Answered on 11 December. Sid approved the seven positions of packet A (D2) and said "yes to the rest" (D3): `pages/packets/A-answers.md` holds both, what each covers, and a session's reading of what they change. Not yet applied to `pages/3-statements.md`: RUN 2 begins with that. |
-| 3 Statements | Drafted in `pages/3-statements.md`: 67 statements, each with its source and a proposed weight, and five foundations. Findings against them: 14 contradictions, 16 empty cells, 19 on histories, 17 from the forms, 22 from the read-backs. Nothing is agreed; D1 is the one word of his that the page holds. |
-| 4 Forms | Provisional, in `pages/4-forms.md`: five kinds of sentence, the questions any design answers, 68 of 72 ids in a form. Read back blind; 11 forms differ from their statement. To be derived again after gate A. |
-| 5 Map | Provisional, in `pages/5-map.md`: made from the forms, on top of the seeds' map. |
-| 6 Lean | `Softland/Theory.lean`: 65 sentences over any design, read back blind (11 differ from their form). `Softland/M0/`: the store's gate at `f12eebfb`, held to the gate's own code over 21 million pairs with no difference; M0 as a design; each sentence held against it (40 broken, 12 stand, 10 empty, 3 not checked). No theory of agreed statements, and no mend. |
+| 1 Machinery | `pages/1-machinery.md`: a session's paragraph with his words beside it. Accepted as drafted (D3). |
+| 2 Walks | `pages/2-walks.md`: W1 is his, step by step in his words; W2 to W10 are sessions'. Accepted as drafted (D3). |
+| Gate A | Answered on 11 December. Sid approved the seven positions of packet A (D2) and said "yes to the rest" (D3): `pages/packets/A-answers.md` holds both, what each covers, and a session's reading of what they change. RUN 2 applied them. |
+| 3 Statements | Set, in `pages/3-statements.md`: 76 statements, each with its source and the weight Sid gave it (59 must hold, 12 on trial, 4 examples, S38 struck), and five foundations. D1, D2 and D3 are the words of his that the page holds. Of RUN 1's 88 findings, 18 are answered, 24 closed, 46 open; RUN 2 added X102 to X124. |
+| 4 Forms | Derived again by RUN 2, in `pages/4-forms.md`: 56 of the 59 must-hold statements have a sentence, and the ten walks are sentences too. Read back blind and mended twice (X116, X117). |
+| 5 Map | Brought up to date by RUN 2, in `pages/5-map.md`; `pages/joint-check.md` argues that one design can hold every sentence. |
+| 6 Lean | `Softland/Theory.lean`: 76 sentences over any design, 72 gathered in `Holds`, 2 in `Deploy`, the walks in `Runs`. `Softland/M0/`: the store's gate at `f12eebfb` held to them (42 broken, 17 stand, 14 empty, 3 not checked). `Softland/M1/`: the first mend as a machine; all ten walks run and `Runs` is proved; a search in small worlds reports breaks in 14 sentences, not yet judged. No sentence of `Holds` is proved of M1. `pages/run-2-handoff.md` says what is next. |
 | 7 Spec | Nothing. |
 | 8 Build | Nothing. |
 

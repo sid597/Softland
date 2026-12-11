@@ -15,8 +15,9 @@ the product's statements, and no theorem here says what Softland must do.
 
 ## State
 
-Compiled on 10 December 2026 with Lean v4.36.0: `lake build` ends without an
-error, and `lake build m0` builds the program that runs M0. Asked with
+Compiled on 11 December 2026 with Lean v4.36.0: `lake build` ends without an
+error, and `lake build m0` and `lake build m1` build the programs that run M0
+and M1. Asked with
 `#print axioms`, no main theorem rests on anything beyond Lean's three
 standard axioms (`propext`, `Classical.choice`, `Quot.sound`), and none holds
 a `sorry`. The builders of RUN 1 report the same of `Theory.lean` and of
@@ -44,21 +45,21 @@ error is the proof; a failing proof is an error with its file and line.
 | [Softland/Overlay.lean](Softland/Overlay.lean) | A read through a stack of lanes: order matters, a repeat does not, and a far change shows only where the nearer lanes are silent. |
 | [Softland/Standing.lean](Softland/Standing.lean) | Standing as the smallest set: it ties back, what is lent falls with its lender, lends in a circle stand nowhere. |
 | [Softland/Lanes.lean](Softland/Lanes.lean) | Acts in two lanes commute when each gate reads its own lane; a gate that reads another lane's present does not come out the same in every order. |
-| [Softland/Theory.lean](Softland/Theory.lean) | RUN 1, provisional. The questions that any design answers (`Design`), and 65 sentences about a design, each naming the statements it rests on. Four small consequences are proved; the `SharedLane` sketch is filled in as a design. |
+| [Softland/Theory.lean](Softland/Theory.lean) | RUN 2. The questions that any design answers (`Design`), and 76 sentences about a design, each naming the statements it rests on at their versions: 72 gathered in `Holds`, 2 in `Deploy`, and the ten walks in `Runs`. Derived from the statements as Sid set them on 11 December 2026. A few consequences are proved for every design (`one_alone_cannot` among them). |
 | [Softland/M0/](Softland/M0/) | RUN 1. M0: the store's gate at `src-store` commit `f12eebfb` as a machine that can be run (`Basic`, `Gate`, `Read`, `Machine`), its small world (`World`), M0 as a `Design` with the theorems about it (`Design`), a compiled check for each sentence (`Forms`), and the program `m0` (`Main`, `Text`). What it holds and leaves out: [pages/m0.md](pages/m0.md). |
+| [Softland/M1/](Softland/M1/) | RUN 2, unfinished. M1, the first mend ([pages/m1.md](pages/m1.md)), as a machine that can be run, filled into `Design`; the ten walks as histories, with `Runs` proved; small worlds and a compiled check for each sentence; the program `m1` (`lake build m1`; `m1 walks`, `m1 check NAME`, `m1 all`). The search reports breaks that are not yet judged: [pages/run-2-handoff.md](pages/run-2-handoff.md). `Scratch.lean` there is a builder's scratch file, imported by nothing. |
 | [Softland/Search.lean](Softland/Search.lean) | A bounded search over any machine that can be run: the states within a depth, the shortest history to a state, a state from which a goal is not reached. |
 | [compare/](compare/) | Not Lean: the harness that puts the same acts through the gate's own Clojure and through M0. `compare/run replay <history>` shows one history on both. |
 
 ## What is not here
 
-- **Agreed statements.** [pages/3-statements.md](pages/3-statements.md) holds
-  drafts, each with its source and a proposed weight. Until Sid has set them,
-  nothing here can be read as "Softland must", and `Theory.lean` is
-  provisional: it is derived again from what he sets.
-- **A design that holds the statements.** M0 is the store as built, and it
-  breaks many of the sentences
-  ([pages/6-m0-against-the-forms.md](pages/6-m0-against-the-forms.md)). No
-  mend has been designed.
+- **A design that holds the statements.** Sid set the statements on
+  11 December 2026 ([pages/3-statements.md](pages/3-statements.md)), and
+  `Theory.lean` is derived from them. M0, the store as built, breaks 42 of
+  the 76 sentences
+  ([pages/6-m0-against-the-theory.md](pages/6-m0-against-the-theory.md)). M1,
+  a mend, is built and runs every walk, but its own search still breaks 14
+  sentences, and none is proved of it.
 - **Proofs of what stands.** Most sentences that stand on M0 stand up to a
   depth of search, not by proof.
 - **The tie to Mathlib's objects** (double complement, closure operator, least
