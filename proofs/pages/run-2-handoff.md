@@ -23,6 +23,19 @@ B, and nothing so far needed Sid.
 
 ## What to do next, in order
 
+0. **Sid's word on the choices comes first.** After the shutdown he asked
+   for every choice as a product statement that he can judge: "lean can code
+   anything if we want to formalize a bad idea it will, it is on us to have
+   the right choices that can be then formalised". The list is
+   [choices.md](choices.md): 53 statements, each marked as his, as following
+   from his yes, or as a session's pick, with the other way and the old
+   session's position. Whatever he has said on it is applied before anything
+   more is built: as a D on the statements page, a new version of each
+   statement or sentence it turns, and M1's design mended to match. Where he
+   has said nothing yet, steps 1 and 2 below turn on no open choice and can
+   go on; step 3, the proofs, should wait for his word on the eleven entries
+   that the page names first, since a proof of a choice he turns is thrown
+   away.
 1. **Judge the breaks** that the search found on M1. The run's output is
    kept: [m1-runs/2026-12-11-m1-all.txt](m1-runs/2026-12-11-m1-all.txt) (577
    lines; `grep BROKEN`). `proofs/.lake/build/bin/m1 all` makes it again in
@@ -77,7 +90,9 @@ None needed Sid, by the rules of WORK.md. Each goes on packet B.
 
 ## Packet B: the items the old session had in mind
 
-A draft of the list, not the packet. Positions are the old session's.
+A draft of the list, not the packet. Positions are the old session's. Since
+this was written, [choices.md](choices.md) gives all of them and more, in
+full: packet B is to be made from that page and from what Sid says on it.
 
 1. Two owners cannot remove each other; from three, any two can. One who is
    to be removable by one person is given every permission and not made an

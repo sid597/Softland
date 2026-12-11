@@ -245,6 +245,7 @@ How RUN 1 read them, a session's reading and his to turn:
 |---|---|
 | `proofs/WORK.md` | This page. |
 | `proofs/pages/run-2-handoff.md` | Where RUN 2 stands and what to do next, for the session that carries it on. Read it second. |
+| `proofs/pages/choices.md` | Every choice that sessions made between Sid's statements and the Lean, as 53 product statements for him to judge: his, following from his yes, or a session's pick, with the other way and the session's position. |
 | `proofs/pages/run-1-sketch-2026-12-10.md` | One session's sketch of how it would do RUN 1. Not a brief. |
 | `proofs/README.md` | The Lean tree's entry: how to build, what each file holds. |
 | `proofs/Softland/` | The Lean. |
