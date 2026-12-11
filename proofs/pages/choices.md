@@ -10,6 +10,13 @@ orchestrated RUN 2, after he asked for it:
 (Typed in that session; the record did not yet hold the line. Its id:
 `memtool who "it is on us to have the right choices"`.)
 
+**As of.** M1 at d4 (commit `80d40ff5`). While this page was being written,
+the session that now carries RUN 2 judged the breaks that the search had
+found on M1 and mended the design from d3 to d4
+([findings/m1-breaks.md](findings/m1-breaks.md)). The entries below say d4
+where that changed a choice. "This session" is the one that orchestrated
+RUN 2 until the shutdown; "the carrying session" is the one after it.
+
 **What this page is.** Between your statements and the Lean, sessions made
 choices: how to read a sentence of yours exactly, and what the mended design
 (M1) does where your statements leave room. Lean proved or searched what it
@@ -106,9 +113,11 @@ cannot be opened or made again.
 leave.** For the base: it always has someone inside who owns it.
 - **Yours** for the base (A3). **Follows** for every layer, from "closed only
   on purpose".
-- **I think**: right. But the search found a hole in M1 as built: the first
-  owner lets in a person who has never signed in, and leaves. The owner that
-  is kept must be someone who is here. To be mended. (S50; m1 rules 5, 6)
+- **Chosen** by the carrying session, after the search found a hole: the
+  first owner let in a person who had never signed in, and left. Now only a
+  person who has signed in can be let in as an owner, in every layer. Other
+  way: that only for the base.
+- **I think**: right. Sure. (S50, X125; m1 rules 5, 6, way 15)
 
 ## B. The base, `:system`, and what the software decides by
 
@@ -155,17 +164,22 @@ it.
 - **Yours** (A6). **I think**: right. Sure. (S25; `DecidedByReachesAll`)
 
 **13. But it judges the acts of another layer only from a point of the base's
-line that the layer's own line names.** An owner of the base can always move
-any layer up to the newest point, nobody in the layer can stop it, and a
-point never goes back. Until a layer is moved up it is still judged by the
-old value, though it already reads the new one.
+line that the layer's own line names.** Anyone can move any layer up to a
+newer point, nobody in the layer can stop it, and a point never goes back.
+Until a layer is moved up it is still judged by the old value, though it
+already reads the new one.
 - **Chosen** by this session. Layers share no moment, so "reaches everyone at
   once" has no meaning for a verdict. The other way is one order for every
   layer's acts, and that gives up "everything is partitioned by the layer
   key" (F4), which you accepted.
+- **Chosen** by the carrying session: that anyone can move a layer up, where
+  the theory asks only that an owner of the base can. Asking "does she own
+  the base now" would itself look at another layer's present. Other way:
+  only an owner of the base, or of that layer.
 - **I think**: it is the only way that keeps F4. Fairly sure. Of everything
   on this page it is the one I most want your eyes on. In practice the
-  software would move layers up by itself. (X104; four sentences under S25)
+  software would move layers up by itself. (X104; four sentences under S25;
+  m1 rule 12, way 12)
 
 **14. So a change to what the software decides by cannot be tried first, and
 a first act cannot be judged by a new value at all.** A sign-in way works
@@ -205,8 +219,12 @@ thing, judged by the state before the act.**
 
 **19. A permission comes only from someone who has it. Nobody raises
 herself.** After any act, whoever newly may do something got it from the
-sender, who could already do it.
-- **Yours** (S29, S31). **I think**: right. Sure. (`GivenByAHolder`)
+sender, who could already do it. Nothing can be given to oneself, or to
+someone who already has it as an owner.
+- **Yours** (S29, S31). The last sentence was **chosen** by the carrying
+  session: without it two people could give each other the right to give,
+  and the permission traced back to no one.
+- **I think**: right. Sure. (`GivenByAHolder`; m1 rule 3)
 
 **20. A permission is to see, to change or to give, over one thing or over
 every thing of a layer. There are no named parts yet.**
@@ -234,15 +252,16 @@ permission of someone who is not an owner.**
 - **I think**: fairly sure. (m1 rule 4, way 4)
 
 **23. An agent or a run has only what is lent. A person lends whatever she
-may. An agent passes on only by lending, and only to agents and runs. A
-person is given, never lent.**
+may. Whoever may give can give, an agent too, if it was lent the right to
+give. Lending is only to agents and runs: a person is given, never lent.**
 - **Yours**: on behalf of, and at most what it was given (S32).
 - **Chosen**: that an agent only borrows was on trial (S59) and M1 keeps it.
   That nothing is lent to a person follows in part: an owner who held
-  something lent from another owner could never vote against her.
-- **I think**: sure of the first sentence, fairly of the rest. The search
-  shows it clashing with "whoever may give can make another able". To be
-  mended. (m1 rule 3)
+  something lent from another owner could never vote against her. That an
+  agent can give was turned by the carrying session: at d3 an agent passed
+  on only by lending, and one that had been lent the right to give could do
+  nothing with it.
+- **I think**: sure of the first sentence, fairly of the rest. (m1 rule 3)
 
 **24. Nothing lent can be used against the one it is lent from.** A party
 that has anything lent from her in a layer, directly or through others,
@@ -269,13 +288,19 @@ always. In M1 someone who is not signed in sees it as well.**
 - **I think**: fairly sure. (X45, X80)
 
 **28. Anyone can sign in at any time and is then in. Nobody's yes is
-needed.**
+needed.** Only a person signs in; an agent or a run is there from the first
+start. Nothing is given to a person, and she is not let in as an owner or
+able to make a layer, before she has signed in.
 - **Chosen** by the maths side, and I let it pass. It decides a question
   that is yours: does anyone who signs in get in, or does it take someone's
   yes (X25). Other way: entering is judged by a sign-in way kept in the
   base, open or by invitation; that meets 14.
-- **I think**: this one I should have brought to you. Unsure.
-  (S13; `CanAlwaysEnter`)
+- **Chosen** by the carrying session: the second and third sentences. An act
+  that gives to her or lets her in names her sign-in act, so that no verdict
+  has to look at whether she is here now. Who may know that she has signed
+  in is left open (X130, X132).
+- **I think**: the first sentence I should have brought to you. Unsure.
+  (S13; `CanAlwaysEnter`; m1 rule 1, way 16)
 
 **29. Signing in gives her a layer of her own. She is its only owner, nobody
 else may do anything in it, and nobody else can start it.**
@@ -352,12 +377,17 @@ reads, what she is shown, the verdicts on her own acts.
 
 ## E. The road
 
-**41. Whoever is signed in can always put a need to a layer her own rests on,
-or of which she may see something. Not to a layer she cannot see.**
+**41. Whoever is signed in can put a need to any layer, whether she can see
+it or not. Every ask is heard.**
 - **Yours**: a way of communicating between (lane, group)s (S14).
-- **Chosen** by the maths side: the reach. Other way: any layer.
-- **I think**: fairly sure. Otherwise she can find out that a hidden layer
-  is there. (X86, X120)
+- **Chosen** by the carrying session at d4. The maths side and this session
+  had it the other way: only to a layer her own rests on or of which she
+  sees something, so that she cannot find out that a hidden layer is there.
+  That refusal looked at the other layer as it is now (51). Since every ask
+  is heard, the verdict tells her nothing either way.
+- **I think**: d4 is right, and I was wrong at d3. What is still open is
+  what the owners of a layer she cannot see do with her ask. (X120, X131;
+  m1 rule 9, way 13)
 
 **42. An ask is an act on the asker's own line. It changes nothing else
 anywhere, and those who answer for the asked layer are shown it.**
@@ -384,8 +414,9 @@ layer is open may pass on an ask that is on the record.
   the asked layer pass an ask on.
 
 **46. Every act is kept on the line of the layer it was sent to, heard or
-refused. A refused act changes nothing else. Its sender can raise it to that
-layer. The layer's owners are not shown it by itself.**
+refused. A refused act changes nothing else. Its sender can raise any act of
+hers to that layer, whether or not she can see the layer. The layer's owners
+are not shown a refused act by itself.**
 - **Yours**: kept, and can be raised (S33).
 - **Chosen** by the maths side: raised by its sender only. Your line of
   12 October has "we can send like, hey, this user is trying to write
@@ -393,8 +424,12 @@ layer. The layer's owners are not shown it by itself.**
 - **I think**: unsure. (X88; `CanRaiseOwnAct`)
 
 **47. An act that is heard and names an ask is shown to the asker, with no
-second ask. What was shown stays shown.** Yours and accepted (S20, S56,
-S23). Sure.
+second ask. An ask is shown to whoever answers for the asked layer now.**
+- Yours and accepted (S20, S56).
+- **Chosen** by the carrying session: "now". One who no longer answers for a
+  layer no longer sees the asks put to it. The forms had "what was shown
+  stays shown". Other way: she keeps those she was shown.
+- **I think**: fairly sure; it is 21 said of the road. (X126; m1 way 14)
 
 **48. "Audited" means that asks, replies and refused acts stay on their lines
 and stay shown to those they were shown to. Nobody else is given a way to
@@ -411,8 +446,9 @@ a layer by its owner.** **Yours** (S22), said as "can". Sure.
 
 **51. There is no order between layers, except where an act names another.**
 So no verdict may look at what another layer says or allows now, only at
-acts that it names. F4. Sure. This is what the search broke M1 on: a give
-that looked at whether the receiver had signed in.
+acts that it names. F4. Sure. This is what the search broke M1 on at d3: a
+give that looked at whether the receiver had signed in, an ask that looked
+at whether the asker sees the layer. At d4 it is one rule for every act.
 
 **52. Nobody has power by a name.** An id says its kind and no more. The few
 that the code knows are `:system`, whoever deploys, and the first person.
