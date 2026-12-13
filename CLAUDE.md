@@ -1,5 +1,7 @@
 # Softland — shared project guidance
 
+**Live state:** Read `NOW.md` at the repo root at the start of every session for current direction, Sid's locked vs. open calls, verified disk state, and the build queue; update live state/queues in place as work lands (never alter `[Sid decided]` rows without Sid's word).
+
 `AGENTS.md` points to this file, so Claude and Codex read the same page. Paths
 are relative to the repository root. The page holds what every session needs
 and could not work out for itself: what we are building, how we work, whose

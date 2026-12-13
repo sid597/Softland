@@ -1,0 +1,53 @@
+=== Table G: world ground with all 21 kinds ===
+depth 2; states 384; same-line pairs 1510626; runtime 44874 ms
+(a) matrix (worst class; R Rivals, W OneWay, M Mixed, O Order, S RestsOn, F Free, - only Dead pairs, . no pair)
+    en wr w2 gi le em li eh sn cl lv mk re st as aa rp rc la bu ex
+en  .  .  .  .  .  .  .  .  .  .  .  .  .  .  F  F  .  .  .  .  .     enter
+wr  .  O  .  S  S  W  S  F  F  F  W  .  .  .  .  .  F  F  F  .  .     write
+w2  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .     write2
+gi  .  S  .  S  S  R  W  F  F  F  W  .  .  .  .  .  S  S  F  .  .     give
+le  .  S  .  S  F  R  S  F  F  F  W  .  .  .  .  .  S  S  F  .  .     lend
+em  .  W  .  R  R  R  W  F  F  F  W  .  .  .  .  .  W  .  F  .  .     endMay
+li  .  S  .  W  S  W  O  S  O  F  W  .  .  .  .  .  S  S  F  .  .     letIn
+eh  .  F  .  F  F  F  S  F  F  F  W  .  .  .  .  .  F  F  F  .  .     endHolding
+sn  .  F  .  F  F  F  O  F  F  F  W  .  .  .  .  .  F  F  F  .  .     setNumber
+cl  .  F  .  F  F  F  F  F  F  -  F  .  .  .  .  .  F  F  -  .  .     close
+lv  .  W  .  W  W  W  W  W  W  F  R  .  .  .  .  .  W  F  F  .  .     leave
+mk  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .     make
+re  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .     rest
+st  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .     stay
+as  F  .  .  .  .  .  .  .  .  .  .  .  .  .  F  F  .  .  .  .  .     ask
+aa  F  .  .  .  .  .  .  .  .  .  .  .  .  .  F  F  .  .  .  .  .     askAbout
+rp  .  F  .  S  S  W  S  F  F  F  W  .  .  .  .  .  F  F  F  .  .     reply
+rc  .  F  .  S  S  .  S  F  F  F  F  .  .  .  .  .  F  F  F  .  .     replyCode
+la  .  F  .  F  F  F  F  F  F  -  F  .  .  .  .  .  F  F  -  .  .     letAnswer
+bu  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .     bringUp
+ex  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .     extra
+(b) totals of pairs: Dead 1025378; Free 467546; RestsOn 11454; Order 2991; Mixed 0; OneWay 2967; Rivals 290;
+kinds with no candidate at any state: [write2, make, rest, stay, bringUp, extra]
+(c) Rivals cells:
+  give x endMay: ground | after [p0 gives p1 give x0 of G ; p1 lends agent0 give x0 of G] | a = agent0 gives p1 give x0 of G ; b = agent0 ends agent0's give x0 of G (from p1) | alone: a true, b true | b after a: false ; a after b: false
+  lend x endMay: ground | after [p0 gives agent0 give x0 of G ; agent0 gives p1 give x0 of G] | a = p1 lends agent0 give x0 of G ; b = agent0 ends agent0's give x0 of G (from p0) | alone: a true, b true | b after a: false ; a after b: false
+  endMay x endMay: ground | after [p0 gives p1 change x0 of G] | a = p0 ends p1's change x0 of G (from p0) ; b = p1 ends p1's change x0 of G (from p0) | alone: a true, b true | b after a: false ; a after b: false
+  leave x leave: ground | after [p0 on G: let p1 in] | a = p0 leaves G ; b = p1 leaves G | alone: a true, b true | b after a: false ; a after b: false
+(c) OneWay cells:
+  write x endMay: ground | after [p0 gives p1 change x0 of G] | a = p1 writes G: x0=1 ; b = p0 ends p1's change x0 of G (from p0) | alone: a true, b true | b after a: true ; a after b: false
+  write x leave: ground | after [p0 on G: let p1 in] | a = p0 writes G: x0=1 ; b = p0 leaves G | alone: a true, b true | b after a: true ; a after b: false
+  give x letIn: ground | after [(the first start)] | a = p0 gives p1 change x0 of G ; b = p0 on G: let p1 in | alone: a true, b true | b after a: true ; a after b: false
+  give x leave: ground | after [p0 on G: let p1 in] | a = p0 gives agent0 change x0 of G ; b = p0 leaves G | alone: a true, b true | b after a: true ; a after b: false
+  lend x leave: ground | after [p0 on G: let p1 in] | a = p0 lends agent0 change x0 of G ; b = p0 leaves G | alone: a true, b true | b after a: true ; a after b: false
+  endMay x letIn: ground | after [p0 gives p1 change x0 of G] | a = p0 ends p1's change x0 of G (from p0) ; b = p0 on G: let p1 in | alone: a true, b true | b after a: true ; a after b: false
+  endMay x leave: ground | after [p0 gives agent0 change x0 of G ; p0 on G: let p1 in] | a = p0 ends agent0's change x0 of G (from p0) ; b = p0 leaves G | alone: a true, b true | b after a: true ; a after b: false
+  endMay x reply: ground | after [p0 gives p1 change x0 of G ; p0 asks G] | a = p0 ends p1's change x0 of G (from p0) ; b = p1 replies on G to [p0 asks G]: there (G x0) | alone: a true, b true | b after a: false ; a after b: true
+  letIn x leave: ground | after [p2 enters ; p0 on G: let p1 in] | a = p0 on G: let p2 in ; b = p0 leaves G | alone: a true, b true | b after a: true ; a after b: false
+  endHolding x leave: ground | after [p0 on G: let p1 in] | a = p0 on G: end p0's holding ; b = p0 leaves G | alone: a true, b true | b after a: true ; a after b: false
+  setNumber x leave: ground | after [p0 on G: let p1 in] | a = p0 on G: set the number to 3 ; b = p0 leaves G | alone: a true, b true | b after a: true ; a after b: false
+  leave x reply: ground | after [p0 on G: let p1 in ; p0 asks G] | a = p0 leaves G ; b = p0 replies on G to [p0 asks G]: there (G x0) | alone: a true, b true | b after a: false ; a after b: true
+(c) Order cells:
+  write x write: ground | after [(the first start)] | a = p0 writes G: x0=1 ; b = p0 writes G: retire x0 | alone: a true, b true | b after a: true ; a after b: true | differs: [G.says]
+  letIn x letIn: ground | after [p2 enters] | a = p0 on G: let p1 in ; b = p0 on G: let p2 in | alone: a true, b true | b after a: true ; a after b: true | differs: [G.holders, G.motions]
+  letIn x setNumber: ground | after [(the first start)] | a = p0 on G: let p1 in ; b = p0 on G: set the number to 3 | alone: a true, b true | b after a: true ; a after b: true | differs: [G.motions, G.number]
+arrival-order artifacts (Free when compared faithfully, different when compared strictly): 195482 pairs; fields [(G.grants, 194915), (G.motions, 567)]
+  one: ground | after [(the first start)] | a = p0 writes G: x0=1 ; b = p0 gives p1 change x0 of G | alone: a true, b true | b after a: true ; a after b: true | strict differs: [G.grants]
+Rivals only among holder acts (letIn endHolding setNumber close leave)? false; Rivals cells with a non-holder kind: [give x endMay, lend x endMay, endMay x endMay]
+
