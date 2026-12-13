@@ -41,6 +41,21 @@
              :basis (b/create-basis {:project deps})})
     (log/info "module jar: target/land-modules.jar")))
 
+(defn softland-modules-jar
+  "The jar that Rama deploys for the runtime: the source of `Store`
+  (`src-store`) and of `Auth` (`src-auth`), and nothing else. Both need
+  Clojure and Rama alone, which the cluster gives, so the jar holds no
+  library. `bin/land deploy` launches the two modules from it."
+  [_argmap]
+  (b/delete {:path "target/softland-modules"})
+  (b/delete {:path "target/softland-modules.jar"})
+  (b/copy-dir {:target-dir "target/softland-modules/classes"
+               :src-dirs ["src-store" "src-auth"]
+               :include "**.clj"})
+  (b/jar {:class-dir "target/softland-modules/classes"
+          :jar-file "target/softland-modules.jar"})
+  (log/info "module jar: target/softland-modules.jar"))
+
 (defn build-slug-font
   "Generate Slug assets for the default DejaVu Sans Mono font bundle."
   [_argmap]

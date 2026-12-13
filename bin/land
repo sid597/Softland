@@ -21,7 +21,20 @@ SHUTDOWN_WAIT_SECS="${LAND_SHUTDOWN_WAIT_SECS:-900}"
 # CONTRACT §4 — the deployed module set. Clojure deploys take the
 # namespace-qualified VAR (--module); status/destroy take the module NAME.
 # Both spellings live HERE and nowhere else (T7).
-MODULE_VARS=(
+#
+# Two sets. `bin/land deploy` launches the runtime's: Store and Auth, from
+# the jar of `clojure -X:build softland-modules-jar`, with the tasks and
+# threads that the in-process cluster and the proof cluster ran them with.
+# `bin/land deploy app` launches the earlier app's five, as before. The
+# number of tasks of a module is fixed when it is launched.
+RUNTIME_MODULE_VARS=(
+  "softland.store.module/Store"
+  "softland.auth.module/Auth"
+)
+RUNTIME_JAR="$REPO_DIR/target/softland-modules.jar"
+RUNTIME_DEPLOY_OPTS=(--tasks 4 --threads 2 --workers 1)
+
+APP_MODULE_VARS=(
   "app.server.rama.object-container/object-container-module"
   "app.server.rama.object-container/object-container-transcript-ops-module"
   "app.server.rama.relation-kernel/relation-kernel-module"
@@ -30,9 +43,9 @@ MODULE_VARS=(
 )
 # Module NAMES are printed by `bin/land status` from deployed-module list;
 # filled in at P2 once get-module-name output is observed (TBD until then).
+APP_JAR="$REPO_DIR/target/land-modules.jar"
+APP_DEPLOY_OPTS=(--tasks 8 --threads 4 --workers 1)
 
-UBERJAR="$REPO_DIR/target/land-modules.jar"
-DEPLOY_OPTS=(--tasks 8 --threads 4 --workers 1)
 CONFIG_OVERRIDES="$REPO_DIR/ops/worker-overrides.yaml"   # T2: worker heap pin
 
 need_release() {
@@ -134,9 +147,33 @@ case "${1:-help}" in
     (cd "$RELEASE_DIR" && ./rama licenseInfo)
     ;;
   deploy)
+    case "${2:-runtime}" in
+      runtime)
+        MODULE_VARS=("${RUNTIME_MODULE_VARS[@]}"); UBERJAR="$RUNTIME_JAR"
+        DEPLOY_OPTS=("${RUNTIME_DEPLOY_OPTS[@]}"); BUILD_HINT="clojure -X:build softland-modules-jar" ;;
+      app)
+        MODULE_VARS=("${APP_MODULE_VARS[@]}"); UBERJAR="$APP_JAR"
+        DEPLOY_OPTS=("${APP_DEPLOY_OPTS[@]}"); BUILD_HINT="clojure -X:build module-jar" ;;
+      *)
+        echo "deploy what? runtime (Store and Auth, the default) or app"; exit 2 ;;
+    esac
+    [[ -f "$UBERJAR" ]] || { echo "no jar at $UBERJAR — run: $BUILD_HINT"; exit 1; }
+    # LAND_DRY_RUN=1 prints each launch and touches no cluster.
+    if [[ -n "${LAND_DRY_RUN:-}" ]]; then
+      for mv in "${MODULE_VARS[@]}"; do
+        echo "would run: ./rama deploy --action launch --jar $UBERJAR --module $mv ${DEPLOY_OPTS[*]} --configOverrides $CONFIG_OVERRIDES"
+      done
+      exit 0
+    fi
     need_release
-    [[ -f "$UBERJAR" ]] || { echo "no uberjar at $UBERJAR — run: clj -T:build uberjar"; exit 1; }
     for mv in "${MODULE_VARS[@]}"; do
+      # A module that runs already is left as it is, so that a deploy that
+      # was cut off can be run again.
+      st="$(cd "$RELEASE_DIR" && ./rama moduleStatus "$mv" 2>/dev/null \
+            | grep -o '"moduleState":"[A-Z_]*"' | head -1 || true)"
+      if [[ "$st" == '"moduleState":"RUNNING"' ]]; then
+        echo "   $mv runs already: left as it is"; continue
+      fi
       echo "deploying $mv ..."
       (cd "$RELEASE_DIR" && ./rama deploy --action launch --jar "$UBERJAR" \
           --module "$mv" "${DEPLOY_OPTS[@]}" \

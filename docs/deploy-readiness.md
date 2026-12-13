@@ -6,12 +6,14 @@ sign in as Sid, and send a first real act.
 
 ## The answer
 
-A one-node Softland that keeps nothing runs today with no new code. A
-one-node Softland that keeps its data needs three pieces of glue that are not
-in the repo: a jar of `Store` and `Auth` that Rama can deploy, a step that
-deploys it, and a launcher for the runtime. Signing in as Sid for real also
-needs a Google client id and an https origin. No signed-in surface has to be
-built for the first act: the name page and the command line both send one.
+A one-node Softland that keeps nothing runs today. For a node that keeps its
+data, three pieces of glue were missing and are now on the branch
+`fix/auth-and-deploy-readiness`: a jar of `Store` and `Auth` that Rama can
+deploy, a deploy step for the two, and a one-node launcher. They are checked
+as far as they can be without a cluster of their own; the launch on a real
+cluster has not been run. Signing in as Sid for real still needs a Google
+client id and an https origin. No signed-in surface has to be built for the
+first act: the name page and the command line both send one.
 
 ## What runs today (run, 13 December 2026)
 
@@ -38,25 +40,35 @@ is held by the proofs under `test-runtime/`.
 Everything this run wrote was lost when the program ended: `in-process-cluster`
 (`src-runtime/softland/runtime/main.clj:130-137`) is `com.rpl.rama.test`'s.
 
-## What is missing for a node that keeps its data
+## The glue for a node that keeps its data
 
-In the order in which they block.
+In the order in which they block. Pieces 1 to 3 are built on the branch.
 
-1. **A jar that holds `Store` and `Auth`.** `build/module-jar` packs `src`
-   alone (`src-build/build.clj:32`), which holds neither. Needed: a build
-   that packs `src-store` and `src-auth` with what they require.
-2. **A step that deploys the two modules.** `bin/land deploy` names only the
-   five `app.server.rama.*` modules (`bin/land:24-30`). Needed: `Store`
-   (`softland.store.module/Store`) and `Auth` (`softland.auth.module/Auth`)
-   deployed to the one-node cluster that `ops/rama.yaml` and
-   `scripts/install-rama.sh` already describe, with their tasks, threads and
-   workers named. The two deploys recorded in
-   `src/proposal/runtime-2026-11-21/spine/BUILD.md` used jars and a script
-   (`bin/cluster-run.sh`) that are not in the repo.
-3. **A launcher for the runtime.** The runtime already speaks to a conductor
-   (`serve --conductor <host>`, `main.clj:171-173`). Nothing starts it or
-   keeps it up: no uberjar of the runtime, no systemd unit, no Docker image.
-   The `Dockerfile` and `fly.toml` build the old `src` uberjar
+1. **A jar that holds `Store` and `Auth`: built.**
+   `clojure -X:build softland-modules-jar` (`src-build/build.clj`) packs the
+   source of `src-store` and `src-auth` and no library into
+   `target/softland-modules.jar`. Checked: with Clojure and Rama alone beside
+   the jar, both module namespaces load from it and give the names
+   `softland.store.module/Store` and `softland.auth.module/Auth`.
+   `build/module-jar` still packs `src` alone, for the earlier app.
+2. **A step that deploys the two modules: built, not run on a cluster.**
+   `bin/land deploy` now launches `Store` and `Auth` from that jar with
+   `--tasks 4 --threads 2 --workers 1`, the numbers that the in-process
+   cluster and the proof cluster of
+   `src/proposal/runtime-2026-11-21/spine/BUILD.md` ran them with. The number
+   of tasks is fixed when a module is launched, so it is a number to choose
+   before the first real launch. A module that runs already is left as it
+   is. `bin/land deploy app` launches the earlier app's five modules as
+   before. Checked with `LAND_DRY_RUN=1`, which prints each launch and
+   touches no cluster; a Rama cluster of another piece of work was running on
+   this machine, so nothing was launched.
+3. **A launcher: built, its kept modes not run.** `bin/softland-node`:
+   `try` (nothing kept: in-process cluster, stand-in for Google), `setup`
+   (once: cluster up, jar, deploy, invite the first person) and `serve`
+   (every start: cluster up, runtime against the conductor). Checked: `try`
+   booted and `/health` gave 200. `setup` and `serve` need the cluster and
+   were not run. Nothing keeps the runtime up after it ends: no systemd unit
+   and no image. The `Dockerfile` and `fly.toml` build the old `src` uberjar
    (`src-build/build.clj:16`).
 4. **`setup` once, before `serve`.** On a conductor's cluster `serve` refuses
    a store that is not born (`main.clj:219-222`). Run

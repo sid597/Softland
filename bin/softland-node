@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# bin/softland-node — Softland on one node: the Rama cluster, the modules
+# Store and Auth, and the runtime (softland.runtime.main).
+#
+#   bin/softland-node try   --first-person-email a@b [flags]
+#       Nothing is kept: Rama's in-process cluster and a stand-in for Google.
+#   bin/softland-node setup --first-person-email a@b [flags]
+#       Once for a new deployment: starts the cluster (bin/land up), builds
+#       the jar of Store and Auth, launches both, and invites the first
+#       person. It can be run again when it was cut off.
+#   bin/softland-node serve [flags]
+#       Every start: starts the cluster when it is down, then the runtime
+#       against its conductor. It ends when the runtime ends.
+#
+# The flags go to the runtime as they are: --port, --host, --origin,
+# --google-client-id (or SOFTLAND_GOOGLE_CLIENT_ID), --trusted-proxy.
+# SOFTLAND_CONDUCTOR names the conductor's host (default: localhost).
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CONDUCTOR="${SOFTLAND_CONDUCTOR:-localhost}"
+CLUSTER_UI="http://localhost:8888"
+
+runtime() { cd "$REPO_DIR" && exec clojure -M:runtime -m softland.runtime.main "$@"; }
+
+cluster_up() {
+  "$REPO_DIR/bin/land" up
+  for _ in $(seq 1 60); do
+    curl -s -o /dev/null "$CLUSTER_UI" && return 0
+    sleep 2
+  done
+  echo "the cluster did not answer at $CLUSTER_UI within two minutes: see bin/land status"
+  exit 1
+}
+
+command="${1:-help}"
+[[ $# -gt 0 ]] && shift
+
+case "$command" in
+  try)
+    runtime serve --stand-in-google "$@"
+    ;;
+  setup)
+    cluster_up
+    (cd "$REPO_DIR" && clojure -X:build softland-modules-jar)
+    "$REPO_DIR/bin/land" deploy runtime
+    runtime setup --conductor "$CONDUCTOR" "$@"
+    ;;
+  serve)
+    cluster_up
+    runtime serve --conductor "$CONDUCTOR" "$@"
+    ;;
+  *)
+    sed -n '2,17p' "$0"
+    ;;
+esac
