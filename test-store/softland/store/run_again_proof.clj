@@ -238,6 +238,7 @@
             [softland.store.door.digest :as digest]
             [softland.store.door.text :as text]
             [softland.store.gate.decision :as decision]
+            [softland.store.gate.first-act :as first-act]
             [softland.store.module :as module]
             [softland.store.permissions :as perm :refer [person agent run]]
             [softland.store.record.rows :as record])
@@ -956,7 +957,9 @@
 
 (defn- strays-of-each-word!
   "Appends by the hand, to the depot of the gate given, one stray of each
-  word of `softland.store.door.declaration/stray-reasons`: a map with no
+  word of `softland.store.door.declaration/stray-reasons` that is read from
+  a thing alone (a thing for a lane of the other gate, the fifth word, is
+  sent by `plays-the-hand!`): a map with no
   act-id; an act-id with a depot word in the place of its uuid; an act-id
   whose lane is `too-long-a-lane`; and an act-id of another lane than the
   thing's. Each is a thing that EDN holds. Takes the gate, a
@@ -970,7 +973,7 @@
                 :id-too-long (arrived too-long-a-lane who permission (fact "an act-id whose lane is too long"))
                 :act-id-of-another-lane (assoc (mine "an act-id of another lane")
                                                 :act-id [:another-lane (UUID/randomUUID)])}]
-    (run! (fn [word] (by-hand! gate (get things word))) declaration/stray-reasons)
+    (run! (fn [word] (by-hand! gate (get things word))) (filter things declaration/stray-reasons))
     (when (= :microbatch gate) (settle!))
     things))
 
@@ -2099,17 +2102,22 @@
 
 (defn- acts-in-order
   "Takes one partition's records of a gate's depot, in the partition's
-  order. Gives the acts of the partition, in that order, each as
-  {:position :lane :act-id}: each record that is no stray (the store's own
-  `stray-reason`, which is one test for both gates) and is the first of the
-  partition under its act-id. A later record under an act-id that an
+  order, and the gate's depot word, or nil. Gives the acts of the
+  partition, in that order, each as {:position :lane :act-id}: each record
+  that is no stray and is the first of the partition under its act-id. A
+  stray is a thing that the store's own `stray-reason` names, which is one
+  test for both gates; and, when a gate is given, a thing for a lane that
+  starts with the other gate's depot, which that gate keeps as a stray
+  (`softland.store.gate.walk/begin`). The rule reads the lane's id for it
+  and no record: in this build no act changes a lane's depot. A later record under an act-id that an
   earlier one has is a repeat: a gate decides the first and writes nothing
   for the rest. The position is the record's place in the vector, from 0,
   which is its offset in a depot that is never trimmed."
-  [records]
+  [records gate]
   (first
    (reduce (fn [[out seen] [position thing]]
-             (if (some? ((:stray-reason stores-own) thing))
+             (if (or (some? ((:stray-reason stores-own) thing))
+                     (and gate (first-act/starts-with-the-other-gates-depot? gate (nth (get thing :act-id) 0))))
                [out seen]
                (let [act-id (get thing :act-id)]
                  (if (contains? seen act-id)
@@ -2120,8 +2128,9 @@
 
 (defn- out-of-their-line
   "The naming rule. Pure. Takes one partition's records of a gate's depot,
-  in the partition's order; and a function
-  from an act-id to the stamp of its answer, or nil for an act with none.
+  in the partition's order; a function
+  from an act-id to the stamp of its answer, or nil for an act with none;
+  and the gate's depot word, when given, for `acts-in-order`.
   Gives the acts that are out of their line, in the partition's order,
   each as {:position :lane :act-id :stamp :rule} and, by the second part,
   `:against`. Within ONE lane an act (`acts-in-order`) is out of its line
@@ -2144,8 +2153,9 @@
   rest. What the rule does not say: which acts behind a named one hold
   another answer than a run again gives; each act of the lane behind the
   first named one may."
-  [records stamp-of]
-  (let [acts (mapv (fn [an-act] (assoc an-act :stamp (stamp-of (:act-id an-act)))) (acts-in-order records))
+  ([records stamp-of] (out-of-their-line records stamp-of nil))
+  ([records stamp-of gate]
+  (let [acts (mapv (fn [an-act] (assoc an-act :stamp (stamp-of (:act-id an-act)))) (acts-in-order records gate))
         seen-against (fn [other stands] (assoc (select-keys other [:position :act-id :stamp]) :stands stands))
         ;; of the acts of one lane that have a stamp, in their order
         named-in (fn [line]
@@ -2168,7 +2178,7 @@
                            (range (count line)))))
         with-no-answer (map (fn [an-act] (assoc an-act :rule :no-answer)) (remove :stamp acts))
         not-in-order (mapcat named-in (vals (group-by :lane (filter :stamp acts))))]
-    (vec (sort-by :position (concat with-no-answer not-in-order)))))
+    (vec (sort-by :position (concat with-no-answer not-in-order))))))
 
 (defn- named-in-a-store
   "Applies the naming rule to every partition of both depots of a store.
@@ -2184,7 +2194,7 @@
                                      [k (:stamp row)]))
                    stamp-of (fn [[lane act-uuid]] (get stamps (record/answer-key lane act-uuid)))]
              [partition of-partition] (map-indexed vector (get records gate))
-             named (out-of-their-line of-partition stamp-of)]
+             named (out-of-their-line of-partition stamp-of gate)]
          (assoc named :gate gate :partition partition))))
 
 (def ^:private most-lines-out-of-line
@@ -2223,7 +2233,7 @@
   (let [place-of (into {}
                        (for [gate gate-order
                              of-partition (get records gate)
-                             {:keys [position lane act-id]} (acts-in-order of-partition)]
+                             {:keys [position lane act-id]} (acts-in-order of-partition gate)]
                          [[gate (declaration/id-text lane) (nth act-id 1)] position]))
         first-named (reduce (fn [out {:keys [gate lane position]}]
                               (update out [gate (declaration/id-text lane)] (fnil min position) position))
@@ -2660,7 +2670,7 @@
          (is (zero? (count named-first)))
          (is (zero? (count named-again)))
          (shown "the naming rule, applied to each partition of both depots, against each module's answers | acts that the depots hold, strays and repeats left out:"
-                (reduce + (for [gate gate-order of-partition (get records gate)] (count (acts-in-order of-partition))))
+                (reduce + (for [gate gate-order of-partition (get records gate)] (count (acts-in-order of-partition gate))))
                 "| acts out of their line in the first module:" (count named-first) "| in the run again:" (count named-again)))))))
 
 ;; ------------------------------------------------- checks 2 and 3: the fixture
@@ -2816,7 +2826,7 @@
          (says-out-of-their-line! "this store" named)
          (is (zero? (count named)))
          (shown "the naming rule, applied to each partition of both depots of this store, against its answers | acts that the depots hold, strays and repeats left out:"
-                (reduce + (for [gate gate-order of-partition (get fed gate)] (count (acts-in-order of-partition))))
+                (reduce + (for [gate gate-order of-partition (get fed gate)] (count (acts-in-order of-partition gate))))
                 "| acts out of their line:" (count named)))))
     (do
       (shown "the fixture is not made: run make-fixture | the check with" tasks "tasks ran nothing")
@@ -2997,7 +3007,7 @@
   (try
     (vec (for [gate gate-order
                of-partition (records-of gate)
-               {:keys [lane act-id] :as an-act} (acts-in-order of-partition)
+               {:keys [lane act-id] :as an-act} (acts-in-order of-partition gate)
                :when (nil? (rama/foreign-select-one (path/keypath (record/answer-key lane (nth act-id 1)))
                                                     (get-in reader [:tables gate :answers])
                                                     {:pkey lane}))]
@@ -3234,7 +3244,7 @@
   [{:keys [gate acts notes-until]} records held-first held-again notes]
   (let [place-of (into {}
                        (for [[partition of-partition] (map-indexed vector (get records gate))
-                             {:keys [position act-id]} (acts-in-order of-partition)]
+                             {:keys [position act-id]} (acts-in-order of-partition gate)]
                          [act-id [partition position]]))
         held (sort-by (fn [[_ act-id]] (place-of act-id)) (filter (fn [[_ act-id]] (place-of act-id)) acts))
         who-of (into {} (map (fn [[who act-id]] [(nth act-id 1) who])) acts)
@@ -3379,9 +3389,10 @@
                        (and (= 2 (count times)) (every? some? times) (apply not= times))))]
     [["an act into a lane that is not made is refused :lane-not-made, in each gate"
       (each-gate? (fn [gate] (= :lane-not-made (get-in gave [:before-made gate]))))]
-     ["an act for a lane of the other gate is refused :lane-belongs-to-the-other-gate on each depot, before that lane is made and after"
+     ["an act for a lane of the other gate has no answer on either depot, before that lane is made and after: each gate keeps the two that came to its depot as strays, their digests under :lane-of-the-other-gate"
       (and (= 4 (count (:other-gate gave)))
-           (every? (fn [word] (= :lane-belongs-to-the-other-gate word)) (vals (:other-gate gave))))]
+           (every? (fn [word] (= :no-answer word)) (vals (:other-gate gave)))
+           (each-gate? (fn [gate] (= 2 (get-in gave [:strays gate :lane-of-the-other-gate])))))]
      ["the base's making act, the give and the first act under it, sent with no wait, are each accepted"
       (= [:accepted :accepted :accepted] (:opening gave))]
      ["the first act under a permission that was given later is accepted, in each gate"
@@ -3424,7 +3435,7 @@
                                (and (pos? answers) (= answers line-rows) (empty? apart)))))]
      ["each act into each room is accepted"
       (= {:accepted (* (count rooms) (inc rounds-in-a-room))} (:rooms gave))]
-     ["each gate keeps a stray of each of the four words"
+     ["each gate keeps a stray of each of the five words"
       (each-gate? (fn [gate] (= stray-words (set (keys (get-in gave [:strays gate]))))))]
      ["each gate refused with eight words at least"
       (each-gate? (fn [gate] (<= 8 (count (dissoc (get-in gave [:words gate]) :accepted)))))]

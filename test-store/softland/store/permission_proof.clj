@@ -629,14 +629,17 @@
                 [(apply verdicts acts) (sees (apply after acts) ada)
                  (sees (apply after (conj acts (by asha g0 (ends (g 1))))) ada)]))
        [[:accepted :accepted :permission-gives-more-than-its-giver-may] :yes :may-not-see]]
-      ["being covered by everyone makes nobody the holder of everyone's permission: a stranger does not end another person's agent's borrow, and its holder, its giver and an owner do"
+      ["being covered by everyone makes nobody the holder of everyone's permission: a stranger does not end another person's agent's borrow, and its holder, its giver and an owner do. Each borrow is made after the one before it was ended: a second lend of seeing from everyone's permission, while the first stands, gives the agent nothing more and is refused"
        (fn [] (let [borrow (fn [n] (by zed (g 1) (gives (g n) (says ada see zed (g 1) :lent-from (g 1)))))]
-                (verdicts open (borrow 3) (borrow 4) (borrow 5)
+                (verdicts open (borrow 3) (borrow 4)
                           (by dee (g 1) (ends (g 3)))
                           (by ada nil (ends (g 3)))
+                          (borrow 4)
                           (by zed (g 1) (ends (g 4)))
+                          (borrow 5)
                           (by asha g0 (ends (g 5))))))
-       [:accepted :accepted :accepted :accepted :may-not-end-the-permission :accepted :accepted :accepted]]
+       [:accepted :accepted :lend-through-everyone-gives-nothing-more :may-not-end-the-permission
+        :accepted :accepted :accepted :accepted :accepted]]
       ["giving or raising a permission held by everyone needs :everyone in the giver's right to give, beside the right passed; inviting a person does not, and :everyone in :give is passed on only with both :give and :everyone"
        (fn [] (verdicts (by asha g0 (gives (g 3) (says ben member asha g0)))
                         (by ben (g 3) (gives (g 4) (says cal see ben (g 3))))
@@ -953,7 +956,7 @@
                   end (by asha g0 (ends (g 2)))
                   then (played (concat setup [exact change end]))]
               [(vec (take-last 3 (:verdicts then))) (keys-of-holder (:record then) ada)
-               (mapv (fn [maker] (count (filter #(= :holder-count (first %)) (reads-of record maker))))
+               (mapv (fn [maker] (count (filter #(= :holder-run (first %)) (reads-of record maker))))
                      [exact change end])]))
      [[:accepted :accepted :accepted] 31 [0 0 0]]]
     ["after the 33rd give is refused, her reads answer as before: what she holds lists her 32, she sees the lane, and a read of the acts calls her a holder"
@@ -986,7 +989,7 @@
                   gives-to (mapv (fn [holder] (first (lends-to holder see 1 2))) far-holders)
                   {:keys [record verdicts]} (played (cons making gives-to))]
               [(vec (rest verdicts)) (mapv #(keys-of-holder record %) far-holders)
-               (mapv (fn [maker] (count (filter #(= :holder-count (first %)) (reads-of record maker)))) gives-to)]))
+               (mapv (fn [maker] (count (filter #(= :holder-run (first %)) (reads-of record maker)))) gives-to)]))
      [(vec (repeat 3 :permission-fact-not-a-permission)) [0 0 0] [0 0 0]]]
     ["a holder whose id holds letters outside ASCII and below U+D800 is held to the bound like any other, beside two whose ids sort next to it, of Latin with a mark and of Cyrillic: its 33rd give is refused, each neighbour's gives are taken, and each run is counted whole"
      (fn [] (let [han :agent.x代理
@@ -1001,7 +1004,7 @@
      [{:accepted 36 :holder-would-hold-too-many-permissions 1} :holder-would-hold-too-many-permissions [32 2 2]]]
     ["a holder's run is counted only for an act that gives a permission over the lane's default group: once for each holder that it gives to, to the bound and one, and one more for each of that holder's that the act ends; a plain write, a change in place and an end alone count none"
      (fn [] (let [record (after (by asha g0 (gives (g 1) (says ada see asha g0 :lent-from g0))))
-                  counts (fn [maker] (filterv #(= :holder-count (first %)) (reads-of record maker)))]
+                  counts (fn [maker] (filterv #(= :holder-run (first %)) (reads-of record maker)))]
               [(counts (by asha g0 (note :thing-1 "a plain write")))
                (counts (by asha g0 (gives (g 1) (says ada see-write asha g0 :lent-from g0))))
                (counts (by asha g0 (ends (g 1))))
@@ -1010,8 +1013,8 @@
                            (gives (g 2) (says ada see asha g0 :lent-from g0))
                            (gives (g 3) (says bot see asha g0 :lent-from g0))))]))
      [[] [] []
-      [[:holder-count ":lab :agent.ada " ":lab :agent.ada!" 33]]
-      [[:holder-count ":lab :agent.ada " ":lab :agent.ada!" 34] [:holder-count ":lab :agent.bot " ":lab :agent.bot!" 33]]]]]))
+      [[:holder-run ":lab :agent.ada " ":lab :agent.ada!" 33]]
+      [[:holder-run ":lab :agent.ada " ":lab :agent.ada!" 34] [:holder-run ":lab :agent.bot " ":lab :agent.bot!" 33]]]]]))
 
 (defn test-ns-hook
   "Runs the checks in the order in which the proof tells them."

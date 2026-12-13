@@ -145,7 +145,7 @@
 
 (def reasons
   "Every word with which `parse` refuses."
-  (into #{:malformed :unknown-part}
+  (into #{:malformed :unknown-part :number-or-keyword-too-long}
         (concat (map second rules)
                 (for [shape (vals shapes)
                       :when (= :parts (first shape))
@@ -223,9 +223,95 @@
   [x]
   (<= Long/MIN_VALUE x Long/MAX_VALUE))
 
+(def max-number-bits
+  "How many bits a big whole number, or the unscaled value of a decimal, can
+  have as it arrives: 217,706, the most that a number of 65,536 decimal
+  digits has, which is the most characters that the text of a number can
+  have (`softland.store.door.declaration/max-token-text`). So no number
+  that the wire carries is over it, and none in its normal form that the
+  declaration takes.
+
+  Why a bound on the number as it arrived, beside the bound on its text. A
+  decimal's text leaves out its trailing zeros, so `1` and a million zeros
+  has a text of eleven characters, and every walk that makes that text, or
+  the decimal's normal form, pays for the million. With this bound a walk
+  reads the length of a number's bits first, which costs nothing, and makes
+  no text and no normal form of a number over it."
+  217706)
+
+(defn too-long-a-number?
+  "True for a big whole number or a decimal over `max-number-bits`, read
+  from the length of its bits: no digit is made and no zero is stripped.
+  False for anything else. It never throws."
+  [x]
+  (cond
+    (instance? BigInt x) (< (long max-number-bits) (.bitLength ^BigInt x))
+    (instance? BigInteger x) (< (long max-number-bits) (.bitLength ^BigInteger x))
+    (instance? BigDecimal x) (< (long max-number-bits) (.bitLength (.unscaledValue ^BigDecimal x)))
+    :else false))
+
+(def ^:private powers-of-ten
+  "10 to the power 2^k, for k from 0 to 15, each the square of the one
+  before. A number within `max-number-bits` ends in 65,535 zeros at most,
+  which is the sum of their sixteen exponents."
+  (delay (vec (take 16 (iterate (fn [^BigInteger p] (.multiply p p)) BigInteger/TEN)))))
+
+(defn- power-of-ten
+  "10 to the power 2^k. Beyond the sixteen that are kept it is made by
+  squaring, for a number over `max-number-bits`, which no caller of this
+  namespace strips."
+  ^BigInteger [k]
+  (let [kept @powers-of-ten]
+    (if (< (long k) (count kept))
+      (nth kept k)
+      (loop [^BigInteger p (peek kept)
+             at (dec (count kept))]
+        (if (= at (long k)) p (recur (.multiply p p) (inc at)))))))
+
+(defn stripped
+  "A decimal without its trailing zeros: what `stripTrailingZeros` gives,
+  the same unscaled value and the same scale, and its throw where the scale
+  would pass below an int.
+
+  Why not the JDK's own. It divides by ten once for each zero, each time
+  the whole number: time that grows with the square of the zeros, 949 ms
+  for 65,533 of them where this takes 4 ms (JDK 21, Sid's desktop, 13
+  December 2026). Here the zeros go out by powers of ten that double, up
+  while the number divides and then down, so a number is divided some
+  thirty times at most, and a number that ends in no zero once, by ten. A
+  small number is the JDK's."
+  ^BigDecimal [^BigDecimal x]
+  (let [u (.unscaledValue x)]
+    (if (< (.bitLength u) 256)
+      (.stripTrailingZeros x)
+      (let [divided (fn [^BigInteger u k]
+                      (let [p (power-of-ten k)]
+                        (when (<= (.bitLength p) (.bitLength u))
+                          (let [qr (.divideAndRemainder u p)]
+                            (when (zero? (.signum ^BigInteger (aget qr 1)))
+                              (aget qr 0))))))
+            [^BigInteger up-u up-zeros stopped-at]
+            (loop [k 0 u u zeros 0]
+              (if-let [q (divided u k)]
+                (recur (inc k) q (+ zeros (bit-shift-left 1 k)))
+                [u zeros k]))
+            [^BigInteger left zeros]
+            (loop [k (dec (long stopped-at)) u up-u zeros (long up-zeros)]
+              (if (neg? k)
+                [u zeros]
+                (if-let [q (divided u k)]
+                  (recur (dec k) q (+ zeros (bit-shift-left 1 k)))
+                  (recur (dec k) u zeros))))
+            scale (- (long (.scale x)) (long zeros))]
+        (cond
+          (zero? (long zeros)) x
+          (<= Integer/MIN_VALUE scale Integer/MAX_VALUE) (BigDecimal. left (int scale))
+          :else (throw (ArithmeticException. "Underflow")))))))
+
 (defn- scalar-value?
   "true or false for a thing that is no map, vector or set; nil for one,
-  whose parts are to be walked."
+  whose parts are to be walked; `:too-long` for a number over
+  `max-number-bits`."
   [x]
   (cond
     (nil? x) true
@@ -234,37 +320,45 @@
     (keyword? x) (readable-keyword? x)
     (uuid? x) true
     (int? x) true
-    (instance? BigInt x) true
-    (instance? BigInteger x) true
+    (instance? BigInt x) (if (too-long-a-number? x) :too-long true)
+    (instance? BigInteger x) (if (too-long-a-number? x) :too-long true)
     (instance? Double x) (not (or (Double/isNaN x) (Double/isInfinite x)))
-    (decimal? x) true
+    (decimal? x) (if (too-long-a-number? x) :too-long true)
     (map? x) (if (record? x) false nil)
     (vector? x) nil
     (set? x) nil
     :else false))
 
-(defn value?
-  "True for a value that the store can hold. A ratio, a Java float, a list,
-  a record and a string with half of a surrogate pair alone are not values.
+(defn value-fault
+  "nil for a value that the store can hold, or the word of what is wrong
+  with it. `:malformed`: a part of it is no value, or sits inside more than
+  `max-depth` collections; a ratio, a Java float, a list, a record and a
+  string with half of a surrogate pair alone are no values.
+  `:number-or-keyword-too-long`: each part is one, and a number among them
+  is over `max-number-bits`. So `:malformed` is the word whenever both
+  hold, whatever the order in which the walk meets them.
+
   `depth` is the number of collections already around x; a caller gives
   none. The walk keeps a stack of its own, so no depth of x overflows a
-  thread's stack."
-  ([x] (value? x 0))
+  thread's stack. It reads the bits of a number and no more: no text, no
+  normal form and no hash of a part is made."
+  ([x] (value-fault x 0))
   ([x depth]
    (let [things (ArrayList.)
          depths (ArrayList.)]
      (.add things x)
      (.add depths (long depth))
-     (loop []
+     (loop [too-long? false]
        (if (.isEmpty things)
-         true
+         (when too-long? :number-or-keyword-too-long)
          (let [last-one (int (dec (.size things)))
                x (.remove things last-one)
                depth (long (.remove depths last-one))
                verdict (scalar-value? x)]
            (cond
-             (some? verdict) (if verdict (recur) false)
-             (>= depth max-depth) false
+             (= :too-long verdict) (recur true)
+             (some? verdict) (if verdict (recur too-long?) :malformed)
+             (>= depth max-depth) :malformed
              :else (let [inside (inc depth)]
                      (if (map? x)
                        (doseq [e x]
@@ -272,7 +366,12 @@
                          (.add things (val e)) (.add depths inside))
                        (doseq [part x]
                          (.add things part) (.add depths inside)))
-                     (recur)))))))))
+                     (recur too-long?)))))))))
+
+(defn value?
+  "True for a value that the store can hold: one with no `value-fault`."
+  ([x] (value? x 0))
+  ([x depth] (nil? (value-fault x depth))))
 
 (defn- normal-scalar
   [x]
@@ -281,7 +380,7 @@
     (instance? BigInt x) (if (fits-long? x) (long x) x)
     (instance? BigInteger x) (let [b (bigint x)] (if (fits-long? b) (long b) b))
     (instance? Double x) (if (zero? (double x)) 0.0 x)
-    (decimal? x) (.stripTrailingZeros ^BigDecimal x)
+    (decimal? x) (stripped x)
     :else x))
 
 (defn- rebuilt?
@@ -376,7 +475,9 @@
   {:id    (fn [x] (when (or (id-keyword? x) (uuid? x)) [:ok x]))
    :uuid  (fn [x] (when (uuid? x) [:ok x]))
    :int   (fn [x] (when (int? x) [:ok (long x)]))
-   :value (fn [x] (when (value? x) [:ok (normal-value x)]))
+   :value (fn [x] (let [fault (value-fault x)]
+                    (cond (nil? fault) [:ok (normal-value x)]
+                          (not= :malformed fault) [:no fault])))
    :author-party (fn [x] (when (author-party? x) [:ok x]))
    :holder-party (fn [x] (when (holder-party? x) [:ok x]))
    :digest-hex (fn [x] (when (and (string? x) (re-matches #"[0-9a-f]{64}" x)) [:ok x]))})
@@ -422,7 +523,11 @@
     (cond
       (not (and (map? x) (not (record? x)))) [:no :malformed]
 
-      (not-every? (into #{} (map first) entries) (keys x))
+      ;; A key that is no keyword is no part, and is not looked up: the
+      ;; lookup would hash it, and Clojure's hash of a decimal strips its
+      ;; zeros with the JDK (`stripped`).
+      (let [named (into #{} (map first) entries)]
+        (not-every? #(and (keyword? %) (contains? named %)) (keys x)))
       (let [edition (in-order (filter (fn [[_ _ opts]] (:edition opts)) entries))]
         (if (= :no (first edition)) edition [:no :unknown-part]))
 

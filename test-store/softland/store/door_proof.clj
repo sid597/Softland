@@ -396,14 +396,24 @@
   (vec (remove nil? (concat (rows-in :streaming-facts lane e k) (rows-in :microbatch-facts lane e k)))))
 
 (defn- strays
-  "How many different strays the two gates hold, over every word and every
-  task."
+  "How many different strays the two gates hold under the words that are
+  read from a thing alone, over every such word and every task."
   []
   (reduce + (for [pstate [:streaming-task :microbatch-task]
-                  word declaration/stray-reasons
+                  word (remove #{:lane-of-the-other-gate} declaration/stray-reasons)
                   k (rtest/gen-hashing-index-keys tasks)]
               (rama/foreign-select-one [(path/keypath :strays word) (path/view count)]
                                        (get *round* pstate) {:pkey k}))))
+
+(defn- other-gates-strays
+  "The digests that one gate keeps under `:lane-of-the-other-gate`, the
+  word of a thing for a lane of the other gate, over every task."
+  [depot-word]
+  (into #{}
+        (mapcat (fn [k] (rama/foreign-select [(path/keypath :strays :lane-of-the-other-gate) path/ALL]
+                                             (get *round* (if (= :microbatch depot-word) :microbatch-task :streaming-task))
+                                             {:pkey k})))
+        (rtest/gen-hashing-index-keys tasks)))
 
 (defn- pause-base! "Pauses the microbatch gate, with Rama's test tool." []
   (rtest/pause-microbatch-topology! (:ipc *round*) (:module *round*) "microbatch-gate"))
@@ -1531,15 +1541,18 @@
         ;; the same act under the same act-id, through the door, now that the base is made
         other-told-after (answer! d (:act-id other) (digest/hex-of other))
         same-id (decide! d other-act (:act-id other))]
+    (swap! kept update-in [:wrong-depot :streaming] (fnil conj #{}) (digest/hex-of other))
     (swap! kept assoc
+           :base-on-the-streaming-depot-digest (digest/hex-of other)
            :base-on-the-streaming-depot other-kept
            :base-answers [[(:act-id made-sent) (:digest made-sent) made-answer]
                           [(:act-id first-value) (:digest first-value) first-answer]])
     (check "act-id-for the base before it is made: the base and a uuid, made with no read of the cluster; an act-id names no depot"
            [:base true 2 []] [(nth before 0) (uuid? (nth before 1)) (count before) (:asked asked-before)])
-    (check "a thing for the base on the streaming depot, put there by an appender that is not the door, before the base is made: one record more in the streaming depot's log and none in the other. The streaming gate refuses it and keeps the refusal in its own answers, under the thing's act-id, with the word of a lane of the other gate and not the word of a lane that is not made, with the digest of the thing and the time on it, and with the stamp 0: the first of a count that the streaming gate keeps for the base by itself, which is no stamp of the base's line"
-           [[1 0] {:verdict :refused :reason :lane-belongs-to-the-other-gate :stamp 0 :time (time-on other) :digest (digest/hex-of other)} 0]
-           [(mapv - logs-after-other logs-before-other) other-kept (gates-last-stamp :streaming :base)])
+    (check "a thing for the base on the streaming depot, put there by an appender that is not the door, before the base is made: one record more in the streaming depot's log and none in the other. The streaming gate keeps it as a stray, a thing for a lane of the other gate: its digest under the word, no answer under the thing's act-id, and no count of stamps for the base"
+           [[1 0] nil true nil]
+           [(mapv - logs-after-other logs-before-other) other-kept
+            (contains? (other-gates-strays :streaming) (digest/hex-of other)) (gates-last-stamp :streaming :base)])
     (check "the door's read of an answer under that act-id, with the digest of the thing, gives nothing yet, before the base is made and after: the read follows the lane's depot, which is the microbatch depot, and the microbatch gate's answers hold no row for a thing that its depot never held"
            [{:answer :nothing-yet} {:answer :nothing-yet}] [other-told other-told-after])
     (check "the base's making act by the system: the microbatch depot's ack, which says only that the depot holds the thing; and a wait gives accepted"
@@ -1561,7 +1574,7 @@
            [[[:base (:act-id first-value)]] :base first-answer]
            [(mapv first (:asked asked-again)) (record/routing-id (:act-id first-value)) (:result asked-again)])
     (check "the system gives Alice a permission in the base" true (accepted? gave))
-    (check "the same act under the same act-id, sent through the door after the base is made, goes to the base's own depot and is accepted there, with a stamp of the base's line; it has the digest of the thing that the hand appended, since the two differ in their time alone. So two records hold two answers under one act-id: the door's read gives the base's own, and the streaming gate's refusal stands in the streaming gate's answers as it was"
+    (check "the same act under the same act-id, sent through the door after the base is made, goes to the base's own depot and is accepted there, with a stamp of the base's line; it has the digest of the thing that the hand appended, since the two differ in their time alone. So one record holds an answer under the act-id: the door's read gives the base's own, and the streaming gate's answers hold none, where until 13 December 2026 its refusal stood under the same key"
            [:depot-holds (digest/hex-of other) :accepted true other-kept]
            [(:ack (:sent same-id)) (:digest (:sent same-id)) (:answer (:answer same-id))
             (= (:stamp (:answer same-id)) (gates-last-stamp :microbatch :base))
@@ -1573,8 +1586,8 @@
            "of Rama's client, which the proof noted by standing in for them with functions that note and then call Rama; a wait gave" (pr-str first-answer)
            "| the value at its place in the microbatch gate's table, task by task:" (pr-str (mapv :value first-rows))
            "| a read of its answer with no wait asked the query with its routing id and its act-id, and the routing id was" (pr-str (first (ffirst (:asked asked-again)))))
-    (shown "a thing for the base that an appender put on the streaming depot before the base was made: the streaming gate keeps"
-           (pr-str (dissoc other-kept :digest :time)) "in its own answers, and its last stamp for the base is" (gates-last-stamp :streaming :base)
+    (shown "a thing for the base that an appender put on the streaming depot before the base was made: the streaming gate keeps it as a stray of the other gate, and in its own answers"
+           (pr-str other-kept) "| its last stamp for the base is" (pr-str (gates-last-stamp :streaming :base))
            "| the door's read under that act-id gave" (pr-str other-told) "| the same act under that act-id through the door, after the base was made:" (told same-id))))
 
 (deftest the-depot-of-a-lane
@@ -1616,6 +1629,10 @@
                            before (log-counts)
                            sent (with-depot-said lane said #(send! d (act-of lane [(value (keyword (str "told-" text)) text)]) id))
                            after (log-counts)]
+                       ;; The thing that went to the microbatch depot is one for a lane of the
+                       ;; other gate there: the microbatch gate keeps it as a stray.
+                       (when (= :microbatch said)
+                         (swap! kept update-in [:wrong-depot :microbatch] (fnil conj #{}) (:digest sent)))
                        [(mapv - after before) (:ack sent) (= id (:act-id sent))]))
         told-microbatch (sent-under :microbatch "microbatch")
         told-no-depot (sent-under :fast "no-depot")
@@ -1859,9 +1876,8 @@
 
 (deftest a-thing-on-the-depot-of-the-other-gate
   (let [d (the-door)
-        kept-as (fn [depot-word thing] (dissoc (gates-answer depot-word (:act-id thing)) :stamp))
-        refusal-of (fn [thing] {:verdict :refused :reason :lane-belongs-to-the-other-gate
-                                :time (time-on thing) :digest (digest/hex-of thing)})
+        kept-as (fn [depot-word thing] (gates-answer depot-word (:act-id thing)))
+        stray? (fn [depot-word thing] (contains? (other-gates-strays depot-word) (digest/hex-of thing)))
         told (fn [thing] (answer! d (:act-id thing) (digest/hex-of thing)))
         ;; a streaming lane that is made, on the microbatch depot: with no value, and with one
         last-before (gates-last-stamp :streaming :alice)
@@ -1878,39 +1894,44 @@
         base-other (by-hand! :streaming (system-act [(value :wrong-depot-base-2 "a value")]))
         logs-after-base (log-counts)
         before-the-making (:base-on-the-streaming-depot @kept)
+        stray-before-the-making (:base-on-the-streaming-depot-digest @kept)
         ;; what stood before the door sends under one of those act-ids
         last-after (gates-last-stamp :streaming :alice)
         rows-before [(rows-at :alice :wrong-depot :text) (rows-at :alice :wrong-depot-2 :text)]
         told-before [(told no-value) (told with-value)]
         ;; the act of the streaming lane again, through the door, under the act-id that the hand used
         through-the-door (decide! d (act-of :alice [(value :wrong-depot-2 "a value")]) (:act-id with-value))]
-    (check "the door sends nothing to the depot of the gate that does not have a lane; an appender that is not the door puts two things of a streaming lane on the microbatch depot, one with no value and one with a value: one record more in that log for the second, and none in the lane's own. The microbatch gate refuses each and keeps the refusal in its own answers, under the thing's act-id, with the word of a lane of the other gate, the digest of the thing and the time on it"
-           [[0 1] (refusal-of no-value) (refusal-of with-value)]
-           [(mapv - logs-after logs-before) (kept-as :microbatch no-value) (kept-as :microbatch with-value)])
-    (check "those refusals take stamps of a count that the microbatch gate keeps for the lane by itself, 0 and 1, and no stamp of the lane's line: the last stamp of the lane in its own gate's record is as it was"
-           [[0 1 1] last-before] [stamps-there last-after])
+    (swap! kept update :wrong-depot
+           (fn [by-gate] (-> by-gate
+                             (update :microbatch (fnil into #{}) (map digest/hex-of [no-value with-value not-made]))
+                             (update :streaming (fnil conj #{}) (digest/hex-of base-other)))))
+    (check "the door sends nothing to the depot of the gate that does not have a lane; an appender that is not the door puts two things of a streaming lane on the microbatch depot, one with no value and one with a value: one record more in that log for the second, and none in the lane's own. The microbatch gate keeps each as a stray, a thing for a lane of the other gate: its digest under the word, and no answer under the thing's act-id"
+           [[0 1] nil nil true true]
+           [(mapv - logs-after logs-before) (kept-as :microbatch no-value) (kept-as :microbatch with-value)
+            (stray? :microbatch no-value) (stray? :microbatch with-value)])
+    (check "the microbatch gate keeps no count of stamps for the lane, and the last stamp of the lane in its own gate's record is as it was"
+           [[nil nil nil] last-before] [stamps-there last-after])
     (check "no fact of either is in the tables: no gate holds a row at its place, on any task; and the door's read of an answer under each act-id gives nothing yet, since it reads the answers of the lane's own depot"
            [[] [] {:answer :nothing-yet} {:answer :nothing-yet}]
            (into rows-before told-before))
-    (check "a thing for a lane that is not made and that starts with the streaming depot, on the microbatch depot: the microbatch gate refuses it with the same word, the word of a lane of the other gate, and not with the word of a lane that is not made; no gate holds a row at its place, on any task, and the door's read gives nothing yet"
-           [(refusal-of not-made) [] {:answer :nothing-yet}]
-           [(kept-as :microbatch not-made) (rows-at :made-by-nobody :wrong-depot-3 :text) (told not-made)])
-    (check "a thing for the base, which is made, on the streaming depot: one record more in that log and none in the base's own; the streaming gate refuses it in its own answers with that word; no gate holds a row at its place, and the door's read gives nothing yet"
-           [[1 0] (refusal-of base-other) [] {:answer :nothing-yet}]
-           [(mapv - logs-after-base logs-before-base) (kept-as :streaming base-other)
+    (check "a thing for a lane that is not made and that starts with the streaming depot, on the microbatch depot: the microbatch gate keeps it as such a stray too, and does not answer it with the word of a lane that is not made; no gate holds a row at its place, on any task, and the door's read gives nothing yet"
+           [nil true [] {:answer :nothing-yet}]
+           [(kept-as :microbatch not-made) (stray? :microbatch not-made) (rows-at :made-by-nobody :wrong-depot-3 :text) (told not-made)])
+    (check "a thing for the base, which is made, on the streaming depot: one record more in that log and none in the base's own; the streaming gate keeps it as such a stray, with no answer; no gate holds a row at its place, and the door's read gives nothing yet"
+           [[1 0] nil true [] {:answer :nothing-yet}]
+           [(mapv - logs-after-base logs-before-base) (kept-as :streaming base-other) (stray? :streaming base-other)
             (rows-at :base :wrong-depot-base-2 :text) (told base-other)])
-    (check "the streaming gate gave the same word for a thing of the base before the base was made: the word of a thing for a lane of the other gate does not follow what the other gate has made"
-           [:lane-belongs-to-the-other-gate :lane-belongs-to-the-other-gate]
-           [(:reason before-the-making) (:reason (kept-as :streaming base-other))])
-    (check "the act of the streaming lane, sent through the door under the act-id that the hand used on the other depot: it goes to the lane's own depot and is accepted there with the next stamp of the lane's line, and the door's read gives that answer; the microbatch gate's refusal under the same act-id stands in its own answers. A change of a lane's depot would have to meet such a row: it stands under the key that an answer of the lane has"
-           [:gate-ran :accepted (inc last-before) (refusal-of with-value)]
+    (check "the streaming gate kept a thing of the base as such a stray before the base was made too, with no answer: whose lane a thing is for does not follow what the other gate has made"
+           [nil true]
+           [before-the-making (contains? (other-gates-strays :streaming) stray-before-the-making)])
+    (check "the act of the streaming lane, sent through the door under the act-id that the hand used on the other depot: it goes to the lane's own depot and is accepted there with the next stamp of the lane's line, and the door's read gives that answer; the microbatch gate holds no answer under that act-id. So one act-id has one answer across the two gates, where until 13 December 2026 the microbatch gate's refusal stood under the key that an answer of the lane has"
+           [:gate-ran :accepted (inc last-before) nil]
            [(:ack (:sent through-the-door)) (:answer (:answer through-the-door)) (:stamp (:answer through-the-door))
             (kept-as :microbatch with-value)])
-    (shown "a thing on the depot of the gate that does not have its lane, which the door never sends: of a streaming lane that is made, on the microbatch depot, the microbatch gate keeps"
-           (pr-str (dissoc (kept-as :microbatch with-value) :digest :time)) "with the stamps" (pr-str stamps-there)
-           "of its own count for the lane | of a streaming lane that is not made:" (pr-str (:reason (kept-as :microbatch not-made)))
-           "| of the base on the streaming depot, before the base was made" (pr-str (:reason before-the-making))
-           "and after" (pr-str (:reason (kept-as :streaming base-other)))
+    (shown "a thing on the depot of the gate that does not have its lane, which the door never sends: of a streaming lane that is made, on the microbatch depot, the microbatch gate keeps the answer"
+           (pr-str (kept-as :microbatch with-value)) "and the stamps" (pr-str stamps-there)
+           "| strays of the other gate that the microbatch gate keeps:" (count (other-gates-strays :microbatch))
+           "| that the streaming gate keeps:" (count (other-gates-strays :streaming))
            "| the door's read of an answer under such an act-id:" (pr-str (second told-before)) "until the lane's own gate decides a thing under it, and then"
            (pr-str (told with-value)))))
 
@@ -1980,8 +2001,10 @@
 (deftest each-word-and-no-stray
   (let [given (set (keep :could-not @results))
         seven #{:find-the-module :make-an-act-id :read-the-lanes-depot :read-the-act :add-its-parts :append-cleanly :read-the-answer}]
-    (check "the door made no stray in the whole run: over each word of a stray, of which there is one at least, and each task of both gates"
-           [true 0] [(pos? (count declaration/stray-reasons)) (strays)])
+    (check "the door made no stray in the whole run: over each word of a stray that is read from a thing alone, of which there is one at least, and each task of both gates, none; and under the word of a thing for a lane of the other gate, each gate keeps the digests of the things that the proof's hand put on its depot, and of the one thing that the door sent to the microbatch depot when the proof gave its read that word for a streaming lane, and no other"
+           [true 0 (:wrong-depot @kept)]
+           [(pos? (count declaration/stray-reasons)) (strays)
+            {:streaming (other-gates-strays :streaming) :microbatch (other-gates-strays :microbatch)}])
     (check "the door's words are seven, written out here, and each of them was given in this run, and no other"
            [seven seven] [(set (keys words/words)) given])
     (shown "each of the door's seven words was given:" (pr-str (sort given)) "| in" (count @results)

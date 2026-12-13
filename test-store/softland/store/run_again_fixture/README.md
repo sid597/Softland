@@ -33,8 +33,13 @@ make-fixture".
 
 ## How it was made, and how it is made
 
-This fixture was made on 8 December 2026. It is the eighteenth making. It
-replaced the seventeenth, of the same day, for how a gate weighs a decimal,
+This fixture was made on 13 December 2026. It is the nineteenth making. It
+replaced the eighteenth, of 8 December 2026, for one rule of a gate changed on
+purpose, on a prompt that Sid pasted and a session built, the rule a
+session's and his to turn: a thing for a lane of the other gate is a stray
+and has no answer, so the four such things of the hand, which each gate had
+refused under its act-id, have no answer, no row of the line and no stamp.
+The eighteenth replaced the seventeenth, of the same day, for how a gate weighs a decimal,
 changed on purpose on Sid's go of 8 December 2026: in an act that the
 declaration took, a decimal weighs the larger of its one text and the bytes of
 its unscaled value, so the two kept acts that hold the decimal `1.50M` weigh a
@@ -712,6 +717,44 @@ with 8. It was made again for the rule, and not to make the proof pass.
 It wrote `acts.edn`, 167,440 bytes, and `tables.edn`, 426,151 bytes, the same
 441 records and 1,947 rows as the seventeenth, under new act-ids and times.
 The run of the proof on it passed, 51 checks of 51.
+
+The nineteenth making ran on 13 December 2026 at 14:53 UTC, on Sid's desktop
+(x86_64, 24 cores, OpenJDK 21.0.13.1), and replaced the eighteenth for one rule
+of a gate changed on purpose (`src-store/README.md`, "Mends of 13 December
+2026", entry 4; `begin` in `softland.store.gate.walk`). The rule is a
+session's, built from a prompt that Sid pasted, and his to turn:
+
+- a thing for a lane of the other gate is a stray, `:lane-of-the-other-gate`:
+  the gate keeps its digest under that word and nothing under the lane's
+  keys, where it refused the thing `:lane-belongs-to-the-other-gate` under
+  its act-id, with a row of the line, the thing kept, a row by who and a
+  count of stamps of its own for that lane.
+
+The other three mends of that day change no row of the kept acts: the order of
+two checks, a holder's run, and a number as it arrived.
+
+Fed the eighteenth making's records, the store with the new rule gave its
+tables but for 20 rows of 1,947, with 4 tasks and with 8 alike (run on the same
+machine, before the making): of the four things that the hand sends for a lane
+of the other gate, two for the base on the streaming depot and two for Alice's
+lane on the microbatch depot, each gate held no answer, no row of the line, no
+thing and no row by who, 16 rows; no last stamp for that lane, 2 rows; and it
+held the two digests under `:lane-of-the-other-gate`, 2 rows more. Every other
+answer, word and row was the same; 43 checks of 51 passed, and the eight that
+failed held those rows, with 4 tasks and with 8. It was made again for the
+rule, and not to make the proof pass.
+
+The hand changed in two places, and sends the same things. It sends one stray
+of each of the four words that are read from a thing alone, where it sent one
+for each word of the store's list, which now has a fifth: the fifth is the
+gate's own, of the four things above. And what the making is held to says of
+those four that they have no answer and that each gate keeps two strays of
+the fifth word. The naming rule leaves a thing for a lane of the other gate
+out, as it leaves each stray out, reading the lane's id.
+
+It wrote `acts.edn`, 167,440 bytes, and `tables.edn`, 423,216 bytes: the same
+441 records as the eighteenth, under new act-ids and times, and 1,931 rows, 16
+fewer. The run of the proof on it passed, 51 checks of 51.
 
 From the repository root, behind the lock of this machine's cluster runs:
 

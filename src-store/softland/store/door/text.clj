@@ -21,9 +21,12 @@
   For a value that a fact can hold (`softland.store.act/value?`) the text is
   EDN, and `clojure.edn` reads it back.
 
-  What a text does not hold. The text of a part that is written as #other or
-  #too-deep is a few bytes, whatever the part holds, and the text of a
-  decimal leaves out its trailing zeros, whatever its digits hold. `feed`
+  What a text does not hold. The text of a part that is written as #other,
+  #too-deep or #number-too-long is a few bytes, whatever the part holds,
+  and the text of a decimal leaves out its trailing zeros, whatever its
+  digits hold. #number-too-long is a big whole number or a decimal over
+  `softland.store.act/max-number-bits`: no check takes one, so two of them
+  have one text, and neither its digits nor its zeros are read. `feed`
   hands each such part, with its text, to a third function, so that one walk
   that feeds a digest can also weigh the thing
   (`softland.store.door.digest/weighed`); `text` hands them to none.
@@ -37,8 +40,10 @@
   kept. So no part's text is made twice, whatever the depth; sorting
   compares texts, as a sort of strings does. Each walk keeps a stack of its
   own and calls itself nowhere, so no depth of a thing overflows a thread's
-  stack. The text of one large number is made by the JVM, in time that grows
-  faster than its digits.
+  stack. The text of a number within `softland.store.act/max-number-bits`
+  is made by the JVM, 6 ms for one of 65,535 digits, and the zeros of a
+  decimal go out in 4 ms for 65,533 of them (`softland.store.act/stripped`;
+  JDK 21, Sid's desktop, 13 December 2026).
 
   Limit. A sequence with no end does not come back from it. A thing that
   came off a depot has an end."
@@ -107,20 +112,23 @@
                    (str "#keyword " (if-let [n (namespace x)] (quoted n) "nil") " " (quoted (name x))))
     (uuid? x) (str "#uuid \"" x "\"")
     (int? x) (Long/toString (long x))
+    (act/too-long-a-number? x) "#number-too-long"
     (instance? BigInt x) (str (.toBigInteger ^BigInt x) "N")
     (instance? BigInteger x) (str x "N")
     (instance? Double x) (double-text x)
-    (decimal? x) (str (.stripTrailingZeros ^BigDecimal x) "M")
+    (decimal? x) (str (act/stripped x) "M")
     :else (str "#other " (.getName (class x)))))
 
 (defn- written-whole?
   "True when the text of x holds what x holds. A decimal is not, since its
-  text leaves out its trailing zeros; nor is a thing of any class that the
-  text writes as #other. What must hold: x is no collection and no run of
-  bytes."
+  text leaves out its trailing zeros; nor is a number that is written as
+  #number-too-long, or a thing of any class that the text writes as #other.
+  What must hold: x is no collection and no run of bytes."
   [x]
   (boolean (or (nil? x) (boolean? x) (string? x) (keyword? x) (uuid? x) (int? x)
-               (instance? BigInt x) (instance? BigInteger x) (instance? Double x))))
+               (instance? Double x)
+               (and (or (instance? BigInt x) (instance? BigInteger x))
+                    (not (act/too-long-a-number? x))))))
 
 (defn- none
   "The third function of `feed` that takes nothing: what `text` hands."

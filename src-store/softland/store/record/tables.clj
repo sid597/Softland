@@ -91,7 +91,9 @@
   "For each permission that covers a lane's default group and has not been
   ended, its key by holder (`softland.store.record.rows/by-holder-key`) to
   the stamp of the last decision that gave it or changed it in place.
-  Removed via `NONE>` on end. Top-level `{String Long}` so a holder's
+  Removed via `NONE>` on end, and for a permission that fell with one
+  above it when a give to its holder would pass the bound
+  (`softland.store.gate.decision`, `fallen-writes`). Top-level `{String Long}` so a holder's
   prefix is one sorted range scan and one reactive push."
   []
   {String Long})

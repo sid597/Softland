@@ -9,9 +9,10 @@
   An act is an act in its one form on arrival
   (`softland.store.door.declaration/check`). `rows` is a map from the key
   of a place of the facts to its row; a key that was read is in it also
-  when its place is empty, with nil. Under `owners-key`, and under the key
-  of a holder's count (`holder-count-key`), it holds a number when one was
-  asked for. A gate's depot is `:streaming` or `:microbatch`.
+  when its place is empty, with nil. Under `owners-key` it holds a number
+  when one was asked for, and under the key of a holder's run
+  (`holder-run-key`) what that run held. A gate's depot is `:streaming` or
+  `:microbatch`.
 
   The checks do not know beforehand which rows they need: a permission
   names the one that it is lent from, and a row must be read to learn it.
@@ -20,7 +21,7 @@
   asks again, and when a step wants nothing its check gives the word
   (`standing`, `places`). `standing-wanted` wants no row above a
   permission that already refuses the act for its holder, and
-  `places-wanted` asks the count of a holder only of an act that the rows
+  `places-wanted` asks the run of a holder only of an act that the rows
   in hand do not refuse; its other reads are asked whatever the other
   facts of the act hold.
 
@@ -75,19 +76,29 @@
   none."
   :owners)
 
-(defn holder-count-key
-  "Under this key `rows` holds how many keys one holder's run in the order
-  by holder held before the act, in the act's lane, counted to `limit` at
-  most. The key is the walk's read of it (`softland.store.gate.walk`): the
-  two ends of the run (`softland.store.record.rows/by-holder-run`) and the
-  limit."
+(defn holder-run-key
+  "Under this key `rows` holds one holder's run in the order by holder as it
+  was before the act, in the act's lane, its first `limit` keys at most:
+  `{:count n :ids [id ...]}`, how many keys, and the id of the permission
+  that each names (`run-as-read`). The key is the walk's read of it
+  (`softland.store.gate.walk`): the two ends of the run
+  (`softland.store.record.rows/by-holder-run`) and the limit."
   [lane holder limit]
   (let [[from to] (record/by-holder-run lane holder)]
-    [:holder-count from to limit]))
+    [:holder-run from to limit]))
 
-(defn holder-count-key?
+(defn holder-run-key?
   [k]
-  (and (vector? k) (= :holder-count (first k))))
+  (and (vector? k) (= :holder-run (first k))))
+
+(defn run-as-read
+  "What the checks hold of a holder's run, from what a read of it gave: a
+  map from each key of the run to its stamp, or nil. nil stays nil: a run
+  that was not read."
+  [run]
+  (when (some? run)
+    {:count (count run)
+     :ids (into [] (keep record/permission-of-by-holder-key) (keys run))}))
 
 (defn- place-of
   [act fact]
@@ -124,13 +135,17 @@
   "What the checks of an act's facts hold of the permission that the act
   names, or nil for an act that names none: `:id`; `:says`, what the
   permission says; `:allows`, what it allows at this moment
-  (`softland.store.gate.chain/allows-now`); and `:depth`, how many
-  permissions its chain holds, its own counted. What must hold: `standing`
-  gave nil for the act."
+  (`softland.store.gate.chain/allows-now`); `:depth`, how many
+  permissions its chain holds, its own counted; and `:top`, the id of the
+  permission at the top of its chain, which stands on its own, with
+  `:through-everyone?`, whether everyone holds that one. What must hold:
+  `standing` gave nil for the act."
   [act rows]
   (when-let [id (:permission act)]
-    (let [{:keys [values]} (chain/climb (:lane act) id rows)]
-      {:id id :says (first values) :allows (chain/allows-now values) :depth (count values)})))
+    (let [{:keys [values ids]} (chain/climb (:lane act) id rows)]
+      {:id id :says (first values) :allows (chain/allows-now values) :depth (count values)
+       :top (peek ids)
+       :through-everyone? (contains? act/everyone (:holder (peek values)))})))
 
 ;; ----------------------------------------------------------------- standing
 
@@ -263,10 +278,13 @@
   The other gate. Whether the lane is the other gate's counts only when
   the record holds nothing of the lane, and no table of the other gate is
   read for it. So an act for a lane that starts with the other depot gets
-  `:lane-belongs-to-the-other-gate` whether or not the other gate has made
-  the lane, and never `:lane-not-made`. The word cannot follow the other
-  gate's record: it would follow an order across two depots, which no
-  second run gives again.
+  `:lane-belongs-to-the-other-gate` here whether or not the other gate has
+  made the lane, and never `:lane-not-made`. The word cannot follow the
+  other gate's record: it would follow an order across two depots, which
+  no second run gives again. A gate's walk does not come here with such a
+  thing: it tells it before, by the same test, and keeps it as a stray
+  with no answer (`softland.store.gate.walk/begin`), so the word is in no
+  record that a gate writes from 13 December 2026 on.
 
   A permission for one exact act covers the one act whose digest it names,
   the act as its maker made it, sent under any act-id of hers. It covers
@@ -456,7 +474,7 @@
             {:out [] :in []}
             (:facts act))))
 
-(declare fault-before-the-bound holder-counts)
+(declare fault-before-the-bound by-holder-moves holder-runs-wanted)
 
 (defn places-wanted
   "The keys that `places` wants next and `rows` does not hold; empty when
@@ -469,11 +487,13 @@
   the giver under the right permission, nor an owner: the rows above the
   permission that it names, one at a time, up to the act's own permission
   or to the top. Then `owners-key`, for an act that takes an owner of the
-  lane away and makes none. Last, the count of each holder that the act
-  gives a permission over the lane's default group (`holder-counts`), only
-  when every other check of `places` lets the act through: so an act that
-  writes plain facts, changes permissions in place, ends them or gives one
-  for one exact act reads no count, and neither does a refused act."
+  lane away and makes none. Last, the run of each holder that the act
+  gives a permission over the lane's default group, only when every other
+  check of `places` lets the act through: so an act that writes plain
+  facts, changes permissions in place, ends them or gives one for one
+  exact act reads no run, and neither does a refused act. Of a run that
+  `examined?` names, then, the row of each permission in it and the rows
+  above each, one at a time (`holder-runs-wanted`)."
   [gate-depot act rows]
   (if (makes-the-lane? gate-depot act rows)
     []
@@ -496,13 +516,12 @@
           (if (seq chain-keys)
             chain-keys
             (let [{:keys [out in]} (owners-moved act rows)
-                  owners (when (and (seq out) (empty? in)) (missing rows [owners-key]))
-                  counts (when (empty? owners) (holder-counts act rows))]
+                  owners (when (and (seq out) (empty? in)) (missing rows [owners-key]))]
               (cond
                 (seq owners) owners
-                (empty? counts) []
+                (empty? (by-holder-moves act rows)) []
                 (fault-before-the-bound gate-depot act rows) []
-                :else (missing rows counts)))))))))
+                :else (holder-runs-wanted act rows)))))))))
 
 (defn- replaced-fact-fault
   "Stale when the place is empty, another fact wrote its row, or the fact
@@ -714,16 +733,28 @@
       :else nil)))
 
 (defn- fault-before-the-bound
-  "Every check of `places` but the bound of a holder, in their order: those
-  of the act's facts, and the two of its result as a whole (`whole-fault`)."
+  "Every check of `places` but those of a holder's run, in their order: a
+  setting that is not on the lane; what the act's author may do with each
+  fact (`fact-fault`); then each fact that names something to replace; and
+  the two of the act's result as a whole (`whole-fault`).
+
+  Why what its author may do comes before what a fact replaces. Whether a
+  named fact is current is read from the record. Asked first, it gave
+  `:replaced-fact-not-current` to an author who may not write when the
+  fact that she named was not current, and the word of what she may not do
+  when it was: so anyone with standing in the lane, one who may neither
+  see nor write among them, learned from the word whether a fact was still
+  the one at its place. Asked after, her word says nothing of the place."
   [gate-depot act rows]
-  (let [facts (:facts act)]
-    (or (some #(replaced-fact-fault act rows %) facts)
-        (some #(setting-fault act %) facts)
-        (when-not (makes-the-lane? gate-depot act rows)
+  (let [facts (:facts act)
+        made? (not (makes-the-lane? gate-depot act rows))]
+    (or (some #(setting-fault act %) facts)
+        (when made?
           (let [acts-own (under act rows)]
-            (or (some #(fact-fault gate-depot act acts-own rows %) facts)
-                (whole-fault act rows)))))))
+            (some #(fact-fault gate-depot act acts-own rows %) facts)))
+        (some #(replaced-fact-fault act rows %) facts)
+        (when made?
+          (whole-fault act rows)))))
 
 (defn- by-holder-moves
   "For each holder that the act gives a permission over the lane's default
@@ -754,38 +785,177 @@
   [out]
   (+ record/max-holder-permissions 1 (long out)))
 
-(defn- holder-counts
-  "The key of the count of each holder that the act gives a permission
-  over the lane's default group."
+(defn- run-before
+  "What `rows` holds of a holder's run as it was before the act, or nil."
+  [act rows holder out]
+  (get rows (holder-run-key (:lane act) holder (count-limit out))))
+
+(defn- ended-here
+  "The ids of the permissions that the act ends."
+  [act]
+  (into #{} (comp (filter end-fact?) (map :e)) (:facts act)))
+
+(defn- past-the-bound?
+  "Whether the act would leave the holder past the bound, by the count of
+  the keys of its run alone. A run that was not read, or that a reader
+  gave as nil, counts as its limit."
+  [act rows holder {:keys [in out]}]
+  (let [before (long (or (:count (run-before act rows holder out)) (count-limit out)))]
+    (< record/max-holder-permissions (+ (- before out) in))))
+
+(defn- examined?
+  "Whether the checks read the permissions of a holder's run, and not its
+  count alone: for an act through everyone, to know what the holder
+  already borrows from the same permission (`lends-nothing-more`); and for
+  an act that the count alone would refuse, to know which of the run's
+  permissions fell (`fallen`)."
+  [act rows acts-own holder move]
+  (boolean (or (:through-everyone? acts-own)
+               (past-the-bound? act rows holder move))))
+
+(defn- holder-runs-wanted
+  "The keys that the checks of the holders' runs want next and `rows` does
+  not hold: the run of each holder that the act gives a permission over
+  the lane's default group; then, of each run that `examined?` names, the
+  row of each permission in it and the rows above each, one at a time.
+
+  Cost. A run is read to one key past the bound, and one more for each of
+  the holder's keys that the act ends. A run that is examined costs a row
+  for each permission of the chain of each of its keys,
+  `softland.store.gate.chain/max-lent-depth` at most: 1,056 rows for a
+  holder at the bound whose every permission is lent 32 deep, which only
+  one who may give in the lane can build."
   [act rows]
-  (mapv (fn [[holder {:keys [out]}]] (holder-count-key (:lane act) holder (count-limit out)))
-        (by-holder-moves act rows)))
+  (let [lane (:lane act)
+        moves (by-holder-moves act rows)
+        runs (missing rows (map (fn [[holder {:keys [out]}]] (holder-run-key lane holder (count-limit out)))
+                                moves))]
+    (if (seq runs)
+      runs
+      (let [acts-own (under act rows)]
+        (missing rows
+                 (for [[holder {:keys [out] :as move}] moves
+                       :when (examined? act rows acts-own holder move)
+                       id (:ids (run-before act rows holder out))]
+                   (:wants (chain/climb lane id rows))))))))
+
+(defn- fallen
+  "Of a holder's run before the act, the ids of the permissions that hold
+  no permission any more and that the act does not end: each fell with an
+  end above it, and an end is for good, so it never stands again. What
+  must hold: `holder-runs-wanted` gave nothing for these rows."
+  [act rows holder out]
+  (let [ended (ended-here act)]
+    (into []
+          (remove (fn [id] (or (contains? ended id) (chain/stands? (:lane act) id rows))))
+          (:ids (run-before act rows holder out)))))
+
+(defn- join
+  "What either of two sets of rights allows."
+  [a b]
+  (merge-with (fn [x y] (if (set? x) (set/union x y) x)) a b))
+
+(defn- lends-nothing-more
+  "For an act through everyone, whose own permission is one that everyone
+  holds or is lent from one: the word when a lend of the act gives its
+  holder nothing that the holder does not already borrow, at this moment,
+  from the same permission at the top; nil else, and for every other act.
+
+  What the holder already borrows from it: what each permission of its
+  run that stands, that the act does not end, and whose chain ends at the
+  same permission allows at this moment; and what each earlier lend of
+  the same act to the holder allows.
+
+  Why. Whoever holds a permission through everyone may lend what it
+  allows to any agent or run, her own or another's, with no right to give
+  (`may-pass?`): that is how an agent comes into a lane that is open. Each
+  lend took a key of the borrower's run, so one stranger filled another's
+  run with 32 lends of seeing, and from then on no give to that holder
+  was taken. A second lend of what the holder already borrows from the
+  same permission lets it do nothing more. So through one permission of
+  everyone's a holder's run takes a key for each right that it allows,
+  two at most: seeing and writing.
+
+  What it does not hold: a lane with sixteen permissions that everyone
+  holds, which only one who may give to everyone makes, lets 32 such keys
+  into one run. And a lend that is refused so stands on another's: when
+  that one ends, the holder is lent to again."
+  [act rows acts-own]
+  (when (:through-everyone? acts-own)
+    (let [lane (:lane act)
+          ended (ended-here act)
+          top (:top acts-own)
+          borrowed (fn [holder out]
+                     (reduce (fn [held id]
+                               (let [{:keys [values ids whole?]} (chain/climb lane id rows)]
+                                 (if (and whole? (= top (peek ids)) (not (contains? ended id)))
+                                   (join held (chain/allows-now values))
+                                   held)))
+                             {}
+                             (:ids (run-before act rows holder out))))
+          outs (into {} (map (fn [[holder {:keys [out]}]] [holder out])) (by-holder-moves act rows))]
+      (loop [facts (:facts act)
+             held {}]
+        (when-let [fact (first facts)]
+          (let [says (:v fact)
+                holder (:holder says)]
+            (if-not (and (permission-fact? fact)
+                         says
+                         (kept-by-holder? says)
+                         (nil? (record/held-permission (get rows (place-of act fact)))))
+              (recur (rest facts) held)
+              (let [so-far (or (get held holder) (borrowed holder (get outs holder 0)))
+                    lent (chain/allows-now [says {:allows (:allows acts-own)}])]
+                (if (allows-within? lent so-far)
+                  :lend-through-everyone-gives-nothing-more
+                  (recur (rest facts) (assoc held holder (join so-far lent))))))))))))
 
 (defn- holders-fault
-  "No act leaves a holder with more than
-  `softland.store.record.rows/max-holder-permissions` permissions over the
-  lane's default group that were not ended: the most that a read of the
-  holder's run reads whole (`softland.store.read-path.lanes`). The keys of
-  the holder's run after the act are those before it, less the ones that
-  the act takes out, and with the ones that it puts in; so an act that ends
-  one of a holder's and gives her one at the bound leaves her at the bound.
-  A lane that the act makes holds no key before it. A give for one exact
-  act has no key by holder, and is not counted. A permission that fell
-  with one above it was not ended, and counts.
+  "The checks of the runs of the holders that the act gives a permission
+  over the lane's default group: `lends-nothing-more`, and then the bound.
 
-  A count that was not read, or that a reader gave as nil, reads as its
-  limit, so the act is refused. What must hold: each permission over the
-  lane's default group that was not ended has its key in the order by
+  The bound. No act leaves a holder with more than
+  `softland.store.record.rows/max-holder-permissions` keys in its run in
+  the order by holder: the most that a read of the holder's run reads
+  whole (`softland.store.read-path.lanes`). The keys of the holder's run
+  after the act are those before it, less the ones that the act takes out,
+  and with the ones that it puts in; so an act that ends one of a holder's
+  and gives her one at the bound leaves her at the bound. A lane that the
+  act makes holds no key before it. A give for one exact act has no key by
+  holder, and is not counted.
+
+  A permission that fell with one above it was not ended, and keeps its
+  key: a read examines it, and finds that it does not stand. It holds no
+  give back. When the count of the run alone would refuse the act, the
+  run's permissions are read (`holder-runs-wanted`), and those that fell
+  do not count: an accept takes their keys out (`fallen-writes`). Before,
+  they counted until their holder or an owner of the lane ended each, and
+  their lender could not, once her own had ended: so a person whose
+  permission was ended and given again could lend her own agent nothing.
+
+  A run that was not read, or that a reader gave as nil, reads as its
+  limit with no permission known, so the act is refused. What must hold:
+  each permission over the lane's default group that was not ended and
+  whose key no accept took out as fallen has its key in the order by
   holder, which `permission-writes` puts there at its give and takes out
   at its end."
   [gate-depot act rows]
-  (let [making? (makes-the-lane? gate-depot act rows)]
-    (when (some (fn [[holder {:keys [in out]}]]
-                  (let [k (holder-count-key (:lane act) holder (count-limit out))
-                        before (if making? 0 (long (or (get rows k) (nth k 3))))]
-                    (< record/max-holder-permissions (+ (- before out) in))))
-                (by-holder-moves act rows))
-      :holder-would-hold-too-many-permissions)))
+  (when (seq (by-holder-moves act rows))
+    (let [making? (makes-the-lane? gate-depot act rows)]
+      (or (when-not making?
+            (lends-nothing-more act rows (under act rows)))
+          (when (some (fn [[holder {:keys [in out] :as move}]]
+                        (and (not making?)
+                             (past-the-bound? act rows holder move)
+                             (let [before (long (or (:count (run-before act rows holder out)) (count-limit out)))]
+                               (< record/max-holder-permissions
+                                  (+ (- before out (count (fallen act rows holder out))) in)))))
+                      (by-holder-moves act rows))
+            :holder-would-hold-too-many-permissions)
+          (when (and making?
+                     (some (fn [[_ {:keys [in]}]] (< record/max-holder-permissions in))
+                           (by-holder-moves act rows)))
+            :holder-would-hold-too-many-permissions)))))
 
 (defn places
   "The checks of an act's facts and of its result as a whole: nil, or the
@@ -796,7 +966,7 @@
   lane, are refused in every act. An act that makes its lane is held to
   nothing more but the bound of a holder: its facts are the lane's first,
   and `softland.store.gate.first-act/making-act?` held their form. The
-  bound of a holder is the last check (`holders-fault`)."
+  checks of a holder's run are the last (`holders-fault`)."
   [gate-depot act rows]
   (or (fault-before-the-bound gate-depot act rows)
       (holders-fault gate-depot act rows)))
@@ -953,9 +1123,29 @@
                           (and was-owner? (not is-owner?)) (conj [:owner (:e fact) nil]))))))
           (:facts act))))
 
+(defn- fallen-writes
+  "For each holder whose run the checks examined (`examined?`): the key of
+  each permission of the run that fell goes out of the order by holder
+  (`fallen`). Such a permission never stands again, so no read misses its
+  key; its row stays as it is, and it is ended as before by whoever may
+  end it, which takes out a key that is not there. Written after
+  `permission-writes`: a change of a fallen permission puts its key in,
+  and this takes it out again. What must hold: the act is no making act,
+  and `places` gave nil for it."
+  [act rows]
+  (let [lane (:lane act)
+        acts-own (under act rows)]
+    (into []
+          (mapcat (fn [[holder {:keys [out] :as move}]]
+                    (when (examined? act rows acts-own holder move)
+                      (map (fn [id] [:holder-permission (record/by-holder-key lane holder id) nil])
+                           (fallen act rows holder out)))))
+          (by-holder-moves act rows))))
+
 (defn- accept-writes
   "In the act's order; then what its gives, changes and ends write beside
-  their rows; then the use of its permission. Each fact holds the text of
+  their rows, and the keys of fallen permissions that go out; then the use
+  of its permission. Each fact holds the text of
   its value, from the declaration's check. `in-hand` is what `writes`
   takes."
   [act act-uuid stamp time-millis {:keys [since-by-place place-rows level-from]}]
@@ -980,6 +1170,7 @@
                cat)
               (:facts act))
         (into (permission-writes act stamp place-rows))
+        (into (when (:permission act) (fallen-writes act place-rows)))
         (into (use-of-its-permission act act-uuid stamp time-millis who-text permission-text place-rows)))))
 
 (defn writes

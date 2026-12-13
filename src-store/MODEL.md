@@ -374,8 +374,10 @@ the proof is named in the [verification map](../test-store/README.md)).
 - **How many one holder holds:** no act leaves a holder with more permissions
   over a lane's default group, not ended, than a read of the holder's rights
   takes whole ([gate/decision.clj](softland/store/gate/decision.clj),
-  `holders-fault`). A permission that fell with one above it counts until its
-  holder or an owner ends it.
+  `holders-fault`). A permission that fell with one above it does not count:
+  it keeps its key until a give to its holder would pass the bound, and that
+  accept takes the key out. One who holds a permission only through everyone
+  lends a holder nothing that it already borrows from the same permission.
 
 What a gate does not check is said plainly in
 [store/README.md](softland/store/README.md#what-the-gate-does-not-check-said-plainly).

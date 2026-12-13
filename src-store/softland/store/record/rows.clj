@@ -512,8 +512,11 @@
   to know a run whole.
 
   A permission that fell with one above it was not ended: it keeps its key,
-  and counts, until its holder or an owner of the lane ends it, since a
-  read examines its key too.
+  and a read examines it, until its holder or an owner of the lane ends
+  it, or until a give to its holder would pass the bound. It holds no give
+  back: a gate that the count alone would make refuse reads the run's
+  permissions, counts those that stand, and takes the keys of the fallen
+  out (`softland.store.gate.decision`, `holders-fault`).
 
   Why 32: a read of an asker's rights reads up to four runs in one turn of
   the task that it does not give back, and each key it examines can cost a

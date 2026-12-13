@@ -694,9 +694,9 @@
    ["the words with which the check refuses, read from the two declarations, the word of the time's part among them, the two of a lane's bytes, and the token's, of its last step"
     (fn [] [declaration/reasons (contains? declaration/reasons :no-door-time)])
     [declared-reasons true]]
-   ["the four words of a stray, in the order tested: none says a gate, since an act-id names no depot"
+   ["the five words of a stray, in the order tested: the first four are read from the thing alone and say no gate, since an act-id names no depot; the last is a gate's own, of a thing for a lane of the other gate"
     (fn [] declaration/stray-reasons)
-    [:no-act-id :act-id-malformed :id-too-long :act-id-of-another-lane]]
+    [:no-act-id :act-id-malformed :id-too-long :act-id-of-another-lane :lane-of-the-other-gate]]
    ["the six limits that a lane can choose, at their defaults, which are the numbers of every lane before a lane could choose: facts, entries of based-on, the bytes of one value's text, the bytes of text that one act writes into the rows of its facts, the lanes that a lane builds on, the keys that a lane marks; and the text of an id, which no lane changes"
     (fn [] [declaration/default-limits declaration/max-id-text])
     [{:facts 256 :based-on 1024 :value-bytes 65536 :act-bytes 18874368 :builds-on 64 :marked-keys 32} 256]]
@@ -2164,8 +2164,8 @@
      ["a retract of the lane's depot" [{:e :alice :k :softland.store/depot}] {} :store-key-retract-not-built]
      ["the other depot for a lane that is made" [{:e :alice :k :softland.store/depot :v :microbatch}] {} :changing-a-depot-not-decided]
      ["the lane's own depot a second time" [{:e :alice :k :softland.store/depot :v :streaming}] {} :store-key-takes-one-write]
-     ["a stale fact and a depot fact on another entity: the stale fact gives the word"
-      [(replacing [(act-id 6) 0]) {:e :bob :k :softland.store/depot :v :streaming}] {[:note-1 :text] (row-by 7 0)} :replaced-fact-not-current]
+     ["a stale fact and a depot fact on another entity: the setting gives the word, which is read from the act alone, before any word that is read from a place"
+      [(replacing [(act-id 6) 0]) {:e :bob :k :softland.store/depot :v :streaming}] {[:note-1 :text] (row-by 7 0)} :setting-not-on-the-lane]
      ["a depot fact on another entity before a permission that covers another lane: the setting gives the word"
       [(perm/permission-fact (perm/given-permission (person :bob) :team alice-own))
        {:e :carol :k :softland.store/depot :v :streaming}] {} :setting-not-on-the-lane]
@@ -2217,20 +2217,31 @@
 (defn- with-runs
   "The rows, with each read that `places-wanted` asks of them answered as a
   walk answers it: a row that the rows do not hold, as an empty place; and
-  the count of a holder's run, as the number that `runs` gives for the
-  holder, 0 for a holder that it does not name, and no more than the read's
-  limit. What must hold: the act is in Alice's lane."
+  a holder's run, as a run of as many keys as `runs` gives for the holder,
+  none for a holder that it does not name, and no more than the read's
+  limit. Each key of such a run is of a permission that Alice lent the
+  holder under her own, for seeing, and that stands: its row is given when
+  the checks ask it. What must hold: the act is in Alice's lane."
   [act rows runs]
-  (let [by-from (into {} (map (fn [[holder n]] [(first (record/by-holder-run :alice holder)) n])) runs)]
+  (let [lent (fn [holder i] (perm/given-permission holder :alice alice-own {:allows :see :salt [:in-the-run i]}))
+        by-from (into {} (map (fn [[holder n]]
+                                [(first (record/by-holder-run :alice holder))
+                                 (mapv #(lent holder %) (range n))]))
+                      runs)
+        rows-of-the-runs (into {} (for [[_ held] by-from, p held]
+                                    [(chain/place :alice (perm/permission-id p)) (permission-row p 1)]))]
     (loop [rows rows]
       (let [wanted (decision/places-wanted :streaming act rows)]
         (if (empty? wanted)
           rows
           (recur (into rows
                        (map (fn [k]
-                              (if (decision/holder-count-key? k)
-                                (let [[_ from _ limit] k] [k (min limit (get by-from from 0))])
-                                [k (get rows k)])))
+                              (if (decision/holder-run-key? k)
+                                (let [[_ from _ limit] k]
+                                  [k (decision/run-as-read
+                                      (into {} (map (fn [p] [(str from (perm/permission-id p)) 1]))
+                                            (take limit (get by-from from))))])
+                                [k (get rows k (get rows-of-the-runs k))])))
                        wanted)))))))
 
 (def ^:private places-cases
@@ -2321,7 +2332,7 @@
                  (decision/places-wanted :streaming hand-over (assoc standing-base co-owner-place nil))
                  (decision/places-wanted :streaming making-act {":team :team :softland.store/depot" nil})]))
        [[bots-2-place] [bots-1-place] [] [decision/owners-key]
-        [[:holder-count ":alice :person.carol " ":alice :person.carol!" 33]] []]]
+        [[:holder-run ":alice :person.carol " ":alice :person.carol!" 33]] []]]
       ["a making act reads no place, and is not held to the check of a permission fact or to one write for a place"
        (fn [] (let [act (making :team (person :alice) (person :alice))]
                 [(decision/places-wanted :streaming act {":team :team :softland.store/depot" nil})
@@ -2376,10 +2387,10 @@
       (fn [] [(wanted [] (give bot 1))
               (wanted [(lent-to bot 1)] (end bot 1) (give bot 2))
               (wanted [] (give bot 1) (give ada 2) (give bot 3))])
-      [[[:holder-count ":alice :agent.bot " ":alice :agent.bot!" 33]]
-       [[:holder-count ":alice :agent.bot " ":alice :agent.bot!" 34]]
-       [[:holder-count ":alice :agent.bot " ":alice :agent.bot!" 33]
-        [:holder-count ":alice :agent.ada " ":alice :agent.ada!" 33]]]]
+      [[[:holder-run ":alice :agent.bot " ":alice :agent.bot!" 33]]
+       [[:holder-run ":alice :agent.bot " ":alice :agent.bot!" 34]]
+       [[:holder-run ":alice :agent.bot " ":alice :agent.bot!" 33]
+        [:holder-run ":alice :agent.ada " ":alice :agent.ada!" 33]]]]
      ["the bound of a holder asks no count of a plain write, a change in place, an end alone, a give for one exact act, or an act that another check refuses"
       (fn [] (let [raised {:id (perm/permission-id (lent-to bot 1))
                            :value (assoc (perm/permission-value (lent-to bot 1)) :allows {:see true :write :all})}
@@ -2414,7 +2425,7 @@
                               (into (sorted-map) (map (fn [k] [k 1]))
                                     (concat (keys-of hi 40) (keys-of wide 3) (keys-of next-hi 2) (keys-of bot 5))))
                    counted (fn [holder limit] (let [[from to] (record/by-holder-run :alice holder)]
-                                                (memory/read-one rec [:holder-count from to limit])))]
+                                                (count (memory/read-one rec [:holder-run from to limit]))))]
                [(counted hi 33) (counted hi 50) (counted wide 33) (counted next-hi 33) (counted bot 33) (counted ada 33)
                 [(apply record/holder-range-agreed? (record/by-holder-run :alice hi))
                  (apply record/holder-range-agreed? (record/by-holder-run :alice bot))]]))
@@ -4052,10 +4063,10 @@
                                   {":base" before-the-line})
         answer-of-far (fn [thing] (let [row (get-in (walked base-is-made :microbatch thing) [:answers (record/answer-key :base (uuid 70))])]
                                     [(:refused row) (:stamp row) (:time row)]))]
-    [["the word of each answer after the line, by the number of its act-id; the two strays have none"
+    [["the word of each answer after the line, by the number of its act-id; the two strays have none, and neither have the two things for lanes of the other gate, 15 and 16"
       (fn [] words)
       {1 :accepted 2 :replaced-fact-not-current 3 :accepted 4 :accepted 5 :accepted 6 :accepted 7 :permission-never-given
-       8 :accepted 9 :accepted 14 :accepted 15 :lane-belongs-to-the-other-gate 16 :lane-belongs-to-the-other-gate
+       8 :accepted 9 :accepted 14 :accepted
        17 :accepted 19 :who-not-the-permissions-holder 20 :permission-never-given 21 :who-not-the-permissions-holder
        22 :accepted 23 :replaced-fact-not-current 25 :accepted 26 :replaced-fact-not-current 27 :store-key-not-known
        28 :value-too-large-for-the-store 801 :accepted}]
@@ -4075,16 +4086,22 @@
       (fn [] [(words 14) (:by-act (get facts ":base :p1 :twice")) (get facts ":base :p2 :twice")
               (:stamp (get-in after [:answers (record/answer-key :base (uuid 801))])) (get facts ":base :p1 :repeat")])
       [:accepted (uuid 14) nil before-the-line nil]]
-     ["an act for a lane of the other gate has the word of such a lane, for each of two lanes that start with the streaming depot: the record of this gate holds nothing of either, and the walk in memory holds no other record to read. Neither writes a fact"
-      (fn [] [(words 15) (words 16) (count (filter #(or (str/starts-with? % ":alice ") (str/starts-with? % ":nobody ")) (keys facts)))])
-      [:lane-belongs-to-the-other-gate :lane-belongs-to-the-other-gate 0]]
+     ["an act for a lane of the other gate has no answer, for each of two lanes that start with the streaming depot: the record of this gate holds nothing of either, and the walk in memory holds no other record to read. Neither writes a fact, a row of a line or a row by who"
+      (fn [] (let [of-the-two? #(or (str/starts-with? % ":alice ") (str/starts-with? % ":nobody "))]
+               [(words 15) (words 16)
+                (count (filter of-the-two? (mapcat #(keys (get after %)) [:facts :answers :line :things :by-who])))]))
+      [nil nil 0]]
      ["a plain value under a plain key is accepted, and its row holds the text of the value"
       (fn [] [(words 17) (:value (get facts ":base :p1 :plain"))])
       [:accepted "\"a plain value\""]]
-     ["the strays have no answer: the digest of each is in the set of its word, the proof's own SHA-256 of the thing's text"
+     ["the strays have no answer: the digest of each is in the set of its word, the proof's own SHA-256 of the thing's text, without its time; the two things for lanes of the other gate among them, under the gate's own word"
       (fn [] [(words 18) (:strays after)])
       [nil {:no-act-id #{(sha-256 (utf8 "5"))}
-            :act-id-of-another-lane #{(sha-256 (utf8 (text/text stray-of-another-lane)))}}]]
+            :act-id-of-another-lane #{(sha-256 (utf8 (text/text stray-of-another-lane)))}
+            :lane-of-the-other-gate (into #{}
+                                          (comp (filter #(contains? #{[:alice (uuid 15)] [:nobody (uuid 16)]} (:act-id %)))
+                                                (map #(sha-256 (utf8 (text/text (dissoc % declaration/time-part))))))
+                                          (filter map? things))}]]
      ["no standing: a who that is not the holder, whose act carries the greatest stamp there is and gets the word of its standing, since no check reads a carried stamp; a permission that no act gave; a who that is not the holder"
       (fn [] (mapv words [19 20 21]))
       [:who-not-the-permissions-holder :permission-never-given :who-not-the-permissions-holder]]
@@ -4110,22 +4127,32 @@
                                           (:answers after)))]
                [(mapv first stamped) (= (mapv second stamped) (mapv s (range 20)))]))
       [[1 2 3 4 5 6 7 8 9 14 17 19 20 21 22 23 25 26 27 28] true]]
-     ["the last stamp is kept for a lane: the base's is the stamp of its last decision; each lane of the other gate, of which one thing was decided and refused, has 0, the stamp of the first decision of a lane. So a decision in one lane does not raise the stamps of another; and a gate that refuses a thing for a lane of the other gate counts it in a count of its own for that lane, which is no stamp of the lane's line"
+     ["the last stamp is kept for a lane: the base's is the stamp of its last decision. A thing for a lane of the other gate is a stray, so this gate keeps no count of stamps for a lane that it does not have"
       (fn [] (:last-stamp after))
-      {":base" (s 19) ":alice" 0 ":nobody" 0}]
-     ["one thing on both depots, which an appender without the door can do, since an act-id names no depot and the thing is the same on each: the gate of its lane takes it, with the next stamp of the lane's line; the other gate refuses it as a thing for a lane of the other gate, under the same key in its own answers, with the first stamp of its own count for that lane. So two records hold two answers under one act-id; the lane's depot fact, which the read by act-id follows, names the lane's own gate"
+      {":base" (s 19)}]
+     ["one thing on both depots, which an appender without the door can do, since an act-id names no depot and the thing is the same on each: the gate of its lane takes it, with the next stamp of the lane's line; the other gate keeps it as a stray, its digest under :lane-of-the-other-gate, and nothing under the lane's keys: no answer, no row of the line, no count of stamps and no fact. So one act-id has one answer across the two gates, and the two records cannot disagree on it; the lane's depot fact, which the read by act-id follows, names the lane's own gate"
       (fn [] (let [thing (base-thing 90 :system system-own {:e :both :k :note})
                    own (walked base-is-made :microbatch thing)
                    other (walked empty-task :streaming thing)
                    k (record/answer-key :base (uuid 90))
-                   told (fn [record] (let [row (get-in record [:answers k])] [(or (:refused row) :accepted) (:stamp row)]))]
+                   told (fn [record] (when-let [row (get-in record [:answers k])] [(or (:refused row) :accepted) (:stamp row)]))]
                [(= (told own) [:accepted (inc (get (:last-stamp base-is-made) ":base"))])
                 (told other)
                 (:last-stamp other)
-                (some? (get-in other [:line (record/line-key :base 0)]))
+                (count (:line other))
                 (get-in other [:facts ":base :both :note"])
+                (= (:strays other) {:lane-of-the-other-gate #{(digest/hex-of thing)}})
                 (first-act/depot-as-said :base (record/value-of (get-in own [:facts ":base :base :softland.store/depot"])))]))
-      [true [:lane-belongs-to-the-other-gate 0] {":base" 0} true nil :microbatch]]
+      [true nil {} 0 nil true :microbatch]]
+     ["a thing for a lane of the other gate that the declaration would refuse is a stray too, and a thing for such a lane under an act-id that this gate answered before the rule is a repeat: no thing writes an answer under the key of a lane that the gate does not have"
+      (fn [] (let [malformed (assoc (base-thing 91 :system system-own {:e :both :k :note}) :version 7)
+                   again (base-thing 92 :system system-own {:e :both :k :note})
+                   answered (assoc-in empty-task [:answers (record/answer-key :base (uuid 92))]
+                                      (record/answer-row :lane-belongs-to-the-other-gate 0 now (digest/digest again)))
+                   outcome-of (fn [record thing] (select-keys (:outcome (memory/decide record :streaming thing)) [:stray :repeat :verdict]))]
+               [(outcome-of empty-task malformed)
+                (outcome-of answered again)]))
+      [{:stray :lane-of-the-other-gate} {:repeat true}]]
      ["the line decided a second time from the same record gives the same record: no row differs in any field, the last stamps and the strays are the same, and more than 20 rows are rows that the line wrote"
       (fn [] (let [again (walked-line record :microbatch things)]
                [(rows-that-differ (rows-by-place after) (rows-by-place again))
@@ -5731,14 +5758,15 @@
                       (system-act 5 {:e :alice :k :softland.store/builds-on :v [:base]})
                       (systems-limits 6 {:facts 512})])))
       [:no-permission :no-permission :no-permission :no-permission :accepted]]
-     ["the system's act that writes a lane's limits, for a lane that is not made, gets the word that it got before: :lane-not-made in a lane of the gate, and :lane-belongs-to-the-other-gate for the base at the streaming gate and for Alice's lane at the microbatch gate"
-      (fn [] (let [word-of (fn [record gate x] (get-in (memory/decide record gate x) [:outcome :verdict]))
+     ["the system's act that writes a lane's limits, for a lane that is not made, gets :lane-not-made in a lane of the gate; for the base at the streaming gate and for Alice's lane at the microbatch gate it is a stray, a thing for a lane of the other gate, and has no word"
+      (fn [] (let [word-of (fn [record gate x] (let [outcome (:outcome (memory/decide record gate x))]
+                                                 (or (:verdict outcome) [:stray (:stray outcome)])))
                    at-the-base (assoc (systems-limits 2 {:facts 2}) :act-id [:base (uuid 2)] :lane :base
                                       :facts [{:e :base :k limits-key :v {:facts 2}}])]
                [(word-of empty-task :streaming (systems-limits 1 {:facts 2}))
                 (word-of empty-task :streaming at-the-base)
                 (word-of empty-task :microbatch (systems-limits 1 {:facts 2}))]))
-      [:lane-not-made :lane-belongs-to-the-other-gate :lane-belongs-to-the-other-gate]]
+      [:lane-not-made [:stray :lane-of-the-other-gate] [:stray :lane-of-the-other-gate]]]
      ["an owner's act on the other settings that take a second write is taken as before: Alice writes what her lane builds on and the keys that it marks, each taken; Bob, a member, is refused :only-an-owner-writes-a-setting for what it builds on, and the system, naming no permission, :no-permission"
       (fn [] (select-keys (words-by-number (walked-line @after-the-line :streaming
                                                         [(arrived 30 {:e :alice :k :softland.store/builds-on :v [:base]})
