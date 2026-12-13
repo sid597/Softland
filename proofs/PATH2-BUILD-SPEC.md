@@ -220,32 +220,32 @@ truly who sends; that a real digest does not collide.
 - **Step 0 (may run now, changes nothing):** report how `:act-id` and the digest are made today, and what `:version` gates.
 - **Accepts:** same six parts give the same id, and any changed part a different one; an id sent by the writer is ignored; a `:version` 1 act still reads and judges as before; `pass` goes in and comes out; the door's four fields are on the depot's record; a number past its bound is refused before it is read (T19).
 
-### B · `path2/stands` · [READY ON PATH 2 GO]
+### B · `path2/stands` · [UNBLOCKED NOW]
 - **Owns (new):** `src-store/softland/store/gate/stands.clj`; `test-store/softland/store/stands_proof.clj`.
 - **Builds:** `stands?` over a map of grant rows (§2.2), pure. A flag says whether a give falls with its giver (call #5); both ways are built.
 - **Accepts:** on at least 10,000 generated records, the five sentences of `Ground.lean` (`narrow`, `rooted`, `nothing_floats`, `no_cut_above`, `fall`); the history of `Ground.lean` (`a1` to `a4`) gives Lean's answers (`agent3_fell`, `owner_stands`, `agent_cannot_end_lender`, `agent_cannot_widen`); an end writes one field; a missing parent, a circle, or a chain past the limit does not stand and does not throw.
 
-### C · `path2/voices` · [READY ON PATH 2 GO]
+### C · `path2/voices` · [UNBLOCKED NOW]
 - **Owns (new):** `src-store/softland/store/gate/voices.clj`; `test-store/softland/store/voices_proof.clj`.
 - **Builds:** voices as rows, the tally as a reading, `passes?` with the number as an input; "more than half" as a default that is data (call #6).
 - **Accepts:** the four histories of `Core.lean` give Lean's answers (`three_holders_two_end_the_third`, `two_of_five_take_the_layer`, `a_dead_voice_is_not_counted`, and the same five holders under "more than half": refused); ending a voter lowers each tally she voiced in by exactly one; under 10,000 random schedules of acts by fewer than the number, no member of a group that reaches the number stops holding.
 
-### D · `path2/line-editions` · [READY ON PATH 2 GO]
+### D · `path2/line-editions` · [UNBLOCKED NOW]
 - **Owns (new):** `src-store/softland/store/record/judged.clj`, `gate/editions.clj`; `test-store/softland/store/editions_proof.clj`.
 - **Builds:** the judged row of §1.3 as data; a table from rules' edition to its judging function, in which an old entry is never edited; the seen point as `max`; a run that reads kept verdicts.
 - **Accepts:** any row is computed again from the acts and the door's stamps alone; later arrivals change no earlier row; the run that reads verdicts gives the gate's state; the seen point never goes back; changing `:based-on` changes no verdict; adding an edition changes no row stamped with an older one.
 
-### E · `path2/read-cover-fence` · [READY ON PATH 2 GO]
+### E · `path2/read-cover-fence` · [UNBLOCKED NOW]
 - **Owns (new):** `src-store/softland/store/read_path/cover.clj`, `read_path/fence.clj`; `test-store/softland/store/cover_fence_proof.clj`.
 - **Builds:** nearest-covers over value, retract and `pass`; the two-term push of §2.2. Pure.
 - **Accepts:** `pass` falls through, a retract does not; reading a stack with a lane repeated gives the same answer; over 10,000 random runs of writes, grants and ends, the pushes add up to exactly what the reader may see at the end; while the grant does not stand no push carries a row; an end pushes exactly the old view, retracted; the three-term form fails the same check.
 
-### F · `path2/outbox` · [READY ON PATH 2 GO]
+### F · `path2/outbox` · [UNBLOCKED NOW]
 - **Owns (new):** `src-store/softland/store/outbox.clj`; `test-store/softland/store/outbox_proof.clj`.
 - **Builds:** the outbox row and its moves as pure data; a stand-in shipper in the check, with crashes and repeats put in.
 - **Accepts:** a row exists only for a heard intent; a run from the depots makes no new intent and re-ships nothing that has a heard result; a repeated result is one act; a result that cites no intent, or one of another lane, is refused; a row at its end is not moved again.
 
-### G · `path2/conformance` · [READY ON PATH 2 GO]
+### G · `path2/conformance` · [UNBLOCKED NOW]
 - **Owns:** `proofs/compare/**`.
 - **Builds:** the same acts through the gate's code and through a Lean executable, with verdicts and a state digest compared. First against today's gate and M0, then M1, then `core` (L2) when it exists.
 - **Accepts:** the run of 10 to 11 December is given again (M0 and the gate agree on its pairs), which shows the harness still works; one rule broken on purpose in the gate turns it red; the line format of L1 is the only thing both sides share.
@@ -256,4 +256,4 @@ truly who sends; that a real digest does not collide.
 - **Step 0 (may run now, changes nothing):** the `rama-pitfalls` inventory of the module as built, and which gate file is live.
 - **Accepts:** the `rama-pitfalls` verdict is `READY-TO-CODE`; the three takeovers of packet A (A3, A4, A5) are refused on the module; a run again from the depots gives the same tables; 200 races of an end against a write push nothing to the ended reader; the same act sent twice is one row; a malformed record is a refused row and the lane goes on; brief G's harness agrees with `core` on its histories.
 
-**Order.** The two read-only step 0s may run now. B, C, D, E, F and G start once Sid confirms Path 2. A starts on calls 1 to 4. H starts when A to F are on `main` and calls 4 to 9 are answered.
+**Order.** Sid confirmed Path 2 on 13 Dec 2026: B, C, D, E, F, G and the two step 0s are unblocked now. A starts on calls 1 to 4. H starts when A to F are on `main` and calls 4 to 9 are answered (calls 1 to 9 stay open until after Sid watches the video).

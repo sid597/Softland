@@ -1,13 +1,13 @@
 # Softland — NOW (Canonical Live Tracker)
 
-> **Updated:** 2026-12-13 · **HEAD (`main` == `origin/main`):** `95a166a0` · **`src-store` last commit:** `f12eebfb` (2026-12-09) · **No act kept for good yet.**
+> **Updated:** 2026-12-13 · **`origin/main`:** `95a166a0` · **Local `main`:** ahead (`689d6b11` + Path 2 confirmation, unpushed) · **`src-store` last commit:** `f12eebfb` (2026-12-09) · **No act kept for good yet.**
 > **Badges:** `[Sid decided]` = short form of Sid's ruling (not the full list; `src-store/README.md`'s 17 decision sections and Packet A are the authority — sessions do not edit this table) · `[Session pick — Sid's to turn]` = handed to session by Sid · `[Session proposal — awaiting Sid]` = proposed on disk/chat, unapproved · `[Reverses Sid decision]` = conflicts with a prior `[Sid decided]` ruling.
 
 ---
 
 ## 1. Direction & Heuristic
 
-- **Path 2 — build `src-store` from the unified core math** (`proofs/PATH2-BUILD-SPEC.md`), not shelving the math. `[Session proposal — awaiting Sid's direct yes/no: prompt drafted by Antigravity (conversation 299f6add, step 126) and pasted by Sid]`
+- **Path 2 — build `src-store` from the unified core math** (`proofs/PATH2-BUILD-SPEC.md`), not shelving the math. **`[Sid decided]`** (13 Dec 2026, direct yes — Briefs B–G unblocked; stored-shape & reversal Calls **#1–#9 remain explicitly open** until after Sid watches the decision video).
 - **Proposed architecture** `[Session proposal — awaiting Sid; Reverses Sid decision of 7 Oct, 13 Oct #4–#5, 28 Nov #3]`: 1 depot (`*acts`, hash-by `:lane`), 1 Rama 1.6.0 topology owning 9 lane-keyed PStates, 0 partitioner hops in gate. *(Spec caveat: `PATH2-BUILD-SPEC.md:12-14` did not read `.clj` bodies, and its `$$says` (`lane → key`, `:101`) drops `:e` locked on 6 Oct — reconcile before Brief H.)*
 - **Proposed math-driven invariants** `[Proposed — not built; theorems hold on small models only]`: `stands?` & tallies (`|voters ∩ holders| ≥ k`) as readings; 2-term live-read fence `c′·(v′−v)+(c′−c)·v`; committed-only `$$outbox`; `:rules-edition` alone frees gate rules after Act #1 (`proofs/MATH-ARC.md:332-336`), while `:door-base-point` waits for the first judging setting in `:base`.
 - **Reversibility boundary:** Act form is `[Sid decided]` (2 Dec #1, logs kept forever); gate-rule freeze is `[Session pick — Sid's to turn]` (2 Dec #6); PState tables rebuild from depots (`src-store/MODEL.md:282`).
@@ -28,6 +28,7 @@
 | 2 Dec 2026 | `src-store/README.md` #1–#5 (`:1268-1269,1571`) | Experiment logs kept forever in live depot (#1); a run is the `:who` of its own acts (`:run.<id>`, alongside `:person.<id>`, `:agent.<id>`, `:system`), `:session` & `:because-of` removed → 6-part act (#2–#3); agent draft lanes, takeover later (#4–#5). *(2 Dec #6 — `:version` parts-only + gate-rule freeze — is `[Session pick — Sid's to turn]`.)* |
 | 8 Dec 2026 | `src-store/README.md:2110,2139-2143` | Every **taken** act is kept whole (`:too-heavy-to-keep` refused if over bound). |
 | 11 Dec 2026 | `proofs/pages/packets/A.md`, `A-answers.md` (D2+D3) | **A1–A7 + 59 must-holds (of 76) & F1–F5:** A1 base extendable + held inside + software decides by base data; A2 `:system` is software's write name only; A3 base always has inside maintainer; A4 handing a lane to `:system`/closing is wrong **as a side effect and by one owner alone**, while **closing on purpose stays a choice of its holders** (`A.md:30-31`, `A-answers.md:63`); A5 nothing lent ends source; A6 follow base by default or stay at point, judging settings reach all; A7 **only maintainers change base**, never left without inside maintainer, old act keeps answer on code change (`A.md:45-47`, S66). |
+| 13 Dec 2026 | Direct Sid confirmation (20:34 IST) | **Path 2 direction confirmed** (build from unified core; Briefs B–G unblocked). Calls **#1–#9** (including reversals #5 and #9) stay explicitly open until after Sid watches the decision video. |
 
 ### Waiting on Sid — Path 2 Blocking Calls (`proofs/PATH2-BUILD-SPEC.md §4`) `[Session proposal — awaiting Sid]`
 
@@ -62,17 +63,17 @@
 | `Softland/*.lean` (8 files) | 2,923 | 63 | tracked | Abstract machine (`lake build` 64/64 jobs green): `Lanes.lanes_commute`, `reading_another_lane_breaks_order`, `Standing.circle_stands_nowhere`. |
 | `Softland/M0/` (9 files) | 3,970 | 32 | tracked | Store-as-built gate model; agreed w/ real gate on 21M pairs; 42/76 M0-vs-Theory breaks (session run, "nothing here judges the store", `6-m0-against-the-theory.md:3-8` — incl. breaks resting on M0 omissions/docs). |
 | `Softland/M1/` (14 files, excl. `Scratch.lean`) | 4,934 | 125 | tracked | Mended design d5 (21 kinds). **8/72 proved ∀ histories** (`Foundations.lean`: `recordGrows`, `everyActKept`, `namesOnlyEarlier`, `onlyWithStanding`, `pointsKeep`, `refusedChangesNothing`, `actsChangeOnlyTheirLayer`; `Design.lean`: `ownIsOnesOwn`), plus `deploy` (`d0`→`d1`) & 10 walks (`Runs.runs`). Other 64/72: **62 searched** (1 empty in 18 worlds, stands in 19th `numberDown`) + **2 by witness** (`CanBeMadeToDecideBy`, `DecidesAtThePoint`). |
-| `sketch-2026-12-13/SoftlandCore.lean` | 2,328 | 138 | untracked | Unified 1-line 6-kind model (`root/lend/stop/voice/say/bringUp`): gate=reading, ratchet, naming, `stands`, `Wins`, guarded `square`, `gated_change`; **hand-written** 59-statement ledger (`:2215-2303`, `#eval`/`decide` tallies only: `14/12/1/3/29`). |
+| `sketch-2026-12-13/SoftlandCore.lean` | 2,328 | 138 | `689d6b11` | Unified 1-line 6-kind model (`root/lend/stop/voice/say/bringUp`): gate=reading, ratchet, naming, `stands`, `Wins`, guarded `square`, `gated_change`; **hand-written** 59-statement ledger (`:2215-2303`, `#eval`/`decide` tallies only: `14/12/1/3/29`). |
 | `sketch-2026-12-13/Road.lean` | 1,230 | 86 | `95a166a0` | Self-contained 1-line Ground+Check copies + asks/pass-down/3 replies: `can_always_ask`, `passing_down_ends`, `pointing_never_widens`, `snap_back`. |
-| `sketch-2026-12-13/Core.lean` | 927 | 57 | untracked | 1-line 4-kind model (`voice/issue/spend/bringUp`): `gate_is_reading`, `replay_gate`, `ratchet`, `content_names_never_rival`, `enough_can_end`, `snap_back`, `voucher_spent_at_most_once`. |
+| `sketch-2026-12-13/Core.lean` | 927 | 57 | `689d6b11` | 1-line 4-kind model (`voice/issue/spend/bringUp`): `gate_is_reading`, `replay_gate`, `ratchet`, `content_names_never_rival`, `enough_can_end`, `snap_back`, `voucher_spent_at_most_once`. |
 | `sketch-2026-12-13/GameRange.lean` | 765 | 35 | `95a166a0` | Copies Check/Core + adversarial `Wins` range: `any_narrowing_preserves_wins`, `enough_can_end_under_any_narrowing`. |
-| `sketch-2026-12-13/Emergence.lean` | 440 | 26 | untracked | `keep_eval_stratified`, `fundamental_zero_cache_streaming`, `glue_comm`, `override_eq_glue_iff_compatible`, `promote_zero_authority` (`⟨rfl,rfl⟩`), `saddle_point_safety_and_liveness`. *Warn L214; `ForcesGoal`/`GameWmax` vacuous (`Check.noop_blocks`).* |
-| `sketch-2026-12-13/Math.lean` | 437 | 35 | untracked | `Wmax_lawful`, `any_narrowing_is_lawful`, `keep_eval`, `S34`, `not_breaks_the_square`, `two_owners`, `even_equal_owners`, `odd_equal_owners`, `gated_change`, `retry_safe`. *(Warn L37.)* |
-| `sketch-2026-12-13/Ground.lean` | 419 | 32 | untracked | 5-kind down-only `Stands`: `narrow`, `no_cut_above`, `fall`, `rooted`, `nothing_floats`, `whole`, `taint`, `any_two_fails_at_five`. |
-| `sketch-2026-12-13/Algebra.lean` | 311 | 14 | untracked | Residuated monoid `LawAlg`: `parts`, `gate_is_grounds`, `two_laws`, `any_order`. |
-| `sketch-2026-12-13/Check.lean` | 305 | 18 | untracked | `noop_blocks` (falsifies `ForcesGoal`), `Wins`/`rank_wins`, guarded `square`, `glue_assoc`. |
-| `sketch-2026-12-13/Keepers.lean` | 218 | 15 | untracked | `least_restrictive_iff_splits`, `shared_count_has_none`, `state_is_what_remains`, `silence_is_not_kept`, `no_whole`/`chain_glues`. |
-| `sketch-2026-12-13/SwapTable.lean` + `swap-table-ground.txt` | 251 + 53 | 0 | untracked | Runnable M1 `ground` depth-2 pair sweep (384 states, 1,510,626 pairs, 15/21 active kinds): 290 Rivals in 4 cells (`leave×leave`, `endMay×endMay`, `give×endMay`, `lend×endMay`), 195,482 arrival-order id artifacts. |
+| `sketch-2026-12-13/Emergence.lean` | 440 | 26 | `689d6b11` | `keep_eval_stratified`, `fundamental_zero_cache_streaming`, `glue_comm`, `override_eq_glue_iff_compatible`, `promote_zero_authority` (`⟨rfl,rfl⟩`), `saddle_point_safety_and_liveness`. *Warn L214; `ForcesGoal`/`GameWmax` vacuous (`Check.noop_blocks`).* |
+| `sketch-2026-12-13/Math.lean` | 437 | 35 | `689d6b11` | `Wmax_lawful`, `any_narrowing_is_lawful`, `keep_eval`, `S34`, `not_breaks_the_square`, `two_owners`, `even_equal_owners`, `odd_equal_owners`, `gated_change`, `retry_safe`. *(Warn L37.)* |
+| `sketch-2026-12-13/Ground.lean` | 419 | 32 | `689d6b11` | 5-kind down-only `Stands`: `narrow`, `no_cut_above`, `fall`, `rooted`, `nothing_floats`, `whole`, `taint`, `any_two_fails_at_five`. |
+| `sketch-2026-12-13/Algebra.lean` | 311 | 14 | `689d6b11` | Residuated monoid `LawAlg`: `parts`, `gate_is_grounds`, `two_laws`, `any_order`. |
+| `sketch-2026-12-13/Check.lean` | 305 | 18 | `689d6b11` | `noop_blocks` (falsifies `ForcesGoal`), `Wins`/`rank_wins`, guarded `square`, `glue_assoc`. |
+| `sketch-2026-12-13/Keepers.lean` | 218 | 15 | `689d6b11` | `least_restrictive_iff_splits`, `shared_count_has_none`, `state_is_what_remains`, `silence_is_not_kept`, `no_whole`/`chain_glues`. |
+| `sketch-2026-12-13/SwapTable.lean` + `swap-table-ground.txt` | 251 + 53 | 0 | `689d6b11` | Runnable M1 `ground` depth-2 pair sweep (384 states, 1,510,626 pairs, 15/21 active kinds): 290 Rivals in 4 cells (`leave×leave`, `endMay×endMay`, `give×endMay`, `lend×endMay`), 195,482 arrival-order id artifacts. |
 | `proofs/gemini/` | 164 files | — | untracked | ~10 MB excl. `.lake`/`.cpcache`; 4 unmerged overnight Lean trees + clean-room chain; unreconciled. |
 
 *All 11 `.lean` files in `proofs/sketch-2026-12-13/` (7,631 lines, 456 theorem decls incl. verbatim copies across self-contained files) verified via `lake env lean` (exit 0, 0 `sorry`, 0 custom axioms). `Road.lean`, `GameRange.lean`, `SoftlandCore.lean` are on disk (newer than `MATH-ARC.md` and `PATH2-BUILD-SPEC.md` notes).*
@@ -90,16 +91,16 @@
 
 ## 4. Parallel Build Queue (`proofs/PATH2-BUILD-SPEC.md §5`)
 
-> **Governance:** Until Sid says yes to Path 2 (§1), **only the two read-only Step 0s run**; no build briefs (B–G) start until Sid confirms Path 2.
+> **Governance:** Sid confirmed Path 2 on 13 Dec 2026. **Briefs B–G and both Step 0s are UNBLOCKED NOW** (new pure files, conformance harness, read-only audits; no stored shapes touched). **Calls #1–#9 remain open** until after Sid watches the video, so **A** (`#1–#4`) and **H** (`#4–#9`) remain blocked.
 
 | Brief | Branch | Status | Exact File Ownership |
 |---|---|---|---|
-| **B** | `path2/stands` | **WAIT (Path 2 go)** | New: `src-store/softland/store/gate/stands.clj`, `test-store/softland/store/stands_proof.clj` |
-| **C** | `path2/voices` | **WAIT (Path 2 go)** | New: `src-store/softland/store/gate/voices.clj`, `test-store/softland/store/voices_proof.clj` |
-| **D** | `path2/line-editions` | **WAIT (Path 2 go)** | New: `src-store/softland/store/record/judged.clj`, `gate/editions.clj`, `test-store/softland/store/editions_proof.clj` |
-| **E** | `path2/read-cover-fence` | **WAIT (Path 2 go)** | New: `src-store/softland/store/read_path/cover.clj`, `read_path/fence.clj`, `test-store/softland/store/cover_fence_proof.clj` |
-| **F** | `path2/outbox` | **WAIT (Path 2 go)** | New: `src-store/softland/store/outbox.clj`, `test-store/softland/store/outbox_proof.clj` |
-| **G** | `path2/conformance` | **WAIT (Path 2 go)** | `proofs/compare/**` (harness M0/gate → M1 → `Path2/Exe.lean` `core`; needs L1/L2) |
+| **B** | `path2/stands` | **UNBLOCKED NOW** | New: `src-store/softland/store/gate/stands.clj`, `test-store/softland/store/stands_proof.clj` |
+| **C** | `path2/voices` | **UNBLOCKED NOW** | New: `src-store/softland/store/gate/voices.clj`, `test-store/softland/store/voices_proof.clj` |
+| **D** | `path2/line-editions` | **UNBLOCKED NOW** | New: `src-store/softland/store/record/judged.clj`, `gate/editions.clj`, `test-store/softland/store/editions_proof.clj` |
+| **E** | `path2/read-cover-fence` | **UNBLOCKED NOW** | New: `src-store/softland/store/read_path/cover.clj`, `read_path/fence.clj`, `test-store/softland/store/cover_fence_proof.clj` |
+| **F** | `path2/outbox` | **UNBLOCKED NOW** | New: `src-store/softland/store/outbox.clj`, `test-store/softland/store/outbox_proof.clj` |
+| **G** | `path2/conformance` | **UNBLOCKED NOW** | `proofs/compare/**` (harness M0/gate → M1 → `Path2/Exe.lean` `core`; needs L1/L2) |
 | **A (Step 0)** | read-only | **UNBLOCKED NOW** | Audit `:act-id`, digest, and `:version` gating in `act.clj` + `door/*` (changes nothing) |
 | **H (Step 0)** | read-only | **UNBLOCKED NOW** | `rama-pitfalls` inventory of `module/*` (both `streaming_gate` & `microbatch_gate` are live today, `src-store/softland/store/module.clj:83-84`) |
 | **A** | `path2/act-door` | **BLOCKED (Sid #1–#4)** | `src-store/softland/store/{act.clj,door.clj,door/*}` (10 src files: `act.clj`, `door.clj`, 8 in `door/`), `test-store/softland/store/{act,door}_proof.clj` |
@@ -123,11 +124,9 @@
 
 ---
 
-## 6. Git / Push Queue *(HOLD — Sid commits & pushes)*
+## 6. Git / Push Queue *(Sid pushes & merges)*
 
-- **`main` vs `origin/main`:** Both at `95a166a0` (0 ahead / 0 behind; nothing to push until committed).
-- **Pre-commit ignore fix (applied, uncommitted):** `proofs/.gitignore` set to unanchored `.lake` + `.cpcache` (no trailing slash — covers symlinks too; ignores all 531 MB across 10 dirs, leaving 164 files / ~10 MB in `proofs/gemini/`).
-- **Safe explicit `git add` (17 files, incl. `CLAUDE.md` pointer Sid requested at 19:40 IST — NEVER `git add -A` or `git add proofs/`, which would stage 193 unintended files):**
-  `git add -- NOW.md CLAUDE.md proofs/.gitignore proofs/MATH-ARC.md proofs/PATH2-BUILD-SPEC.md proofs/OVERVIEW.html proofs/DECISIONS-DECK.html proofs/sketch-2026-12-13`
-- **Needs Sid word before commit/delete:** `proofs/Softland/M1/Scratch.lean` (5L); `proofs/{sid.md,sid-math-meta.md,third-run-for-sid.md}`; `proofs/softland-decisions/` (280 KB, 25 files); `proofs/gemini/` (164 files, ~10 MB).
+- **`main` vs `origin/main`:** `origin/main` is at `95a166a0`. Local `main` is ahead with commit `689d6b11` (the 17 Opus-verified files: `NOW.md`, `CLAUDE.md`, `proofs/.gitignore`, `proofs/{MATH-ARC,PATH2-BUILD-SPEC}.md`, `proofs/{OVERVIEW,DECISIONS-DECK}.html`, `proofs/sketch-2026-12-13/*`) plus this Path 2 confirmation update — ready for Sid to `git push` when desired.
+- **`proofs/.gitignore` (committed in `689d6b11`):** unanchored `.lake` + `.cpcache` (covers symlinks too; ignores all 531 MB across 10 dirs, leaving 164 files / ~10 MB in `proofs/gemini/`).
+- **Still untracked on `main` (193 files — NEVER `git add -A` or `git add proofs/`; needs Sid word before commit/delete):** `proofs/Softland/M1/Scratch.lean` (5L); `proofs/{sid.md,sid-math-meta.md,third-run-for-sid.md}`; `proofs/softland-decisions/` (280 KB, 25 files); `proofs/gemini/` (164 files, ~10 MB).
 - **Branches/worktrees (Sid pushes & merges):** `fix/auth-and-deploy-readiness` (`fcffdef8`, **not on `origin`** — waits on Sid's go; reconcile `--tasks 4` vs. #8 and avoid unintended Act #1 on today's store); `fix/store-confirmed-bugs` (`48d33ebc`, **active 4-mend uncommitted diff** — do not drop).
