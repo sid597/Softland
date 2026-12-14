@@ -9,13 +9,18 @@ step by step, is in [START.md](START.md).
 1. **[check-laws-v3.md](check-laws-v3.md), its first section.** The laws of
    the third pass held against the record of what was put to you. Five laws
    and five lines of sections K and L fail. They are listed below.
-2. **`proofs/PASS-3.md`, the last section, "After the third pass".** Two
-   choices and seven list lines that turned up when the machine was held
-   against the third pass. None was put to you.
+2. **`proofs/PASS-3.md`, the last section, "After the third pass".** Three
+   choices and twelve list lines that turned up when the machine was held
+   against the third pass, mended, and built from. None was put to you.
 3. **[statements.md](../statements.md).** Every statement on the machine,
-   held against the third pass: stands, restated or retired. Each new or
-   changed one is marked **[new, unread]**. *(Being written by the mend of
-   the core.)*
+   held against the third pass. Of the 57: 43 stand, 13 were restated and 1
+   was retired. 19 are new, so there are 75. Each new or changed one is
+   marked **[new, unread]**. Three were false of the third pass as they
+   were written and were restated or retired for it: each said "an act that
+   would be taken" where law 54 needs "an act that the line takes".
+   `proofs/MACHINE.md` follows the Lean, with a new last section, §18 "In
+   symbols": the machine on one page of notation, each line naming the
+   definition it mirrors.
 4. **[shapes.md](shapes.md), section 16 first.** Every stored shape and
    what an act carries, to read once. Section 16 is what is yours in one
    list: eleven open forms, each with a recommended letter and nothing built
@@ -101,6 +106,23 @@ Two more things the check found beside the licences:
 - **L26.** [shape] What the core stamps as the cause of a stored reaction's
   act.
 
+Added when the mend and the builds returned:
+
+- **P17.** A release for a write into another lane: laws 3 and 45 clash. No
+  gate can check it.
+- **L27.** Laws 55 and 57 clash: the making act cannot lend to the agent
+  that asked, as your ruling of 2 December lets it.
+- **L28.** Who gives the right to make lanes, and where a person's lend of
+  it to her agent sits.
+- **L29.** Law 39's "supersedes every earlier row" inside a rule that can
+  only refuse (law 13).
+- **L30.** [shape] A reaction that sends two acts for one cause.
+- **L31.** A gate that meets a rules edition it does not hold stops, and
+  does not refuse.
+- **P15 gained a cost, found by running the Lean:** under its option A the
+  machine's floor breaks. Revoking her last key, which only takes away,
+  turns a refused act into a taken one.
+
 ## The machine's own test fired
 
 `MACHINE.md` §14 said the machine falls if a check needs a fourth thing
@@ -119,6 +141,33 @@ as the machine standing is yours to say.
   mode, with no sandbox. The fix that agy names needs `sudo` and is yours.
 
 ## What the loops returned
+
+- **The mend of the core** (fable, xhigh). `proofs/MACHINE.md`,
+  `proofs/Machine/{Core,Statements,Pairs}.lean`, `statements.md` and
+  `mend-core-report.md`, committed in `74459f92`. A table value for the
+  third pass, `Table.v3`, stands beside `Table.page`, which is the same
+  text as before and gave the same verdicts as the old core over 400,000
+  generated histories. Every check added has a test pair that fails when
+  the check is weakened. **Nothing of the third pass is proved yet**: the
+  proofs are being found again.
+  - **Not done, and why:** a lend inside the making act (L27), and a lent
+    voice (no page says what is lent).
+  - **For you, beyond the questions in `PASS-3.md`** (its report,
+    section 5, has all twenty-two):
+    - Where signatures are on, every act on the fixed path is signed, so an
+      owner act or a close can be sent only by a person with a key in the
+      base. That narrows "who may send an act that takes T", which
+      section L leaves open.
+    - A holder with the right to give can give to a second person, who
+      gives the same right back. That copy stands on its own, and the one
+      who first gave it can no longer end it. It follows from "a give
+      stands", your ruling of 26 to 28 November. On `Table.v3` nobody gives
+      to herself; the way round through a second person stays.
+    - "One's own agent" (law 24) is not checked: the machine keeps no
+      record of whose an agent is.
+    - The two 8s in the table (the longest chain of lends, the longest
+      chain of causes) are a session's numbers. Nothing is claimed for
+      them.
 
 - **The reconcile** (fable, xhigh). `reconcile-report.md`, `shapes.md`, and
   the eight briefs written again under `builds/`. It was not held against

@@ -13,8 +13,8 @@ were put to him differently from how they stand here, and the status line says
 how. The text under each status line is as it was written on 14 December.
 
 **Not answered:** the last section, "After the third pass", added on
-15 December by a later session: two choices (P15, P16) and seven list lines
-(L20 to L26). None of it has been put to Sid.
+15 December by a later session: three choices (P15 to P17) and twelve list
+lines (L20 to L31). None of it has been put to Sid.
 
 **Two parts, as in the second pass.** The **choices** are forks: each has a
 trace, the options, what each costs, and this session's recommendation. The
@@ -299,7 +299,11 @@ changes what an act or a stored record carries.
   next one. If "first" means first ever, she is off the fixed path of the
   base and of every lane with signatures on, for good.
 - A. Signing in gives a key whenever she holds none. Cost: trace 1. A key
-  then protects nothing that a sign-in does not.
+  then protects nothing that a sign-in does not. Found later by running the
+  Lean: under A the machine's floor breaks too. Revoking her last key only
+  takes away, and it turns her refused act, an unsigned new key, into a
+  taken one, which no act that only takes away may do (the mend's report,
+  section 1).
 - B. "First" means first ever. Cost: trace 2. Mallory's revocation in
   trace 1 does the same to Alice. She comes back only as a new person.
 - C. As B, and by T the base's owners can open the way again for one person,
@@ -378,3 +382,65 @@ changes what an act or a stored record carries.
   only believe the core's runner, as it believes a door, so law 58 gains
   that line. The number, and the rest of the mechanism, wait for the
   interpreters (LAWS.md, section L).
+
+### Added when the mend of the core and the builds returned
+
+Later the same day. The Lean core was brought in line with the third pass
+([the mend's report](../src/proposal/waist1-machine-2026-12-15/run-2/mend-core-report.md),
+section 5) and five pieces of the store were built from the laws. These are
+what they could not follow. Each trace was worked by hand unless it says
+that it was run.
+
+**P17. A release for a write into another lane** (laws 3, 45; L26)
+
+- Law 45: writing to another lane needs a release from a person who may see
+  the source, and the release ends when that see ends.
+- Trace: a reaction reads part p of lane 1. Alice may see p, and releases it
+  to write into lane 2. Its act lands in lane 2. The release and Alice's see
+  are in lane 1's line. Lane 2's gate reads only lane 2's past (law 3), and
+  lane 1's gate never judges the act. No gate can check that the release is
+  live when the act lands.
+- A. The core's runner checks the release in the source's lane before it
+  sends, and the gate where the act lands believes the runner, as L26 has it
+  believe the cause. Cost: one more thing believed and not checked; a
+  release that ends between the check and the landing is not caught.
+- B. The release sits in the lane where the act lands, and that gate checks
+  it. Cost: that gate cannot check that whoever released may see the source,
+  and cannot end the release when her see ends. Law 45's last sentence then
+  does not hold across lanes.
+- C. No release crosses lanes. A reaction writes only inside the lane it
+  read; a write into another lane is an intent (law 15) that a party with
+  standing there performs. Cost: narrower than law 45's words.
+- In every option the reaction still needs a write right of its own in the
+  lane where the act lands.
+- Recommended: A. The Lean takes B, as the one thing a gate can read.
+
+**The list, continued**
+
+- **L27.** Laws 55 and 57 clash on the making act. Law 55, from your ruling
+  of 2 December, lets the making act lend to the agent that asked. A lend
+  sits on a part and the making act on the fixed path, an act has one place
+  (law 57), and the lane has no owner to lend from until the making act is
+  taken. The fix that keeps your ruling: the making act is the one act that
+  law 57 excepts. It sits on the fixed path and may start one lend, backed
+  by the ownership it starts. Until then the Lean's making act lends
+  nothing, and the new owner lends in a second act.
+- **L28.** Law 55: the right to make lanes is given by one owner of the
+  base, as any permission is (law 52), and a person lends it to her agent in
+  the base, where the right sits. The law says neither who gives it nor
+  where that lend sits. Narrowing who may make a lane is a change to the
+  policy and takes T (law 22).
+- **L29.** Laws 13 and 39: "once taken it supersedes every earlier row of
+  that cell" stands inside law 39's default rule, but a stored rule can only
+  refuse (law 13). The refusal is the rule's. Which rows a replacing write
+  supersedes is worked out at read, as the same law says of which row shows
+  as newest.
+- **L30.** [shape] Law 42: the id of a stored reaction's act comes from its
+  cause, so one reaction can send one act for one cause. A reaction that
+  sends two needs a count in the value its id is made from.
+- **L31.** Laws 4, 5 and 6: the door stamps only a rules edition that every
+  gate holds, as it stamps only a base point that exists. A gate that meets
+  an edition it does not hold stops its line and does not refuse: a refusal
+  would be kept, and a second run under code that holds the edition would
+  judge the act and give other tables. One of the builds refuses such an act
+  today, and says that the other way may be right.

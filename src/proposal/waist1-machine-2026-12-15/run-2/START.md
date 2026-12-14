@@ -47,10 +47,10 @@ At most four run at a time.
 |---|---|---|
 | 0 | the laws held against the record | **done**: 5 laws and 5 lines of K and L fail |
 | 1 | every finding sorted: `sort.md`, `mend-list.md`, `reconcile-inputs.md`, `in-symbols-draft.md`, and `proofs/PASS-3.md` "After the third pass" | **done** |
-| 2a | mend-core | **running** |
-| 2b | reprove | waits for 2a |
+| 2a | mend-core | **done**, committed in `74459f92`: 75 statements (43 stand, 13 restated, 19 new; 1 retired), 459 pair checks, `Table.v3`, MACHINE.md §18 |
+| 2b | reprove | **running** (`lake build Machine` is red until it ends) |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile **done**; builds B, C, D, E, F **done**, each on its branch, none merged; the harness G and the Lean branch wait for 2a |
+| 4 | the chain | reconcile **done**; builds B, C, D, E, F **done**, each on its branch, none merged; **running:** gate 1, the harness G, carbon's fusion through agy (log `agy-carbon.log`); neon's check waits for gate 1; the proof loop waits for gate 1 and the reprove |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -125,12 +125,35 @@ Committed so far: `3842678e` (steps 0 and 1).
 - **All five builds are done.** Only mend-core is running. The harness G
   waits for the mended core to be committed on `main`.
 
+- **Mend-core** (fable, xhigh) returned after 86 minutes: done. The main
+  thread rebuilt its three files (green) and committed them with
+  `MACHINE.md`, `statements.md` and its report in `74459f92`. Its report's
+  section 5 holds twenty-two points; the ones that are law questions went
+  into `proofs/PASS-3.md` (P17, L27 to L31) and the rest into `MORNING.md`.
+  Section 6 answers the seven points the main thread passed on from builds
+  B, D and E: three mended with pairs, four said and not mended.
+- **Reconcile's last table, held against the mend's report** by the main
+  thread, from the report's summary and sections 2, 5 and 6, not line by
+  line against the core. The three late mends (a cause in another lane
+  needs a release; a release is a person's to a stored reaction; nobody
+  gives to herself) are what builds B and D already did from the laws. The
+  harness was told of them. Nothing else in that table moved.
+- **Started together,** four at a time: the reprove (opus, high), gate 1
+  (fable, max), the harness G (opus, max), and carbon's fusion through agy
+  in the background.
+
 ## Still owed by the main thread
 
-- When mend-core replies: hold `reconcile-report.md`'s last table against
-  `mend-core-report.md`; commit the mended core; start the reprove and
-  gate 1, then the fusion (agy), then E and F as slots free.
-- After each agy run: `git status`, to see that it changed only its files.
+- When gate 1 replies: commit its files; start neon's check through agy
+  (the command is in `OPENER.md`, under "Models"), in the background.
+- When gate 1 and the reprove have both replied: commit, then start the
+  proof loop (`proofs.md`, opus, high).
+- After each agy run: `git status`, to see that it changed only its files;
+  read its report file, not its log; commit the report and, for carbon,
+  `proofs/Fusion/`.
+- When the harness G replies: record it. Its work is on its own branch.
+- At the end: bring `NOW.md` up to date, and say in `MORNING.md` what ran
+  and what did not.
 
 ## Choices of this session that the opener did not make
 
