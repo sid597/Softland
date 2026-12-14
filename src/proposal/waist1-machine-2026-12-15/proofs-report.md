@@ -21,7 +21,10 @@ the model does.
 
 **For Sid:** the change to the core (section 2), the laws that clash (3), the
 statements that say less than they seem to (4), and three holes in the core
-that no statement covers (5). Only section 5 asks for a go.
+that no statement covers (5).
+
+**Later the same day** the three holes were mended and eleven statements added:
+section 9. Sections 1 to 8 are as they stood before that, at commit `94f01af1`.
 
 ## 2. The one change to `Core.lean`
 
@@ -223,3 +226,118 @@ Beyond the brief: `Found.lean`, `Check.lean`, the imports in
 `proofs/Machine.lean`, and the status lines in `proofs/MACHINE.md` and
 `NOW.md`. `statements.md` still says that nothing is proved; it was left as the
 earlier session wrote it.
+
+## 9. The mend of 15 December
+
+The go and its five conditions came to this session as a paste. The laws it
+was made against are those committed in `4f2c7972`.
+
+**All three holes are closed, all 57 statements are proved, and nothing is
+stuck.** `lake build` is green, with no `sorry` and no axiom beyond the same
+three. `Statements.lean` and `Pairs.lean` only gained lines.
+
+### What comes to Sid
+
+1. **The new law 17 and this mend disagree.** The third pass of the laws was
+   being written while this was built, and was not committed. Its law 17 puts
+   every act that takes T on the fixed path. By the go's condition, an end sits
+   where the thing it ends sits, so erasing another's bytes by T sits on the
+   part of the bytes. Both cannot hold. *Position:* follow law 17 once it is
+   committed. An end that W backs would then sit on the fixed path, and one
+   that the holder sends would stay on the part. `anEndSitsWhereWhatItEndsSits`
+   would change its words, and a change to a global rule would move to the
+   fixed path.
+2. **The new law 58 leaves a gap.** It bounds how far ahead a door's time may
+   be, and how far behind its base point may be, but not how far behind its
+   *time* may be. `aStampBehindCapturesALane` shows what that allows: on a
+   quiet fixed path, one owner stamps two challenges in the past and removes
+   both other owners at once, with no stamp ahead. *Position:* add that bound.
+   `silenceTakesTheSetTime` says what it gives: a removal can come early by at
+   most that distance.
+3. **An "I am here" does close the window of a revoked key now.** The third
+   pass says in two places that it does not (`LAWS.md` section L, and the
+   status of P3 in `PASS-3.md`). That was true of the core before this mend,
+   and came from hole 1. It is now proved that it does, with keys read at the
+   point an act is judged at, as the new laws 7 and 32 say. Law 58's bound on
+   a door's lag still closes it where no newer act comes.
+4. **One condition was met in another way than it was written.** The place was
+   to be asked by the code's refuser. There it makes the old statement
+   `mustTake` false: an "I am here" sent to the wrong place met every
+   hypothesis of it (checked in `Pairs.lean`). So the place is asked in Backed,
+   which already reads what it needs, and the verdict still says that the code
+   refused.
+5. **One tightening beyond the three holes.** An owner state in an empty slot
+   used to name nothing. It must now always name the one it replaces, as law 17
+   says. Without this, `everyOwnerActHasItsOwnState` is false.
+
+### What changed in the core
+
+| Change | Closes |
+|---|---|
+| Each entry of the table says where its kind sits: the fixed path or a part. What is started sits there, and what is ended sits at the act's place. | holes 1 and 2 |
+| An act starts at most one item into a slot, of any kind. | hole 3 |
+| Every owner state that an act starts is checked against laws 16, 17 and 18, and not the first alone. | hole 3 |
+| An owner state always names the one it replaces. | the empty slot |
+
+Hole 3 was wider than section 5 says: it also let law 16 be passed by. A person
+with no key could join a lane whose second owner state turned signatures on.
+
+A vault entry sits on the fixed path in the model, as in the base's first
+state, so that no reader of a part sees it. No law says where it sits. That is
+this session's choice.
+
+### The holes, before and after
+
+Run on the table as the core had it (`beforeMend`), then on the table as it is.
+`Found.lean` holds the same as theorems.
+
+| Hole | Before | After |
+|---|---|---|
+| 1. A voice with a revoked key, sent to an unused part; a close cites it | taken; the close is taken | refused (code); the close is refused |
+| 2. Two challenges sent to an unused part; a removal follows at once | all taken; A owns alone | both challenges refused (code); the removal refused; three owners |
+| 3. A second owner state sets T to 0; D, who owns nothing, closes the lane | both taken | the owner act refused (code); the close refused |
+
+### The eleven new statements
+
+The four strong forms that were asked for:
+
+| Plain words of | Strong form | Result |
+|---|---|---|
+| `aVoiceNeedsAKeyHeldAtTheJudgingPoint` | `anIAmHereClosesTheKeyWindow` | proved, on the machine's table. On the page's table it is false: the voice is taken (run), because a key is read at the voice's own stamp (L1). |
+| `captureByATimeStampAhead` | `aStampAheadCapturesALane` | proved, run. The converse, "only with a stamp ahead", is false: `aStampBehindCapturesALane`. What does hold is `silenceTakesTheSetTime`. |
+| `theWriterWhoCannotSee` | `noJudgeForTheWriterWhoCannotSee` | proved, for every judge that is never looser than the page and takes what the clock does not touch. |
+| `oneOwnerActPerOwnerState` | `everyOwnerActHasItsOwnState` | proved, from any state with one slot for owner states, as every first state has. |
+
+What the mend makes hold, all proved:
+
+| Statement | Hole |
+|---|---|
+| `theFixedPathIsNotTheSendersChoice` | 1 and 2 |
+| `anEndSitsWhereWhatItEndsSits` | the same, for ends |
+| `anActAddsOneItemToASlot` | 3 |
+| `tIsAtLeastOneInEveryOwnerState` | 3 |
+| `everyOwnerStateMeetsLaw18` | 3 |
+
+### How the mend was checked
+
+- **Nothing else moved.** The committed core before the mend and the new one
+  were run side by side in a scratch copy. On 2,700 random histories of 30
+  well-placed acts they give the same verdicts. On 2,700 with misplaced acts
+  and the acts of hole 3, `beforeMend` gives exactly the old core's verdicts.
+- **The pairs bite.** Each part of the mend was taken out in a scratch copy.
+  Four failed the pairs at once. One, checking the first owner state alone,
+  passed them, because the rule of one item per slot caught its history first;
+  a pair was added for it, and it then failed.
+- 40 pair checks are new, 178 in all. `Check.lean` now asks for 57 proofs.
+- **Not checked:** the statements of item 9 are read by nobody but this
+  session, and the third pass of the laws has not been held against the
+  machine.
+
+### Files
+
+`Core.lean`, `Statements.lean` (item 9), `Pairs.lean` (item 9), the proofs that
+the new definitions touched, and two new files in `proofs/Machine/Proofs/`:
+`Mend.lean`, and `Timed.lean` for the three statements about true time.
+`Found.lean` was rewritten from "a hole is there" to "before and after".
+`MACHINE.md` §5, §6, §7, §11, §13 and §16 follow the core. Beyond the go: the
+bound on a late stamp in §13.

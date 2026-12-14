@@ -27,8 +27,11 @@ each change and why.
 **Proved later the same day, by another session:** all 46 statements, with one
 change to the core.
 [Its report](../src/proposal/waist1-machine-2026-12-15/proofs-report.md) also
-holds three places where the core breaks a clear law, two of them because the
-table of §11 does not say where a kind sits. This page is not changed for them.
+holds three places where the core broke a clear law. They were mended the same
+day: §11 has a column for where a kind sits, and §5, §6, §7, §13 and §16
+changed with it. The mend was made against the laws as committed in
+`4f2c7972`. The third pass of the laws puts every act that takes T on the fixed
+path, and §11 does not yet (the report, section 9).
 
 ## 1. The machine in one paragraph
 
@@ -105,6 +108,9 @@ ways and keys at it; the table)
 - She holds each right she stands on.
 - Each voice the act cites is live, is held by an owner in the owner state the
   act stands on, and names this act's content.
+- The act sits where the table says: each kind it starts sits at its place,
+  and each thing it ends sits there too (§11). The place is not the sender's
+  to choose.
 - What she stands on covers what she does:
   - a write stands on a write right for its part;
   - a started right is no wider than the id it comes from; giving to a person
@@ -132,7 +138,7 @@ act names; the code's constants)
 
 | Refuser | Reaches |
 |---|---|
-| The code: ceilings on any act (law 49); on a proposed owner state, laws 16, 17 and 18 counted per person **(L4)**. Law 21's "changes nothing else" is in Backed (§5): only there is it known that an owner act rests on silence | every level; fixed, not data |
+| The code: ceilings on any act (law 49); at most one item into a slot (§7); on every owner state an act starts, laws 16, 17 and 18 counted per person **(L4)**. Law 21's "changes nothing else" is in Backed (§5): only there is it known that an owner act rests on silence. The place (§11) is asked in Backed too, which reads started and the table; an act refused for its place is refused in the code's name | every level; fixed, not data |
 | Close | 1–3 |
 | Limits: the lower of the lane's limit and the base's cap **(L13)**, against the count of the root person in the part **(L5)** | 2–3 |
 | Rules: the part's stored rules and the base's global rules **(P13)**, each run on what the sender may see **(P10)** | 3 |
@@ -161,11 +167,14 @@ act names; the code's constants)
 A slot's value is its latest item. A start into a slot may name the item it
 found latest, and is refused if that item is no longer the latest:
 
-- the **owner state**: must name it (law 17). After one taken owner act the
-  named state is no longer the latest, so at most one owner act lands per
-  owner state. This holds by shape;
+- the **owner state**: must name it (law 17), always, so an owner state never
+  starts in a slot of its own. After one taken owner act the named state is no
+  longer the latest, so at most one owner act lands per owner state. This holds
+  by shape;
 - a **row**: may name it, with `:replaces`, and needs see (law 39);
 - a **rule, limit or setting**: never names it. The latest wins.
+
+An act starts at most one item into a slot.
 
 For rows **(P5)**: a plain write supersedes nothing. A replacing write, once
 taken, supersedes every earlier row of its cell. The conflict is the rows of a
@@ -214,25 +223,30 @@ of §5.
 
 ## 11. The table of kinds
 
-This is the only domain parameter. Each entry is who backs the act and its
-level.
+This is the only domain parameter. Each entry is who backs the act, its level,
+and where the kind sits.
 
-| Kind | Started by · level | Lasts | Ended by · level |
-|---|---|---|---|
-| Row | sender's write on the part · 3 | — | superseded by a replacing write (§7) |
-| Right, given | sender's right, with the right to give · 2 | once | holder; giver while the id she gave from is live **(L3)**; any one owner · 0 |
-| Right, lent (agent, run, reaction, release) | sender's right; for a release, her see on the source **(L12)** · 2 | while its source | holder; a lender above; any one owner · 0 |
-| Hold on bytes | the upload, with its row · 3 | once | its writer **(L17)**; W for another's · 0 |
-| Rule, limit, setting | any one owner · 1 | until replaced | setting or lifting is a new value · 1 |
-| Ownership | only inside an owner act | once | only inside an owner act |
-| Owner state | W of the state it names · 1 | until replaced | the next owner act; the reduced sets after silence |
-| Lane | not on the page **(P12)**; its first owner state must meet law 18 | | close, by W · 1; never the base |
-| Voice | the owner, signed where signatures are on · the level of the act it names | while her ownership | herself · 0 |
-| Challenge | any one owner against another · 1 | until answered | derived (§9) |
-| "I am here" | the owner herself **(P3)** · 0 | a mark | never |
-| Global rule (base) | W, or whoever W handed the part to **(P7)** · 1 | until replaced | the same |
-| Key, sign-in way, cap (base) | not on the page **(P7)** | | |
-| Vault entry | the door | once | its person; W of the base for another's · 0 |
+**Sits** closes two holes: a voice with a revoked key, and a challenge, could
+each be sent to a part that nobody uses and so escape the fixed path's clock.
+It holds for starts and for ends: an end sits where the thing it ends sits. An
+act that sits elsewhere is refused in the code's name.
+
+| Kind | Sits | Started by · level | Lasts | Ended by · level |
+|---|---|---|---|---|
+| Row | its part | sender's write on the part · 3 | — | superseded by a replacing write (§7) |
+| Right, given | the part it is on | sender's right, with the right to give · 2 | once | holder; giver while the id she gave from is live **(L3)**; any one owner · 0 |
+| Right, lent (agent, run, reaction, release) | the part it is on | sender's right; for a release, her see on the source **(L12)** · 2 | while its source | holder; a lender above; any one owner · 0 |
+| Hold on bytes | the part of its row | the upload, with its row · 3 | once | its writer **(L17)**; W for another's · 0 |
+| Rule, limit, setting | the part it governs | any one owner · 1 | until replaced | setting or lifting is a new value · 1 |
+| Ownership | fixed path | only inside an owner act | once | only inside an owner act |
+| Owner state | fixed path | W of the state it names · 1 | until replaced | the next owner act; the reduced sets after silence |
+| Lane | fixed path | not on the page **(P12)**; its first owner state must meet law 18 | | close, by W · 1; never the base |
+| Voice | fixed path | the owner, signed where signatures are on · the level of the act it names | while her ownership | herself · 0 |
+| Challenge | fixed path | any one owner against another · 1 | until answered | derived (§9) |
+| "I am here" | fixed path | the owner herself **(P3)** · 0 | a mark | never |
+| Global rule (base) | a part of the base | W, or whoever W handed the part to **(P7)** · 1 | until replaced | the same |
+| Key, sign-in way, cap (base) | not on the page **(P7)** | not on the page **(P7)** | | |
+| Vault entry | fixed path, so that no reader of a part sees it | the door | once | its person; W of the base for another's · 0 |
 
 ## 12. Shape, theorem, parameter
 
@@ -259,8 +273,10 @@ Every statement about time, freshness or liveness holds only under three
 things the page does not yet say **(P14)**:
 
 1. the base point a door stamps is at most a stated distance behind;
-2. the time a door stamps is at most a stated distance ahead (otherwise one
-   owner and one early stamp remove every other owner of a timer lane);
+2. the time a door stamps is at most a stated distance ahead, and at most a
+   stated distance behind (otherwise one owner and one early stamp remove every
+   other owner of a timer lane; on a quiet fixed path, challenges stamped late
+   do the same: `aStampAheadCapturesALane`, `aStampBehindCapturesALane`);
 3. flood control never drops a level-0 act or an "I am here".
 
 ## 14. What would break it
@@ -332,8 +348,9 @@ with the weighted instance and the silence operation; items and the three
 components; the table as data; Live, Backed, Allowed, step and run; views; a
 bytes map that no judge type mentions. The page as written is one table value
 (`Table.page`), the table of §11 another (`Table.machine`), and each repair is
-a field of the table. `Machine/Statements.lean` states items 1 to 8 below, and
-`Machine/Pairs.lean` holds a test pair for each.
+a field of the table. `Machine/Statements.lean` states items 1 to 8 below and,
+as item 9, what the mend of 15 December makes hold; `Machine/Pairs.lean` holds
+a test pair for each, and `Machine/Proofs/` the proofs.
 
 **Track A — waits on nothing.**
 

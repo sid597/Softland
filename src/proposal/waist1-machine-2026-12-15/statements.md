@@ -1,12 +1,17 @@
 # The statements on the machine — for Sid to read once
 
 Written 15 December 2026 by the session that built the Lean core. Every line
-is a session's. Nothing here is proved: a second session proves these, and it
-starts on them as provisional. Nothing waits for this page.
+is a session's. Nothing waits for this page.
+
+**Since then, the same day, by the session that proved them:** all 46 are
+proved ([proofs-report.md](proofs-report.md)). Four rows said more than their
+Lean says; their words are corrected and marked **[words corrected]**. Item 9
+is new: eleven statements, proved, each marked **[new, unread]** because you
+have not read them.
 
 **What this is.** `proofs/Machine/Statements.lean` states items 1 to 8 of
 [MACHINE.md](../../../proofs/MACHINE.md) §16 as 46 named sentences about the
-machine. The table gives each one in plain words. If a sentence does not say
+machine, and item 9 as eleven more. The table gives each one in plain words. If a sentence does not say
 what the law means to you, that is the thing to tell us: a proof of the wrong
 sentence is worth nothing.
 
@@ -36,7 +41,7 @@ ownership, voices, the owner state.
 | 1 | `theGateEndsOnlyWhatIsNamed` | 26, 27 | A taken act ends the ids it names and no others. The gate ends nothing by itself. | no |
 | 1 | `verdictsIgnoreBytesAndIndexes` | 13, 14, 46 | Whatever bytes sit beside a lane and whatever index is kept over it, every verdict is the same. | no |
 | 1 | `lanesDoNotReadEachOther` | 3, 4 | However the acts of several lanes are interleaved, each lane's record is what its own acts alone give. | no |
-| 1 | `oneOwnerActPerOwnerState` | 17 | Of all the owner acts written against one owner state, at most one is taken. | no |
+| 1 | `oneOwnerActPerOwnerState` | 17 | **[words corrected]** Of all the owner acts that name one owner state as the one they replace, at most one is taken. That every owner act names one is `everyOwnerActHasItsOwnState`, in item 9. | no |
 | 1 | `anIdStartsOnce` | 26, 42 | An id is started once and never used again. | no |
 | 1 | `aTakenActIsNotTakenAgain` | 2, 42 | An act that was taken, and started or ended something, is refused if it is sent again. This is weaker than "an act id is used once", which the machine cannot hold (see the report). | L18 |
 | 2 | `silenceKeepsLaw18` | 18, 21 | After a removal by silence the owners left can still reach T, and with two or more left none reaches it alone. True for any way of counting voices, not only weights. | no |
@@ -62,7 +67,7 @@ ownership, voices, the owner state.
 | 4 | `levelZeroNeedsAFixedJudgingPoint` | 7, 21 | When the end moves a clock it fails: an owner ends an old voice of her own with a later time stamp, and her refused removal of two others is taken. | no |
 | 4 | `levelZeroNeedsLimitsThatCountActs` | 43, 50 | If a limit counted what is held and not what was done, it would fail: ending one permission would free room for another. | no |
 | 4 | `levelZeroNeedsAJudgingPointApartFromSee` | 7, 29 | If a writer who cannot see were judged at her own stamp, it would fail: ending her own see would bring back older, looser rules for her. | no (it is P1's option B) |
-| 5 | `theWriterWhoCannotSee` | 7, 29, 36, 40 | No way of judging gives all three: a writer judged at her part's clock, a writer told her verdict, and a verdict that depends only on what she may see. | P1 |
+| 5 | `theWriterWhoCannotSee` | 7, 29, 36, 40 | **[words corrected]** The page's own way of judging gives a writer a verdict that does not depend only on what she may see: two histories look the same to her, and her act gets two verdicts. The same for every way of judging is `noJudgeForTheWriterWhoCannotSee`, in item 9. | P1 |
 | 5 | `herReceiptTellsThePartsClock` | 36, 40 | A writer who cannot see a part learns from her receipt whether someone else's act moved that part past a change in the base. | P1 |
 | 6 | `globalRulesChangeBelowT` | 22, 28 | In the base, one owner gives a fourth person write on the part that holds the global rules, and that person changes a global rule. No voice is given. | P7 |
 | 6 | `anothersKeyIsWritten` | 28, 32, 33 | In the base, one owner writes a key for another person. | P7 |
@@ -72,11 +77,22 @@ ownership, voices, the owner state.
 | 7 | `theBaseReadsItsOwnPast` | 3, 30 | Inside the base, a sign-in way is ended, and an act sent through it afterwards is still taken, because it was stamped with an older base point. | L2, P7 |
 | 7 | `theBaseAtItsOwnPositionDoesNot` | 3, 30 | With the base judging each of its acts at the act's own position, that act is refused. | L2 |
 | 7 | `aRevokedKeyStillSigns` | 7, 32 | The base has revoked a key. A voice signed with it, through a door that has not heard, is taken while the lane's fixed path has not moved past the change. | P3, P14 |
-| 7 | `aVoiceNeedsAKeyHeldAtTheJudgingPoint` | 32 | Where signatures are on, a voice signed with a key the base does not hold at the point it is judged at is refused. So one newer act on the fixed path, an "I am here", closes the window above. | no |
-| 7 | `captureByATimeStampAhead` | 5, 21 | With the timer on, one owner challenges the other two and sends their removal with a time stamp one set time ahead. She is the only owner left. Every act is hers. | P14 |
+| 7 | `aVoiceNeedsAKeyHeldAtTheJudgingPoint` | 32 | **[words corrected]** Where signatures are on, a voice signed with a key the base does not hold at the point it is judged at is refused. That an "I am here" closes the window above is `anIAmHereClosesTheKeyWindow`, in item 9. | no |
+| 7 | `captureByATimeStampAhead` | 5, 21 | **[words corrected]** With the timer on, acts of one owner alone can leave her the only owner. This does not say that a stamp is ahead: the same history with true stamps is a lawful removal of two silent owners. With the stamp said to be ahead it is `aStampAheadCapturesALane`, in item 9. | P14 |
 | 7 | `removalBelowTByARevokedSignInWay` | 21, 30 | After one base owner ends a sign-in way, two owners of a lane who sign in through it cannot answer a challenge, and the third removes both with honest time stamps. | P7, P14 |
 | 8 | `staleLatestOrNotReplaced` | 39 | A cell holds r1. Bob writes r2 without `:replaces`. Alice writes r3 with `:replaces r1`. If stale means "r1 is no longer the latest", she is refused; if it means "r1 was already replaced", she is taken. | P5 |
 | 8 | `staleLatestOrAllLive` | 39 | The same cell, and Alice names r2, the latest. If stale means "not the latest" she is taken; if a replacing write has to name every row still live, she is refused. | P5 |
+| 9 | `anIAmHereClosesTheKeyWindow` | 7, 17, 32 | **[new, unread]** The base has revoked a key for good. Once an "I am here" stamped after that is taken in a lane with signatures on, no voice signed with the key is taken any more, whatever place or stamp it carries. This is on the machine's table. On the page as committed it is false, because a key is read at the voice's own stamp (L1). | no |
+| 9 | `theFixedPathIsNotTheSendersChoice` | 7, 17, 21 | **[new, unread]** An owner act, a voice, a challenge and an "I am here" are taken only on the fixed path, and are judged at the later of their stamp and that path's clock. | no |
+| 9 | `anEndSitsWhereWhatItEndsSits` | 7 | **[new, unread]** An act that ends something sits where that thing sits: a close on the fixed path, the end of a permission on its part. The third pass of the laws would change this for what is ended by T ([the report](proofs-report.md), section 9). | law 17 of the third pass |
+| 9 | `anActAddsOneItemToASlot` | 17 | **[new, unread]** One act adds at most one thing to a slot: one owner state, one row to a cell. | no |
+| 9 | `tIsAtLeastOneInEveryOwnerState` | 17 | **[new, unread]** T is at least 1 in every owner state that a lane or the base ever reaches, if it is in the first. | no |
+| 9 | `everyOwnerStateMeetsLaw18` | 18 | **[new, unread]** In every owner state that is ever reached, the owners can reach T, and with two or more ownerships none reaches it alone, if that is so in the first. | no (it counts by ownership: L4) |
+| 9 | `everyOwnerActHasItsOwnState` | 17 | **[new, unread]** Every owner act that is taken stands on the current owner state and names it as the one it replaces, and no two of them had the same one. | no |
+| 9 | `noJudgeForTheWriterWhoCannotSee` | 7, 36 | **[new, unread]** Take any way of judging that never takes what the page refuses, and that takes what the page takes whenever the part's clock is not past the act's own stamp. Its verdict on a writer who cannot see cannot depend only on what she may see. | P1 |
+| 9 | `aStampAheadCapturesALane` | 5, 21 | **[new, unread]** With the timer set to 10, one owner removes the other two within one unit of true time. Only her last stamp is ahead; every other stamp is true. | P14 |
+| 9 | `aStampBehindCapturesALane` | 5, 21 | **[new, unread]** No stamp has to be ahead. On a fixed path that has been quiet, she stamps her challenges in the past and removes both at once. | P14 |
+| 9 | `silenceTakesTheSetTime` | 5, 21 | **[new, unread]** If no stamp is ahead and none is more than a distance d behind, an owner is removed without enough voices only after a challenge against her at least the set time less d before, with no "I am here" of hers taken in between. | P14 |
 
 **Not in the table**, and why, is in
 [core-report.md](core-report.md): "an act id is used once" as the page says it,
