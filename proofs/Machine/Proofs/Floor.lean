@@ -59,29 +59,35 @@ def ruled (a : Act) (v : View) (pol : Policy) : Bool :=
        | .body (.row val _ _) => (v.rules ++ pol.globalRules).any (fun r => r.refuses val v.rows)
        | _ => false))
 
+/-- The owner states that the code checks. -/
+def checkedStates (c : Code) (a : Act) : List OwnerState :=
+  if c.eachStart then statesOf a else (startsState a).toList
+
 /-- Law 16 on each owner the act adds. -/
-def addsOwners (a : Act) (o : Open) (pol : Policy) : Bool :=
+def addsOwners (c : Code) (a : Act) (o : Open) (pol : Policy) : Bool :=
   a.starts.all (fun st =>
     st.kind != .ownership ||
       (match st.holder with
        | .person p =>
          pol.signedIn.contains p &&
-           (!(o == .base || (startsState a).any (·.signatures)) ||
+           (!(o == .base || (checkedStates c a).any (·.signatures)) ||
              pol.keys.any (fun k => k.1 == p))
        | _ => false))
 
 theorem refuser_none_iff {a : Act} {v : View} {o : Open} {pol : Policy} {level : Nat}
     {c : Code} : refuser a v o pol level c = none ↔
       a.starts.length + a.ends.length + a.standsOn.length ≤ c.maxAct ∧
-      (startsState a).all (lawfulState c) = true ∧
-      addsOwners a o pol = true ∧
+      (c.eachStart = true → oncePerSlot a = true) ∧
+      (checkedStates c a).all (lawfulState c) = true ∧
+      addsOwners c a o pol = true ∧
       (o = .closed → level = 0) ∧
       (2 ≤ level → ∀ n, limitInForce v.limit pol.cap = some n → v.count + a.starts.length ≤ n) ∧
       (3 ≤ level → ruled a v pol = false) := by
   have e : refuser a v o pol level c =
       if c.maxAct < a.starts.length + a.ends.length + a.standsOn.length then some .code
-      else if !(startsState a).all (lawfulState c) then some .code
-      else if !addsOwners a o pol then some .code
+      else if c.eachStart && !oncePerSlot a then some .code
+      else if !(checkedStates c a).all (lawfulState c) then some .code
+      else if !addsOwners c a o pol then some .code
       else if o == .closed && 1 ≤ level then some .close
       else if 2 ≤ level &&
           (match limitInForce v.limit pol.cap with
@@ -91,8 +97,8 @@ theorem refuser_none_iff {a : Act} {v : View} {o : Open} {pol : Policy} {level :
       else none := rfl
   rw [e]
   simp only [ite_some_none, Nat.not_lt]
-  refine and_congr Iff.rfl (and_congr (by simp) (and_congr (by simp) (and_congr ?_
-    (and_congr ?_ (by simp)))))
+  refine and_congr Iff.rfl (and_congr (by simp) (and_congr (by simp) (and_congr (by simp)
+    (and_congr ?_ (and_congr ?_ (by simp))))))
   · by_cases ho : o = .closed <;> by_cases hl : level = 0 <;> simp [ho, hl] <;> omega
   · cases limitInForce v.limit pol.cap <;> simp
 
@@ -109,19 +115,52 @@ theorem no_owner_start {t : Table} (ht : t ∈ [Table.machine, Table.page])
   · have := start_level (t := t) (started := started) hst (by rw [hk]; exact e2)
     omega
 
+/-- Every kind that sits in a slot has a level of at least 1. -/
+theorem no_slot_start {t : Table} (ht : t ∈ [Table.machine, Table.page])
+    {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {a : Act}
+    (h : a.level t started = 0) (hb : Backed a started ended now si t = true) :
+    ∀ st ∈ a.starts, st.slot = none := by
+  intro st hst
+  have h' := (backed_parts hb).2.1 st hst
+  simp only [startBacked, Bool.and_eq_true] at h'
+  have h2 := h'.1.1.1.2
+  cases hs : st.slot with
+  | none => rfl
+  | some sl =>
+    have hl : (t.entry st.kind).lasts = .untilReplaced := by
+      cases hc : (t.entry st.kind).lasts <;> simp [hc, hs] at h2 ⊢
+    have key : (t.entry st.kind).lasts = .untilReplaced →
+        (t.entry st.kind).level = .is 1 ∨ (t.entry st.kind).level = .is 3 := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+      rcases ht with rfl | rfl <;> cases st.kind <;> decide
+    rcases key hl with hk | hk <;>
+      have := start_level (started := started) hst hk <;> omega
+
 /-- Laws 19, 20, 21. -/
 theorem mustTake : Machine.mustTake := by
   intro t ht base s a h1 h2 h3 h4
   refine judge_taken_iff.2 ⟨h1, h2, refuser_none_iff.2 ?_⟩
   have hno := no_owner_start ht h4
-  refine ⟨h3, ?_, ?_, fun _ => h4, fun h => by omega, fun h => by omega⟩
-  · have : startsState a = none := by
+  refine ⟨h3, fun _ => ?_, ?_, ?_, fun _ => h4, fun h => by omega, fun h => by omega⟩
+  · have : a.starts.filterMap (fun st => st.slot.map (fun sl => (st.kind, sl))) = [] := by
+      rw [List.filterMap_eq_nil_iff]
+      intro st hst
+      rw [no_slot_start ht h4 h2 st hst]
+      rfl
+    unfold oncePerSlot
+    rw [this]
+    rfl
+  · have h1 : startsState a = none := by
       unfold startsState
       rw [List.findSome?_eq_none_iff]
       intro st hst
       simp [(hno st hst).1]
-    rw [this]
-    rfl
+    have h2 : statesOf a = [] := by
+      unfold statesOf
+      rw [List.filterMap_eq_nil_iff]
+      intro st hst
+      simp [(hno st hst).1]
+    simp [checkedStates, h1, h2]
   · unfold addsOwners
     rw [List.all_eq_true]
     intro st hst
@@ -192,7 +231,8 @@ theorem backed_of_more_ended {t : Table} {a : Act} {started : List Item} {ended 
     (hown : ∀ it ∈ started, it.kind = .ownership → it.id ∉ es)
     (h : Backed a started (ended ++ es) now si t = true) :
     Backed a started ended now si t = true := by
-  simp only [Backed, Bool.and_eq_true, List.all_eq_true] at h ⊢
+  simp only [Backed, Bool.and_eq_true, List.all_eq_true (l := a.starts),
+    List.all_eq_true (l := a.ends)] at h ⊢
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine ⟨⟨h1, fun st hst => ?_⟩, fun e he => endBacked_of_more_ended (h3 e he)⟩
   rw [← startBacked_eq (es := es) hown]
@@ -260,14 +300,14 @@ theorem theLevelZeroLemma : Machine.theLevelZeroLemma := by
   rw [hs'] at hl hb hr
   refine judge_taken_iff.2 ⟨live_of_more_ended hl, backed_of_more_ended hown hb, ?_⟩
   rw [refuser_none_iff] at hr ⊢
-  obtain ⟨r1, r2, r3, r4, r5, r6⟩ := hr
+  obtain ⟨r1, r0, r2, r3, r4, r5, r6⟩ := hr
   have hopen : openOf ⟨s.started, s.ended ++ e.ends, r⟩ = openOf s ∨
       (openOf ⟨s.started, s.ended ++ e.ends, r⟩ = .closed ∧ openOf s = .open) := by
     unfold openOf
     cases s.started.find? (fun it => it.kind == .lane) with
     | none => exact .inl rfl
     | some it => by_cases h1 : it.id ∈ s.ended <;> by_cases h2 : it.id ∈ e.ends <;> simp [h1, h2]
-  refine ⟨r1, r2, ?_, ?_, ?_, ?_⟩
+  refine ⟨r1, r0, r2, ?_, ?_, ?_, ?_⟩
   · rcases hopen with h | ⟨h, h'⟩
     · rw [h] at r3; exact r3
     · rw [h] at r3; rw [h']; exact r3

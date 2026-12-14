@@ -261,10 +261,28 @@ inductive Lasts where
   | once | whileSource | untilReplaced | mark
 deriving DecidableEq, Repr
 
-/-- Whether a start into a slot names the item it found latest (§7). -/
+/-- Whether a start into a slot names the item it found latest (§7).
+`mustUnlessEmpty` is on no page: it is the core before the mend of 15
+December, where a start into an empty slot named nothing. -/
 inductive Naming where
   | must | may | never
+  | mustUnlessEmpty
 deriving DecidableEq, Repr
+
+/-- Where a kind sits (§11): on the fixed path (law 17), or on a part (law
+34). `anywhere` is on no page: it is the core before the mend, where the
+sender chose the place. -/
+inductive Sits where
+  | fixed | part
+  | anywhere
+deriving DecidableEq, Repr
+
+/-- Whether a kind that sits there may be started at this place. -/
+def Sits.admits : Sits → Place → Bool
+  | .fixed, .fixed => true
+  | .part, .part _ => true
+  | .anywhere, _ => true
+  | _, _ => false
 
 /-- A level, or for a voice "the level of the act it names". -/
 inductive Lvl where
@@ -275,6 +293,7 @@ deriving DecidableEq, Repr
 /-- One row of the table. -/
 structure Entry where
   startedBy : Starter := .nobody
+  sits : Sits := .part
   level : Lvl := .is 3
   lasts : Lasts := .once
   naming : Naming := .never
@@ -295,6 +314,10 @@ deriving DecidableEq, Repr
 structure Code where
   maxAct : Nat := 16
   perPerson : Bool := true
+  /-- An act starts at most one item into a slot, and every owner state it
+  starts is checked. Off is on no page: it is the core before the mend of 15
+  December, which checked the first owner state alone. -/
+  eachStart : Bool := true
 deriving DecidableEq, Repr
 
 /-- The table: one entry for each kind, and the readings of the page that
@@ -539,6 +562,14 @@ def bodyOf (st : Start) : Option (StartOf Body) :=
 def contentOf (a : Act) (state : Option Id) : Content :=
   ⟨state, a.place, a.starts.filterMap bodyOf, a.ends⟩
 
+/-- An act sits where the table says (§11): each kind it starts sits at its
+place, and what it ends sits there too. The place is not the sender's to
+choose. -/
+def placed (t : Table) (a : Act) (started : List Item) : Bool :=
+  a.starts.all (fun st => (t.entry st.kind).sits.admits a.place) &&
+  a.ends.all (fun e => (find started e).any (fun it =>
+    (t.entry it.kind).sits == .anywhere || it.place == a.place))
+
 /-- The owner state an act proposes, if it is an owner act. -/
 def startsState (a : Act) : Option OwnerState :=
   a.starts.findSome? (fun st =>
@@ -547,6 +578,19 @@ def startsState (a : Act) : Option OwnerState :=
        | .body (.owners os) => some os
        | _ => none)
     else none)
+
+/-- Every owner state an act starts. -/
+def statesOf (a : Act) : List OwnerState :=
+  a.starts.filterMap (fun st =>
+    if st.kind == .ownerState then
+      (match st.payload with
+       | .body (.owners os) => some os
+       | _ => none)
+    else none)
+
+/-- An act starts at most one item into a slot. -/
+def oncePerSlot (a : Act) : Bool :=
+  decide (a.starts.filterMap (fun st => st.slot.map (fun sl => (st.kind, sl)))).Nodup
 
 /-- An item of hers that answers a challenge (§9, **P4**). It answers by
 having been taken: ending it later does not re-open the challenge. -/
@@ -680,7 +724,9 @@ def startBacked (t : Table) (a : Act) (started : List Item) (ended : List Id) (n
    | _ => !st.hangs && st.slot.isNone) &&
   (match e.naming with
    | .never => st.replaces.isNone
-   | .must => st.replaces.isSome || (slotItems started st.kind a.place st.slot).isEmpty
+   | .must => st.replaces.isSome
+   | .mustUnlessEmpty =>
+     st.replaces.isSome || (slotItems started st.kind a.place st.slot).isEmpty
    | .may => st.replaces.isNone || seeOk) &&
   payloadOk t a started ended si st &&
   (match e.startedBy with
@@ -751,6 +797,8 @@ def endBacked (t : Table) (a : Act) (started : List Item) (ended : List Id) (now
 base's sign-in ways and keys at it; the table. -/
 def Backed (a : Act) (started : List Item) (ended : List Id) (now : Stamp) (si : SignIns)
     (t : Table) : Bool :=
+  -- the act sits where the table says
+  placed t a started &&
   -- the sender is who the act says
   (a.sender.who == .system || si.ways.contains a.sender.verifier) &&
   -- she holds each right she stands on
@@ -819,10 +867,11 @@ def limitInForce (limit cap : Option Nat) : Option Nat :=
 /-- The first refuser that reaches the act's level and objects (§6). -/
 def refuser (a : Act) (v : View) (o : Open) (pol : Policy) (level : Nat) (c : Code) :
     Option Why :=
-  let os := startsState a
-  -- the code, at every level: ceilings (law 49); laws 17 and 18 on a proposed
-  -- owner state; law 16 on each owner it adds
+  let os := if c.eachStart then statesOf a else (startsState a).toList
+  -- the code, at every level: ceilings (law 49); one item into a slot (§7);
+  -- laws 17 and 18 on each proposed owner state; law 16 on each owner it adds
   if c.maxAct < a.starts.length + a.ends.length + a.standsOn.length then some .code
+  else if c.eachStart && !oncePerSlot a then some .code
   else if !os.all (lawfulState c) then some .code
   else if !a.starts.all (fun st =>
       st.kind != .ownership ||
@@ -927,13 +976,16 @@ abbrev BaseRecord := List Policy
 def BaseRecord.at (b : BaseRecord) (n : Nat) : Policy :=
   b.getD (min n (b.length - 1)) {}
 
-/-- The verdict on an act in a state. -/
+/-- The verdict on an act in a state. An act that is not backed because it
+sits in the wrong place is refused in the code's name: `Backed` is asked,
+since it reads started and the table, and no data can lift the check. -/
 def judge (t : Table) (base : BaseRecord) (s : State) (a : Act) : Verdict :=
   let now := judgingPoint t s a
   let pol := base.at now.base
   let si := (base.at (if t.signInAtJudging then now.base else a.stamp.base)).toSignIns
   if !liveWith t.stale a s.started s.ended then .refused .live
-  else if !Backed a s.started s.ended now si t then .refused .backed
+  else if !Backed a s.started s.ended now si t then
+    .refused (if placed t a s.started then .backed else .code)
   else
     match refuser a (viewOf t s a) (openOf s) pol (a.level t s.started) t.code with
     | some w => .refused w
@@ -1086,27 +1138,33 @@ the page starts a lane (**P12**). A hand of a part by W has no row either, so
 only W changes a global rule until **P7** is answered. -/
 def Table.machine : Table :=
   { kinds := [
-      (.row, { startedBy := .write, level := .is 3, lasts := .untilReplaced, naming := .may }),
-      (.given, { startedBy := .give, level := .is 2,
+      (.row, { startedBy := .write, sits := .part, level := .is 3, lasts := .untilReplaced,
+               naming := .may }),
+      (.given, { startedBy := .give, sits := .part, level := .is 2,
                  endedBy := [.holder, .giverById, .oneOwner] }),
-      (.lent, { startedBy := .lend, level := .is 2, lasts := .whileSource,
+      (.lent, { startedBy := .lend, sits := .part, level := .is 2, lasts := .whileSource,
                 endedBy := [.holder, .lenderAbove, .oneOwner] }),
-      (.hold, { startedBy := .upload, level := .is 3, endedBy := [.holder, .winning] }),
-      (.rule, { startedBy := .oneOwner, level := .is 1, lasts := .untilReplaced }),
-      (.limit, { startedBy := .oneOwner, level := .is 1, lasts := .untilReplaced }),
-      (.setting, { startedBy := .oneOwner, level := .is 1, lasts := .untilReplaced }),
-      (.ownership, { startedBy := .ownerAct, level := .is 1, endedBy := [.ownerAct],
+      (.hold, { startedBy := .upload, sits := .part, level := .is 3, endedBy := [.holder,
+                .winning] }),
+      (.rule, { startedBy := .oneOwner, sits := .part, level := .is 1, lasts := .untilReplaced }),
+      (.limit, { startedBy := .oneOwner, sits := .part, level := .is 1, lasts := .untilReplaced }),
+      (.setting, { startedBy := .oneOwner, sits := .part, level := .is 1,
+                   lasts := .untilReplaced }),
+      (.ownership, { startedBy := .ownerAct, sits := .fixed, level := .is 1, endedBy := [.ownerAct],
                      endLevel := 1 }),
-      (.ownerState, { startedBy := .winning, level := .is 1, lasts := .untilReplaced,
+      (.ownerState, { startedBy := .winning, sits := .fixed, level := .is 1,
+                      lasts := .untilReplaced,
                       naming := .must }),
-      (.lane, { startedBy := .nobody, level := .is 1, endedBy := [.winning], endLevel := 1 }),
-      (.voice, { startedBy := .herself, level := .named, lasts := .whileSource,
+      (.lane, { startedBy := .nobody, sits := .fixed, level := .is 1, endedBy := [.winning],
+                endLevel := 1 }),
+      (.voice, { startedBy := .herself, sits := .fixed, level := .named, lasts := .whileSource,
                  endedBy := [.holder] }),
-      (.challenge, { startedBy := .oneOwner, level := .is 1, lasts := .mark }),
-      (.here, { startedBy := .herself, level := .is 0, lasts := .mark }),
-      (.globalRule, { startedBy := .winningOrHanded, level := .is 1, lasts := .untilReplaced,
+      (.challenge, { startedBy := .oneOwner, sits := .fixed, level := .is 1, lasts := .mark }),
+      (.here, { startedBy := .herself, sits := .fixed, level := .is 0, lasts := .mark }),
+      (.globalRule, { startedBy := .winningOrHanded, sits := .part, level := .is 1,
+                      lasts := .untilReplaced,
                       baseOnly := true }),
-      (.vault, { startedBy := .door, level := .is 0, endedBy := [.holder, .winning],
+      (.vault, { startedBy := .door, sits := .fixed, level := .is 0, endedBy := [.holder, .winning],
                  baseOnly := true })] }
 
 /-- The page as written: `LAWS.md` with none of the changes that `PASS-3.md`
@@ -1118,36 +1176,46 @@ the traces of `PASS-3.md` run, and the comment names the question.
   lane takes none; only the owner act names the owner state.
 - **P7**: an owner writes on every part of the base (law 28), the parts that
   hold global rules, keys, sign-in ways and caps among them.
-- **L1, L2, L4, L6, L17, P4**: off. -/
+- **L1, L2, L4, L6, L17, P4**: off.
+
+Where a kind sits is the same on both tables: laws 7, 17 and 34 say it. The
+page does not say where a vault entry sits; it is on the fixed path here, as
+in `State.base`, so that no reader of a part sees it. -/
 def Table.page : Table :=
   { kinds := [
-      (.row, { startedBy := .write, level := .is 3, lasts := .untilReplaced, naming := .may }),
-      (.given, { startedBy := .give, level := .is 2,
+      (.row, { startedBy := .write, sits := .part, level := .is 3, lasts := .untilReplaced,
+               naming := .may }),
+      (.given, { startedBy := .give, sits := .part, level := .is 2,
                  endedBy := [.holder, .giverByName, .oneOwner] }),
-      (.lent, { startedBy := .lend, level := .is 2, lasts := .whileSource,
+      (.lent, { startedBy := .lend, sits := .part, level := .is 2, lasts := .whileSource,
                 endedBy := [.holder, .lenderAbove, .oneOwner] }),
-      (.hold, { startedBy := .upload, level := .is 3, endedBy := [.holder, .winning] }),
-      (.rule, { startedBy := .oneOwner, level := .is 1, lasts := .untilReplaced }),
-      (.limit, { startedBy := .oneOwner, level := .is 1, lasts := .untilReplaced }),
-      (.setting, { startedBy := .oneOwner, level := .is 1, lasts := .untilReplaced }),
-      (.ownership, { startedBy := .ownerAct, level := .is 1, endedBy := [.ownerAct],
+      (.hold, { startedBy := .upload, sits := .part, level := .is 3, endedBy := [.holder,
+                .winning] }),
+      (.rule, { startedBy := .oneOwner, sits := .part, level := .is 1, lasts := .untilReplaced }),
+      (.limit, { startedBy := .oneOwner, sits := .part, level := .is 1, lasts := .untilReplaced }),
+      (.setting, { startedBy := .oneOwner, sits := .part, level := .is 1,
+                   lasts := .untilReplaced }),
+      (.ownership, { startedBy := .ownerAct, sits := .fixed, level := .is 1, endedBy := [.ownerAct],
                      endLevel := 1 }),
-      (.ownerState, { startedBy := .winning, level := .is 1, lasts := .untilReplaced,
+      (.ownerState, { startedBy := .winning, sits := .fixed, level := .is 1,
+                      lasts := .untilReplaced,
                       naming := .must }),
-      (.lane, { startedBy := .nobody, level := .is 1, endedBy := [.winning], endLevel := 1 }),
-      (.voice, { startedBy := .herself, level := .is 1, lasts := .whileSource,
+      (.lane, { startedBy := .nobody, sits := .fixed, level := .is 1, endedBy := [.winning],
+                endLevel := 1 }),
+      (.voice, { startedBy := .herself, sits := .fixed, level := .is 1, lasts := .whileSource,
                  endedBy := [.holder] }),
-      (.challenge, { startedBy := .oneOwner, level := .is 1, lasts := .mark }),
-      (.here, { startedBy := .herself, level := .is 0, lasts := .mark }),
-      (.globalRule, { startedBy := .winningOrWrite, level := .is 1, lasts := .untilReplaced,
+      (.challenge, { startedBy := .oneOwner, sits := .fixed, level := .is 1, lasts := .mark }),
+      (.here, { startedBy := .herself, sits := .fixed, level := .is 0, lasts := .mark }),
+      (.globalRule, { startedBy := .winningOrWrite, sits := .part, level := .is 1,
+                      lasts := .untilReplaced,
                       baseOnly := true }),
-      (.key, { startedBy := .write, level := .is 3, endedBy := [.holder, .oneOwner],
+      (.key, { startedBy := .write, sits := .part, level := .is 3, endedBy := [.holder, .oneOwner],
                baseOnly := true }),
-      (.signInWay, { startedBy := .write, level := .is 3, endedBy := [.oneOwner],
+      (.signInWay, { startedBy := .write, sits := .part, level := .is 3, endedBy := [.oneOwner],
                      baseOnly := true }),
-      (.cap, { startedBy := .write, level := .is 3, lasts := .untilReplaced,
+      (.cap, { startedBy := .write, sits := .part, level := .is 3, lasts := .untilReplaced,
                baseOnly := true }),
-      (.vault, { startedBy := .door, level := .is 0, endedBy := [.holder, .winning],
+      (.vault, { startedBy := .door, sits := .fixed, level := .is 0, endedBy := [.holder, .winning],
                  baseOnly := true })],
     code := { perPerson := false },
     tActsOnState := false,

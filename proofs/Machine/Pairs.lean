@@ -627,4 +627,185 @@ def staleVerdicts (m : Stale) (h : List Act) : List Verdict :=
 #guard staleVerdicts .notReplaced [r1, r2, r3 502] == [T, T, T]
 #guard staleVerdicts .allLive [r1, r2, r3 502] == [T, T, R .live]
 
+/-! ## 9. After the mend of 15 December 2026
+
+Added with the statements of item 9. Nothing above this line was changed.
+
+Each hole's history is run twice: on the table as the core had it before the
+mend, where it is taken, and on the table as it is, where it is refused. A
+sender who picks the wrong place is refused in the code's name. -/
+
+/-- A table as the core had it before the mend: the sender chose the place, an
+owner state in an empty slot named nothing, and only the first owner state of
+an act was checked. -/
+def beforeMend (t : Table) : Table :=
+  { t with
+    kinds := t.kinds.map (fun k => (k.1, { k.2 with
+      sits := .anywhere,
+      naming := if k.2.naming == .must then .mustUnlessEmpty else k.2.naming })),
+    code := { t.code with eachStart := false } }
+
+def old : Table := beforeMend .machine
+
+/-- The same act, sent to part 77, which nothing else uses. -/
+def atUnusedPart (a : Act) : Act := { a with place := .part 77 }
+
+-- anIAmHereClosesTheKeyWindow (hole 1): the base has revoked B's key, and A's
+-- "I am here" has moved the fixed path past that. B's voice, signed with the
+-- old key, is sent to an unused part; a close then cites it.
+def nowHere : Act := here 712 1 101 { base := 1 }
+def closeWithB : List Act :=
+  [voice 713 1 101 (close 711 (me 1) (some 100)) (some 100) (key := some 11)
+     (stamp := { base := 1 }),
+   close 711 (me 1) (some 100) [710, 713]]
+
+#guard verdicts old bKey lane3s ([nowHere, atUnusedPart signedVoice] ++ closeWithB) ==
+  [T, T, T, T]
+#guard verdicts .machine bKey lane3s ([nowHere, atUnusedPart signedVoice] ++ closeWithB) ==
+  [T, R .code, T, R .live]
+-- on the fixed path it was refused before the mend too
+#guard verdicts old bKey lane3s [nowHere, signedVoice] == [T, R .backed]
+-- Not a statement: on the page's table a key is read at the voice's own stamp
+-- (L1), so there no "I am here" closes the window.
+#guard verdicts .page bKey lane3s [nowHere, signedVoice] == [T, T]
+
+-- theFixedPathIsNotTheSendersChoice (hole 2): the set time is 10 and the fixed
+-- path's clock is at 100. A's two challenges are stamped 0 and sent to an
+-- unused part; her removal of B and C follows at once.
+def removeAtOnce (send : Act → Act) : List Act :=
+  [here 800 1 101 { time := 100 }, send (challenge 361 1 101 2), send (challenge 362 1 101 3),
+   voice 363 1 101 (removeBC [] 0) (some 100), removeBC [363] 0]
+
+#guard verdicts old b0 lane3t (removeAtOnce atUnusedPart) == [T, T, T, T, T]
+#guard verdicts .machine b0 lane3t (removeAtOnce atUnusedPart) ==
+  [T, R .code, R .code, T, R .backed]
+#guard verdicts .page b0 lane3t (removeAtOnce atUnusedPart) ==
+  [T, R .code, R .code, T, R .backed]
+-- on the fixed path the challenges start at 100
+#guard verdicts .machine b0 lane3t (removeAtOnce id) == [T, T, T, T, R .backed]
+
+-- Why the place is asked in `Backed` and not in the code's refuser: this act
+-- met every hypothesis of `mustTake` before the mend. A refuser that turned it
+-- away would have made `mustTake` false.
+def strayHere : Act := atUnusedPart (here 714 1 101)
+#guard liveWith old.stale strayHere lane3.started lane3.ended &&
+  Backed strayHere lane3.started lane3.ended (judgingPoint old lane3 strayHere)
+    (signInsFor old b0 lane3 strayHere) old && strayHere.level old lane3.started == 0
+#guard !Backed strayHere lane3.started lane3.ended (judgingPoint .machine lane3 strayHere)
+  (signInsFor .machine b0 lane3 strayHere) .machine
+
+-- anEndSitsWhereWhatItEndsSits: D ends her right on part 5, from part 77
+#guard verdicts old b0 lane3 [g1, endOf 715 (me 4) (.part 77) [301]] == [T, T]
+#guard verdicts .machine b0 lane3 [g1, endOf 715 (me 4) (.part 77) [301]] == [T, R .code]
+#guard verdicts .machine b0 lane3 [g1, endOf 715 (me 4) (.part 5) [301]] == [T, T]
+
+/-- An act that starts a second row, in column `c` of the same part. -/
+def twoRows (c : Nat) : Act :=
+  { aRow with starts := aRow.starts ++
+      [{ id := 502, kind := .row, holder := .person 1, payload := .body (.row (.value 9)),
+         slot := some (1, c), src := some 101 }] }
+
+-- anActAddsOneItemToASlot: two rows into one cell, and into two cells
+#guard verdicts old b0 lane3 [twoRows 1] == [T]
+#guard verdicts .machine b0 lane3 [twoRows 1] == [R .code]
+#guard verdicts .machine b0 lane3 [twoRows 2] == [T]
+
+/-- An owner act that starts two owner states: 800, which keeps T at 2, and 801,
+which says `os`. -/
+def twoStates (os : OwnerState) (v : List Id) (adds : List Seat := [])
+    (first : OwnerState := os3 2) : Act :=
+  let a := ownerAct 800 (me 1) 100 first v adds
+  { a with starts := a.starts ++
+      [{ id := 801, kind := .ownerState, holder := .person 1, payload := .body (.owners os),
+         slot := some (0, 0), replaces := some 100 }] }
+
+/-- A and B give it their voices. -/
+def passTwo (act : List Id → Act) : List Act :=
+  [voice 811 1 101 (act []) (some 100), voice 812 2 102 (act []) (some 100), act [811, 812]]
+
+def stateAfter (t : Table) (h : List Act) : Option OwnerState :=
+  (ownerState (run t b0 lane3 h).state.started).map (·.2)
+
+-- tIsAtLeastOneInEveryOwnerState (hole 3): the second state sets T to 0, and D,
+-- who owns nothing, closes the lane with no voice
+def hZero : List Act := passTwo (twoStates (os3 0)) ++ [close 820 (me 4) (some 801) []]
+#guard verdicts old b0 lane3 hZero == [T, T, T, T]
+#guard (stateAfter old hZero).map (·.T) == some 0
+#guard verdicts .machine b0 lane3 hZero == [T, T, R .code, R .live]
+#guard (stateAfter .machine hZero).map (·.T) == some 2
+
+-- everyOwnerStateMeetsLaw18: the second state gives A a weight that reaches T
+def osA : OwnerState := ⟨[⟨101, 1, 2⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], 2, none, false⟩
+#guard verdicts old b0 lane3 (passTwo (twoStates osA)) == [T, T, T]
+#guard (stateAfter old (passTwo (twoStates osA))).map (fun os => os.family.wins [101]) == some true
+#guard verdicts .machine b0 lane3 (passTwo (twoStates osA)) == [T, T, R .code]
+-- said alone, the same state was refused before the mend too
+#guard verdicts old b0 lane3 (passTwo (fun v => ownerAct 800 (me 1) 100 osA v)) == [T, T, R .code]
+
+-- Every owner state is checked on its own account, and not only because a slot
+-- takes one: in a state made by hand with a second slot (98, which no first
+-- state has), an act puts one owner state in each, and the second sets T to 0
+def twoSlots : State :=
+  { lane3 with started := lane3.started ++
+      [{ id := 98, kind := .ownerState, holder := .system, payload := .body (.owners (os3 2)),
+         slot := some (9, 9), place := .fixed }] }
+def oneInEach (v : List Id) : Act :=
+  { id := 800, sender := me 1, place := .fixed,
+    starts := [{ id := 800, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners (os3 2)), slot := some (9, 9), replaces := some 98 },
+               { id := 801, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners (os3 0)), slot := some (0, 0), replaces := some 100 }],
+    standsOn := 98 :: v }
+def hInEach : List Act :=
+  [voice 811 1 101 (oneInEach []) (some 98), voice 812 2 102 (oneInEach []) (some 98),
+   oneInEach [811, 812]]
+#guard verdicts old b0 twoSlots hInEach == [T, T, T]
+#guard verdicts .machine b0 twoSlots hInEach == [T, T, R .code]
+
+-- The same hole let law 16 be passed by: D has no key and joins a lane whose
+-- second state turns signatures on
+def osD (signatures : Bool) : OwnerState := ⟨threeOwners ++ [⟨104, 4, 1⟩], 2, none, signatures⟩
+def hNoKey : List Act := passTwo (fun v => twoStates (osD true) v [⟨104, 4, 1⟩] (osD false))
+#guard verdicts old b0 lane3 hNoKey == [T, T, T]
+#guard verdicts .machine b0 lane3 hNoKey == [T, T, R .code]
+
+-- everyOwnerActHasItsOwnState: an owner state in an empty slot names nothing
+def freshSlot (v : List Id) : Act :=
+  { id := 830, sender := me 1, place := .fixed,
+    starts := [{ id := 830, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners (os3 3)), slot := some (9, 9) }],
+    standsOn := 100 :: v }
+#guard verdicts old b0 lane3 (passTwo freshSlot) == [T, T, T]
+#guard verdicts .machine b0 lane3 (passTwo freshSlot) == [T, T, R .backed]
+#guard oneOwnerSlot lane3 && oneOwnerSlot aBase
+
+-- noJudgeForTheWriterWhoCannotSee: the histories of item 5. In the first the
+-- part's clock is not past D's stamp; in the second it is. The mend does not
+-- touch it.
+#guard reachedOf (run .page b5 lane3 hSeen₁).state (.part 5) == {}
+#guard reachedOf (run .page b5 lane3 hSeen₂).state (.part 5) == { base := 1 }
+
+/-- A challenges B and C, gives her voice, and removes both. `c` is the stamp of
+the challenges, `r` that of the removal. -/
+def timedRemoval (c r : Nat) : List Act :=
+  [challenge 361 1 101 2 { time := c }, challenge 362 1 101 3 { time := c },
+   voice 363 1 101 (removeBC [] 0) (some 100) (stamp := { time := c }), removeBC [363] r]
+
+-- aStampAheadCapturesALane: true times 0, 0, 0, 1. Stamped 10 the removal is
+-- taken; with the true time it is refused.
+#guard verdicts .machine b0 lane3t (timedRemoval 0 10) == [T, T, T, T]
+#guard verdicts .machine b0 lane3t (timedRemoval 0 1) == [T, T, T, R .backed]
+
+-- aStampBehindCapturesALane: the true time is 100 throughout. The challenges
+-- are stamped 0 on a quiet path. Stamped with the true time, or on a path that
+-- an "I am here" has moved to 100, they start at 100 and the removal is refused.
+#guard verdicts .machine b0 lane3t (timedRemoval 0 100) == [T, T, T, T]
+#guard verdicts .machine b0 lane3t (timedRemoval 100 100) == [T, T, T, R .backed]
+#guard verdicts .machine b0 lane3t (here 800 1 101 { time := 100 } :: timedRemoval 0 100) ==
+  [T, T, T, T, R .backed]
+
+-- silenceTakesTheSetTime: with true stamps the removal waits the set time
+#guard verdicts .machine b0 lane3t (timedRemoval 100 109) == [T, T, T, R .backed]
+#guard verdicts .machine b0 lane3t (timedRemoval 100 110) == [T, T, T, T]
+
 end Machine.Pairs

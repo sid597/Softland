@@ -514,4 +514,182 @@ def staleLatestOrAllLive : Prop :=
       (run { Table.page with stale := .allLive } aRecord aLane h).verdicts
 
 
+/-! ## 9. After the mend of 15 December 2026
+
+Added when items 1 to 8 had been proved and three holes in the core were
+mended: a voice and a challenge could leave the fixed path, and a second owner
+state in one act was not checked. Nothing above this line was changed.
+
+The first and the last five are strong forms: they say what the plain words of
+four statements above said and their Lean did not. The others are what the
+mend makes hold. -/
+
+/-- Signatures are on: in the base, and in a lane that opted in (law 32). -/
+def signaturesOn (s : State) : Bool :=
+  isBase s.started || (ownerState s.started).any (fun x => x.2.signatures)
+
+/-- Laws 7, 17, 32. An "I am here" closes "the window in which a revoked key
+still passes" (§16.7). The base holds key `k` of person `p` at no point from
+`n` on. Once an "I am here" stamped at `n` or later is taken, no voice signed
+with that key is taken: whatever acts come between, and whatever place and
+stamp the voice carries. -/
+def anIAmHereClosesTheKeyWindow : Prop :=
+  ∀ (base : BaseRecord) (s : State) (h₁ h₂ : List Act) (c v : Act) (p k n : Nat),
+    (∀ m, n ≤ m → (p, k) ∉ (base.at m).keys) →
+    (∃ st ∈ c.starts, st.kind = .here) → n ≤ c.stamp.base →
+    verdictAfter Table.machine base s h₁ c = .taken →
+    v.sender.who = .person p → v.sender.key = some k →
+    (∃ st ∈ v.starts, st.kind = .voice) →
+    signaturesOn (run Table.machine base s (h₁ ++ [c] ++ h₂)).state = true →
+    verdictAfter Table.machine base s (h₁ ++ [c] ++ h₂) v ≠ .taken
+
+/-- The kinds of the fixed path (law 17). -/
+def Kind.onFixedPath : Kind → Bool
+  | .ownership | .ownerState | .lane | .voice | .challenge | .here => true
+  | _ => false
+
+/-- Laws 7, 17, 21. An owner act, a voice, a challenge and an "I am here" are
+taken only on the fixed path, and are judged at the later of their own stamp
+and the fixed path's clock. So a challenge starts there too (law 21). -/
+def theFixedPathIsNotTheSendersChoice : Prop :=
+  ∀ t ∈ [Table.machine, Table.page], ∀ (base : BaseRecord) (s : State) (a : Act),
+    (step t base s a).2 = .taken →
+    (∃ st ∈ a.starts, st.kind.onFixedPath = true) →
+    a.place = .fixed ∧ judgingPoint t s a = a.stamp.later (reachedOf s .fixed)
+
+/-- Law 7. An act that ends something sits where that thing sits: a close on
+the fixed path, the end of a right on the right's part. -/
+def anEndSitsWhereWhatItEndsSits : Prop :=
+  ∀ t ∈ [Table.machine, Table.page], ∀ (base : BaseRecord) (s : State) (a : Act),
+    (step t base s a).2 = .taken →
+    ∀ e ∈ a.ends, ∀ it : Item, find s.started e = some it → a.place = it.place
+
+/-- Law 17; §2 "Slot", "a place that holds one value at a time". An act adds
+at most one item to a slot. -/
+def anActAddsOneItemToASlot : Prop :=
+  ∀ t ∈ [Table.machine, Table.page], ∀ (base : BaseRecord) (s : State) (a : Act)
+    (k : Kind) (pl : Place) (sl : Nat × Nat),
+    (slotItems (step t base s a).1.started k pl (some sl)).length ≤
+      (slotItems s.started k pl (some sl)).length + 1
+
+/-- `P` holds of every owner state that is reached from `s`: in a lane, beside
+any base, and in the base itself. -/
+def everyOwnerStateReached (t : Table) (s : State) (P : OwnerState → Prop) : Prop :=
+  (∀ (base : BaseRecord) (h : List Act) (x : Id) (os : OwnerState),
+    ownerState (run t base s h).state.started = some (x, os) → P os) ∧
+  (∀ (h : List Act) (x : Id) (os : OwnerState),
+    ownerState (runBase t s h).1.state.started = some (x, os) → P os)
+
+/-- Law 17, "a number T of at least 1". T is at least 1 in every owner state
+that is reached, if it is in the first. -/
+def tIsAtLeastOneInEveryOwnerState : Prop :=
+  ∀ t ∈ [Table.machine, Table.page], ∀ s : State,
+    (∀ x os, ownerState s.started = some (x, os) → 1 ≤ os.T) →
+    everyOwnerStateReached t s (fun os => 1 ≤ os.T)
+
+/-- Law 18, in the form of `Family.Lawful`: in every owner state that is
+reached the owners can reach T, nobody wins with no voice, and with two or more
+ownerships none reaches T alone, if it is so in the first. -/
+def everyOwnerStateMeetsLaw18 : Prop :=
+  ∀ t ∈ [Table.machine, Table.page], ∀ s : State,
+    (∀ x os, ownerState s.started = some (x, os) → os.family.Lawful) →
+    everyOwnerStateReached t s (fun os => os.family.Lawful)
+
+/-- The owner states sit in one slot on the fixed path (§2 "Slot"), as in
+every first state. -/
+def oneOwnerSlot (s : State) : Bool :=
+  s.started.all (fun it =>
+    it.kind != .ownerState || (it.place == .fixed && it.slot == some (0, 0)))
+
+/-- Law 17. "It names the owner state it was written against, and is refused
+if that state has changed since." Every owner act that is taken stands on the
+current owner state and names it as the one it replaces, and no two owner acts
+that are taken had the same one. -/
+def everyOwnerActHasItsOwnState : Prop :=
+  ∀ t ∈ [Table.machine, Table.page], ∀ (base : BaseRecord) (s : State),
+    oneOwnerSlot s = true →
+    (∀ (h : List Act) (a : Act), (startsState a).isSome = true →
+      verdictAfter t base s h a = .taken →
+      ∃ x os, ownerState (run t base s h).state.started = some (x, os) ∧ x ∈ a.standsOn ∧
+        ∀ st ∈ a.starts, st.kind = .ownerState → st.replaces = some x) ∧
+    (∀ (h₁ h₂ : List Act) (a b : Act), (startsState a).isSome = true →
+      (startsState b).isSome = true → verdictAfter t base s h₁ a = .taken →
+      verdictAfter t base s (h₁ ++ [a] ++ h₂) b = .taken →
+      (ownerState (run t base s h₁).state.started).map (·.1) ≠
+        (ownerState (run t base s (h₁ ++ [a] ++ h₂)).state.started).map (·.1))
+
+/-- It never takes what the page's judge refuses, so nothing that the policy at
+the part's clock refuses (laws 7, 9). -/
+def Judge.neverLooser (J : Judge) : Prop :=
+  ∀ base s h a, J base s h a = .taken → verdictAfter Table.page base s h a = .taken
+
+/-- It takes what the page's judge takes wherever the part's clock is not past
+the act's own stamp, so wherever the clock decides nothing. -/
+def Judge.takesWhereTheClockIsNotAhead (J : Judge) : Prop :=
+  ∀ base s h a, (reachedOf (run Table.page base s h).state a.place).le a.stamp →
+    verdictAfter Table.page base s h a = .taken → J base s h a = .taken
+
+/-- Laws 7, 36 (**pending P1**). "No judge" (§16.5), said of every judge and
+not only of the page's own: none keeps the part's clock, takes what the clock
+does not touch, and depends only on what the writer may see. -/
+def noJudgeForTheWriterWhoCannotSee : Prop :=
+  ¬ ∃ J : Judge, J.neverLooser ∧ J.takesWhereTheClockIsNotAhead ∧ J.byHerViewOnly
+
+/-- A history with the true time at which each act is judged. The machine does
+not read it. -/
+abbrev Timed := List (Nat × Act)
+
+/-- The true time never goes back. -/
+def Timed.inOrder (h : Timed) : Prop := (h.map (·.1)).Pairwise (· ≤ ·)
+
+/-- No stamp is ahead of the true time, and none is more than `d` behind it. -/
+def Timed.near (h : Timed) (d : Nat) : Prop :=
+  ∀ x ∈ h, x.2.stamp.time ≤ x.1 ∧ x.1 ≤ x.2.stamp.time + d
+
+/-- In a lane whose silence timer is set to `set`, owner 1 is left alone by
+acts that are all hers, in less true time than `set`. -/
+def Timed.captures (h : Timed) (set : Nat) : Prop :=
+  h.inOrder ∧ (∀ x ∈ h, x.2.sender.who = .person 1) ∧
+  (∀ x ∈ h, ∀ y ∈ h, y.1 < x.1 + set) ∧
+  (ownerState (run Table.machine aRecord (aLane (timer := some set))
+    (h.map (·.2))).state.started).map (fun x => x.2.seats.map (·.person)) = some [1]
+
+/-- Laws 5, 21 (**pending P14**). "Capture by a time stamp ahead" (§16.7), with
+the stamp said to be ahead: the last act's alone is, and every other stamp is
+the true time. -/
+def aStampAheadCapturesALane : Prop :=
+  ∃ (h : Timed) (last : Nat × Act), Timed.captures (h ++ [last]) 10 ∧
+    (∀ x ∈ h, x.2.stamp.time = x.1) ∧ last.1 < last.2.stamp.time
+
+/-- Laws 5, 21 (**pending P14**). No stamp has to be ahead: on a fixed path
+that has been quiet, challenges stamped behind the true time do the same. -/
+def aStampBehindCapturesALane : Prop :=
+  ∃ h : Timed, Timed.captures h 10 ∧ ∀ x ∈ h, x.2.stamp.time ≤ x.1
+
+/-- Laws 5, 21 (**pending P14**). What a bound on both sides gives. No stamp is
+ahead of the true time and none is more than `d` behind. Then an owner act that
+ends an ownership with voices that do not reach T follows a challenge against
+that owner by at least the set time less `d`, and no "I am here" of hers was
+taken in between. -/
+def silenceTakesTheSetTime : Prop :=
+  ∀ t ∈ [Table.machine, Table.page], ∀ (base : BaseRecord) (seats : List Seat)
+    (T : Nat) (stateId laneId : Id) (timer : Option Nat) (signatures : Bool)
+    (d : Nat) (h : Timed) (now : Nat) (a : Act) (x : Id) (os : OwnerState) (o : Id),
+    let s := State.lane seats T stateId laneId timer signatures
+    let s₁ := (run t base s (h.map (·.2))).state
+    Timed.inOrder (h ++ [(now, a)]) → Timed.near (h ++ [(now, a)]) d →
+    (startsState a).isSome = true → judge t base s₁ a = .taken →
+    ownerState s₁.started = some (x, os) →
+    os.family.wins (((a.standsOn.filterMap (find s₁.started)).filter
+      (fun it => it.kind == .voice)).filterMap (·.src)) = false →
+    o ∈ a.ends →
+    ∃ (seat : Seat) (set : Nat) (h₁ h₂ : Timed) (since : Nat) (c : Act),
+      seat ∈ os.seats ∧ seat.id = o ∧ os.timer = some set ∧
+      h = h₁ ++ [(since, c)] ++ h₂ ∧ since + set ≤ now + d ∧
+      verdictAfter t base s (h₁.map (·.2)) c = .taken ∧
+      (∃ st ∈ c.starts, st.kind = .challenge ∧ st.payload = .body (.person seat.person)) ∧
+      ∀ (h₃ h₄ : Timed) (y : Nat × Act), h₂ = h₃ ++ [y] ++ h₄ →
+        verdictAfter t base s ((h₁ ++ [(since, c)] ++ h₃).map (·.2)) y.2 = .taken →
+        ∀ st ∈ y.2.starts, ¬ (st.kind = .here ∧ st.holder = .person seat.person)
+
 end Machine

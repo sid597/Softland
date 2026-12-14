@@ -50,7 +50,7 @@ theorem aVoiceSurvivesAChangeOfOwners : Machine.aVoiceSurvivesAChangeOfOwners :=
 /-- Laws 20, 47. -/
 theorem noVoiceInAClosedLane : Machine.noVoiceInAClosedLane := by
   rintro base s a ho ⟨st, hst, hk⟩ hj
-  have h0 := (refuser_none_iff.1 (judge_taken hj).2.2).2.2.2.1 ho
+  have h0 := (refuser_none_iff.1 (judge_taken hj).2.2).2.2.2.2.1 ho
   have h1 : 1 ≤ a.level Table.page s.started :=
     start_level hst (by rw [hk]; rfl)
   omega

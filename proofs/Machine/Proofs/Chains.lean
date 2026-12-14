@@ -333,6 +333,26 @@ theorem backed_parts {t : Table} {a : Act} {started : List Item} {ended : List I
     (∀ e ∈ a.ends, endBacked t a started ended now e = true) := by
   simp only [Backed, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, beq_iff_eq,
     List.contains_iff_mem] at h
-  exact ⟨h.1.1.1, h.1.2, h.2⟩
+  exact ⟨h.1.1.1.2, h.1.2, h.2⟩
+
+/-! ## Where an act sits -/
+
+theorem backed_placed {t : Table} {a : Act} {started : List Item} {ended : List Id}
+    {now : Stamp} {si : SignIns} (h : Backed a started ended now si t = true) :
+    placed t a started = true := by
+  simp only [Backed, Bool.and_eq_true] at h
+  exact h.1.1.1.1
+
+theorem placed_parts {t : Table} {a : Act} {started : List Item}
+    (h : placed t a started = true) :
+    (∀ st ∈ a.starts, (t.entry st.kind).sits.admits a.place = true) ∧
+    (∀ e ∈ a.ends, ∃ it, find started e = some it ∧
+      ((t.entry it.kind).sits = .anywhere ∨ it.place = a.place)) := by
+  simp only [placed, Bool.and_eq_true, List.all_eq_true] at h
+  refine ⟨h.1, fun e he => ?_⟩
+  have := h.2 e he
+  cases hf : find started e with
+  | none => simp [hf] at this
+  | some it => exact ⟨it, rfl, by simpa [hf] using this⟩
 
 end Machine.Proofs

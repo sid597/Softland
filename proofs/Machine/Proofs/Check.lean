@@ -1,8 +1,6 @@
 import Lean
-import Machine.Proofs.Findings
 import Machine.Proofs.CleanEnd
-import Machine.Proofs.Shape
-import Machine.Proofs.Silence
+import Machine.Proofs.Timed
 
 /-!
 # Every statement has its proof
@@ -29,4 +27,4 @@ run_cmd do
     for ax in ← liftCoreM (collectAxioms p) do
       unless allowed.contains ax do throwError "{p} rests on {ax}"
     proved := proved + 1
-  unless proved == 46 do throwError "{proved} statements proved, not 46"
+  unless proved == 57 do throwError "{proved} statements proved, not 57"

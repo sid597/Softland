@@ -10,4 +10,6 @@ import Machine.Proofs.CleanEnd
 import Machine.Proofs.Floor
 import Machine.Proofs.Findings
 import Machine.Proofs.Found
+import Machine.Proofs.Mend
+import Machine.Proofs.Timed
 import Machine.Proofs.Check

@@ -30,7 +30,7 @@ theorem judge_taken_iff {t : Table} {base : BaseRecord} {s : State} {a : Act} :
   have e : judge t base s a =
       if !liveWith t.stale a s.started s.ended then .refused .live
       else if !Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t then
-        .refused .backed
+        .refused (if placed t a s.started then .backed else .code)
       else
         match refuser a (viewOf t s a) (openOf s) (base.at (judgingPoint t s a).base)
           (a.level t s.started) t.code with
