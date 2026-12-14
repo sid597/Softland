@@ -12,6 +12,10 @@ pass". Each item below now carries a status line in italics. Several items
 were put to him differently from how they stand here, and the status line says
 how. The text under each status line is as it was written on 14 December.
 
+**Not answered:** the last section, "After the third pass", added on
+15 December by a later session: two choices (P15, P16) and seven list lines
+(L20 to L26). None of it has been put to Sid.
+
 **Two parts, as in the second pass.** The **choices** are forks: each has a
 trace, the options, what each costs, and this session's recommendation. The
 **list** is lines with one evident fix and no choice to make.
@@ -264,3 +268,113 @@ lines stay open. LAWS.md's section L holds all but the last two.*
 - A base whose owners are all lost.
 - What a limit may count; halting or skipping at a layer the reader cannot
   see; time read from the base point.
+
+## After the third pass
+
+Added 15 December 2026 by the main session of the second run on the machine.
+Every line is a session's. **None of this is answered, and none of it has
+been put to Sid.** It is what turned up when the machine page and the Lean
+core were held against the laws of the third pass. Where each item comes
+from is in
+[sort.md](../src/proposal/waist1-machine-2026-12-15/run-2/sort.md). No trace
+here was run: each was worked by hand. Before a sitting, each item is to be
+held against the tests of the decision-sitting skill.
+
+The numbers go on from the ones above. **[shape]** means as before: it
+changes what an act or a stored record carries.
+
+### Two choices
+
+**P15. A person with no key left** (laws 19, 32, 56)
+
+- Law 56's default gives her first key by signing in, and any further key
+  signed by a key she already has. It does not say what "first" means once
+  she has had a key and holds none.
+- Trace 1, a stolen sign-in: Alice owns in the base and has one key. Mallory
+  can sign in as Alice and does not have the key. Revoking a key only takes
+  away (law 19), and by the letter of laws 17 and 32 it is unsigned. Mallory
+  revokes Alice's key. If signing in then gives a first key again, Mallory
+  adds her own and gives Alice's voice in the base.
+- Trace 2, a lost key: Alice loses her only key. No key is left to sign the
+  next one. If "first" means first ever, she is off the fixed path of the
+  base and of every lane with signatures on, for good.
+- A. Signing in gives a key whenever she holds none. Cost: trace 1. A key
+  then protects nothing that a sign-in does not.
+- B. "First" means first ever. Cost: trace 2. Mallory's revocation in
+  trace 1 does the same to Alice. She comes back only as a new person.
+- C. As B, and by T the base's owners can open the way again for one person,
+  who then adds a key by signing in. Cost: one more kind of act for the
+  base's owners. In a base whose one owner loses her key, nobody can
+  (LAWS.md, section L: "a base whose owners are all lost").
+- This is only the code's default until stored rules run: law 56 leaves
+  "what more that takes" to a rule of the base, as data.
+- Recommended: C. Until it is answered the Lean takes B, the stricter.
+
+**P16. The timer and the door's two distances** (laws 21, 58)
+
+- Law 58 lets a door's time be a set distance behind and a set distance
+  ahead. A removal by silence can then come early by the sum of the two.
+- Trace: owners A, B, C with weight 1, T = 2, the timer set to 10. Every
+  door's time is within 5 of the true time, as law 58 allows. The fixed path
+  has been quiet. At true time 0, A challenges B and C through a door that
+  is 5 behind: both challenges start at −5. A moment later she sends their
+  removal through a door that is 5 ahead: it counts 5 as now. Ten have
+  passed on the stamps and none in truth. B and C are removed with no time
+  to answer.
+- A. The gate adds the two distances to the set time: an owner's time has
+  run out only when a challenge against her has been open for the set time
+  and both distances. Then, on law 58's assumptions alone, nobody is removed
+  before the set time has truly passed. Cost: a removal can come that much
+  late, and the verdict reads the two distances, so they sit in the base's
+  policy.
+- B. The law stays. The owner tool shows the margin, and a timer at or below
+  it is the owners' own risk. Cost: the trace.
+- C. The code refuses a timer set at or below the sum. Cost: it holds only
+  on the day the timer is set. The distances are data and can grow later.
+- Recommended: A. Until it is answered the Lean follows the law as written
+  (B) and states the margin.
+
+### The list
+
+- **L20.** An act that starts nothing and ends nothing is refused for its
+  form. As the machine page stood, anyone who had signed in could send one
+  to any place of any lane, and it moved that place's clock (law 7), with no
+  standing there.
+- **L21.** Law 49: the ceilings also bound what it costs to refuse an act.
+  Depth and size are checked before anything that costs more, and a thing
+  that breaks them is turned away at the door and is not an act. Today one
+  refused act took 32 seconds to refuse, and a refused thing 600 sets deep
+  is kept and cannot be written
+  ([the module audit](../src/proposal/waist1-machine-2026-12-15/audit-module-rama.md),
+  item 14).
+- **L22.** [shape] Laws 32, 36, 56 and 57 clash on the base's own kinds.
+  Law 57 gives an act one part or the fixed path. Law 56 says that the
+  policy and a person's keys are not parts. On the base's fixed path every
+  act needs a key signature (law 32), which the act that adds a first key
+  cannot have. And law 36 says that every control a verdict reads is in the
+  owner state or belongs to one part, while the policy and the keys are read
+  by verdicts and are neither. The fix: in the base, an act's one place may
+  also be the policy or one person's keys, each judged at the act's own
+  position (law 7), and law 36's sentence speaks of a lane's controls.
+- **L23.** Law 20: "removal by silence still works" in a closed lane means
+  that close does not refuse a challenge, an "I am here", a voice for the
+  removal, or the removal itself. Nothing else about the owners changes
+  after close, the timer's setting included.
+- **L24.** Law 22: a hand of a piece of the policy is a permission on that
+  piece. It is given by T. It is ended by its holder or by any one of the
+  base's owners, as law 28 ends a permission. Whether its holder may pass it
+  on is said in the hand (law 24).
+- **L25.** Laws 2 and 54: a refused act uses up its id. Law 2's "a refused
+  act changes nothing" is then true of everything but the line's record of
+  act ids: the same act sent again under that id is answered with its
+  refusal and is not judged again.
+- **L26.** [shape] Laws 42, 44 and 45: the cause that the core stamps holds
+  the id of the act that fired the reaction, the place that act sat in, and
+  the length of the chain of causes so far. Trace: a reaction in one lane
+  writes into a second lane under a release, and a reaction there writes
+  back. Neither gate reads the other lane (law 3), so neither can count the
+  chain, and it runs for ever unless its length rides on the act. Inside one
+  lane the gate checks the stamp against its own line. Across lanes it can
+  only believe the core's runner, as it believes a door, so law 58 gains
+  that line. The number, and the rest of the mechanism, wait for the
+  interpreters (LAWS.md, section L).

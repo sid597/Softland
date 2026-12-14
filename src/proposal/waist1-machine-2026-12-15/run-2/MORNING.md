@@ -1,0 +1,112 @@
+# Run 2 of the Waist 1 work: for Sid
+
+Written by the main session of run 2, 15 December 2026, and brought up to
+date as each part returns. Every line is a session's. Where things stand,
+step by step, is in [START.md](START.md).
+
+## What to read, in this order
+
+1. **[check-laws-v3.md](check-laws-v3.md), its first section.** The laws of
+   the third pass held against the record of what was put to you. Five laws
+   and five lines of sections K and L fail. They are listed below.
+2. **`proofs/PASS-3.md`, the last section, "After the third pass".** Two
+   choices and seven list lines that turned up when the machine was held
+   against the third pass. None was put to you.
+3. **[statements.md](../statements.md).** Every statement on the machine,
+   held against the third pass: stands, restated or retired. Each new or
+   changed one is marked **[new, unread]**. *(Being written by the mend of
+   the core.)*
+4. **`shapes.md`** in this folder: every stored shape and what an act
+   carries, to read once. *(Comes out of the reconcile step.)*
+
+## The laws that step 0 failed
+
+`LAWS.md` was not changed: it changes only on your word. Until then each of
+these is marked pending in the Lean, and the build briefs name it.
+
+- **Law 21 says less than what was stated to you.** P4 was stated as "any
+  taken act of hers on the fixed path answers a challenge". The law keeps
+  only an "I am here" or a voice of hers, and section L opens again whether
+  her own challenge counts. Section K tags the change "(stated)", and no
+  such line was stated.
+- **Law 52 says more.** It makes "give a permission" a default, where only
+  giving see (P8) was put to you and law 28 says it as a rule. It also calls
+  three things from your answer 4 defaults (a change to the policy by T, the
+  handing of a piece of it, the revoking of another's key by T), where laws
+  22 and 56 say them as rules. So law 52 disagrees with laws 22 and 56.
+- **Law 55 says less.** It cites your rulings of 2 December and drops one
+  that was put to you at P12: a lane that an agent makes is a draft, and a
+  draft is never taken over.
+- **Law 57 says more.** You answered "one act, one part". The law says "one
+  part of its lane, or the fixed path".
+- **Law 58 says more.** "And no gate can check them" was never put to you,
+  and for "only a door appends" it is not plainly true: a gate could check a
+  door's signature.
+- **Section K:** the line of 7 October, "each lane holds its own copy of
+  what its gate reads", was left under "Stand", though your answer 11 turns
+  it. The line on 2 December drops the draft (as law 55).
+- **Section L:** "law 58's bound on a door's lag is the only thing that
+  closes that" was never put to you, and the page's own next paragraph says
+  that an "I am here" closes it in its lane.
+
+Two more things the check found beside the licences:
+
+- You did not see the wording of the laws before it was committed. Your yes
+  covers the session texts that were shown, not the wordings.
+- The page's opening says that you "answered all of it". P1, P4, P8 and P13
+  were stated to you and not asked: you answered them by not stopping them.
+
+## Laws that clash with each other
+
+- **Laws 22 and 56 against law 52**, above: a rule in two laws, a default in
+  the third.
+- **Laws 36 and 56, with 57 and 32.** Law 36 says that every control a
+  verdict reads is in the owner state or belongs to one part. The base's
+  policy and a person's keys are read by verdicts and are neither. And an
+  act that adds a first key has no place: not a part (law 56), and on the
+  base's fixed path it would need a key signature that it cannot have
+  (law 32). This is L22 of `PASS-3.md`, marked [shape]. Step 0 found the
+  first half on its own.
+- **Law 9's list of what the policy holds** (sign-in ways, caps, global
+  rules) is short of what laws 44 and 55 now put in it: the length of a lend
+  chain, who may make a lane, and the pace of making lanes.
+
+## What is new in PASS-3.md
+
+- **P15. A person with no key left.** Law 56 does not say whether signing in
+  gives a key again once her last one is revoked. If it does, a stolen
+  sign-in is enough to give her voice. If it does not, a lost key puts her
+  off every fixed path for good.
+- **P16. The timer and the door's two distances.** Inside law 58's bounds a
+  removal by silence can still come early by the sum of the two distances.
+  Should the gate add them to the set time?
+- **L20.** An act that does nothing is refused. As the page stood, anyone
+  signed in could move a part's clock with one.
+- **L21.** Law 49's ceilings also bound what it costs to refuse.
+- **L22.** [shape] Where the acts on the policy and on a person's keys sit.
+- **L23.** What a closed lane must take for removal by silence to work.
+- **L24.** What a hand of a piece of the policy is.
+- **L25.** A refused act uses up its id, which touches the words of law 2.
+- **L26.** [shape] What the core stamps as the cause of a stored reaction's
+  act.
+
+## The machine's own test fired
+
+`MACHINE.md` §14 said the machine falls if a check needs a fourth thing
+beside started, ended and reached. Law 54 asks that an act id is used once
+in a line, so the line has to keep its act ids: a fourth thing. The three
+verdict functions still read only the first three; the record of ids is read
+before any of them, to decide whether to judge at all. Whether that counts
+as the machine standing is yours to say.
+
+## Yours to do
+
+- **A secret for deploy.** The auth branch (`fix/auth-before-first-act`)
+  will not start unless the environment holds `SOFTLAND_EMAIL_KEY`.
+- **agy's auto mode is not available on this machine.** AppArmor restricts
+  unprivileged user namespaces, so `--mode auto` falls back to agy's default
+  mode, with no sandbox. The fix that agy names needs `sudo` and is yours.
+
+## What the loops returned
+
+*(Filled in as each returns.)*
