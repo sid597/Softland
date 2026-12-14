@@ -19,6 +19,12 @@ step by step, is in [START.md](START.md).
 4. **`shapes.md`** in this folder: every stored shape and what an act
    carries, to read once. *(Comes out of the reconcile step.)*
 
+When you want the math that was left off the machine page:
+[seeds-in-symbols.md](seeds-in-symbols.md), 30 entries in symbols with
+plain words beside them, each marked forming or seed. It asks nothing of
+you. The source passages, word for word from the record, are in
+[math-sources.md](math-sources.md).
+
 ## The laws that step 0 failed
 
 `LAWS.md` was not changed: it changes only on your word. Until then each of

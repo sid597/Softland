@@ -49,7 +49,7 @@ At most four run at a time.
 | 1 | every finding sorted: `sort.md`, `mend-list.md`, `reconcile-inputs.md`, `in-symbols-draft.md`, and `proofs/PASS-3.md` "After the third pass" | **done** |
 | 2a | mend-core | **running** |
 | 2b | reprove | waits for 2a |
-| 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **running** |
+| 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
 | 4 | the chain | reconcile **running**; the rest waits for 2a |
 
 Committed so far: `3842678e` (steps 0 and 1).
@@ -71,6 +71,12 @@ Committed so far: `3842678e` (steps 0 and 1).
   disk.
 - **The seeds page** started beside it.
 - **Reconcile** started while the mend still ran (see the choices below).
+- **The seeds page** (fable, high) returned: `seeds-in-symbols.md`, 340
+  lines against a brief that asked for about 300. 30 entries: 12 forming,
+  18 seeds. Its own findings, marked as its own and not proved: no source
+  defines the overlay used in the claim that picking a winner commutes with
+  putting layers together, and the two sides of that dispute differ on
+  whether an overlaid inherit carries the upper or the lower act's time.
 
 ## Choices of this session that the opener did not make
 
