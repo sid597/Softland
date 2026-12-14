@@ -8,6 +8,9 @@ name = "Softland"
 [[lean_lib]]
 name = "Machine"
 
+[[lean_lib]]
+name = "Fusion"
+
 [[lean_exe]]
 name = "m0"
 root = "Softland.M0.Main"

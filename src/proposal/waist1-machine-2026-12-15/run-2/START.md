@@ -4,7 +4,8 @@ After a compaction, read OPENER.md, then this file, then MORNING.md, and go on f
 
 Started 15 December 2026, from the prompt that Sid pasted (`OPENER.md`, word
 for word). This file is the state. It is updated after each step and each
-reply of a subagent.
+reply of a subagent. All files named without a folder are in this one,
+`src/proposal/waist1-machine-2026-12-15/run-2/`.
 
 ## At the start
 
@@ -20,17 +21,38 @@ reply of a subagent.
   see that it changed only its own files. The fix agy names needs `sudo` and
   is Sid's.
 
-## The order
+## The briefs, and what each waits for
 
-| Step | What | Who | Waits for | State |
-|---|---|---|---|---|
-| 0 | `check-laws.md` → `check-laws-v3.md` | subagent, opus xhigh | nothing | **done**: 5 laws and 5 lines of K and L fail |
-| — | `gather-math.md` → `math-sources.md` (the source passages for finding m) | subagent, opus high | nothing | **done**: all 8 items found, 174 passages |
-| 1 | sort findings a to n → `sort.md`, `mend-list.md`, `reconcile-inputs.md`, `in-symbols-draft.md`, and `proofs/PASS-3.md` "After the third pass" | main thread | nothing | **done** |
-| 2a | `mend-core.md` → MACHINE.md, Core/Statements/Pairs.lean, statements.md, `mend-core-report.md` | subagent, fable xhigh | step 1 | **running** |
-| 2b | `reprove.md` → `lake build Machine` green, `reprove-report.md` | subagent, opus high | 2a | not started |
-| 3 | the briefs: reconcile, gate-1, proofs, check, fusion, seeds-in-symbols | main thread | steps 0 and 1 | in hand |
-| 4 | the chain | subagents and agy | step 3, and 2a | not started |
+| Brief | For | Waits for | Writes |
+|---|---|---|---|
+| `check-laws.md` | opus, xhigh | nothing | `check-laws-v3.md` |
+| `gather-math.md` | opus, high | nothing | `math-sources.md` |
+| `seeds.md` | fable, high | `math-sources.md` | `seeds-in-symbols.md` |
+| `mend-core.md` | fable, xhigh | `mend-list.md` | `proofs/MACHINE.md`, `proofs/Machine/{Core,Statements,Pairs}.lean`, `../statements.md`, `mend-core-report.md` |
+| `reprove.md` | opus, high | mend-core's reply | `proofs/Machine/Proofs/`, `reprove-report.md` |
+| `reconcile.md` | fable, xhigh, rama skill | mend-core's reply | `reconcile-report.md`, `builds/A.md` to `H.md`, `shapes.md`, a paragraph at the top of `proofs/PATH2-BUILD-SPEC.md` |
+| `gate-1.md` | fable, max | mend-core's reply | `proofs/Machine/{Laws,LawsDefs,LawsPairs}.lean`, a section of `../statements.md`, `gate-1-report.md` |
+| `fusion.md` | carbon, through agy | mend-core's reply | `proofs/Fusion/`, `fusion-report.md` |
+| `check.md` | neon, through agy | gate-1's reply | `check-neon.md` |
+| `proofs.md` | opus, high | gate-1's reply and the reprove's reply | `proofs/Machine/Proofs/Laws/`, `proofs/Machine/Proofs/LawsCheck.lean`, `proofs-report-2.md` |
+| `builds/B.md` to `F.md` | opus, high, one worktree each | reconcile's reply | a branch each, a report each under `builds/` |
+| `builds/G.md` | opus, max, a worktree | the five builds | the harness, its report |
+| `builds/A.md`, `builds/H.md` | not run in this run | Sid: `shapes.md`, the number of tasks | — |
+
+At most four run at a time.
+
+## The order, and where it stands
+
+| Step | What | State |
+|---|---|---|
+| 0 | the laws held against the record | **done**: 5 laws and 5 lines of K and L fail |
+| 1 | every finding sorted: `sort.md`, `mend-list.md`, `reconcile-inputs.md`, `in-symbols-draft.md`, and `proofs/PASS-3.md` "After the third pass" | **done** |
+| 2a | mend-core | **running** |
+| 2b | reprove | waits for 2a |
+| 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written**; the seeds page **running** |
+| 4 | the chain | waits for 2a |
+
+Committed so far: `3842678e` (steps 0 and 1).
 
 ## What ran
 
@@ -47,14 +69,22 @@ reply of a subagent.
   New for Sid in `proofs/PASS-3.md`: P15, P16, L20 to L26.
 - **Step 2a** started with `mend-list.md` complete and `check-laws-v3.md` on
   disk.
+- **The seeds page** started beside it.
 
 ## Choices of this session that the opener did not make
 
 - The new statements of gate 1 go in files of their own
   (`proofs/Machine/Laws.lean` and beside it), with a check of their own, so
   that the 57 statements stay green whatever gate 1 adds. Gate 1 then needs
-  only the mended core and can run beside the reprove.
+  only the mended core and runs beside the reprove.
 - Carbon's fusion waits for the mended core, not only for its brief: it is
-  stated against `Core.lean`.
+  stated against `Core.lean`. It has a Lake library of its own, `Fusion`,
+  which this session added to `proofs/lakefile.toml` with an empty root.
+- The seeds page is written by a subagent from a brief (`seeds.md`), so
+  that the 153 KB of sources stay out of the main thread.
 - A subagent neither stages nor commits. The main thread commits, files by
-  name.
+  name. The builders of step 4 commit in their own worktrees, on their own
+  branches.
+- Reconcile writes the briefs A to H as files under `builds/`. A and H are
+  written and not run: the act's stored form and the number of tasks are
+  Sid's.
