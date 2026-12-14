@@ -105,7 +105,7 @@
 | **E** | `path2/read-cover-fence` | **UNBLOCKED NOW** | New: `src-store/softland/store/read_path/cover.clj`, `read_path/fence.clj`, `test-store/softland/store/cover_fence_proof.clj` |
 | **F** | `path2/outbox` | **UNBLOCKED NOW** | New: `src-store/softland/store/outbox.clj`, `test-store/softland/store/outbox_proof.clj` |
 | **G** | `path2/conformance` | **UNBLOCKED NOW** | `proofs/compare/**` (harness M0/gate → M1 → `Path2/Exe.lean` `core`; needs L1/L2) |
-| **A (Step 0)** | read-only | **UNBLOCKED NOW** | Audit `:act-id`, digest, and `:version` gating in `act.clj` + `door/*` (changes nothing) |
+| **A (Step 0)** | read-only | **DONE** (15 Dec 2026) | Audit `:act-id`, digest, and `:version` gating in `act.clj` + `door/*` (changes nothing): [`audit-act-door.md`](src/proposal/waist1-machine-2026-12-15/audit-act-door.md) |
 | **H (Step 0)** | read-only | **UNBLOCKED NOW** | `rama-pitfalls` inventory of `module/*` (both `streaming_gate` & `microbatch_gate` are live today, `src-store/softland/store/module.clj:83-84`) |
 | **A** | `path2/act-door` | **BLOCKED (Sid #1–#4)** | `src-store/softland/store/{act.clj,door.clj,door/*}` (10 src files: `act.clj`, `door.clj`, 8 in `door/`), `test-store/softland/store/{act,door}_proof.clj` |
 | **H** | `path2/module` | **BLOCKED (Sid #4–#9 + `$$says` `:e` + A–F on `main`)** | `src-store/softland/store/{module.clj,module/*,gate/{chain,decision,first_act,stamp,walk}.clj,record/{in_memory,rows,tables}.clj,read_path.clj,read_path/{acts,answer,lanes,query,sources,words}.clj}` + READMEs + remaining `test-store/softland/store/` |
