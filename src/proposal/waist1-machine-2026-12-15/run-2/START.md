@@ -30,7 +30,7 @@ reply of a subagent. All files named without a folder are in this one,
 | `seeds.md` | fable, high | `math-sources.md` | `seeds-in-symbols.md` |
 | `mend-core.md` | fable, xhigh | `mend-list.md` | `proofs/MACHINE.md`, `proofs/Machine/{Core,Statements,Pairs}.lean`, `../statements.md`, `mend-core-report.md` |
 | `reprove.md` | opus, high | mend-core's reply | `proofs/Machine/Proofs/`, `reprove-report.md` |
-| `reconcile.md` | fable, xhigh, rama skill | mend-core's reply | `reconcile-report.md`, `builds/A.md` to `H.md`, `shapes.md`, a paragraph at the top of `proofs/PATH2-BUILD-SPEC.md` |
+| `reconcile.md` | fable, xhigh, rama skill | `mend-list.md` to start; `mend-core-report.md` before it ends | `reconcile-report.md`, `builds/A.md` to `H.md`, `shapes.md`, a paragraph at the top of `proofs/PATH2-BUILD-SPEC.md` |
 | `gate-1.md` | fable, max | mend-core's reply | `proofs/Machine/{Laws,LawsDefs,LawsPairs}.lean`, a section of `../statements.md`, `gate-1-report.md` |
 | `fusion.md` | carbon, through agy | mend-core's reply | `proofs/Fusion/`, `fusion-report.md` |
 | `check.md` | neon, through agy | gate-1's reply | `check-neon.md` |
@@ -49,8 +49,8 @@ At most four run at a time.
 | 1 | every finding sorted: `sort.md`, `mend-list.md`, `reconcile-inputs.md`, `in-symbols-draft.md`, and `proofs/PASS-3.md` "After the third pass" | **done** |
 | 2a | mend-core | **running** |
 | 2b | reprove | waits for 2a |
-| 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written**; the seeds page **running** |
-| 4 | the chain | waits for 2a |
+| 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **running** |
+| 4 | the chain | reconcile **running**; the rest waits for 2a |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -70,6 +70,7 @@ Committed so far: `3842678e` (steps 0 and 1).
 - **Step 2a** started with `mend-list.md` complete and `check-laws-v3.md` on
   disk.
 - **The seeds page** started beside it.
+- **Reconcile** started while the mend still ran (see the choices below).
 
 ## Choices of this session that the opener did not make
 
@@ -80,6 +81,9 @@ Committed so far: `3842678e` (steps 0 and 1).
 - Carbon's fusion waits for the mended core, not only for its brief: it is
   stated against `Core.lean`. It has a Lake library of its own, `Fusion`,
   which this session added to `proofs/lakefile.toml` with an empty root.
+- Reconcile was started before mend-core replied, to give the builds the
+  night. It takes the machine from `mend-list.md`, and holds its shapes
+  against `mend-core-report.md` and the mended page before it ends.
 - The seeds page is written by a subagent from a brief (`seeds.md`), so
   that the 153 KB of sources stay out of the main thread.
 - A subagent neither stages nor commits. The main thread commits, files by

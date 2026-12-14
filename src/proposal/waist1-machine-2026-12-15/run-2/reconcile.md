@@ -1,4 +1,4 @@
-Model fable, effort xhigh, with the `rama` skill loaded before any Rama is read or written. Waits for the reply of mend-core (the mended `proofs/MACHINE.md`). `check-laws-v3.md` is on disk.
+Model fable, effort xhigh, with the `rama` skill loaded before any Rama is read or written. Starts on `mend-list.md` and `check-laws-v3.md`, both on disk; before it ends it holds its shapes against `mend-core-report.md` and the mended `proofs/MACHINE.md`.
 
 # Reconcile the build spec and briefs A to H with the laws of the third pass (run 2)
 
@@ -28,9 +28,15 @@ All paths are from `/mnt/data/projects/Softland`.
   PStates and 21 traps, §3 the Lean it expected, §4 the nine calls, §5 the
   briefs and what every brief carries.
 - `proofs/MACHINE.md` and `proofs/Machine/Core.lean`: one machine under the
-  laws, as a page and as computable Lean, with a table value for v3. What
-  the judge reads, what an act carries, the table of kinds, where each kind
-  sits. A session's proposal, not Sid's decision.
+  laws, as a page and as computable Lean. What the judge reads, what an act
+  carries, the table of kinds, where each kind sits. A session's proposal,
+  not Sid's decision. **Another session is bringing both in line with v3
+  while you work,** so either may be half changed when you read it.
+  `src/proposal/waist1-machine-2026-12-15/run-2/mend-list.md` says what the
+  mended machine will hold: read that first, and take the machine from it.
+  When `run-2/mend-core-report.md` exists, the mend is done: read it and the
+  page again, hold your shapes and briefs against them, and say in your
+  report that you did, or that the mend had not ended when you finished.
 - `src/proposal/waist1-machine-2026-12-15/run-2/reconcile-inputs.md`: 27
   matters for the store build, one line each, from run 1's findings.
 - `src/proposal/waist1-machine-2026-12-15/run-2/check-laws-v3.md`: the laws
