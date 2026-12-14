@@ -1,0 +1,268 @@
+(ns softland.store.gate.allowed
+  "Allowed, the third of the gate's verdict functions (`proofs/MACHINE.md`
+  §5, §6): an act whose ids are live and whose sender has the standing can
+  still be refused by a ceiling of the code, the lane being closed, a limit
+  or a stored rule, and the making of a lane by the base's policy. Each
+  reaches only some levels. Pure code; nothing here is wired into the
+  module, and Live and Backed are not here.
+
+  The forms are in memory and are not stored forms. A place is
+  `:fixed-path`, `[:part p]`, or in the base `:the-policy` or
+  `[:record person]`. An act is {:sender :place :starts [{:kind :slot
+  :replaces :holds :based-on :names}] :ends [id]}: `:names` is the act a
+  voice names. A rule is {:refuses? (fn [act rows])}, where `rows` is a
+  function of no arguments; it refuses when it gives a truthy value. A row,
+  as `rows` gives it, is {:id :slot :replaces}, in the line's order."
+  (:require [softland.store.gate.kinds :as kinds]))
+
+;; ------------------------------------------------------------- the inputs
+
+(def ceilings
+  "The code's ceilings on one act (law 49), which names no number. Copied on
+  15 December 2026 from `softland.store.door.declaration/ceiling`, where
+  each number has its grounds. `:facts` here bounds the items an act starts
+  and the ids it ends together, `:based-on` the starts that carry one,
+  `:value-bytes` the printed `:holds` of one start, and `:act-bytes` their
+  sum. `:builds-on` and `:marked-keys` are kept as data and bound nothing:
+  this act form has no field for them."
+  {:facts       1024
+   :based-on    4096
+   :value-bytes 1048576
+   :act-bytes   18874368
+   :builds-on   1024
+   :marked-keys 512})
+
+(def defaults
+  "The inputs that no law decides, each with its default. `:kind-of` gives
+  the kind of an id the act ends."
+  {:table               kinds/table
+   :ceilings            ceilings
+   ;; L23: what a closed lane takes so that removal by silence works
+   :close-takes         #{:challenge :here :voice-for-removal-by-silence
+                          :voice-for-taking-away :removal-by-silence}
+   ;; law 39: :latest, :not-replaced, :all-live, or :never (Core.lean's
+   ;; fourth). A part's own value comes in `given`
+   :stale               :latest
+   ;; law 55: :anyone-signed-in or :holders-of-the-right
+   :who-may-make-a-lane :anyone-signed-in
+   :holds-the-right?    (constantly false)
+   :kind-of             (constantly nil)})
+
+(defn inputs
+  "Takes the inputs a caller gives. Gives them over the defaults, and
+  throws when the table is refused (`softland.store.gate.kinds/checked`)."
+  [m]
+  (let [in (merge defaults m)]
+    (kinds/checked (:table in))
+    in))
+
+;; ------------------------------------------------------------------ levels
+
+(defn level
+  "The level of an act: the highest level of what it starts and ends, 0 for
+  an act that does neither. A voice has the level of the act it names. The
+  level of an end is the end level of the kind it ends. A kind the table
+  does not hold starts at 3 and ends at 0, as in Core.lean; Live refuses an
+  end of an id it does not know."
+  [{:keys [table kind-of]} act]
+  (letfn [(of [act]
+            (reduce max 0
+                    (concat
+                     (for [st (:starts act)
+                           :let [l (get-in table [(:kind st) :level] 3)]]
+                       (if (= :of-the-act-it-names l)
+                         (if-let [named (:names st)] (of named) 1)
+                         l))
+                     (for [id (:ends act)]
+                       (get-in table [(kind-of id) :end-level] 0)))))]
+    (of act)))
+
+(defn only-takes-away?
+  "An act that starts nothing and ends ids, at level 0 (law 19)."
+  [in act]
+  (and (empty? (:starts act)) (boolean (seq (:ends act))) (zero? (level in act))))
+
+(defn part? [place] (and (vector? place) (= :part (first place))))
+
+;; ---------------------------------------------------------------- ceilings
+
+(defn- text-bytes [x] (alength (.getBytes (pr-str x) "UTF-8")))
+
+(defn over-a-ceiling
+  "Takes the ceilings and the act, and reads nothing else (L21). Gives the
+  name of the first ceiling the act is over, or nil. Counts come before
+  bytes, and a count is bounded, so that refusing a large act costs little."
+  [ceilings act]
+  (let [starts (:starts act)
+        items (+ (bounded-count (inc (:facts ceilings)) starts)
+                 (bounded-count (inc (:facts ceilings)) (:ends act)))]
+    (cond
+      (< (:facts ceilings) items) :facts
+      (< (:based-on ceilings) (count (filter :based-on starts))) :based-on
+      :else (loop [sts (seq starts) total 0]
+              (when sts
+                (let [n (text-bytes (:holds (first sts)))
+                      total (+ total n)]
+                  (cond (< (:value-bytes ceilings) n) :value-bytes
+                        (< (:act-bytes ceilings) total) :act-bytes
+                        :else (recur (next sts) total))))))))
+
+;; --------------------------------------------------------------- refusers
+
+(defn code-objects
+  "The code's ceilings, at every level, with nothing read but the act."
+  [in _given act]
+  (when-let [c (over-a-ceiling (:ceilings in) act)] {:over c}))
+
+(defn policy-objects
+  "The base's policy judges the making of a lane, and nothing else on a
+  fixed path (laws 19, 55). Whether the sender has signed in is Backed's.
+  The person judged is `:root` of `given`, the person at the root of the
+  sender, or the sender."
+  [in given act]
+  (when (and (some #(= :lane (:kind %)) (:starts act))
+             (= :holders-of-the-right (:who-may-make-a-lane in))
+             (not ((:holds-the-right? in) (get given :root (:sender act)))))
+    {:who-may-make-a-lane :holders-of-the-right}))
+
+(defn close-word
+  "Which of the things a closed lane may take the act is, or nil (law 20,
+  L23). Whether an owner act rests on silence is known only in Backed, so it
+  comes in `given` as `:rests-on-silence?`; whether an act a voice names is
+  a removal by silence, by its shape, comes as `:silent-shape?`, a function
+  of that act."
+  [in given act]
+  (let [sts (:starts act)
+        only (fn [k] (and (seq sts) (empty? (:ends act)) (every? #(= k (:kind %)) sts)))
+        silent? (get given :silent-shape? (constantly false))]
+    (cond
+      (:rests-on-silence? given) :removal-by-silence
+      (only :challenge) :challenge
+      (only :here) :here
+      (and (only :voice) (every? #(some-> (:names %) silent?) sts))
+      :voice-for-removal-by-silence
+      (and (only :voice) (every? #(some->> (:names %) (only-takes-away? in)) sts))
+      :voice-for-taking-away)))
+
+(defn close-objects
+  "Close reaches levels 1 to 3, and lets through what `:close-takes`
+  names."
+  [in given act]
+  (when (and (false? (get given :open? true))
+             (<= 1 (:level given))
+             (not (contains? (:close-takes in) (close-word in given act))))
+    {:closed true}))
+
+(defn limit-in-force
+  "The lower of the lane's limit and the base's cap (law 50). A setting
+  above the cap is kept; it is only not in force."
+  [limit cap]
+  (if (and limit cap) (min limit cap) (or limit cap)))
+
+(defn limit-objects
+  "Limits reach levels 2 and 3, in a part: ordinary writes and the giving
+  of permissions (law 19). `:count` is what the person at the root of the
+  sender has done in the part (`count-for`)."
+  [_in given act]
+  (let [n (limit-in-force (:limit given) (:cap given))]
+    (when (and (<= 2 (:level given)) (part? (:place act))
+               n (<= n (get given :count 0)))
+      {:limit n :count (get given :count 0)})))
+
+(defn count-for
+  "Takes the taken acts of a line, each with `:root`, `:place` and `:level`,
+  a person and a place. Gives how many acts that person, at the root, has
+  done there that a limit reaches. It counts acts done, never things held,
+  so an end frees no room (laws 43, 51)."
+  [taken root place]
+  (count (filter #(and (= root (:root %)) (= place (:place %)) (<= 2 (:level %))) taken)))
+
+(defn- reads-outside []
+  (throw (ex-info "a rule read its part outside what the sender may see"
+                  {::reads-outside true})))
+
+(defn rows-for
+  "The rows a part's rule is given: the part's rows when the sender may see
+  it; otherwise a function that refuses the act when it is called (law 13)."
+  [given]
+  (if (:may-see? given) (get given :rows (constantly [])) reads-outside))
+
+(defn objects?
+  "Runs one rule. It can only refuse: a truthy answer, a read outside what
+  the sender may see, or a throw refuses."
+  [rule act rows]
+  (try (boolean ((:refuses? rule) act rows))
+       (catch Throwable _ true)))
+
+(defn live-rows
+  "The rows of a cell since its last replacing write, that write among them
+  (§7)."
+  [cell]
+  (let [rv (reverse cell)]
+    (concat (reverse (take-while (comp nil? :replaces) rv))
+            (take 1 (drop-while (comp nil? :replaces) rv)))))
+
+(defn stale?
+  "Whether a write that names the row `x` of its cell is stale under the
+  meaning `m` (law 39; Core.lean, `staleUnder`)."
+  [m cell x]
+  (case m
+    :latest (not= x (:id (last cell)))
+    :not-replaced (boolean (some #(= x (:replaces %)) cell))
+    :all-live (not= [x] (map :id (live-rows cell)))
+    :never false))
+
+(defn stale-rule
+  "The rule of a part on a write with `:replaces`, for the meaning `m`. It
+  reads the part only on such a write, so a sender who may not see the part
+  is refused on it: `:replaces` needs see (law 39)."
+  [m]
+  {:refuses? (fn [act rows]
+               (some (fn [st]
+                       (when-let [x (and (= :row (:kind st)) (not= :never m) (:replaces st))]
+                         (stale? m (filter #(= (:slot st) (:slot %)) (rows)) x)))
+                     (:starts act)))})
+
+(defn part-rules
+  "The part's stored rules, and the code's rule on a stale write for the
+  part's meaning of stale. The code holds that rule only until stored rules
+  run (law 39)."
+  [in given]
+  (conj (vec (:rules given)) (stale-rule (get given :stale (:stale in)))))
+
+(defn rule-objects
+  "Rules reach level 3: an ordinary write of a row into its own part. The
+  part's rules run on what the sender may see; a global rule is given the
+  act alone (laws 9, 13)."
+  [in given act]
+  (when (and (<= 3 (:level given)) (part? (:place act))
+             (some #(= :row (:kind %)) (:starts act)))
+    (cond
+      (some #(objects? % act (rows-for given)) (part-rules in given)) {:rule :the-part's}
+      (some #(objects? % act nil) (:global given)) {:rule :global})))
+
+(def steps
+  "The refusers in the order they are asked. The ceilings come first."
+  [[:code code-objects]
+   [:policy policy-objects]
+   [:close close-objects]
+   [:limit limit-objects]
+   [:rule rule-objects]])
+
+(defn refuser-by
+  "The first of `steps` that objects, as {:refused-by :why}, or nil."
+  [steps in given act]
+  (some (fn [[who f]] (when-let [why (f in given act)] {:refused-by who :why why})) steps))
+
+(defn refuser
+  "Takes the inputs (`inputs`), what the gate gives beside the act, and the
+  act. `given` is {:level :open? :limit :cap :count :rules :global :rows
+  :may-see?} and, where they apply, :root, :stale, :rests-on-silence? and
+  :silent-shape?. Gives the first refuser that objects, or nil."
+  [in given act]
+  (refuser-by steps in given act))
+
+(defn allowed?
+  "No refuser that reaches the act's level objects."
+  [in given act]
+  (nil? (refuser in given act)))

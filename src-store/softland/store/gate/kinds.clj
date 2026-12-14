@@ -1,0 +1,130 @@
+(ns softland.store.gate.kinds
+  "The table of kinds (`proofs/MACHINE.md` §11): for each kind of thing a
+  line holds, where it sits, who starts it, who ends it, how long it lasts
+  and its level. It is the one place where the kinds are told apart, and it
+  is data. Pure code; nothing here is wired into the module.
+
+  The table was taken from `run-2/shapes.md` section 7, with the words of
+  `Starter`, `Ender`, `Lasts`, `Naming`, `Sits` and `Lvl` of
+  `proofs/Machine/Core.lean` in plain form, because the core was mid-change
+  when this was written (15 December 2026). Law 52's list is the values of
+  `:started-by` and `:ended-by`; a number for each power stays open
+  (`LAWS.md`, section L), and only the owner act and the close are held to
+  T by the code (`problems`).")
+
+(def words
+  "The declared words of each field of an entry. `:ended-by` is a set of
+  them."
+  {:sits       #{:part :fixed-path :the-policy :a-persons-record}
+   :started-by #{:write :give :lend :upload :one-owner :owners-by-T
+                 :owners-by-T-or-handed :owner-act :herself :her-own-key
+                 :the-making :the-door}
+   :level      #{0 1 2 3 :of-the-act-it-names}
+   :lasts      #{:once :while-its-source :until-replaced :a-mark}
+   :naming     #{:must :may :never}
+   :ended-by   #{:holder :giver :lender-above :one-owner :owners-by-T :handed :owner-act}
+   :end-level  #{0 1}})
+
+(def base-only
+  "Where only the base's kinds sit (law 56)."
+  #{:the-policy :a-persons-record})
+
+(def table
+  "The table of the third pass. A kind with an empty `:ended-by` is never
+  ended by name: a slot item is replaced (§7), a mark stays, and a challenge
+  is answered (§9)."
+  {;; a fact row; a write that names another with `:replaces` supersedes the
+   ;; cell's earlier rows (law 39)
+   :row         {:sits :part :started-by :write :level 3 :lasts :until-replaced
+                 :naming :may :ended-by #{} :end-level 0}
+   ;; a permission given to a person (laws 24, 26, 28)
+   :given       {:sits :part :started-by :give :level 2 :lasts :once
+                 :naming :never :ended-by #{:holder :giver :one-owner} :end-level 0}
+   ;; a permission lent to an agent, a run or a stored reaction (law 25)
+   :lent        {:sits :part :started-by :lend :level 2 :lasts :while-its-source
+                 :naming :never :ended-by #{:holder :lender-above :one-owner} :end-level 0}
+   ;; a release (law 45): lent, from the see of a person on the source
+   :release     {:sits :part :started-by :lend :level 2 :lasts :while-its-source
+                 :naming :never :ended-by #{:holder :lender-above :one-owner} :end-level 0}
+   ;; a hold on bytes, started only by uploading them with their row (law 46);
+   ;; its holder is its writer, the person at the root (law 47)
+   :hold        {:sits :part :started-by :upload :level 3 :lasts :once
+                 :naming :never :ended-by #{:holder :owners-by-T} :end-level 0}
+   ;; controls of a part: a new value replaces the old (laws 13, 50, 52)
+   :rule        {:sits :part :started-by :one-owner :level 1 :lasts :until-replaced
+                 :naming :never :ended-by #{} :end-level 1}
+   :limit       {:sits :part :started-by :one-owner :level 1 :lasts :until-replaced
+                 :naming :never :ended-by #{} :end-level 1}
+   :setting     {:sits :part :started-by :one-owner :level 1 :lasts :until-replaced
+                 :naming :never :ended-by #{} :end-level 1}
+   ;; the fixed path (law 17)
+   :ownership   {:sits :fixed-path :started-by :owner-act :level 1 :lasts :once
+                 :naming :never :ended-by #{:owner-act} :end-level 1}
+   ;; the owner act: it must name the owner state it replaces
+   :owner-state {:sits :fixed-path :started-by :owners-by-T :level 1 :lasts :until-replaced
+                 :naming :must :ended-by #{} :end-level 1}
+   ;; the lane's "open": started by the making (law 55), ended by the close
+   ;; (law 20); the base has none
+   :lane        {:sits :fixed-path :started-by :the-making :level 1 :lasts :once
+                 :naming :never :ended-by #{:owners-by-T} :end-level 1}
+   ;; a voice has the level of the act it names (law 53)
+   :voice       {:sits :fixed-path :started-by :herself :level :of-the-act-it-names
+                 :lasts :while-its-source :naming :never :ended-by #{:holder} :end-level 0}
+   ;; at level 0, so that a closed lane takes one (law 20; `Table.v3`)
+   :challenge   {:sits :fixed-path :started-by :one-owner :level 0 :lasts :a-mark
+                 :naming :never :ended-by #{} :end-level 0}
+   :here        {:sits :fixed-path :started-by :herself :level 0 :lasts :a-mark
+                 :naming :never :ended-by #{} :end-level 0}
+   ;; the base's policy (laws 9, 22, 44, 55, 56)
+   :global-rule {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
+                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 1}
+   :sign-in-way {:sits :the-policy :started-by :owners-by-T-or-handed :level 1 :lasts :once
+                 :naming :never :ended-by #{:owners-by-T :handed} :end-level 1}
+   :cap         {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
+                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 1}
+   :lend-max    {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
+                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 1}
+   :lanes-by    {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
+                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 1}
+   ;; a hand of a piece of the policy (law 22; L24 not answered)
+   :hand        {:sits :the-policy :started-by :owners-by-T :level 1 :lasts :once
+                 :naming :never :ended-by #{:holder :one-owner} :end-level 0}
+   ;; a person's own record in the base (law 56)
+   :key         {:sits :a-persons-record :started-by :her-own-key :level 1 :lasts :once
+                 :naming :never :ended-by #{:holder :owners-by-T} :end-level 0}
+   ;; a right to make lanes (law 55): who gives it is not said; one owner, as
+   ;; the Lean takes it
+   :maker       {:sits :a-persons-record :started-by :one-owner :level 1 :lasts :once
+                 :naming :never :ended-by #{:holder :one-owner} :end-level 0}
+   ;; the email vault, beside the lines (law 48)
+   :vault       {:sits :a-persons-record :started-by :the-door :level 0 :lasts :once
+                 :naming :never :ended-by #{:holder :owners-by-T} :end-level 0}})
+
+(defn problems
+  "Takes a table. Gives what is wrong with it, empty when nothing is: a field
+  missing or not one of its words, and the two powers that the code holds to
+  T whatever the data says (law 52): the owner act, which starts an owner
+  state, and the close, which ends the lane's \"open\"."
+  [table]
+  (vec
+   (concat
+    (for [[kind entry] table
+          [field allowed] words
+          :let [v (get entry field ::missing)]
+          :when (if (= :ended-by field)
+                  (not (and (set? v) (every? allowed v)))
+                  (not (contains? allowed v)))]
+      [:not-a-word kind field v])
+    (when-not (= :owners-by-T (get-in table [:owner-state :started-by]))
+      [[:the-owner-act-takes-T (get-in table [:owner-state :started-by])]])
+    (when-not (= #{:owners-by-T} (get-in table [:lane :ended-by]))
+      [[:the-close-takes-T (get-in table [:lane :ended-by])]]))))
+
+(defn checked
+  "Gives the table when it has no problems, and throws with them when it
+  has."
+  [table]
+  (let [ps (problems table)]
+    (if (empty? ps)
+      table
+      (throw (ex-info "the table of kinds is refused" {:problems ps})))))
