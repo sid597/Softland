@@ -45,8 +45,7 @@ answer. Four answers differ from what this page assumed:
   record of act ids. By §14's own test that is a fourth component.
 - **The door (P14):** flood control does not "never drop" level-0 acts. Law 58
   says that the door's pacing always leaves each person room for them. Law 58
-  bounds a door's time ahead only; the bound behind that §13 holds waits for
-  Sid's word.
+  bounds a door's time behind as well as ahead, as §13 does (answer 15).
 - **Law 52 (L9)** holds its list as a default, with no rationale. A number for
   each owner power stays open as data.
 
@@ -297,8 +296,7 @@ now holds the list as a default, with no rationale)**.
 
 Every statement about time, freshness or liveness holds only under three
 things **(P14: law 58, which says them as four, with "only a door appends to a
-depot" first; it changes the third, and does not yet hold the bound behind of
-the second)**:
+depot" first, and changes the third)**:
 
 1. the base point a door stamps is at most a stated distance behind;
 2. the time a door stamps is at most a stated distance ahead, and at most a

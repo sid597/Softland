@@ -187,8 +187,8 @@ rulings of 2 December on lanes that an agent makes were taken in.*
 *Status: answered yes, as four lines (answer 14; law 58). Only a door appends
 to a depot, and "never drops" became "always leaves each person room", since
 never dropping would open a flood of fake ends. "How far behind" a door's base
-point may be is no longer parked. Law 58 does not yet bound how far behind a
-door's time may be: the Lean mend found that it has to (LAWS.md, section L).*
+point may be is no longer parked. Law 58 also bounds a door's time behind as
+well as ahead, which the Lean mend found it has to (answer 15).*
 
 - Trace: owners A, B, C with weight 1, T = 2, timer on. A challenges B and C,
   and her removal arrives with a time stamp ahead of the set time. It needs

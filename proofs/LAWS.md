@@ -21,7 +21,7 @@ on each law names what stands behind it:
   with his words;
 - **list** is a line of the second pass that was put to him with no choice to
   make, in one list. He approved the list whole. These lines are his to turn;
-- **answer n** is one of his fourteen answers in the third pass, listed at
+- **answer n** is one of his fifteen answers in the third pass, listed at
   the end with his words;
 - **list 3** is a line of the third pass's list. He approved that list whole,
   as it was sorted for him. These lines are his to turn;
@@ -379,9 +379,10 @@ Added in the third pass:
 Added in the third pass:
 
 58. The laws assume four things of a door, and no gate can check them.
-    *(answer 14)*
+    *(answers 14 and 15)*
     - Only a door appends to a depot.
-    - The time a door stamps is at most a set distance ahead.
+    - The time a door stamps is within a set distance of the time the act
+      reaches the depot, behind as well as ahead.
     - The base point a door stamps is at most a set distance behind.
     - The door's pacing always leaves each person room for acts that only
       take away and for an "I am here".
@@ -486,10 +487,6 @@ Added in the third pass:
   - where an act that takes T sits, other than the owner act and the close.
     The Lean mend puts an end where the thing it ends sits, so an erase by T
     sits on the part of the bytes (the proofs report, section 9);
-  - how far behind a door's time may be. Law 58 bounds only how far ahead.
-    The Lean mend shows that on a quiet fixed path one owner, with two
-    challenges stamped in the past, removes the other owners at once (the
-    proofs report, section 9). This waits for Sid's word;
   - a closed lane whose timer was off at close and whose quorum is gone, and
     a base whose owners are all lost. Nobody can erase another's bytes there
     (answer 12);
@@ -601,6 +598,7 @@ His words are as he typed them. The questions, with their traces, are in
 | 12 | P6. Removal by silence still works in a closed lane (the second of two options) | the same line | 20 |
 | 13 | P10. A rule reads through what its sender may see | the same line | 13 |
 | 14 | P14. Four things the laws assume of a door | the same line | 58 |
+| 15 | Law 58 bounds a door's time behind as well as ahead | a paste, below | 58 |
 
 - **How they were put.** Answers 1 to 7 came one at a time. Answers 8 to 14
   were put together, at his word: "show me all at onece na i am sleeepy and
@@ -660,6 +658,16 @@ His words are as he typed them. The questions, with their traces, are in
   act of hers on the fixed path" (whether her own challenge counts is left
   open in section L); in law 17, that the place of the other acts that take
   T is left open; in law 32, the acts named in brackets.
+- **Answer 15 came after the page was first committed.** The session that
+  mended the Lean core had found that a stamp behind does what a stamp ahead
+  does: on a quiet fixed path one owner, with two challenges stamped in the
+  past, removes the other owners at once (the proofs report, section 9). He
+  was asked: "Should law 58 bound a door's time behind as well as ahead?"
+  His answer was a paste of a session's text («f6f5c7f7»), with no words of
+  his own beside it: "Yes. Law 58 bounds a door's time on both sides: the
+  time a door stamps is within a stated distance of the time the act reaches
+  the depot, behind as well as ahead. Move "how far behind a door's time may
+  be" out of section L's open list. The distance itself stays unchosen."
 - **A second session** put the same questions to him at the same time. Six of
   the tests came from its text, which he pasted in. The two catches above
   were read from that text in the record. What he answered there is not on
