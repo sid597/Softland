@@ -199,6 +199,5 @@ written as worded, or where the Lean and the laws differ.
 
 ## The last commit
 
-The commit that holds these five files; its id is in the reply to the
-session that launched this build (`git -C
-/mnt/data/projects/Softland-path2-line-editions log -1 path2/line-editions`).
+The code, the proof and this report: `7e4859cb`. This line was added in the
+commit after it, which is the branch's last.
