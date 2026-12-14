@@ -468,11 +468,12 @@ def distinct : List Nat → Bool
   | [] => true
   | x :: xs => !xs.contains x && distinct xs
 
-/-- A state is sound: its ids differ, an item that hangs names a started id,
-and neither it nor a right sits in a slot. Decidable, and it mentions no
-judge. -/
+/-- A state is sound: its ids differ, only started ids are ended, an item that
+hangs names a started id, and neither it nor a right sits in a slot.
+Decidable, and it mentions no judge. -/
 def State.sound (s : State) : Bool :=
   distinct (s.started.map (·.id)) &&
+  s.ended.all (s.started.map (·.id)).contains &&
   s.started.all (fun it =>
     (!it.hangs || (it.src.bind (find s.started)).isSome) &&
     (it.slot.isNone || !(it.hangs || it.kind == .given || it.kind == .lent)))

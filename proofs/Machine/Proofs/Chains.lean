@@ -1,0 +1,338 @@
+import Machine.Proofs.Basic
+
+/-!
+# Chains of lends, and what the table asks of a start
+
+Lemmas only. Three facts about a chain that is live: it never comes back to
+where it began, it is never longer than the list of items, and so a longer
+walk over more items finds nothing live that was not. Then what the two tables
+(`Table.machine`, `Table.page`) ask of a given and of a lent right.
+-/
+
+namespace Machine.Proofs
+open Machine
+
+/-! ## A live chain is finite and has no circle -/
+
+theorem chainLive_succ {started : List Item} {ended : List Id} {f : Nat} {i : Id} :
+    chainLive started ended (f + 1) i = true ↔
+      ∃ it, find started i = some it ∧ i ∉ ended ∧
+        (it.hangs = false ∨ ∃ j, it.src = some j ∧ chainLive started ended f j = true) := by
+  rw [chainLive]
+  cases hf : find started i with
+  | none => simp
+  | some it =>
+    cases hh : it.hangs <;> cases hs : it.src <;> simp [hh, hs]
+
+theorem ancestors_succ {started : List Item} {f : Nat} {i : Id} {it : Item}
+    (hf : find started i = some it) :
+    ancestors started true (f + 1) i =
+      if it.hangs = true then
+        (match it.src with
+         | some j => j :: ancestors started true f j
+         | none => [])
+      else [] := by
+  rw [ancestors]
+  cases hh : it.hangs <;> cases hs : it.src <;> simp [hf, hh, hs]
+
+/-- Over a live chain, a longer walk finds the same ids. -/
+theorem ancestors_fuel_succ {started : List Item} {ended : List Id} :
+    ∀ {f : Nat} {i : Id}, chainLive started ended f i = true →
+      ancestors started true (f + 1) i = ancestors started true f i
+  | 0, _, h => by simp [chainLive] at h
+  | f + 1, i, h => by
+    obtain ⟨it, hf, -, h'⟩ := chainLive_succ.1 h
+    rw [ancestors_succ hf, ancestors_succ hf]
+    rcases h' with hh | ⟨j, hs, hj⟩
+    · simp [hh]
+    · simp only [hs, ancestors_fuel_succ hj]
+
+theorem ancestors_fuel {started : List Item} {ended : List Id} {f : Nat} {i : Id}
+    (h : chainLive started ended f i = true) {f' : Nat} (hle : f ≤ f') :
+    ancestors started true f' i = ancestors started true f i := by
+  induction hle with
+  | refl => rfl
+  | step hle ih => rw [ancestors_fuel_succ (chainLive_fuel h hle), ih]
+
+/-- The walk is the same from any two depths at which the chain is live. -/
+theorem ancestors_stable {started : List Item} {ended : List Id} {f f' : Nat} {i : Id}
+    (h : chainLive started ended f i = true) (h' : chainLive started ended f' i = true) :
+    ancestors started true f i = ancestors started true f' i := by
+  rcases Nat.le_total f f' with hle | hle
+  · exact (ancestors_fuel h hle).symm
+  · exact ancestors_fuel h' hle
+
+/-- What lies above an id in a live chain is live, and the walk goes on from
+it. -/
+theorem ancestors_split {started : List Item} {ended : List Id} {j : Id} :
+    ∀ {f : Nat} {i : Id}, chainLive started ended f i = true →
+      j ∈ ancestors started true f i →
+      ∃ pre f', chainLive started ended f' j = true ∧
+        ancestors started true f i = pre ++ j :: ancestors started true f' j
+  | 0, _, h, _ => by simp [chainLive] at h
+  | f + 1, i, h, hj => by
+    obtain ⟨it, hf, -, h'⟩ := chainLive_succ.1 h
+    rw [ancestors_succ hf] at hj ⊢
+    rcases h' with hh | ⟨k, hs, hk⟩
+    · simp [hh] at hj
+    · cases hh : it.hangs with
+      | false => simp [hh] at hj
+      | true =>
+        simp only [hh, hs, ite_true] at hj ⊢
+        rcases List.mem_cons.1 hj with rfl | hj
+        · exact ⟨[], f, hk, rfl⟩
+        · obtain ⟨pre, f', h1, h2⟩ := ancestors_split hk hj
+          exact ⟨k :: pre, f', h1, by rw [h2]; rfl⟩
+
+/-- A live chain never comes back to where it began. -/
+theorem not_above_itself {started : List Item} {ended : List Id} {f : Nat} {i : Id}
+    (h : chainLive started ended f i = true) : i ∉ ancestors started true f i := by
+  intro hi
+  obtain ⟨pre, f', h1, h2⟩ := ancestors_split h hi
+  rw [ancestors_stable h1 h] at h2
+  have := congrArg List.length h2
+  simp only [List.length_append, List.length_cons] at this
+  omega
+
+theorem chain_nodup {started : List Item} {ended : List Id} :
+    ∀ {f : Nat} {i : Id}, chainLive started ended f i = true →
+      (i :: ancestors started true f i).Nodup ∧
+        ∀ j ∈ i :: ancestors started true f i, j ∈ started.map (·.id)
+  | 0, _, h => by simp [chainLive] at h
+  | f + 1, i, h => by
+    have hno := not_above_itself h
+    obtain ⟨it, hf, -, h'⟩ := chainLive_succ.1 h
+    have hi : i ∈ started.map (·.id) := find_isSome_iff.1 (by rw [hf]; rfl)
+    rw [ancestors_succ hf] at hno ⊢
+    cases hh : it.hangs with
+    | false => simpa [hh] using hi
+    | true =>
+      rcases h' with hh' | ⟨j, hs, hj⟩
+      · rw [hh] at hh'; cases hh'
+      · simp only [hh, hs, ite_true] at hno ⊢
+        obtain ⟨h1, h2⟩ := chain_nodup hj
+        refine ⟨List.nodup_cons.2 ⟨hno, h1⟩, ?_⟩
+        intro k hk
+        rcases List.mem_cons.1 hk with rfl | hk
+        · exact hi
+        · exact h2 k hk
+
+theorem chainLive_length {started : List Item} {ended : List Id} :
+    ∀ {f : Nat} {i : Id}, chainLive started ended f i = true →
+      chainLive started ended ((ancestors started true f i).length + 1) i = true
+  | 0, _, h => by simp [chainLive] at h
+  | f + 1, i, h => by
+    obtain ⟨it, hf, hn, h'⟩ := chainLive_succ.1 h
+    rw [ancestors_succ hf]
+    refine chainLive_succ.2 ⟨it, hf, hn, ?_⟩
+    cases hh : it.hangs with
+    | false => exact .inl rfl
+    | true =>
+      rcases h' with hh' | ⟨j, hs, hj⟩
+      · rw [hh] at hh'; cases hh'
+      · refine .inr ⟨j, hs, ?_⟩
+        simpa [hs] using chainLive_length hj
+
+/-- A chain that is live at any depth is live at the depth `stands` walks. -/
+theorem chainLive_bounded {started : List Item} {ended : List Id} {f : Nat} {i : Id}
+    (h : chainLive started ended f i = true) :
+    chainLive started ended (started.length + 1) i = true := by
+  obtain ⟨h1, h2⟩ := chain_nodup h
+  have := h1.length_le_of_subset (l₂ := started.map (·.id)) (fun j hj => h2 j hj)
+  rw [List.length_cons, List.length_map] at this
+  exact chainLive_fuel (chainLive_length h) (by omega)
+
+theorem ancestors_append {started more : List Item} {ended : List Id} :
+    ∀ {f : Nat} {i : Id}, chainLive started ended f i = true →
+      ancestors (started ++ more) true f i = ancestors started true f i
+  | 0, _, h => by simp [chainLive] at h
+  | f + 1, i, h => by
+    obtain ⟨it, hf, -, h'⟩ := chainLive_succ.1 h
+    rw [ancestors_succ hf, ancestors_succ (find_append hf)]
+    rcases h' with hh | ⟨j, hs, hj⟩
+    · simp [hh]
+    · simp only [hs, ancestors_append hj]
+
+/-- Where every item that hangs names a started id, new items revive nothing. -/
+theorem chainLive_of_append {started more : List Item} {ended : List Id}
+    (hsrc : ∀ it ∈ started, it.hangs = true → ∃ j, it.src = some j ∧ (find started j).isSome) :
+    ∀ {f : Nat} {i : Id}, (find started i).isSome = true →
+      chainLive (started ++ more) ended f i = true → chainLive started ended f i = true
+  | 0, _, _, h => by simp [chainLive] at h
+  | f + 1, i, hi, h => by
+    obtain ⟨it, hf⟩ := Option.isSome_iff_exists.1 hi
+    obtain ⟨it', hf', hn, h'⟩ := chainLive_succ.1 h
+    rw [find_append hf] at hf'
+    cases hf'
+    refine chainLive_succ.2 ⟨it, hf, hn, ?_⟩
+    rcases h' with hh | ⟨j, hs, hj⟩
+    · exact .inl hh
+    · cases hh : it.hangs with
+      | false => exact .inl rfl
+      | true =>
+        obtain ⟨k, hk, hk'⟩ := hsrc it (find_mem hf) hh
+        rw [hs] at hk
+        cases hk
+        exact .inr ⟨j, hs, chainLive_of_append hsrc hk' hj⟩
+
+/-- Every id it hangs on is an id it came from. -/
+theorem ancestors_hang_sub {started : List Item} {j : Id} :
+    ∀ {f : Nat} {i : Id}, j ∈ ancestors started true f i → j ∈ ancestors started false f i
+  | 0, _, h => by simp [ancestors] at h
+  | f + 1, i, h => by
+    rw [ancestors] at h ⊢
+    cases hf : find started i with
+    | none => simp [hf] at h
+    | some it =>
+      cases hh : it.hangs with
+      | false => simp [hf, hh] at h
+      | true =>
+        cases hs : it.src with
+        | none => simp [hf, hs] at h
+        | some k =>
+          simp only [hf, hh, hs, Bool.not_true, Bool.and_false, Bool.false_eq_true, ite_false,
+            List.mem_cons] at h ⊢
+          exact h.imp id ancestors_hang_sub
+
+/-! ## A sound state -/
+
+theorem sound_parts {s : State} (h : s.sound = true) :
+    (s.started.map (·.id)).Nodup ∧
+    (∀ e ∈ s.ended, e ∈ s.started.map (·.id)) ∧
+    (∀ it ∈ s.started, it.hangs = true → ∃ j, it.src = some j ∧ (find s.started j).isSome) ∧
+    (∀ it ∈ s.started, it.slot = none ∨
+      (it.hangs = false ∧ it.kind ≠ .given ∧ it.kind ≠ .lent)) := by
+  simp only [State.sound, Bool.and_eq_true, distinct_iff, List.all_eq_true,
+    List.contains_iff_mem] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  refine ⟨h1, h2, ?_, ?_⟩
+  · intro it hit hh
+    have := (h3 it hit).1
+    cases hs : it.src with
+    | none => simp [hh, hs] at this
+    | some j => exact ⟨j, rfl, by simpa [hh, hs] using this⟩
+  · intro it hit
+    have := (h3 it hit).2
+    cases hs : it.slot with
+    | none => exact .inl rfl
+    | some _ => simpa [hs, not_or, and_assoc] using this
+
+theorem sound_of_parts {s : State}
+    (h1 : (s.started.map (·.id)).Nodup)
+    (h2 : ∀ e ∈ s.ended, e ∈ s.started.map (·.id))
+    (h3 : ∀ it ∈ s.started, it.hangs = true → ∃ j, it.src = some j ∧ (find s.started j).isSome)
+    (h4 : ∀ it ∈ s.started, it.slot = none ∨
+      (it.hangs = false ∧ it.kind ≠ .given ∧ it.kind ≠ .lent)) : s.sound = true := by
+  simp only [State.sound, Bool.and_eq_true, distinct_iff, List.all_eq_true,
+    List.contains_iff_mem]
+  refine ⟨⟨h1, h2⟩, fun it hit => ⟨?_, ?_⟩⟩
+  · cases hh : it.hangs with
+    | false => rfl
+    | true =>
+      obtain ⟨j, hs, hj⟩ := h3 it hit hh
+      simpa [hs] using hj
+  · rcases h4 it hit with hs | ⟨a, b, c⟩
+    · simp [hs]
+    · simp [a, b, c]
+
+/-! ## What the two tables ask of a right -/
+
+theorem entry_given {t : Table} (ht : t ∈ [Table.machine, Table.page]) :
+    (t.entry .given).startedBy = .give ∧ (t.entry .given).lasts = .once := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+  rcases ht with rfl | rfl <;> exact ⟨rfl, rfl⟩
+
+theorem entry_lent {t : Table} (ht : t ∈ [Table.machine, Table.page]) :
+    (t.entry .lent).startedBy = .lend ∧ (t.entry .lent).lasts = .whileSource := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+  rcases ht with rfl | rfl <;> exact ⟨rfl, rfl⟩
+
+/-- The source of a right that is started: a right the act stands on, held by
+its sender, that covers what is started. -/
+structure Sourced (a : Act) (started : List Item) (st : Start) (it : Item) (r q : Right) :
+    Prop where
+  src : st.src = some it.id
+  found : find started it.id = some it
+  stood : it.id ∈ a.standsOn
+  holder : it.holder = a.sender.who
+  payload : st.payload = .body (.right r)
+  covers : rightOn it a.place = some q
+  within : r.within q = true
+
+theorem given_start {t : Table} (ht : t ∈ [Table.machine, Table.page]) {a : Act}
+    {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {st : Start}
+    (hk : st.kind = .given) (h : startBacked t a started ended now si st = true) :
+    st.hangs = false ∧ st.slot = none ∧
+      ∃ it r q, Sourced a started st it r q ∧ it.hangs = false := by
+  obtain ⟨e1, e2⟩ := entry_given ht
+  simp only [startBacked, hk, e1, e2, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨-, h2⟩, -⟩, -⟩, h5⟩ := h
+  refine ⟨by simpa using h2.1, by simpa using h2.2, ?_⟩
+  split at h5
+  · rename_i p r it q _ hp hsi hq
+    cases hs : st.src with
+    | none => simp [hs] at hsi
+    | some i =>
+      simp only [hs, Option.bind_some] at hsi
+      obtain ⟨h1, h2, h3, h4⟩ := srcItem_spec hsi
+      subst h1
+      simp only [hs, Option.bind_some, hsi] at hq
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at h5
+      exact ⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, h5.2⟩, h5.1.1⟩
+  · cases h5
+
+theorem lent_start {t : Table} (ht : t ∈ [Table.machine, Table.page]) {a : Act}
+    {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {st : Start}
+    (hk : st.kind = .lent) (h : startBacked t a started ended now si st = true) :
+    st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
+  obtain ⟨e1, e2⟩ := entry_lent ht
+  simp only [startBacked, hk, e1, e2, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨-, h2⟩, -⟩, -⟩, h5⟩ := h
+  refine ⟨h2.1.1, by simpa using h2.2, ?_⟩
+  split at h5
+  · rename_i r it q hp hsi hq
+    cases hs : st.src with
+    | none => simp [hs] at hsi
+    | some i =>
+      simp only [hs, Option.bind_some] at hsi
+      obtain ⟨h1, h2, h3, h4⟩ := srcItem_spec hsi
+      subst h1
+      simp only [hs, Option.bind_some, hsi] at hq
+      simp only [Bool.and_eq_true] at h5
+      exact ⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, h5.1.1⟩⟩
+  · cases h5
+
+/-- What a voice has to hold: it names a content, it is her own, it comes from
+an ownership of hers that the act stands on, and it is signed where it has to
+be. -/
+theorem voice_payload {t : Table} {a : Act} {started : List Item} {ended : List Id}
+    {si : SignIns} {st : Start} (hk : st.kind = .voice)
+    (h : payloadOk t a started ended si st = true) :
+    ∃ c, st.payload = .names c ∧
+      (∃ j, st.src = some j ∧ (find started j).isSome = true) ∧
+      (voiceSigned t started c = false ∨ signed a si = true) := by
+  simp only [payloadOk, hk] at h
+  cases hp : st.payload with
+  | body _ => simp [hp] at h
+  | names c =>
+    simp only [hp, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
+    refine ⟨c, rfl, ?_, h.2⟩
+    have h1 := h.1.2
+    cases hs : st.src with
+    | none => simp [hs] at h1
+    | some j =>
+      refine ⟨j, rfl, ?_⟩
+      cases hf : find started j with
+      | none => simp [hs, hf] at h1
+      | some _ => rfl
+
+theorem backed_parts {t : Table} {a : Act} {started : List Item} {ended : List Id}
+    {now : Stamp} {si : SignIns} (h : Backed a started ended now si t = true) :
+    (a.sender.who = .system ∨ a.sender.verifier ∈ si.ways) ∧
+    (∀ st ∈ a.starts, startBacked t a started ended now si st = true) ∧
+    (∀ e ∈ a.ends, endBacked t a started ended now e = true) := by
+  simp only [Backed, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, beq_iff_eq,
+    List.contains_iff_mem] at h
+  exact ⟨h.1.1.1, h.1.2, h.2⟩
+
+end Machine.Proofs

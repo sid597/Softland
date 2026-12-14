@@ -4,3 +4,6 @@ import Machine.Pairs
 import Machine.Proofs.Basic
 import Machine.Proofs.Shape
 import Machine.Proofs.Silence
+import Machine.Proofs.Chains
+import Machine.Proofs.Grounding
+import Machine.Proofs.CleanEnd
