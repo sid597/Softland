@@ -1,0 +1,324 @@
+# Softland — the machine under the laws of Waist 1
+
+Written 14 December 2026 by the session that merged five independent readings
+of [LAWS.md](LAWS.md) (commit `4f2c7972`).
+
+**What is his and what is a session's.** Every line here is a session's.
+Nothing on this page is Sid's decision. Nothing is proved and nothing was run:
+the small counterexamples were worked by hand. `LAWS.md` stays the authority.
+Where the machine needs the page to change, the line carries **(P n)** or
+**(L n)** and the question is in [PASS-3.md](PASS-3.md).
+
+**How it was made.** Four blind math papers on `LAWS.md`; five syntheses of
+them (this session's and four others'); then three rounds in which the other
+four sessions tried to break the merge. Only the first round was independent:
+after it the sessions had read each other, so their agreement is weaker
+evidence than its count suggests. Each round still found real breaks, the last
+one in this session's own fix.
+
+## 1. The machine in one paragraph
+
+A line is a growing list of acts. Each act is judged once, at the later of its
+own stamp and what its place has reached. It is taken when three things hold:
+every id it touches is at the stage the act needs (**Live**), the sender and
+the ids she stands on cover what the act does (**Backed**), and no refuser
+that reaches the act's level objects (**Allowed**). A taken act starts items,
+ends ids and moves its place's clock. A refused act changes nothing. All the
+rest is one table of kinds.
+
+## 2. Words
+
+- **Line.** A lane or the base. The line is the record: every act with its
+  verdict, in order (laws 1, 2). A receipt is a read of the line.
+- **Item.** A thing with an id. It starts once and ends at most once, and its
+  id is never used again. Example: a permission, an ownership, a row, a stored
+  rule, a hold on bytes, a key, a voice, a challenge, the lane's "open".
+- **Place.** A part, or the fixed path (law 7). Every act has one place
+  **(P11)**.
+- **Stamp.** (base point, rules edition); on the fixed path also the door's
+  time. "Later of" is taken coordinate by coordinate.
+- **Judging point.** The later of what the act's place has reached and the
+  act's own stamp. In the base, its base point is the act's own position
+  **(L2)**.
+- **Slot.** A place that holds one value at a time: the lane's owner state, a
+  cell `[part entity key]`, a rule, a limit, a setting.
+- **W.** The winning sets of an owner state: the sets of owners whose weights
+  reach T.
+- **Root person.** The person at the top of a chain of lends. Agents, runs and
+  stored reactions only borrow, so every chain ends at a person.
+
+## 3. What the judge reads
+
+Three things, each a fold of the taken acts, each only growing:
+
+- **started** — the items in order: id, kind, holder, place or slot, payload,
+  the id it came from, whether it hangs on that id, its stamp;
+- **ended** — a set of ids;
+- **reached** — a stamp for each place.
+
+These are folds of the three and add no information: the latest item of a
+slot, the rows of a cell since its last replacing write, the open challenges,
+the count for each (root person, part), whether an id's chain is live.
+
+## 4. An act
+
+Id, sender with her sign-in outcome (person, verifier, base point: law 31),
+one place, stamp, the items it starts, the ids it ends by name, the ids it
+stands on.
+
+## 5. The verdict
+
+Three functions. Each has a closed list of inputs.
+
+**Live** (the act; started; ended)
+
+- Each id it starts is new.
+- Each id it ends by name is started and not ended.
+- Each id it stands on is started and not ended, and so is every id it hangs
+  on, up its chain. The chain has a maximum length **(L6)**.
+- If it names the latest item of a slot, that item is still the latest.
+
+**Backed** (the act; started; ended; the base's sign-in ways and keys at the
+judging point; the table)
+
+- The sender is who the act says: her sign-in way is live in the policy at the
+  judging point **(L1)**, and her key signs where the kind asks.
+- She holds each right she stands on.
+- Each voice the act cites is live, is held by an owner in the owner state the
+  act stands on, and names this act's content.
+- What she stands on covers what she does:
+  - a write stands on a write right for its part;
+  - a started right is no wider than the id it comes from; giving to a person
+    needs the right to give; it hangs if its source hangs;
+  - an end is sent by one of those the table lets end that id;
+  - a one-owner act stands on a live ownership;
+  - a T-act stands on the current owner state, and its voices' holders are a
+    winning set of it, or of the reduced sets for a removal by silence (§9).
+
+**Allowed** (the act; the sender's view of its place; the lane's "open"; the
+policy at the judging point; the base's record of the persons the act names;
+the code's constants)
+
+- No refuser that reaches the act's level objects (§6).
+
+## 6. Refusers and levels
+
+| Refuser | Reaches |
+|---|---|
+| The code: ceilings on any act (law 49); on a proposed owner state, laws 16, 17 and 18 counted per person **(L4)**, and law 21's "changes nothing else" for a removal | every level; fixed, not data |
+| Close | 1–3 |
+| Limits: the lower of the lane's limit and the base's cap **(L13)**, against the count of the root person in the part **(L5)** | 2–3 |
+| Rules: the part's stored rules and the base's global rules **(P13)**, each run on what the sender may see **(P10)** | 3 |
+
+| Level | An act that |
+|---|---|
+| 0 | only ends ids, or leaves a mark on the fixed path that nothing guards: an "I am here", a voice for a level-0 act |
+| 1 | changes a control: a rule, a limit, a setting, the owner state, close, a challenge |
+| 2 | starts a right |
+| 3 | starts a row, with or without a hold on bytes |
+
+- A rule or a limit is lifted by an act below its reach, so neither can block
+  its own removal.
+- **Must take.** A rightful end, within the ceilings, from a sender whose
+  sign-in way is live, is taken in every state and for every data setting.
+  "Nothing can refuse" (laws 19, 20, 21) is true of refusers, not of Backed.
+- **The level-0 lemma.** Ending an id at level 0 never turns a refused act
+  into a taken one, given all four: one line; a fixed judging point (any taken
+  act can move a clock); limits that count acts and not things held; a judging
+  point that does not depend on the sender's see. Ending an ownership fails it
+  (silence widens what the others can do), which is why that needs an owner
+  act.
+
+## 7. Slots
+
+A slot's value is its latest item. A start into a slot may name the item it
+found latest, and is refused if that item is no longer the latest:
+
+- the **owner state**: must name it (law 17). After one taken owner act the
+  named state is no longer the latest, so at most one owner act lands per
+  owner state. This holds by shape;
+- a **row**: may name it, with `:replaces`, and needs see (law 39);
+- a **rule, limit or setting**: never names it. The latest wins.
+
+For rows **(P5)**: a plain write supersedes nothing. A replacing write, once
+taken, supersedes every earlier row of its cell. The conflict is the rows of a
+cell since its last replacing write, when there is more than one. `:based-on`
+is recorded and never read by the judge **(L11)**.
+
+Slot items never enter **ended**. That set holds only ids ended by name:
+rights, holds, keys, voices, ownerships, the lane's "open".
+
+## 8. T-acts and voices
+
+The T-acts are the owner act, the close, erasing another's bytes, erasing
+another's entry in the email vault, and a change to the base's global rules
+(law 52). Each stands on the current owner state; the owner act also names it
+as the state it replaces **(P2)**.
+
+A voice is an act of one owner. It has to be a separate act that lands first:
+an act carries one signed-in person, and an act is judged once (law 2). It
+starts an item that names the T-act's content (kind, payload, the owner state
+it stands on) and hangs on her ownership. It takes the level of the act it
+names. She may end it. When the owner state is replaced, every act that stood
+on it is dead, and so are the voices that named those acts.
+
+## 9. Silence and answering
+
+- **Silence.** Removing the timed-out owners leaves R. The new winning sets
+  are those of W that lie inside R, with R itself added. For weights of at
+  least 1 this equals law 21's "lower of T and the weight of the owners who
+  remain". Weights (5, 0, 1) with T = 6 show the floor of 1 cannot be dropped.
+  Weights (2, 2, 2) with T = 5 show why law 21 lets several be removed in one
+  act.
+- **Answering.** A challenge against her is open until a later "I am here" of
+  hers or a later voice of hers **(P4)**. Her time has run out when some open
+  challenge started at least the set time before now, where now is the later
+  of the fixed path's clock and the act's stamp. A second challenge changes
+  nothing **(L7)**.
+
+## 10. Reading
+
+A part is served to those with a live see now, at every hop (laws 35, 37). A
+row is value, hide or inherit; layers compose as "the topmost row that is not
+inherit". Which row of a cell shows as newest is a default worked out at read.
+A conflict is shown to the part's readers only **(L11)**. No read is an input
+of §5.
+
+## 11. The table of kinds
+
+This is the only domain parameter. Each entry is who backs the act and its
+level.
+
+| Kind | Started by · level | Lasts | Ended by · level |
+|---|---|---|---|
+| Row | sender's write on the part · 3 | — | superseded by a replacing write (§7) |
+| Right, given | sender's right, with the right to give · 2 | once | holder; giver while the id she gave from is live **(L3)**; any one owner · 0 |
+| Right, lent (agent, run, reaction, release) | sender's right; for a release, her see on the source **(L12)** · 2 | while its source | holder; a lender above; any one owner · 0 |
+| Hold on bytes | the upload, with its row · 3 | once | its writer **(L17)**; W for another's · 0 |
+| Rule, limit, setting | any one owner · 1 | until replaced | setting or lifting is a new value · 1 |
+| Ownership | only inside an owner act | once | only inside an owner act |
+| Owner state | W of the state it names · 1 | until replaced | the next owner act; the reduced sets after silence |
+| Lane | not on the page **(P12)**; its first owner state must meet law 18 | | close, by W · 1; never the base |
+| Voice | the owner, signed where signatures are on · the level of the act it names | while her ownership | herself · 0 |
+| Challenge | any one owner against another · 1 | until answered | derived (§9) |
+| "I am here" | the owner herself **(P3)** · 0 | a mark | never |
+| Global rule (base) | W, or whoever W handed the part to **(P7)** · 1 | until replaced | the same |
+| Key, sign-in way, cap (base) | not on the page **(P7)** | | |
+| Vault entry | the door | once | its person; W of the base for another's · 0 |
+
+## 12. Shape, theorem, parameter
+
+**By shape** (true for every table): laws 1, 2, 6, 7, 8, 9, 14, 15, 19, 25,
+26; refuse-only in 13; removed law 10; the input laws 3 and 31; "no rule reads
+an index", "no verdict reads through layers", "no verdict reads the bytes";
+one owner act per owner state; a reaction fires once (an id starts once);
+"falls with its lender" in 42 and 45; independence of holds in 47; law 50's
+cap.
+
+**Theorems** (need a proof): law 4 across interleavings; law 27; silence keeps
+law 18 for every number of owners; the per-part clock is forced; the level-0
+lemma; must take; nothing lent ends its source; an end by one owner can be
+undone by another, up to id, exactly when nothing was lent under it.
+
+**Parameters** (table entries or constants; the calls and locks live here):
+16, 17, 18's second rule, 20, 21, 22, 23, 28, 29, 30–33, 38, 40, 43–44,
+49–51, and 52. Law 52 is a column of the table, not a theorem: three
+rationales were tried for it and each misses a different case **(L9)**.
+
+## 13. What the machine assumes of the door
+
+Every statement about time, freshness or liveness holds only under three
+things the page does not yet say **(P14)**:
+
+1. the base point a door stamps is at most a stated distance behind;
+2. the time a door stamps is at most a stated distance ahead (otherwise one
+   owner and one early stamp remove every other owner of a timer lane);
+3. flood control never drops a level-0 act or an "I am here".
+
+## 14. What would break it
+
+The machine falls if a law's check needs a fourth function, an input outside
+the lists of §5, or a fourth component in §3.
+
+## 15. The measure
+
+Fixed before any candidate is looked at:
+
+- the interface: acts and reads in, verdicts and read results out;
+- rows: each law stated on the interface, with must-take laws, frame laws
+  (which acts may not change which views) and commutation laws (two acts in
+  different places, neither naming an id the other starts or ends, swap with
+  no change in verdicts or per-part reads). Each row has a bite pair;
+- columns: today's setting; every table value; every finite winning family
+  that meets law 18; rules that read the sender's own acts; the new owner's
+  consent; a bound on door lag. A column is a family, not a list of cases.
+
+Gate: no axioms beyond Lean's and nothing unproved; settings are plain data;
+well-formedness is decidable and never mentions the judge; "never" laws and
+level-0 "must take" laws hold for every raw setting, malformed included; each
+bite pair passes and a mutant of the candidate fails it; every state component
+and table field has two values that some column tells apart. Rows that touch
+an open question of `PASS-3.md` are pending.
+
+Measure: the set of certified cells (law, column), each one theorem for all
+histories and all members of the column. One candidate is strictly better when
+its set strictly contains the other's. Sets that do not nest are not ranked.
+Each row also carries a readout: independent (a witness is shown), derived
+(proved from the others) or unknown.
+
+## 16. Lean plan
+
+`proofs/` is a Lake project on Lean 4.36.0. `NOW.md` lists the trees already
+there (`Softland/`, `Softland/M0`, `Softland/M1`, `sketch-2026-12-13/`); this
+session opened none of them, and did not read `PATH2-BUILD-SPEC.md`, so where
+the new files sit beside the planned `Softland/Path2/` is the build session's
+to settle.
+
+**Core, about 330 lines, computable.** Stamps; winning families with the
+weighted instance and the silence operation; items and the three components;
+the table as data; Live, Backed, Allowed, step and run; views; a bytes map
+that no judge type mentions. The page as written is one table value, and each
+repair is another.
+
+**Track A — waits on nothing.**
+
+1. Shape: a refused act is the identity; the state only grows; verdicts are
+   equal under any bytes map, index or other lane; one owner act per owner
+   state; an act id is used once.
+2. Silence: law 18 and "no two disjoint winning sets" are kept for every
+   winning family; equality with the page's rule for weights of at least 1;
+   the witnesses of §9; a race at (1,1,1,1; 2) and none at (2,2,2; 3); no
+   single (weights, T) gives "a majority of founders and of investors".
+3. Grounding: an end unseats exactly what was lent below it; re-giving revives
+   nothing; law 27; no start exceeds its source; no give under a lend; nothing
+   lent ends its source; the clean-end condition.
+4. Floor: must take; the level-0 lemma with one counterexample for each
+   dropped hypothesis.
+
+**Track B — findings about the page.** The counterexamples run now; the
+positive halves wait for `PASS-3.md`.
+
+5. The writer who cannot see: no judge gives her the part's clock, her
+   verdict, and a verdict that depends only on her view. The view is taken per
+   root person.
+6. Authority seams: global rules changed below T through a handed part;
+   another's key written; a voice for a close that survives a change of owner
+   state; an erase by T in a closed lane; one person with two ownerships.
+7. The base and doors: the stale read inside the base; the window in which a
+   revoked key still passes; capture by a time stamp ahead; removal below T by
+   a revoked sign-in way and one challenger.
+8. Stale: the three-act trace that separates the meanings of §7.
+
+Then the harness for §15, and the refinement from this fold machine to a store
+with bounded tables. That last step is where Rama enters.
+
+## 17. Seeds
+
+Each is a table value or a column, not more machine: seat kinds as stored
+winning sets; a threshold for each owner power; a root of identity in the
+policy with proofs on acts; time read from the base point (cost: a heartbeat
+in the base, and one early time there moves every lane's timers); groups as
+lenders (the one case where giver and lender would differ, so the stored
+record may want two fields where the Lean core uses one edge and a bit); a
+second base as a second coordinate of the stamp; a retention label beside the
+audience label.

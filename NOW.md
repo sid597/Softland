@@ -5,6 +5,8 @@
 
 > **Laws of Waist 1 — 14 Dec 2026:** [`proofs/LAWS.md`](proofs/LAWS.md) holds the laws from Sid's eleven decisions of 13–14 Dec, changed on 14 Dec in a second pass after two Lean sessions tested them (eight calls of his and one list he approved whole; law 10 removed, law 52 added; the page's last section lists them). They answer Path-2 calls **#2** (its `pass` state is law 38's "inherit", `proofs/PATH2-BUILD-SPEC.md:41`), **#3, #4, #5, #6, #7** and the base-copy half of **#9** in the table below; that table's rows are not yet rewritten to match. Still open: **#1** (act id), **#8** (task count) and the depot half of **#9**. Waist 2 is deferred. `proofs/PATH2-BUILD-SPEC.md` and Briefs B–H predate these laws (weights, parts in the key, two door stamps) and are not yet reconciled with them.
 
+> **Machine under the laws — 14 Dec 2026** `[Session proposal — awaiting Sid]`: [`proofs/MACHINE.md`](proofs/MACHINE.md) states one machine under `LAWS.md` (three things the judge reads, three verdict functions, a chain of four levels, one table of kinds), merged from five sessions' readings and three review rounds. [`proofs/PASS-3.md`](proofs/PASS-3.md) holds what it needs from Sid: 13 choices (6 marked `[shape]`, on the road to the first kept act) and a list of 18 lines. **Nothing in either is proved or run**, and neither changes `LAWS.md`. Committed on local `main`, not pushed. Next: Sid's Pass 3; a Lean build of `MACHINE.md` §16 Track A, which waits on nothing; then `PATH2-BUILD-SPEC.md` and Briefs A–H reconciled with the answers.
+
 ---
 
 ## 1. Direction & Heuristic
