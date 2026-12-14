@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **running** |
 | 2b | reprove | waits for 2a |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile **done**; build D **done**; builds B, C, E **running**; F waits for a slot; the Lean branch waits for 2a |
+| 4 | the chain | reconcile **done**; builds B, D **done**; builds C, E, F **running**; the Lean branch waits for 2a |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -97,6 +97,14 @@ Committed so far: `3842678e` (steps 0 and 1).
   where the Lean and the laws differ, in `MORNING.md`. The law-45 point was
   sent to mend-core, which was still running.
 - **Build E** started in the slot D left.
+- **Build B** (opus, high) returned: branch `path2/stands`, worktree
+  `/mnt/data/projects/Softland-path2-stands`, code in `9c46e7d4`, report in
+  `d7480be7` (`builds/B-report.md` on that branch). 14 sentences pass, 12
+  shown red once, 10,000 generated histories. Two missing shapes (how a
+  stored reaction is written as a party; a release names no target) and
+  three places where the Lean and laws 24 and 45 differ, in `MORNING.md`.
+  The three were sent to mend-core, which was still running.
+- **Build F** started in the slot B left.
 
 ## Still owed by the main thread
 

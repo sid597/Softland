@@ -164,3 +164,26 @@ as the machine standing is yours to say.
     the other way may be right.
   - Its check against the Lean uses a stand-in for Backed, which is another
     build's work: it checks D's own parts, not Backed.
+- **Build B, whether a permission stands** (opus, high): done, on branch
+  `path2/stands` (worktree `/mnt/data/projects/Softland-path2-stands`, code
+  in `9c46e7d4`). Two new files and its report, `run-2/builds/B-report.md`
+  on its branch, which has a section "For Sid". 14 sentences pass, 12 were
+  shown red once, and one ran 10,000 generated histories. Not merged.
+  - **Two missing shapes:** no page says how a stored reaction is written
+    as a party, and a release names no target.
+  - **Three places where the Lean differed from the laws,** each followed
+    as the law says in the build, and each sent to the session mending the
+    core: the Lean lends to any agent without the right to give (law 24
+    says her own agent); it does not ask that a release comes from a person
+    (law 45); it lets a person give to herself from her own permission
+    (law 24).
+  - **Two sentences of the laws that could not be built as worded:**
+    law 25's "capped by what its lenders hold now" adds nothing when an item
+    never changes after it starts, and would need a cap read at each
+    decision if a permission could be narrowed in place, as today's store
+    allows; law 28's "the same four can see it" was not one of the build's
+    questions.
+  - **A reading you have not been asked about (law 43):** D lends to E, a
+    person, and E lends on to E's agent. The build counts that agent's acts
+    against D, the top of the chain, as the Lean does. Law 43's words, "what
+    a person's agents do counts against her", could mean E.
