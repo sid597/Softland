@@ -102,6 +102,8 @@
 
 ## 4. Parallel Build Queue (`proofs/PATH2-BUILD-SPEC.md §5`)
 
+> **Run 2, 15 Dec 2026:** briefs A–H were written again against the laws of the third pass, one file each, under [`src/proposal/waist1-machine-2026-12-15/run-2/builds/`](src/proposal/waist1-machine-2026-12-15/run-2/builds/), with every stored shape for Sid in [`shapes.md`](src/proposal/waist1-machine-2026-12-15/run-2/shapes.md) and each row of the spec held against the laws in [`reconcile-report.md`](src/proposal/waist1-machine-2026-12-15/run-2/reconcile-report.md). Build from those, not from the spec's §5. B–F run in run 2, each in a worktree `/mnt/data/projects/Softland-path2-<name>`; G after them; **A and H wait for Sid** (`shapes.md` section 16, the number of tasks). Where a row below differs from its brief, the brief stands: D also owns `gate/live.clj`; C may split off `gate/silence.clj` and `gate/signing_keys.clj`; G also owns a new `proofs/Conform/**` and two stanzas of `proofs/lakefile.toml`, and compares against `proofs/Machine/Core.lean`, not the unstarted `Path2/Exe.lean`.
+
 > **Governance:** Sid confirmed Path 2 on 13 Dec 2026. **Briefs B–G and both Step 0s are UNBLOCKED NOW** (new pure files, conformance harness, read-only audits; no stored shapes touched). **Calls #1–#9 are answered** (`proofs/LAWS.md`, 13–15 Dec; the table in section 2). **A** and **H** now wait on `PATH2-BUILD-SPEC.md` and their briefs being reconciled with the third pass of the laws: the spec still says a digest id, one task and one depot.
 
 | Brief | Branch | Status | Exact File Ownership |
@@ -110,7 +112,7 @@
 | **C** | `path2/voices` | **UNBLOCKED NOW** | New: `src-store/softland/store/gate/voices.clj`, `test-store/softland/store/voices_proof.clj` |
 | **D** | `path2/line-editions` | **UNBLOCKED NOW** | New: `src-store/softland/store/record/judged.clj`, `gate/editions.clj`, `test-store/softland/store/editions_proof.clj` |
 | **E** | `path2/read-cover-fence` | **UNBLOCKED NOW** | New: `src-store/softland/store/read_path/cover.clj`, `read_path/fence.clj`, `test-store/softland/store/cover_fence_proof.clj` |
-| **F** | `path2/outbox` | **UNBLOCKED NOW** | New: `src-store/softland/store/outbox.clj`, `test-store/softland/store/outbox_proof.clj` |
+| **F** | `path2/allowed-intents` (was `path2/outbox`) | **Re-scoped 15 Dec by the reconcile of run 2** `[Session proposal — awaiting Sid]`: the outbox as a gate table is gone under law 15; F builds the table of kinds, the levels, the refusers and a fold of open intents | New: `src-store/softland/store/gate/kinds.clj`, `gate/allowed.clj`, `intents.clj`, `test-store/softland/store/allowed_proof.clj`, `intents_proof.clj` |
 | **G** | `path2/conformance` | **UNBLOCKED NOW** | `proofs/compare/**` (harness M0/gate → M1 → `Path2/Exe.lean` `core`; needs L1/L2) |
 | **A (Step 0)** | read-only | **DONE** (15 Dec 2026) | Audit `:act-id`, digest, and `:version` gating in `act.clj` + `door/*` (changes nothing): [`audit-act-door.md`](src/proposal/waist1-machine-2026-12-15/audit-act-door.md) |
 | **H (Step 0)** | read-only | **DONE** (15 Dec 2026) | `rama-pitfalls` inventory of `module/*` (both `streaming_gate` & `microbatch_gate` are live today, `src-store/softland/store/module.clj:83-84`); verdict `NEEDS-REVISION`: [`audit-module-rama.md`](src/proposal/waist1-machine-2026-12-15/audit-module-rama.md) |

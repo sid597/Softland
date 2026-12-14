@@ -35,8 +35,8 @@ reply of a subagent. All files named without a folder are in this one,
 | `fusion.md` | carbon, through agy | mend-core's reply | `proofs/Fusion/`, `fusion-report.md` |
 | `check.md` | neon, through agy | gate-1's reply | `check-neon.md` |
 | `proofs.md` | opus, high | gate-1's reply and the reprove's reply | `proofs/Machine/Proofs/Laws/`, `proofs/Machine/Proofs/LawsCheck.lean`, `proofs-report-2.md` |
-| `builds/B.md` to `F.md` | opus, high, one worktree each | reconcile's reply | a branch each, a report each under `builds/` |
-| `builds/G.md` | opus, max, a worktree | the five builds | the harness, its report |
+| `builds/B.md` to `F.md` | opus, high, one worktree each (`/mnt/data/projects/Softland-path2-<name>`) | reconcile's reply | branches `path2/stands`, `path2/voices`, `path2/line-editions`, `path2/read-cover-fence`, `path2/allowed-intents`; a report each on its branch, `builds/<letter>-report.md` |
+| `builds/G.md` | opus, max, a worktree | the five builds, and the mended core committed on `main` | branch `path2/conformance`, the harness, its report |
 | `builds/A.md`, `builds/H.md` | not run in this run | Sid: `shapes.md`, the number of tasks | — |
 
 At most four run at a time.
@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **running** |
 | 2b | reprove | waits for 2a |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile **running**; the rest waits for 2a |
+| 4 | the chain | reconcile **done**; builds B, C, D **running**; E, F wait for a slot; the Lean branch waits for 2a |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -77,6 +77,24 @@ Committed so far: `3842678e` (steps 0 and 1).
   defines the overlay used in the claim that picking a winner commutes with
   putting layers together, and the two sides of that dispute differ on
   whether an overlaid inherit carries the upper or the lower act's time.
+
+- **Reconcile** (fable, xhigh) returned: `reconcile-report.md`,
+  `shapes.md`, `builds/A.md` to `H.md`, a paragraph at the top of
+  `proofs/PATH2-BUILD-SPEC.md`. Ready: B to F. G after them and after the
+  mended core is on `main`. A and H wait for Sid. It did not hold its pages
+  against `mend-core-report.md` (not on disk when it ended), only against
+  `Core.lean` mid-mend; its report's last section says what to hold again.
+  Brief F was re-scoped (the outbox is gone under law 15; F builds Allowed,
+  the table of kinds and the intents fold). All of it is in `MORNING.md`.
+- **Builds B, C, D** started, each from its brief, each making its own
+  worktree.
+
+## Still owed by the main thread
+
+- When mend-core replies: hold `reconcile-report.md`'s last table against
+  `mend-core-report.md`; commit the mended core; start the reprove and
+  gate 1, then the fusion (agy), then E and F as slots free.
+- After each agy run: `git status`, to see that it changed only its files.
 
 ## Choices of this session that the opener did not make
 

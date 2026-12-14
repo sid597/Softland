@@ -1,5 +1,26 @@
 # PATH2-BUILD-SPEC — building `src-store` from the unified mathematics
 
+**Read this first (added 15 December 2026).** This page is of 13 December,
+from before the laws of Waist 1 had their present form
+([LAWS.md](LAWS.md), third pass), and its body below is kept unchanged as
+the record. The laws have turned these parts: the act's id is not a digest
+(§1.2; answer 8, law 54); a person's act carries no cause, and no reserved
+key holds one (§1.1; law 42); a fact sits in a part of its lane (§1.1 and
+`$$says`; law 34); the module has two depots, two gates and several tasks,
+and each task holds the base's policy and each person's standing and keys
+by base point (§2 and calls 8 and 9; answers 9 to 11); holders and a number
+give way to weighted voices against T, and a give stands when its giver
+ends (§2.2 and calls 5 and 6; laws 17, 18 and 26); the outbox is no table of
+the gate (§2.2; law 15); the Lean files of §3 were never started, and the
+machine is `proofs/Machine/` now. All nine calls of §4 are answered. Every
+row of this page is held against the laws in
+[reconcile-report.md](../src/proposal/waist1-machine-2026-12-15/run-2/reconcile-report.md);
+the briefs A to H, written again, are under
+[run-2/builds/](../src/proposal/waist1-machine-2026-12-15/run-2/builds/);
+every stored shape, for Sid to read once, is
+[shapes.md](../src/proposal/waist1-machine-2026-12-15/run-2/shapes.md). Build
+from those, not from §5 below.
+
 13 December 2026. A session's delegation spec, written on the prompt Sid pasted
 ("Path 2: build from the unified mathematics"). Nothing here is decided by being
 written here: every change to a stored form is his (§4). No Lean and no code was

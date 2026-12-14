@@ -16,8 +16,13 @@ step by step, is in [START.md](START.md).
    held against the third pass: stands, restated or retired. Each new or
    changed one is marked **[new, unread]**. *(Being written by the mend of
    the core.)*
-4. **`shapes.md`** in this folder: every stored shape and what an act
-   carries, to read once. *(Comes out of the reconcile step.)*
+4. **[shapes.md](shapes.md), section 16 first.** Every stored shape and
+   what an act carries, to read once. Section 16 is what is yours in one
+   list: eleven open forms, each with a recommended letter and nothing built
+   on it, and the places where two laws, or a law and a ruling of yours, do
+   not agree. Two are one-way doors, marked ⛔: the bytes of an act id
+   (section 14) and the number of tasks (section 15: 64 is recommended, 32
+   is the other, and brief H owes you a measurement first).
 
 When you want the math that was left off the machine page:
 [seeds-in-symbols.md](seeds-in-symbols.md), 30 entries in symbols with
@@ -115,4 +120,28 @@ as the machine standing is yours to say.
 
 ## What the loops returned
 
-*(Filled in as each returns.)*
+- **The reconcile** (fable, xhigh). `reconcile-report.md`, `shapes.md`, and
+  the eight briefs written again under `builds/`. It was not held against
+  the mend's report, which was not on disk when it ended; it was held
+  against the Lean core as it stood mid-mend.
+  - **Brief F is not the outbox any more.** Under law 15 a call out is an
+    intent on a line, a row, so the outbox as a table of the gate is gone.
+    No brief of the spec owned the third verdict function (the table of
+    kinds, the levels, the refusers), and F now builds that, with a fold of
+    open intents. Its branch is `path2/allowed-intents`. That is the
+    reconciling session's choice, and yours to turn.
+  - **Five places where two laws, or a law and a ruling of yours, do not
+    agree, beyond step 0's:** law 5's four stamps against law 31's sign-in
+    outcome, a fifth thing only the door can put on an act; law 54's
+    "sender's half" that the gate checks against its "shows no sender" (both
+    hold only for a hash); 2 December's making act sent as `:system` against
+    laws 54 and 55; 13 October's copy of the base for readers against
+    answer 11; and three things in your rulings on permissions that no law
+    names (a permission for one exact act, everyone as a holder, a
+    permission changed in place).
+  - **Two shapes nobody had asked about:** whose agent an agent is when it
+    makes a lane, and what a base point counts (`shapes.md` 2a, 2b).
+  - **The `rama-pitfalls` verdict on the design is NEEDS-REVISION** on two
+    items: ceilings with no number, and a stamp ahead of a task's copy of
+    the base, which rests on law 58's "only a door appends".
+  - A and H are written and not run: they wait for you.
