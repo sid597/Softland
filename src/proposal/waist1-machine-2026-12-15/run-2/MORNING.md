@@ -187,3 +187,26 @@ as the machine standing is yours to say.
     person, and E lends on to E's agent. The build counts that agent's acts
     against D, the top of the chain, as the Lean does. Law 43's words, "what
     a person's agents do counts against her", could mean E.
+- **Build C, owners and voices** (opus, high): done, on branch
+  `path2/voices` (worktree `/mnt/data/projects/Softland-path2-voices`, code
+  in `56bede8d`). Four new files (`gate/voices.clj`, `gate/silence.clj`,
+  `gate/signing_keys.clj`, the proof) and its report,
+  `run-2/builds/C-report.md` on its branch. 14 sentences pass and each was
+  shown red. Not merged.
+  - **A finding for you, traced by the builder in a scratch run:** a
+    challenge sent while the timer is off counts from the moment the owners
+    switch the timer on. In its trace an owner's time had run out one unit
+    after the switch. The laws allow it and so does the Lean. Worked by
+    hand by the main session and not run: those who can switch the timer on
+    can already pass any owner act, and a voice of hers on the switch
+    answers the old challenge, so no case was found in which it gives
+    anyone a power they lacked.
+  - **Three missing shapes:** no sender is kept for an owner act or a
+    close, so under the wider reading of what answers a challenge (the one
+    that was stated to you, law 21 above) neither can answer; whether a
+    voice is lent, and whether the line is the base, each had to come in
+    from the caller.
+  - **Two places where it left the brief's letter:** an act's content
+    leaves out the owner state, as law 53 keeps the two apart; and the rule
+    for a closed lane has to read inside a voice's content to tell what the
+    voice is for.

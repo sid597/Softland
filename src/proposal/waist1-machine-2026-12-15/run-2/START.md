@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **running** |
 | 2b | reprove | waits for 2a |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile **done**; builds B, D **done**; builds C, E, F **running**; the Lean branch waits for 2a |
+| 4 | the chain | reconcile **done**; builds B, C, D **done**; builds E, F **running**; the Lean branch waits for 2a |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -105,6 +105,12 @@ Committed so far: `3842678e` (steps 0 and 1).
   three places where the Lean and laws 24 and 45 differ, in `MORNING.md`.
   The three were sent to mend-core, which was still running.
 - **Build F** started in the slot B left.
+- **Build C** (opus, high) returned: branch `path2/voices`, worktree
+  `/mnt/data/projects/Softland-path2-voices`, code in `56bede8d`, report in
+  `097a5609` (`builds/C-report.md` on that branch). 14 sentences pass, each
+  shown red; 37 copies with one rule taken out failed. Three missing
+  shapes and one finding for Sid (a challenge sent with the timer off), in
+  `MORNING.md`. Its slot stays empty: everything else waits for mend-core.
 
 ## Still owed by the main thread
 
