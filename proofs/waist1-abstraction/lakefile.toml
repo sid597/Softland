@@ -1,0 +1,6 @@
+name = "waist1_abstraction"
+version = "0.1.0"
+defaultTargets = ["Waist1"]
+
+[[lean_lib]]
+name = "Waist1"
