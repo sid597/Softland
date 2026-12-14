@@ -50,9 +50,12 @@ theorem aVoiceSurvivesAChangeOfOwners : Machine.aVoiceSurvivesAChangeOfOwners :=
 /-- Laws 20, 47. -/
 theorem noVoiceInAClosedLane : Machine.noVoiceInAClosedLane := by
   rintro base s a ho ⟨st, hst, hk⟩ hj
-  have h0 := (refuser_none_iff.1 (judge_taken hj).2.2).2.2.2.2.1 ho
+  have ho' : openFor Table.page s = .closed := ho
+  have h0 := (refuser_none_iff.1 (judge_taken hj).2.2).2.2.2.2.2.2.1 ho'
   have h1 : 1 ≤ a.level Table.page s.started :=
     start_level hst (by rw [hk]; rfl)
+  have h2 : levelAt Table.page s (judgingPoint Table.page s a) a = a.level Table.page s.started :=
+    rfl
   omega
 
 /-- Laws 17, 18. -/
@@ -90,8 +93,9 @@ theorem theBaseAtItsOwnPositionDoesNot : Machine.theBaseAtItsOwnPositionDoesNot 
     rw [List.map_nil, List.append_nil, List.nil_append]
     rfl
   obtain ⟨hb, -, -⟩ := backed_parts (judge_taken h2).2.1
-  rcases hb with hb | hb
+  rcases hb with hb | ⟨hb, -⟩ | hb
   · exact hw hb
+  · cases hb
   · have hsi : (signInsFor t (r1 ++ [policyOf s1]) s1 a').ways = (policyOf s1).ways := rfl
     rw [hsi, hs1] at hb
     have hways : ∀ r, (policyOf ⟨aBase.started, [89], r⟩).ways = [7] := fun r => rfl
@@ -105,25 +109,43 @@ theorem aRevokedKeyStillSigns : Machine.aRevokedKeyStillSigns := by
   refine ⟨bKey, signedVoice, 2, 12, ?_⟩
   decide +kernel
 
-/-- Law 32. -/
+/-- Law 32. A voice sits on the fixed path, and there every act is signed
+where signatures are on. -/
 theorem aVoiceNeedsAKeyHeldAtTheJudgingPoint : Machine.aVoiceNeedsAKeyHeldAtTheJudgingPoint := by
   rintro base s v p k hw hk hsig ⟨st, hst, hkind⟩ hno hj
-  obtain ⟨-, b2, -⟩ := backed_parts (judge_taken hj).2.1
-  have h := b2 st hst
-  simp only [startBacked, Bool.and_eq_true] at h
-  obtain ⟨c, -, -, h⟩ := voice_payload hkind h.1.2
-  rcases h with h | h
-  · have : voiceSigned Table.machine s.started c = true := by
-      unfold voiceSigned
-      rw [hsig]
-      rfl
-    rw [this] at h
-    cases h
-  · apply hno
-    have hsi : signInsFor Table.machine base s v =
-        (base.at (judgingPoint Table.machine s v).base).toSignIns := rfl
-    rw [hsi] at h
-    simpa [signed, hw, hk] using h
+  obtain ⟨hpl, -, hsign, -, -, -⟩ := backed_all (judge_taken hj).2.1
+  have hfix : v.place = .fixed := by
+    have h := ((placed_parts hpl).1 st hst).1
+    have he : (Table.v3.entry .voice).sits = .fixed := rfl
+    rw [hkind, he] at h
+    cases hp : v.place <;> rw [hp] at h <;> first | rfl | cases h
+  have hm : mustSign Table.v3 v s.started = true := by
+    have hlm : Table.v3.lanesAreMade = true := rfl
+    have hsf : Table.v3.signFixed = true := rfl
+    unfold signaturesOn inBase at hsig
+    unfold mustSign
+    simp only [hfix, hw, hsf, hlm] at hsig ⊢
+    by_cases hu : unmade s.started = true
+    · have : ownerState s.started = none := by
+        unfold unmade at hu
+        unfold ownerState
+        simp only [Bool.not_eq_true', List.any_eq_false, Bool.or_eq_true, beq_iff_eq,
+          not_or] at hu
+        have : s.started.filter (fun it => it.kind == .ownerState) = [] := by
+          rw [List.filter_eq_nil_iff]
+          intro it hit
+          simp [(hu it hit).2]
+        simp [this]
+      simp [hu, this] at hsig
+    · simp only [Bool.not_eq_true] at hu
+      simp only [hu] at hsig ⊢
+      simpa using hsig
+  apply hno
+  have h := hsign hm
+  have hsi : signInsFor Table.v3 base s v =
+      (base.at (judgingPoint Table.v3 s v).base).toSignIns := rfl
+  rw [hsi] at h
+  simpa [signed, hw, hk] using h
 
 /-- Laws 5, 21. -/
 theorem captureByATimeStampAhead : Machine.captureByATimeStampAhead := by
@@ -132,7 +154,7 @@ theorem captureByATimeStampAhead : Machine.captureByATimeStampAhead := by
 
 /-- Laws 21, 30. -/
 theorem removalBelowTByARevokedSignInWay : Machine.removalBelowTByARevokedSignInWay := by
-  refine ⟨revoke, hRevoked ++ [removeBC [363] 10], ?_⟩
+  refine ⟨passBase endWay, hRevoked ++ [removeBC [363] 10], ?_⟩
   decide +kernel
 
 /-! ## 8. Stale -/

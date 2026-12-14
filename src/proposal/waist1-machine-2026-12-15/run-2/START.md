@@ -48,7 +48,7 @@ At most four run at a time.
 | 0 | the laws held against the record | **done**: 5 laws and 5 lines of K and L fail |
 | 1 | every finding sorted: `sort.md`, `mend-list.md`, `reconcile-inputs.md`, `in-symbols-draft.md`, and `proofs/PASS-3.md` "After the third pass" | **done** |
 | 2a | mend-core | **done**, committed in `74459f92`: 75 statements (43 stand, 13 restated, 19 new; 1 retired), 459 pair checks, `Table.v3`, MACHINE.md §18 |
-| 2b | reprove | **running** (`lake build Machine` is red until it ends) |
+| 2b | reprove | **done**: `lake build Machine` is green, 75 statements proved, 0 stuck or false; the main thread rebuilt it |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
 | 4 | the chain | reconcile **done**; builds B, C, D, E, F **done**, each on its branch, none merged; **running:** gate 1, the harness G, carbon's fusion through agy (log `agy-carbon.log`); neon's check waits for gate 1; the proof loop waits for gate 1 and the reprove |
 
@@ -142,12 +142,19 @@ Committed so far: `3842678e` (steps 0 and 1).
   (fable, max), the harness G (opus, max), and carbon's fusion through agy
   in the background.
 
+- **The reprove** (opus, high) returned after 20 minutes: green. All 75
+  statements are proved, none stuck or false, on Lean's three axioms only.
+  The main thread ran `lake build Machine` itself: "75 statements proved, 0
+  stuck or false, of 75". Step 2 is complete. `Check.lean` now holds a
+  stuck list (empty) and prints both counts. Three notes for Sid in
+  `reprove-report.md`, section 5, are in `MORNING.md`.
+
 ## Still owed by the main thread
 
 - When gate 1 replies: commit its files; start neon's check through agy
   (the command is in `OPENER.md`, under "Models"), in the background.
-- When gate 1 and the reprove have both replied: commit, then start the
-  proof loop (`proofs.md`, opus, high).
+- When gate 1 replies (the reprove has): commit, then start the proof
+  loop (`proofs.md`, opus, high).
 - After each agy run: `git status`, to see that it changed only its files;
   read its report file, not its log; commit the report and, for carbon,
   `proofs/Fusion/`.

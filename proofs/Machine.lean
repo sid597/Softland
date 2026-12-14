@@ -12,4 +12,5 @@ import Machine.Proofs.Findings
 import Machine.Proofs.Found
 import Machine.Proofs.Mend
 import Machine.Proofs.Timed
+import Machine.Proofs.ThirdPass
 import Machine.Proofs.Check

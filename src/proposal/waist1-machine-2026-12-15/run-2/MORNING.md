@@ -148,8 +148,7 @@ as the machine standing is yours to say.
   third pass, `Table.v3`, stands beside `Table.page`, which is the same
   text as before and gave the same verdicts as the old core over 400,000
   generated histories. Every check added has a test pair that fails when
-  the check is weakened. **Nothing of the third pass is proved yet**: the
-  proofs are being found again.
+  the check is weakened.
   - **Not done, and why:** a lend inside the making act (L27), and a lent
     voice (no page says what is lent).
   - **For you, beyond the questions in `PASS-3.md`** (its report,
@@ -168,6 +167,22 @@ as the machine standing is yours to say.
     - The two 8s in the table (the longest chain of lends, the longest
       chain of causes) are a session's numbers. Nothing is claimed for
       them.
+- **The reprove** (opus, high). **All 75 statements are proved on the
+  mended core**, none stuck and none false, on no axiom but Lean's three.
+  `lake build Machine` is green, here and in a fresh copy; the main session
+  ran it again and read the count. Its report is `reprove-report.md`. A
+  theorem here is about this model: it does not say that the store does
+  what the model does.
+  - Law 54 makes a line read its record before it judges, so every proof
+    that walks a history was rewritten over runs from a line.
+  - **The level-0 lemma rests on P15's stricter reading** ("first key" is
+    first ever) at exactly one step. Your answer to P15 decides whether it
+    stands.
+  - The two statements that a change to the base's policy and to another's
+    key take T hold only because an act sits in one place (law 57, which
+    step 0 failed for its "or the fixed path").
+  - The retired statement is kept under another name for tables that do
+    not read the record first, the old laws' among them.
 
 - **The reconcile** (fable, xhigh). `reconcile-report.md`, `shapes.md`, and
   the eight briefs written again under `builds/`. It was not held against

@@ -16,17 +16,24 @@ open Machine Machine.Pairs
 
 /-! ## Where an act sits -/
 
-theorem entry_fixed {t : Table} (ht : t ∈ [Table.machine, Table.page]) {k : Kind}
+theorem entry_fixed {t : Table} (ht : t ∈ Two) {k : Kind}
     (hk : k.onFixedPath = true) : (t.entry k).sits = .fixed := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
   rcases ht with rfl | rfl <;> revert hk <;> cases k <;> decide
 
-theorem entry_somewhere {t : Table} (ht : t ∈ [Table.machine, Table.page]) (k : Kind) :
+theorem place_fixed {t : Table} {a : Act} {started : List Item} (hp : placed t a started = true)
+    {st : Start} (hst : st ∈ a.starts) (hk : (t.entry st.kind).sits = .fixed) :
+    a.place = .fixed := by
+  have h := ((placed_parts hp).1 st hst).1
+  rw [hk] at h
+  cases hp : a.place <;> rw [hp] at h <;> first | rfl | cases h
+
+theorem entry_somewhere {t : Table} (ht : t ∈ Two) (k : Kind) :
     (t.entry k).sits ≠ .anywhere := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
   rcases ht with rfl | rfl <;> cases k <;> decide
 
-theorem entry_each {t : Table} (ht : t ∈ [Table.machine, Table.page]) :
+theorem entry_each {t : Table} (ht : t ∈ Two) :
     t.code.eachStart = true ∧ (t.entry .ownerState).naming = .must ∧
       (t.entry .ownerState).startedBy = .winning := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
@@ -39,12 +46,7 @@ theorem judgingPoint_fixed {t : Table} {s : State} {a : Act} (h : a.place = .fix
 /-- Laws 7, 17, 21. -/
 theorem theFixedPathIsNotTheSendersChoice : Machine.theFixedPathIsNotTheSendersChoice := by
   rintro t ht base s a hj ⟨st, hst, hk⟩
-  have h := (placed_parts (backed_placed (judge_taken hj).2.1)).1 st hst
-  rw [entry_fixed ht hk] at h
-  have hp : a.place = .fixed := by
-    cases hp : a.place with
-    | fixed => rfl
-    | part _ => rw [hp] at h; cases h
+  have hp := place_fixed (backed_placed (judge_taken hj).2.1) hst (entry_fixed ht hk)
   exact ⟨hp, judgingPoint_fixed hp⟩
 
 /-- Law 7. -/
@@ -65,33 +67,47 @@ theorem reached_run (t : Table) (base : BaseRecord) (s : State) (h : List Act) (
   obtain ⟨h1, h2, h3⟩ := (theStateOnlyGrows t base s' a).2.2 pl
   exact ⟨Nat.le_trans hs'.1 h1, Nat.le_trans hs'.2.1 h2, Nat.le_trans hs'.2.2 h3⟩
 
-theorem machine_mem : Table.machine ∈ [Table.machine, Table.page] := List.mem_cons_self ..
+theorem reached_runL (t : Table) (base : BaseRecord) (l : Line) (h : List Act) (pl : Place) :
+    (reachedOf l.state pl).le (reachedOf (runL t base l h).state pl) := by
+  refine runL_induct (P := fun s' => (reachedOf l.state pl).le (reachedOf s' pl)) ?_ h l
+    (Stamp.le_refl _)
+  intro s' a hs'
+  obtain ⟨h1, h2, h3⟩ := (theStateOnlyGrows t base s' a).2.2 pl
+  exact ⟨Nat.le_trans hs'.1 h1, Nat.le_trans hs'.2.1 h2, Nat.le_trans hs'.2.2 h3⟩
 
-/-- Laws 7, 17, 32. -/
+theorem v3_mem : Table.v3 ∈ Two := List.mem_cons_self ..
+
+/-- The state after an act that the line takes. -/
+theorem run_snoc_taken {t : Table} {base : BaseRecord} {s : State} {h : List Act} {a : Act}
+    (ha : answerAfter t base s h a = .judged .taken) :
+    (run t base s (h ++ [a])).state = (step t base (run t base s h).state a).1 := by
+  unfold answerAfter at ha
+  rw [run_snoc, lineStep_state]
+  simp [ha]
+
+/-- Laws 7, 17, 32, 54. -/
 theorem anIAmHereClosesTheKeyWindow : Machine.anIAmHereClosesTheKeyWindow := by
   rintro base s h₁ h₂ c v p k n hno ⟨st, hst, hk⟩ hn hc hw hkey hv hsig hj
-  obtain ⟨hp, hjp⟩ := theFixedPathIsNotTheSendersChoice _ machine_mem base _ c hc
+  have hc' : judge Table.v3 base (run Table.v3 base s h₁).state c = .taken := answer_taken hc
+  obtain ⟨hp, hjp⟩ := theFixedPathIsNotTheSendersChoice _ v3_mem base _ c hc'
     ⟨st, hst, by rw [hk]; rfl⟩
   obtain ⟨sv, hsv, hkv⟩ := hv
-  obtain ⟨-, hjv⟩ := theFixedPathIsNotTheSendersChoice _ machine_mem base _ v hj
+  obtain ⟨-, hjv⟩ := theFixedPathIsNotTheSendersChoice _ v3_mem base _ v hj
     ⟨sv, hsv, by rw [hkv]; rfl⟩
   -- the fixed path has reached `n`
-  have h1 : n ≤ (reachedOf (step Table.machine base (run Table.machine base s h₁).state c).1
-      .fixed).base := by
-    have : (reachedOf (State.take (run Table.machine base s h₁).state c
-        (judgingPoint Table.machine (run Table.machine base s h₁).state c)) c.place).base ≥
+  have h1 : n ≤ (reachedOf (run Table.v3 base s (h₁ ++ [c])).state .fixed).base := by
+    have : (reachedOf (State.take (run Table.v3 base s h₁).state c
+        (judgingPoint Table.v3 (run Table.v3 base s h₁).state c)) c.place).base ≥
         c.stamp.base := by
       rw [reachedOf_take_self, hjp]
       exact Nat.le_trans (Nat.le_max_left _ _) (Nat.le_max_left _ _)
     rw [hp] at this
-    rw [step_taken hc]
+    rw [run_snoc_taken hc, step_taken hc']
     exact Nat.le_trans hn this
-  have h2 := (reached_run Table.machine base
-    (step Table.machine base (run Table.machine base s h₁).state c).1 h₂ .fixed).1
-  have hrun : (run Table.machine base s (h₁ ++ [c] ++ h₂)).state =
-      (run Table.machine base
-        (step Table.machine base (run Table.machine base s h₁).state c).1 h₂).state := by
-    rw [List.append_assoc, run_append, run_append, run_singleton]
+  have h2 := (reached_runL Table.v3 base (run Table.v3 base s (h₁ ++ [c])) h₂ .fixed).1
+  have hrun : run Table.v3 base s (h₁ ++ [c] ++ h₂) =
+      runL Table.v3 base (run Table.v3 base s (h₁ ++ [c])) h₂ := by
+    rw [run_append]
   refine aVoiceNeedsAKeyHeldAtTheJudgingPoint base _ v p k hw hkey hsig ⟨sv, hsv, hkv⟩
     (hno _ ?_) hj
   rw [hjv, hrun]
@@ -105,7 +121,7 @@ theorem anActAddsOneItemToASlot : Machine.anActAddsOneItemToASlot := by
   by_cases hj : judge t base s a = .taken
   · rw [step_taken hj, take_started, slotItems_append, List.length_append]
     refine Nat.add_le_add_left ?_ _
-    have h := (refuser_none_iff.1 (judge_taken hj).2.2).2.1 (entry_each ht).1
+    have h := (refuser_none_iff.1 (judge_taken hj).2.2).2.2.1 (entry_each ht).1
     have hnd : (a.starts.filterMap (fun st => st.slot.map (fun sl => (st.kind, sl)))).Nodup := by
       simpa [oncePerSlot] using h
     have h1 : (a.starts.filterMap
@@ -171,7 +187,14 @@ theorem runBase_induct {t : Table} {P : State → Prop}
     intro h
     induction h with
     | nil => intro x hx; exact hx
-    | cons a h ih => intro x hx; exact ih _ (hstep _ _ _ hx)
+    | cons a h ih =>
+      intro x hx
+      refine ih _ ?_
+      show P (x.1.step t x.2 _).state
+      rcases lineStep_state_or t x.2 x.1 (if t.baseAtOwnPosition then
+          { a with stamp := { a.stamp with base := x.2.length } } else a) with e | e
+      · rw [e]; exact hx
+      · rw [e]; exact hstep _ _ _ hx
   exact key h _ hs
 
 /-- What holds of the first owner state, and of each one that a taken act
@@ -197,11 +220,11 @@ theorem everyOwnerState_of_starts {t : Table} {P : OwnerState → Prop}
     fun h => runBase_induct (P := fun s => ∀ x os, ownerState s.started = some (x, os) →
       P os) hstep h s hs⟩
 
-theorem start_lawful {t : Table} (ht : t ∈ [Table.machine, Table.page]) {base : BaseRecord}
+theorem start_lawful {t : Table} (ht : t ∈ Two) {base : BaseRecord}
     {s : State} {a : Act} (hj : judge t base s a = .taken) {st : Start} (hst : st ∈ a.starts)
     (hk : st.kind = .ownerState) {os : OwnerState} (hp : st.payload = .body (.owners os)) :
     lawfulState t.code os = true := by
-  have h := (refuser_none_iff.1 (judge_taken hj).2.2).2.2.1
+  have h := (refuser_none_iff.1 (judge_taken hj).2.2).2.2.2.1
   rw [checkedStates, (entry_each ht).1, List.all_eq_true] at h
   refine h os (List.mem_filterMap.2 ⟨st, hst, ?_⟩)
   simp [hk, hp]
@@ -286,14 +309,19 @@ theorem family_lawful {c : Code} {os : OwnerState} (h : lawfulState c os = true)
 
 /-- Law 18. -/
 theorem everyOwnerStateMeetsLaw18 : Machine.everyOwnerStateMeetsLaw18 := by
-  intro t ht s hs
-  refine everyOwnerState_of_starts (fun base s a hj st hst hk os hp => ?_) hs
-  refine family_lawful (start_lawful ht hj hst hk hp) ?_
-  have h := (backed_parts (judge_taken hj).2.1).2.1 st hst
-  simp only [startBacked, Bool.and_eq_true] at h
-  have h4 := h.1.2
-  simp only [payloadOk, hk, hp, seatsAccount, Bool.and_eq_true] at h4
-  exact h4.2
+  refine ⟨?_, ?_⟩
+  · intro t ht s hs
+    refine everyOwnerState_of_starts (fun base s a hj st hst hk os hp => ?_) hs
+    refine family_lawful (start_lawful ht hj hst hk hp) ?_
+    have h4 := (startBacked_parts ((backed_parts (judge_taken hj).2.1).2.1 st hst)).2
+    simp only [payloadOk, hk, hp, seatsAccount, Bool.and_eq_true] at h4
+    exact h4.2
+  · intro s hs
+    refine everyOwnerState_of_starts (fun base s a hj st hst hk os hp => ?_) hs
+    have h := start_lawful v3_mem hj hst hk hp
+    have hpp : Table.v3.code.perPerson = true := rfl
+    simp only [lawfulState, Bool.and_eq_true, hpp] at h
+    simpa using h.2
 
 /-! ## The owner state an owner act names -/
 
@@ -306,15 +334,29 @@ theorem startsState_some {a : Act} (h : (startsState a).isSome = true) :
   · exact hk
   · simp [hk] at h
 
-/-- A taken owner act stands on the current owner state. -/
-theorem owner_act_stands {t : Table} (ht : t ∈ [Table.machine, Table.page]) {base : BaseRecord}
+/-- A line with nothing on its fixed path has no owner state. -/
+theorem ownerState_none_of_unmade {started : List Item} (h : unmade started = true) :
+    ownerState started = none := by
+  unfold unmade at h
+  simp only [Bool.not_eq_true', List.any_eq_false, Bool.or_eq_true, beq_iff_eq, not_or] at h
+  have : started.filter (fun it => it.kind == .ownerState) = [] := by
+    rw [List.filter_eq_nil_iff]
+    intro it hit
+    simp [(h it hit).2]
+  unfold ownerState
+  simp [this]
+
+/-- A taken owner act that does not make a lane stands on the current owner
+state. -/
+theorem owner_act_stands {t : Table} (ht : t ∈ Two) {base : BaseRecord}
     {s : State} {a : Act} (hj : judge t base s a = .taken)
-    (hs : (startsState a).isSome = true) :
+    (hs : (startsState a).isSome = true) (hm : makes t a s.started = false) :
     ∃ x os, ownerState s.started = some (x, os) ∧ x ∈ a.standsOn ∧
       tBacked t a s.started (judgingPoint t s a) = true := by
   obtain ⟨st, hst, hk⟩ := startsState_some hs
   have h := (backed_parts (judge_taken hj).2.1).2.1 st hst
-  simp only [startBacked, hk, (entry_each ht).2.2, Bool.and_eq_true] at h
+  simp only [startBacked, hk, (entry_each ht).2.2, hm, Bool.false_and, Bool.or_false,
+    Bool.and_eq_true] at h
   have hb := h.2
   have hb' := hb
   unfold tBacked at hb
@@ -334,15 +376,29 @@ theorem oneOwnerSlot_iff {s : State} : oneOwnerSlot s = true ↔
 
 /-- With one slot for owner states, an owner state that is started names the
 current one, and sits where it sat. -/
-theorem owner_start_names {t : Table} (ht : t ∈ [Table.machine, Table.page]) {base : BaseRecord}
+theorem owner_start_names {t : Table} (ht : t ∈ Two) {base : BaseRecord}
     {s : State} {a : Act} (hone : oneOwnerSlot s = true) (hj : judge t base s a = .taken)
     {st : Start} (hst : st ∈ a.starts) (hk : st.kind = .ownerState) :
     (∀ x os, ownerState s.started = some (x, os) → st.replaces = some x) ∧
       a.place = .fixed ∧ st.slot = some (0, 0) := by
   rw [oneOwnerSlot_iff] at hone
+  have hfix : a.place = .fixed :=
+    place_fixed (backed_placed (judge_taken hj).2.1) hst (entry_fixed ht (by rw [hk]; rfl))
   have h := (backed_parts (judge_taken hj).2.1).2.1 st hst
   simp only [startBacked, hk, (entry_each ht).2.1, Bool.and_eq_true] at h
-  obtain ⟨y, hy⟩ := Option.isSome_iff_exists.1 h.1.1.2
+  have hname := h.1.1.2
+  cases hy : st.replaces with
+  | none =>
+    -- the first owner state of a lane, in its making act
+    simp only [hy, Option.isSome_none, Bool.false_or, Bool.and_eq_true, beq_iff_eq] at hname
+    obtain ⟨⟨hm, -⟩, hsl⟩ := hname
+    have hu : unmade s.started = true := by
+      simp only [makes, Bool.and_eq_true] at hm
+      exact hm.1.2
+    refine ⟨fun x os ho => ?_, hfix, hsl⟩
+    rw [ownerState_none_of_unmade hu] at ho
+    cases ho
+  | some y =>
   have hn := (live_parts (judge_taken hj).1).2.2.2.2 st hst
   simp only [namesOk, hy] at hn
   cases hf : find s.started y with
@@ -352,7 +408,7 @@ theorem owner_start_names {t : Table} (ht : t ∈ [Table.machine, Table.page]) {
     obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, -⟩, h5⟩ := hn
     have h5 : isLatest s.started it = true := by simpa using h5
     obtain ⟨p1, p2⟩ := hone it (find_mem hf) h1
-    refine ⟨?_, by rw [← h2, p1], by rw [← h3, p2]⟩
+    refine ⟨?_, hfix, by rw [← h3, p2]⟩
     intro x os ho
     have hall : slotItems s.started .ownerState .fixed (some (0, 0)) =
         s.started.filter (fun it => it.kind == .ownerState) := by
@@ -371,10 +427,10 @@ theorem owner_start_names {t : Table} (ht : t ∈ [Table.machine, Table.page]) {
       simp only [Option.bind_some, stateOfItem] at ho
       split at ho
       · cases ho
-        rw [hy, hz, find_id hf]
+        rw [hz, find_id hf]
       · cases ho
 
-theorem oneOwnerSlot_step {t : Table} (ht : t ∈ [Table.machine, Table.page]) {base : BaseRecord}
+theorem oneOwnerSlot_step {t : Table} (ht : t ∈ Two) {base : BaseRecord}
     {s : State} {a : Act} (hone : oneOwnerSlot s = true) :
     oneOwnerSlot (step t base s a).1 = true := by
   by_cases hj : judge t base s a = .taken
@@ -387,70 +443,109 @@ theorem oneOwnerSlot_step {t : Table} (ht : t ∈ [Table.machine, Table.page]) {
   · rw [step_refused hj]
     exact hone
 
+/-- What a run from a line started comes after what the line had. -/
+theorem runL_started (t : Table) (base : BaseRecord) (l : Line) (h : List Act) :
+    ∃ m, (runL t base l h).state.started = l.state.started ++ m := by
+  refine runL_induct (P := fun s' => ∃ m, s'.started = l.state.started ++ m) ?_ h l ⟨[], by simp⟩
+  rintro s' a ⟨m, hm⟩
+  obtain ⟨m', hm'⟩ := (theStateOnlyGrows t base s' a).1
+  exact ⟨m ++ m', by rw [hm', hm, List.append_assoc]⟩
+
 /-- Law 17. -/
 theorem everyOwnerActHasItsOwnState : Machine.everyOwnerActHasItsOwnState := by
   intro t ht base s hone
   have hrun : ∀ h, oneOwnerSlot (run t base s h).state = true := fun h =>
     run_induct (P := fun s => oneOwnerSlot s = true) (fun _ _ => oneOwnerSlot_step ht) h s hone
   refine ⟨?_, ?_⟩
-  · intro h a ha hj
-    obtain ⟨x, os, h1, h2, -⟩ := owner_act_stands ht hj ha
+  · intro h a ha hm hj
+    obtain ⟨x, os, h1, h2, -⟩ := owner_act_stands ht hj ha hm
     exact ⟨x, os, h1, h2, fun st hst hk => (owner_start_names ht (hrun h) hj hst hk).1 x os h1⟩
   · intro h₁ h₂ a b ha hb hja hjb
-    obtain ⟨x, os, h1, -, -⟩ := owner_act_stands ht hja ha
-    obtain ⟨y, os', h2, -, -⟩ := owner_act_stands ht hjb hb
-    rw [h1, h2]
+    have hja' := answer_taken hja
+    unfold answerAfter at hja
+    generalize hL : run t base s h₁ = L at hja hja'
+    have hmid : run t base s (h₁ ++ [a] ++ h₂) =
+        runL t base ⟨L.state.take a (judgingPoint t L.state a), (L.step t base a).record⟩ h₂ := by
+      rw [List.append_assoc, run_append, List.singleton_append, runL_cons, hL]
+      congr 1
+      have hs : (L.step t base a).state = L.state.take a (judgingPoint t L.state a) := by
+        rw [lineStep_state, step_taken hja']
+        simp [hja]
+      rw [← hs]
+    unfold verdictAfter at hjb
+    rw [hmid] at hjb ⊢
+    generalize hS : runL t base ⟨L.state.take a (judgingPoint t L.state a),
+      (L.step t base a).record⟩ h₂ = S at hjb ⊢
+    -- what `a` started is in `S`
+    obtain ⟨st, hst, hk⟩ := startsState_some ha
+    have hin : ∃ it ∈ S.state.started, it.kind = .ownerState := by
+      obtain ⟨m, hm⟩ := runL_started t base
+        ⟨L.state.take a (judgingPoint t L.state a), (L.step t base a).record⟩ h₂
+      rw [hS] at hm
+      refine ⟨{ st with place := a.place, stamp := judgingPoint t L.state a }, ?_, hk⟩
+      rw [hm, take_started]
+      simp only [List.mem_append]
+      exact .inl (.inr (List.mem_map.2 ⟨st, hst, rfl⟩))
+    -- so `b` does not make a lane, and it stands on an owner state
+    have hmb : makes t b S.state.started = false := by
+      cases hmk : makes t b S.state.started with
+      | false => rfl
+      | true =>
+        simp only [makes, Bool.and_eq_true] at hmk
+        have hu := hmk.1.2
+        unfold unmade at hu
+        obtain ⟨it, hit, hk'⟩ := hin
+        simp only [Bool.not_eq_true', List.any_eq_false] at hu
+        exact absurd (by simp [hk']) (hu it hit)
+    obtain ⟨y, os', h2, -, -⟩ := owner_act_stands ht hjb hb hmb
+    rw [h2]
     -- an owner state that comes after `a` has an id that was not there before `a`
-    have hx : x ∈ (run t base s h₁).state.started.map (·.id) := by
-      rw [ownerState_eq] at h1
-      cases hl : ((run t base s h₁).state.started.filter
-          (fun it => it.kind == .ownerState)).getLast? with
-      | none => simp [hl] at h1
-      | some z =>
-        rw [hl] at h1
-        simp only [Option.bind_some, stateOfItem] at h1
-        split at h1
-        · cases h1
-          exact List.mem_map.2 ⟨z, (List.mem_filter.1 (List.mem_of_getLast? hl)).1, rfl⟩
-        · cases h1
-    have key : ∀ (s₁ : State) (h₂ : List Act),
-        ((∀ i ∈ s₁.started.map (·.id), i ∈ (step t base s₁ a).1.started.map (·.id)) ∧
-          ∀ y os, ownerState (step t base s₁ a).1.started = some (y, os) →
-            y ∉ s₁.started.map (·.id)) →
-        ∀ y os, ownerState (run t base (step t base s₁ a).1 h₂).state.started = some (y, os) →
-          y ∉ s₁.started.map (·.id) := by
-      intro s₁ h₂ h0
-      refine (run_induct (P := fun s' => (∀ i ∈ s₁.started.map (·.id), i ∈ s'.started.map (·.id)) ∧
-        ∀ y os, ownerState s'.started = some (y, os) → y ∉ s₁.started.map (·.id)) ?_ h₂ _ h0).2
-      rintro s' c ⟨hs1, hs2⟩
-      by_cases hj : judge t base s' c = .taken
-      · rw [step_taken hj]
-        refine ⟨fun i hi => ?_, fun y os hy => ?_⟩
-        · rw [take_started, List.map_append]
-          exact List.mem_append_left _ (hs1 i hi)
-        · rcases ownerState_take hy with ⟨st, hst, -, hid, -⟩ | ⟨-, hy⟩
-          · intro hm
-            exact (live_parts (judge_taken hj).1).1 st hst (hid ▸ hs1 y hm)
-          · exact hs2 y os hy
-      · rw [step_refused hj]
-        exact ⟨hs1, hs2⟩
-    have hy : y ∉ (run t base s h₁).state.started.map (·.id) := by
-      refine key (run t base s h₁).state h₂ ⟨?_, ?_⟩ y os' ?_
+    have hy : y ∉ L.state.started.map (·.id) := by
+      have key := runL_induct (t := t) (base := base)
+        (P := fun s' => (∀ i ∈ L.state.started.map (·.id), i ∈ s'.started.map (·.id)) ∧
+          ∀ y os, ownerState s'.started = some (y, os) → y ∉ L.state.started.map (·.id))
+        ?_ h₂ ⟨L.state.take a (judgingPoint t L.state a), (L.step t base a).record⟩ ⟨?_, ?_⟩
+      · rw [hS] at key
+        exact key.2 y os' h2
+      · rintro s' c ⟨hs1, hs2⟩
+        by_cases hj : judge t base s' c = .taken
+        · rw [step_taken hj]
+          refine ⟨fun i hi => ?_, fun y os hy => ?_⟩
+          · rw [take_started, List.map_append]
+            exact List.mem_append_left _ (hs1 i hi)
+          · rcases ownerState_take hy with ⟨st, hst, -, hid, -⟩ | ⟨-, hy⟩
+            · intro hm
+              exact (live_parts (judge_taken hj).1).1 st hst (hid ▸ hs1 y hm)
+            · exact hs2 y os hy
+        · rw [step_refused hj]
+          exact ⟨hs1, hs2⟩
       · intro i hi
-        rw [step_taken hja, take_started, List.map_append]
+        show i ∈ (L.state.take a _).started.map (·.id)
+        rw [take_started, List.map_append]
         exact List.mem_append_left _ hi
       · intro y os hy
-        rw [step_taken hja] at hy
-        obtain ⟨st, hst, hk⟩ := startsState_some ha
         rcases ownerState_take hy with ⟨st', hst', -, hid, -⟩ | ⟨hno, -⟩
         · intro hm
-          exact (live_parts (judge_taken hja).1).1 st' hst' (hid ▸ hm)
+          exact (live_parts (judge_taken hja').1).1 st' hst' (hid ▸ hm)
         · exact absurd hk (hno st hst)
-      · rw [List.append_assoc, run_append, run_append, run_singleton] at h2
-        exact h2
     intro e
-    simp only [Option.map_some, Option.some.injEq] at e
-    exact hy (e ▸ hx)
+    cases hx : ownerState L.state.started with
+    | none => rw [hx] at e; cases e
+    | some z =>
+      rw [hx] at e
+      simp only [Option.map_some, Option.some.injEq] at e
+      apply hy
+      rw [← e]
+      rw [ownerState_eq] at hx
+      cases hl : (L.state.started.filter (fun it => it.kind == .ownerState)).getLast? with
+      | none => simp [hl] at hx
+      | some w =>
+        rw [hl] at hx
+        simp only [Option.bind_some, stateOfItem] at hx
+        split at hx
+        · cases hx
+          exact List.mem_map.2 ⟨w, (List.mem_filter.1 (List.mem_of_getLast? hl)).1, rfl⟩
+        · cases hx
 
 /-! ## The writer who cannot see, for every judge -/
 

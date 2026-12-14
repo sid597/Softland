@@ -237,15 +237,28 @@ theorem sound_of_parts {s : State}
 
 /-! ## What the two tables ask of a right -/
 
-theorem entry_given {t : Table} (ht : t ∈ [Table.machine, Table.page]) :
+/-- The two tables the statements are claimed for. -/
+abbrev Two := [Table.v3, Table.page]
+
+theorem entry_given {t : Table} (ht : t ∈ Two) :
     (t.entry .given).startedBy = .give ∧ (t.entry .given).lasts = .once := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
   rcases ht with rfl | rfl <;> exact ⟨rfl, rfl⟩
 
-theorem entry_lent {t : Table} (ht : t ∈ [Table.machine, Table.page]) :
+theorem entry_lent {t : Table} (ht : t ∈ Two) :
     (t.entry .lent).startedBy = .lend ∧ (t.entry .lent).lasts = .whileSource := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
   rcases ht with rfl | rfl <;> exact ⟨rfl, rfl⟩
+
+/-- A release (law 45) is lent on `Table.v3`, and not on the page before the
+third pass, which has no row for it. -/
+theorem entry_release {t : Table} (ht : t ∈ Two) :
+    ((t.entry .release).startedBy = .lend ∧ (t.entry .release).lasts = .whileSource) ∨
+      (t.entry .release).startedBy = .nobody := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+  rcases ht with rfl | rfl
+  · exact .inl ⟨rfl, rfl⟩
+  · exact .inr rfl
 
 /-- The source of a right that is started: a right the act stands on, held by
 its sender, that covers what is started. -/
@@ -259,13 +272,30 @@ structure Sourced (a : Act) (started : List Item) (st : Start) (it : Item) (r q 
   covers : rightOn it a.place = some q
   within : r.within q = true
 
-theorem given_start {t : Table} (ht : t ∈ [Table.machine, Table.page]) {a : Act}
-    {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {st : Start}
-    (hk : st.kind = .given) (h : startBacked t a started ended now si st = true) :
+theorem startBacked_parts {t : Table} {a : Act} {started : List Item} {ended : List Id}
+    {now : Stamp} {si : SignIns} {st : Start}
+    (h : startBacked t a started ended now si st = true) :
+    (match (t.entry st.kind).lasts with
+     | .whileSource => st.hangs && st.src.isSome && st.slot.isNone
+     | .untilReplaced => !st.hangs && st.slot.isSome
+     | _ => !st.hangs && st.slot.isNone) = true ∧
+    payloadOk t a started ended si st = true := by
+  simp only [startBacked, Bool.and_eq_true] at h
+  exact ⟨h.1.1.1.2, h.1.2⟩
+
+theorem nobody_start {t : Table} {a : Act} {started : List Item} {ended : List Id}
+    {now : Stamp} {si : SignIns} {st : Start} (e : (t.entry st.kind).startedBy = .nobody)
+    (h : startBacked t a started ended now si st = true) : False := by
+  simp [startBacked, e] at h
+
+theorem give_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {now : Stamp}
+    {si : SignIns} {st : Start} (e1 : (t.entry st.kind).startedBy = .give)
+    (e2 : (t.entry st.kind).lasts = .once)
+    (h : startBacked t a started ended now si st = true) :
     st.hangs = false ∧ st.slot = none ∧
-      ∃ it r q, Sourced a started st it r q ∧ it.hangs = false := by
-  obtain ⟨e1, e2⟩ := entry_given ht
-  simp only [startBacked, hk, e1, e2, Bool.and_eq_true] at h
+      (∃ it r q, Sourced a started st it r q ∧ it.hangs = false) ∧
+      (t.noSelfGive = true → st.holder ≠ a.sender.who) := by
+  simp only [startBacked, e1, e2, Bool.and_eq_true] at h
   obtain ⟨⟨⟨⟨-, h2⟩, -⟩, -⟩, h5⟩ := h
   refine ⟨by simpa using h2.1, by simpa using h2.2, ?_⟩
   split at h5
@@ -278,15 +308,17 @@ theorem given_start {t : Table} (ht : t ∈ [Table.machine, Table.page]) {a : Ac
       subst h1
       simp only [hs, Option.bind_some, hsi] at hq
       simp only [Bool.and_eq_true, Bool.not_eq_true'] at h5
-      exact ⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, h5.2⟩, h5.1.1⟩
+      obtain ⟨⟨⟨⟨g1, -⟩, g3⟩, -⟩, g5⟩ := h5
+      refine ⟨⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, g3⟩, g1⟩, fun hn he => ?_⟩
+      simp [hn, he] at g5
   · cases h5
 
-theorem lent_start {t : Table} (ht : t ∈ [Table.machine, Table.page]) {a : Act}
-    {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {st : Start}
-    (hk : st.kind = .lent) (h : startBacked t a started ended now si st = true) :
+theorem lend_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {now : Stamp}
+    {si : SignIns} {st : Start} (e1 : (t.entry st.kind).startedBy = .lend)
+    (e2 : (t.entry st.kind).lasts = .whileSource)
+    (h : startBacked t a started ended now si st = true) :
     st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
-  obtain ⟨e1, e2⟩ := entry_lent ht
-  simp only [startBacked, hk, e1, e2, Bool.and_eq_true] at h
+  simp only [startBacked, e1, e2, Bool.and_eq_true] at h
   obtain ⟨⟨⟨⟨-, h2⟩, -⟩, -⟩, h5⟩ := h
   refine ⟨h2.1.1, by simpa using h2.2, ?_⟩
   split at h5
@@ -302,22 +334,51 @@ theorem lent_start {t : Table} (ht : t ∈ [Table.machine, Table.page]) {a : Act
       exact ⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, h5.1.1⟩⟩
   · cases h5
 
+theorem given_start {t : Table} (ht : t ∈ Two) {a : Act}
+    {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {st : Start}
+    (hk : st.kind = .given) (h : startBacked t a started ended now si st = true) :
+    st.hangs = false ∧ st.slot = none ∧
+      ∃ it r q, Sourced a started st it r q ∧ it.hangs = false := by
+  obtain ⟨e1, e2⟩ := entry_given ht
+  rw [← hk] at e1 e2
+  obtain ⟨h1, h2, h3, -⟩ := give_start e1 e2 h
+  exact ⟨h1, h2, h3⟩
+
+theorem lent_start {t : Table} (ht : t ∈ Two) {a : Act}
+    {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {st : Start}
+    (hk : st.kind = .lent) (h : startBacked t a started ended now si st = true) :
+    st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
+  obtain ⟨e1, e2⟩ := entry_lent ht
+  rw [← hk] at e1 e2
+  exact lend_start e1 e2 h
+
+/-- A release that is started is lent from a right, as a lent right is. -/
+theorem release_start {t : Table} (ht : t ∈ Two) {a : Act}
+    {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {st : Start}
+    (hk : st.kind = .release) (h : startBacked t a started ended now si st = true) :
+    st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
+  rcases entry_release ht with ⟨e1, e2⟩ | e
+  · rw [← hk] at e1 e2
+    exact lend_start e1 e2 h
+  · rw [← hk] at e
+    exact (nobody_start e h).elim
+
 /-- What a voice has to hold: it names a content, it is her own, it comes from
 an ownership of hers that the act stands on, and it is signed where it has to
 be. -/
 theorem voice_payload {t : Table} {a : Act} {started : List Item} {ended : List Id}
     {si : SignIns} {st : Start} (hk : st.kind = .voice)
     (h : payloadOk t a started ended si st = true) :
-    ∃ c, st.payload = .names c ∧
+    ∃ c under, st.payload = .names c under ∧
       (∃ j, st.src = some j ∧ (find started j).isSome = true) ∧
       (voiceSigned t started c = false ∨ signed a si = true) := by
   simp only [payloadOk, hk] at h
   cases hp : st.payload with
   | body _ => simp [hp] at h
-  | names c =>
+  | names c under =>
     simp only [hp, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
-    refine ⟨c, rfl, ?_, h.2⟩
-    have h1 := h.1.2
+    refine ⟨c, under, rfl, ?_, h.2⟩
+    have h1 := h.1.1.2
     cases hs : st.src with
     | none => simp [hs] at h1
     | some j =>
@@ -326,33 +387,64 @@ theorem voice_payload {t : Table} {a : Act} {started : List Item} {ended : List 
       | none => simp [hs, hf] at h1
       | some _ => rfl
 
-theorem backed_parts {t : Table} {a : Act} {started : List Item} {ended : List Id}
+/-- `Backed`, taken apart. -/
+theorem backed_all {t : Table} {a : Act} {started : List Item} {ended : List Id}
     {now : Stamp} {si : SignIns} (h : Backed a started ended now si t = true) :
-    (a.sender.who = .system ∨ a.sender.verifier ∈ si.ways) ∧
+    placed t a started = true ∧
+    (a.sender.who = .system ∨ (t.causes = true ∧ a.sender.who.isReaction = true) ∨
+      a.sender.verifier ∈ si.ways) ∧
+    (mustSign t a started = true → signed a si = true) ∧
+    (t.causes = true → caused t a started = true) ∧
     (∀ st ∈ a.starts, startBacked t a started ended now si st = true) ∧
     (∀ e ∈ a.ends, endBacked t a started ended now e = true) := by
-  simp only [Backed, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, beq_iff_eq,
-    List.contains_iff_mem] at h
-  exact ⟨h.1.1.1.2, h.1.2, h.2⟩
+  simp only [Backed, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, -⟩, h6⟩, h7⟩ := h
+  refine ⟨h1, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, List.contains_iff_mem] at h2
+    rcases h2 with (h2 | h2) | h2
+    · exact .inl h2
+    · exact .inr (.inl h2)
+    · exact .inr (.inr h2)
+  · intro hm
+    simpa [hm] using h3
+  · intro hc
+    simpa [hc] using h4
+  · simpa [List.all_eq_true] using h6
+  · simpa [List.all_eq_true] using h7
+
+theorem backed_parts {t : Table} {a : Act} {started : List Item} {ended : List Id}
+    {now : Stamp} {si : SignIns} (h : Backed a started ended now si t = true) :
+    (a.sender.who = .system ∨ (t.causes = true ∧ a.sender.who.isReaction = true) ∨
+      a.sender.verifier ∈ si.ways) ∧
+    (∀ st ∈ a.starts, startBacked t a started ended now si st = true) ∧
+    (∀ e ∈ a.ends, endBacked t a started ended now e = true) := by
+  obtain ⟨-, h2, -, -, h5, h6⟩ := backed_all h
+  exact ⟨h2, h5, h6⟩
 
 /-! ## Where an act sits -/
 
 theorem backed_placed {t : Table} {a : Act} {started : List Item} {ended : List Id}
     {now : Stamp} {si : SignIns} (h : Backed a started ended now si t = true) :
-    placed t a started = true := by
-  simp only [Backed, Bool.and_eq_true] at h
-  exact h.1.1.1.1
+    placed t a started = true :=
+  (backed_all h).1
 
 theorem placed_parts {t : Table} {a : Act} {started : List Item}
     (h : placed t a started = true) :
-    (∀ st ∈ a.starts, (t.entry st.kind).sits.admits a.place = true) ∧
+    (∀ st ∈ a.starts, (t.entry st.kind).sits.admits a.place = true ∧
+      ((t.entry st.kind).sits = .person → a.place.owner? = some st.holder)) ∧
     (∀ e ∈ a.ends, ∃ it, find started e = some it ∧
       ((t.entry it.kind).sits = .anywhere ∨ it.place = a.place)) := by
   simp only [placed, Bool.and_eq_true, List.all_eq_true] at h
-  refine ⟨h.1, fun e he => ?_⟩
-  have := h.2 e he
-  cases hf : find started e with
-  | none => simp [hf] at this
-  | some it => exact ⟨it, rfl, by simpa [hf] using this⟩
+  refine ⟨fun st hst => ?_, fun e he => ?_⟩
+  · have := h.1 st hst
+    simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at this
+    refine ⟨this.1, fun hp => ?_⟩
+    rcases this.2 with h' | h'
+    · exact absurd hp h'
+    · exact h'
+  · have := h.2 e he
+    cases hf : find started e with
+    | none => simp [hf] at this
+    | some it => exact ⟨it, rfl, by simpa [hf] using this⟩
 
 end Machine.Proofs

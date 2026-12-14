@@ -25,89 +25,83 @@ theorem aStampBehindCapturesALane : Machine.aStampBehindCapturesALane := by
 
 /-! ## Which act started an item, and what came after it -/
 
-theorem run_cons (t : Table) (base : BaseRecord) (s : State) (a : Act) (h : List Act) :
-    (run t base s (a :: h)).state = (run t base (step t base s a).1 h).state := by
-  have e : a :: h = [a] ++ h := rfl
-  rw [e, run_append, run_singleton]
+theorem lineStep_taken {t : Table} {base : BaseRecord} {l : Line} {a : Act}
+    (h : l.answer t base a = .judged .taken) :
+    (l.step t base a).state = l.state.take a (judgingPoint t l.state a) := by
+  rw [lineStep_state, step_taken (answer_taken h)]
+  simp [h]
 
-theorem run_started (t : Table) (base : BaseRecord) (s : State) (h : List Act) :
-    ∃ m, (run t base s h).state.started = s.started ++ m := by
-  refine run_induct (P := fun s' => ∃ m, s'.started = s.started ++ m) ?_ h s ⟨[], by simp⟩
-  rintro s' a ⟨m, hm⟩
-  obtain ⟨m', hm'⟩ := (theStateOnlyGrows t base s' a).1
-  exact ⟨m ++ m', by rw [hm', hm, List.append_assoc]⟩
+theorem lineStep_not {t : Table} {base : BaseRecord} {l : Line} {a : Act}
+    (h : l.answer t base a ≠ .judged .taken) : (l.step t base a).state = l.state := by
+  rw [lineStep_state]
+  simp [h]
 
 /-- What a taken act of a history started is among what the history started. -/
-theorem run_started_mid {t : Table} {base : BaseRecord} {s : State} {h₃ h₄ : List Act} {y : Act}
-    (hy : judge t base (run t base s h₃).state y = .taken) {m : List Item}
-    (hm : (run t base s (h₃ ++ y :: h₄)).state.started = s.started ++ m) :
-    ∀ it ∈ newItems y (judgingPoint t (run t base s h₃).state y), it ∈ m := by
+theorem runL_started_mid {t : Table} {base : BaseRecord} {l : Line} {h₃ h₄ : List Act} {y : Act}
+    (hy : (runL t base l h₃).answer t base y = .judged .taken) {m : List Item}
+    (hm : (runL t base l (h₃ ++ y :: h₄)).state.started = l.state.started ++ m) :
+    ∀ it ∈ newItems y (judgingPoint t (runL t base l h₃).state y), it ∈ m := by
   intro it hit
-  rw [run_append, run_cons, step_taken hy] at hm
-  obtain ⟨v, hv⟩ := run_started t base
-    ((run t base s h₃).state.take y (judgingPoint t (run t base s h₃).state y)) h₄
-  obtain ⟨u, hu⟩ := run_started t base s h₃
-  rw [hv, take_started, hu, List.append_assoc, List.append_assoc] at hm
+  rw [runL_append, runL_cons] at hm
+  obtain ⟨v, hv⟩ := runL_started t base ((runL t base l h₃).step t base y) h₄
+  obtain ⟨u, hu⟩ := runL_started t base l h₃
+  rw [hv, lineStep_taken hy, take_started, hu, List.append_assoc, List.append_assoc] at hm
   rw [← List.append_cancel_left hm]
   simp [hit]
 
-/-- An item that a history started was started by one taken act of it, and what
-later taken acts started comes after it. -/
+/-- An item that a history started was started by one act of it that the line
+took, and what later acts that the line took started comes after it. -/
 theorem trace {t : Table} {base : BaseRecord} :
-    ∀ (h : List Act) (s : State) (pre post : List Item) (ch : Item),
-      (run t base s h).state.started = s.started ++ (pre ++ ch :: post) →
-      ∃ h₁ c h₂, h = h₁ ++ c :: h₂ ∧ judge t base (run t base s h₁).state c = .taken ∧
-        ch ∈ newItems c (judgingPoint t (run t base s h₁).state c) ∧
+    ∀ (h : List Act) (l : Line) (pre post : List Item) (ch : Item),
+      (runL t base l h).state.started = l.state.started ++ (pre ++ ch :: post) →
+      ∃ h₁ c h₂, h = h₁ ++ c :: h₂ ∧ (runL t base l h₁).answer t base c = .judged .taken ∧
+        ch ∈ newItems c (judgingPoint t (runL t base l h₁).state c) ∧
         ∀ h₃ y h₄, h₂ = h₃ ++ y :: h₄ →
-          judge t base (run t base s (h₁ ++ c :: h₃)).state y = .taken →
-          ∀ it ∈ newItems y (judgingPoint t (run t base s (h₁ ++ c :: h₃)).state y), it ∈ post
-  | [], s, pre, post, ch, h => by
-    have : s.started = s.started ++ (pre ++ ch :: post) := h
+          (runL t base l (h₁ ++ c :: h₃)).answer t base y = .judged .taken →
+          ∀ it ∈ newItems y (judgingPoint t (runL t base l (h₁ ++ c :: h₃)).state y), it ∈ post
+  | [], l, pre, post, ch, h => by
+    have : l.state.started = l.state.started ++ (pre ++ ch :: post) := h
     have := congrArg List.length this
     simp at this
-  | a :: h, s, pre, post, ch, hrun => by
-    rw [run_cons] at hrun
-    obtain ⟨m, hm⟩ := run_started t base (step t base s a).1 h
-    by_cases ha : judge t base s a = .taken
-    · have hs' : (step t base s a).1.started = s.started ++ newItems a (judgingPoint t s a) := by
-        rw [step_taken ha]; rfl
-      have hcut : newItems a (judgingPoint t s a) ++ m = pre ++ ch :: post := by
+  | a :: h, l, pre, post, ch, hrun => by
+    rw [runL_cons] at hrun
+    obtain ⟨m, hm⟩ := runL_started t base (l.step t base a) h
+    -- an item that a later act started
+    have later : ∀ pre', m = pre' ++ ch :: post →
+        ∃ h₁ c h₂, a :: h = h₁ ++ c :: h₂ ∧ (runL t base l h₁).answer t base c = .judged .taken ∧
+          ch ∈ newItems c (judgingPoint t (runL t base l h₁).state c) ∧
+          ∀ h₃ y h₄, h₂ = h₃ ++ y :: h₄ →
+            (runL t base l (h₁ ++ c :: h₃)).answer t base y = .judged .taken →
+            ∀ it ∈ newItems y (judgingPoint t (runL t base l (h₁ ++ c :: h₃)).state y),
+              it ∈ post := by
+      intro pre' hm'
+      obtain ⟨h₁, c, h₂, e, hj, hch, hrest⟩ := trace h (l.step t base a) pre' post ch
+        (by rw [hm, hm'])
+      refine ⟨a :: h₁, c, h₂, by rw [e]; rfl, hj, hch, ?_⟩
+      intro h₃ y h₄ e' hy
+      exact hrest h₃ y h₄ e' hy
+    by_cases ha : l.answer t base a = .judged .taken
+    · have hs' : (l.step t base a).state.started =
+          l.state.started ++ newItems a (judgingPoint t l.state a) := by
+        rw [lineStep_taken ha]; rfl
+      have hcut : newItems a (judgingPoint t l.state a) ++ m = pre ++ ch :: post := by
         rw [hm, hs', List.append_assoc] at hrun
         exact List.append_cancel_left hrun
-      -- `ch` is among what `a` started, or after all of it
-      rcases List.append_eq_append_iff.1 hcut with ⟨u, hu1, hu2⟩ | ⟨u, hu1, hu2⟩
-      · obtain ⟨h₁, c, h₂, e, hj, hch, hrest⟩ := trace h (step t base s a).1 u post ch
-          (by rw [hm, hu2])
-        refine ⟨a :: h₁, c, h₂, by rw [e]; rfl, by rw [run_cons]; exact hj,
-          by rw [run_cons]; exact hch, ?_⟩
-        intro h₃ y h₄ e' hy
-        rw [List.cons_append, run_cons] at hy ⊢
-        exact hrest h₃ y h₄ e' hy
+      rcases List.append_eq_append_iff.1 hcut with ⟨u, -, hu2⟩ | ⟨u, hu1, hu2⟩
+      · exact later u hu2
       · cases u with
-        | nil =>
-          obtain ⟨h₁, c, h₂, e, hj, hch, hrest⟩ := trace h (step t base s a).1 [] post ch
-            (by rw [hm]; simpa using hu2.symm)
-          refine ⟨a :: h₁, c, h₂, by rw [e]; rfl, by rw [run_cons]; exact hj,
-            by rw [run_cons]; exact hch, ?_⟩
-          intro h₃ y h₄ e' hy
-          rw [List.cons_append, run_cons] at hy ⊢
-          exact hrest h₃ y h₄ e' hy
+        | nil => exact later [] (by simpa using hu2.symm)
         | cons z u =>
           rw [List.cons_append, List.cons.injEq] at hu2
           obtain ⟨rfl, hpost⟩ := hu2
-          refine ⟨[], a, h, rfl, ha, by rw [show (run t base s []).state = s from rfl, hu1]; simp, ?_⟩
+          refine ⟨[], a, h, rfl, ha, by rw [runL_nil, hu1]; simp, ?_⟩
           intro h₃ y h₄ e' hy it hit
-          rw [List.nil_append, run_cons] at hy hit
+          rw [List.nil_append, runL_cons] at hy hit
           rw [hpost]
-          exact List.mem_append_right _ (run_started_mid (h₄ := h₄) hy (by rw [← e', hm]) it hit)
-    · rw [step_refused ha] at hrun hm
-      obtain ⟨h₁, c, h₂, e, hj, hch, hrest⟩ := trace h s pre post ch hrun
-      have hskip : ∀ h', (run t base s (a :: h')).state = (run t base s h').state := fun h' => by
-        rw [run_cons, step_refused ha]
-      refine ⟨a :: h₁, c, h₂, by rw [e]; rfl, by rw [hskip]; exact hj, by rw [hskip]; exact hch, ?_⟩
-      intro h₃ y h₄ e' hy
-      rw [List.cons_append, hskip] at hy ⊢
-      exact hrest h₃ y h₄ e' hy
+          exact List.mem_append_right _ (runL_started_mid (h₄ := h₄) hy (by rw [← e', hm]) it hit)
+    · have hs' : (l.step t base a).state.started = l.state.started := by rw [lineStep_not ha]
+      rw [hm, hs'] at hrun
+      exact later pre (List.append_cancel_left hrun)
 
 /-! ## The clock and the true time -/
 
@@ -121,21 +115,21 @@ theorem judgingPoint_time {t : Table} {s : State} {a : Act} {M : Nat} (ha : a.st
 
 /-- No clock passes the latest stamp. -/
 theorem clock_le {t : Table} {base : BaseRecord} {M : Nat} :
-    ∀ (h : List Act) (s : State), (∀ a ∈ h, a.stamp.time ≤ M) →
-      (∀ pl, (reachedOf s pl).time ≤ M) → ∀ pl, (reachedOf (run t base s h).state pl).time ≤ M
+    ∀ (h : List Act) (l : Line), (∀ a ∈ h, a.stamp.time ≤ M) →
+      (∀ pl, (reachedOf l.state pl).time ≤ M) → ∀ pl, (reachedOf (runL t base l h).state pl).time ≤ M
   | [], _, _, hs => hs
-  | a :: h, s, hh, hs => by
-    rw [run_cons]
+  | a :: h, l, hh, hs => by
+    rw [runL_cons]
     refine clock_le h _ (fun b hb => hh b (List.mem_cons_of_mem _ hb)) fun pl => ?_
-    by_cases hj : judge t base s a = .taken
-    · rw [step_taken hj]
+    by_cases hj : l.answer t base a = .judged .taken
+    · rw [lineStep_taken hj]
       by_cases hp : pl = a.place
       · subst hp
         rw [reachedOf_take_self]
         exact Nat.max_le.2 ⟨(judgingPoint_time (hh a (List.mem_cons_self ..)) (hs _)).2, hs _⟩
       · rw [reachedOf_take_ne _ _ _ hp]
         exact hs pl
-    · rw [step_refused hj]
+    · rw [lineStep_not hj]
       exact hs pl
 
 theorem openChallenges_spec {t : Table} {p : Nat} {ch : Item} :
@@ -164,13 +158,32 @@ theorem lane_no_challenge {seats : List Seat} {T stateId laneId : Nat} {timer : 
     or_false] at hit
   rcases hit with ⟨s, -, rfl⟩ | rfl | rfl <;> simp [Item.ownership]
 
-/-- Laws 5, 21. -/
+/-- What a start would leave answers as the item it leaves: `answers` reads
+neither the place nor the stamp. -/
+theorem answers_asItem (t : Table) (p : Nat) (st : Start) (pl : Place) (now : Stamp) :
+    answers t p (st.asItem pl) = answers t p { st with place := pl, stamp := now } := rfl
+
+/-- A lane's first state is made: it has an owner state. -/
+theorem lane_made {seats : List Seat} {T stateId laneId : Nat} {timer : Option Nat}
+    {signatures : Bool} {m : List Item} :
+    unmade ((State.lane seats T stateId laneId timer signatures).started ++ m) = false := by
+  simp [unmade, State.lane]
+
+/-- Laws 5, 21, 58. -/
 theorem silenceTakesTheSetTime : Machine.silenceTakesTheSetTime := by
   intro t ht base seats T stateId laneId timer signatures d h now a x os o s s₁
     hord hnear hst hj hos hw ho
+  obtain ⟨m, hm⟩ := runL_started t base ⟨s, []⟩ (h.map (·.2))
+  have hmk : makes t a s₁.started = false := by
+    have : unmade s₁.started = false := by
+      show unmade (run t base s (h.map (·.2))).state.started = false
+      rw [run_eq, hm]
+      exact lane_made
+    simp [makes, this]
   -- the voices do not reach T, so the act is a removal by silence
-  obtain ⟨-, -, -, -, hb⟩ := owner_act_stands ht hj hst
+  obtain ⟨-, -, -, -, hb⟩ := owner_act_stands ht hj hst hmk
   unfold tBacked at hb
+  unfold votersOf at hw
   simp only [hos, hw, Bool.false_or, Bool.and_eq_true] at hb
   have hsil := hb.2
   unfold bySilence at hsil
@@ -188,25 +201,27 @@ theorem silenceTakesTheSetTime : Machine.silenceTakesTheSetTime := by
       simp only [htm, List.any_eq_true, decide_eq_true_eq] at hout
       obtain ⟨ch, hch, hle⟩ := hout
       obtain ⟨hk, hp, pre, post, hsplit, hno⟩ := openChallenges_spec hch
-      -- every stamp is at most the true time of the removal
+      -- every stamp is at most the true time of the removal, and a distance ahead
       have hord' : ∀ y ∈ h, y.1 ≤ now := by
         intro y hy
         unfold Timed.inOrder at hord
         rw [List.map_append, List.pairwise_append] at hord
         exact hord.2.2 y.1 (List.mem_map.2 ⟨y, hy, rfl⟩) now (List.mem_cons_self ..)
-      have hstamps : ∀ b ∈ h.map (·.2), b.stamp.time ≤ now := by
+      have hstamps : ∀ b ∈ h.map (·.2), b.stamp.time ≤ now + d.ahead := by
         intro b hb
         obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hb
-        exact Nat.le_trans (hnear y (List.mem_append_left _ hy)).1 (hord' y hy)
-      have ha : a.stamp.time ≤ now :=
-        (hnear (now, a) (List.mem_append_right _ (List.mem_cons_self ..))).1
-      have hzero : ∀ pl, (reachedOf s pl).time ≤ now := fun pl => Nat.zero_le _
-      have hnow : (judgingPoint t s₁ a).time ≤ now :=
-        (judgingPoint_time ha (clock_le (h.map (·.2)) s hstamps hzero _)).2
-      -- the challenge was started by an act of the history
-      obtain ⟨m, hm⟩ := run_started t base s (h.map (·.2))
+        have := (hnear y (List.mem_append_left _ hy)).2
+        have := hord' y hy
+        omega
+      have ha : a.stamp.time ≤ now + d.ahead :=
+        (hnear (now, a) (List.mem_append_right _ (List.mem_cons_self ..))).2
+      have hzero : ∀ pl, (reachedOf s pl).time ≤ now + d.ahead := fun pl => Nat.zero_le _
+      have hnow : (judgingPoint t s₁ a).time ≤ now + d.ahead :=
+        (judgingPoint_time ha (clock_le (h.map (·.2)) ⟨s, []⟩ hstamps hzero _)).2
+      -- the challenge was started by an act of the history that the line took
       have hchm : ∃ pre', m = pre' ++ ch :: post := by
-        have hcut : s.started ++ m = pre ++ ch :: post := by rw [← hm]; exact hsplit
+        have hcut : s.started ++ m = pre ++ ch :: post := by
+          rw [← hm]; exact hsplit
         rcases List.append_eq_append_iff.1 hcut with ⟨u, -, hu⟩ | ⟨u, hu1, hu2⟩
         · exact ⟨u, hu⟩
         · cases u with
@@ -217,36 +232,35 @@ theorem silenceTakesTheSetTime : Machine.silenceTakesTheSetTime := by
             exact absurd hk (lane_no_challenge (seats := seats) (T := T) (stateId := stateId)
               (laneId := laneId) (timer := timer) (signatures := signatures) ch hin)
       obtain ⟨pre', rfl⟩ := hchm
-      obtain ⟨g₁, c, g₂, e, hjc, hchc, hrest⟩ := trace (h.map (·.2)) s pre' post ch hm
+      obtain ⟨g₁, c, g₂, e, hjc, hchc, hrest⟩ := trace (h.map (·.2)) ⟨s, []⟩ pre' post ch hm
       obtain ⟨h₁, h₂', rfl, rfl, e2⟩ := List.map_eq_append_iff.1 e
       obtain ⟨y, h₂, rfl, rfl, rfl⟩ := List.map_eq_cons_iff.1 e2
       obtain ⟨st, hstc, hst'⟩ := List.mem_map.1 hchc
       have hym : y ∈ h₁ ++ y :: h₂ := by simp
       have hcut : h₁ ++ y :: h₂ = h₁ ++ [(y.1, y.2)] ++ h₂ := by simp
       refine ⟨seat, set, h₁, h₂, y.1, y.2, hseat, hid, rfl, hcut, ?_, ?_, ?_, ?_⟩
-      · have h1 := (hnear y (List.mem_append_left _ hym)).2
+      · have h1 := (hnear y (List.mem_append_left _ hym)).1
         have h2 : y.2.stamp.time ≤ ch.stamp.time := by
           rw [← hst']
-          exact (judgingPoint_time (M := now) (hstamps y.2 (List.mem_map.2 ⟨y, hym, rfl⟩))
-            (clock_le (h₁.map (·.2)) s
+          exact (judgingPoint_time (M := now + d.ahead)
+            (hstamps y.2 (List.mem_map.2 ⟨y, hym, rfl⟩))
+            (clock_le (h₁.map (·.2)) ⟨s, []⟩
               (fun b hb => hstamps b (by rw [List.map_append]; exact List.mem_append_left _ hb))
               hzero _)).1
         omega
-      · unfold verdictAfter
-        exact hjc
+      · exact hjc
       · exact ⟨st, hstc, by rw [← hst'] at hk; exact hk, by rw [← hst'] at hp; exact hp⟩
-      · rintro h₃ h₄ z rfl hz sz hsz ⟨hkz, hhz⟩
-        have hz' : judge t base (run t base s (h₁.map (·.2) ++ y.2 :: h₃.map (·.2))).state z.2 =
-            .taken := by
+      · rintro h₃ h₄ z rfl hz sz hsz
+        have hz' : (runL t base ⟨s, []⟩ (h₁.map (·.2) ++ y.2 :: h₃.map (·.2))).answer t base z.2 =
+            .judged .taken := by
           have e3 : (h₁ ++ [(y.1, y.2)] ++ h₃).map (·.2) =
               h₁.map (·.2) ++ y.2 :: h₃.map (·.2) := by simp
           rw [← e3]
-          unfold verdictAfter at hz
           exact hz
         have hmid : (h₃ ++ [z] ++ h₄).map (·.2) = h₃.map (·.2) ++ z.2 :: h₄.map (·.2) := by simp
         have hq := hrest (h₃.map (·.2)) z.2 (h₄.map (·.2)) hmid
         have hin := hq hz' _ (List.mem_map.2 ⟨sz, hsz, rfl⟩)
-        have := hno _ hin
-        simp [answers, hkz, hhz] at this
+        rw [answers_asItem t seat.person sz z.2.place]
+        exact hno _ hin
 
 end Machine.Proofs

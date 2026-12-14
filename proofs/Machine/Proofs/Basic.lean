@@ -23,31 +23,31 @@ theorem distinct_iff : ∀ {l : List Nat}, distinct l = true ↔ l.Nodup
 
 theorem judge_taken_iff {t : Table} {base : BaseRecord} {s : State} {a : Act} :
     judge t base s a = .taken ↔
-    liveWith t.stale a s.started s.ended = true ∧
+    liveWith t.staleInLive a s.started s.ended = true ∧
     Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t = true ∧
-    refuser a (viewOf t s a) (openOf s) (base.at (judgingPoint t s a).base)
-      (a.level t s.started) t.code = none := by
+    refuser a (viewOf t s a) (openFor t s) (base.at (judgingPoint t s a).base)
+      (levelAt t s (judgingPoint t s a) a) t.code = none := by
   have e : judge t base s a =
-      if !liveWith t.stale a s.started s.ended then .refused .live
+      if !liveWith t.staleInLive a s.started s.ended then .refused .live
       else if !Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t then
         .refused (if placed t a s.started then .backed else .code)
       else
-        match refuser a (viewOf t s a) (openOf s) (base.at (judgingPoint t s a).base)
-          (a.level t s.started) t.code with
+        match refuser a (viewOf t s a) (openFor t s) (base.at (judgingPoint t s a).base)
+          (levelAt t s (judgingPoint t s a) a) t.code with
         | some w => .refused w
         | none => .taken := rfl
   rw [e]
-  cases liveWith t.stale a s.started s.ended <;>
+  cases liveWith t.staleInLive a s.started s.ended <;>
     cases Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t <;>
-    cases refuser a (viewOf t s a) (openOf s) (base.at (judgingPoint t s a).base)
-      (a.level t s.started) t.code <;> simp
+    cases refuser a (viewOf t s a) (openFor t s) (base.at (judgingPoint t s a).base)
+      (levelAt t s (judgingPoint t s a) a) t.code <;> simp
 
 theorem judge_taken {t : Table} {base : BaseRecord} {s : State} {a : Act}
     (h : judge t base s a = .taken) :
-    liveWith t.stale a s.started s.ended = true ∧
+    liveWith t.staleInLive a s.started s.ended = true ∧
     Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t = true ∧
-    refuser a (viewOf t s a) (openOf s) (base.at (judgingPoint t s a).base)
-      (a.level t s.started) t.code = none :=
+    refuser a (viewOf t s a) (openFor t s) (base.at (judgingPoint t s a).base)
+      (levelAt t s (judgingPoint t s a) a) t.code = none :=
   judge_taken_iff.1 h
 
 @[simp] theorem step_snd (t : Table) (base : BaseRecord) (s : State) (a : Act) :
@@ -315,35 +315,119 @@ theorem Stamp.le_refl (a : Stamp) : a.le a := ⟨Nat.le_refl _, Nat.le_refl _, N
 theorem Stamp.le_later_right (a b : Stamp) : b.le (a.later b) :=
   ⟨Nat.le_max_right _ _, Nat.le_max_right _ _, Nat.le_max_right _ _⟩
 
+/-! ## The line: what it says to an act, and what one step does -/
+
+/-- A line that the line takes: the answer is a verdict of the three
+functions, and it is `taken`. -/
+theorem answer_taken {t : Table} {base : BaseRecord} {l : Line} {a : Act}
+    (h : l.answer t base a = .judged .taken) : judge t base l.state a = .taken := by
+  unfold Line.answer at h
+  split at h
+  · exact Answer.judged.inj h
+  · split at h
+    · cases h
+    · split at h
+      · split at h <;> cases h
+      · split at h
+        · cases h
+        · exact Answer.judged.inj h
+
+/-- Where the table does not read the record first, the line's answer is the
+verdict of the three functions. -/
+theorem answer_of_not_idsOnce {t : Table} {base : BaseRecord} {l : Line} {a : Act}
+    (h : t.idsOnce = false) : l.answer t base a = .judged (judge t base l.state a) := by
+  simp [Line.answer, h]
+
+theorem lineStep_state (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
+    (l.step t base a).state =
+      if l.answer t base a = .judged .taken then (step t base l.state a).1 else l.state := by
+  have ht := @answer_taken t base l a
+  unfold Line.step
+  revert ht
+  cases l.answer t base a with
+  | judged v =>
+    intro ht
+    cases v with
+    | taken => simp [step, ht rfl]
+    | refused w => simp
+  | again v => intro _; simp
+  | used => intro _; simp
+
+theorem lineStep_record (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
+    (l.step t base a).record =
+      match l.answer t base a with
+      | .judged v => l.record ++ [⟨a, v, judgingPoint t l.state a, actRoot a l.state.started⟩]
+      | _ => l.record := by
+  unfold Line.step
+  cases l.answer t base a <;> rfl
+
+/-- One step of a line leaves its state as it was, or takes the act as the
+three functions take it. -/
+theorem lineStep_cases (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
+    (l.step t base a).state = l.state ∨
+      (l.answer t base a = .judged .taken ∧ judge t base l.state a = .taken ∧
+        (l.step t base a).state = l.state.take a (judgingPoint t l.state a)) := by
+  rw [lineStep_state]
+  by_cases h : l.answer t base a = .judged .taken
+  · have hj := answer_taken h
+    exact .inr ⟨h, hj, by simp [h, step_taken hj]⟩
+  · exact .inl (by simp [h])
+
+theorem lineStep_state_or (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
+    (l.step t base a).state = l.state ∨ (l.step t base a).state = (step t base l.state a).1 := by
+  rw [lineStep_state]
+  split
+  · exact .inr rfl
+  · exact .inl rfl
+
 /-! ## Runs -/
 
-theorem foldl_record (t : Table) (base : BaseRecord) :
-    ∀ (h : List Act) (l : Line),
-      (h.foldl (Line.step t base) l).state =
-        (h.foldl (Line.step t base) ⟨l.state, []⟩).state
-  | [], _ => rfl
-  | a :: h, l => by
-    simp only [List.foldl_cons]
-    rw [foldl_record t base h (Line.step t base l a),
-        foldl_record t base h (Line.step t base ⟨l.state, []⟩ a)]
-    rfl
+/-- A history run from a line. -/
+def runL (t : Table) (base : BaseRecord) (l : Line) (h : List Act) : Line :=
+  h.foldl (Line.step t base) l
+
+theorem run_eq (t : Table) (base : BaseRecord) (s : State) (h : List Act) :
+    run t base s h = runL t base ⟨s, []⟩ h := rfl
+
+@[simp] theorem runL_nil (t : Table) (base : BaseRecord) (l : Line) : runL t base l [] = l := rfl
+
+theorem runL_cons (t : Table) (base : BaseRecord) (l : Line) (a : Act) (h : List Act) :
+    runL t base l (a :: h) = runL t base (l.step t base a) h := rfl
+
+theorem runL_append (t : Table) (base : BaseRecord) (l : Line) (h h' : List Act) :
+    runL t base l (h ++ h') = runL t base (runL t base l h) h' := by
+  unfold runL
+  rw [List.foldl_append]
+
+theorem runL_singleton (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
+    runL t base l [a] = l.step t base a := rfl
 
 theorem run_append (t : Table) (base : BaseRecord) (s : State) (h h' : List Act) :
-    (run t base s (h ++ h')).state = (run t base (run t base s h).state h').state := by
-  unfold run
-  rw [List.foldl_append, foldl_record]
+    run t base s (h ++ h') = runL t base (run t base s h) h' := by
+  rw [run_eq, run_eq, runL_append]
 
-theorem run_singleton (t : Table) (base : BaseRecord) (s : State) (a : Act) :
-    (run t base s [a]).state = (step t base s a).1 := rfl
+theorem run_snoc (t : Table) (base : BaseRecord) (s : State) (h : List Act) (a : Act) :
+    run t base s (h ++ [a]) = (run t base s h).step t base a := by
+  rw [run_append]; rfl
+
+/-- What holds of a line's state and is kept by each step of the three
+functions holds after any run. -/
+theorem runL_induct {t : Table} {base : BaseRecord} {P : State → Prop}
+    (hstep : ∀ s a, P s → P (step t base s a).1) :
+    ∀ (h : List Act) (l : Line), P l.state → P (runL t base l h).state
+  | [], _, hs => hs
+  | a :: h, l, hs => by
+    rw [runL_cons]
+    refine runL_induct hstep h _ ?_
+    rw [lineStep_state]
+    split
+    · exact hstep _ _ hs
+    · exact hs
 
 /-- What holds at the start and is kept by each step holds after any run. -/
 theorem run_induct {t : Table} {base : BaseRecord} {P : State → Prop}
     (hstep : ∀ s a, P s → P (step t base s a).1) :
-    ∀ (h : List Act) (s : State), P s → P (run t base s h).state
-  | [], _, hs => hs
-  | a :: h, s, hs => by
-    have e : a :: h = [a] ++ h := rfl
-    rw [e, run_append, run_singleton]
-    exact run_induct hstep h _ (hstep s a hs)
+    ∀ (h : List Act) (s : State), P s → P (run t base s h).state :=
+  fun h s hs => runL_induct hstep h ⟨s, []⟩ hs
 
 end Machine.Proofs
