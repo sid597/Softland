@@ -18,11 +18,17 @@ one in this session's own fix.
 
 **Changed 15 December 2026 by the session that built the Lean core.**
 `proofs/Machine/` now holds §3 to §9 as computable Lean, the statements of
-§16 items 1 to 8, and a test pair for each, checked by evaluation. Nothing is
-proved yet. Where a definition could not be written as this page said, the
-page was changed in the same commit: §3, §4, §5, §6, §8, §9, §14 and §16.
+§16 items 1 to 8, and a test pair for each, checked by evaluation. Where a
+definition could not be written as this page said, the page was changed in the
+same commit: §3, §4, §5, §6, §8, §9, §14 and §16.
 [The report](../src/proposal/waist1-machine-2026-12-15/core-report.md) lists
 each change and why.
+
+**Proved later the same day, by another session:** all 46 statements, with one
+change to the core.
+[Its report](../src/proposal/waist1-machine-2026-12-15/proofs-report.md) also
+holds three places where the core breaks a clear law, two of them because the
+table of §11 does not say where a kind sits. This page is not changed for them.
 
 ## 1. The machine in one paragraph
 
