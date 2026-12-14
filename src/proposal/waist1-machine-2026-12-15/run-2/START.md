@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **running** |
 | 2b | reprove | waits for 2a |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile **done**; builds B, C, D **done**; builds E, F **running**; the Lean branch waits for 2a |
+| 4 | the chain | reconcile **done**; builds B, C, D, E **done**; build F **running**; the Lean branch waits for 2a |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -111,6 +111,12 @@ Committed so far: `3842678e` (steps 0 and 1).
   shown red; 37 copies with one rule taken out failed. Three missing
   shapes and one finding for Sid (a challenge sent with the timer off), in
   `MORNING.md`. Its slot stays empty: everything else waits for mend-core.
+- **Build E** (opus, high) returned: branch `path2/read-cover-fence`,
+  worktree `/mnt/data/projects/Softland-path2-read-cover-fence`, code in
+  `0663b086`, report in `d640bed7` (`builds/E-report.md` on that branch).
+  12 sentences pass, each shown red once. One missing shape and six points
+  for Sid, in `MORNING.md`. Two of them (laws 36 and 40 against the Lean)
+  were sent to mend-core.
 
 ## Still owed by the main thread
 

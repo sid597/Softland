@@ -210,3 +210,28 @@ as the machine standing is yours to say.
     leaves out the owner state, as law 53 keeps the two apart; and the rule
     for a closed lane has to read inside a voice's content to tell what the
     voice is for.
+- **Build E, what a read gives** (opus, high): done, on branch
+  `path2/read-cover-fence` (worktree
+  `/mnt/data/projects/Softland-path2-read-cover-fence`, code in
+  `0663b086`). Two new files, the proof, and its report,
+  `run-2/builds/E-report.md` on its branch, with a section "For Sid".
+  12 sentences pass and each was shown red once. Not merged.
+  - **Reading through a layer she cannot see has a cost either way.** If
+    the read goes past that layer, she still sees a row that a hide in it
+    was put there to withhold. If the read stops there, she loses
+    everything beneath it, even when the layer holds only inherits.
+    Law 37 does not say which.
+  - **A missing shape:** nothing says which of a part's rules "look only at
+    the act" (law 36). The build takes it as an input, and by default tells
+    a writer who cannot see no rule at all.
+  - **The Lean against the laws' words:** law 40 gives a refused act to its
+    sender, the Lean to the person at the root of the sender's lend; law 36
+    does not list a writer's own count in the part among what is hers to
+    learn, the machine page does. Both went to the session mending the
+    core.
+  - **The word "layer".** `src-store/CLAUDE.md` keeps it out of the store's
+    tree. The brief's forms use it, and so do this build's files. To settle
+    before a merge.
+  - The law that a repeated layer changes nothing holds only for a copy
+    below the one it repeats. The builder's first check also put the copy
+    above, and failed; the check was mended, not the code.
