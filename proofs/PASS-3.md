@@ -417,11 +417,11 @@ that it was run.
 
 **The list, continued**
 
-- **L27.** Laws 55 and 57 clash on the making act. Law 55, from your ruling
+- **L27.** Laws 55 and 57 clash on the making act. Law 55, from Sid's ruling
   of 2 December, lets the making act lend to the agent that asked. A lend
   sits on a part and the making act on the fixed path, an act has one place
   (law 57), and the lane has no owner to lend from until the making act is
-  taken. The fix that keeps your ruling: the making act is the one act that
+  taken. The fix that keeps his ruling: the making act is the one act that
   law 57 excepts. It sits on the fixed path and may start one lend, backed
   by the ownership it starts. Until then the Lean's making act lends
   nothing, and the new owner lends in a second act.
