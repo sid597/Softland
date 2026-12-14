@@ -16,10 +16,8 @@
   Auth first, the store second. A first sign-in writes in two modules: the
   link in Auth, and the act that makes her own lane in the store. Auth
   fixes the lane's id and the UUID of the act that makes it at the first
-  `enter` of her account. Auth's record also holds a session for that act,
-  which it asks for; since 2 December 2026 no act carries one, and the
-  runtime gives it a random id that nothing reads. The act is built from those and
-  from nothing else, so every copy of the runtime sends the same thing with
+  `enter` of her account, and gives both back at every later one. The act
+  is built from those and from nothing else, so every copy of the runtime sends the same thing with
   the same digest, and a gate takes it once. When the answer says accepted,
   Auth is told that the lane is made. A break anywhere between leaves a
   person whose lane is not marked as made, and the next `enter` of her
@@ -139,17 +137,17 @@
                                     :email-hash (some-> email seam/email-hash)
                                     :code-hash code-hash
                                     :own-lane (UUID/randomUUID)
-                                    :making {:uuid (UUID/randomUUID) :session (UUID/randomUUID)}
+                                    :making-uuid (UUID/randomUUID)
                                     :at (seam/now-ms)})]
     (cond
       (:could-not entered) (words/could-not :reach-auth {:got entered})
       (:refused entered) (words/could-not :take-that {:why (:refused entered)})
       (:own-lane-made? entered) (select-keys entered [:person :own-lane])
       :else
-      (let [{:keys [person own-lane making]} entered
+      (let [{:keys [person own-lane making-uuid]} entered
             sent (seam/send-as-system the-seam
                                       (making-act own-lane (person-party person))
-                                      (:uuid making)
+                                      making-uuid
                                       answer-wait-ms)]
         (if-not (accepted? sent)
           (could-not :make-her-own-lane sent)
@@ -191,8 +189,7 @@
         (when (string? value) value)))))
 
 (defn name!
-  "The caller must be the person herself, in a session. `uuid` is the
-  act's, which the page made, so that a form that is posted twice is one
+  "The caller must be the person herself. `uuid` is the act's, which the page made, so that a form that is posted twice is one
   act."
   [the-seam caller name uuid]
   (let [who (seam/who-of caller)
@@ -314,9 +311,8 @@
 
 (defn lend!
   "What her yes lends to the agent that it signed in: her own act, sent for
-  her as she posts the page, in the session of her browser, which the seam
-  derives from the act's UUID (`ids-of-a-yes`), so
-  that a page posted twice is one act in one session. Its one fact is a
+  her as she posts the page, under ids made from the yes (`ids-of-a-yes`),
+  so that a page posted twice is one act. Its one fact is a
   permission in her own lane, held by the agent, that allows `allows`,
   covers her lane's default group, is given by her, and is under and lent
   from her first permission there. No program writes it. `standing` is

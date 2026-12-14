@@ -130,8 +130,8 @@
             {:keys [root sign-in]} (credential/parts cookie)
             name-box (drive/request :get (str url-a (:location signed-raw)) {:cookie cookie})
             box-act (second (re-find #"name=\"act\" value=\"([^\"]*)\"" (:body name-box)))
-            ;; The box's post is in the session that the seam derives from the
-            ;; act's UUID; the proof derives it the same way to read it.
+            ;; Until 15 December 2026 the box's post opened a session whose id
+            ;; was derived from the act's UUID: no such session is opened now.
             box-session (some->> box-act UUID/fromString (@#'seam/derived :session root))
             the-auth (seam/auth-of (:the-seam copy-a))
             before-post (when box-session
@@ -145,13 +145,12 @@
             ws-hello (browser-ws-hello url-a cookie)
             ws-who-is (when (uuid? (:session ws-hello))
                         (auth/who-is the-auth {:root root :sign-in sign-in :session (:session ws-hello)}))]
-        (check "The browser's faces open sessions with :driven-by {:kind :person}, readable from who-is and reported in hello: the name box opens none when it is shown, and its post opens one for its act and closes it after; a cookie connection to /line opens one."
+        (check "A browser's connection to /line opens a session with :driven-by {:kind :person}, readable from who-is and reported in hello. The name box opens none, not when it is shown and not when its act is posted and taken."
                (and (uuid? box-session)
                     (not (re-find #"name=\"session\"" (str (:body name-box))))
                     (nil? (:session before-post))
                     (= 303 (:status posted))
-                    (= {:kind :person} (get-in box-who-is [:session :driven-by]))
-                    (true? (get-in box-who-is [:session :closed?]))
+                    (some? (:sign-in box-who-is)) (nil? (:session box-who-is))
                     (uuid? (:session ws-hello))
                     (= {:kind :person} (:driven-by ws-hello))
                     (= {:kind :person} (get-in ws-who-is [:session :driven-by])))

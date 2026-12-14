@@ -123,25 +123,6 @@
   - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`):
     > a8: i don't understand what is being asked
 
-- **A9 · Three things still hold a session with no reason:**
-  - *Source:* a review finding. The review of the branch `claude/gallant-gates-5k6lip` before its merge, 2 December 2026, a session that read the branch and ran nothing; in the record as «6a636b38», finding 5. The F28 line of the register that it reads is under C1 (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:335`).
-  - *Finding, as written* («6a636b38», finding 5):
-    > The register's F28 line says `:session-for`, the making act's session and the two writes under `open-session` go with `:session`. The spec asked the build to say for each whether it went; the commit does not.
-    >
-    > - **`:making-session`:** a part with no reader, written into Auth's log at each first sign-in.
-    > - **`:session-for`:** each page post still opens a session in Auth, for an act that names none.
-    > - **`:in-a-session` on `:send`:** an agent that acts as itself must still hold a session.
-  - *Case, as written* («6a636b38», finding 5):
-    ```text
-    tick 1  first enter: sign_in.clj sends :making {:uuid (random) :session (random)}
-    tick 2  Auth keeps it for good (schema.clj:392 refuses the event without it)
-    tick 3  enter! reads (:uuid making). Nothing reads the session.     <- breaks here
-    ```
-  - *Read, not run:* the review says "I ran nothing: every finding is from reading". On when: "Before the merge: no. Before the first real person enters: yes for `:making-session`, since Auth's log is kept too."
-  - *In the code today:* Auth refuses the event of a first enter that holds no `:making-session` (`src-auth/softland/auth/schema.clj:392`); a page's `:session-for` (`src-runtime/softland/runtime/seam.clj:412-414`); the wire's table marks `:send` and `:send-all` `:in-a-session` (`src-wire/softland/wire/words.clj:96-99`). The branch was merged as it was, on 2 December 2026 (`71881418`).
-  - *What the store's page already says* (`src-store/README.md:1742-1747`):
-    > **What still holds a session.** Auth's `:making-session`, kept in Auth's log at each first sign-in, which nothing reads; a page's `:session-for`; `:in-a-session` on `:send`; and `:driven-by` (F16, under C1 in `src/proposal/OPEN-FOR-SID.md`). The review asks for his word on `:making-session` before the first person enters («6a636b38», finding 5; A9 in that file).
-
 ---
 
 ### Group B — Security & Semantics Defaults Inside Today's Build
@@ -275,7 +256,7 @@
     > Asked again as: "Decision 8, restated: is a run a party of its own, declared by a start act and closed by an end act, with whom it acts for answered per give? I say yes." Sid (‹d0f62e81›): "yes to 8 as you say the decision."
   - *The fix it leads to, in the register* (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:335`):
     > `:session` leaves the act and the run takes its place. With it go `:session-for`, the making act's session, and the two writes under `open-session`. Needs E1.
-  - *Built on 2 December 2026* (`8c9cf57d`, `71881418`; `src-store/README.md:1563-1600`, Decisions of 2 December 2026, entry 2): `:session` left the act, and a run is the who of its own acts, under a give whose holder is the run, lent by its instance. What the F28 line names besides and is still in the code is A9.
+  - *Built on 2 December 2026* (`8c9cf57d`, `71881418`; `src-store/README.md:1563-1600`, Decisions of 2 December 2026, entry 2): `:session` left the act, and a run is the who of its own acts, under a give whose holder is the run, lent by its instance. What the F28 line names besides went on 15 December 2026, on Sid's word (`src/proposal/runtime-2026-11-21/spine/auth/SPEC.md`, "15 December 2026").
   - *F16 in the register* (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:323`):
     > `:driven-by` goes from Auth's session, the wire and the command.
   - The register marks F16 REPORTED: carbon's sheet says Sid answered so, and carbon was to give his line (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:188-196`). No line of his for it is in this repository.

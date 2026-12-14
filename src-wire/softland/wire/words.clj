@@ -104,7 +104,9 @@
   browser, and no agent: no program is a person, so a program says none of
   these. Whether one of them can be lent to a program is not decided.
   `:in-a-session` marks a word that only a caller who is in a session
-  says. The two are the rule itself and not a second telling of it: the
+  says. A word that carries an act is not marked: whoever sends as itself
+  needs no session, and whoever sends as a run is in that run's session,
+  since a run's id is its session's (`softland.runtime.seam/run-of`). The two are the rule itself and not a second telling of it: the
   runtime reads them to hold a word against its caller
   (`softland.runtime.seam/word-fault`).
   `:can-end-its-connection` marks a word whose work can end the sign-in or
@@ -114,9 +116,9 @@
   {:who-am-i       {:says "who the connection is: her who, her root, her session, her own lane; or that it stands for nobody"
                     :carries nil :who :anybody}
    :send           {:says "one act into its depot, and its answer: the door's receipt with the answer that a gate gave, or `:nothing-yet` when the wait passed"
-                    :carries :act :who :an-actor :in-a-session true}
+                    :carries :act :who :an-actor}
    :send-all       {:says "acts of one maker, each under its own UUID, sent in order; a result for each that was tried, ending at the first that could not be sent"
-                    :carries :acts :who :an-actor :in-a-session true}
+                    :carries :acts :who :an-actor}
    :answer         {:says "the answer of an act that was sent before, by its act-id and the digest of its receipt"
                     :carries nil :who :an-actor}
    :read           {:says "a read, once"

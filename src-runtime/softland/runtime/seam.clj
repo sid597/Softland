@@ -117,8 +117,7 @@
                   polls of one ask that are let in after they proved the ask
     :session-window-ms, :max-sessions-opened-per-sign-in
                   sessions opened under one sign-in in one copy: by a
-                  connection that names none, by `:open-session`, or by a
-                  page
+                  connection that names none, or by `:open-session`
     :lane-window-ms, :max-lanes-made-per-sign-in
                   `:make-lane` said under one sign-in in one copy, the
                   same word said again among them: each is an act in a log
@@ -344,7 +343,7 @@
                                           :until (+ now span) :at now}))
     until))
 
-(declare derived session-paced send-as-system)
+(declare session-paced send-as-system)
 
 (defn- opened-in
   "`made` takes the session and its `:driven-by` and makes the caller. After
@@ -371,7 +370,7 @@
                         (made session (get-in after [:session :driven-by])))))))))
 
 (defn- caller-now
-  [^Seam seam {:keys [credential carrier session new-session? session-for driven-by from]}]
+  [^Seam seam {:keys [credential carrier session new-session? driven-by from]}]
   (if-let [{:keys [root sign-in secret]} (credential/parts credential)]
     (let [client (.-client seam)
           got (auth/who-is client {:root root :sign-in sign-in :session session})]
@@ -393,9 +392,6 @@
             (some? session) (or (session-fault got sign-in (now-ms))
                                 (do (moved-on! seam root sign-in session (:until (:session got)))
                                     (made session (get-in got [:session :driven-by]))))
-            (some? session-for)
-            (opened-in seam root sign-in (derived :session root session-for) driven-by made)
-
             new-session?
             (opened-in seam root sign-in (UUID/randomUUID) driven-by made)
 
@@ -409,10 +405,6 @@
     :carrier       `:header` or `:cookie`: where the face found it
     :session       the id of the session that the system named, or nil
     :new-session?  whether to open a new session when none was named
-    :session-for   a UUID that a page made for its one act, when none was
-                   named: the session is derived from the root and it
-                   (`derived`), so that a form that is posted twice is in
-                   one session
     :driven-by     what drives a session that is opened here, or nil
     :from          what the face says of the request, for `ration`
 
@@ -435,9 +427,9 @@
     (no-sign-in :no-credential)))
 
 (defn- needs-a-session
-  "A word that the table marks `:in-a-session` is said in a session: what a
-  program sends, it sends in a sitting, as itself or as that sitting's run.
-  An act names no session since 2 December 2026."
+  "A word that the table marks `:in-a-session` is said in a session. No word
+  that sends an act is marked: an act names no session, and whether the
+  caller may send as a run is held by `act-fault`."
   [^Caller caller]
   (when (nil? (.-session caller))
     (words/could-not :find-her-session {:why :not-known})))

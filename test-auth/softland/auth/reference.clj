@@ -21,7 +21,7 @@
   The state is one map:
 
     :persons  person -> from her first enter {:invited-by :invited-at
-                         :own-lane :making :own-lane-made? :entered-at}, who
+                         :own-lane :making-uuid :own-lane-made? :entered-at}, who
                          first invited her and when
     :claims   claim -> {:person :waiting :links}: whom it names, the
                        invitation that waits under it, {:invite :invited-by
@@ -231,13 +231,6 @@
   [x]
   (or (= :browser x) (= :program x)))
 
-(defn- making?
-  "Whether `x` is a `:making`: the UUID of the act that makes an own lane,
-  and the id that the act names as its session, a UUID too (QUESTIONS.md,
-  4)."
-  [x]
-  (shaped? x {:uuid id? :session id?} {}))
-
 (defn- new-agent?
   "Whether `x` is the `:new-agent` of an answer: nil, or `{:label text}`."
   [x]
@@ -262,7 +255,7 @@
   contract does not name does not fit; `:own-lane` is a UUID (a session's default of 22 November, Sid's to turn)."
   {:invite {:person id? :claim claim? :invited-by maker-or-system? :at time? :ends time? :op-id id?}
    :enter {:account account? :says says? :email-hash (or-nil hash?) :code-hash (or-nil hash?)
-           :own-lane id? :making making? :at time?}
+           :own-lane id? :making-uuid id? :at time?}
    :take-back {:person id? :claim claim? :invite id? :at time?}
    :unlink {:account account? :link id? :person id? :at time?}
    :own-lane-made {:person id? :at time?}
@@ -582,11 +575,11 @@
 
 (defn- entered
   "What an enter of an account that is linked to the person `P` gives: her
-  id, the own lane and the `:making` that her first enter fixed, and
+  id, the own lane and the `:making-uuid` that her first enter fixed, and
   whether her lane is marked as made, as it stands at that enter (a session's default of 22 November, Sid's to turn)."
   [state P]
   (let [p (get-in state [:persons P])]
-    {:person P :own-lane (:own-lane p) :making (:making p) :own-lane-made? (boolean (:own-lane-made? p))}))
+    {:person P :own-lane (:own-lane p) :making-uuid (:making-uuid p) :own-lane-made? (boolean (:own-lane-made? p))}))
 
 (defn- link-id
   "The id of the `n`th link that the state makes."
@@ -595,7 +588,7 @@
 
 (defn- write-enter
   "enter: an account that has a link gives its person, whatever claim came
-  with it, with the own lane and the `:making` that were fixed, and
+  with it, with the own lane and the `:making-uuid` that were fixed, and
   `:own-lane-made?` as it stands. One that has none takes the person of
   the claim that it proves, the code's when `:code-hash` names an
   invitation that lets it in, else the email's (`:email-hash`): one that
@@ -603,7 +596,7 @@
   after it. The link is written, with its id, the claim that it was made
   by and its `:at`; the invitation no longer waits, and the link stands
   under the claim. A person who has not entered becomes an actor, her own
-  root, with the offered own lane and `:making` fixed, and who invited her
+  root, with the offered own lane and `:making-uuid` fixed, and who invited her
   by that claim; one who has entered is left as she is, and the account
   becomes one more of hers. One that proves no claim is `:not-invited`,
   and nothing of it is kept. The link keeps the `:says` of the enter with
@@ -614,7 +607,7 @@
   memory, under `:decided`, as the reading that the call set aside did;
   `:one-account-a-person` refuses an account that proves an invitation of
   a person who has entered."
-  [state {:keys [account says email-hash code-hash own-lane making at] :as input} broken]
+  [state {:keys [account says email-hash code-hash own-lane making-uuid at] :as input} broken]
   (let [link (get-in state [:links account])
         proving (fn [claim] (when (lets-in? (get-in state [:claims claim :waiting]) at broken) claim))
         proven (or (when code-hash (proving {:by :code :hash code-hash}))
@@ -643,7 +636,7 @@
                                (assoc-in [:claims proven :links L] (select-keys w [:invited-by :invited-at])))
                      (not (entered? state P))
                      (-> (assoc-in [:persons P] {:invited-by (:invited-by w) :invited-at (:invited-at w)
-                                                 :own-lane own-lane :making making :own-lane-made? false
+                                                 :own-lane own-lane :making-uuid making-uuid :own-lane-made? false
                                                  :entered-at at})
                          (assoc-in [:roots P] empty-root)))
             result (entered state' P)]
@@ -1392,7 +1385,7 @@
 
 (defn enter
   "enter through the client: `{:account :says :email-hash :code-hash
-  :own-lane :making :at}`."
+  :own-lane :making-uuid :at}`."
   [client input]
   (write! client :enter input))
 

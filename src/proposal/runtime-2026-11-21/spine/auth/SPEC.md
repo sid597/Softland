@@ -83,6 +83,18 @@ actor is its root, and answers it, at every word, as a sign-in that is
 ended. To end such sign-ins in Auth itself is a step for a store that holds
 one, and is not built: nothing is deployed.
 
+**15 December 2026, what held a session with no reason.** Since 2 December
+an act names no session (`src-store/README.md`, Decisions of 2 December 2026,
+entry 2), and three things still asked for one: the making act's session,
+which Auth kept for good and nothing read; a session that each page post
+opened; and one that an agent had to be in to send as itself (A9 of
+`src/proposal/OPEN-FOR-SID.md`). A session put to Sid that all three go, so
+that only a run needs a session, since its id is the session's. His answer:
+"both A ... a9 -> A". In Auth, `enter` now takes and gives `:making-uuid`,
+the one id, in place of the two of `:making`. The name is a session's. A log
+from before holds events of the older form, which Auth does not take: such
+an Auth is thrown away, and none that is kept exists.
+
 ## What Auth is
 
 Auth is a Rama module of its own beside the module `Store`. It holds what
@@ -139,7 +151,7 @@ Auth never reads the store, and the store never reads Auth.
   `:program`), and one **secret**, which is replaced over time. Auth holds
   the secret's hash, never the secret.
 - **Session.** One sitting of a person or one run of a program, opened under
-  a sign-in. Its id is the `:session` of every act that is sent in it. It
+  a sign-in. No act names it; a run's id in the store is its session's id. It
   outlives the secret: replacing a sign-in's secret changes no session. It
   has a time of its own, which the runtime moves on while the session is in
   use.
@@ -208,8 +220,8 @@ Rules for every call:
   write as `:at`, milliseconds since 1970. Where a rule below depends on a
   time, it names the time in the event that it is held against.
 - Times are fixed-width integers. Ids of persons, actors, sign-ins and
-  sessions are UUIDs, and so are `:own-lane` and the two ids of a
-  `:making`, its `:uuid` and its `:session`. A hash is 64 lower-case hex
+  sessions are UUIDs, and so are `:own-lane` and
+  `:making-uuid`. A hash is 64 lower-case hex
   characters. A code is a string of 8 characters, compared exactly. A text
   (`:label`, `:asks`, a provider's subject, a `:driven-by`
   `:model`) is a string of at most 256 characters, a character being one
@@ -267,9 +279,8 @@ take-back         {:person P :claim C :invite I :at t}
                                                     does not wait under C
 
 enter             {:account [provider subject] :says {...} :email-hash H-or-nil
-                   :code-hash H-or-nil :own-lane L :making {:uuid U :session M}
-                   :at t}
-                  -> {:person P :own-lane L' :making {:uuid U' :session M'}
+                   :code-hash H-or-nil :own-lane L :making-uuid U :at t}
+                  -> {:person P :own-lane L' :making-uuid U'
                       :own-lane-made? bool}
                      {:refused :not-invited}
 
@@ -461,7 +472,7 @@ checked the provider's token before it calls; Auth takes the account as
 proven.
 
 - An account that has a link gives its person, whatever claim came with it,
-  with the own lane and the `:making` that were fixed, and
+  with the own lane and the `:making-uuid` that were fixed, and
   `:own-lane-made?` as it stands at that enter (a session's default of 22 November, Sid's to turn). An enter that is sent again while its link stands is
   answered so like any other: Auth keeps no memory of what an enter gave.
   An enter that is sent again after its link was removed is judged afresh,
@@ -477,7 +488,7 @@ proven.
   she is, and the account becomes one more of hers.
 - An account that has none and proves no claim is refused, and nothing of it
   is kept but the event.
-- `:own-lane` and `:making` are what the runtime offers for a person who
+- `:own-lane` and `:making-uuid` are what the runtime offers for a person who
   has none yet. The first enter that makes her an actor fixes them; every
   later enter gives the ones that were fixed, its own offer dropped, an
   enter of another of her accounts among them.
@@ -488,11 +499,12 @@ proven.
   grow with every sign-in.
 
 What must hold: two enters of one new account at the same moment, through
-two copies of the runtime, give one person, one own lane and one `:making`.
+two copies of the runtime, give one person, one own lane and one
+`:making-uuid`.
 Two accounts that prove one invitation at the same moment: one becomes the
 person and the other is refused. An enter that is run again after a failure,
-while its link stands, gives the person, the own lane and the `:making` that
-it gave, and `:own-lane-made?` as it stands. **An enter that runs again
+while its link stands, gives the person, the own lane and the
+`:making-uuid` that it gave, and `:own-lane-made?` as it stands. **An enter that runs again
 after its account was unlinked is judged as a new enter at its old `:at`:
 only an invitation made at or before it, that still waits, lets it in** (a
 session's reading, QUESTIONS.md, 42). So an enter that the module runs
@@ -533,16 +545,15 @@ after the account was linked anew removes nothing. It is refused with
 show a moment before the link stands: the caller says it again. It ends no
 sign-in and no session: those are the person's, not the account's. A person
 whose last account is unlinked keeps what she has until it ends, and cannot
-enter again until an invitation names her; her own lane and `:making` stay,
+enter again until an invitation names her; her own lane and `:making-uuid` stay,
 and her next enter gives them.
 
-`:own-lane` and `:making` are how a break between Auth and the store is
+`:own-lane` and `:making-uuid` are how a break between Auth and the store is
 met. The runtime writes Auth first (a session's default, Sid's to turn: his
 go of 21 November did not answer it). Then it sends the act that makes her own
 lane. That act is the system's: its who is the store's `system`, and
-`:making` holds its UUID and the id that it names as its session. Auth keeps
-the two and gives them back, and nothing more: that session is no session of
-Auth's. The act is built from nothing but what the enter gave, so that any
+`:making-uuid` is its UUID. Auth keeps it and gives it back, and nothing
+more. The act is built from nothing but what the enter gave, so that any
 copy sends the same act with the same digest. Then the runtime calls
 `own-lane-made`. Until that call every enter says `:own-lane-made? false`,
 and the copy that made that enter sends the act again. From that call on,

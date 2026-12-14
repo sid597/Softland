@@ -258,28 +258,16 @@
   [{:keys [origins]} request]
   (contains? origins (get-in request [:headers "origin"])))
 
-(defn- cookie-caller
-  "As `of-cookie`, with the runtime's word in place of nil when the cookie
-  stands for nobody or the session could not be opened; nil when the
-  request carries no cookie."
-  [{:keys [the-seam] :as options} request act]
-  (when-let [text (credential/of-cookie (get-in request [:headers "cookie"]))]
-    (m/? (seam/caller the-seam (cond-> {:credential text
-                                        :carrier :cookie
-                                        :from (from options :pages request)}
-                                 (uuid? act) (assoc :session-for act
-                                                    :driven-by {:kind :person}))))))
-
 (defn- of-cookie
-  "The caller that the request's cookie stands for, or nil. `act` is the
-  UUID of the one act that a page will send: the caller is then in the
-  session that the seam derives from it, opened when it is not open yet. A
-  page opens a session only when it sends, and a form that is posted twice
-  is in one session."
-  ([options request] (of-cookie options request nil))
-  ([options request act]
-   (let [caller (cookie-caller options request act)]
-     (when (seam/caller? caller) caller))))
+  "The caller that the request's cookie stands for, or nil. It is in no
+  session: a page sends as the person herself, and a form that is posted
+  twice is one act by the act's UUID alone."
+  [{:keys [the-seam] :as options} request]
+  (when-let [text (credential/of-cookie (get-in request [:headers "cookie"]))]
+    (let [caller (m/? (seam/caller the-seam {:credential text
+                                             :carrier :cookie
+                                             :from (from options :pages request)}))]
+      (when (seam/caller? caller) caller))))
 
 ;; -------------------------------------------------------------------- the pages
 
@@ -404,9 +392,8 @@
 (defn- name-page
   "GET /sign-in/name. The offered name comes in the address, from the
   sign-in that sent her here: it is her own, in her own browser, and Auth
-  is not read for it. The page opens no session: it carries the UUID of the
-  one act that the box sends, and the post opens the session that the seam
-  derives from it."
+  is not read for it. The page carries the UUID of the one act that the box
+  sends, so that a form that is posted twice is one act."
   [{:keys [the-seam] :as options} request]
   (if-let [caller (of-cookie options request)]
     (let [fields (query-of request)
@@ -427,9 +414,8 @@
         act (uuid-of (get form "act"))
         name (str/trim (str (get form "name")))
         next (way-on (get (query-of request) "next"))
-        ;; The session is opened only for a post that will send its act.
         caller (when (and form act (own-origin? options request) (words/text? name))
-                 (of-cookie options request act))]
+                 (of-cookie options request))]
     (cond
       (not (and form act (own-origin? options request)))
       (page 400 "<p>That was not taken.</p>")
@@ -443,8 +429,7 @@
       :else
       (let [sent (sign-in/name! the-seam caller name act)]
         (if (= :accepted (get-in sent [:answer :answer]))
-          (do (m/? (seam/call the-seam caller {:word :close-session}))
-              (redirect next))
+          (redirect next)
           (page 503 "<p>The name could not be written. Try again.</p>"))))))
 
 (defn- live-agents
@@ -597,27 +582,19 @@
         (cond
           (and actor-matches? new? allows)
           (let [ids (sign-in/ids-of-a-yes (:root standing) (:sign-in standing))
-                ;; The session is left open: the same post again must find it,
-                ;; to send the same act. It ends when its time passes.
-                in-session (cookie-caller options request (:act ids))
-                sent (if (seam/caller? in-session)
-                       (sign-in/lend! the-seam in-session standing allows)
-                       in-session)
+                sent (sign-in/lend! the-seam caller standing allows)
                 ;; What stands, whatever the send answered: a post again of
                 ;; a page that was lent before is answered from the first
-                ;; act, and one from her other browser is in a session that
-                ;; is not its own.
+                ;; act.
                 held (sign-in/held-now the-seam caller standing)
                 at-this-yes (some (fn [entry] (when (= (:permission ids) (:permission entry)) entry))
                                   (when (sequential? (:held held)) (:held held)))
                 holds (holds-words held)
                 ;; A send that was answered cannot lend it when it is sent
                 ;; again: the same act is answered as it was first, after an
-                ;; end too, another content under its UUID is not this act,
-                ;; and a session that is not this sign-in's, or is closed,
-                ;; stays so.
-                for-good? (or (contains? #{:accepted :refused :not-mine} (get-in sent [:answer :answer]))
-                              (= :find-her-session (:could-not sent)))]
+                ;; end too, and another content under its UUID is not this
+                ;; act.
+                for-good? (contains? #{:accepted :refused :not-mine} (get-in sent [:answer :answer]))]
             (cond
               (= allows (:allows at-this-yes))
               (page 200 (str "<p>Done. The program is signed in as " (escaped named) ": " holds "; go back to it.</p>"))

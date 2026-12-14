@@ -23,7 +23,9 @@
 
   State. It changes nothing outside its process: the cluster is thrown
   away at the end."
-  (:require [softland.runtime.checks :as checks]
+  (:require [com.rpl.rama :as rama]
+            [softland.auth.module :as auth-module]
+            [softland.runtime.checks :as checks]
             [softland.runtime.drive :as drive]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.jetty :as jetty]
@@ -33,7 +35,8 @@
             [softland.store.read-path :as read-path]
             [softland.wire.proof :refer [check finish]])
   (:import [java.io Closeable]
-           [java.net ServerSocket]))
+           [java.net ServerSocket]
+           [softland.auth.schema OpenSessionEvent]))
 
 (defn- free-port
   "Gives a port of the loopback address that nothing listens on now."
@@ -44,6 +47,34 @@
 (def ^:private first-person
   "The account of the first person, whom the setup makes."
   {:sub "1000001" :email "first@example.com" :name "First Person"})
+
+(defn- records-of-auth
+  "Every record of every depot of Auth's, as `[depot record]`, from the
+  first one that was ever appended: what a copy of Auth's log would show."
+  [cluster]
+  (let [module (rama/get-module-name auth-module/Auth)]
+    (vec (for [depot ["*invites" "*enters" "*asks" "*root-events"]
+               :let [d (rama/foreign-depot cluster module depot)]
+               i (range (:num-partitions (rama/foreign-object-info d)))
+               :let [{:keys [start-offset end-offset]} (rama/foreign-depot-partition-info d i)]
+               from (range start-offset end-offset 100)
+               r (rama/foreign-depot-read d i from (min end-offset (+ from 100)))]
+           [depot r]))))
+
+(defn- page-session-checks
+  "Her name and her yes to a new agent, each posted at a page, and then what
+  Auth's log holds of them. `person` has signed in at `url` with `cookie`
+  and confirmed her name there; no line was opened for her yet."
+  [cluster url {:keys [person cookie name-status]}]
+  (let [yes-status (atom nil)
+        program (drive/program url "a program of hers"
+                               (fn [code] (reset! yes-status (drive/yes url cookie code {:agent "page agent"}))))
+        hers (filter (fn [[_ r]] (= person (:root-id r))) (records-of-auth cluster))
+        opened (filter (fn [[_ r]] (instance? OpenSessionEvent r)) hers)]
+    (check "A page that sends an act opens no session: after she posted her name, and a yes that lends to a new agent, both of which were taken, Auth's log holds her sign-ins and no session of hers."
+           (and (= 303 name-status) (= 200 @yes-status) (uuid? (:sign-in program))
+                (seq hers) (empty? opened))
+           {:name name-status :yes @yes-status :records (frequencies (map (comp str class second) hers))})))
 
 (defn -main
   "Runs the proof, prints the counts, and ends the process with a status."
@@ -93,7 +124,8 @@
         (check "The setup run again with her id after she has entered writes no invitation: it says that she has entered, none waits under her email, and another account of her address is turned away as not invited."
                (and (= (:person done) (:person after-in)) (true? (:entered? after-in)) (nil? (:ends after-in))
                     (= 403 (:status stranger)))
-               [after-in (dissoc stranger :body)]))
+               [after-in (dissoc stranger :body)])
+        (page-session-checks cluster (:url b) in-time))
       (checks/run! {:a (:url a) :b (:url b) :c (:url c)
                     :tag "one"
                     :first first-person

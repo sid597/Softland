@@ -231,29 +231,29 @@
   "For each word of the wire, what the seam answers before it does anything
   of the word: nil when the caller may say it, or the runtime's word. In
   order: a visitor; an agent in a session; a person at a browser in no
-  session; a person at a browser in a session. Written out here as literals, a second time beside the
+  session; a person at a browser in a session; an agent in no session. Written out here as literals, a second time beside the
   wire's table, so that a change of who may say a word is made in two
   places on purpose."
-  {:who-am-i       [nil               nil                  nil               nil]
-   :send           [:find-her-sign-in nil                  :find-her-session nil]
-   :send-all       [:find-her-sign-in nil                  :find-her-session nil]
-   :answer         [:find-her-sign-in nil                  nil               nil]
-   :read           [nil               nil                  nil               nil]
-   :watch          [nil               nil                  nil               nil]
-   :leave          [nil               nil                  nil               nil]
-   :replace-secret [:find-her-sign-in nil                  nil               nil]
-   :sign-out       [:find-her-sign-in nil                  nil               nil]
-   :open-session   [:find-her-sign-in nil                  nil               nil]
-   :close-session  [:find-her-sign-in nil                  :find-her-session nil]
-   :invite         [:find-her-sign-in :do-that-as-an-agent nil               nil]
-   :take-back-invite [:find-her-sign-in :do-that-as-an-agent :find-her-session nil]
-   :accounts       [:find-her-sign-in :do-that-as-an-agent :find-her-session nil]
-   :unlink-account [:find-her-sign-in :do-that-as-an-agent :find-her-session nil]
-   :make-agent     [:find-her-sign-in nil                  nil               nil]
-   :end-agent      [:find-her-sign-in nil                  nil               nil]
-   :under          [:find-her-sign-in :do-that-as-an-agent nil               nil]
-   :make-lane      [:find-her-sign-in nil                  nil               nil]
-   :end-sign-in    [:find-her-sign-in :do-that-as-an-agent nil               nil]})
+  {:who-am-i       [nil               nil                  nil               nil nil]
+   :send           [:find-her-sign-in nil                  nil               nil nil]
+   :send-all       [:find-her-sign-in nil                  nil               nil nil]
+   :answer         [:find-her-sign-in nil                  nil               nil nil]
+   :read           [nil               nil                  nil               nil nil]
+   :watch          [nil               nil                  nil               nil nil]
+   :leave          [nil               nil                  nil               nil nil]
+   :replace-secret [:find-her-sign-in nil                  nil               nil nil]
+   :sign-out       [:find-her-sign-in nil                  nil               nil nil]
+   :open-session   [:find-her-sign-in nil                  nil               nil nil]
+   :close-session  [:find-her-sign-in nil                  :find-her-session nil :find-her-session]
+   :invite         [:find-her-sign-in :do-that-as-an-agent nil               nil :do-that-as-an-agent]
+   :take-back-invite [:find-her-sign-in :do-that-as-an-agent :find-her-session nil :find-her-session]
+   :accounts       [:find-her-sign-in :do-that-as-an-agent :find-her-session nil :find-her-session]
+   :unlink-account [:find-her-sign-in :do-that-as-an-agent :find-her-session nil :find-her-session]
+   :make-agent     [:find-her-sign-in nil                  nil               nil nil]
+   :end-agent      [:find-her-sign-in nil                  nil               nil nil]
+   :under          [:find-her-sign-in :do-that-as-an-agent nil               nil :do-that-as-an-agent]
+   :make-lane      [:find-her-sign-in nil                  nil               nil nil]
+   :end-sign-in    [:find-her-sign-in :do-that-as-an-agent nil               nil :do-that-as-an-agent]})
 
 (defn- who-says-checks []
   (let [root (UUID/randomUUID)
@@ -261,7 +261,8 @@
         made (fn [actor session kind]
                (#'seam/->Caller (keyword (str (if (= actor root) "person." "agent.") actor))
                                 actor root (UUID/randomUUID) session kind (atom "") 0 root nil nil))
-        callers [(seam/visitor) (made agent (UUID/randomUUID) :program) (made root nil :browser) (made root (UUID/randomUUID) :browser)]
+        callers [(seam/visitor) (made agent (UUID/randomUUID) :program) (made root nil :browser) (made root (UUID/randomUUID) :browser)
+                 (made agent nil :program)]
         ;; Auth begins no sign-in of kind `:program` for her, and the seam
         ;; makes no caller of one (`kept-program-sign-in-checks`).
         her-root-as-a-program (made root (UUID/randomUUID) :program)
@@ -270,7 +271,7 @@
                        (keys words/words))
         seam-code (code-of (slurp "src-runtime/softland/runtime/seam.clj"))
         named (fn [f] (count (re-seq (re-pattern (str "(?<![\\w-])" f "(?![\\w-])")) seam-code)))]
-    (check "For each word of the wire's table, the seam answers a visitor, an agent in a session, a person in no session and a person in a session as the list of this proof says: `:find-her-sign-in` for a visitor at each word but `:who-am-i`, `:read`, `:watch` and `:leave`; `:do-that-as-an-agent` for an agent at `:invite`, `:take-back-invite`, `:accounts`, `:unlink-account`, `:under` and `:end-sign-in`; `:find-her-session` for a caller in no session at `:send`, `:send-all`, `:close-session`, `:take-back-invite`, `:accounts` and `:unlink-account`."
+    (check "For each word of the wire's table, the seam answers a visitor, an agent in a session, a person in no session, a person in a session and an agent in no session as the list of this proof says: `:find-her-sign-in` for a visitor at each word but `:who-am-i`, `:read`, `:watch` and `:leave`; `:do-that-as-an-agent` for an agent at `:invite`, `:take-back-invite`, `:accounts`, `:unlink-account`, `:under` and `:end-sign-in`; `:find-her-session` for a caller in no session at `:close-session`, `:take-back-invite`, `:accounts` and `:unlink-account`. `:send` and `:send-all` ask for none: only a run needs a session, since its id is the session's (Sid, 15 December 2026)."
            (= who-says answered)
            (into {} (remove (fn [[word got]] (= got (get who-says word)))) answered))
     (check "`person?` says no of a caller made by hand whose actor is her root on a sign-in of a program's, which the seam itself never makes, and yes of her at a browser."
