@@ -16,6 +16,14 @@ after it the sessions had read each other, so their agreement is weaker
 evidence than its count suggests. Each round still found real breaks, the last
 one in this session's own fix.
 
+**Changed 15 December 2026 by the session that built the Lean core.**
+`proofs/Machine/` now holds §3 to §9 as computable Lean, the statements of
+§16 items 1 to 8, and a test pair for each, checked by evaluation. Nothing is
+proved yet. Where a definition could not be written as this page said, the
+page was changed in the same commit: §3, §4, §5, §6, §8, §9, §14 and §16.
+[The report](../src/proposal/waist1-machine-2026-12-15/core-report.md) lists
+each change and why.
+
 ## 1. The machine in one paragraph
 
 A line is a growing list of acts. Each act is judged once, at the later of its
@@ -51,8 +59,10 @@ rest is one table of kinds.
 
 Three things, each a fold of the taken acts, each only growing:
 
-- **started** — the items in order: id, kind, holder, place or slot, payload,
-  the id it came from, whether it hangs on that id, its stamp;
+- **started** — the items in order: id, kind, holder, place and slot, payload,
+  the id it came from, whether it hangs on that id, the item of its slot that
+  it named as the latest (§7), and its stamp, which is the point its act was
+  judged at;
 - **ended** — a set of ids;
 - **reached** — a stamp for each place.
 
@@ -62,9 +72,10 @@ the count for each (root person, part), whether an id's chain is live.
 
 ## 4. An act
 
-Id, sender with her sign-in outcome (person, verifier, base point: law 31),
-one place, stamp, the items it starts, the ids it ends by name, the ids it
-stands on.
+Id, sender with her sign-in outcome (person, verifier, base point: law 31) and
+the key she signs with where the kind asks, one place, stamp, the items it
+starts, the ids it ends by name, the ids it stands on. No check reads the
+sign-in outcome's own base point: §5 reads the base at the judging point.
 
 ## 5. The verdict
 
@@ -75,37 +86,47 @@ Three functions. Each has a closed list of inputs.
 - Each id it starts is new.
 - Each id it ends by name is started and not ended.
 - Each id it stands on is started and not ended, and so is every id it hangs
-  on, up its chain. The chain has a maximum length **(L6)**.
+  on, up its chain. A slot item it stands on is live while it is the latest of
+  its slot.
 - If it names the latest item of a slot, that item is still the latest.
 
-**Backed** (the act; started; ended; the base's sign-in ways and keys at the
-judging point; the table)
+**Backed** (the act; started; ended; the judging point; the base's sign-in
+ways and keys at it; the table)
 
 - The sender is who the act says: her sign-in way is live in the policy at the
-  judging point **(L1)**, and her key signs where the kind asks.
+  judging point **(L1)**, and her key signs where the kind asks. The door's
+  own acts, sent as `:system`, carry no sign-in.
 - She holds each right she stands on.
 - Each voice the act cites is live, is held by an owner in the owner state the
   act stands on, and names this act's content.
 - What she stands on covers what she does:
   - a write stands on a write right for its part;
   - a started right is no wider than the id it comes from; giving to a person
-    needs the right to give; it hangs if its source hangs;
+    needs the right to give; it hangs if its source hangs; its chain of lends
+    is no longer than the table's maximum **(L6)**;
   - an end is sent by one of those the table lets end that id;
   - a one-owner act stands on a live ownership;
   - a T-act stands on the current owner state, and its voices' holders are a
-    winning set of it, or of the reduced sets for a removal by silence (§9).
+    winning set of it. For a removal by silence they need only be one of the
+    reduced sets (§9). A removal by silence is an owner act that ends only
+    ownerships whose time has run out at the judging point and whose new
+    state changes nothing else (law 21): T becomes the lower of T and the
+    weight of those who remain.
 
-**Allowed** (the act; the sender's view of its place; the lane's "open"; the
-policy at the judging point; the base's record of the persons the act names;
-the code's constants)
+**Allowed** (the act; its level; the sender's view of its place; the lane's
+"open"; the policy at the judging point; the base's record of the persons the
+act names; the code's constants)
 
-- No refuser that reaches the act's level objects (§6).
+- No refuser that reaches the act's level objects (§6). The level is a fold of
+  the act, started and the table. The sender's view holds the part's rows when
+  she may see it, and what judges her whether she sees or not: its rules, its
+  limit, and the count of her root person there **(P1)**.
 
 ## 6. Refusers and levels
 
 | Refuser | Reaches |
 |---|---|
-| The code: ceilings on any act (law 49); on a proposed owner state, laws 16, 17 and 18 counted per person **(L4)**, and law 21's "changes nothing else" for a removal | every level; fixed, not data |
+| The code: ceilings on any act (law 49); on a proposed owner state, laws 16, 17 and 18 counted per person **(L4)**. Law 21's "changes nothing else" is in Backed (§5): only there is it known that an owner act rests on silence | every level; fixed, not data |
 | Close | 1–3 |
 | Limits: the lower of the lane's limit and the base's cap **(L13)**, against the count of the root person in the part **(L5)** | 2–3 |
 | Rules: the part's stored rules and the base's global rules **(P13)**, each run on what the sender may see **(P10)** | 3 |
@@ -157,8 +178,8 @@ as the state it replaces **(P2)**.
 
 A voice is an act of one owner. It has to be a separate act that lands first:
 an act carries one signed-in person, and an act is judged once (law 2). It
-starts an item that names the T-act's content (kind, payload, the owner state
-it stands on) and hangs on her ownership. It takes the level of the act it
+starts an item that names the T-act's content (its place, what it starts and
+ends, the owner state it stands on) and hangs on her ownership. It takes the level of the act it
 names. She may end it. When the owner state is replaced, every act that stood
 on it is dead, and so are the voices that named those acts.
 
@@ -174,7 +195,8 @@ on it is dead, and so are the voices that named those acts.
   hers or a later voice of hers **(P4)**. Her time has run out when some open
   challenge started at least the set time before now, where now is the later
   of the fixed path's clock and the act's stamp. A second challenge changes
-  nothing **(L7)**.
+  nothing **(L7)**. An answer counts once it is taken: ending the voice later
+  does not open the challenge again. Without this the level-0 lemma fails.
 
 ## 10. Reading
 
@@ -240,6 +262,30 @@ things the page does not yet say **(P14)**:
 The machine falls if a law's check needs a fourth function, an input outside
 the lists of §5, or a fourth component in §3.
 
+**What the Lean core found (15 December).** No fourth function was needed.
+Two lists of §5 were short as first written, and are changed above:
+
+- Backed needs the judging point itself. Silence asks whether a set time has
+  run out "now", and the list held only the base's record at that point.
+- Allowed needs the act's level. The level of an end is the level of the kind
+  of the item it ends, which is read from started and the table, and neither
+  was in the list.
+
+One check needs a fourth component, and is not in the machine:
+
+- "An act id is used once" **(L18)**. A refused act leaves no mark in the
+  three components, and an act that only ends ids leaves none of its own id.
+  What holds from the three: an item id starts once, and an act that was taken
+  and started or ended an id is never taken again. Two taken acts can still
+  carry one act id.
+
+Two more findings, both of them seams and not breaks of this section's test:
+
+- An act that starts nothing and ends nothing is taken from anyone who has
+  signed in, and moves the clock of its place. Nothing in §5 refuses it.
+- Law 45, "stored code run by the core writes only into the part it read",
+  cannot be stated: the act of §4 does not carry the part its cause read.
+
 ## 15. The measure
 
 Fixed before any candidate is looked at:
@@ -274,17 +320,21 @@ session opened none of them, and did not read `PATH2-BUILD-SPEC.md`, so where
 the new files sit beside the planned `Softland/Path2/` is the build session's
 to settle.
 
-**Core, about 330 lines, computable.** Stamps; winning families with the
-weighted instance and the silence operation; items and the three components;
-the table as data; Live, Backed, Allowed, step and run; views; a bytes map
-that no judge type mentions. The page as written is one table value, and each
-repair is another.
+**Core, computable** (built 15 December: `proofs/Machine/Core.lean`, about
+1,200 lines, a library of its own beside `Softland`). Stamps; winning families
+with the weighted instance and the silence operation; items and the three
+components; the table as data; Live, Backed, Allowed, step and run; views; a
+bytes map that no judge type mentions. The page as written is one table value
+(`Table.page`), the table of §11 another (`Table.machine`), and each repair is
+a field of the table. `Machine/Statements.lean` states items 1 to 8 below, and
+`Machine/Pairs.lean` holds a test pair for each.
 
 **Track A — waits on nothing.**
 
 1. Shape: a refused act is the identity; the state only grows; verdicts are
    equal under any bytes map, index or other lane; one owner act per owner
-   state; an act id is used once.
+   state; an item id starts once, and a taken act is not taken again ("an act
+   id is used once" needs a fourth component: §14).
 2. Silence: law 18 and "no two disjoint winning sets" are kept for every
    winning family; equality with the page's rule for weights of at least 1;
    the witnesses of §9; a race at (1,1,1,1; 2) and none at (2,2,2; 3); no
