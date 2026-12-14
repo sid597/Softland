@@ -113,7 +113,7 @@
   (let [cluster (main/in-process-cluster)
         port (with-open [socket (ServerSocket. 0)] (.getLocalPort socket))
         url (str "http://localhost:" port)
-        copy (main/start {:cluster cluster :origin url :stand-in (stand-in/make)})
+        copy (main/start {:cluster cluster :email-key drive/email-key :origin url :stand-in (stand-in/make)})
         served (main/serve! copy "127.0.0.1" port)
         first-person {:sub "1000001" :email "first@example.com" :name "First Person"}
         home (.toFile (Files/createTempDirectory "softland-command-proof" (make-array java.nio.file.attribute.FileAttribute 0)))

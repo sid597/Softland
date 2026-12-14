@@ -239,6 +239,7 @@
         proc (-> (ProcessBuilder. ^java.util.List cmd)
                  (.redirectErrorStream true)
                  (.redirectOutput (ProcessBuilder$Redirect/appendTo log))
+                 (drive/with-email-key)
                  (.start))
         ready? (boolean (wait-for #(= 200 (:status (drive/request :get (str url "/health") {}))) 120000))]
     {:process proc :url url :port port :ready? ready?}))
@@ -254,7 +255,7 @@
       (let [conductor-port (or (some-> conductor-port parse-long) 1983)
             logs (doto (io/file (System/getProperty "java.io.tmpdir") (str "softland-two-lines-" tag)) (.mkdirs))
             cluster (rama/open-cluster-manager {"conductor.host" conductor "conductor.port" conductor-port})
-            mine (main/start {:cluster cluster :origin "http://localhost:0"})
+            mine (main/start {:cluster cluster :email-key drive/email-key :origin "http://localhost:0"})
             copies (atom [])]
         (try
           (sign-in/setup! (:the-seam mine) {:email (:email first-person)})
@@ -278,7 +279,7 @@
             mk (fn []
                  (let [port (free-port)
                        url (str "http://localhost:" port)
-                       started (main/start {:cluster cluster :origin url :stand-in stand-in})]
+                       started (main/start {:cluster cluster :email-key drive/email-key :origin url :stand-in stand-in})]
                    (assoc started :url url :served (main/serve! started "127.0.0.1" port))))
             a (mk)
             b (mk)]

@@ -113,8 +113,8 @@
 (defn- carried
   "Cuts a text to at most `most` characters, never between the two halves
   of a surrogate pair, and writes a surrogate that has no other half as
-  U+FFFD: Auth does not take a text that UTF-8 cannot carry, and a
-  provider's claim, read from JSON, can hold one."
+  U+FFFD: UTF-8 cannot carry one, and a provider's claim, read from JSON,
+  can hold one."
   [text most]
   (let [text (str text)
         n (count text)
@@ -323,15 +323,8 @@
           (page 401 (str "<p>The sign-in was not taken: <code>" (escaped (name why)) "</code>.</p>"
                          "<p><a href=\"/\">Back</a></p>"))
           (let [fields (query-of request)
-                says (into {}
-                           (comp (keep (fn [[k v]]
-                                         (when (and (string? k) (or (string? v) (number? v) (boolean? v)))
-                                           [(carried k words/max-text) (carried v 2048)])))
-                                 (take 32))
-                           claims)
                 person (sign-in/enter! the-seam
                                        {:account [:google (get claims "sub")]
-                                        :says says
                                         :email (when (true? (get claims "email_verified"))
                                                  (let [email (get claims "email")]
                                                    (when (words/text? email) email)))
@@ -357,8 +350,10 @@
                     (redirect (if named?
                                 next
                                 (str "/sign-in/name?next=" (codec/url-encode next)
-                                     (when-let [offer (get says "name")]
-                                       (str "&offer=" (codec/url-encode offer)))))
+                                     ;; From the provider's token to her own
+                                     ;; box alone: Auth is not given it.
+                                     (when (string? (get claims "name"))
+                                       (str "&offer=" (codec/url-encode (carried (get claims "name") words/max-text))))))
                               (cookie-text options (:credential begun)
                                            (quot (- (:until begun) (System/currentTimeMillis)) 1000)))))))))))))
 

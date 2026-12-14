@@ -113,8 +113,8 @@
         port-b (free-port)
         url-a (str "http://localhost:" port-a)
         url-b (str "http://localhost:" port-b)
-        copy-a (main/start {:cluster cluster :origin url-a :stand-in stand-in})
-        copy-b (main/start {:cluster cluster :origin url-b :stand-in stand-in})
+        copy-a (main/start {:cluster cluster :email-key drive/email-key :origin url-a :stand-in stand-in})
+        copy-b (main/start {:cluster cluster :email-key drive/email-key :origin url-b :stand-in stand-in})
         served-a (main/serve! copy-a "127.0.0.1" port-a)
         served-b (main/serve! copy-b "127.0.0.1" port-b)
         first-person {:sub "os-1" :email "os1@example.com" :name "Session Person"}]

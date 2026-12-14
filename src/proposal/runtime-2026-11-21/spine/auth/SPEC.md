@@ -95,6 +95,19 @@ the one id, in place of the two of `:making`. The name is a session's. A log
 from before holds events of the older form, which Auth does not take: such
 an Auth is thrown away, and none that is kept exists.
 
+**15 December 2026, what Auth is handed of a human being.** The hash of an
+email was made with no key, so whoever held the log could test an address
+that they guessed (B3a of `src/proposal/OPEN-FOR-SID.md`); and beside it the
+runtime handed what the provider said, whole, her address, her name and the
+link to her picture among it, at every sign-in, one that was turned away
+too. Nothing read it back, and `unlink` takes it out of the tables and not
+out of the log. A session put to Sid that the runtime hands on none of it
+and hashes an email under a secret key. His answer: "both A ... b3a -> A".
+The rules of Auth are as they were: it still takes a `:says`, and the
+runtime gives it an empty one. What is left of her in the log, and what it
+takes to remove it, is in "What can be erased later". The form of the key,
+where it is given and its name are a session's.
+
 ## What Auth is
 
 Auth is a Rama module of its own beside the module `Store`. It holds what
@@ -243,8 +256,9 @@ Rules for every call:
   that holds an address does not fit. Two emails are the same when their
   hashes are. The runtime owns the address's form: it lower-cases the
   address in the root locale and hashes it, so that every copy of it makes
-  the same hash (suggested: SHA-256 of the text `softland/email/` followed
-  by the address).
+  the same hash: HMAC-SHA-256, under a key that the runtime holds and Auth
+  does not, of the text `softland/email/` followed by the address
+  (`softland.runtime.seam/email-hash`; 15 December).
 - A string that UTF-8 cannot carry, one that holds a surrogate `char`
   without its pair, does not fit wherever the contract takes a string: a
   text, a code, a provider's name, a key or a value of `:says`. (The
@@ -804,10 +818,10 @@ events too. What it takes (28 November, later):
   `{:by :code :hash H}`, and an enter carries `:email-hash`. So an
   invitation holds no address anywhere in Auth, its events too: a person who
   is invited and never comes leaves none, only the hash. What the provider
-  said, `:says`, can hold her address: the runtime hands it as the provider
-  gave it, and it is kept with the link until `unlink`, and in the log of
-  enters until a migration (whether `:says` should carry the address at all
-  is Sid's).
+  said could hold her address under `:says`: the runtime hands on none of it
+  (Sid, 15 December), so the log holds no address, no name and no picture.
+  When something needs to show her which address an account has, it needs a
+  place that can erase it; the log of enters is none.
 - **What Auth keeps to be read is removed by its writes, at once.** An
   account's `[provider subject]` and its `:says` sit in the account's link,
   and the account's key with the link's id in her list of accounts, one
@@ -846,11 +860,23 @@ events too. What it takes (28 November, later):
   migration cleared, or replaced by a tombstone, must still be one that the
   topology can take.
 
-Left for Sid: the hash is plain, so whoever holds the log can test a guessed
-address against it; a hash keyed by a secret that the runtime holds would
-close that, at the price of a secret whose loss frees every bound email. And
-`[provider subject]` could be given as a hash too, since Auth only matches
-it; then `:says` would be the one readable thing. Neither is built.
+**The key of the hash** (Sid, 15 December). An email is hashed under a secret
+that the runtime holds, so whoever has the log alone cannot test an address
+that they guess. An email must be found by itself alone, so there is one key
+for a deployment and not a salt for each. Who holds both the log and the key
+can test a guess, so the key is kept apart from the log's backups. What its
+loss costs, which the runtime's in-process proof runs: people who have
+entered sign in as before, since an account is matched by `[provider
+subject]`; an invitation that waits under an email lets nobody in until it
+is made again; and an address that stands under the old key can be invited
+as another person. `[provider subject]` is not hashed, though Auth only
+matches it: under a key, its loss would lock everybody out.
+
+**What the log still holds of her, until a migration:** her account's number
+at its provider, and the hash of her email under the key. Law 48 of
+`proofs/LAWS.md`, that a person erases her own entry in the vault, is met in
+the tables by `unlink`, and in the log only by the migration above, which is
+not built.
 
 ## What must hold at full life
 

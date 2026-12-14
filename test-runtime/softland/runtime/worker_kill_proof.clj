@@ -38,7 +38,7 @@
         logs (doto (io/file (System/getProperty "java.io.tmpdir") (str "softland-worker-kill-" tag)) (.mkdirs))
         first-person {:sub (str "wk-" tag) :email (str "wk-" tag "@example.com") :name "Worker Kill"}
         cluster (rama/open-cluster-manager {"conductor.host" conductor "conductor.port" conductor-port})
-        mine (main/start {:cluster cluster :origin "http://localhost:0"})
+        mine (main/start {:cluster cluster :email-key drive/email-key :origin "http://localhost:0"})
         copies (atom [])]
     (println "The log of the copy is in" (.getPath logs))
     (try

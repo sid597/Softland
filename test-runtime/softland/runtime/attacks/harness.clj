@@ -3,6 +3,7 @@
   bounded waits, opening and closing a copy on Rama's in-process cluster,
   and opening lines. It holds no check of its own."
   (:require [softland.command.client :as client]
+            [softland.runtime.drive :as drive]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.jetty :as jetty]
             [softland.runtime.main :as main]
@@ -38,7 +39,7 @@
   [{:keys [cluster stand-in google numbers]}]
   (let [port (free-port)
         url (str "http://localhost:" port)
-        started (main/start {:cluster cluster
+        started (main/start {:cluster cluster :email-key drive/email-key
                              :origin url
                              :stand-in stand-in
                              :google google

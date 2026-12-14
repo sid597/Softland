@@ -95,8 +95,8 @@ broken copy `:capital-email-fits` takes (b).
 **Turned on 28 November, later, by the design that came with Sid's yes.**
 Auth is given no address: a claim is `{:by :email :hash H}` and an enter
 carries `:email-hash`, so that an invitation holds no address anywhere in
-Auth, its events too. The runtime lower-cases the address and hashes it,
-and the question of case is its own. A claim or an enter that holds an
+Auth, its events too. The runtime lower-cases the address and hashes it
+(under a key of its own since 15 December), and the question of case is its own. A claim or an enter that holds an
 address does not fit. The broken copy `:capital-email-fits` is gone with
 the rule it broke.
 

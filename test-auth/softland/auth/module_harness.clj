@@ -23,9 +23,10 @@
            [java.util.concurrent Callable CyclicBarrier Executors TimeUnit]))
 
 (defn email-hash
-  "The hash of an email as the runtime makes it, by the spec's suggestion:
-  SHA-256, as 64 lower-case hex characters, of `softland/email/` and the
-  address in lower case."
+  "A hash of an email, for these checks alone: one for one address, in 64
+  lower-case hex characters, which is all that Auth asks of it. It is not
+  the runtime's, which is made under a key that Auth is not given
+  (`softland.runtime.seam/email-hash`)."
   [^String address]
   (let [d (java.security.MessageDigest/getInstance "SHA-256")
         bs (.digest d (.getBytes (str "softland/email/" (.toLowerCase address java.util.Locale/ROOT)) "UTF-8"))]

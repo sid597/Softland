@@ -6,7 +6,7 @@
 
 | File | Responsibility | State and lifetime |
 |---|---|---|
-| [seam.clj](seam.clj) | The seam: a credential to a caller; each act and each query held against its caller; the words, done through the store's door, the store's read path and Auth; a watch; and a caller's standing over time. | In the memory of one process: its numbers and its threads. Nothing between two calls. |
+| [seam.clj](seam.clj) | The seam: a credential to a caller; each act and each query held against its caller; the words, done through the store's door, the store's read path and Auth; a watch; and a caller's standing over time. | In the memory of one process: its numbers, its threads and the key under which addresses are hashed. Nothing between two calls. |
 | [standing.clj](standing.clj) | One watch of Auth for each root that has something open in this process, shared by everything of that root. | In the memory of one process: a root's listeners and its one watch, while it has listeners. |
 | [sign_in.clj](sign_in.clj) | What sign-in does: an account becomes a person with a lane of her own; a browser's sign-in; her name; a program's sign-in that is under way; a deployment's birth. | None of its own; it writes Auth through its client, and acts through the seam. |
 | [line.clj](line.clj) | The line: one connection, many words and many watches, in one session, ended when its caller stops being live. It knows no socket. | In the memory of one process, for a connection's life: the words that wait and its watches. |
@@ -86,6 +86,12 @@ Each is a session's, kept and not decided.
   clock.
 - **Ids are made or derived here.** No system chooses the id of a person, an
   actor, a sign-in or a session.
+- **Auth is handed nothing that names a person but her account's number**
+  (Sid, 15 December 2026). An email goes as a hash under the runtime's key,
+  `SOFTLAND_EMAIL_KEY`, and what the provider said is not handed on. Every
+  copy on one cluster, and `setup`, need the same key; [main.clj](main.clj)
+  says how to make one, and [seam.clj](seam.clj), `email-hash`, what another
+  key does. That it is an environment variable is a session's choice.
 - **Only a run needs a session to send.** Its id is the session's. A page
   sends as the person herself, in no session, and opens none; an agent may
   send as itself in none (Sid, 15 December 2026). A

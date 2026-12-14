@@ -4,21 +4,22 @@
   for somebody, and how a deployment is born. Each call blocks, and a face
   calls it on a thread that is cheap to hold.
 
-  What sign-in keeps lives in Auth, and the store holds none of it: what
-  the provider said of her, her account's number and her email among it, is
-  in Auth, with the link, and in no act. To match her email, Auth is handed
-  its hash (`softland.runtime.seam/email-hash`), so that an invitation holds
-  no address; what the provider said, `:says`, is handed as it came and can
-  hold the address, kept with the link until `unlink` and in Auth's log
-  until a migration. An invitation is a person id that waits for an account
+  What sign-in keeps lives in Auth, and the store holds none of it: her
+  account's number is in Auth, with the link, and in no act. Auth is handed
+  nothing else that names her. To match her email it is given a hash under
+  the runtime's key (`softland.runtime.seam/email-hash`), and what the
+  provider said of her, her address, her name and her picture, is not handed
+  on (Sid, 15 December 2026): Auth's log is never trimmed by an ordinary
+  write, and nothing read it back. `enter` takes a map `:says`, and gets an
+  empty one. An invitation is a person id that waits for an account
   until its end.
 
   Auth first, the store second. A first sign-in writes in two modules: the
   link in Auth, and the act that makes her own lane in the store. Auth
   fixes the lane's id and the UUID of the act that makes it at the first
   `enter` of her account, and gives both back at every later one. The act
-  is built from those and from nothing else, so every copy of the runtime sends the same thing with
-  the same digest, and a gate takes it once. When the answer says accepted,
+  is built from those and from nothing else, so every copy of the runtime
+  sends the same thing with the same digest, and a gate takes it once. When the answer says accepted,
   Auth is told that the lane is made. A break anywhere between leaves a
   person whose lane is not marked as made, and the next `enter` of her
   account sends the act again. The other order would leave lanes that no
@@ -123,18 +124,16 @@
 
 (defn enter!
   "An account that its provider has proven comes in. `:account` is
-  [provider subject]; `:says`, what the provider said, a map of texts;
-  `:email`, the address that the provider vouches for, or nil, of which
-  Auth is given the hash (`:says`, given as it came, can hold it too);
-  `:code-hash`, the hash of an invitation's code that came with the
-  sign-in, or nil. An account that has no person and proves no claim gets
+  [provider subject]; `:email`, the address that the provider vouches for,
+  or nil, of which Auth is given the hash alone; `:code-hash`, the hash of
+  an invitation's code that came with the sign-in, or nil. An account that has no person and proves no claim gets
   `:take-that` with `:why :not-invited`. A person whose lane is marked as
   made costs one write of Auth and nothing else."
-  [the-seam {:keys [account says email code-hash]}]
+  [the-seam {:keys [account email code-hash]}]
   (let [client (seam/auth-of the-seam)
         entered (auth/enter client {:account account
-                                    :says says
-                                    :email-hash (some-> email seam/email-hash)
+                                    :says {}
+                                    :email-hash (when email (seam/hash-of-email the-seam email))
                                     :code-hash code-hash
                                     :own-lane (UUID/randomUUID)
                                     :making-uuid (UUID/randomUUID)
@@ -406,7 +405,7 @@
         person (or person (UUID/randomUUID))
         now (seam/now-ms)
         ends (+ now (long (:invitation-ms (seam/numbers-of the-seam))))
-        claim {:by :email :hash (seam/email-hash email)}
+        claim {:by :email :hash (seam/hash-of-email the-seam email)}
         invited (auth/invite client {:person person :claim claim
                                      :invited-by :system :at now :ends ends :op-id (UUID/randomUUID)})]
     (cond
