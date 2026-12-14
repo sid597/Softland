@@ -7,3 +7,6 @@ import Machine.Proofs.Silence
 import Machine.Proofs.Chains
 import Machine.Proofs.Grounding
 import Machine.Proofs.CleanEnd
+import Machine.Proofs.Floor
+import Machine.Proofs.Findings
+import Machine.Proofs.Check
