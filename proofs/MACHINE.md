@@ -30,8 +30,28 @@ change to the core.
 holds three places where the core broke a clear law. They were mended the same
 day: §11 has a column for where a kind sits, and §5, §6, §7, §13 and §16
 changed with it. The mend was made against the laws as committed in
-`4f2c7972`. The third pass of the laws puts every act that takes T on the fixed
-path, and §11 does not yet (the report, section 9).
+`4f2c7972`. The third pass of the laws, as committed, leaves open where an act
+that takes T sits, other than the owner act and the close (`LAWS.md`,
+section L), so §11's "an end sits where the thing it ends sits" stands.
+
+**Pass 3 answered, 15 December 2026, by the session that sat with Sid.** He
+answered every question of `PASS-3.md` ([LAWS.md](LAWS.md), "The third pass").
+Each **(P n)** and **(L n)** mark below now names the law that holds the
+answer. Four answers differ from what this page assumed:
+
+- **Stale (P5)** is a rule of the part, with §7's meaning as its default. It
+  is a refuser of rows in Allowed, and no longer a check of Live.
+- **The act id (L18)** is used once in a line (law 54), so the judge reads the
+  record of act ids. By §14's own test that is a fourth component.
+- **The door (P14):** flood control does not "never drop" level-0 acts. Law 58
+  says that the door's pacing always leaves each person room for them. Law 58
+  bounds a door's time ahead only; the bound behind that §13 holds waits for
+  Sid's word.
+- **Law 52 (L9)** holds its list as a default, with no rationale. A number for
+  each owner power stays open as data.
+
+Only the marks and the lines named here were changed for the answers. None of
+the answers is proved: the Lean core is of the laws before the third pass.
 
 ## 1. The machine in one paragraph
 
@@ -51,12 +71,12 @@ rest is one table of kinds.
   id is never used again. Example: a permission, an ownership, a row, a stored
   rule, a hold on bytes, a key, a voice, a challenge, the lane's "open".
 - **Place.** A part, or the fixed path (law 7). Every act has one place
-  **(P11)**.
+  **(P11: law 57)**.
 - **Stamp.** (base point, rules edition); on the fixed path also the door's
   time. "Later of" is taken coordinate by coordinate.
 - **Judging point.** The later of what the act's place has reached and the
   act's own stamp. In the base, its base point is the act's own position
-  **(L2)**.
+  **(L2: law 7)**.
 - **Slot.** A place that holds one value at a time: the lane's owner state, a
   cell `[part entity key]`, a rule, a limit, a setting.
 - **W.** The winning sets of an owner state: the sets of owners whose weights
@@ -103,7 +123,7 @@ Three functions. Each has a closed list of inputs.
 ways and keys at it; the table)
 
 - The sender is who the act says: her sign-in way is live in the policy at the
-  judging point **(L1)**, and her key signs where the kind asks. The door's
+  judging point **(L1: laws 3, 30, 32)**, and her key signs where the kind asks. The door's
   own acts, sent as `:system`, carry no sign-in.
 - She holds each right she stands on.
 - Each voice the act cites is live, is held by an owner in the owner state the
@@ -115,7 +135,8 @@ ways and keys at it; the table)
   - a write stands on a write right for its part;
   - a started right is no wider than the id it comes from; giving to a person
     needs the right to give; it hangs if its source hangs; its chain of lends
-    is no longer than the table's maximum **(L6)**;
+    is no longer than the table's maximum **(L6: law 44; the number is
+    data, under a ceiling in the code)**;
   - an end is sent by one of those the table lets end that id;
   - a one-owner act stands on a live ownership;
   - a T-act stands on the current owner state, and its voices' holders are a
@@ -132,16 +153,16 @@ act names; the code's constants)
 - No refuser that reaches the act's level objects (§6). The level is a fold of
   the act, started and the table. The sender's view holds the part's rows when
   she may see it, and what judges her whether she sees or not: its rules, its
-  limit, and the count of her root person there **(P1)**.
+  limit, and the count of her root person there **(P1: law 36)**.
 
 ## 6. Refusers and levels
 
 | Refuser | Reaches |
 |---|---|
-| The code: ceilings on any act (law 49); at most one item into a slot (§7); on every owner state an act starts, laws 16, 17 and 18 counted per person **(L4)**. Law 21's "changes nothing else" is in Backed (§5): only there is it known that an owner act rests on silence. The place (§11) is asked in Backed too, which reads started and the table; an act refused for its place is refused in the code's name | every level; fixed, not data |
+| The code: ceilings on any act (law 49); at most one item into a slot (§7); on every owner state an act starts, laws 16, 17 and 18 counted per person **(L4: law 18)**. Law 21's "changes nothing else" is in Backed (§5): only there is it known that an owner act rests on silence. The place (§11) is asked in Backed too, which reads started and the table; an act refused for its place is refused in the code's name | every level; fixed, not data |
 | Close | 1–3 |
-| Limits: the lower of the lane's limit and the base's cap **(L13)**, against the count of the root person in the part **(L5)** | 2–3 |
-| Rules: the part's stored rules and the base's global rules **(P13)**, each run on what the sender may see **(P10)** | 3 |
+| Limits: the lower of the lane's limit and the base's cap **(L13: law 50)**, against the count of the root person in the part **(L5: law 43)** | 2–3 |
+| Rules: the part's stored rules and the base's global rules **(P13: law 9)**, each run on what the sender may see **(P10: law 13)** | 3 |
 
 | Level | An act that |
 |---|---|
@@ -176,10 +197,11 @@ found latest, and is refused if that item is no longer the latest:
 
 An act starts at most one item into a slot.
 
-For rows **(P5)**: a plain write supersedes nothing. A replacing write, once
+For rows **(P5: law 39, as the default rule of a part)**: a plain write supersedes nothing. A replacing write, once
 taken, supersedes every earlier row of its cell. The conflict is the rows of a
 cell since its last replacing write, when there is more than one. `:based-on`
-is recorded and never read by the judge **(L11)**.
+is recorded and never read by the code's own checks; a part's rule may read it
+**(L11: law 39)**.
 
 Slot items never enter **ended**. That set holds only ids ended by name:
 rights, holds, keys, voices, ownerships, the lane's "open".
@@ -189,7 +211,9 @@ rights, holds, keys, voices, ownerships, the lane's "open".
 The T-acts are the owner act, the close, erasing another's bytes, erasing
 another's entry in the email vault, and a change to the base's global rules
 (law 52). Each stands on the current owner state; the owner act also names it
-as the state it replaces **(P2)**.
+as the state it replaces **(P2: law 53)**. By law 53 a voice keeps the owner
+state it was given under apart from what it agrees to; that it dies with that
+state, can be ended by her and cannot be lent are defaults.
 
 A voice is an act of one owner. It has to be a separate act that lands first:
 an act carries one signed-in person, and an act is judged once (law 2). It
@@ -207,10 +231,10 @@ on it is dead, and so are the voices that named those acts.
   Weights (2, 2, 2) with T = 5 show why law 21 lets several be removed in one
   act.
 - **Answering.** A challenge against her is open until a later "I am here" of
-  hers or a later voice of hers **(P4)**. Her time has run out when some open
+  hers or a later voice of hers **(P4: law 21)**. Her time has run out when some open
   challenge started at least the set time before now, where now is the later
   of the fixed path's clock and the act's stamp. A second challenge changes
-  nothing **(L7)**. An answer counts once it is taken: ending the voice later
+  nothing **(L7: law 21)**. An answer counts once it is taken: ending the voice later
   does not open the challenge again. Without this the level-0 lemma fails.
 
 ## 10. Reading
@@ -218,7 +242,7 @@ on it is dead, and so are the voices that named those acts.
 A part is served to those with a live see now, at every hop (laws 35, 37). A
 row is value, hide or inherit; layers compose as "the topmost row that is not
 inherit". Which row of a cell shows as newest is a default worked out at read.
-A conflict is shown to the part's readers only **(L11)**. No read is an input
+A conflict is shown to the part's readers only **(L11: law 39)**. No read is an input
 of §5.
 
 ## 11. The table of kinds
@@ -234,18 +258,19 @@ act that sits elsewhere is refused in the code's name.
 | Kind | Sits | Started by · level | Lasts | Ended by · level |
 |---|---|---|---|---|
 | Row | its part | sender's write on the part · 3 | — | superseded by a replacing write (§7) |
-| Right, given | the part it is on | sender's right, with the right to give · 2 | once | holder; giver while the id she gave from is live **(L3)**; any one owner · 0 |
-| Right, lent (agent, run, reaction, release) | the part it is on | sender's right; for a release, her see on the source **(L12)** · 2 | while its source | holder; a lender above; any one owner · 0 |
-| Hold on bytes | the part of its row | the upload, with its row · 3 | once | its writer **(L17)**; W for another's · 0 |
+| Right, given | the part it is on | sender's right, with the right to give · 2 | once | holder; giver while the id she gave from is live **(L3: laws 26, 28)**; any one owner · 0 |
+| Right, lent (agent, run, reaction, release) | the part it is on | sender's right; for a release, her see on the source **(L12: law 45)** · 2 | while its source | holder; a lender above; any one owner · 0 |
+| Hold on bytes | the part of its row | the upload, with its row · 3 | once | its writer **(L17: laws 46, 47)**; W for another's · 0 |
 | Rule, limit, setting | the part it governs | any one owner · 1 | until replaced | setting or lifting is a new value · 1 |
 | Ownership | fixed path | only inside an owner act | once | only inside an owner act |
 | Owner state | fixed path | W of the state it names · 1 | until replaced | the next owner act; the reduced sets after silence |
-| Lane | fixed path | not on the page **(P12)**; its first owner state must meet law 18 | | close, by W · 1; never the base |
+| Lane | fixed path | a person or her agent, as the base's policy allows; one owner at birth **(P12: law 55)** | | close, by W · 1; never the base |
 | Voice | fixed path | the owner, signed where signatures are on · the level of the act it names | while her ownership | herself · 0 |
-| Challenge | fixed path | any one owner against another · 1 | until answered | derived (§9) |
-| "I am here" | fixed path | the owner herself **(P3)** · 0 | a mark | never |
-| Global rule (base) | a part of the base | W, or whoever W handed the part to **(P7)** · 1 | until replaced | the same |
-| Key, sign-in way, cap (base) | not on the page **(P7)** | not on the page **(P7)** | | |
+| Challenge | fixed path | any one owner against another, signed where signatures are on (law 32) · 1 | until answered | derived (§9) |
+| "I am here" | fixed path | the owner herself, signed where signatures are on, with the timer on or off **(P3: laws 21, 32)** · 0 | a mark | never |
+| Global rule (base) | a part of the base on this page; by law 56 a kind of its own and not a part | W, or whoever W handed it to; handing takes W **(P7: law 22)** · 1 | until replaced | the same |
+| Key (base) | a kind of its own, not a part (law 56); where it sits is not said | its person; a further key is signed by one she has **(P7: law 56)** | once | its person; W of the base · 0 |
+| Sign-in way, cap (base) | a kind of its own, not a part (law 56); where it sits is not said | W, or whoever W handed it to **(P7: law 22)** · 1 | until replaced | the same |
 | Vault entry | fixed path, so that no reader of a part sees it | the door | once | its person; W of the base for another's · 0 |
 
 ## 12. Shape, theorem, parameter
@@ -265,19 +290,24 @@ undone by another, up to id, exactly when nothing was lent under it.
 **Parameters** (table entries or constants; the calls and locks live here):
 16, 17, 18's second rule, 20, 21, 22, 23, 28, 29, 30–33, 38, 40, 43–44,
 49–51, and 52. Law 52 is a column of the table, not a theorem: three
-rationales were tried for it and each misses a different case **(L9)**.
+rationales were tried for it and each misses a different case **(L9: law 52
+now holds the list as a default, with no rationale)**.
 
 ## 13. What the machine assumes of the door
 
 Every statement about time, freshness or liveness holds only under three
-things the page does not yet say **(P14)**:
+things **(P14: law 58, which says them as four, with "only a door appends to a
+depot" first; it changes the third, and does not yet hold the bound behind of
+the second)**:
 
 1. the base point a door stamps is at most a stated distance behind;
 2. the time a door stamps is at most a stated distance ahead, and at most a
    stated distance behind (otherwise one owner and one early stamp remove every
    other owner of a timer lane; on a quiet fixed path, challenges stamped late
    do the same: `aStampAheadCapturesALane`, `aStampBehindCapturesALane`);
-3. flood control never drops a level-0 act or an "I am here".
+3. flood control never drops a level-0 act or an "I am here". Law 58 says
+   instead that the door's pacing always leaves each person room for them:
+   never dropping would let fake ends flood a line.
 
 ## 14. What would break it
 
@@ -295,11 +325,13 @@ Two lists of §5 were short as first written, and are changed above:
 
 One check needs a fourth component, and is not in the machine:
 
-- "An act id is used once" **(L18)**. A refused act leaves no mark in the
+- "An act id is used once" **(L18: law 54)**. A refused act leaves no mark in the
   three components, and an act that only ends ids leaves none of its own id.
   What holds from the three: an item id starts once, and an act that was taken
   and started or ended an id is never taken again. Two taken acts can still
-  carry one act id.
+  carry one act id. Law 54 now asks that an act id is used once in a line, so
+  the judge has to read the record of act ids: by this section's test, a
+  fourth component.
 
 Two more findings, both of them seams and not breaks of this section's test:
 
