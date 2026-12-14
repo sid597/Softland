@@ -235,3 +235,23 @@ as the machine standing is yours to say.
   - The law that a repeated layer changes nothing holds only for a copy
     below the one it repeats. The builder's first check also put the copy
     above, and failed; the check was mended, not the code.
+- **Build F, what can refuse an act, and intents** (opus, high): done, on
+  branch `path2/allowed-intents` (worktree
+  `/mnt/data/projects/Softland-path2-allowed-intents`, code in `7937ab08`).
+  Three new files, two proofs, and its report, `run-2/builds/F-report.md`
+  on its branch. 17 sentences pass and 16 were shown red. Not merged.
+  - **A finding for you (law 15):** one result for each intent holds only
+    with a single worker. Two workers that perform the same intent write
+    two results with two ids, and the line takes both.
+  - **A missing shape:** in a closed lane, the refusers cannot tell a
+    removal by silence, or a voice for one, from the act alone. The build
+    takes two inputs for it, to be filled by the function that checks
+    standing or read from the owner state, whose stored form is open.
+  - Its report also holds where laws 22, 28, 52 and 56 pull apart in the
+    table of kinds, and how the Lean and its brief count differently for a
+    limit.
+
+**All five builds, B to F, are done, each on its own branch in its own
+worktree, and none is merged.** Each was built while the Lean core was
+still being mended, so each took its rules from the laws and its brief and
+says so in its report.

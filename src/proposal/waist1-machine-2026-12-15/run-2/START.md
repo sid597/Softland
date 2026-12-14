@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **running** |
 | 2b | reprove | waits for 2a |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile **done**; builds B, C, D, E **done**; build F **running**; the Lean branch waits for 2a |
+| 4 | the chain | reconcile **done**; builds B, C, D, E, F **done**, each on its branch, none merged; the harness G and the Lean branch wait for 2a |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -117,6 +117,13 @@ Committed so far: `3842678e` (steps 0 and 1).
   12 sentences pass, each shown red once. One missing shape and six points
   for Sid, in `MORNING.md`. Two of them (laws 36 and 40 against the Lean)
   were sent to mend-core.
+- **Build F** (opus, high) returned: branch `path2/allowed-intents`,
+  worktree `/mnt/data/projects/Softland-path2-allowed-intents`, code in
+  `7937ab08`, report in `f0103f1f` (`builds/F-report.md` on that branch).
+  17 sentences pass, 16 shown red. One missing shape and one finding for
+  Sid (two workers on one intent), in `MORNING.md`.
+- **All five builds are done.** Only mend-core is running. The harness G
+  waits for the mended core to be committed on `main`.
 
 ## Still owed by the main thread
 
