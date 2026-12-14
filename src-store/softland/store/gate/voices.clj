@@ -1,0 +1,475 @@
+(ns softland.store.gate.voices
+  "What the owners of a lane do together, judged where it lands: the owner
+  state and the owner act (laws 16 to 18), voices and the acts that take T
+  (laws 17, 52, 53), and what a closed lane still takes (law 20). The
+  challenge, the \"I am here\" and removal by silence are in
+  `softland.store.gate.silence`, signing keys in
+  `softland.store.gate.signing-keys`; `judge` is the one way in for all
+  three. Pure code, wired into nothing. It reads no clock and no base: what
+  it needs of the base comes in as inputs.
+
+  The forms are in memory and are not stored ones (the stored form of the
+  owner state is open, `LAWS.md` section L). Besides the forms of items in
+  the brief, it takes an act as
+
+    {:id <id> :sender <party> :place <:fixed-path or a part> :stamp <point>
+     :signed? <taken as given; the check of a signature is not here>
+     :starts [<item, without :judged-at> …] :ends #{<id> …}}
+
+  and the lane's \"open\" as an item `{:id <id> :kind :open :place
+  :fixed-path}`, which the close ends (`MACHINE.md` §2).
+
+  Every reading that the laws leave open is an input in `defaults`, at its
+  default. None of them is decided here. `judge` and `run` merge a caller's
+  inputs over `defaults`; every other function takes them whole."
+  (:require [clojure.set :as set]
+            [softland.store.act :as act]
+            [softland.store.gate.signing-keys :as signing-keys]
+            [softland.store.gate.silence :as silence]))
+
+;; ---------------------------------------------------------------- points
+
+(defn later
+  "The later of two points, coordinate by coordinate. Nil is no point."
+  [a b]
+  (cond (nil? a) b
+        (nil? b) a
+        :else (merge-with max a b)))
+
+;; ------------------------------------------------------- the owner state
+
+(defn weights-reach-T?
+  "The default of the input `:wins?`: the weights of `ownerships` reach the
+  owner state's T, each counted as often as `ownerships` holds it."
+  [holds ownerships]
+  (<= (:T holds) (silence/weight-of (:seats holds) ownerships)))
+
+(defn- distinct-count? [xs] (= (count xs) (count (set xs))))
+
+(def lawful-rules
+  "Laws 16 to 18 on an owner state, each with the word of its refusal. The
+  owners are counted by person, and \"reach\" is the input `:wins?`."
+  [[:not-a-person
+    (fn [_ holds] (every? #(= :person (act/party-kind (:person %))) (:seats holds)))]
+   [:a-weight-below-1
+    (fn [_ holds] (every? #(and (integer? (:weight %)) (<= 1 (:weight %))) (:seats holds)))]
+   [:T-below-1
+    (fn [_ holds] (and (integer? (:T holds)) (<= 1 (:T holds))))]
+   [:an-ownership-seated-twice
+    (fn [_ holds] (distinct-count? (map :ownership (:seats holds))))]
+   [:two-ownerships-for-one-person
+    (fn [_ holds] (distinct-count? (map :person (:seats holds))))]
+   [:T-out-of-reach
+    (fn [opts holds] (boolean ((:wins? opts) holds (silence/ownerships holds))))]
+   [:one-owner-reaches-T-alone
+    (fn [opts holds]
+      (or (< (count (set (map :person (:seats holds)))) 2)
+          (not-any? #((:wins? opts) holds #{(:ownership %)}) (:seats holds))))]])
+
+(defn unlawful
+  "The word of the first rule of `lawful-rules` that an owner state breaks,
+  or nil when it is lawful."
+  [opts holds]
+  (some (fn [[word holds?]] (when-not (holds? opts holds) word)) lawful-rules))
+
+(defn lawful-state?
+  [opts holds]
+  (nil? (unlawful opts holds)))
+
+;; ------------------------------------------------------ what the judge reads
+
+(defn item-of
+  "The item that `id` names in what the judge reads, or nil."
+  [judged id]
+  (some #(when (= id (:id %)) %) (:started judged)))
+
+(defn owner-states
+  "Every owner state the lane has had, in order."
+  [judged]
+  (filter #(= :owner-state (:kind %)) (:started judged)))
+
+(defn current-owner-state
+  "The latest owner state. An owner state is a slot item and never enters
+  `:ended`."
+  [judged]
+  (last (owner-states judged)))
+
+(defn closed?
+  [judged]
+  (boolean (some #(and (= :open (:kind %)) (contains? (:ended judged) (:id %)))
+                 (:started judged))))
+
+;; ---------------------------------------------------------------- voices
+
+(defn content
+  "The content of an act, which a voice agrees to: its place, what it starts
+  and what it ends. The owner state is not in it: a voice keeps the state it
+  was given under apart from what it agrees to (law 53), and an owner act
+  names its state in what it starts."
+  [act]
+  {:place (:place act) :starts (vec (:starts act)) :ends (set (:ends act))})
+
+(defn only-takes-away?
+  "An act, or the content of one, that starts nothing and ends something."
+  [act-or-content]
+  (and (empty? (:starts act-or-content)) (boolean (seq (:ends act-or-content)))))
+
+(defn counts-for
+  "The ownership of `holds` that a voice speaks for, or nil. Her own voice
+  speaks for her seat. A voice held by someone else speaks for the
+  ownership it names at `[:holds :for]` only where the input
+  `:voice-can-be-lent?` is on and the caller's `:borrows-from?` says that
+  its holder borrows from that ownership."
+  [opts holds voice]
+  (if-let [own (silence/seat-of-person holds (:holder voice))]
+    (:ownership own)
+    (let [named (get-in voice [:holds :for])]
+      (when (and (:voice-can-be-lent? opts)
+                 (some? (silence/seat holds named))
+                 ((:borrows-from? opts) (:holder voice) named))
+        named))))
+
+(defn live-voice?
+  "A voice not taken back and, where the input `:voice-dies-with-its-state?`
+  is on, given under the current owner state."
+  [opts judged voice]
+  (and (= :voice (:kind voice))
+       (not (contains? (:ended judged) (:id voice)))
+       (or (not (:voice-dies-with-its-state? opts))
+           (= (get-in voice [:holds :given-under]) (:id (current-owner-state judged))))))
+
+(defn backers
+  "The owners behind content `c`, as a set of ownership ids of the current
+  owner state, so each counts once: the live voices that agree to `c`,
+  each from an owner in the state it was given under who is still an owner
+  now."
+  [opts judged c]
+  (let [now (:holds (current-owner-state judged))
+        state-of (into {} (map (juxt :id :holds)) (owner-states judged))]
+    (into #{}
+          (keep (fn [voice]
+                  (when (and (live-voice? opts judged voice)
+                             (= c (get-in voice [:holds :agrees-to])))
+                    (when-let [o (counts-for opts (state-of (get-in voice [:holds :given-under])) voice)]
+                      (when (silence/seat now o) o)))))
+          (:started judged))))
+
+(defn backed?
+  "An act that takes T is backed when the owners behind its content win in
+  the current owner state (law 53)."
+  [opts judged act]
+  (boolean ((:wins? opts) (:holds (current-owner-state judged))
+                          (backers opts judged (content act)))))
+
+;; ---------------------------------------------------- what takes T
+
+(defn takes-T-by-default?
+  "The default of the input `:takes-T?`, law 52's list: the owner act, the
+  close, erasing another's bytes or vault entry, a change of the base's
+  policy or the handing of a piece of it, and revoking another's signing
+  key. The owner act and the close take T whatever the input says."
+  [act judged]
+  (let [started-kinds (set (map :kind (:starts act)))
+        ended (keep #(item-of judged %) (:ends act))]
+    (boolean
+     (or (contains? started-kinds :owner-state)
+         (some #(= :open (:kind %)) ended)
+         (some #(and (contains? #{:hold :vault-entry :signing-key} (:kind %))
+                     (not= (:sender act) (:holder %)))
+               ended)
+         (some started-kinds [:policy-piece :hand])
+         (some #(= :policy-piece (:kind %)) ended)))))
+
+;; ---------------------------------------------------------------- inputs
+
+(def defaults
+  "The inputs that the laws leave open (brief C, \"What is open\"), each at
+  its default. A caller merges its own over these. None is decided."
+  {:wins?                      weights-reach-T?
+   :answers                    :here-or-voice
+   :takes-T?                   takes-T-by-default?
+   :voice-dies-with-its-state? true
+   :voice-can-be-taken-back?   true
+   :voice-can-be-lent?         false
+   :close-takes                #{:challenge :here :voice-for-a-removal-by-silence
+                                 :voice-for-an-act-that-only-takes-away :removal-by-silence}
+   :margin                     0
+   :first-key-means            :first-ever
+   :may-send?                  (fn [_party _act _judged] true)
+   :signed-in?                 (constantly false)
+   :holds-a-key?               (constantly false)
+   ;; Not in the brief's table: how a lend of an ownership to an agent is
+   ;; read, and whether this line is the base (where signatures are always
+   ;; on, law 32). Both are given by the caller.
+   :borrows-from?              (constantly false)
+   :base?                      false})
+
+;; ---------------------------------------------------------- the context
+
+(defn what-it-is
+  "What an act is, read from what it starts and ends."
+  [judged act]
+  (let [kinds (map :kind (:starts act))
+        ended (map #(:kind (item-of judged %)) (:ends act))]
+    (cond
+      (= [:voice] kinds) :voice
+      (= [:challenge] kinds) :challenge
+      (= [:here] kinds) :here
+      (some #{:owner-state} kinds) :owner-act
+      (some #{:signing-key} kinds) :adding-a-key
+      (and (empty? kinds) (seq ended) (every? #{:voice} ended)) :taking-back-a-voice
+      (and (empty? kinds) (some #{:open} ended)) :close
+      (and (empty? kinds) (seq ended) (every? #{:signing-key} ended)) :revoking-a-key
+      (= :fixed-path (:place act)) :other-on-the-fixed-path
+      :else :elsewhere)))
+
+(defn judging-point
+  "The later of the act's own stamp and what its place has reached (law 7)."
+  [judged act]
+  (later (get-in judged [:reached (:place act)]) (:stamp act)))
+
+(defn context
+  "What every check reads."
+  [opts judged act]
+  (let [current (current-owner-state judged)
+        kind (what-it-is judged act)]
+    {:opts opts :judged judged :act act :kind kind
+     :current current :holds (:holds current)
+     :now (judging-point judged act)
+     :closed? (closed? judged)
+     :takes-T? (or (contains? #{:owner-act :close} kind)
+                   (boolean ((:takes-T? opts) act judged)))}))
+
+;; ------------------------------------------------------------ the checks
+
+(defn- the-start [act] (first (:starts act)))
+
+(defn- proposed [act] (:holds (the-start act)))
+
+(defn signatures-on?
+  "Signatures are on in the base, and in a lane whose owner state opted in
+  (law 32)."
+  [opts holds]
+  (boolean (or (:base? opts) (:signatures holds))))
+
+(defn- signed?
+  "A voice carries its signature in the voice (brief C's form); every other
+  act, on the act."
+  [{:keys [act kind]}]
+  (true? (if (= :voice kind) (get-in (the-start act) [:holds :signed?]) (:signed? act))))
+
+(def ^:private on-the-fixed-path
+  #{:voice :challenge :here :owner-act :close :taking-back-a-voice})
+
+(def first-checks
+  "The checks every act meets first, each with the word of its refusal."
+  [[:does-nothing
+    (fn [{:keys [act]}] (or (boolean (seq (:starts act))) (boolean (seq (:ends act)))))]
+   [:id-used
+    (fn [{:keys [act judged]}]
+      (let [used (into #{} (map :id) (:started judged))]
+        (not-any? #(contains? used (:id %)) (:starts act))))]
+   [:not-live
+    ;; An ownership is no item of its own here: it is live while it is a
+    ;; seat of the current owner state.
+    (fn [{:keys [act judged holds]}]
+      (every? #(and (not (contains? (:ended judged) %))
+                    (or (some? (item-of judged %)) (some? (silence/seat holds %))))
+              (:ends act)))]
+   [:not-on-the-fixed-path
+    (fn [{:keys [act kind]}] (or (not (on-the-fixed-path kind)) (= :fixed-path (:place act))))]
+   [:unsigned
+    (fn [{:keys [opts act holds] :as ctx}]
+      (or (not= :fixed-path (:place act)) (not (signatures-on? opts holds)) (signed? ctx)))]])
+
+(def voice-checks
+  "A voice is an act of its own by one owner (law 53). It names the owner
+  state it is given under, and is refused when that is not the current one."
+  [[:not-her-voice
+    (fn [{:keys [act]}] (= (:sender act) (:holder (the-start act))))]
+   [:not-the-current-owner-state
+    (fn [{:keys [act current]}] (= (:id current) (get-in (the-start act) [:holds :given-under])))]
+   [:not-an-owner
+    (fn [{:keys [opts act holds]}] (some? (counts-for opts holds (the-start act))))]])
+
+(def taking-back-checks
+  "Her owner may take a voice back before the act lands (law 53, a default)."
+  [[:cannot-be-taken-back
+    (fn [{:keys [opts]}] (boolean (:voice-can-be-taken-back? opts)))]
+   [:not-her-voice
+    (fn [{:keys [act judged]}] (every? #(= (:sender act) (:holder (item-of judged %))) (:ends act)))]])
+
+(defn newly-seated
+  "The seats of the proposed owner state that the current one does not
+  have."
+  [holds holds']
+  (remove #(contains? (silence/ownerships holds) (:ownership %)) (:seats holds')))
+
+(defn states-the-whole-change?
+  "An owner act states the whole change (law 17): it ends exactly the
+  ownerships that its state drops, a kept ownership keeps its person, and a
+  new ownership has an id that no owner state ever held (law 26: ended is
+  ended)."
+  [{:keys [act holds judged]}]
+  (let [holds' (proposed act)
+        ever (into #{} (mapcat #(map :ownership (get-in % [:holds :seats]))) (owner-states judged))]
+    (and (= (set (:ends act)) (set/difference (silence/ownerships holds) (silence/ownerships holds')))
+         (every? (fn [s]
+                   (if-let [was (silence/seat holds (:ownership s))]
+                     (= (:person s) (:person was))
+                     (not (contains? ever (:ownership s)))))
+                 (:seats holds')))))
+
+(def owner-act-checks
+  "The owner act (laws 16 to 18). It states the whole change at once and
+  names the owner state it was written against; it is refused when that is
+  not the current one, so of the owner acts written against one state at
+  most one is taken. A challenge or an \"I am here\" starts no owner state,
+  so neither changes which state is current."
+  [[:not-one-owner-state
+    (fn [{:keys [act]}] (= [:owner-state] (map :kind (:starts act))))]
+   [:not-the-current-owner-state
+    (fn [{:keys [act current]}] (= (:id current) (:replaces (the-start act))))]
+   [:does-not-state-the-whole-change states-the-whole-change?]
+   [:unlawful-owner-state
+    (fn [{:keys [opts act]}] (lawful-state? opts (proposed act)))]
+   [:not-signed-in
+    (fn [{:keys [opts act holds]}]
+      (every? #(boolean ((:signed-in? opts) (:person %))) (newly-seated holds (proposed act))))]
+   [:holds-no-key
+    ;; Law 16: where signatures are on, an owner has registered a key. Asked
+    ;; of each new owner, and of every owner when this act switches them on.
+    (fn [{:keys [opts act holds]}]
+      (let [holds' (proposed act)]
+        (or (not (signatures-on? opts holds'))
+            (every? #(boolean ((:holds-a-key? opts) (:person %)))
+                    (if (signatures-on? opts holds) (newly-seated holds holds') (:seats holds'))))))]
+   [:timer-changes-after-close
+    (fn [{:keys [closed? act holds]}] (or (not closed?) (= (:timer holds) (:timer (proposed act)))))]])
+
+(def close-checks
+  "The close ends the lane's \"open\" and nothing else. The base never
+  closes (law 20)."
+  [[:ends-more-than-the-lane
+    (fn [{:keys [act judged]}] (every? #(= :open (:kind (item-of judged %))) (:ends act)))]
+   [:the-base-never-closes
+    (fn [{:keys [opts]}] (not (:base? opts)))]])
+
+(def other-checks
+  "An act on the fixed path that is none of the owners' acts is not judged
+  here as one of theirs."
+  [[:not-an-act-of-the-owners (constantly false)]])
+
+(defn kind-checks
+  [kind]
+  (case kind
+    :voice voice-checks
+    :challenge silence/challenge-checks
+    :here silence/here-checks
+    :taking-back-a-voice taking-back-checks
+    :owner-act owner-act-checks
+    :close close-checks
+    :adding-a-key signing-keys/adding-checks
+    :revoking-a-key signing-keys/revoking-checks
+    :other-on-the-fixed-path other-checks
+    :elsewhere []))
+
+;; ------------------------------------------------- removal, and a closed lane
+
+(defn removal-by-silence?
+  "Whether this owner act is a removal by silence at its judging point."
+  [{:keys [opts judged act holds now]}]
+  (silence/removal-by-silence? opts (:started judged) holds (proposed act) (set (:ends act)) now))
+
+(defn owner-act-backed?
+  "An owner act is backed when the owners behind it win in the current
+  state, or when it is a removal by silence and they win in the reduced
+  sets (law 21)."
+  [{:keys [opts judged act holds] :as ctx}]
+  (let [voters (backers opts judged (content act))]
+    (or (boolean ((:wins? opts) holds voters))
+        (and (removal-by-silence? ctx)
+             (silence/silence-wins? (:wins? opts) holds (set (:ends act)) voters)))))
+
+(defn- voice-for-a-removal?
+  "A voice whose content has the shape of a removal by silence from the
+  current owner state. Whether their time has run out is known only when
+  the removal lands."
+  [{:keys [current holds]} c]
+  (let [[st & more] (:starts c)]
+    (and (nil? more)
+         (= :owner-state (:kind st))
+         (= (:id current) (:replaces st))
+         (silence/removal-shape? holds (:holds st) (:ends c)))))
+
+(defn closed-word
+  "What an act is, in the words of the input `:close-takes`. To tell what a
+  voice is for, this reads inside the content it agrees to."
+  [{:keys [act kind] :as ctx}]
+  (case kind
+    (:challenge :here) kind
+    :voice (let [c (get-in (the-start act) [:holds :agrees-to])]
+             (cond (voice-for-a-removal? ctx c) :voice-for-a-removal-by-silence
+                   (only-takes-away? c) :voice-for-an-act-that-only-takes-away
+                   :else :voice))
+    :owner-act (if (removal-by-silence? ctx) :removal-by-silence :owner-act)
+    (if (only-takes-away? act) :only-takes-away kind)))
+
+(defn taken-when-closed?
+  "A closed lane takes every act that only takes away (law 20), and what
+  the input `:close-takes` names."
+  [{:keys [opts] :as ctx}]
+  (let [word (closed-word ctx)]
+    (or (= :only-takes-away word) (contains? (:close-takes opts) word))))
+
+(def last-checks
+  "The checks every act meets last: the close, the voices behind an act
+  that takes T, and who may send it."
+  [[:closed
+    (fn [ctx] (or (not (:closed? ctx)) (taken-when-closed? ctx)))]
+   [:not-backed
+    (fn [{:keys [opts judged act kind takes-T?] :as ctx}]
+      (cond (= :owner-act kind) (owner-act-backed? ctx)
+            takes-T? (backed? opts judged act)
+            :else true))]
+   [:may-not-send
+    (fn [{:keys [opts judged act takes-T?]}]
+      (or (not takes-T?) (boolean ((:may-send? opts) (:sender act) act judged))))]])
+
+;; -------------------------------------------------------------- the judge
+
+(defn judge
+  "Judges one act against what the judge reads, under `opts` merged over
+  `defaults`. Gives :taken, or the word of the first check it fails.
+
+  For an act in a part this says only what the owners' side says: whether
+  the close lets it through, and whether an act that takes T has its
+  voices. The part's own checks are another gate's."
+  [opts judged act]
+  (let [ctx (context (merge defaults opts) judged act)]
+    (or (some (fn [[word holds?]] (when-not (holds? ctx) word))
+              (concat first-checks (kind-checks (:kind ctx)) last-checks))
+        :taken)))
+
+(defn take-act
+  "What the judge reads after a taken act: its items started at the point
+  it was judged at, its ends ended, and its place's clock moved there."
+  [judged act]
+  (let [at (judging-point judged act)]
+    (-> judged
+        (update :started (fnil into [])
+                (map #(assoc % :place (:place act) :judged-at at) (:starts act)))
+        (update :ended (fnil into #{}) (:ends act))
+        (assoc-in [:reached (:place act)] at))))
+
+(defn run
+  "Judges `acts` one after another. Gives the verdicts in order and what the
+  judge reads at the end. A refused act changes nothing."
+  [opts judged acts]
+  (reduce (fn [{:keys [judged] :as so-far} act]
+            (let [verdict (judge opts judged act)]
+              (-> so-far
+                  (update :verdicts conj verdict)
+                  (assoc :judged (if (= :taken verdict) (take-act judged act) judged)))))
+          {:verdicts [] :judged judged}
+          acts))
