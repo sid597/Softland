@@ -145,3 +145,22 @@ as the machine standing is yours to say.
     items: ceilings with no number, and a stamp ahead of a task's copy of
     the base, which rests on law 58's "only a door appends".
   - A and H are written and not run: they wait for you.
+- **Build D, the line** (opus, high): done, on branch
+  `path2/line-editions` (worktree
+  `/mnt/data/projects/Softland-path2-line-editions`, code in `7e4859cb`).
+  Five new files, no existing file changed. Its 16 sentences pass, and each
+  of the first 14 was shown red on a copy with one rule taken out. Its
+  report is on its branch, `run-2/builds/D-report.md`. Not merged: merging
+  is yours.
+  - **A missing shape:** the line's record keeps no chain for an act, so
+    "the cause's chain was one shorter" is not checked. The gate checks
+    that the cause was taken and sat where the stamp says.
+  - **The Lean differed from law 45:** it believed a cause from another
+    lane without a release. The build followed the law. The point went to
+    the session mending the core.
+  - **A choice the builder made, yours to turn:** an act stamped with a
+    rules edition that the gate does not hold is refused. After a later
+    deploy that could break law 4 (a second run gives the same tables), so
+    the other way may be right.
+  - Its check against the Lean uses a stand-in for Backed, which is another
+    build's work: it checks D's own parts, not Backed.

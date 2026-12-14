@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **running** |
 | 2b | reprove | waits for 2a |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile **done**; builds B, C, D **running**; E, F wait for a slot; the Lean branch waits for 2a |
+| 4 | the chain | reconcile **done**; build D **done**; builds B, C, E **running**; F waits for a slot; the Lean branch waits for 2a |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -88,6 +88,15 @@ Committed so far: `3842678e` (steps 0 and 1).
   the table of kinds and the intents fold). All of it is in `MORNING.md`.
 - **Builds B, C, D** started, each from its brief, each making its own
   worktree.
+
+- **Build D** (opus, high) returned: branch `path2/line-editions`, worktree
+  `/mnt/data/projects/Softland-path2-line-editions`, code in `7e4859cb`,
+  report in `02951cc2` (`builds/D-report.md` on that branch). 16 sentences
+  pass; 28 copies with one rule taken out each failed its check. One
+  missing shape (the record keeps no chain for an act) and two points
+  where the Lean and the laws differ, in `MORNING.md`. The law-45 point was
+  sent to mend-core, which was still running.
+- **Build E** started in the slot D left.
 
 ## Still owed by the main thread
 
