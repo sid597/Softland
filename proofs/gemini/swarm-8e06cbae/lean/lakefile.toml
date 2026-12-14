@@ -1,0 +1,10 @@
+name = "SoftlandWaist"
+version = "0.1.0"
+defaultTargets = ["SoftlandWaist"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "SoftlandWaist"

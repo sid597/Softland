@@ -1,0 +1,6 @@
+name = "waist2"
+version = "0.1.0"
+defaultTargets = ["Waist2"]
+
+[[lean_lib]]
+name = "Waist2"
