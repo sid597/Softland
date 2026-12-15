@@ -493,5 +493,12 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   Not proved: aPersonHoldsOneOwnership, everyReachedStateIsWellMade (they wait
   on the owner state's invariants). Committed `6ecbb211`. Started: a short
   opus tier for the three stuck whose invariant is now in.
+- 23:00 (`date`) It returned (about 5 min): 1 of 3 proved
+  (aSecondChallengeChangesNothing); aHoldIsMadeOnlyByUploading needs the bound
+  on a lend chain's length; aNarrowingKeeps… not begun. Runner's `lake build
+  Machine`: "Build completed successfully (174 jobs)"; "94 statements of the
+  laws proved, 10 proved false, 17 stuck, of 121"; "53 statements proved, 22
+  stuck or false, of 75". Committed `583b9de0`. Neon still checking (its log:
+  `Break_E_F.lean` in Lean).
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.

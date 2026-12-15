@@ -1,0 +1,14 @@
+I'm checking `Break_E_F.lean` in Lean right now and will inspect its result once it completes.
+root agent idle; waiting for 1 background task(s) to finish
+Checking `Break_G_H_I_J_T_U.lean` in Lean; waiting for the check to complete.
+Checking `Break_G_H_I_J_T_U.lean` in Lean; waiting for the run to finish.
+Running `Break_G_H_I_J_T_U.lean` in Lean; waiting for it to finish.
+Running `Break_G_H_I_J_T_U.lean` in Lean; waiting for it to finish.
+Checking `Break_G_H_I_J_T_U.lean` in Lean; waiting for completion.
+Done. Report written to [check-neon-3.md](file:///mnt/data/projects/Softland/src/proposal/waist1-machine-2026-12-15/run-4/check-neon-3.md).
+
+- **Statements read:** 113 entries from [neon-3-list.md](file:///mnt/data/projects/Softland/src/proposal/waist1-machine-2026-12-15/run-4/neon-3-list.md) (109 distinct `Prop` statements + 2 helper definitions + 2 duplicate annotated lines in `B_Judging`).
+- **The statement is weak:** **20** (**20 Checked in Lean** under `proofs/.lake/scratch/neon-3/`, 0 Worked by hand).
+- **The core is wrong (unsettled):** **0** (**0 Checked in Lean**).
+- **Settled (not counted):** **15** purely settled distinct statements (plus separate settled falsities already in [next-edition.md](file:///mnt/data/projects/Softland/src/proposal/waist1-machine-2026-12-15/run-4/next-edition.md) / `LawsCheck.lean` on 3 of the 20 weak statements: `T_NonEscalation.nonEscalation`, `U_NonInterference.nonInterference`, and `U_NonInterference.nonInterferenceForNamesNotHidden`). Notably, settled `I_Beside.bytesAndAVaultEntryAreErasedByTheirPersonOrByT` (`next-edition.md` L29, listed as stuck/"looks true" in `LawsCheck.lean` and `holds` in `I_Beside-break.md`) was proved **false** in Lean (`Neon3GHIJTU.bytesAndAVaultEntryAreErasedByTheirPersonOrByT_false`, `[propext]`).
+- **Stopped by:** Nothing stopped the check; the 74 `holds` rows were audited by hand (not formally proved in Lean), and unchanged statements outside `neon-3-list.md` were left out of scope per the brief.
