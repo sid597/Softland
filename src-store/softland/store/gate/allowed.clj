@@ -204,21 +204,29 @@
 
 (defn limit-objects
   "Limits reach levels 2 and 3, in a part: ordinary writes and the giving
-  of permissions (law 19). `:count` is what the person at the root of the
-  sender has done in the part (`count-for`)."
+  of permissions (law 19). A limit counts items started, the finest grain
+  (laws 43, 44, 50; the code's default until what a limit counts is the
+  lane's, as data). `:count` is what the person at the root of the sender
+  has started in the part (`count-for`); the act is refused when that count
+  and every item the act itself starts, a hold among them, are over the
+  limit in force."
   [_in given act]
-  (let [n (limit-in-force (:limit given) (:cap given))]
+  (let [n (limit-in-force (:limit given) (:cap given))
+        had (get given :count 0)
+        starting (count (:starts act))]
     (when (and (<= 2 (:level given)) (part? (:place act))
-               n (<= n (get given :count 0)))
-      {:limit n :count (get given :count 0)})))
+               n (< n (+ had starting)))
+      {:limit n :count had :starting starting})))
 
 (defn count-for
-  "Takes the taken acts of a line, each with `:root`, `:place` and `:level`,
-  a person and a place. Gives how many acts that person, at the root, has
-  done there that a limit reaches. It counts acts done, never things held,
-  so an end frees no room (laws 43, 51)."
-  [taken root place]
-  (count (filter #(and (= root (:root %)) (= place (:place %)) (<= 2 (:level %))) taken)))
+  "Takes the items started on a line, one entry for each item (an act that
+  starts three items gives three), each with `:root`, `:place` and the
+  `:level` of the act that started it; a person and a place. Gives how many
+  items that person, at the root, has started there by acts a limit
+  reaches. It counts items started, never things held, so an end frees no
+  room (laws 43, 51)."
+  [started root place]
+  (count (filter #(and (= root (:root %)) (= place (:place %)) (<= 2 (:level %))) started)))
 
 (defn- reads-outside []
   (throw (ex-info "a rule read its part outside what the sender may see"

@@ -239,11 +239,12 @@
   "Copy: the limit without its reach to levels 2 and 3."
   [_in given act]
   (let [n (allowed/limit-in-force (:limit given) (:cap given))]
-    (when (and (allowed/part? (:place act)) n (<= n (get given :count 0))) {:limit n})))
+    (when (and (allowed/part? (:place act)) n (< n (+ (get given :count 0) (count (:starts act))))) {:limit n})))
 
 ;; --------------------------------------------------------------- 4. limits
 
 (defn- check-4 [{:keys [count-for] :as impl}]
+  ;; one entry for each item started (K218: a limit counts items started)
   (let [taken [{:root ann :place notes :level 3}         ; her agent's row counts to her
                {:root ann :place notes :level 3}
                {:root ann :place notes :level 2}
@@ -265,6 +266,11 @@
          (nil? (refused-by impl (row ada) :limit 10 :cap 20 :count 3))
          (= :limit (refused-by impl (row ada) :limit 10 :cap 20 :count 10))
          (= :limit (refused-by impl (row ada) :limit nil :cap 1 :count 1))
+         ;; items started, the act's own among them, a hold too (K218)
+         (nil? (refused-by impl (upload ada) :limit 2 :count 0))
+         (= :limit (refused-by impl (upload ada) :limit 2 :count 1))
+         (= :limit (refused-by impl (upload ada) :limit 10 :cap 2 :count 1))
+         (nil? (refused-by impl (row ada) :limit 2 :count 1))
          ;; the count is of the person at the root, in that part
          (= 3 (count-for taken ann notes))
          (= 2 (count-for taken ann other))
@@ -275,7 +281,8 @@
   "Copy: the lane's limit in force, the base's cap left out."
   [_in given act]
   (let [n (:limit given)]
-    (when (and (<= 2 (:level given)) (allowed/part? (:place act)) n (<= n (get given :count 0)))
+    (when (and (<= 2 (:level given)) (allowed/part? (:place act)) n
+               (< n (+ (get given :count 0) (count (:starts act)))))
       {:limit n})))
 
 ;; ------------------------------------------------------- 5. acts, not held
@@ -682,9 +689,9 @@
              check-2 {:level level-without-ends})
   (sentence! 3 "A limit refuses only an ordinary write into a part or the giving of a permission, a stored rule only an ordinary write into its own part, and neither refuses anything on the fixed path, an act that only takes away, or the setting or lifting of a rule, a limit or a setting."
              check-3 {:refuser (with-step :limit limit-at-every-level)})
-  (sentence! 4 "The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the person at the root of the sender, in that part."
+  (sentence! 4 "The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the items the person at the root of the sender started in that part, and the act's own items, a hold among them, count with it."
              check-4 {:refuser (with-step :limit limit-without-cap)})
-  (sentence! 5 "Ending a permission frees no room under a limit: the count is of acts done and not of things held."
+  (sentence! 5 "Ending a permission frees no room under a limit: the count is of items started and not of things held."
              check-5 {:count-for count-held})
   (sentence! 6 "A closed lane takes an act that only takes away and what removal by silence needs, and refuses every other act of levels 1 to 3."
              check-6 {:refuser (with-step :close close-without-takes)})
