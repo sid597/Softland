@@ -241,11 +241,14 @@ lane's settings and limits, set and lift stored rules". An act that is taken
 and sets a rule, a limit or a setting is sent by someone who stands on a live
 ownership of her own. Nobody who only holds a permission sets one. And one
 owner is enough: the table's default for each of the three is one owner, not
-T. Claimed for `Table.v3`. -/
+T. Claimed for `Table.v3`, of every state a lane reaches from its empty line
+(an arbitrary state may give an agent an ownership, which no history does). -/
 def onlyAnOwnerSetsARuleALimitOrASetting : Prop :=
   ((Table.v3.entry .rule).startedBy = .oneOwner ∧ (Table.v3.entry .limit).startedBy = .oneOwner ∧
     (Table.v3.entry .setting).startedBy = .oneOwner) ∧
-  ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
+  ∀ (b₀ base : BaseRecord) (h : List Act) (a : Act),
+    let s := (run Table.v3 b₀ {} h).state
+    judge Table.v3 base s a = .taken →
     ∀ st ∈ a.starts, (st.kind = .rule ∨ st.kind = .limit ∨ st.kind = .setting) →
       ownsLive s a
 

@@ -191,4 +191,13 @@ def hNarrow : List Act := [g1, lendSW, narrow301 (me 1) [101] ⟨5, true, false,
   !maySee (stateOf [g1, lendSW, narrow301 (me 1) [101] ⟨5, false, true, false⟩]) (.agent 9) (.part 5)
 #guard maySee (stateOf hNarrow) (.person 4) (.part 5) && maySee (stateOf hNarrow) (.agent 9) (.part 5)
 
+-- onlyAnOwnerSetsARuleALimitOrASetting, of a lane made from its empty line:
+-- its one owner sets a limit standing on her ownership 11; agent 9, standing
+-- on the same id, does not; nor does person 4
+#guard verdicts .v3 b0 {} [make 10 (me 1) 1, control 340 (me 1) 11 5 .limit (.num 1)] == [T, T]
+#guard (verdicts .v3 b0 {} [make 10 (me 1) 1, control 340 (agent 9) 11 5 .limit (.num 1)]).getLast?
+  != some T
+#guard (verdicts .v3 b0 {} [make 10 (me 1) 1, control 340 (me 4) 11 5 .limit (.num 1)]).getLast?
+  != some T
+
 end Machine.LawsPairs
