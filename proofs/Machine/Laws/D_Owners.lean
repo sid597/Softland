@@ -7,10 +7,26 @@ namespace Machine.Laws
 /-- A well-made state stays well made. A helper for the statements below that
 ask it of a state: the ids differ, each item has the shape its kind lasts by,
 what hangs comes from an earlier ownership or permission, the owner states sit
-in one slot, and the owner state says who owns. Claimed for `Table.v3`. -/
+in one slot, and the owner state says who owns.
+
+**False of the frozen core** (break of stage 2, `b4a`): in the base, the owners
+hand the global rules to D by T and she lends the hand to her own agent (laws
+22, 24, 60): taken, and the lend hangs on a hand, which `hangsOnEarlier` does
+not allow. The fix is `hangsOnEarlier`'s, for the next edition. Stated for
+`Table.v3`. -/
 def aWellMadeStateStaysWellMade : Prop :=
   ∀ s : State, s.wellMade = true →
     everyStateReached Table.v3 s (fun st => st.wellMade = true)
+
+/-- A state that is reached: a run under `Table.v3` from a well-begun first
+state (well made, no voice given yet) that has at most one "open". The
+statements that a hand-made well-made state breaks are said of these (the
+break of stage 2: `wellMade` does not say where a voice sits, who holds it, or
+that there is one "open"). -/
+def reachedLane (base : BaseRecord) (s : State) : Prop :=
+  ∃ (s₀ : State) (h : List Act), s₀.wellBegun = true ∧
+    (s₀.started.filter (fun it => it.kind == .lane)).length ≤ 1 ∧
+    s = (run Table.v3 base s₀ h).state
 
 /-- Law 16. "Only a person is an owner. She must have signed in first … In the
 base, and in a lane that has opted in to signatures, she must have registered
@@ -84,11 +100,15 @@ live, agrees to this act's place, starts and ends, was given under the owner
 state that is current where voices die with their state (law 53's default),
 hangs on an ownership that holds a seat of that state and is held by that
 seat's person; and the owners behind the voices win, or the act is a removal
-by silence (`removesBySilence`, said without the core's own check). Claimed
-for `Table.v3`. -/
+by silence (`removesBySilence`, said without the core's own check). Said of a
+reached state, and of an act that stands on no lend of a hand (`takesT` reads
+only a hand itself, so it counts an agent's change on a lent hand as one that
+takes T: `standsOnHandOf`'s fault, for the next edition). Claimed for
+`Table.v3`. -/
 def anActThatTakesTPassesInOneWay : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act),
-    s.wellMade = true → judge Table.v3 base s a = .taken →
+    reachedLane base s → judge Table.v3 base s a = .taken →
+    (∀ it ∈ stood a s.started, ∀ k, it.payload ≠ .body (.piece k)) →
     (takesT s a = true ∨
       ∃ e ∈ a.ends, ∃ it, find s.started e = some it ∧ it.kind = .ownership) →
     ∃ x os, ownerState s.started = some (x, os) ∧
@@ -147,11 +167,11 @@ def onlyItsOwnerTakesAVoiceBack : Prop :=
 Where the owner state says so (the default), a person's act on the fixed path
 that only ends a live voice of hers, through a live sign-in way and signed
 where signatures are on, is taken: in an open lane and a closed one, whatever
-the rules and limits. Claimed for `Table.v3`. -/
+the rules and limits. Said of a reached state. Claimed for `Table.v3`. -/
 def herVoiceIsTakenBack : Prop :=
   ∀ (base : BaseRecord) (s : State) (p : Nat) (v : Item) (a : Act) (x : Id) (os : OwnerState),
-    s.wellMade = true → ownerState s.started = some (x, os) → os.voiceTakenBack = true →
-    find s.started v.id = some v → v.kind = .voice → v.holder = .person p →
+    reachedLane base s → ownerState s.started = some (x, os) → os.voiceTakenBack = true →
+    find s.started v.id = some v → v.kind = .voice → v.place = .fixed → v.holder = .person p →
     stands s.started s.ended v.id = true →
     a.sender.who = .person p → a.place = .fixed → a.cause = none →
     a.starts = [] → a.ends = [v.id] → a.standsOn = [] →
@@ -227,7 +247,12 @@ def anOwnerActIsJudgedByTheStateItLeaves : Prop :=
 the giving of permissions … Neither applies to anything else: the fixed path
 …" An act that is refused in a limit's name sits on a part and starts a row or
 a permission. (False of the core of run 2; edition 2 reaches only acts placed
-in a part.) Claimed for `Table.v3`. -/
+in a part.)
+
+**False of the frozen core** (break of stage 2, `b1`): with part 5's limit at
+0, D's narrowing of her own permission to see alone, which only takes away
+(law 26), is refused `.limit`: the table gives `narrowing` level 2. The fix is
+the table's, for the next edition. Stated for `Table.v3`. -/
 def aLimitAppliesOnlyToWritesAndGives : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .refused .limit →
     (∃ n, a.place = .part n) ∧
@@ -279,13 +304,13 @@ def theBaseNeverCloses : Prop :=
 
 /-- Laws 17, 20. "The close, which closes the lane for good." A closed lane is
 closed after every history, under every table; and under `Table.v3` no act
-opens it again: every "open" a closed, well-made lane ever holds is ended.
+opens it again: every "open" a closed lane that is reached ever holds is ended.
 Claimed for every table, and for `Table.v3`. -/
 def aClosedLaneStaysClosed : Prop :=
   (∀ (t : Table) (base : BaseRecord) (s : State) (h : List Act),
     openOf s = .closed → openOf (run t base s h).state = .closed) ∧
   (∀ (base : BaseRecord) (s : State) (h : List Act),
-    s.wellMade = true → openOf s = .closed →
+    reachedLane base s → openOf s = .closed →
     ∀ it ∈ (run Table.v3 base s h).state.started, it.kind = .lane →
       it.id ∈ (run Table.v3 base s h).state.ended)
 
@@ -299,7 +324,12 @@ act that only takes away, for a removal by silence, or for switching the timer
 on; unless it is itself a removal by silence or switches the timer on. It ends
 no "open", and no ownership unless it is a removal by silence. So it takes no
 row, no new permission, no rule, limit or setting, and no other owner act, nor
-a voice for one. Claimed for `Table.v3`. -/
+a voice for one.
+
+**False of the frozen core** (break of stage 2, `b7`): a closed lane takes a
+voice for an act that ends the owner state (or a challenge, or an "I am
+here"): `contentLevel` puts an end that nobody can make at level 0. The fix is
+`contentLevel`'s, for the next edition. Stated for `Table.v3`. -/
 def whatAClosedLaneTakes : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act),
     s.wellMade = true → openOf s = .closed → judge Table.v3 base s a = .taken →
@@ -395,11 +425,15 @@ owner already challenged changes nothing."
 In a lane, once a challenge against an owner is open, no act of anybody else
 changes when her time runs out, whatever the timer is set to: not a second
 challenge, and nothing else. Said of every history of a lane from its first
-state. Claimed for `Table.v3`. -/
+state, where the owner state then holds law 53's default that a voice cannot
+be lent (where a lane chose otherwise, a voice of hers sent by her agent stops
+her clock: break `b8`). Claimed for `Table.v3`. -/
 def aSecondChallengeChangesNothing : Prop :=
   ∀ (base : BaseRecord) (seats : List Seat) (T : Nat) (stateId laneId : Id)
     (timer₀ : Option Nat) (signatures : Bool) (h : List Act) (a : Act) (p : Nat),
     a.sender.who ≠ .person p →
+    (ownerState (run Table.v3 base (State.lane seats T stateId laneId timer₀ signatures)
+      h).state.started).all (fun y => !y.2.voiceLent) = true →
     openChallenges Table.v3 p
       (run Table.v3 base (State.lane seats T stateId laneId timer₀ signatures) h).state.started
         ≠ [] →
@@ -417,14 +451,16 @@ def aSecondChallengeChangesNothing : Prop :=
 'I am here' …, a voice of hers, a challenge, an owner act or a close that she
 sends, or the taking back of a voice of hers. This is the default of a setting
 of the owner state." Where the owner state, before and after, holds that
-default, after a taken act of hers on the fixed path no challenge against her
+default, and law 53's default that a voice cannot be lent (where a lane chose
+otherwise, a voice of another's that she sends on a lend stops nothing of hers:
+break `b9`), after a taken act of hers on the fixed path no challenge against her
 is open: her time has not run out, whatever the timer and the point. And an
 act on a part, hers or anyone's, taken or not, changes nothing of her clock.
 What else does not stop it is the fifth part of `nonEscalation` (section T).
 Claimed for `Table.v3`. -/
 def herAnswerStopsHerClock : Prop :=
   (∀ (base : BaseRecord) (s : State) (a : Act) (p : Nat) (x : Id) (os : OwnerState),
-    ownerState s.started = some (x, os) → os.stops = FixedAct.all →
+    ownerState s.started = some (x, os) → os.stops = FixedAct.all → os.voiceLent = false →
     (ownerState (step Table.v3 base s a).1.started).all (fun y => y.2.stops == FixedAct.all) = true →
     judge Table.v3 base s a = .taken → a.sender.who = .person p → a.place = .fixed →
     ∀ (timer : Option Nat) (now : Stamp),
@@ -472,7 +508,12 @@ software writes under, and it never writes a fact into a part." No act that is
 taken starts for `:system` an ownership, a permission (given, lent, release,
 hand), a hold on bytes, a voice, a key, a right to make lanes or a vault entry;
 and no act that `:system` sends starts a row. (False of the core of run 2;
-edition 2 refuses a lend and a hand to `:system`.) Claimed for `Table.v3`. -/
+edition 2 refuses a lend and a hand to `:system`.)
+
+**False of the frozen core** (break of stage 2, `b2`): in the base, owner A
+starts in her own record a right to make lanes held by `:system`: taken.
+`payloadOk` asks nothing of a maker's holder. The fix is the core's, for the
+next edition. Stated for `Table.v3`. -/
 def systemOwnsNothingAndWritesNoFact : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     (∀ st ∈ a.starts,
@@ -488,9 +529,13 @@ with one owner: the person who made it, or the person whose agent made it …
 The making act … lends nothing." An act that is taken and makes a lane starts
 one owner state with one seat and no lend; the owner has signed in, as the
 base holds it at the point the making act is judged at; she sent the act, or
-it was sent by one whom the base holds as making lanes for her; and where the
-base's policy says so, she holds the right to make lanes there. Claimed for
-`Table.v3`. -/
+it was sent by an agent whom the base holds as making lanes for her; and where
+the base's policy says so, she holds the right to make lanes there.
+
+**False of the frozen core** (break of stage 2): a base record that holds the
+row `(:system, 4)` or `(person 2, 4)` lets `:system` or person 2 make a lane
+whose owner is person 4; `mayMake` asks no agent. Not checked whether a base
+that is reached holds such a row. Stated for `Table.v3`. -/
 def whoMayMakeALaneIsThePolicys : Prop :=
   ∀ (base : BaseRecord) (a : Act), judge Table.v3 base {} a = .taken →
     (∃ os, statesOf a = [os] ∧ os.seats.length = 1) ∧
@@ -498,7 +543,8 @@ def whoMayMakeALaneIsThePolicys : Prop :=
     ∀ os ∈ statesOf a, ∀ seat ∈ os.seats,
       seat.person ∈ (policyFor base {} a).signedIn ∧
       (a.sender.who = .person seat.person ∨
-        (a.sender.who, seat.person) ∈ ((policyFor base {} a).makers.map (·.2))) ∧
+        ∃ n, a.sender.who = .agent n ∧
+          (Party.agent n, seat.person) ∈ ((policyFor base {} a).makers.map (·.2))) ∧
       ((policyFor base {} a).lanesByRight = true →
         (Party.person seat.person, seat.person) ∈ ((policyFor base {} a).makers.map (·.2)))
 

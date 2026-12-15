@@ -32,3 +32,10 @@ Judge: `timeout 900 lake build Machine.Laws.D_Owners Machine.LawsPairs.D_Owners`
 - Law 53's "a voice is an act of its own": the core takes an act that starts a voice beside other items.
 - Law 55's lane id (hash of maker and her pick): `Store` keys lanes by a raw `Nat` (Q9).
 - Not checked: whether `whoMayMake`'s one-seat shape and the voice-holder clause hold in every reachable state. They are written as the laws ask, not proved.
+
+## After the break (`D_Owners-break.md`: the ten checked in Lean)
+- (a) Marked **False of the frozen core**, sentence kept, the fix named for the next edition: `aWellMadeStateStaysWellMade` (b4a, a lent hand; `hangsOnEarlier`), `aLimitAppliesOnlyToWritesAndGives` (b1, narrowing at level 2), `whatAClosedLaneTakes` (b7, `contentLevel` of an end nobody can make), `systemOwnsNothingAndWritesNoFact` (b2, `payloadOk` on a maker's holder).
+- (a) Restated under law 53's default that a voice cannot be lent (`voiceLent = false`): `aSecondChallengeChangesNothing` (b8, on the owner state after `h`), `herAnswerStopsHerClock` part 1 (b9). What a lent voice does to the clock is the core's next edition.
+- (b) Now said of a reached state. New helper `reachedLane`: a `Table.v3` run from a well-begun state with at most one "open". `anActThatTakesTPassesInOneWay` (b4b) also leaves out an act that stands on a lent piece of a hand, because `takesT`/`standsOnHandOf` misread it (LawsDefs, next edition). `herVoiceIsTakenBack` (b5) also asks `v.place = .fixed`. `aClosedLaneStaysClosed` part 2 (b6).
+- (c) `whoMayMakeALaneIsThePolicys`: the second disjunct now asks for an agent. This makes it false of the frozen core (`mayMake` asks for no agent), and it is marked so.
+- No disagreement with the ten. The four rows found by hand (9, 10, 12, 20) are not mended in this pass.
