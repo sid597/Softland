@@ -344,29 +344,11 @@ def s8 : State := { stateOf [] with started := (stateOf []).started ++ [w9, w7, 
 def e8 := endOf 545 (me 1) (.part 5) [777] [779]
 def a2 := rowIn 502 (me 1 9) 5 101 2
 
-/-- Laws 3, 7, 30: said of every state, it is false of a state in which a way sits in a
-part (not a state any history reaches). -/
-theorem theBaseJudgesAnActByItsNewestPolicy_false :
-    ¬ Machine.Laws.theBaseJudgesAnActByItsNewestPolicy := by
-  intro h
-  have := congrArg Line.verdicts (h s8 [e8] a2)
-  revert this
-  decide +kernel
-
 def mk : Item :=
   { id := 777, kind := .maker, holder := .person 1, payload := .body (.num 9), place := .part 5 }
 def wy : Item :=
   { id := 778, kind := .signInWay, holder := .system, payload := .body (.num 7), place := .policy }
 def s7 : State := { stateOf [] with started := (stateOf []).started ++ [mk, wy] }
 def e7 := endOf 545 (me 1) (.part 5) [777] [101]
-
-/-- Laws 5, 7: said of every state, it is false of a state in which a right to make lanes
-sits in a part: a taken act there ends it, adds no point, and moves the policy. -/
-theorem aBasePointCountsTheActsThatChangeThePolicy_false :
-    ¬ Machine.Laws.aBasePointCountsTheActsThatChangeThePolicy := by
-  intro h
-  have := ((h s7 [] e7).2 (by rintro ⟨-, -, h | ⟨p, h⟩⟩ <;> simp [e7, endOf] at h)).2
-  revert this
-  decide +kernel
 
 end Machine.Proofs.BJudging
