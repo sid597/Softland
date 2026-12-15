@@ -4,6 +4,24 @@ namespace Machine.Laws
 
 /-! ## F. Identity (laws 30 to 33, 56, 58, 60) -/
 
+/-- A first state whose every item sits where its kind sits: a piece of the
+policy in the policy, a key, a right to make lanes, a vault entry, whose agent
+an agent is and a leave for a key in a person's record; an ownership, an owner
+state and the rest of the fixed path on it; a row and a permission on a part.
+A deploy writes the base's first state so. -/
+def placedStart (s : State) : Bool :=
+  s.started.all (fun it =>
+    (!(it.kind.inThePolicy || it.kind.inAPersonsRecord || it.kind == .agentOf ||
+        it.kind == .keyLeave) || it.place == .policy || it.place.owner?.isSome) &&
+    (!it.kind.onFixedPath || it.place == .fixed) &&
+    (!it.kind.onAPart || it.place.isPart))
+
+/-- A state the machine reaches: a lane from its empty line, beside any base,
+or the base from a first state whose items are placed (`placedStart`). -/
+def ReachedState (s : State) : Prop :=
+  (∃ (b₀ : BaseRecord) (h : List Act), s = (run Table.v3 b₀ {} h).state) ∨
+  (∃ (s₀ : State) (h : List Act), placedStart s₀ = true ∧ s = (runBase Table.v3 s₀ h).1.state)
+
 /-- Laws 21, 32, 53. "A key signature, checked by fixed code, is required for
 every act on the fixed path (a voice, an 'I am here' and a challenge among
 them) in the base, and in lanes that opt in … the gate checks a signature
@@ -44,9 +62,11 @@ is neither on the fixed path where signatures are on (or making a lane born
 with them) nor on a person's keys gets the same verdict whatever key it
 carries: a row, an act in the policy, an act on the fixed path of a lane with
 signatures off, a right to make lanes or a vault entry in a person's record.
-The name is kept. Claimed for `Table.v3`. -/
+The name is kept. **After the prover (run 3):** of a reached state; of any
+state it was false (an ownership sitting on a part lets a voice start there,
+where `voiceSigned` reads the key). Claimed for `Table.v3`. -/
 def anActOnAPartOrThePolicyIsUnsigned : Prop :=
-  ∀ (base : BaseRecord) (s : State) (a : Act) (k : Option Nat),
+  ∀ (base : BaseRecord) (s : State) (a : Act) (k : Option Nat), ReachedState s →
     ¬ (a.place = .fixed ∧ (signaturesOn Table.v3 s = true ∨
         (unmade s.started = true ∧ ∃ os ∈ statesOf a, os.signatures = true))) →
     onKeys a s.started = false →
@@ -106,7 +126,9 @@ each act that arrived, and its newest point is the policy of its line as it
 stands; a later act only adds points, never rewrites one. **Mended after the
 break (run 3):** the count of points is not said here: under law 7
 (`pointsOnChange`) a point is added only for a taken act that changed the
-policy or a person's record. That policy holds a key for a person exactly while the base's line
+policy or a person's record. **After the prover:** the first conjunct is of a
+placed first state; a key sitting on a part, ended there, changed the policy
+with no point. That policy holds a key for a person exactly while the base's line
 holds one that is started and not ended; a sign-in way likewise; and that
 agent `n` is person `p`'s exactly while her record holds such a fact, started
 and not ended (no lend enters it). So from the point of the act that ends a
@@ -115,7 +137,7 @@ key, a way or that fact, the base holds it no more;
 `anActComesThroughALiveSignInWay` say what follows in a lane. Claimed for
 `Table.v3`. -/
 def theBasesRecordIsItsLinesPolicy : Prop :=
-  (∀ (s : State) (h : List Act),
+  (∀ (s : State) (h : List Act), placedStart s = true →
     (runBase Table.v3 s h).2.getLast? = some (policyOf (runBase Table.v3 s h).1.state)) ∧
   (∀ (s : State) (h : List Act) (a : Act),
     (runBase Table.v3 s h).2 <+: (runBase Table.v3 s (h ++ [a])).2) ∧

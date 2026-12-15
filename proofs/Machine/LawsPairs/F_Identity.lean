@@ -1,4 +1,5 @@
 import Machine.LawsDefs
+import Machine.Laws.F_Identity
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
 
@@ -152,6 +153,14 @@ def agentIsHers (id : Id) (p n : Nat) (s : Sender := me p) (at_ : Nat := p) : Ac
 #guard (runBase .v3 aBase3 [agentIsHers 670 1 9]).2.isPrefixOf
   (runBase .v3 aBase3 [agentIsHers 670 1 9, endOf 671 (me 1) (.person 1) [670]]).2
 #guard (runBase .v3 aBase3 [agentIsHers 670 1 9]).1.state.sound
+-- (after the prover) the hypotheses hold: the base's first state is placed,
+-- and a lane made from its empty line is reached
+#guard Machine.Laws.placedStart aBase3
+#guard verdicts .v3 b0 {} [make 10 (me 1) 1 false] == [T]
+-- in the base, out of a placed start, a global rule by T with any key: one verdict
+#guard [none, some 11, some 99].map (fun k =>
+  base3 (passBase (fun v => { setRule 602 (me 1) v with sender := me 1 7 k }))) ==
+  [[T, T, T], [T, T, T], [T, T, T]]
 #guard ((runBase .v3 aBase3
   [agentIsHers 670 1 9, endOf 671 (me 1) (.person 1) [670]]).2.getLast?.map (·.agents)) ==
   some []

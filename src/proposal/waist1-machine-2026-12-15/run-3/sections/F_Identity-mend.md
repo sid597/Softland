@@ -40,3 +40,7 @@ Pairs: each mended or new statement has taken and refused histories in `LawsPair
 5. `onlyAPersonSaysWhoseAgentIsHers`: **mended**. It now takes the hypothesis `s.sound = true` (one id, one item).
 
 The by-hand breaks are not acted on, per the brief. The one I would take next is `aLendToAnAgentNotHersNeedsTheRightToGive`: its source should be stood on and held, and `give` read from `rightNow`.
+
+## After the prover
+
+`theBasesRecordIsItsLinesPolicy` (first conjunct, now `placedStart s →`) and `anActOnAPartOrThePolicyIsUnsigned` (now `ReachedState s →`) are restated: both were false only of states with an item out of place. The new definitions `placedStart` and `ReachedState` are in `Laws/F_Identity.lean`; `ReachedState` covers a lane from `{}` beside any base, or the base from a placed start. Pairs: `aBase3` is placed, a lane is made from `{}`, and a global rule set by T in the base gets one verdict with any key. The pairs file now imports `Machine.Laws.F_Identity`.
