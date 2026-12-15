@@ -50,15 +50,18 @@ every part; and she sees every permission of the line. That one owner alone
 gives from her ownership is the table's default (law 52):
 `Table.v5.ownerGive = .one`. Run 3 said it of well-made states and set aside
 a narrowing that names an ownership; a reached line holds none, since no
-taken act starts one (`payloadOk`), so the hypothesis is gone. Claimed for
-`Table.v5`. -/
+taken act starts one (`payloadOk`), so the hypothesis is gone. Run 4,
+after the break (fable, checked in Lean: `rightOn` of an ownership is every
+right on every part in any state, so the clause said nothing of the line):
+what it gives is read as the gate reads it, `rightNow` at the line. Claimed
+for `Table.v5`. -/
 def anOwnerHoldsEveryPartOfHerLane : Prop :=
   Table.v5.ownerGive = .one ∧
   ∀ (b : BaseRecord) (l : Line) (o : Item) (p n : Nat),
     (ReachedBase Table.v5 b l ∨ ReachedLane Table.v5 b l) →
     o ∈ l.state.started → o.kind = .ownership →
     o.holder = .person p → stands l.state.started l.state.ended o.id = true →
-    rightOn o (.part n) = some ⟨n, true, true, true⟩ ∧
+    rightNow l.state.started o (.part n) = some ⟨n, true, true, true⟩ ∧
     maySee l.state (.person p) (.part n) = true ∧
     ∀ it ∈ l.state.started,
       (it.kind = .given ∨ it.kind = .lent ∨ it.kind = .release) →
@@ -165,8 +168,12 @@ and a permission gives a right, a release none. This reads one item alone
 (`rightOn`), so it is said of every item: the law's "a permission covers"
 names no state. What an ownership gives is `anOwnerHoldsEveryPartOfHerLane`.
 (3) K266 (laws 29, 54): a cover of one exact act covers that act, as the gate
-reads it under whatever ids the table makes (`Table.idsOf`). This holds of
-every table, so the table is a parameter. (1) is claimed for `Table.v5`. -/
+reads it under whatever ids the table makes (`Table.idsOf`), and no other:
+it reaches an act exactly when that act, as the gate reads it, says the same
+(its content). Run 4, after the break (fable, checked in Lean: the first
+half alone holds of a digest that is one value for every content). This
+holds of every table, so the table is a parameter. (1) is claimed for
+`Table.v5`. -/
 def aPermissionIsOnOnePartAndGivesWhatItSays : Prop :=
   (∀ (s : State), Reached Table.v5 s →
     ∀ it ∈ s.started, (it.kind = .given ∨ it.kind = .lent) →
@@ -175,8 +182,9 @@ def aPermissionIsOnOnePartAndGivesWhatItSays : Prop :=
     (rightOn it pl = some q ↔
       ((it.kind = .given ∨ it.kind = .lent) ∧ it.payload = .body (.right q) ∧
         pl = .part q.part))) ∧
-  ∀ (t : Table) (r : Right) (x : Act),
-    r.covers = Covers.act (contentOf (t.idsOf x)) → r.reaches (t.idsOf x) = true
+  ∀ (t : Table) (r : Right) (x y : Act),
+    r.covers = Covers.act (contentOf (t.idsOf x)) →
+    (r.reaches (t.idsOf y) = true ↔ contentOf (t.idsOf y) = contentOf (t.idsOf x))
 
 /-- Laws 26, 54 (fifth pass, R2). "Every permission ... has its own id (made
 as law 54 says), and keeps the name of who gave it and the id of the
@@ -210,7 +218,11 @@ to one exact act covers that act alone); and no item gives, on any place, a
 flag or a cover it did not give before the act (a narrowing never widens).
 Run 3's faults here (a later narrowing widening back, `Right.meet` keeping
 the first cover) are the core's, mended in edition 3 (C9). "Keeps its id" is
-law 26's, so it is said of `Table.v5`, where ids are made (law 54). -/
+law 26's, so it is said of `Table.v5`, where ids are made (law 54). Run 4,
+after the break (fable, checked in Lean): a narrowing whose right does not
+meet what it narrows is taken and leaves no flag, and `Right.meet` keeps the
+old cover; a right that gives nothing covers nothing, so the cover halves are
+said of a right with a flag left. -/
 def aNarrowingKeepsTheIdAndCapsWhatWasLent : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act) (st : Start) (i : Id) (y : Item) (q : Right),
     nextActAt Table.v5 b l a →
@@ -224,12 +236,14 @@ def aNarrowingKeepsTheIdAndCapsWhatWasLent : Prop :=
     (∀ x ∈ l.state.started, ∀ pl r r', rightNow l.state.started x pl = some r →
       rightNow (step Table.v5 b l.state a).1.started x pl = some r' →
         (r'.see = true → r.see = true) ∧ (r'.write = true → r.write = true) ∧
-        (r'.give = true → r.give = true) ∧ r'.covers.within r.covers = true) ∧
+        (r'.give = true → r.give = true) ∧
+        ((r'.see || r'.write || r'.give) = true → r'.covers.within r.covers = true)) ∧
     ∀ x ∈ (step Table.v5 b l.state a).1.started,
       (x.id = i ∨ hangsUnder (step Table.v5 b l.state a).1.started x.id i = true) →
       ∀ pl r, rightNow (step Table.v5 b l.state a).1.started x pl = some r →
         (r.see = true → q.see = true) ∧ (r.write = true → q.write = true) ∧
-        (r.give = true → q.give = true) ∧ r.covers.within q.covers = true
+        (r.give = true → q.give = true) ∧
+        ((r.see || r.write || r.give) = true → r.covers.within q.covers = true)
 
 /-- Laws 25, 29, 35. Who may see: in a reached state, a party may see a place
 exactly when she holds a right that carries see on it and that still stands:
@@ -245,19 +259,23 @@ its id among it (law 54), and not its part; the core has no read of one
 exact act, so that half is a line of R4/next-edition.md, not a clause here.
 Run 3 said it of every state; a hand-made state can hold a narrowing on
 another part, which no taken act starts, so it is said of reached states
-(K262). Claimed for `Table.v5`. -/
+(K262). Run 4, after the break (fable, checked in Lean): a taken narrowing
+sits on the permission's part and may name a right of another part, which
+leaves nothing; so each narrowing's right covers the whole of the part it
+narrows (`.part q.part`), and so does each right above it. Claimed for
+`Table.v5`. -/
 def whoMaySee : Prop :=
   ∀ (s : State) (who : Party) (pl : Place), Reached Table.v5 s →
     (maySee s who pl = true ↔
       ∃ it ∈ s.started, it.holder = who ∧ stands s.started s.ended it.id = true ∧
         ∃ q, rightOn it pl = some q ∧ q.see = true ∧ q.covers = .part q.part ∧
           (∀ n ∈ s.started, n.kind = .narrowing → n.src = some it.id →
-            ∀ x, n.payload = .body (.right x) → x.see = true ∧ x.covers = .part x.part) ∧
+            ∀ x, n.payload = .body (.right x) → x.see = true ∧ x.covers = .part q.part) ∧
           ∀ j ∈ ancestors s.started true (s.started.length + 1) it.id, ∀ y,
             find s.started j = some y → ∀ yr, rightOn y pl = some yr →
-              yr.see = true ∧
+              yr.see = true ∧ yr.covers = .part yr.part ∧
               ∀ n ∈ s.started, n.kind = .narrowing → n.src = some j →
-                ∀ x, n.payload = .body (.right x) → x.see = true ∧ x.covers = .part x.part)
+                ∀ x, n.payload = .body (.right x) → x.see = true ∧ x.covers = .part yr.part)
 
 /-- Law 29, with 59. "See and write are separate rights, per part. What a
 permission covers is one value: a part by default, and one exact act is one
@@ -270,14 +288,18 @@ which it names (law 59). Run 3's fault (a draft write naming no id taken) is
 the core's, mended in edition 3 (C3); the pending mark P18 is settled by
 law 59. See does not back a write, and a right on another part backs nothing
 here. That a writer with no see reads nothing of the part is
-`aPartIsServedWholeToThoseWhoMaySeeIt`. Claimed for `Table.v5`. -/
+`aPartIsServedWholeToThoseWhoMaySeeIt`. Run 4, after the break (fable,
+checked in Lean): "covers this act" is the act as the gate reads it
+(`Table.v5.idsOf a`, law 54), not as sent with ids of its own. Claimed for
+`Table.v5`. -/
 def aWriteNeedsTheRightToWrite : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
     ∀ st ∈ a.starts, st.kind = .row →
       (∃ it q, it ∈ l.state.started ∧ st.src = some it.id ∧ it.id ∈ a.standsOn ∧
         it.holder = a.sender.who ∧ stands l.state.started l.state.ended it.id = true ∧
-        rightNow l.state.started it a.place = some q ∧ q.write = true ∧ q.reaches a = true) ∨
+        rightNow l.state.started it a.place = some q ∧ q.write = true ∧
+        q.reaches (Table.v5.idsOf a) = true) ∨
       (∃ i, st.src = some i ∧ i ∈ a.standsOn ∧
         i ∈ draftStanding (b.at (judgingPoint Table.v5 l.state a).base) l.state a)
 

@@ -15,9 +15,8 @@ open Machine.Pairs
 -- (fourth pass, law 7: the two voices make no point)
 #guard (runBase .v3 aBase3 (passBase endWay)).2.length == 2
 -- the hypothesis holds: the base's first state is a deploy's
-#guard aBase3.started.all (fun it => !Laws.isPolicyKind it.kind ||
-  it.place == .policy || (match it.place with | .person _ => true | _ => false))
-#guard aBase3.started.any (fun it => Laws.isPolicyKind it.kind)
+#guard policyPlaced aBase3
+#guard aBase3.started.any (fun it => it.kind.readByPolicy)
 #guard aBase3.sound
 #guard (runBase .v3 aBase3 (passBase endWay ++ [late])).1 ==
   (runBase .v3 aBase3 (passBase endWay)).1.step .v3
@@ -61,21 +60,28 @@ open Machine.Pairs
   Laws.writesCountedTo bCap l (.part 5)
     (Laws.countedTo (policyFor bCap l.state a) l.state.started a) == 1 &&
   l.answer .v3 bCap a == .judged (R .limit)
--- agent 9 writes on D's lend: it is counted to D, the root of its lend, and
--- refused under the cap of 1, which D's lend has used
+-- agent 9 writes on D's lend: kept for nobody, it is counted to itself, not
+-- to D, the root of its lend (law 43: "not the person at the root of a lend it
+-- uses"; run 4's remend), and taken under the cap of 1, which D's lend has used
 #guard let l := run .v3 bCap lane3 [g1, g2]
   let a := rowIn 562 (agent 9) 5 302 2
-  Laws.countedTo (policyFor bCap l.state a) l.state.started a == .person 4 &&
+  Laws.countedTo (policyFor bCap l.state a) l.state.started a == .agent 9 &&
   Laws.writesCountedTo bCap l (.part 5) (.person 4) == 1 &&
+  Laws.writesCountedTo bCap l (.part 5) (.agent 9) == 0 &&
   -- edition 3: laws 43, 60 (C12, K255): kept for nobody, agent 9 is counted to
-  -- itself, not to D (was R .limit); the statement's `countedTo` is stage 3's
+  -- itself, not to D (was R .limit)
   l.answer .v3 bCap a == .judged T
--- a run on a chain of lends is counted to the top of the chain: agent 10 on
--- agent 9's lend, on D's lend, on A's give to D, counts to D, who holds the
--- give at the chain's top
+-- an agent on a chain of lends is counted to itself (agent 10 on agent 9's
+-- lend, on D's lend, on A's give to D); a stored reaction on the same chain is
+-- counted to D, who holds the give at the chain's top
 #guard let l := run .v3 b0 lane3 [g1, g2, g3]
   let a := rowIn 563 (agent 10) 5 303 2
-  Laws.countedTo (policyFor b0 l.state a) l.state.started a == .person 4 &&
+  let rx : Act := { a with sender := { who := .reaction 1, verifier := 7 } }
+  let st' := l.state.started.map (fun it =>
+    if it.id == 303 then { it with holder := .reaction 1 } else it)
+  let l' : Line := { l with state := { l.state with started := st' } }
+  Laws.countedTo (policyFor b0 l.state a) l.state.started a == .agent 10 &&
+  Laws.countedTo (policyFor b0 l'.state rx) l'.state.started rx == .person 4 &&
   l.verdicts == [T, T, T]
 -- the hypotheses hold together: D's first row, taken, within the cap
 #guard let l := run .v3 bCap lane3 [g1]
@@ -170,3 +176,245 @@ def seeOfD : Item :=
    { rowIn 531 (me 1) 5 101 2 with id := .picked (.person 1) 7 531 }] == [T, R .code]  -- edition 3: law 54 (C1, the lane), was [T, T]
 
 end Machine.LawsPairs
+
+/-! ## Run 4: pairs on reached lines, under `Table.v5` (rule 4, K262)
+
+Every history starts where a deploy leaves the machine (`bD`, which is
+`Deploy.ok`) and runs at the base and at lane 5, each act at the lane finding
+its base point (`Whole.pointsExist`): so each line it reaches is a
+`ReachedBase` or a `ReachedLane`, and `ok h` is the Bool half of
+`ReachedWhole`. `nextAt h a` is the Bool half of `nextActAt` for an act at
+lane 5 after `h`. Person 1 makes lane 5 and owns it (seat `S`); persons 4 and
+5 have signed in. Ids are written as `Table.v5` makes them. -/
+
+namespace Machine.LawsPairs.B4
+
+open Machine
+
+def t5 : Table := Table.v5
+
+def pers (n : Nat) (way : Nat := 7) (key : Option Nat := none) : Sender :=
+  { who := .person n, verifier := way, key := key }
+
+def bD : Deploy :=
+  { seats := [⟨101, 1, 1⟩], T := 1, stateId := 100, ways := [(90, 7)],
+    keys := [(91, 1, 11)], persons := [(94, 1), (97, 4), (98, 5)] }
+
+def aid (s : Sender) (v : Nat) (ln : Nat := 0) : ActId := .picked s.who ln v
+def mid (s : Sender) (v : Nat) (i : Nat := 0) : Id := ⟨aid s v, i⟩
+
+/-- The making of lane 5, with one ownership for `owner` (law 55). -/
+def mk (s : Sender) (v owner : Nat) : Act :=
+  let i := aid s v
+  { id := i, sender := s, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+def S : Id := mid (pers 1) 10 1
+
+/-- A row of value `val` into cell (1, `cell`) of part 5, on `on`; its id
+picked for lane `ln`. -/
+def bRow (s : Sender) (v : Nat) (on : List Id) (val : Nat := 1) (cell : Nat := 1)
+    (ln : Nat := 0) : Act :=
+  { id := aid s v ln, sender := s, place := .part 5,
+    starts := [{ id := mid s v, kind := .row, holder := s.who, payload := .body (.row (.value val)),
+                 slot := some (1, cell), src := on.head? }], standsOn := on }
+def bGive (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := mid s v, kind := .given, holder := to, payload := .body (.right r),
+                 src := some src }], standsOn := [src] }
+def bControl (s : Sender) (v : Nat) (seat : Id) (part : Nat) (k : Kind) (b : Body) : Act :=
+  { id := aid s v, sender := s, place := .part part,
+    starts := [{ id := mid s v, kind := k, holder := s.who, payload := .body b, slot := some (0, 0) }],
+    standsOn := [seat] }
+/-- Person `p` adds key `k` to the record of `into` (law 56). -/
+def addKey (p v k : Nat) (into : Nat := p) : Act :=
+  { id := aid (pers p) v, sender := pers p, place := .person into,
+    starts := [{ id := mid (pers p) v, kind := .key, holder := .person into, payload := .body (.num k) }] }
+/-- Owner 1 sets a global rule in the base's policy, on her voice (law 9). -/
+def gRule (v : Nat) (r : Rule) (on : List Id) : Act :=
+  { id := aid (pers 1 7 (some 11)) v, sender := pers 1 7 (some 11), place := .policy,
+    starts := [{ id := mid (pers 1) v, kind := .globalRule, holder := .person 1,
+                 payload := .body (.rule r), slot := some (0, 0) }], standsOn := on }
+def gVoice (v : Nat) (target : Act) : Act :=
+  { id := aid (pers 1) v, sender := pers 1 7 (some 11), place := .fixed,
+    starts := [{ id := mid (pers 1) v, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf target) (some 100), src := some 101, hangs := true }],
+    standsOn := [101] }
+
+def wOf (h : List Arrival) : Whole := Whole.run t5 (Whole.begin bD [5]) h
+def ok (h : List Arrival) : Bool := bD.ok && Whole.pointsExist t5 (Whole.begin bD [5]) h
+def lineOf (h : List Arrival) : Line := ((wOf h).lanes.line 5).getD ⟨{}, []⟩
+def baseOf (h : List Arrival) : BaseRecord := (wOf h).base.2
+def L (h : List Act) : List Arrival := h.map (.lane 5)
+def vs (h : List Arrival) : List Verdict := (lineOf h).verdicts
+def bvs (h : List Arrival) : List Verdict := (wOf h).base.1.verdicts
+def nextAt (h : List Arrival) (a : Act) : Bool := ok (h ++ [.lane 5 a])
+
+def T : Verdict := .taken
+def R (w : Why) : Verdict := .refused w
+
+def h0 : List Act := [mk (pers 1) 10 1]
+def full : Right := ⟨5, true, true, true⟩
+/-- Person 1 gives person 4 every right on part 5 (`G`). -/
+def give4 : Act := bGive (pers 1) 20 S (.person 4) full
+def G : Id := mid (pers 1) 20
+
+#guard bD.ok
+#guard ok (L h0) && vs (L h0) == [T]
+
+-- theBaseJudgesAnActByItsNewestPolicy: the base has two points after person
+-- 4's key; an act stamped at point 0 is judged as at point 2 by the newest
+-- policy alone, taken (person 5's first key) and refused (person 5 into person 4's
+-- record)
+def hK : List Arrival := [.base (addKey 4 40 44)]
+#guard ok hK && bvs hK == [T] && (baseOf hK).length == 2
+#guard [addKey 5 41 45, addKey 5 42 46 4].all (fun a =>
+  let x := (wOf hK).base
+  (baseStep t5 x a).1 == x.1.step t5 [policyOf x.1.state] (a.atBasePoint x.2.length))
+#guard bvs (hK ++ [.base (addKey 5 41 45)]) == [T, T] &&
+  bvs (hK ++ [.base (addKey 5 42 46 4)]) == [T, R .backed]
+
+-- anActComesThroughALiveSignInWay: way 7 is the base's, way 8 is none;
+-- `:system` writes no row
+#guard let h := L (h0 ++ [bRow (pers 1) 20 [S], bRow (pers 1 8) 21 [S] 1 2,
+    bRow ⟨.system, 7, 0, none⟩ 22 [S] 1 3])
+  ok h && vs h == [T, T, R .backed, R .live]
+-- the hypotheses hold together: the next act, taken, through way 7
+#guard let a := bRow (pers 1) 20 [S]
+  nextAt (L h0) a && judge t5 (baseOf (L h0)) (lineOf (L h0)).state a == T &&
+  (policyFor (baseOf (L h0)) (lineOf (L h0)).state a).ways.contains 7
+
+-- aTakenRowMeetsEveryRule: the part's rule refuses a 9 and takes a 3; the
+-- base's global rule, set at point 1, refuses a 12 and takes a 3
+def rule5 : Act := bControl (pers 1) 20 S 5 .rule (.rule (.valueAtMost 5))
+#guard let h := L (h0 ++ [rule5, bRow (pers 1) 21 [S] 9 1, bRow (pers 1) 22 [S] 3 2])
+  ok h && vs h == [T, T, R .rule, T]
+def hG : List Arrival :=
+  [.base (gVoice 30 (gRule 31 (.valueAtMost 9) [])),
+   .base (gRule 31 (.valueAtMost 9) [mid (pers 1) 30])] ++ L h0
+#guard let h := hG ++ L [{ bRow (pers 1) 21 [S] 12 1 with stamp := { base := 1 } },
+    { bRow (pers 1) 22 [S] 3 2 with stamp := { base := 1 } }]
+  ok h && bvs h == [T, T] && vs h == [T, R .rule, T]
+#guard let a := bRow (pers 1) 22 [S] 3 2
+  let h := L (h0 ++ [rule5])
+  nextAt h a && judge t5 (baseOf h) (lineOf h).state a == T
+
+-- aTakenWriteIsWithinTheLimitInForce: under a limit of 1 on part 5, the first
+-- row is taken and the second refused
+def limit1 : Act := bControl (pers 1) 20 S 5 .limit (.num 1)
+#guard let h := L (h0 ++ [limit1, bRow (pers 1) 21 [S] 1 1, bRow (pers 1) 22 [S] 3 2])
+  ok h && vs h == [T, T, T, R .limit]
+-- the hypotheses hold together: the first row, taken, within the limit
+#guard let h := L (h0 ++ [limit1])
+  let a := bRow (pers 1) 21 [S]
+  let l := lineOf h
+  nextAt h a && l.answer t5 (baseOf h) a == .judged T &&
+  Laws.writesCountedTo (baseOf h) l (.part 5)
+    (Laws.countedTo (policyFor (baseOf h) l.state a) l.state.started a) + 1 ≤ 1
+-- the breaker's history (run 4, `.lake/scratch/B_Judging/r4break.lean`, law
+-- 43): under a limit of 1, person 1 lends her right to agent ⟨4, 9⟩, kept for
+-- nobody; the agent's first row is counted to the agent itself, as the core's
+-- `actRoot` has it, not to person 1 at the root of the lend: within the limit
+-- and taken; its second row is refused
+def ag : Sender := { who := .agent ⟨4, 9⟩, verifier := 7 }
+def lend9 : Act :=
+  { id := aid (pers 1) 61, sender := pers 1, place := .part 5,
+    starts := [{ id := mid (pers 1) 61, kind := .lent, holder := .agent ⟨4, 9⟩,
+                 payload := .body (.right full), src := some S, hangs := true }],
+    standsOn := [S] }
+def hLim : List Arrival := L (h0 ++ [bControl (pers 1) 60 S 5 .limit (.num 1), lend9])
+#guard let a := bRow ag 62 [mid (pers 1) 61]
+  let l := lineOf hLim
+  let pol := policyFor (baseOf hLim) l.state a
+  nextAt hLim a && l.answer t5 (baseOf hLim) a == .judged T &&
+  Laws.countedTo pol l.state.started a == .agent ⟨4, 9⟩ &&
+  Laws.countedTo pol l.state.started a == actRoot a l.state.started pol.agents &&
+  Laws.writesCountedTo (baseOf hLim) l (.part 5) (Laws.countedTo pol l.state.started a) + 1 ≤ 1
+#guard let h := hLim ++ L [bRow ag 62 [mid (pers 1) 61], bRow ag 63 [mid (pers 1) 61] 1 2]
+  ok h && vs h == [T, T, T, T, R .limit]
+
+-- aGlobalRuleLooksOnlyAtTheAct: the base takes a global rule that looks only
+-- at the act and not one that reads a part; a lane refuses one in the code's
+-- name
+#guard ok hG && bvs hG == [T, T]
+#guard bvs [.base (gVoice 30 (gRule 31 (.rowsAtMost 9) [])),
+  .base (gRule 31 (.rowsAtMost 9) [mid (pers 1) 30])] == [T, R .backed]
+#guard let h := L (h0 ++ [bControl (pers 1) 20 S 5 .globalRule (.rule (.valueAtMost 9))])
+  ok h && vs h == [T, R .code] && !inBase t5 (lineOf (L h0)).state.started
+
+-- anIdComesFromItsSenderAndItsCause: person 4 under person 1's id is refused
+-- in the code's name; the row's item is kept under its act's id and index,
+-- not under the id the act wrote; the same act sent again gets the same ids
+def row20 : Act := bRow (pers 1) 20 [S]
+#guard let h := L (h0 ++ [row20, { bRow (pers 1) 21 [S] 1 2 with sender := pers 4 }])
+  ok h && vs h == [T, T, R .code]
+#guard let a : Act := { row20 with starts := row20.starts.map (fun st => { st with id := 999 }) }
+  let l := lineOf (L (h0 ++ [a]))
+  vs (L (h0 ++ [a])) == [T, T] &&
+  (find l.state.started (itemId a.id 0)).any (·.kind == .row) && (find l.state.started 999).isNone
+#guard let a' : Act := { row20 with stamp := { base := 0, time := 9 } }
+  row20.sent == a'.sent &&
+  (t5.idsOf row20).starts.map (·.id) == (t5.idsOf a').starts.map (·.id) &&
+  (t5.idsOf row20).starts.map (·.id) == [itemId row20.id 0]
+#guard nextAt (L h0) row20 && (lineOf (L h0)).answer t5 (baseOf (L h0)) row20 == .judged T
+
+-- nobodyElseUsesHerIds: row 20 sent again is answered again, another thing
+-- under its id gets the word; neither changes the line
+#guard let h := L (h0 ++ [row20])
+  let l := lineOf h
+  let other := bRow (pers 1) 20 [S] 2
+  nextAt h row20 && l.answer t5 (baseOf h) row20 == .again T &&
+  l.step t5 (baseOf h) row20 == l &&
+  nextAt h other && l.answer t5 (baseOf h) other == .used && l.step t5 (baseOf h) other == l
+-- and a fresh id is judged
+#guard let h := L (h0 ++ [row20])
+  (lineOf h).answer t5 (baseOf h) (bRow (pers 1) 21 [S] 1 2) == .judged T
+
+-- anIdIsMadeForItsLane: the line's ids hold lane 0 (its making act's); a row
+-- under lane 0 is taken, one under lane 7 refused in the code's name
+#guard let h := L (h0 ++ [row20, bRow (pers 1) 21 [S] 1 2 7])
+  ok h && vs h == [T, T, R .code]
+#guard let h := L h0
+  nextAt h row20 && (lineOf h).answer t5 (baseOf h) row20 == .judged T &&
+  (lineOf h).record.all (fun j => j.verdict != T || j.act.id.lane? == some 0)
+
+-- aBasePointCountsTheActsThatChangeThePolicy: a taken key in a person's
+-- record adds a point, the policy after it; a refused one adds none
+#guard (baseOf hK).length == 2 && (baseOf hK).getLast? == some (policyOf (wOf hK).base.1.state)
+#guard let h := [Arrival.base (addKey 5 40 44 4)]
+  ok h && bvs h == [R .backed] && (baseOf h).length == 1 &&
+  policyOf (wOf h).base.1.state == policyOf bD.state
+
+-- anActStandsOnlyOnRightsSheHolds: person 4 on G is taken; on person 1's
+-- ownership (not hers) and on an id that is not there, refused in the same
+-- words; on nothing, refused `.backed`; on G and a row, refused
+#guard let h := L (h0 ++ [give4, bRow (pers 4) 21 [G], bRow (pers 4) 22 [S] 1 2,
+    bRow (pers 4) 23 [mid (pers 1) 999] 1 3, bRow (pers 4) 24 [] 1 4,
+    bRow (pers 4) 25 [G, mid (pers 4) 21] 1 5])
+  ok h && vs h == [T, T, T, R .live, R .live, R .backed, R .live]
+#guard let h := L (h0 ++ [give4])
+  let a := bRow (pers 4) 21 [G]
+  nextAt h a && judge t5 (baseOf h) (lineOf h).state a == T
+
+-- aVerdictReadsHerStandingOnlyFromTheIdsItNames: a see right of person 4's
+-- under a new id, counted to person 1, changes neither her taken row on G nor
+-- her refused row on nothing
+def seeOf4 : Item :=
+  { id := mid (pers 1) 77, kind := .given, holder := .person 4,
+    payload := .body (.right ⟨5, true, false, false⟩), place := .part 5, root := .person 1 }
+#guard let h := L (h0 ++ [give4])
+  let s := (lineOf h).state
+  let b := baseOf h
+  let it := seeOf4
+  [bRow (pers 4) 21 [G], bRow (pers 4) 22 [] 1 2].all (fun a =>
+    nextAt h a &&
+    !(s.started.map (·.id)).contains it.id && !s.ended.contains it.id && !a.named.contains it.id &&
+    it.id.act != a.id && s.started.all (·.src != some it.id) &&
+    it.root != actRoot a s.started (policyFor b s a).agents &&
+    judge t5 b { s with started := s.started ++ [it] } a == judge t5 b s a) &&
+  judge t5 b s (bRow (pers 4) 21 [G]) == T && judge t5 b s (bRow (pers 4) 22 [] 1 2) == R .backed
+
+end Machine.LawsPairs.B4

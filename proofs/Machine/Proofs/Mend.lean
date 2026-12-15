@@ -33,8 +33,8 @@ theorem place_fixed {t : Table} {a : Act} {started : List Item} (hp : placed t a
 
 /-- A start of a kind that does not last while its source does, does not hang. -/
 theorem hangs_false {t : Table} {a : Act} {started : List Item} {ended : List Id}
-    {sent : List Sent} {outside : List Id} {now : Stamp} {si : SignIns} {st : Start}
-    (h : startBacked t a started sent ended now si st outside = true)
+    {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp} {si : SignIns} {st : Start}
+    (h : startBacked t a started sent ended now si st outside roots = true)
     (hl : (t.entry st.kind).lasts ≠ .whileSource) : st.hangs = false := by
   have h1 := (startBacked_parts h).1
   split at h1 <;> simp_all

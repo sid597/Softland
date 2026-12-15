@@ -238,8 +238,7 @@ def order₃ : List Arrival :=
   run .v3 b0 lane3 [g1, dRow, aRow, { dRow with stamp := { base := 3 } }] ==
     run .v3 b0 lane3 [g1, dRow, aRow]
 -- the same "I am here" signed again with another key: the same signed digest;
--- the frozen core keeps the key in `Act.sent` and gives it `.used`
--- (the statement is false on the frozen core: next-edition.md)
+-- edition 3 (C16) leaves the key out of `Act.sent`, so it is answered `.again`
 #guard Machine.Laws.Act.signedDigest hereA == Machine.Laws.Act.signedDigest { hereA with sender := { hereA.sender with key := some 99 } } &&
   (run .v3 [pol0] lane3s [hereA]).answer .v3 [pol0]
     { hereA with sender := { hereA.sender with key := some 99 } } == .again T  -- edition 3: laws 32, 54 (C16), was .used
@@ -249,3 +248,318 @@ def order₃ : List Arrival :=
 #guard run .page b0 lane3 [aRow, aRow] != run .page b0 lane3 [aRow]
 
 end Machine.LawsPairs
+
+/-! ## Run 4: pairs on reached lines (rule 4, K262)
+
+Every history below starts where a deploy leaves the machine (`dA`, which is
+`Deploy.ok`) and runs at the base and at lane 5, each act finding its base
+point (`Whole.pointsExist`): so each line it reaches is a `ReachedBase` or a
+`ReachedLane`, and `ok t h` is the Bool half of `ReachedWhole`. Ids are
+written as `Table.v5` makes them (`⟨act id, index⟩`), so one history serves
+both tables; each pair runs under `Table.v3` and `Table.v5`. Person 1 makes
+lane 5 and owns it (seat `S`); persons 1 and 4 have signed in. -/
+
+namespace Machine.LawsPairs.A4
+
+open Machine
+
+def pers (n : Nat) (way : Nat := 7) : Sender := { who := .person n, verifier := way }
+def dA : Deploy :=
+  { seats := [⟨101, 1, 1⟩], T := 1, stateId := 100, ways := [(90, 7)],
+    keys := [(91, 1, 11)], persons := [(94, 1), (97, 4)] }
+def aid (s : Sender) (v : Nat) : ActId := .picked s.who 0 v
+def mid (s : Sender) (v : Nat) (i : Nat := 0) : Id := ⟨aid s v, i⟩
+
+/-- The making of a lane, with one ownership for `owner` (law 55). -/
+def mk (s : Sender) (v owner : Nat) : Act :=
+  let i := aid s v
+  { id := i, sender := s, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+def S : Id := mid (pers 1) 10 1
+/-- A row into cell (1, 1) of `part`, standing on `src`; `wid` is an id the act
+writes for it, other than the made one. -/
+def row (s : Sender) (v part : Nat) (src : Id) (wid : Option Id := none) (st : Stamp := {}) : Act :=
+  { id := aid s v, sender := s, place := .part part, stamp := st,
+    starts := [{ id := wid.getD (mid s v), kind := .row, holder := s.who,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some src }],
+    standsOn := [src] }
+def give (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := mid s v, kind := .given, holder := to, payload := .body (.right r),
+                 src := some src }], standsOn := [src] }
+/-- A lend through a door that stamped base point 1. -/
+def lend (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part, stamp := { base := 1 },
+    starts := [{ id := mid s v, kind := .lent, holder := to, payload := .body (.right r),
+                 src := some src, hangs := true }], standsOn := [src] }
+/-- Person `p` adds a key in her own record (law 56). -/
+def addKey (p v k : Nat) : Act :=
+  let i : ActId := .picked (.person p) 0 v
+  { id := i, sender := pers p, place := .person p,
+    starts := [{ id := ⟨i, 0⟩, kind := .key, holder := .person p, payload := .body (.num k) }] }
+/-- Person `p` says agent `⟨p, n⟩` is hers (law 60). -/
+def hers (p v n : Nat) : Act :=
+  let i : ActId := .picked (.person p) 0 v
+  { id := i, sender := pers p, place := .person p,
+    starts := [{ id := ⟨i, 0⟩, kind := .agentOf, holder := .agent ⟨p, n⟩, payload := .body .none }] }
+/-- Person 4 adds a key in person 1's record: not her place. -/
+def badKey : Act := { addKey 4 652 46 with place := .person 1 }
+
+def wOf (t : Table) (h : List Arrival) : Whole := Whole.run t (Whole.begin dA [5]) h
+def ok (t : Table) (h : List Arrival) : Bool :=
+  dA.ok && Whole.pointsExist t (Whole.begin dA [5]) h
+def laneOf (t : Table) (h : List Arrival) : Line := ((wOf t h).lanes.line 5).getD ⟨{}, []⟩
+def baseOf (t : Table) (h : List Arrival) : BaseRecord := (wOf t h).base.2
+def tables : List Table := [Table.v3, Table.v5]
+
+def wsee : Right := ⟨5, true, true, false⟩
+def wr : Right := ⟨5, false, true, false⟩
+def h0 : List Arrival := [.lane 5 (mk (pers 1) 10 1)]
+/-- The owner's row is taken; person 4's, standing on the owner's seat, is
+refused. -/
+def rowA := row (pers 1) 20 5 S
+def rowD := row (pers 4) 21 5 S
+def hR : List Arrival := h0 ++ [.lane 5 rowA, .lane 5 rowD]
+/-- The owner's row that writes id 999 for its item. -/
+def row999 := row (pers 1) 22 5 S (some 999)
+
+def refold (s : State) (l : Line) : State :=
+  (l.record.filter (fun j => j.verdict == .taken)).foldl (fun st j => st.take j.act j.point j.root) s
+
+instance (a : Act) (x y : Policy) : Decidable (Machine.Laws.Policy.sameByLaw3 a x y) := by
+  unfold Machine.Laws.Policy.sameByLaw3; infer_instance
+
+#guard dA.ok
+#guard tables.all fun t => ok t hR && (laneOf t hR).verdicts == [.taken, .taken, .refused .live]
+
+-- everyJudgedActIsKept: the taken row and the refused one are both kept, each
+-- with its verdict; under Table.v5 the row that writes 999 is kept under the
+-- id made from its act, under Table.v3 under 999
+#guard tables.all fun t =>
+  (laneOf t hR).record.map (fun j => (j.act.id, j.verdict)) ==
+    [(aid (pers 1) 10, .taken), (rowA.id, .taken), (rowD.id, .refused .live)]
+#guard ok Table.v5 (h0 ++ [.lane 5 row999]) &&
+  ((laneOf Table.v5 (h0 ++ [.lane 5 row999])).record.getLast?.map (·.act.starts.map (·.id))) ==
+    some [mid (pers 1) 22] &&
+  ((laneOf Table.v3 (h0 ++ [.lane 5 row999])).record.getLast?.map (·.act.starts.map (·.id))) ==
+    some [999]
+-- the hypotheses hold together on a reached line: a new id, her own, its cause
+-- true; the line's answer is the gate's verdict on its state
+#guard tables.all fun t =>
+  let l := laneOf t h0
+  t.idsOnce && rowA.idOk && l.held rowA.id == none && l.causeOk rowA &&
+    l.answer t (baseOf t h0) rowA == .judged (judge t (baseOf t h0) l.state rowA)
+-- once: the refused row, sent again, is not judged again and changes nothing
+#guard tables.all fun t =>
+  (laneOf t hR).step t (baseOf t hR) rowD == laneOf t hR
+
+-- theStateIsAFoldOfTheTakenActs: the record gives the state back; run again
+-- over the record's acts, the gate gives the same line; the fold of every
+-- act, the refused one among them, does not
+#guard tables.all fun t =>
+  [hR, h0 ++ [.lane 5 row999, .lane 5 rowD]].all (fun h =>
+    let l := laneOf t h
+    refold {} l == l.state && run t (baseOf t h) {} (l.record.map (·.act)) == l)
+#guard tables.all fun t =>
+  let l := laneOf t hR
+  l.record.foldl (fun st j => st.take j.act j.point j.root) {} != l.state
+
+-- aTakenActWritesOnlyAtItsOnePlace: the owner's row is taken at part 5, where
+-- its item sits with the point it was judged at, under the ids the table
+-- gives; part 6's clock and the fixed path's do not move. Person 4's row is
+-- refused and leaves the state as it was.
+#guard tables.all fun t =>
+  let s := (laneOf t h0).state
+  let r := step t (baseOf t h0) s (row (pers 1) 22 5 S (some 999) { base := 1 })
+  r.2 == .taken && reachedOf r.1 (.part 5) == { base := 1 } &&
+    reachedOf r.1 (.part 6) == reachedOf s (.part 6) && reachedOf r.1 .fixed == reachedOf s .fixed &&
+    (r.1.started.drop s.started.length).map (·.toStartOf) ==
+      (t.idsOf (row (pers 1) 22 5 S (some 999) { base := 1 })).starts &&
+    (r.1.started.drop s.started.length).all (fun it => it.place == .part 5 && it.stamp == { base := 1 })
+#guard tables.all fun t =>
+  let s := (laneOf t (h0 ++ [.lane 5 rowA])).state
+  step t (baseOf t h0) s rowD == (s, .refused .live)
+
+-- anActIsJudgedAtTheLaterOfItsStampAndItsPlace: once part 5 has reached
+-- point 1, a row stamped 0 is judged at 1, and gets the verdict it gets when
+-- stamped 1
+def hAt1 : List Arrival := [.base (addKey 4 650 44)] ++ h0 ++
+  [.lane 5 (row (pers 1) 23 5 S (st := { base := 1 }))]
+#guard tables.all fun t =>
+  let s := (laneOf t hAt1).state
+  ok t hAt1 && judgingPoint t s rowA == { base := 1 } &&
+    judge t (baseOf t hAt1) s rowA == judge t (baseOf t hAt1) s { rowA with stamp := { base := 1 } } &&
+    judge t (baseOf t hAt1) s rowA == .taken && judge t (baseOf t hAt1) s rowD == .refused .live
+#guard tables.all fun t => judgingPoint t (laneOf t hAt1).state (row (pers 1) 24 6 S) == {}
+
+-- anActInTheBaseIsJudgedAtItsOwnPosition: person 4's key is taken at the
+-- base's position 1, whatever the door stamped; her key in person 1's record
+-- is refused at position 2; the base's record has a point per taken key
+def hK : List Arrival := [.base (addKey 4 650 44)]
+#guard tables.all fun t =>
+  ok t (hK ++ [.base badKey]) &&
+    (wOf t (hK ++ [.base badKey])).base.1.record.map (fun j => (j.verdict, j.point.base)) ==
+      [(.taken, 1), (.refused .code, 2)] &&
+    baseStep t (wOf t []).base { addKey 4 650 44 with stamp := { base := 7 } } ==
+      baseStep t (wOf t []).base (addKey 4 650 44) &&
+    baseStep t (wOf t hK).base { badKey with stamp := { base := 0 } } ==
+      baseStep t (wOf t hK).base badKey
+#guard tables.all fun t =>
+  let x := (wOf t hK).base
+  (judgingPoint t x.1.state ((addKey 4 653 47).atBasePoint x.2.length)).base == x.2.length &&
+    (baseStep t x (addKey 4 653 47)).1 == x.1.step t x.2 ((addKey 4 653 47).atBasePoint x.2.length)
+
+-- aVerdictReadsTheBaseAtItsJudgingPoint: a row through way 8, stamped 1. A
+-- base that holds way 8 at point 1 takes it, whatever it says at point 0; one
+-- that does not refuses it
+def row8 := row (pers 1 8) 25 5 S (st := { base := 1 })
+#guard tables.all fun t =>
+  let s := (laneOf t h0).state
+  let withWay := fun (p : Policy) => { p with ways := [7, 8] }
+  let b := baseOf t hK
+  let bIn : BaseRecord := [b.getD 0 {}, withWay (b.getD 1 {})]
+  let bIn' : BaseRecord := [withWay (b.getD 0 {}), withWay (b.getD 1 {})]
+  policyFor bIn s row8 == policyFor bIn' s row8 &&
+    judge t bIn s row8 == .taken && judge t bIn' s row8 == .taken &&
+    judge t b s row8 == .refused .backed
+
+-- aVerdictReadsOnlyThePersonsItNames: person 4, holding see and write without
+-- the right to give, lends write to her agent ⟨4, 9⟩ (taken), and to person
+-- 3's agent ⟨3, 9⟩ (refused, law 60). The hypotheses hold together: a base
+-- that adds an agent the act does not name and a key of person 2 agrees with
+-- it by law 3, though not on the whole record of agents, and the verdict is
+-- the same
+def gW := give (pers 1) 30 S (.person 4) wsee
+def hA (to : Party) : List Arrival :=
+  [.base (hers 4 670 9)] ++ h0 ++ [.lane 5 gW, .lane 5 (lend (pers 4) 31 (mid (pers 1) 30) to wr)]
+#guard tables.all fun t =>
+  ok t (hA (.agent ⟨4, 9⟩)) && ok t (hA (.agent ⟨3, 9⟩)) &&
+    (laneOf t (hA (.agent ⟨4, 9⟩))).verdicts == [.taken, .taken, .taken] &&
+    (laneOf t (hA (.agent ⟨3, 9⟩))).verdicts == [.taken, .taken, .refused .backed]
+#guard tables.all fun t =>
+  let b := baseOf t (hA (.agent ⟨4, 9⟩))
+  let l := laneOf t (h0 ++ [.lane 5 gW])
+  let a := lend (pers 4) 31 (mid (pers 1) 30) (.agent ⟨4, 9⟩) wr
+  let b' := b.map (fun p => { p with agents := p.agents ++ [(⟨3, 9⟩, 3)], keys := p.keys ++ [(2, 12)] })
+  decide (Machine.Laws.Policy.sameByLaw3 a (policyFor b l.state a) (policyFor b' l.state a)) &&
+    (policyFor b l.state a).agents != (policyFor b' l.state a).agents &&
+    judge t b l.state a == .taken && judge t b' l.state a == .taken
+-- and a base where ⟨4, 9⟩ is not hers is not the same by law 3: there the lend
+-- is refused
+#guard tables.all fun t =>
+  let b := baseOf t (hA (.agent ⟨4, 9⟩))
+  let l := laneOf t (h0 ++ [.lane 5 gW])
+  let a := lend (pers 4) 31 (mid (pers 1) 30) (.agent ⟨4, 9⟩) wr
+  let b' := b.map (fun p => { p with agents := [] })
+  !decide (Machine.Laws.Policy.sameByLaw3 a (policyFor b l.state a) (policyFor b' l.state a)) &&
+    judge t b' l.state a == .refused .backed
+
+-- aSecondRunGivesTheSameTables: the base's key and the lane's acts, in two
+-- orders that keep each line's own, give the same whole; a lane act stamped
+-- with a point the base has not yet made breaks law 5, and the orders differ
+def hO₁ : List Arrival := hK ++ h0 ++ [.lane 5 rowA, .lane 5 (row (pers 1) 23 5 S (st := { base := 1 }))]
+def hO₂ : List Arrival := h0 ++ [.lane 5 rowA] ++ hK ++ [.lane 5 (row (pers 1) 23 5 S (st := { base := 1 }))]
+def hO₃ : List Arrival := h0 ++ [.lane 5 rowA, .lane 5 (row (pers 1) 23 5 S (st := { base := 1 }))] ++ hK
+#guard tables.all fun t =>
+  ok t hO₁ && ok t hO₂ && wOf t hO₁ == wOf t hO₂ && (laneOf t hO₁).verdicts == [.taken, .taken, .taken]
+#guard tables.all fun t => !ok t hO₃
+
+-- aResendChangesNothing: the taken row and the refused one, sent again, change
+-- nothing and are answered with their kept verdicts; another thing under the
+-- taken row's id gets a word. Under Table.v5 the row sent again with another
+-- written item id is the same act: its ids are made (law 54)
+#guard tables.all fun t =>
+  run t (baseOf t hR) {} ((laneOf t hR).record.map (·.act) ++ [rowA, rowD]) == laneOf t hR &&
+  (laneOf t hR).answer t (baseOf t hR) { rowD with stamp := { base := 0, time := 3 } } ==
+    .again (.refused .live) &&
+  (laneOf t hR).answer t (baseOf t hR) { rowA with place := .part 6 } == .used
+#guard (laneOf Table.v5 (h0 ++ [.lane 5 row999])).answer Table.v5 (baseOf Table.v5 h0)
+    (row (pers 1) 22 5 S (some 998)) == .again .taken &&
+  (laneOf Table.v3 (h0 ++ [.lane 5 row999])).answer Table.v3 (baseOf Table.v3 h0)
+    (row (pers 1) 22 5 S (some 998)) == .used
+
+end Machine.LawsPairs.A4
+
+/-! ### Stage 3 remend: the breaker's three histories, now caught
+
+The histories of `R4/sections/A_Record-break.md` (Lean:
+`proofs/.lake/scratch/A_Record/r4_break_A.lean`), at the same lines. -/
+
+namespace Machine.LawsPairs.ARemend
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+-- 1. everyJudgedActIsKept. A line holding a taken act under a picked id of
+-- lane 5; an act of her own under a new picked id of lane 6, no cause.
+def lH : Line :=
+  ⟨{}, [⟨{ id := .picked (.person 1) 5 1, sender := pers 1, place := .fixed }, .taken, {},
+          .person 1⟩]⟩
+def aH : Act := { id := .picked (.person 1) 6 2, sender := pers 1, place := .fixed }
+
+-- the line refuses it in the code's name, the gate would refuse it otherwise:
+-- the second conjunct now asks the lane, so the act is not among those judged
+#guard lH.answer Table.v5 [] aH == .judged (.refused .code)
+#guard judge Table.v5 [] lH.state aH == .refused .backed
+example : ¬ (∀ x, aH.id.lane? = some x → ∀ y, lH.laneOf = some y → x = y) :=
+  fun h => absurd (h 6 rfl 5 (by decide)) (by decide)
+-- and it is among the refused (the sixth conjunct's new case)
+example : lH.held aH.id = none ∧ ∃ x y, aH.id.lane? = some x ∧ lH.laneOf = some y ∧ x ≠ y :=
+  ⟨by decide, 6, 5, rfl, by decide, by decide⟩
+
+-- at a reached lane: lane 5 after `hWrite`, the owner's row under lane 6
+def b1 : BaseRecord := (wOf Table.v5 hWrite).base.2
+def l1 : Line := laneOf Table.v5 hWrite
+def rowAt (lane v : Nat) : Act :=
+  let i : ActId := .picked (.person 1) lane v
+  { id := i, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 1)), slot := some (2, 1),
+                 src := some (seatOf (pers 1) 10) }],
+    standsOn := [seatOf (pers 1) 10] }
+#guard ok Table.v5 hWrite
+#guard l1.answer Table.v5 b1 (rowAt 6 30) == .judged (.refused .code)
+#guard judge Table.v5 b1 l1.state (rowAt 6 30) == .taken
+#guard (rowAt 6 30).id.lane? == some 6 && l1.laneOf == some 0
+
+-- 2. aTakenActWritesOnlyAtItsOnePlace. A step that also writes a taken act on
+-- a part into `sent`: the new conjunct (off the fixed path, `sent` as it was)
+-- is false of it at the reached lane, true of the core's step.
+def stepM (t : Table) (base : BaseRecord) (s : State) (a : Act) : State × Verdict :=
+  (if (step t base s a).2 = .taken ∧ a.place ≠ .fixed then
+     { (step t base s a).1 with
+         sent := (step t base s a).1.sent ++
+           [{ who := a.sender.who, ends := a.ends, before := s.started.length,
+              acts := [(.other, a.sender.who)] }] }
+   else (step t base s a).1, (step t base s a).2)
+#guard (step Table.v5 b1 l1.state (rowAt 0 30)).2 == .taken
+#guard (rowAt 0 30).place != .fixed
+#guard (step Table.v5 b1 l1.state (rowAt 0 30)).1.sent == l1.state.sent
+#guard (stepM Table.v5 b1 l1.state (rowAt 0 30)).2 == .taken
+#guard (stepM Table.v5 b1 l1.state (rowAt 0 30)).1.sent != l1.state.sent
+
+-- 3. aVerdictReadsOnlyThePersonsItNames. Two bases differing only in a right to
+-- make lanes that person 1 holds; her row on part 5. `sameByLaw3` now holds of
+-- them (law 3 reads no person's rights for an act on a part), so a judge that
+-- refused her for it (`judgeM`) breaks the statement; the core gives the same.
+def bM : BaseRecord :=
+  b1.map (fun p => { p with makers := ((100 : Id), .person 1, 1) :: p.makers })
+def judgeM (base : BaseRecord) (s : State) (a : Act) : Verdict :=
+  if a.place.isPart &&
+      (match a.sender.who with | .person _ => true | _ => false) &&
+      !((policyFor base s a).makers.filter (fun m => m.2.1 == a.sender.who)).isEmpty
+  then .refused .policy
+  else judge Table.v5 base s a
+#guard decide (Policy.sameByLaw3 (rowAt 0 30) (policyFor b1 l1.state (rowAt 0 30))
+  (policyFor bM l1.state (rowAt 0 30)))
+#guard (policyFor b1 l1.state (rowAt 0 30)).makers.filter (fun m => m.2.1 == .person 1) !=
+  (policyFor bM l1.state (rowAt 0 30)).makers.filter (fun m => m.2.1 == .person 1)
+#guard judge Table.v5 b1 l1.state (rowAt 0 30) == .taken &&
+  judge Table.v5 bM l1.state (rowAt 0 30) == .taken
+#guard judgeM b1 l1.state (rowAt 0 30) == .taken &&
+  judgeM bM l1.state (rowAt 0 30) == .refused .policy
+
+end Machine.LawsPairs.ARemend

@@ -1,6 +1,7 @@
 import Machine.LawsDefs
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
+import Machine.Laws.J_Limits
 
 namespace Machine.LawsPairs
 
@@ -94,3 +95,232 @@ def rowsN (n : Nat) : List Act := (List.range n).map (fun c => rowIn (Id.ofNat (
 #guard ((stateOf (limit2 :: rowsN 2)).started.filter (·.place == .part 5)).length == 3
 
 end Machine.LawsPairs
+
+/-! ## J, run 4: histories the machine runs from a deploy (`Reached.lean`)
+
+Each statement: a taken and a refused history at lane 5, from a `Deploy.ok`
+deploy, each with `ok t h` (deploy ok and `pointsExist`, the Bool half of
+`ReachedWhole`), under `Table.v5` and `Table.v3`. The guards above are run
+3's, on hand-made states, kept as older guards. -/
+
+namespace Machine.LawsPairs.J4
+
+open Machine
+
+def pers (n : Nat) : Sender := { who := .person n, verifier := 7 }
+/-- Person 1 with her key 11: the base's acts are signed (law 32). -/
+def keyed : Sender := { who := .person 1, verifier := 7, key := some 11 }
+
+def jD : Deploy :=
+  { seats := [⟨101, 1, 1⟩], T := 1, stateId := 100, ways := [(90, 7)],
+    keys := [(91, 1, 11)], persons := [(94, 1), (97, 4)] }
+
+def aid (s : Sender) (v : Nat) : ActId := .picked s.who 0 v
+def mid (s : Sender) (v : Nat) (i : Nat := 0) : Id := ⟨aid s v, i⟩
+
+/-- The making of lane 5, one ownership for `owner` (law 55). -/
+def mk (s : Sender) (v owner : Nat) (base : Nat := 0) : Act :=
+  let i := aid s v
+  { id := i, sender := s, place := .fixed, stamp := { base := base },
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+/-- Person 1's ownership of lane 5. -/
+def S : Id := mid (pers 1) 10 1
+
+/-- A limit of `n` on a part, standing on `seat`. -/
+def lim (v part n : Nat) (s : Sender := pers 1) (seat : Id := S) (base : Nat := 0) : Act :=
+  { id := aid s v, sender := s, place := .part part, stamp := { base := base },
+    starts := [{ id := mid s v, kind := .limit, holder := s.who, payload := .body (.num n),
+                 slot := some (0, 0) }], standsOn := [seat] }
+/-- A row into cell (1, `cell`) of a part, standing on `src`. -/
+def jRow (v part cell : Nat) (s : Sender := pers 1) (src : Id := S) (base : Nat := 0) : Act :=
+  { id := aid s v, sender := s, place := .part part, stamp := { base := base },
+    starts := [{ id := mid s v, kind := .row, holder := s.who, payload := .body (.row (.value 1)),
+                 slot := some (1, cell), src := some src }], standsOn := [src] }
+def see : Right := ⟨5, true, false, false⟩
+def jGive (v : Nat) : Act :=
+  { id := aid (pers 1) v, sender := pers 1, place := .part 5,
+    starts := [{ id := mid (pers 1) v, kind := .given, holder := .person 4,
+                 payload := .body (.right see), src := some S }], standsOn := [S] }
+def jEnd (v : Nat) (e : Id) : Act :=
+  { id := aid (pers 1) v, sender := pers 1, place := .part 5, ends := [e], standsOn := [S] }
+
+/-- The base's cap, set by T: a voice of owner 1, then the act (law 22). -/
+def capK (v c : Nat) (on : List Id) : Act :=
+  { id := aid keyed v, sender := keyed, place := .policy,
+    starts := [{ id := mid keyed v, kind := .cap, holder := .person 1, payload := .body (.num c),
+                 slot := some (0, 0) }], standsOn := on }
+def vCap (v c : Nat) : Act :=
+  { id := aid keyed v, sender := keyed, place := .fixed,
+    starts := [{ id := mid keyed v, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (capK 7 c [])) (some 100), src := some 101,
+                 hangs := true }],
+    standsOn := [101] }
+def setCap (c : Nat) : List Arrival := [.base (vCap 6 c), .base (capK 7 c [mid keyed 6])]
+
+def W (t : Table) (h : List Arrival) : Whole := Whole.run t (Whole.begin jD [5]) h
+def ok (t : Table) (h : List Arrival) : Bool := jD.ok && Whole.pointsExist t (Whole.begin jD [5]) h
+def lineOf (t : Table) (h : List Arrival) : Line := ((W t h).lanes.line 5).getD ⟨{}, []⟩
+def vs (t : Table) (h : List Arrival) : List Verdict := (lineOf t h).verdicts
+def lane (h : List Act) : List Arrival := h.map (.lane 5)
+def tables : List Table := [Table.v5, Table.v3]
+def T := Verdict.taken
+
+def h0 : List Act := [mk (pers 1) 10 1]
+#guard jD.ok
+#guard tables.all fun t => ok t (lane h0) && vs t (lane h0) == [T]
+
+-- anActOverTheCeilingIsRefused: a row standing on 15 ids is 16 things, the
+-- ceiling, and is taken; on 16 it is refused in the code's name
+#guard tables.all fun t =>
+  let h := lane (h0 ++ [{ jRow 40 5 0 with standsOn := List.replicate 15 S }])
+  ok t h && vs t h == [T, T]
+#guard tables.all fun t =>
+  let h := lane (h0 ++ [{ jRow 40 5 0 with standsOn := List.replicate 16 S }])
+  ok t h && vs t h == [T, .refused .code]
+
+-- aSettingAboveTheCapIsKept: the base takes a cap of 1 by T; in lane 5,
+-- whose part 5 holds a row, owner 1 sets 9 and is taken, and 9 is kept; the
+-- cap is what holds: the second row is refused by the limit
+def hCap : List Arrival :=
+  setCap 1 ++ lane [mk (pers 1) 10 1 (base := 1), jRow 21 5 0 (base := 1),
+    lim 20 5 9 (base := 1), jRow 22 5 1 (base := 1)]
+#guard tables.all fun t =>
+  ok t hCap && (W t hCap).base.1.verdicts == [T, T] &&
+    (W t hCap).base.2.map (·.cap) == [none, some 1] &&
+    vs t hCap == [T, T, T, .refused .limit] &&
+    (lineOf t hCap).state.limitOf (.part 5) == some 9
+-- the hypotheses of the fifth point hold together on the reached line before
+-- the limit: a row in part 5, owner 1 stands on her live ownership, the cap 1
+#guard tables.all fun t =>
+  let l := lineOf t (setCap 1 ++ lane [mk (pers 1) 10 1 (base := 1), jRow 21 5 0 (base := 1)])
+  let a := lim 20 5 9 (base := 1)
+  l.state.started.any (fun r => r.kind == .row && r.place == .part 5) &&
+    l.state.started.any (fun o => o.kind == .ownership && o.holder == .person 1 &&
+      a.standsOn.contains o.id && stands l.state.started l.state.ended o.id) &&
+    (policyFor (W t (setCap 1)).base.2 l.state a).cap == some 1 &&
+    Line.answer t (W t (setCap 1)).base.2 l a == .judged T
+-- refused: person 4, who holds no ownership, sets the same limit; nothing kept
+#guard tables.all fun t =>
+  let h := lane (h0 ++ [lim 20 5 9 (pers 4) (mid (pers 4) 3)])
+  ok t h && vs t h == [T, .refused .live] && (lineOf t h).state.limitOf (.part 5) == none
+-- the number is not read: 9 and 0 under the cap of 1 get the same verdict
+#guard tables.all fun t =>
+  let l := lineOf t (setCap 1 ++ lane [mk (pers 1) 10 1 (base := 1)])
+  judge t (W t (setCap 1)).base.2 l.state (lim 20 5 9 (base := 1)) ==
+    judge t (W t (setCap 1)).base.2 l.state (lim 20 5 0 (base := 1))
+-- kept until replaced: a row and a limit on part 6 leave 9; a limit of 2 on
+-- part 5 replaces it
+#guard tables.all fun t =>
+  let h := lane (h0 ++ [lim 20 5 9, jRow 21 5 0, lim 23 6 0])
+  ok t h && vs t h == [T, T, T, T] && (lineOf t h).state.limitOf (.part 5) == some 9
+#guard tables.all fun t =>
+  let h := lane (h0 ++ [lim 20 5 9, lim 23 5 2])
+  ok t h && (lineOf t h).state.limitOf (.part 5) == some 2
+
+-- theCodeHoldsNoLifetimeTotal, the fixed lane: with no limit and no cap,
+-- thirty rows of person 1 into part 5 are all taken
+def rows (n : Nat) : List Act := (List.range n).map (fun c => jRow (100 + c) 5 c)
+#guard tables.all fun t =>
+  ok t (lane h0) && (lineOf t (lane h0)).state.limitOf (.part 5) == none &&
+    (W t (lane h0)).base.2.all (·.cap == none)
+#guard tables.all fun t =>
+  [0, 3, 30].all fun n =>
+    ok t (lane (h0 ++ rows n)) && vs t (lane (h0 ++ rows n)) == [T] ++ List.replicate n T
+-- refused by the limit: with a limit of 2 the third row is refused, and what
+-- stands in part 5 (the limit and two rows) passes 2 with the act's own start
+#guard tables.all fun t =>
+  let h := lane (h0 ++ [lim 20 5 2] ++ rows 3)
+  let l := lineOf t (lane (h0 ++ [lim 20 5 2] ++ rows 2))
+  ok t h && vs t h == [T, T, T, T, .refused .limit] &&
+    decide (2 < (l.state.started.filter (fun it =>
+      it.place == .part 5 && !l.state.ended.contains it.id)).length + 1)
+
+-- What the core does that the first point refuses (a line in
+-- `R4/next-edition.md`): with a limit of 2, two gives each ended, the third
+-- give is refused by the limit, though only the limit stands in part 5. The
+-- core counts what was started and ended since: a lifetime count.
+def hLife : List Act :=
+  h0 ++ [lim 20 5 2, jGive 30, jEnd 31 (mid (pers 1) 30), jGive 32, jEnd 33 (mid (pers 1) 32)]
+#guard tables.all fun t =>
+  let l := lineOf t (lane hLife)
+  ok t (lane (hLife ++ [jGive 34])) &&
+    vs t (lane (hLife ++ [jGive 34])) == [T, T, T, T, T, T, .refused .limit] &&
+    (l.state.started.filter (fun it =>
+      it.place == .part 5 && !l.state.ended.contains it.id)).length == 1
+
+-- Stage 3's remend. aSettingAboveTheCapIsKept, point 3, after the break
+-- (`break-number.lean`): lane 5 with owners 1 and 4 (T = 2); owner 4's voice
+-- agrees to owner 1's limit of 9. The limit of 9 that names it is taken and
+-- the same act with 0 is refused `live`: the number is read through the voice,
+-- and the point now leaves that act out (it names a voice). Without the
+-- voice, 9 and 0 are both taken by one owner of two.
+def sid : Id := mid (pers 1) 10 2
+def O4 : Id := mid (pers 1) 51 0
+def sid2 : Id := mid (pers 1) 51 1
+def addOwner (on : List Id) : Act :=
+  let i := aid (pers 1) 51
+  { id := i, sender := pers 1, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .ownership, holder := .person 4, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨S, 1, 1⟩, ⟨⟨i, 0⟩, 4, 1⟩], T := 2 }),
+                 slot := some (0, 0), replaces := some sid }],
+    standsOn := on }
+def vAdd : Act :=
+  { id := aid (pers 1) 50, sender := pers 1, place := .fixed,
+    starts := [{ id := mid (pers 1) 50, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (addOwner [])) (some sid), src := some S,
+                 hangs := true }],
+    standsOn := [S] }
+def v4 (n : Nat) : Act :=
+  { id := aid (pers 4) 60, sender := pers 4, place := .fixed,
+    starts := [{ id := mid (pers 4) 60, kind := .voice, holder := .person 4,
+                 payload := .names (contentOf (lim 20 5 n)) (some sid2), src := some O4,
+                 hangs := true }],
+    standsOn := [O4] }
+def hTwoOwners : List Arrival :=
+  lane [mk (pers 1) 10 1, vAdd, addOwner [sid, mid (pers 1) 50], v4 9]
+def a9 : Act := { lim 20 5 9 with standsOn := [S, mid (pers 4) 60] }
+def withNum (f : Nat → Nat) (a : Act) : Act :=
+  { a with starts := a.starts.map (fun st =>
+      match st.payload with
+      | .body (.num m) => { st with payload := .body (.num (f m)) }
+      | _ => st) }
+def namesNoVoice (s : State) (a : Act) : Bool :=
+  a.standsOn.all (fun i => s.started.all (fun it => it.id != i || it.kind != .voice))
+#guard tables.all fun t =>
+  let l := lineOf t hTwoOwners
+  let b := (W t hTwoOwners).base.2
+  ok t hTwoOwners && vs t hTwoOwners == [T, T, T, T] &&
+    -- the breaker's act: the number is read through the voice, and the act is
+    -- outside point 3 now
+    judge t b l.state a9 == T && judge t b l.state (withNum (fun _ => 0) a9) == .refused .live &&
+    !namesNoVoice l.state a9 &&
+    -- the act without the voice is inside point 3, and 9 and 0 are judged alike
+    namesNoVoice l.state (lim 20 5 9) &&
+    judge t b l.state (lim 20 5 9) == T &&
+    judge t b l.state (withNum (fun _ => 0) (lim 20 5 9)) == T
+
+-- theCodeHoldsNoLifetimeTotal, point 3, after the break (`mutant-total.lean`):
+-- at the fixed lane, gives each ended by her next act are all taken, three
+-- rounds here; the breaker's mutant (every give past the `N`th refused in the
+-- code's name, ended or not) refuses the third give with `N = 2`, so it no
+-- longer meets point 3.
+def giveEnd (n : Nat) : List Act :=
+  (List.range n).flatMap (fun k => [jGive (200 + 2 * k), jEnd (201 + 2 * k) (mid (pers 1) (200 + 2 * k))])
+def judgeM (N : Nat) (t : Table) (base : BaseRecord) (s : State) (a : Act) : Verdict :=
+  if N ≤ (s.started.filter (fun it => it.kind == .given)).length &&
+      a.starts.any (fun st => st.kind == .given) then .refused .code
+  else judge t base s a
+#guard tables.all fun t =>
+  [0, 1, 3].all fun n =>
+    ok t (lane (h0 ++ giveEnd n)) && vs t (lane (h0 ++ giveEnd n)) == [T] ++ List.replicate (2 * n) T
+#guard tables.all fun t =>
+  let l := lineOf t (lane (h0 ++ giveEnd 2))
+  judge t (W t (lane (h0 ++ giveEnd 2))).base.2 l.state (jGive 204) == T &&
+    judgeM 2 t (W t (lane (h0 ++ giveEnd 2))).base.2 l.state (jGive 204) == .refused .code
+
+end Machine.LawsPairs.J4

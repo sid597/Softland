@@ -1,4 +1,5 @@
 import Machine.LawsDefs
+import Machine.Laws.G_PartsReading
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
 
@@ -345,3 +346,454 @@ def prvCycle : Item :=
 #guard partVerdicts .never [g1, r1, row 505 (me 4) 5 301 3 (some 501)] == [T, T, T]
 
 end Machine.LawsPairs
+
+/-! ## Run 4: histories the machine runs (rule 4)
+
+Every history begins where a deploy leaves the machine (`Deploy.ok`) and runs
+by `Whole.run`, at the base and at lane 5; `ok t h hb` is the Bool half of
+`ReachedWhole` (the deploy is ok, and every lane act's base point exists when
+it arrives). Each is run under `Table.v3` and `Table.v5`. Ids are written as
+the gate makes them under `Table.v5` (`⟨act id, index⟩`), so one history
+serves both tables. The guards above, on `lane3` and `Table.v3`, are the
+older ones and stay. The pure read of layers (`aReadThroughLayersServesOnlyWhatSheMaySee`,
+`theLayersOfARead`, the last two parts of `aRowHasThreeStates`, the first
+three of `withoutReplacesBothWritesAreKept`) reads no state: its guards are
+the ones above. -/
+
+namespace Machine.LawsPairs.G4
+
+open Machine
+
+def pers (n : Nat) : Sender := { who := .person n, verifier := 7 }
+def ag9 : Sender := { who := .agent ⟨4, 9⟩, verifier := 7 }
+
+/-- Owner person 1; persons 4 and 5 have signed in. -/
+def gD : Deploy :=
+  { seats := [⟨101, 1, 1⟩], T := 1, stateId := 100, ways := [(90, 7)],
+    keys := [(91, 1, 11)], persons := [(94, 1), (97, 4), (98, 5)] }
+
+def aid (s : Sender) (v : Nat) : ActId := .picked s.who 0 v
+def mid (s : Sender) (v : Nat) (i : Nat := 0) : Id := ⟨aid s v, i⟩
+
+/-- The making of a lane, with one ownership for `owner` (law 55). -/
+def mk (s : Sender) (v owner : Nat) : Act :=
+  let i := aid s v
+  { id := i, sender := s, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+
+/-- Person 1's ownership of lane 5. -/
+def S : Id := mid (pers 1) 10 1
+
+def gGive (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part 5,
+    starts := [{ id := mid s v, kind := .given, holder := to, payload := .body (.right r),
+                 src := some src }], standsOn := [src] }
+def gEnd (s : Sender) (v : Nat) (pl : Place) (ends standsOn : List Id) : Act :=
+  { id := aid s v, sender := s, place := pl, ends := ends, standsOn := standsOn }
+/-- A row into cell `(1, c)` of `part`, standing on `src`, saying `val` and
+naming `rep`; stamped at base point `pt`. -/
+def gRow (s : Sender) (v part : Nat) (src : Id) (val : RowVal := .value 1) (c : Nat := 1)
+    (rep : Option Id := none) (pt : Nat := 0) : Act :=
+  { id := aid s v, sender := s, place := .part part, stamp := { base := pt },
+    starts := [{ id := mid s v, kind := .row, holder := s.who, payload := .body (.row val),
+                 slot := some (1, c), src := some src, replaces := rep }], standsOn := [src] }
+def gControl (s : Sender) (v : Nat) (seat : Id) (part : Nat) (k : Kind) (bd : Body) : Act :=
+  { id := aid s v, sender := s, place := .part part,
+    starts := [{ id := mid s v, kind := k, holder := s.who, payload := .body bd, slot := some (0, 0) }],
+    standsOn := [seat] }
+
+/-- Person 4 says agent 9 is hers, in the base (law 60). -/
+def hers : Act :=
+  { id := aid (pers 4) 670, sender := pers 4, place := .person 4,
+    starts := [{ id := mid (pers 4) 670, kind := .agentOf, holder := .agent ⟨4, 9⟩,
+                 payload := .body .none }] }
+
+def arrivals (h hb : List Act) : List Arrival := hb.map .base ++ h.map (.lane 5)
+def wOf (t : Table) (h : List Act) (hb : List Act := []) : Whole :=
+  Whole.run t (Whole.begin gD [5]) (arrivals h hb)
+def ok (t : Table) (h : List Act) (hb : List Act := []) : Bool :=
+  gD.ok && Whole.pointsExist t (Whole.begin gD [5]) (arrivals h hb)
+def lineOf (t : Table) (h : List Act) (hb : List Act := []) : Line :=
+  ((wOf t h hb).lanes.line 5).getD ⟨{}, []⟩
+/-- The base's record that the next act at lane 5 reads. -/
+def bOf (t : Table) (h : List Act) (hb : List Act := []) : BaseRecord := (wOf t h hb).base.2
+def vs (t : Table) (h : List Act) (hb : List Act := []) : List Verdict := (lineOf t h hb).verdicts
+def tables : List Table := [Table.v3, Table.v5]
+def T : Verdict := .taken
+
+def full : Right := ⟨5, true, true, true⟩
+def see : Right := ⟨5, true, false, false⟩
+def wr : Right := ⟨5, false, true, false⟩
+def h0 : List Act := [mk (pers 1) 10 1]
+/-- Person 1 gives person 4 every right on part 5 (`G`), see alone (`G2`),
+write alone (`G3`); and person 5 see alone. -/
+def gFull := gGive (pers 1) 20 S (.person 4) full
+def gSee := gGive (pers 1) 21 S (.person 4) see
+def gWr := gGive (pers 1) 22 S (.person 4) wr
+def g5See := gGive (pers 1) 23 S (.person 5) see
+def G := mid (pers 1) 20
+def G2 := mid (pers 1) 21
+def G3 := mid (pers 1) 22
+/-- The owner's two rows into cell (1, 1) of part 5. -/
+def a1 := gRow (pers 1) 40 5 S
+def a2 := gRow (pers 1) 41 5 S
+def A1 := mid (pers 1) 40
+def A2 := mid (pers 1) 41
+/-- Part 5 stores its own rule on a stale write: never stale. -/
+def stR := gControl (pers 1) 30 S 5 .rule (.rule (.stale .never))
+
+#guard gD.ok
+
+-- aPartIsServedWholeToThoseWhoMaySeeIt: given see after the owner's row,
+-- person 4 reads it; with no right, or write alone, she reads none; the next
+-- act, her refused row, takes nothing from her, nor does the owner's taken row
+def hW : List Act := h0 ++ [a1, gSee]
+#guard tables.all fun t =>
+  ok t hW && vs t hW == [T, T, T] && ((lineOf t hW).seenBy 4).rows.map (·.id) == [A1] &&
+  ((lineOf t (h0 ++ [a1])).seenBy 4).rows == [] &&
+  ((lineOf t (h0 ++ [a1, gWr])).seenBy 4).rows == []
+#guard tables.all fun t =>
+  let h := hW ++ [gRow (pers 4) 50 5 G2]
+  ok t h && vs t h == [T, T, T, .refused .backed] &&
+    ((lineOf t h).seenBy 4).rows.map (·.id) == [A1] &&
+    ((lineOf t (hW ++ [a2])).seenBy 4).rows.map (·.id) == [A1, A2]
+
+-- readersWithTheSameClearanceSeeTheSame: persons 4 and 5, each with see on
+-- part 5, read the same; the owner, who sees part 6 too, reads more
+#guard tables.all fun t =>
+  let h := h0 ++ [a1, gSee, g5See, gRow (pers 1) 42 6 S]
+  ok t h && vs t h == [T, T, T, T, T] &&
+    ((lineOf t h).seenBy 4).rows == ((lineOf t h).seenBy 5).rows &&
+    ((lineOf t h).seenBy 4).rows.length == 1 &&
+    ((lineOf t h).seenBy 1).rows != ((lineOf t h).seenBy 4).rows
+
+-- aReadOfAPastPointNeedsSeeNow: the reached lane is the run from the empty
+-- line under the base's record; the point after two acts is a beginning of
+-- it; person 4, given see later, reads its row; once her see is ended, none
+def hP : List Act := h0 ++ [a1, a2, gSee]
+#guard tables.all fun t =>
+  ok t hP && lineOf t hP == run t (bOf t hP) {} hP &&
+  (run t (bOf t hP) {} (hP.take 2)).state.started.isPrefixOf (run t (bOf t hP) {} hP).state.started &&
+  ((lineOf t hP).rowsAt 4 (run t (bOf t hP) {} (hP.take 2)).state.started.length).map (·.id) ==
+    [A1] &&
+  (let h := hP ++ [gEnd (pers 1) 60 (.part 5) [G2] [S]]
+   vs t h == [T, T, T, T, T] &&
+   (lineOf t h).rowsAt 4 (run t (bOf t hP) {} (hP.take 2)).state.started.length == [])
+
+-- aVerdictNeverReadsThroughLayers: a row of part 6 added to the state changes
+-- neither person 4's taken row on G nor her refused row on G2; one under the
+-- id her row is given (the proviso) does
+def rG := gRow (pers 4) 50 5 G
+def rG2 := gRow (pers 4) 51 5 G2
+def extraRow (i : Id) : Item :=
+  { id := i, kind := .row, holder := .person 1, payload := .body (.row (.value 3)),
+    slot := some (1, 1), src := some S, place := .part 6 }
+#guard tables.all fun t =>
+  let h := h0 ++ [gFull, gSee]
+  let s := (lineOf t h).state
+  let s' (i : Id) : State := { s with started := s.started ++ [extraRow i] }
+  ok t (h ++ [rG]) && judge t (bOf t h) s rG == T && judge t (bOf t h) s rG2 == .refused .backed &&
+  judge t (bOf t h) (s' 777) rG == T && judge t (bOf t h) (s' 777) rG2 == .refused .backed &&
+  !(Table.v5.idsOf rG).named.contains 777 && s.started.all (fun it => it.src != some 777) &&
+  judge t (bOf t h) (s' (mid (pers 4) 50)) rG != T &&
+  (Table.v5.idsOf rG).named.contains (mid (pers 4) 50)
+
+-- aRowHasThreeStates: a row saying `hide` is taken and keeps it; a row with
+-- no value slot is refused
+def hideRow := gRow (pers 1) 43 5 S .hide
+def noVal : Act := gControl (pers 1) 44 S 5 .row .none
+#guard tables.all fun t =>
+  ok t (h0 ++ [hideRow, noVal]) && vs t (h0 ++ [hideRow, noVal]) == [T, T, .refused .backed]
+#guard tables.all fun t =>
+  (find (lineOf t (h0 ++ [hideRow])).state.started (mid (pers 1) 43)).map (·.payload) ==
+    some (.body (.row .hide))
+
+-- replacesNamesARowOfItsCellAndNeedsSee: the owner names A1 and is taken;
+-- person 4 with every right names it and is taken; with write alone, or naming
+-- a row of another cell, refused
+#guard tables.all fun t =>
+  let h := h0 ++ [a1, gRow (pers 1) 45 5 S (rep := some A1)]
+  ok t h && vs t h == [T, T, T]
+#guard tables.all fun t =>
+  let h := h0 ++ [a1, gFull, gRow (pers 4) 52 5 G (rep := some A1)]
+  ok t h && vs t h == [T, T, T, T]
+#guard tables.all fun t =>
+  (vs t (h0 ++ [a1, gWr, gRow (pers 4) 52 5 G3 (rep := some A1)])).getLast? != some T &&
+  (vs t (h0 ++ [a1, gRow (pers 1) 45 5 S (c := 2) (rep := some A1)])).getLast? != some T
+
+-- aStaleWriteIsRefusedByDefault: by default naming A1 once A2 is the latest
+-- is refused, naming A2 taken; with the part's own rule naming A1 is taken,
+-- by the owner and by person 4 on G (write and see); on write alone, with see
+-- on another right, she is refused
+#guard tables.all fun t =>
+  vs t (h0 ++ [a1, a2, gRow (pers 1) 46 5 S (rep := some A1)]) == [T, T, T, .refused .rule] &&
+  vs t (h0 ++ [a1, a2, gRow (pers 1) 46 5 S (rep := some A2)]) == [T, T, T, T] &&
+  vs t (h0 ++ [stR, a1, a2, gRow (pers 1) 46 5 S (rep := some A1)]) == [T, T, T, T, T]
+def rStale := gRow (pers 4) 53 5 G (rep := some A1)
+def hS : List Act := h0 ++ [stR, gFull, a1, a2]
+#guard tables.all fun t =>
+  ok t (hS ++ [rStale]) && vs t (hS ++ [rStale]) == [T, T, T, T, T, T] &&
+  (vs t (h0 ++ [stR, gWr, gSee, a1, a2, gRow (pers 4) 53 5 G3 (rep := some A1)])).getLast? !=
+    some T
+-- its second half's hypotheses hold together on the reached state of hS
+#guard tables.all fun t =>
+  let s := (lineOf t hS).state
+  let b := bOf t hS
+  ((find s.started G).any fun it =>
+    it.holder == rStale.sender.who && stands s.started s.ended G &&
+    (rightNow s.started it (.part 5)).any (fun q =>
+      q.write && q.see && q.reaches (Table.v5.idsOf rStale))) &&
+  maySee s rStale.sender.who (.part 5) && openOf s != .closed &&
+  (policyFor b s rStale).ways.contains rStale.sender.verifier &&
+  (find s.started A1).any (fun y => y.kind == .row && y.place == .part 5 && y.slot == some (1, 1)) &&
+  s.started.all (fun y => y.id != itemId rStale.id 0) &&
+  s.started.any (fun ru => ru.kind == .rule && ru.place == .part 5 && isLatest s.started ru &&
+    ru.payload == .body (.rule (.stale .never))) &&
+  s.limitOf (.part 5) == none && (policyFor b s rStale).cap.all
+    (fun c => countFor Table.v5 s rStale (policyFor b s rStale).agents + 1 ≤ c)
+
+-- aWriteThatNamesNoRowIsTaken: person 4 on G writes two rows into one cell,
+-- naming none: taken; on G2 (see alone): refused; its hypotheses hold together
+#guard tables.all fun t =>
+  let h := h0 ++ [gFull, gSee, rG, gRow (pers 4) 54 5 G]
+  ok t h && vs t h == [T, T, T, T, T] &&
+  vs t (h0 ++ [gFull, gSee, rG2]) == [T, T, T, .refused .backed]
+#guard tables.all fun t =>
+  let s := (lineOf t (h0 ++ [gFull])).state
+  let b := bOf t (h0 ++ [gFull])
+  ((find s.started G).any fun it =>
+    it.holder == rG.sender.who && stands s.started s.ended G &&
+    (rightNow s.started it (.part 5)).any (fun q => q.write && q.reaches (Table.v5.idsOf rG))) &&
+  openOf s != .closed && (policyFor b s rG).ways.contains rG.sender.verifier &&
+  s.started.all (fun y => y.id != itemId rG.id 0)
+
+-- withoutReplacesBothWritesAreKept: two rows into one cell are both live; a
+-- row that names one is then the only live one; the conflict is raised to
+-- person 4 when she may see part 5, and not when she may not
+#guard tables.all fun t =>
+  let cell (l : Line) := liveRows (l.state.started.filter (fun it => it.kind == .row))
+  (cell (lineOf t (h0 ++ [a1, a2]))).map (·.id) == [A1, A2] &&
+  (cell (lineOf t (h0 ++ [a1, a2, gRow (pers 1) 45 5 S (rep := some A2)]))).map (·.id) ==
+    [mid (pers 1) 45] &&
+  (liveRows (((lineOf t (h0 ++ [a1, a2, gSee])).seenBy 4).rows.filter (fun it =>
+    it.place == .part 5 && it.slot == some (1, 1)))).map (·.id) == [A1, A2] &&
+  liveRows (((lineOf t (h0 ++ [a1, a2])).seenBy 4).rows.filter (fun it =>
+    it.place == .part 5 && it.slot == some (1, 1))) == []
+
+-- theCodeDoesNotCheckBasedOn: on G, a `:based-on` naming nothing leaves the
+-- verdict (taken; and refused on G2); on a right that covers one exact act,
+-- the act with another `:based-on` is another act and is refused (K288)
+#guard tables.all fun t =>
+  let h := h0 ++ [gFull, gSee]
+  let s := (lineOf t h).state
+  judge t (bOf t h) s (rG.withBasedOn (fun _ => some 999)) == T &&
+  judge t (bOf t h) s (rG2.withBasedOn (fun _ => some 999)) == judge t (bOf t h) s rG2 &&
+  (Table.v5.idsOf (rG.withBasedOn (fun _ => some 999))).starts != (Table.v5.idsOf rG).starts
+def aX := gRow (pers 4) 57 5 (mid (pers 1) 24)
+def gEx (t : Table) : Act :=
+  gGive (pers 1) 24 S (.person 4) ⟨.exact 5 (contentOf (t.idsOf aX)).digest, true, true, false⟩
+#guard tables.all fun t =>
+  ok t (h0 ++ [gEx t, aX]) && vs t (h0 ++ [gEx t, aX]) == [T, T, T] &&
+  (vs t (h0 ++ [gEx t, aX.withBasedOn (fun _ => some 999)])).getLast? != some T &&
+  (find (lineOf t (h0 ++ [gEx t])).state.started (mid (pers 1) 24)).any Laws.givesExactRight
+
+-- aReceiptIsReadByItsSenderAndTheOwners, herReceiptCarriesThePointSheWasJudgedAt:
+-- person 4's refused row and her taken row: she and the owner read the
+-- receipt, with the act as the line kept it and its point; person 5 does not
+def kept (t : Table) (l : Line) (p : Nat) (a : Act) : List Stamp :=
+  ((l.seenBy p).receipts.filter (fun (j : Judged) => j.act == t.idsOf a)).map (fun (j : Judged) => j.point)
+#guard tables.all fun t =>
+  [(h0 ++ [gSee], rG2), (h0 ++ [gFull], rG)].all fun (h, a) =>
+    let l := lineOf t (h ++ [a])
+    ok t (h ++ [a]) &&
+    kept t l 4 a == [judgingPoint t (lineOf t h).state a] &&
+    kept t l 1 a == [judgingPoint t (lineOf t h).state a] && (l.seenBy 5).receipts == []
+#guard tables.all fun t =>
+  (vs t (h0 ++ [gSee, rG2])).getLast? == some (.refused .backed) &&
+  (vs t (h0 ++ [gFull, rG])).getLast? == some T
+-- for an agent: the base says agent 9 is person 4's at the point its act is
+-- judged at; its refused row goes to her and the owner, not to person 5
+def agRow := gRow ag9 59 5 G (pt := 1)
+#guard tables.all fun t =>
+  let h := h0 ++ [gFull]
+  let l := lineOf t (h ++ [agRow]) [hers]
+  ok t (h ++ [agRow]) [hers] && vs t (h ++ [agRow]) [hers] == [T, T, .refused .live] &&
+  ((bOf t h [hers]).at (judgingPoint t (lineOf t h [hers]).state agRow).base).agents.find?
+    (·.1 == ⟨4, 9⟩) == some (⟨4, 9⟩, 4) &&
+  kept t l 4 agRow == [judgingPoint t (lineOf t h [hers]).state agRow] &&
+  kept t l 1 agRow == [judgingPoint t (lineOf t h [hers]).state agRow] &&
+  (l.seenBy 5).receipts == []
+
+-- whatJudgesAWriterIsHersToLearn: person 4 (write alone) learns part 5's
+-- limit and its rule on the act, which refuses her row of 7 and takes her row
+-- of 1; a row more changes nothing she learns; another limit does
+def hL : List Act := h0 ++ [gWr, gControl (pers 1) 31 S 5 .limit (.num 9),
+  gControl (pers 1) 32 S 6 .rule (.rule (.valueAtMost 5)),
+  gControl (pers 1) 33 S 5 .rule (.rule (.valueAtMost 5))]
+#guard tables.all fun t =>
+  ok t hL && (lineOf t hL).hersToLearn t (.part 5) == (some 9, [.valueAtMost 5]) &&
+  (lineOf t (hL ++ [a1])).hersToLearn t (.part 5) == (lineOf t hL).hersToLearn t (.part 5) &&
+  (lineOf t (hL ++ [gControl (pers 1) 34 S 5 .limit (.num 3)])).hersToLearn t (.part 5) !=
+    (lineOf t hL).hersToLearn t (.part 5) &&
+  (vs t (hL ++ [gRow (pers 4) 61 5 G3 (.value 7), gRow (pers 4) 62 5 G3 (.value 1)])).drop 5 ==
+    [.refused .rule, T]
+
+-- anActHasOnePlace: the owner's taken row at part 5 moves part 5's clock and
+-- not part 6's; person 5's refused row moves none
+def a1t : Act := { a1 with stamp := { time := 5 } }
+#guard tables.all fun t =>
+  let l := lineOf t h0
+  let b := bOf t h0
+  (l.step t b a1t).verdicts == [T, T] &&
+  reachedOf (l.step t b a1t).state (.part 6) == reachedOf l.state (.part 6) &&
+  reachedOf (l.step t b a1t).state (.part 5) != reachedOf l.state (.part 5) &&
+  reachedOf (l.step t b (gRow (pers 5) 63 5 S)).state (.part 5) == reachedOf l.state (.part 5) &&
+  vs t (h0 ++ [gRow (pers 5) 63 5 S]) == [T, .refused .live]
+
+end Machine.LawsPairs.G4
+
+/-! ## Run 4, stage 3, step 3: the breaker's histories, caught
+
+Each break of `R4/sections/G_PartsReading-break.md` (its Lean:
+`proofs/.lake/scratch/G_PartsReading/R4Break.lean`), on its own history: the
+hypothesis the statement had held there, and the mended one does not; and a
+history where the mended hypothesis holds and the act is taken. -/
+
+namespace Machine.LawsPairs.G4R
+
+open Machine Machine.LawsPairs.G4
+
+def nar (s : Sender) (v : Nat) (src : Id) (holder : Party) (r : Right) (on : List Id) : Act :=
+  { id := aid s v, sender := s, place := .part 5,
+    starts := [{ id := mid s v, kind := .narrowing, holder := holder, payload := .body (.right r),
+                 src := some src }], standsOn := on }
+
+def lend (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part 5,
+    starts := [{ id := mid s v, kind := .lent, holder := to, payload := .body (.right r),
+                 src := some src, hangs := true }], standsOn := [src] }
+
+def jv (h : List Act) (a : Act) : Verdict :=
+  judge Table.v5 (bOf Table.v5 h) (lineOf Table.v5 h).state a
+
+def stOf (h : List Act) : State := (lineOf Table.v5 h).state
+
+/-- The right `src` gives on the act's place now sees the part. -/
+def seesNow (h : List Act) (a : Act) (src : Id) : Bool :=
+  ((find (stOf h).started src).bind (fun it => rightNow (stOf h).started it a.place)).any seesPart
+
+/-- The rules' hypothesis of `aWriteThatNamesNoRowIsTaken`, on the rows given:
+no rule that the part stores objects. -/
+def rulesQuiet (h : List Act) (a : Act) (rows : Option (List Item)) : Bool :=
+  let s := stOf h
+  a.starts.all (fun st =>
+    (s.started.filter (fun y => y.kind == .rule && y.place == a.place && isLatest s.started y)).all
+      (fun y => match y.payload with
+        | .body (.rule r) => !r.objects true { st with id := itemId a.id 0 } rows
+        | _ => true))
+
+def partRows (h : List Act) (a : Act) : List Item :=
+  (stOf h).started.filter (fun z => z.kind == .row && z.place == a.place)
+
+/-- The proviso of `theCodeDoesNotCheckBasedOn`, as it was and as mended. -/
+def provisoOld (h : List Act) (a : Act) : Bool :=
+  a.standsOn.all (fun i => (find (stOf h).started i).all (fun it =>
+    it.kind != .voice && !Laws.givesExactRight it))
+def provisoNew (h : List Act) (a : Act) : Bool :=
+  a.standsOn.all (fun i => (find (stOf h).started i).all (fun it =>
+    it.kind != .voice && !Laws.givesExactRight it &&
+      !Laws.coversExactNow (stOf h).started it a.place))
+
+-- B1: G narrowed to the one act aN; the old proviso held, the act with another
+-- `:based-on` is refused; the mended proviso does not hold
+def aN : Act := gRow (pers 4) 60 5 G
+def nEx : Act :=
+  nar (pers 1) 26 G (.person 4) ⟨.exact 5 (contentOf (Table.v5.idsOf aN)).digest, true, true, true⟩ [S]
+def h1 : List Act := h0 ++ [gFull, nEx]
+def other : Id → Option Id := fun _ => some 999
+#guard ok Table.v5 h1 && vs Table.v5 h1 == [T, T, T] &&
+  provisoOld h1 aN && !provisoNew h1 aN &&
+  jv h1 aN == T && jv h1 (aN.withBasedOn other) == .refused .backed
+-- B1b: the same through a lend under G, narrowed above it
+def L : Id := mid (pers 4) 32
+def aA : Act := gRow ag9 63 5 L
+def nExA : Act :=
+  nar (pers 1) 27 G (.person 4) ⟨.exact 5 (contentOf (Table.v5.idsOf aA)).digest, true, true, true⟩ [S]
+def h1b : List Act := h0 ++ [gFull, lend (pers 4) 32 G (.agent ⟨4, 9⟩) full, nExA]
+#guard ok Table.v5 h1b && vs Table.v5 h1b == [T, T, T, T] &&
+  provisoOld h1b aA && !provisoNew h1b aA &&
+  jv h1b aA == T && jv h1b (aA.withBasedOn other) == .refused .backed
+-- and on G unnarrowed the mended proviso holds and the verdict stays
+#guard provisoNew (h0 ++ [gFull]) aN &&
+  jv (h0 ++ [gFull]) aN == T && jv (h0 ++ [gFull]) (aN.withBasedOn other) == T
+
+-- B2: her row on G3 (write alone), see by G2, part 5 stores rowsAtMost 5. The
+-- old hypothesis (rows by `State.rowsFor`) held; the mended one gives the rule
+-- no rows, since G3 sees nothing, and the rule objects, as the judge says
+def ruleRows : Act := gControl (pers 1) 30 S 5 .rule (.rule (.rowsAtMost 5))
+def h2 : List Act := h0 ++ [gWr, gSee, ruleRows]
+def w2 : Act := gRow (pers 4) 61 5 G3
+#guard vs Table.v5 h2 == [T, T, T, T] &&
+  rulesQuiet h2 w2 ((stOf h2).rowsFor w2.sender.who w2.place) &&
+  !seesNow h2 w2 G3 &&
+  !rulesQuiet h2 w2 (if seesNow h2 w2 G3 then some (partRows h2 w2) else none) &&
+  jv h2 w2 == .refused .rule
+-- on G (write and see) the mended hypothesis holds and the row is taken
+def h2g : List Act := h0 ++ [gFull, ruleRows]
+def w2g : Act := gRow (pers 4) 61 5 G
+#guard vs Table.v5 h2g == [T, T, T] && seesNow h2g w2g G &&
+  rulesQuiet h2g w2g (if seesNow h2g w2g G then some (partRows h2g w2g) else none) &&
+  jv h2g w2g == T
+
+-- B3: X covers the one act aS with write and see; she may see part 5 by G2.
+-- The old hypotheses (q.see, maySee) held; X sees no part, so the mended one
+-- does not; on G (hS, rStale of G4) it holds and the act is taken
+def X : Id := mid (pers 1) 25
+def aS : Act := gRow (pers 4) 62 5 X (rep := some A2)
+def gX : Act :=
+  gGive (pers 1) 25 S (.person 4) ⟨.exact 5 (contentOf (Table.v5.idsOf aS)).digest, true, true, false⟩
+def h3 : List Act := h0 ++ [stR, a1, a2, gSee, gX]
+#guard vs Table.v5 h3 == [T, T, T, T, T, T] &&
+  ((find (stOf h3).started X).bind (fun it => rightNow (stOf h3).started it (.part 5))).any
+    (fun q => q.see && q.write) &&
+  maySee (stOf h3) (.person 4) (.part 5) &&
+  !seesNow h3 aS X && jv h3 aS == .refused .live
+#guard seesNow hS rStale G && jv hS rStale == T
+
+-- B4: the read of any party. A mutant read that serves an agent every row of
+-- the line is caught by the mended first statement (it was not read before);
+-- the core's read serves agent 9 the rows of the parts it may see, as person
+-- 4 is served them by both reads; and the receipt of agent 9's act is read by
+-- the agent, person 4 and the owner, and by no other party
+def mutRows (l : Line) (_ : Party) : List Item := l.state.started.filter (fun it => it.kind == .row)
+def servedAsSaid (rows : Line → Party → List Item) (l : Line) (w : Party) : Bool :=
+  l.state.started.all (fun it =>
+    (rows l w).contains it == (it.kind == .row && maySee l.state w it.place)) &&
+  (rows l w).all (fun it => l.state.started.contains it)
+def hA : List Act := h0 ++ [gFull, a1]
+def hA2 : List Act := hA ++ [lend (pers 4) 32 G (.agent ⟨4, 9⟩) full]
+#guard ok Table.v5 hA && vs Table.v5 hA == [T, T, T] &&
+  servedAsSaid (fun l w => (l.seenByParty w).rows) (lineOf Table.v5 hA) (.agent ⟨4, 9⟩) &&
+  !servedAsSaid mutRows (lineOf Table.v5 hA) (.agent ⟨4, 9⟩) &&
+  ((lineOf Table.v5 hA).seenByParty (.agent ⟨4, 9⟩)).rows == []
+#guard ok Table.v5 hA2 && vs Table.v5 hA2 == [T, T, T, T] &&
+  [Party.agent ⟨4, 9⟩, .person 4, .person 5, .person 1].all
+    (servedAsSaid (fun l w => (l.seenByParty w).rows) (lineOf Table.v5 hA2)) &&
+  ((lineOf Table.v5 hA2).seenByParty (.agent ⟨4, 9⟩)).rows.map (·.id) == [A1] &&
+  ((lineOf Table.v5 hA2).seenByParty (.agent ⟨4, 9⟩)).rows ==
+    ((lineOf Table.v5 hA2).seenBy 4).rows &&
+  ((lineOf Table.v5 hA2).seenByParty (.person 4)).rows == ((lineOf Table.v5 hA2).seenBy 4).rows
+#guard
+  let t := Table.v5
+  let h := h0 ++ [gFull]
+  let l := lineOf t (h ++ [agRow]) [hers]
+  let got (w : Party) := (l.seenByParty w).receipts.any (fun (j : Judged) => j.act == t.idsOf agRow)
+  vs t (h ++ [agRow]) [hers] == [T, T, .refused .live] &&
+  got (.agent ⟨4, 9⟩) && got (.person 4) && got (.person 1) &&
+  !got (.person 5) && !got (.agent ⟨5, 9⟩) && !got (.agent ⟨4, 8⟩)
+
+end Machine.LawsPairs.G4R

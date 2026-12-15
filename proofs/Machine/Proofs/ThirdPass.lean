@@ -477,9 +477,9 @@ theorem aClosedLaneStillTakes : Machine.aClosedLaneStillTakes := by
 /-! ## What a start asks, by who starts it -/
 
 theorem ownKey_start {t : Table} {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
+    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)}
     (e1 : codeStarter t st.kind (t.entry st.kind).startedBy = .ownKey)
-    (h : startBacked t a started sent ended now si st outside = true) :
+    (h : startBacked t a started sent ended now si st outside roots = true) :
     ∃ p, st.holder = .person p ∧ a.sender.who = .person p := by
   simp only [startBacked, e1, Bool.and_eq_true] at h
   have h5 := h.2
@@ -502,9 +502,9 @@ theorem winningOrHanded_start {t : Table} {a : Act} {started : List Item} {ended
 -/
 
 theorem winning_start {t : Table} {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
+    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)}
     (e1 : codeStarter t st.kind (t.entry st.kind).startedBy = .winning)
-    (h : startBacked t a started sent ended now si st outside = true) :
+    (h : startBacked t a started sent ended now si st outside roots = true) :
     tBacked t a started sent now = true ∨ makes t a started = true := by
   simp only [startBacked, e1, Bool.and_eq_true, Bool.or_eq_true] at h
   rcases h.2 with h | h
@@ -512,9 +512,9 @@ theorem winning_start {t : Table} {a : Act} {started : List Item} {sent : List S
   · exact .inr h.1.1
 
 theorem making_start {t : Table} {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
+    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)}
     (e1 : codeStarter t st.kind (t.entry st.kind).startedBy = .making)
-    (h : startBacked t a started sent ended now si st outside = true) :
+    (h : startBacked t a started sent ended now si st outside roots = true) :
     makes t a started = true ∧ ∃ os, statesOf a = [os] ∧ os.seats.length = 1 := by
   simp only [startBacked, e1, Bool.and_eq_true] at h
   obtain ⟨⟨hm, -⟩, hs⟩ := h.2
@@ -544,9 +544,9 @@ theorem tBacked_wins {t : Table} {a : Act} {started : List Item} {sent : List Se
 
 /-- An act that does not sit on the fixed path starts no owner state. -/
 theorem startsState_none_of_place {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {outside : List Id}
+    {ended : List Id} {now : Stamp} {si : SignIns} {outside : List Id} {roots : List (Id × Nat)}
     (hp : placed Table.v3 a started = true)
-    (hbs : ∀ st ∈ a.starts, startBacked Table.v3 a started sent ended now si st outside = true)
+    (hbs : ∀ st ∈ a.starts, startBacked Table.v3 a started sent ended now si st outside roots = true)
     (hf : a.place ≠ .fixed) : startsState a = none := by
   cases hs : startsState a with
   | none => rfl

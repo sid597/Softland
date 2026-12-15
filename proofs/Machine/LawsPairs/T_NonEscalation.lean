@@ -1,5 +1,7 @@
 import Machine.LawsDefs
 import Machine.Laws.T_NonEscalation
+import Machine.Reached
+import Machine.NextAct
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
 
@@ -164,9 +166,110 @@ def agSetGlobalRule : Act :=
 #guard verdicts .v3 b3Ag aBase3 (hHand ++ [lendHand, agSetGlobalRule]) == [T, T, T, T, T]
 #guard (let l := run .v3 b3Ag aBase3 (hHand ++ [lendHand])
   -- edition 3: law 22 with K259 (C2, K311): `takesT` reads a lent hand as its hand (was `takesT`)
-  !takesT l.state agSetGlobalRule && !takesTHere l.state agSetGlobalRule &&
-    standsOnPieceOf l.state agSetGlobalRule .globalRule)
+  -- run 4 (K308, K311): T's own `takesTHere` and `standsOnPieceOf` gave way to
+  -- LawsDefs' `takesT` and `standsOnHandOf`
+  !takesT l.state agSetGlobalRule && standsOnHandOf l.state agSetGlobalRule .globalRule)
 #guard (verdicts .v3 b3Ag aBase3
   (hHand ++ [lendHand, endOf 664 (me 4) .policy [660], agSetGlobalRule])).getLast? != some T
 
 end Machine.LawsPairs
+
+/-! ## Run 4: pairs on reached lines (rule 4, K314)
+
+Every history below starts where a deploy leaves the machine (`tD`, which is
+`Deploy.ok` and holds nothing for an agent) and runs at lane 5, each act
+finding its base point (`Whole.pointsExist`): each line it reaches is a
+`ReachedLane`, `ok h` is the Bool half of `ReachedWhole`, and the next act is
+`nextActAt`'s at a lane. Run under `Table.v5`, ids as it makes them. Person 1
+makes the lane and owns it (seat `S`), alone, with T = 1. -/
+
+namespace Machine.LawsPairs.T4
+
+open Machine Machine.Laws
+
+def pers (n : Nat) : Sender := { who := .person n, verifier := 7 }
+def tD : Deploy :=
+  { seats := [⟨101, 1, 1⟩], T := 1, stateId := 100, ways := [(90, 7)],
+    keys := [(91, 1, 11)], persons := [(94, 1), (97, 4), (98, 5)] }
+def aid (s : Sender) (v : Nat) : ActId := .picked s.who 0 v
+def mid (s : Sender) (v : Nat) (i : Nat := 0) : Id := ⟨aid s v, i⟩
+def mk (s : Sender) (v owner : Nat) : Act :=
+  let i := aid s v
+  { id := i, sender := s, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+def S : Id := mid (pers 1) 10 1
+def L : Id := mid (pers 1) 10 0
+def OS : Id := mid (pers 1) 10 2
+def give (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := mid s v, kind := .given, holder := to, payload := .body (.right r),
+                 src := some src }], standsOn := [src] }
+/-- The close of lane 5 (law 17: closing takes T), citing the voices `vs`. -/
+def shut (vs : List Id) : Act :=
+  { id := aid (pers 1) 70, sender := pers 1, place := .fixed, ends := [L], standsOn := OS :: vs }
+/-- Person 1's voice for `target`, under the current owner state. -/
+def vote (target : Act) : Act :=
+  { id := aid (pers 1) 60, sender := pers 1, place := .fixed,
+    starts := [{ id := mid (pers 1) 60, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (Table.v5.idsOf target)) (some OS), src := some S,
+                 hangs := true }], standsOn := [S] }
+def V : Id := mid (pers 1) 60
+def wOf (h : List Act) : Whole := Whole.run Table.v5 (Whole.begin tD [5]) (h.map (.lane 5))
+def ok (h : List Act) : Bool :=
+  tD.ok && Whole.pointsExist Table.v5 (Whole.begin tD [5]) (h.map (.lane 5))
+def lineOf (h : List Act) : Line := ((wOf h).lanes.line 5).getD ⟨{}, []⟩
+def vs (h : List Act) : List Verdict := (lineOf h).verdicts
+def h0 : List Act := [mk (pers 1) 10 1]
+
+-- the hypotheses hold together on a reached line: the deploy is ok, the lane
+-- is reached, its owner state is at law 53's defaults, and the close takes T
+#guard tD.ok && ok h0 && voicesAtTheirDefaults (lineOf h0).state &&
+  takesT (lineOf h0).state (shut []) && !standsOnHandOf (lineOf h0).state (shut []) .globalRule
+-- part 1: the close on the owner's own voice is taken; with no voice, refused
+#guard ok (h0 ++ [vote (shut [V]), shut [V]]) &&
+  vs (h0 ++ [vote (shut [V]), shut [V]]) == [.taken, .taken, .taken]
+#guard ok (h0 ++ [shut []]) && vs (h0 ++ [shut []]) == [.taken, .refused .backed]
+-- part 4: the owner gives person 4 all of part 5 (taken); person 4, holding
+-- nothing, gives from the owner's seat (refused, law 59: not hers is not there)
+#guard ok (h0 ++ [give (pers 1) 20 S (.person 4) ⟨5, true, true, true⟩]) &&
+  vs (h0 ++ [give (pers 1) 20 S (.person 4) ⟨5, true, true, true⟩]) == [.taken, .taken]
+#guard vs (h0 ++ [give (pers 4) 20 S (.person 5) ⟨5, true, true, true⟩]) ==
+  [.taken, .refused .live]
+
+end Machine.LawsPairs.T4
+
+/-! ## Run 4, stage 3, the second mend: a lend of a right to make lanes
+
+The breaker's history (`BreakT.nonEscalation_false`): at `Reached.lean`'s base
+after `giveMaker` and `hers`, person 4 lends her maker right to her agent 9
+(`lendMaker`, law 55), and the base takes it. Part 4 now reads such a lend
+through `lendsHerMakerRight`: it holds of that lend, and fails for a lend to
+an agent made from person 5 and for a lend sent by person 5, both refused. -/
+
+namespace Machine.LawsPairs.T5
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def hTa : List Arrival := [.base giveMaker, .base hers]
+def wTa : Whole := Whole.run Table.v5 (Whole.begin d1 [5]) hTa
+def lTa : Line := wTa.base.1
+def bTa : BaseRecord := wTa.base.2
+def aTa : Act := { lendMaker with stamp := { base := bTa.length } }
+def aOther : Act := { aTa with starts := aTa.starts.map (fun s => { s with holder := .agent ⟨5, 9⟩ }) }
+def aNot : Act := { aTa with sender := { aTa.sender with who := .person 5 } }
+def makerOk (s : State) (a : Act) : Bool :=
+  a.starts.all (fun st => !(st.kind == .lent && st.payload == .body .none) ||
+    lendsHerMakerRight s a st)
+
+#guard d1.ok && Whole.pointsExist Table.v5 (Whole.begin d1 [5]) hTa &&
+  lTa.answer Table.v5 bTa aTa == .judged .taken && voicesAtTheirDefaults lTa.state &&
+  aTa.starts.any (fun st => st.kind == .lent && st.payload == .body .none) &&
+  makerOk lTa.state aTa
+#guard lTa.answer Table.v5 bTa aOther == .judged (.refused .backed) && !makerOk lTa.state aOther
+#guard lTa.answer Table.v5 bTa aNot == .judged (.refused .code) && !makerOk lTa.state aNot
+
+end Machine.LawsPairs.T5

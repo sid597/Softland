@@ -304,3 +304,36 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   check); D's Live has no input for what she may see or what a voice counts:
   a Live input the harness passes, as `:outside` is. With the act-door
   sentence, after the sort.
+- 21:55 (`date`) The sort returned (about 4 min; changed no code): of the
+  step's 527 differences (8: 56; 9: 329 and 142 on new kinds), a fault of the
+  frozen core 0 (worked by hand; an unread history of an `order` group could
+  still hide one), a build's own 77 (C 34, B 24, F 18, D or F 1), a check not
+  built 269 (sign-in 267, K234; a key's signature 2, K235), the harness's 181.
+  All by hand from each group's smallest history. Committed `74c69642`.
+- 21:57 Started: the harness's fourth round (its 181; D's two Live inputs;
+  `:a-refused-act-uses-its-id?` dropped); B's third round (24), C's third
+  (34), F's second (18 and the one of D or F). The act-door sentence after
+  the harness's round.
+- C's third round returned: `e4b58322` on `path2/voices`, worktree clean by
+  its report. Two "I am here"s or two challenges in one act now taken, as the
+  core takes them (the laws leave it open; rule 8): 11. The 23
+  "voices-cited" are not C's: C counts only cited voices; the machine refuses
+  `backed` on h50 and h234 for a cause not found (by hand, h50 should pass).
+  Sent to the harness's fourth round: the harness's reading, or a fault of
+  the core found after the freeze. C's sentence to be run by the runner with
+  the whole harness after that round.
+- F's second round returned: `bc07c988` on `path2/allowed-intents`. Sentence 7
+  as before (table alone, 0 of 60,000). F's count now counts rows, gives,
+  lends, releases by kind, as `countFor` (law 19). The rest of its 18: the
+  harness's (`join.clj` `root-of` gives an agent the root of its lend, law 43
+  says the person whose agent it is; `run-history` passes no `:kind`) and D's
+  (`sits-at?` compares F's place word with `=`; readNeon13Red is D's
+  `placed?`, law 57). Harness points sent to the fourth round; D's go to D's
+  third round.
+- B's third round returned: `fc587a88` on `path2/stands`, clean by its report.
+  Sentence 3 green before and after (0 of 138,146). All 24 of its step
+  differences mended to the core (a right's part read apart from the act's
+  place, law 29; the lend of a hand, C2; a right narrowed to one exact act,
+  `may-write`; `released?` as narrowed; another's voice, law 59). 20 of them
+  need the harness to pass B more (`b-holds`, `join/standing`'s `:write`,
+  `:released?`): sent to the fourth round.

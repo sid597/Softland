@@ -1,4 +1,5 @@
 import Machine.Statements
+import Machine.Contract
 
 /-!
 # What every proof stands on
@@ -15,65 +16,82 @@ open Machine
 
 /-! ## Distinct lists -/
 
-theorem distinct_iff : ∀ {l : List Nat}, distinct l = true ↔ l.Nodup
+theorem distinct_iff {α : Type} [BEq α] [LawfulBEq α] : ∀ {l : List α}, distinct l = true ↔ l.Nodup
   | [] => by simp [distinct]
   | x :: xs => by simp [distinct, distinct_iff (l := xs)]
 
 /-! ## The step, taken apart -/
 
 /-- The ids of the base a sender stands on in a draft (law 55), as `judge` reads them. -/
-def outsideOf (t : Table) (base : BaseRecord) (s : State) (a : Act) : List Id :=
-  if t.lanesAreMade then draftStanding (base.at (judgingPoint t s a).base) s a else []
+abbrev outsideOf (t : Table) (base : BaseRecord) (s : State) (a : Act) : List Id :=
+  Contract.outsideOf t base s a
+
+/-- The draft's standing in the base, with the person at its root. -/
+abbrev rootsOf (t : Table) (base : BaseRecord) (s : State) (a : Act) : List (Id × Nat) :=
+  Contract.rootsOf t base s a
 
 /-- What `hiddenIsMissing` asks of the ids an act ends (law 36). -/
 def hiddenBad (t : Table) (s : State) (a : Act) : Bool :=
   t.hiddenIsMissing &&
     !a.ends.all (fun e => (find s.started e).all (seesItem s a.sender.who))
 
+theorem signInsFor_eq (t : Table) (base : BaseRecord) (s : State) (a : Act) :
+    Contract.siOf t base s a = signInsFor t base s a := by
+  unfold Contract.siOf signInsFor Contract.nowOf
+  rw [Contract.judgingPoint_idsOf, Contract.idsOf_stamp]
+
 theorem judge_taken_iff {t : Table} {base : BaseRecord} {s : State} {a : Act} :
     judge t base s a = .taken ↔
-    (liveWith t.staleInLive a s.started s.ended (outsideOf t base s a) = true ∧
-    Backed a s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
-      (outsideOf t base s a) = true ∧
-    refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
-      (base.at (judgingPoint t s a).base)
-      (levelAt t s (judgingPoint t s a) a) t.code = none) ∧ hiddenBad t s a = false := by
-  have e : judge t base s a =
-      if !(liveWith t.staleInLive a s.started s.ended (outsideOf t base s a)) ||
-          hiddenBad t s a then .refused .live
-      else if !Backed a s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
-          (outsideOf t base s a) then
-        .refused (if placed t a s.started then .backed else .code)
-      else
-        match refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
-          (base.at (judgingPoint t s a).base)
-          (levelAt t s (judgingPoint t s a) a) t.code with
-        | some w => .refused w
-        | none => .taken := by
-    unfold judge outsideOf hiddenBad signInsFor
-    rfl
-  rw [e]
-  cases liveWith t.staleInLive a s.started s.ended (outsideOf t base s a) <;>
-    cases hiddenBad t s a <;>
-    cases Backed a s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
-      (outsideOf t base s a) <;>
-    cases refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
-      (base.at (judgingPoint t s a).base)
-      (levelAt t s (judgingPoint t s a) a) t.code <;> simp
+    (liveWith t.staleInLive (t.idsOf a) s.started s.ended (outsideOf t base s a) = true ∧
+    Backed (t.idsOf a) s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
+      (outsideOf t base s a) (rootsOf t base s a) = true ∧
+    refuser (t.idsOf a) (viewOf t s (t.idsOf a) (base.at (judgingPoint t s a).base).agents)
+      (openFor t s) (base.at (judgingPoint t s a).base)
+      (levelAt t s (judgingPoint t s a) (t.idsOf a)) t.code = none) ∧
+      (namesHers s (t.idsOf a) (outsideOf t base s a) = true ∧
+        (∀ i ∈ a.standsOn, (find s.started i).all (fun it =>
+          it.kind != .voice || it.holder == a.sender.who ||
+            (match it.payload with
+             | .names c _ => c == contentOf (t.idsOf a)
+             | _ => false)) = true) ∧
+        hiddenBad t s a = false) := by
+  rw [Contract.judge_taken_iff, Contract.refusedLive_eq_false_iff]
+  have e1 := Contract.judgingPoint_idsOf t s a
+  have e2 := signInsFor_eq t base s a
+  have e3 : Contract.polOf t base s a = base.at (judgingPoint t s a).base := by
+    unfold Contract.polOf Contract.nowOf; rw [e1]
+  have e4 : Contract.nowOf t s a = judgingPoint t s a := by unfold Contract.nowOf; exact e1
+  unfold Contract.backedOk Contract.refusal
+  rw [e2, e3, e4]
+  have hb : hiddenBad t s a = false ↔ (t.hiddenIsMissing = true →
+      ∀ e ∈ a.ends, (find s.started e).all (seesItem s a.sender.who) = true) := by
+    unfold hiddenBad
+    cases t.hiddenIsMissing <;> simp
+  rw [hb]
+  constructor
+  · rintro ⟨⟨h1, h2, h3, h4⟩, h5, h6⟩
+    exact ⟨⟨h1, h5, h6⟩, h2, h3, h4⟩
+  · rintro ⟨⟨h1, h5, h6⟩, h2, h3, h4⟩
+    exact ⟨⟨h1, h2, h3, h4⟩, h5, h6⟩
 
 theorem judge_taken {t : Table} {base : BaseRecord} {s : State} {a : Act}
     (h : judge t base s a = .taken) :
-    liveWith t.staleInLive a s.started s.ended (outsideOf t base s a) = true ∧
-    Backed a s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
-      (outsideOf t base s a) = true ∧
-    refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
-      (base.at (judgingPoint t s a).base)
-      (levelAt t s (judgingPoint t s a) a) t.code = none :=
+    liveWith t.staleInLive (t.idsOf a) s.started s.ended (outsideOf t base s a) = true ∧
+    Backed (t.idsOf a) s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
+      (outsideOf t base s a) (rootsOf t base s a) = true ∧
+    refuser (t.idsOf a) (viewOf t s (t.idsOf a) (base.at (judgingPoint t s a).base).agents)
+      (openFor t s) (base.at (judgingPoint t s a).base)
+      (levelAt t s (judgingPoint t s a) (t.idsOf a)) t.code = none :=
   (judge_taken_iff.1 h).1
 
 theorem judge_taken_hidden {t : Table} {base : BaseRecord} {s : State} {a : Act}
     (h : judge t base s a = .taken) : hiddenBad t s a = false :=
-  (judge_taken_iff.1 h).2
+  (judge_taken_iff.1 h).2.2.2
+
+theorem judge_taken_names {t : Table} {base : BaseRecord} {s : State} {a : Act}
+    (h : judge t base s a = .taken) :
+    namesHers s (t.idsOf a) (outsideOf t base s a) = true :=
+  (judge_taken_iff.1 h).2.1
 
 @[simp] theorem step_snd (t : Table) (base : BaseRecord) (s : State) (a : Act) :
     (step t base s a).2 = judge t base s a := rfl
@@ -81,7 +99,7 @@ theorem judge_taken_hidden {t : Table} {base : BaseRecord} {s : State} {a : Act}
 theorem step_taken {t : Table} {base : BaseRecord} {s : State} {a : Act}
     (h : judge t base s a = .taken) :
     (step t base s a).1 =
-      s.take a (judgingPoint t s a)
+      s.take (t.idsOf a) (judgingPoint t s a)
         (actRoot a s.started (base.at (judgingPoint t s a).base).agents) := by
   simp [step, h]
 
@@ -107,6 +125,53 @@ theorem newItems_ids (a : Act) (now : Stamp) (root : Party) :
     (newItems a now root).map (·.id) = a.starts.map (·.id) := by
   simp [newItems, Function.comp_def]
 
+/-! ## The act as the gate reads it: `t.idsOf a` against `a` -/
+
+theorem mem_madeStarts {x : ActId} : ∀ {i : Nat} {l : List Start} {st' : Start},
+    st' ∈ madeStarts x i l → ∃ st ∈ l, st' = { st with id := st'.id }
+  | _, [], _, h => by simp [madeStarts] at h
+  | i, st :: rest, st', h => by
+    simp only [madeStarts, List.mem_cons] at h
+    rcases h with h | h
+    · exact ⟨st, List.mem_cons_self .., by subst h; rfl⟩
+    · obtain ⟨s0, hs0, he⟩ := mem_madeStarts h
+      exact ⟨s0, List.mem_cons_of_mem _ hs0, he⟩
+
+theorem madeStarts_of_mem {x : ActId} : ∀ {i : Nat} {l : List Start} {st : Start},
+    st ∈ l → ∃ st' ∈ madeStarts x i l, st' = { st with id := st'.id }
+  | _, [], _, h => by simp at h
+  | i, s0 :: rest, st, h => by
+    simp only [List.mem_cons] at h
+    rcases h with h | h
+    · subst h; exact ⟨{ st with id := ⟨x, i⟩ }, by simp [madeStarts], rfl⟩
+    · obtain ⟨st', hs', he⟩ := madeStarts_of_mem (x := x) (i := i + 1) h
+      exact ⟨st', by simp [madeStarts, hs'], he⟩
+
+theorem madeStarts_length {x : ActId} : ∀ {i : Nat} {l : List Start},
+    (madeStarts x i l).length = l.length
+  | _, [] => rfl
+  | i, _ :: rest => by simp [madeStarts, madeStarts_length (x := x) (i := i + 1) (l := rest)]
+
+/-- An item the gate reads in `t.idsOf a` is one of `a`'s, its id aside. -/
+theorem mem_of_idsOf_starts {t : Table} {a : Act} {st' : Start}
+    (h : st' ∈ (t.idsOf a).starts) : ∃ st ∈ a.starts, st' = { st with id := st'.id } := by
+  unfold Table.idsOf at h; split at h
+  · exact mem_madeStarts h
+  · exact ⟨st', h, rfl⟩
+
+/-- Each of `a`'s items is one the gate reads in `t.idsOf a`, its id aside. -/
+theorem idsOf_starts_of_mem {t : Table} {a : Act} {st : Start}
+    (h : st ∈ a.starts) : ∃ st' ∈ (t.idsOf a).starts, st' = { st with id := st'.id } := by
+  unfold Table.idsOf; split
+  · exact madeStarts_of_mem h
+  · exact ⟨st, h, rfl⟩
+
+theorem idsOf_starts_length (t : Table) (a : Act) :
+    (t.idsOf a).starts.length = a.starts.length := by
+  unfold Table.idsOf; split
+  · exact madeStarts_length
+  · rfl
+
 /-! ## `Live`, taken apart -/
 
 theorem live_parts {m : Stale} {a : Act} {started : List Item} {ended : List Id}
@@ -130,8 +195,8 @@ theorem live_parts {m : Stale} {a : Act} {started : List Item} {ended : List Id}
   · intro i hi
     have := h4 i hi
     simp only [Bool.or_eq_true, Bool.and_eq_true, List.contains_iff_mem, Bool.not_eq_true'] at this
-    rcases this with h | ⟨h, h'⟩
-    · exact .inl h
+    rcases this with h | ⟨⟨h, h'⟩, _⟩
+    · exact .inl h.1
     · exact .inr ⟨h, h'⟩
 
 /-- Where nothing stands outside, an act stands only on what stands. -/
@@ -260,7 +325,7 @@ theorem chainLive_append {started more : List Item} {ended : List Id} :
           have h2 : chainLive started ended f j = true := by simpa [hh, hs] using h.2
           simpa using chainLive_append h2
 
-theorem contains_append_singleton (l : List Nat) (x i : Nat) :
+theorem contains_append_singleton {α : Type} [BEq α] [LawfulBEq α] (l : List α) (x i : α) :
     (l ++ [x]).contains i = (l.contains i || i == x) := by
   rw [Bool.eq_iff_iff]
   simp
@@ -369,16 +434,7 @@ theorem Stamp.le_later_right (a b : Stamp) : b.le (a.later b) :=
 functions, and it is `taken`. -/
 theorem answer_taken {t : Table} {base : BaseRecord} {l : Line} {a : Act}
     (h : l.answer t base a = .judged .taken) : judge t base l.state a = .taken := by
-  unfold Line.answer at h
-  split at h
-  · exact Answer.judged.inj h
-  · split at h
-    · cases h
-    · split at h
-      · split at h <;> cases h
-      · split at h
-        · cases h
-        · exact Answer.judged.inj h
+  exact Contract.Line.answer_taken h
 
 /-- Where the table does not read the record first, the line's answer is the
 verdict of the three functions. -/
@@ -404,7 +460,7 @@ theorem lineStep_state (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
 theorem lineStep_record (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
     (l.step t base a).record =
       match l.answer t base a with
-      | .judged v => l.record ++ [⟨a, v, judgingPoint t l.state a,
+      | .judged v => l.record ++ [⟨t.idsOf a, v, judgingPoint t l.state a,
           actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩]
       | _ => l.record := by
   unfold Line.step
@@ -415,7 +471,7 @@ three functions take it. -/
 theorem lineStep_cases (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
     (l.step t base a).state = l.state ∨
       (l.answer t base a = .judged .taken ∧ judge t base l.state a = .taken ∧
-        (l.step t base a).state = l.state.take a (judgingPoint t l.state a)
+        (l.step t base a).state = l.state.take (t.idsOf a) (judgingPoint t l.state a)
           (actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents)) := by
   rw [lineStep_state]
   by_cases h : l.answer t base a = .judged .taken

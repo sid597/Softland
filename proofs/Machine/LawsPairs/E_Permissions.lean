@@ -393,7 +393,7 @@ def hG : List Act := h0 ++ [gFull, g45]
   let s := (lineOf t hG).state
   [eEnd (pers 5) 40 (.part 5) [G5] [], eEnd (pers 4) 40 (.part 5) [G5] [G],
    eEnd (pers 1) 40 (.part 5) [G5] [S], eEnd ag9 40 (.part 5) [G5] []].map
-    (fun a => endBacked Table.v3 a s.started [] s.ended {} G5) == [true, true, true, false]
+    (fun a => endBacked t a s.started [] s.ended {} G5) == [true, true, true, false]
 
 -- whoMayEndAPermissionMaySeeIt, aPermissionIsSeenByTheSameFour: the owner, the
 -- giver and the holder see G5, agent 9 does not; once G is ended its giver
@@ -474,6 +474,63 @@ def hN : List Act :=
   let h := h0 ++ [gFull, eControl (pers 4) 70 G 5 .limit (.num 1),
     eControl (pers 1) 71 S 5 .limit (.num 1)]
   ok t h && vs t h == [.taken, .taken, .refused .backed, .taken]
+
+/-! ### Run 4, after the break (fable's five, checked in Lean)
+
+Each history below is the breaker's, under `Table.v5`; each guard shows what
+the mended statement now reads of it. -/
+
+-- whoMaySee: person 1 narrows G2 (see on part 5) with a right on part 6; the
+-- narrowing is taken and person 4 may not see part 5. The mended statement
+-- asks each narrowing's right to cover part 5 itself, which this one does not.
+def hW6 : List Act := h0 ++ [gSee, eNarrow (pers 1) 50 G2 (.person 4) ⟨6, true, false, false⟩ [S]]
+#guard ok Table.v5 hW6 && vs Table.v5 hW6 == [.taken, .taken, .taken] &&
+  !maySee (lineOf Table.v5 hW6).state (.person 4) (.part 5) &&
+  (lineOf Table.v5 hW6).state.started.any (fun n => n.kind == .narrowing && n.src == some G2 &&
+    (match n.payload with
+     | .body (.right x) => x.see && x.covers != .part 5
+     | _ => false))
+
+-- aNarrowingKeepsTheIdAndCapsWhatWasLent: a give on one exact act narrowed to
+-- another exact act of the same part is taken; what is left keeps the old
+-- cover, not within the narrowing's, and gives no flag, so the mended cover
+-- halves (said of a right with a flag) do not ask it.
+def exA : Right := ⟨.exact 5 ⟨[1]⟩, true, true, false⟩
+def exB : Right := ⟨.exact 5 ⟨[2]⟩, true, true, false⟩
+def hX : List Act :=
+  h0 ++ [eGive (pers 1) 24 S (.person 4) exA, eNarrow (pers 1) 50 (mid (pers 1) 24) (.person 4) exB [S]]
+#guard ok Table.v5 hX && vs Table.v5 hX == [.taken, .taken, .taken] &&
+  ((find (lineOf Table.v5 hX).state.started (mid (pers 1) 24)).bind
+    (fun it => rightNow (lineOf Table.v5 hX).state.started it (.part 5))).any
+    (fun r => !r.covers.within exB.covers && !(r.see || r.write || r.give))
+
+-- aWriteNeedsTheRightToWrite: person 4 holds write on one exact act, the row as
+-- the gate reads it; she sends it with an id of her own (999). It is taken;
+-- her right reaches the row as the gate reads it and not as sent.
+def GC : Id := mid (pers 1) 23
+def rowW : Act :=
+  { id := aid (pers 4) 60, sender := pers 4, place := .part 5,
+    starts := [{ id := 999, kind := .row, holder := .person 4, payload := .body (.row (.value 1)),
+                 slot := some (1, 1), src := some GC }], standsOn := [GC] }
+def covW : Right := ⟨Covers.act (contentOf (Table.v5.idsOf rowW)), false, true, false⟩
+#guard
+  let h := h0 ++ [eGive (pers 1) 23 S (.person 4) covW, rowW]
+  ok Table.v5 h && vs Table.v5 h == [.taken, .taken, .taken] &&
+    covW.reaches (Table.v5.idsOf rowW) && !covW.reaches rowW
+
+-- anOwnerHoldsEveryPartOfHerLane: what her ownership gives, read as the gate
+-- reads it (`rightNow`), is every right on a part nobody named
+#guard ((find (lineOf Table.v5 hG).state.started S).bind
+  (fun it => rightNow (lineOf Table.v5 hG).state.started it (.part 77))) ==
+    some ⟨77, true, true, true⟩
+
+-- aPermissionIsOnOnePartAndGivesWhatItSays: a cover of one exact act reaches no
+-- act that says something else (a row of another value, same part, same source)
+#guard
+  let x := Table.v5.idsOf (eRow (pers 4) 60 5 G)
+  let y : Act := { x with starts := x.starts.map (fun st => { st with payload := .body (.row (.value 2)) }) }
+  let r : Right := ⟨Covers.act (contentOf x), false, true, false⟩
+  r.reaches x && !r.reaches (Table.v5.idsOf y) && contentOf (Table.v5.idsOf y) != contentOf x
 
 end Machine.LawsPairs.E4
 
