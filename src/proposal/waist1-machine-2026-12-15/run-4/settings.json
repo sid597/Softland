@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "defaultMode": "auto",
+    "denyInsteadOfPrompting": true,
+    "additionalDirectories": [
+      "/mnt/data/projects/Softland-path2-stands",
+      "/mnt/data/projects/Softland-path2-voices",
+      "/mnt/data/projects/Softland-path2-line-editions",
+      "/mnt/data/projects/Softland-path2-read-cover-fence",
+      "/mnt/data/projects/Softland-path2-allowed-intents",
+      "/mnt/data/projects/Softland-path2-conformance"
+    ]
+  }
+}

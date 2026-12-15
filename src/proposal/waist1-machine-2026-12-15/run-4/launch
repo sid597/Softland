@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Starts the runner of run 4: Claude Code on opus at high effort, in auto mode,
+# with the settings of settings.json for this session only (a question nobody
+# answers is refused; the six build worktrees are working directories).
+#
+#   launch           start the run
+#   launch --print   show the command and the first line, and start nothing
+set -euo pipefail
+
+ROOT=/mnt/data/projects/Softland
+R4=src/proposal/waist1-machine-2026-12-15/run-4
+LINE="Read and execute $R4/OPENER.md. Use a workflow for stage 3, up to 60 agents."
+
+cd "$ROOT"
+
+# The settings must parse, and every worktree they name must exist.
+python3 - "$R4/settings.json" <<'PY'
+import json, os, sys
+s = json.load(open(sys.argv[1]))
+p = s["permissions"]
+assert p["denyInsteadOfPrompting"] is True, "denyInsteadOfPrompting is not on"
+missing = [d for d in p["additionalDirectories"] if not os.path.isdir(d)]
+if missing:
+    sys.exit("missing worktree: " + ", ".join(missing))
+PY
+
+if [ "${1:-}" = "--print" ]; then
+  printf 'cd %s\n' "$ROOT"
+  printf 'claude --model opus --effort high --permission-mode auto -n run-4 --settings %s\n\n' "$R4/settings.json"
+  printf 'First line:\n%s\n' "$LINE"
+  exit 0
+fi
+
+exec claude --model opus --effort high --permission-mode auto -n run-4 \
+  --settings "$R4/settings.json" "$LINE"
