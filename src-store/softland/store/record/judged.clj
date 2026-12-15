@@ -32,14 +32,23 @@
           (:record line))))
 
 (defn row
+  "A row keeps the act's chain of causes where it has a cause (law 44), so
+  that the stamp of a later act caused by it can be held to it. A row with no
+  `:chain` is of an act with no cause: its chain is 0."
   [act verdict point]
-  {:act       (:id act)
-   :digest    (:digest act)
-   :verdict   verdict
-   :place     (:place act)
-   :judged-at point
-   :door-time (get-in act [:stamp :time])
-   :who       (:sender act)})
+  (cond-> {:act       (:id act)
+           :digest    (:digest act)
+           :verdict   verdict
+           :place     (:place act)
+           :judged-at point
+           :door-time (get-in act [:stamp :time])
+           :who       (:sender act)}
+    (:cause act) (assoc :chain (get-in act [:cause :chain]))))
+
+(defn chain-of
+  "The chain of causes of the act a row keeps: 0 for an act with no cause."
+  [row]
+  (or (:chain row) 0))
 
 (defn add-row
   "Adds a row and nothing else: an arrival whose id is not its sender's own

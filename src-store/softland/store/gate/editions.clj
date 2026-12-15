@@ -23,8 +23,10 @@
     :max-causes        the longest chain of causes (law 44). Default nil: no
                        length is refused.
     :released?         fn of the line, the act and the place of its cause:
-                       it stands on a release from there (law 45); the place
-                       is nil for a cause in another lane. Default: never.
+                       it stands on a release from there (law 45). A cause
+                       in another lane is refused, release or not (law 45,
+                       fourth pass: a write into another lane goes as an
+                       intent). Default: never.
     :refuse-an-act-that-does-nothing?   default true (PASS-3 L20).
     :a-refused-act-uses-its-id?         default true (law 54; PASS-3 L25).
     :kinds             kind -> {:sits … :naming …}. `:sits` is `:part` for
@@ -110,36 +112,49 @@
     (and (integer? chain) (<= 1 chain) (or (nil? max-causes) (<= chain max-causes)))))
 
 (defn cause-true-to-the-line?
-  "Where the line holds the act that fired the reaction, that act was taken
-  and sat where the stamp says. Where it does not, the cause is in another
-  lane (law 3), and the stamp names no place.
-
-  Not checked: that the chain of the act the line holds was one shorter. The
-  row of the record keeps no chain (a missing shape)."
+  "Where the line holds the act that fired the reaction, that act was taken,
+  sat where the stamp says, and its chain was one shorter (law 44). Where it
+  does not, the cause is in another lane (law 3), and the stamp names no
+  place. An act with no cause is true to any line."
   [line act]
-  (let [{cause-act :act cause-place :place} (:cause act)
-        held (judged/held line cause-act)]
-    (if held
-      (and (= :taken (:verdict held))
-           (some? cause-place)
-           (= cause-place (:place (judged/held-row line cause-act))))
-      (nil? cause-place))))
+  (let [{cause-act :act cause-place :place chain :chain} (:cause act)
+        held (when (:cause act) (judged/held line cause-act))]
+    (cond
+      (nil? (:cause act)) true
+      held (let [row (judged/held-row line cause-act)]
+             (and (= :taken (:verdict held))
+                  (some? cause-place)
+                  (= cause-place (:place row))
+                  (= chain (inc (judged/chain-of row)))))
+      :else (nil? cause-place))))
 
 (defn cause-in-its-place?
   "The act sits in the place of its cause unless it stands on a release from
-  there (law 45). A cause in another lane always needs a release."
+  there (law 45). A cause in another lane is refused, release or not (law 45,
+  fourth pass): a write into another lane goes as an intent."
   [line act released?]
   (let [cause-place (get-in act [:cause :place])]
-    (or (and (some? cause-place) (= cause-place (:place act)))
-        (boolean (released? line act cause-place)))))
+    (and (some? cause-place)
+         (or (= cause-place (:place act))
+             (boolean (released? line act cause-place))))))
+
+(defn cause-untrue-to-the-record?
+  "A stored reaction's act whose cause is not true to the line's record. The
+  step asks it before any verdict function, as it asks the record of ids;
+  only a stored reaction's cause is held against the record."
+  [line act reaction?]
+  (and (some? (:cause act))
+       (boolean (reaction? (:sender act)))
+       (not (cause-true-to-the-line? line act))))
 
 (defn cause-fault?
+  "The cause as standing asks it: sent by a stored reaction, its id made from
+  its cause, its chain within the maximum, in the place of its cause."
   [line act {:keys [reaction? made-from-cause? max-causes released?]}]
   (not (and (cause-sent-by-a-reaction? act reaction?)
             (or (nil? (:cause act))
                 (and (made-from-cause? act)
                      (cause-chain-short-enough? act max-causes)
-                     (cause-true-to-the-line? line act)
                      (cause-in-its-place? line act released?))))))
 
 (defn sits-at? [sits place]
@@ -148,11 +163,14 @@
     (and (some? sits) (= sits place))))
 
 (defn placed?
-  "One act, one place (law 57): what it starts sits where its kind sits, and
-  what it ends sits where the act sits. The place is not the sender's to
-  choose."
+  "One act, one place (law 57): what it starts sits where its kind sits, or,
+  for a lend, where what it is lent from sits; and what it ends sits where
+  the act sits. The place is not the sender's to choose."
   [line act kinds]
-  (and (every? #(sits-at? (get-in kinds [(:kind %) :sits]) (:place act)) (:starts act))
+  (and (every? #(or (sits-at? (get-in kinds [(:kind %) :sits]) (:place act))
+                    (and (:hangs %) (some? (:src %))
+                         (= (:place act) (:place (live/item-of line (:src %))))))
+               (:starts act))
        (every? #(= (:place act) (:place (live/item-of line %))) (:ends act))))
 
 (defn once-per-slot?
@@ -172,9 +190,12 @@
               true))
           (:starts act)))
 
-(defn code-fault [line act kinds]
+(defn code-fault
+  "The code's own checks of the act's form, asked of every act whatever its
+  edition (`MACHINE.md` §6: the code is the first refuser at every level)."
+  [act kinds refuse-an-act-that-does-nothing?]
   (cond
-    (not (placed? line act kinds)) :place
+    (and refuse-an-act-that-does-nothing? (does-nothing? act)) :does-nothing
     (not (once-per-slot? act))     :slot
     (not (naming-kept? act kinds)) :slot))
 
@@ -184,27 +205,37 @@
   (get editions (:edition point)))
 
 (defn verdict
-  "The act's own form and cause are asked first; then Live; then where it
-  sits and what it puts in a slot; then the function of its edition."
+  "In the order of `MACHINE.md` §5: Live first; then the two parts of
+  standing this frame reads, where the act sits (a misplaced act is refused
+  in the code's name) and its cause; then the function of its edition, which
+  holds the rest of standing and the refusers. The code's own checks of the
+  act's form are the first refuser, so an edition's function asks them
+  before its other refusers; the frame asks them again of an act the edition
+  takes, so that no edition takes what the code refuses."
   [line act point {:keys [refuse-an-act-that-does-nothing? kinds editions] :as in}]
   (let [lived (live/live line act in)]
     (cond
-      (and refuse-an-act-that-does-nothing? (does-nothing? act)) [:refused :does-nothing]
-      (cause-fault? line act in)                                [:refused :cause]
-      (not (taken? lived))                                      lived
-      (code-fault line act kinds)                               [:refused (code-fault line act kinds)]
-      :else (if-let [judge (edition-of editions point)]
-              (judge line act point)
-              ;; A door stamps an edition this gate does not hold: it was
-              ;; deployed after the door. Refused, so that the gate stays
-              ;; total; a gate that holds the edition would judge it.
-              [:refused :no-edition]))))
+      (not (taken? lived))         lived
+      (not (placed? line act kinds)) [:refused :place]
+      (cause-fault? line act in)   [:refused :cause]
+      :else
+      (let [v (if-let [judge (edition-of editions point)]
+                (judge line act point)
+                ;; A door stamps an edition this gate does not hold: it was
+                ;; deployed after the door. Refused, so that the gate stays
+                ;; total; a gate that holds the edition would judge it.
+                [:refused :no-edition])]
+        (if-let [w (and (taken? v) (code-fault act kinds refuse-an-act-that-does-nothing?))]
+          [:refused w]
+          v)))))
 
 (defn arrive
   "What the line says to an act and what it becomes. The answer is
   `[:judged verdict]`; `[:again verdict]` for the same act under an id the
   line holds, which is not judged; or `[:used]` for another thing under it.
-  An act whose id is not made from its sender is refused and uses no id."
+  An act whose id is not made from its sender is refused and uses no id. A
+  stored reaction's act whose cause is not true to the record is refused
+  before any verdict function, as the record is read first."
   [line act opts]
   (let [in    (inputs opts)
         point (judging-point line act in)]
@@ -219,7 +250,9 @@
          :answer (if (= digest (:digest act)) [:again verdict] [:used])})
 
       :else
-      (let [v (verdict line act point in)]
+      (let [v (if (cause-untrue-to-the-record? line act (:reaction? in))
+                [:refused :cause]
+                (verdict line act point in))]
         {:line (if (or (taken? v) (:a-refused-act-uses-its-id? in))
                  (judged/keep-judged (if (taken? v) (take line act point) line) act v point)
                  (judged/add-row line act v point))

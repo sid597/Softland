@@ -321,7 +321,9 @@
          (= L (v (act :person.a 3 :ends [30])))
          (= L (v (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [999])))
          (= L (v (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [30])))
-         (= :taken (v (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [10 31])))
+         ;; an act stands on a right, never on a row (law 59)
+         (= L (v (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [10 31])))
+         (= :taken (v (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [31])))
          (= :taken (v (act :person.a 3 :ends [31]))))))
 
 ;; ---------------------------------------------------------------- sentence 11
@@ -418,8 +420,8 @@
          ;; its id is not made from its cause
          (= C (v (reacts F [:part 1] 1 :id [:reaction.r [:cause [:person.a 99]]]) {}))
          ;; a chain longer than the maximum
-         (= C (v (reacts F [:part 1] 2) {:max-causes 1}))
-         (= :taken (v (reacts F [:part 1] 2) {:max-causes 2}))
+         (= C (v (reacts F [:part 1] 1) {:max-causes 0}))
+         (= :taken (v (reacts F [:part 1] 1) {:max-causes 1}))
          ;; outside the place of its cause, with no release and with one
          (= C (v (reacts F [:part 1] 1 :place [:part 2] :starts [(row-start 61 :slot [3 3])]) {}))
          (= :taken (v (reacts F [:part 1] 1 :place [:part 2] :starts [(row-start 61 :slot [3 3])]
@@ -429,17 +431,20 @@
          (= C (v (reacts F [:part 2] 1 :place [:part 2] :stands-on [50]) {}))
          (= C (v (reacts [:person.a 2] [:part 1] 1) {}))
          (= C (v (reacts F nil 1 :stands-on [51]) {}))
-         ;; a cause the line does not hold is in another lane, and names no place
+         ;; a cause the line does not hold is in another lane, and names no
+         ;; place; it is refused, release or not (law 45, fourth pass)
          (= C (v (reacts [:person.z 1] [:part 1] 1) {}))
-         (= :taken (v (reacts [:person.z 1] nil 1 :stands-on [51]) {}))
+         (= C (v (reacts [:person.z 1] nil 1 :stands-on [51]) {}))
          (= C (v (reacts [:person.z 1] nil 1) {}))
+         ;; a chain that is not one longer than its cause's (law 44)
+         (= C (v (reacts F [:part 1] 2) {}))
          ;; a person's act with a cause, and a reaction's act with none
          (= C (v (act :person.a 9 :starts [(row-start 62 :slot [3 3])]
                       :cause {:act F :place [:part 1] :chain 1})
                  {}))
          (= C (v (act :reaction.r 9 :starts [(row-start 63 :slot [3 3])]) {}))
          ;; with no maximum set, no length is refused
-         (= :taken (v (reacts [:person.z 1] nil 1000 :stands-on [51]) {})))))
+         (e/cause-chain-short-enough? (reacts [:person.z 1] nil 1000) nil))))
 
 ;; ---------------------------------------------------------------- sentence 15: the pairs of Pairs.lean
 

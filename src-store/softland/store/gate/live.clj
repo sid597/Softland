@@ -35,13 +35,15 @@
   (every? #(started-and-not-ended? line %) (:ends act)))
 
 (defn stood-on-live?
-  "Each id the act stands on stands; one that sits in a slot is the latest of
-  its slot."
+  "Each id the act stands on stands, and is not a row: an act stands on a
+  right, a hand, a voice, an ownership or the owner state, never on a row
+  (law 59). One that sits in a slot is the latest of its slot."
   [line act stands?]
   (every? (fn [id]
             (and (stands? line id)
                  (let [it (item-of line id)]
-                   (or (nil? (:slot it)) (latest-of-slot? line it)))))
+                   (and (not= :row (:kind it))
+                        (or (nil? (:slot it)) (latest-of-slot? line it))))))
           (:stands-on act)))
 
 (defn named-latest?
