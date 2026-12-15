@@ -128,6 +128,8 @@ made true. Every line is a session's.
 - **Sitting #2** is done: [sitting-2-answers.md](sitting-2-answers.md), and
   `proofs/LAWS.md` at its fourth pass.
 - **Run 3** is [OPENER.md](OPENER.md), to run now. Open it in a Claude Code
-  session on opus at high effort (not max), in auto mode, with "Read and
-  execute src/proposal/waist1-machine-2026-12-15/run-3/OPENER.md".
+  session on opus at high effort (not max), started with the settings on
+  the opener's first lines, so that a question nobody answers is refused
+  and the run goes on; then type "Read and execute
+  src/proposal/waist1-machine-2026-12-15/run-3/OPENER.md".
 - **Run 4** has no prompt yet. It needs the shapes frozen and gate 2 green.

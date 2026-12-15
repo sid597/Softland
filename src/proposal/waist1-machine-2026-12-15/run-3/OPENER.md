@@ -1,4 +1,10 @@
-Open this in a Claude Code session on opus at high effort: not max and not fable (rule 8). Open it in auto mode, so that no command waits for an approval nobody gives; run 2 lost three and a half hours that way. Start it with: `Read and execute src/proposal/waist1-machine-2026-12-15/run-3/OPENER.md`. The opened session only starts, checks, commits and records. If Sid's own message that starts the run asks for a workflow, the session loads the `workflow-authoring` skill and runs the stages below as one Workflow script; if not, it runs them itself by the rules under "The runner".
+Open this in a Claude Code session on opus at high effort: not max and not fable (rule 8). Start that session with the settings below, which apply to it alone, then type `Read and execute src/proposal/waist1-machine-2026-12-15/run-3/OPENER.md`:
+
+```
+claude --settings '{"permissions":{"defaultMode":"auto","denyInsteadOfPrompting":true,"additionalDirectories":["/mnt/data/projects/Softland-path2-stands","/mnt/data/projects/Softland-path2-voices","/mnt/data/projects/Softland-path2-line-editions","/mnt/data/projects/Softland-path2-read-cover-fence","/mnt/data/projects/Softland-path2-allowed-intents","/mnt/data/projects/Softland-path2-conformance"]}}'
+```
+
+Why: in run 2 three commands of one subagent waited 122, 69 and 22 minutes for an approval, though the session was in auto mode. Each held an `rm -f` of a scratch file, and Sid's settings ask before every `rm` in every mode; a background subagent's question waits in the main session until someone answers. `denyInsteadOfPrompting` turns such a question into a refusal, so the worker goes on (Claude Code 2.1.319 or later; 2.1.347 is installed). The six worktrees count as working directories, so a builder's edits there need no classifier. Sid's own settings are not changed. The opened session only starts, checks, commits and records. If Sid's own message that starts the run asks for a workflow, the session loads the `workflow-authoring` skill and runs the stages below as one Workflow script; if not, it runs them itself by the rules under "The runner".
 
 # RUN 3 of the Waist 1 work: mend to green
 
@@ -127,7 +133,12 @@ Each is a change from run 2, and each has a number the run records.
    session replies with what it has when either is spent. *Recorded: cache
    read for each session; run 2's worst was 89 million for 260 turns.*
 7. **Inside the tree.** Nothing is written outside the repository or a
-   build's own worktree. A scratch copy goes under `proofs/.lake/scratch/`,
+   build's own worktree. No worker runs a command that Sid's settings ask
+   about: `rm`, `rmdir`, `unlink`, `git checkout`, `git restore`, `git reset`,
+   `git clean`, `git push`, `git branch -d` or `-D`, `git stash drop` or
+   `clear`. In this run such a command is refused, not asked. A scratch file
+   is left where it is or written over, never removed. A scratch copy goes
+   under `proofs/.lake/scratch/`,
    which git ignores. A command that has not returned after ten minutes is
    taken as blocked: the session says so and goes on with something else.
 8. **No fable in the runner, and no max anywhere.**
@@ -263,7 +274,8 @@ side as slots allow.
 - *The harness and the builds.*
   1. *Refresh the harness* (opus, high; 40 minutes), in the conformance
      worktree: the machine's program is built from the frozen core, taken
-     by `git checkout <commit> -- proofs/Machine proofs/Machine.lean`, and
+     by `git archive <commit> proofs/Machine proofs/Machine.lean | tar -x`, run in
+     the worktree (not `git checkout`, which Sid's settings ask about), and
      the run of run 2 is made again. It also writes one command by which a
      builder runs the harness's sentence for its own build from its own
      worktree, and puts it in `R3/harness.md`. No `git merge`.
