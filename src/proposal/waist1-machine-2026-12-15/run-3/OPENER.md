@@ -138,10 +138,32 @@ Each is a change from run 2, and each has a number the run records.
     runner reads `agy usage` before and after each batch and writes it into
     `R3/costs.md`; when the Claude week through agy falls under 25%, the
     rest run as subagents in Claude Code. The mends of the core and of the
-    statements, and the arbiter, are subagents in Claude Code. This is a
-    session's choice for Sid to turn: it spends his agy allowance to spare
-    his Claude Code one, and `R3/tools/usage.py` cannot read an agy run's
-    tokens, only `agy usage` its share of the limit.
+    statements, and the arbiter, are subagents in Claude Code. Sid kept
+    this route on 15 December, with the two conditions of rule 12. It
+    spends his agy allowance to spare his Claude Code one, and
+    `R3/tools/usage.py` cannot read an agy run's tokens, only `agy usage`
+    its share of the limit.
+12. **A worktree for each build worker, and `git status` after every
+    run.** agy runs with no sandbox here, so the fence is where a worker
+    starts and what the runner reads when it ends.
+    - A build worker (each of B to F, and the refresh of the harness) is
+      started inside its own worktree and nowhere else:
+      `cd /mnt/data/projects/Softland-path2-<name> && agy -p "Read and
+      execute <its brief, by full path>" --model claude-opus-5-5-high
+      --add-dir /mnt/data/projects/Softland > <log> 2>&1`. The main tree is
+      added so that it can read the laws, the frozen core and its brief
+      there; its brief says that it writes only in its worktree. One worker
+      to a worktree at a time, and no two builds share one.
+    - A worker in the main tree (a proof session, a breaker) has in its
+      brief the exact files it may write.
+    - After every run, through agy or not, the runner reads `git status` in
+      the main tree, and for a build also in that build's worktree, and
+      holds every changed path against the brief's list. For a build it
+      also reads `git log` there: the new commits are on that build's
+      branch only.
+    - A path outside the list is not committed. The runner writes it into
+      `R3/START.md` with the worker's name, starts nothing more on that
+      line of work, and lets the others go on.
 
 At most six workers at a time, however they are started.
 
@@ -228,8 +250,8 @@ side as slots allow.
      the run of run 2 is made again. It also writes one command by which a
      builder runs the harness's sentence for its own build from its own
      worktree, and puts it in `R3/harness.md`. No `git merge`.
-  2. *Each of B to F* (opus, high; 20 minutes; its own worktree and
-     branch). Given: its section of `G-report.md`, the command, the frozen
+  2. *Each of B to F* (opus, high; 20 minutes; started inside its own
+     worktree, on its own branch, as rule 12 says). Given: its section of `G-report.md`, the command, the frozen
      commit. It mends each difference where the law backs the machine, and
      is done when its own sentence of the harness is green, which it runs
      itself. A difference that waits on a question (the causes named under
@@ -292,9 +314,9 @@ missed is reported with the reason, and is not a reason to cut a check.
   Every brief has the same parts: the goal; what exists, with paths and
   line ranges; what done is; the judge; what not to touch; the budget; a
   last reply of at most ten lines.
-- At a return it does four things and no more: runs the judge itself,
-  commits the files by name, appends a line to `R3/START.md`, starts
-  whatever can now start.
+- At a return it does five things and no more: reads `git status` as
+  rule 12 says, runs the judge itself, commits the files by name, appends
+  a line to `R3/START.md`, starts whatever can now start.
 - When a slot is free and something could start on what is on disk, it
   starts it. It does not wait for a reply that the work does not need.
 - A session that has run one and a half times its budget is looked at: the
