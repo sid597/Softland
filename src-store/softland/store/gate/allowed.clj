@@ -131,15 +131,18 @@
   (when-let [c (over-a-ceiling (:ceilings in) act)] {:over c}))
 
 (defn seat-persons
-  "The persons of the seats of each owner state the act starts, as parties
-  (`:person-of`)."
+  "The persons of the seats of each owner state the act starts, as parties.
+  An owner state is {:seats :T}, or that map wrapped as `[:owners os]`; a
+  seat is a party, or a seat record {:id :person :weight} whose person
+  `:person-of` makes a party."
   [in act]
   (for [st (:starts act)
         :when (= :owner-state (:kind st))
-        :let [[k os] (:holds st)]
-        :when (= :owners k)
+        :let [h (:holds st)
+              os (if (and (vector? h) (= :owners (first h))) (second h) h)]
+        :when (map? os)
         s (:seats os)]
-    ((:person-of in) (:person s))))
+    (if (map? s) ((:person-of in) (:person s)) s)))
 
 (defn policy-objects
   "The base's policy judges the making of a lane, and nothing else on a

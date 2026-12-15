@@ -16,8 +16,8 @@ Judge: `proofs/compare/run build F <this worktree>` (sentence 7), seed 20261215.
 - **other, 9:** the timer-on shape (`closedTakesTimerOn`, law 20): the machine lets a voice for, and the owner act that only switches the silence timer on, through a closed lane. F takes `:timer-on?`/`:timer-on-shape?` now; the view prints no timer-on bit, so the harness cannot pass it.
 - **count, 80 (question):** what a limit counts (items an act starts, a hold among them, vs acts) is open: law 43, "Finer counts stay open (section L)"; G-report "For Sid". F still counts acts.
 
-## Not done (budget spent)
-- F's own `clojure -M:store -m softland.store.allowed-proof`: 13 of 13 before, **11 of 13 after**: sentences 3 (limit reach) and 10 (policy) now FAILED. Not diagnosed: likely the end-level change (sentence 3 reads a lift of a control at level 1) and the policy's new seat reading against the proof's `making` form (`:holds {:seats [s]}`, not `[:owners ...]`). The next session mends the proof or the code; nothing else rests on it.
+## F's own proof (`clojure -M:store -m softland.store.allowed-proof`)
+13 of 13 before; 11 of 13 after the first commit; 13 of 13 after the second. Cause of both reds: one thing, not the end level. `seat-persons` destructured the owner state as `[:owners os]`, and F's own form is `{:seats [party] :T}`, so it threw on every making (sentences 3 and 10 both make a lane). Code mended: it reads both forms, a seat as a party or as a seat record `{:person n}`. Proof mended to the law, sentence 10: `(making ada)` sat the agent in the seat; law 55, "A lane is born with one owner: the person who made it, or the person whose agent made it", so an agent's making now seats ann (`making ada ann`). Two lines added: a lane whose one owner is neither the maker nor the person at her root is refused by the policy.
 
 ## Commits
-On `path2/allowed-intents`: the one commit "Run 3, stage 2, build F: mend" (kinds.clj, allowed.clj, allowed_proof.clj, this report).
+On `path2/allowed-intents`: f924cb8a (the mend), and the proof mend after it (allowed.clj, allowed_proof.clj, this report). The harness is unchanged by the second: 707, table 3 fields.

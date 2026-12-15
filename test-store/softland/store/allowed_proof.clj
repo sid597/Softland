@@ -82,9 +82,13 @@
   {:sender ann :place :fixed-path :ends [:o2 :o3]
    :starts [{:kind :owner-state :slot [0 0] :replaces :s0 :holds {:seats [ann] :T 1}}]})
 (def ^:private close-act {:sender ann :place :fixed-path :ends [:open]})
-(defn- making [s] {:sender s :place :fixed-path
-                   :starts [{:kind :lane} {:kind :ownership :holds {:holder s}}
-                            {:kind :owner-state :slot [0 0] :holds {:seats [s] :T 1}}]})
+(defn- making
+  "The making of a lane by `s`, born with one owner, `owner` (by default `s`;
+  for an agent, the person whose agent it is, law 55)."
+  ([s] (making s s))
+  ([s owner] {:sender s :place :fixed-path
+              :starts [{:kind :lane} {:kind :ownership :holds {:holder owner}}
+                       {:kind :owner-state :slot [0 0] :holds {:seats [owner] :T 1}}]}))
 (def ^:private set-global {:sender ann :place :the-policy :starts [{:kind :global-rule :slot [0 0] :holds :r}]})
 (def ^:private set-cap {:sender ann :place :the-policy :starts [{:kind :cap :slot [0 0] :holds 9}]})
 
@@ -479,9 +483,13 @@
     (and
      (nil? (by in (making ben)))
      (nil? (by narrow (making ann)))
-     (nil? (by narrow (making ada) :root ann))
+     ;; law 55: an agent's lane is born with the person whose agent it is
+     (nil? (by narrow (making ada ann) :root ann))
      (= :policy (by narrow (making ben)))
-     (= :policy (by narrow (making ada) :root ben))
+     (= :policy (by narrow (making ada ann) :root ben))
+     ;; the one owner is the maker or the person at her root, and no other
+     (= :policy (by in (making ben ann)))
+     (= :policy (by in (making ada ben) :root ann))
      ;; nothing else on a fixed path is judged by the policy
      (every? #(nil? (by narrow %))
              [(challenge ben ann) (here ben) (voice ben close-act)
