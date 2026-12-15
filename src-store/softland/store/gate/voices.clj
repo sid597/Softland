@@ -114,10 +114,34 @@
   [act]
   {:place (:place act) :starts (vec (:starts act)) :ends (set (:ends act))})
 
+(def ends-only-take-away
+  "The kinds whose ending only takes away (law 19, the machine's C14): a
+  permission given or lent, a release, a hold on bytes, a voice, a key, a
+  hand of the policy, a right to make lanes, a vault entry. Ending anything
+  else (an owner state, an ownership, a challenge, a row) changes the owners
+  or the lane, so a closed lane does not take it (law 20, K293)."
+  #{:given :lent :release :hold :voice :signing-key :hand :maker :vault-entry})
+
 (defn only-takes-away?
-  "An act, or the content of one, that starts nothing and ends something."
-  [act-or-content]
-  (and (empty? (:starts act-or-content)) (boolean (seq (:ends act-or-content)))))
+  "An act, or the content of one, that starts nothing and ends something,
+  each end an item of `judged` whose kind only takes away when it ends."
+  [judged act-or-content]
+  (and (empty? (:starts act-or-content))
+       (boolean (seq (:ends act-or-content)))
+       (every? #(contains? ends-only-take-away (:kind (item-of judged %))) (:ends act-or-content))))
+
+(defn switches-the-timer-on?
+  "An act, or the content of one, that only switches the silence timer on
+  (law 20, Q15; the machine's `timerOnShape`): the current owner state has
+  no timer, it ends nothing, and it starts one owner state that is the
+  current one with a timer set and nothing else changed."
+  [holds act-or-content]
+  (let [[st & more] (:starts act-or-content)
+        holds' (:holds st)]
+    (boolean (and holds (nil? (:timer holds)) (empty? (:ends act-or-content)) (nil? more)
+                  (= :owner-state (:kind st))
+                  (some? (:timer holds'))
+                  (= holds' (assoc holds :timer (:timer holds')))))))
 
 (defn counts-for
   "The ownership of `holds` that a voice speaks for, or nil. Her own voice
@@ -224,7 +248,10 @@
    :voice-can-be-taken-back?   true
    :voice-can-be-lent?         false
    :close-takes                #{:challenge :here :voice-for-a-removal-by-silence
-                                 :voice-for-an-act-that-only-takes-away :removal-by-silence}
+                                 :voice-for-an-act-that-only-takes-away :removal-by-silence
+                                 ;; law 20 (Q15, K182): the owners may still switch
+                                 ;; the silence timer on, by T
+                                 :switching-the-timer-on :voice-for-switching-the-timer-on}
    :margin                     0
    :first-key-means            :first-ever
    :may-send?                  (fn [_party _act _judged] true)
@@ -315,14 +342,20 @@
       (or (not= :fixed-path (:place act)) (not (signatures-on? opts holds)) (signed? ctx)))]])
 
 (def voice-checks
-  "A voice is an act of its own by one owner (law 53). It names the owner
-  state it is given under, and is refused when that is not the current one."
+  "A voice is an act of its own by one owner (law 53). It names an owner
+  state of the lane that it is given under. A voice given under a state that
+  is no longer current is kept, not refused: it is dead, counts for nothing,
+  and as a taken act of hers still stops her clock (law 53, K189). Its owner
+  is an owner in the state it is given under."
   [[:not-her-voice
     (fn [{:keys [act]}] (= (:sender act) (:holder (the-start act))))]
-   [:not-the-current-owner-state
-    (fn [{:keys [act current]}] (= (:id current) (get-in (the-start act) [:holds :given-under])))]
+   [:names-no-owner-state
+    (fn [{:keys [act judged]}]
+      (= :owner-state (:kind (item-of judged (get-in (the-start act) [:holds :given-under])))))]
    [:not-an-owner
-    (fn [{:keys [opts act holds]}] (some? (counts-for opts holds (the-start act))))]])
+    (fn [{:keys [opts act judged holds]}]
+      (let [under (item-of judged (get-in (the-start act) [:holds :given-under]))]
+        (some? (counts-for opts (or (:holds under) holds) (the-start act)))))]])
 
 (def taking-back-checks
   "Her owner may take a voice back before the act lands (law 53, a default)."
@@ -376,8 +409,14 @@
         (or (not (signatures-on? opts holds'))
             (every? #(boolean ((:holds-a-key? opts) (:person %)))
                     (if (signatures-on? opts holds) (newly-seated holds holds') (:seats holds'))))))]
+   ;; Law 20 (Q15): in a closed lane its owners may still switch the timer
+   ;; on, by T, where the input `:close-takes` names it; no other change of
+   ;; the timer.
    [:timer-changes-after-close
-    (fn [{:keys [closed? act holds]}] (or (not closed?) (= (:timer holds) (:timer (proposed act)))))]])
+    (fn [{:keys [opts closed? act holds]}]
+      (or (not closed?) (= (:timer holds) (:timer (proposed act)))
+          (and (switches-the-timer-on? holds act)
+               (contains? (:close-takes opts) :switching-the-timer-on))))]])
 
 (def close-checks
   "The close ends the lane's \"open\" and nothing else. The base never
@@ -441,15 +480,18 @@
 (defn closed-word
   "What an act is, in the words of the input `:close-takes`. To tell what a
   voice is for, this reads inside the content it agrees to."
-  [{:keys [act kind] :as ctx}]
+  [{:keys [act kind judged holds] :as ctx}]
   (case kind
     (:challenge :here) kind
     :voice (let [c (get-in (the-start act) [:holds :agrees-to])]
              (cond (voice-for-a-removal? ctx c) :voice-for-a-removal-by-silence
-                   (only-takes-away? c) :voice-for-an-act-that-only-takes-away
+                   (switches-the-timer-on? holds c) :voice-for-switching-the-timer-on
+                   (only-takes-away? judged c) :voice-for-an-act-that-only-takes-away
                    :else :voice))
-    :owner-act (if (removal-by-silence? ctx) :removal-by-silence :owner-act)
-    (if (only-takes-away? act) :only-takes-away kind)))
+    :owner-act (cond (removal-by-silence? ctx) :removal-by-silence
+                     (switches-the-timer-on? holds act) :switching-the-timer-on
+                     :else :owner-act)
+    (if (only-takes-away? judged act) :only-takes-away kind)))
 
 (defn taken-when-closed?
   "A closed lane takes every act that only takes away (law 20), and what

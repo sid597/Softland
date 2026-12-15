@@ -249,8 +249,10 @@
          ;; a second voice of the same owner
          (= #{:oa} (v/backers opts (with-items J1 (vi :v1 ana :s1 x) (vi :v2 ana :s1 x)) c))
          (false? (v/backed? opts (with-items J1 (vi :v1 ana :s1 x) (vi :v2 ana :s1 x)) x))
-         ;; a voice that names an owner state other than the current one
-         (= :not-the-current-owner-state (v/judge opts J1 (voice :vz ana :s0 x 20)))
+         ;; a voice that names an owner state other than the current one is
+         ;; kept, not refused (law 53); one that names no owner state is refused
+         (= :taken (v/judge opts J1 (voice :vz ana :s0 x 20)))
+         (= :names-no-owner-state (v/judge opts J1 (voice :vz ana :nowhere x 20)))
          (= :taken (v/judge opts J1 (voice :vz ana :s1 x 20))))))
 
 (defn- backers-copy
@@ -520,7 +522,7 @@
     (:challenge :here) kind
     :voice :voice
     :owner-act (if (v/removal-by-silence? ctx) :removal-by-silence :owner-act)
-    (if (v/only-takes-away? act) :only-takes-away kind)))
+    (if (v/only-takes-away? (:judged ctx) act) :only-takes-away kind)))
 
 
 ;; --------------------------------------------------- 12. a closed lane
@@ -541,8 +543,24 @@
                             (voices :t [ana ben] :r timer 140) [timer])
         wide (merge everyone-signed-in
                     {:close-takes (into (:close-takes v/defaults) [:owner-act :voice])})
-        closed-end (end-of everyone-signed-in L upto-erase)]
-    (and (= (concat (repeat 11 :taken) (repeat 5 :closed) [:timer-changes-after-close])
+        closed-end (end-of everyone-signed-in L upto-erase)
+        ;; law 20 (Q15): in a closed lane with no timer, the owners switch it
+        ;; on by T; with T raised as well it is no longer only that (K182)
+        L2 (lane h3w)
+        x2 (close :cl2 ana 1)
+        shut (concat (voices :y [ana ben] :s0 x2 1) [x2])
+        on (owner-act :on ana :s0 (assoc h3w :timer {:set-time 9}) [] 5)
+        on-and-T (owner-act :on ana :s0 (assoc h3w :timer {:set-time 9} :T 4) [] 5)
+        shut-end (end-of everyone-signed-in L2 shut)
+        ;; K293: a voice for an act that ends the owner state does not only
+        ;; take away, so a closed lane does not take it
+        ends-state (an-act :es ana :fixed-path 5 [] [:s0])]
+    (and (= (repeat 6 :taken)
+            (verdicts everyone-signed-in L2 (concat shut (voices :n [ana ben] :s0 on 5) [on])))
+         (= [:closed :closed :timer-changes-after-close]
+            (verdicts everyone-signed-in shut-end (concat (voices :n [ana ben] :s0 on-and-T 5) [on-and-T])))
+         (= :closed (v/judge everyone-signed-in shut-end (voice :ve ana :s0 ends-state 5)))
+         (= (concat (repeat 11 :taken) (repeat 5 :closed) [:timer-changes-after-close])
             (verdicts everyone-signed-in L (concat upto-erase after-erase)))
          (v/closed? closed-end)
          (= hr (:holds (v/current-owner-state closed-end)))
@@ -636,12 +654,12 @@
   (sentence 3 "An act that takes T is backed exactly when the owners whose live voices name its content reach T, each owner counted once."
             check-3
             [["each owner counted once" {#'v/backers (backers-copy (assoc all-rules :once? false))}]])
-  (sentence 4 "A voice for other content, a voice of a party who is no owner in the state it was given under, and a second voice of the same owner each add nothing; a voice that names an owner state other than the current one is refused when it arrives."
+  (sentence 4 "A voice for other content, a voice of a party who is no owner in the state it was given under, and a second voice of the same owner each add nothing; a voice that names an owner state other than the current one is kept when it arrives (law 53), and one that names no owner state is refused."
             check-4
             [["the voice names this content" {#'v/backers (backers-copy (assoc all-rules :same-content? false))}]
              ["an owner in the state it was given under" {#'v/backers (backers-copy (assoc all-rules :under-its-own-state? false))}]
              ["each owner counted once" {#'v/backers (backers-copy (assoc all-rules :once? false))}]
-             ["the check of the state a voice names on arrival" (dropping #'v/voice-checks :not-the-current-owner-state)]])
+             ["the check of the state a voice names on arrival" (dropping #'v/voice-checks :names-no-owner-state)]])
   (sentence 5 "A voice is dead once the owner state it was given under is replaced, its owner can take it back before the act lands, and it cannot be lent; with each of the three settings turned, the check turns with it."
             check-5
             [["a voice dies with its state" {#'v/live-voice? live-voice-that-never-dies}]
@@ -674,10 +692,13 @@
             [["a voice dies with its state" {#'v/live-voice? live-voice-that-never-dies}]
              ["one ownership for one person" (dropping #'v/lawful-rules :two-ownerships-for-one-person)]
              ["a closed lane takes a voice for an act that only takes away" {#'v/closed-word closed-word-no-voice}]])
-  (sentence 12 "A closed lane takes a challenge, an \"I am here\", a voice for a removal by silence or for an act that only takes away, and the removal itself, and takes no other change of its owners and no change of the timer."
+  (sentence 12 "A closed lane takes a challenge, an \"I am here\", a voice for a removal by silence or for an act that only takes away (each end of a kind whose ending only takes away), the removal itself, and the switching on of the silence timer by T with the voices for it; it takes no other change of its owners and no other change of the timer."
             check-12
             [["the close" (dropping #'v/last-checks :closed)]
-             ["no change of the timer after close" (dropping #'v/owner-act-checks :timer-changes-after-close)]])
+             ["no change of the timer after close" (dropping #'v/owner-act-checks :timer-changes-after-close)]
+             ["the switching on of the timer" {#'v/switches-the-timer-on? (constantly false)}]
+             ["an end only takes away by its kind"
+              {#'v/only-takes-away? (fn [_ a] (and (empty? (:starts a)) (boolean (seq (:ends a)))))}]])
   (sentence 13 "A first key is taken only from its person by signing in, a further key only when signed by a key she holds, and a key is revoked only by its person or by the base's owners by T; with the other value of the input, a person who holds no key gets a first key again."
             check-13
             [["only her own key" (dropping #'signing-keys/adding-checks :not-her-key)]

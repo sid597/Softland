@@ -1,0 +1,26 @@
+# Build C after the freeze (run 4, stage 5)
+
+Harness 176c2c11 (`path2/conformance`), frozen core af839ec6, under `Table.v3`. Command: `proofs/compare/run build C /mnt/data/projects/Softland-path2-voices` (seed 20261215).
+
+**Sentence 4, before:** PASSED, 0 of 67,399 questions; new kinds 0 of 2,477 cases. **After:** the same, PASSED 0; new kinds 0 of 2,477. `out/C/v5.txt`: 641 lines (not C's). Sentence 4 asks only `lawful`, `wins`, `silence`, `page`, `timedout`, `tbacked` (`conform/c.clj`), so the two mends below show only in sentence 8. C's own proof (`clojure -M:store -m softland.store.voices-proof`): before 14 of 14, 37 reds; after 14 of 14, 39 reds, 0 failures.
+
+## Causes mended (the runner's "C's 3 guards", `R4/harness-now.md` round 2)
+
+1. **f003Red (law 53, K189).** C refused a voice given under an owner state that is no longer current (`:not-the-current-owner-state`). Law 53: "A dead voice is kept, not refused: it counts for nothing, and as a taken act of hers it still stops her clock". Now `voice-checks` refuses only a voice that names no owner state of the lane (`:names-no-owner-state`, the core's `.voice, .names` arm), and her ownership is read in the state the voice is given under. It stays dead (`live-voice?`), so it backs nothing. Shown: `l2/run-cases` on the pairs `g-f003Red*`, `g-f003Twin*` with this C: no difference (run by me in a `clojure -e`, nothing written).
+2. **f030Red (law 20, Q15, K182).** C refused, in a closed lane, the voices for an owner act that only switches the timer on, and the act itself (`:timer-changes-after-close`). New `switches-the-timer-on?` (the core's `timerOnShape`); words `:switching-the-timer-on` and `:voice-for-switching-the-timer-on` added to `:close-takes`'s default; the timer check lets that shape through where `:close-takes` names it. C alone now takes all six acts of `g-f030Red` and all five of `g-f003Red` (`voices/run` on the cases' C forms, printed `[:taken …]`).
+3. **K293, C's half (law 20, C14).** `only-takes-away?` was by shape only (starts nothing, ends something), so a closed lane took a voice for an act that ends the owner state. It now also asks that each end is of a kind whose ending only takes away (`ends-only-take-away`: given, lent, release, hold, voice, key, hand, maker, vault entry), as the core's `Kind.endsFreely`. Proof sentence 12 shows it, with a red copy.
+
+## Difference left that lands in another build
+
+- **f030Red in the step still differs** (`judged.taken` vs `judged.refused.close`, act 4): the close in the step is F's `refuser` (`gate/allowed.clj` `close-word`/`:close-takes`), which has no timer-on word, and the join gives F `:silent-shape?` from C but nothing for the timer-on shape. Law 20 (Q15): "its owners may still switch the silence timer on, by T". F's code and the harness's `join.clj`, not C's; C's `voices/switches-the-timer-on?` is there to be passed as `:silent-shape?` is.
+
+## Rows of my list (`R4/builds-lists.md`, C)
+
+- **Mended:** K189 (cause 1), K182 (cause 2), K293 C's half (cause 3).
+- **Already so, unchanged code:** K032 (challenge against one ownership by id, `silence` challenge checks); K183 (take-back only of a voice before its act lands, unchanged); K229 (`what-it-is` reads one voice, challenge or here as exactly one start); K185 (`content` is place, starts, ends; owner state apart); K179 (`:voice-can-be-lent? false`); K178, K188 (`:answers :any-taken-act-on-the-fixed-path`); K264 (only acts on the fixed path answer); K184 (`takes-T-by-default?`, law 52's list); K190 (`timedout` questions: 0 differences); K191 (`:first-key-means :first-ever`); K180 (`:base?` an input); K256 (`:two-ownerships-for-one-person`); K280 (a voice act is one voice start, nothing else); K296 (an act's content keeps every start by id, so one voice backs one act); K309 C's half (owner act stands on the current state, run 3's mend; `tbacked` 0 differences); K279 (the `:unsigned` check exempts no sender).
+- Shown by sentence 4 (0 differences): K178, K188, K264, K184, K190, K256, K309. Read in the code, not run: K032, K183, K229, K185, K179, K191, K180, K280, K296, K279.
+- **Not checked:** K181 (a key act at her keys' place in the base) and K290 (every act on another's keys signed, whoever sends it): `signing_keys.clj` is not asked by sentence 4, and I did not read it against the core for lack of budget. Unchanged.
+
+## Commits
+
+On `path2/voices`, one commit after 5fdc4469: `voices.clj`, `voices_proof.clj`, this report.
