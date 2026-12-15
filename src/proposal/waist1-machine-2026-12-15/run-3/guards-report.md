@@ -1,59 +1,55 @@
-# Stage 1a: the red guards of the core
+# Stages 1a and 1b: the red guards of the core, after the round of mending
 
-`proofs/Machine/Edition2Pairs.lean`, run once whole with `lake env lean Machine/Edition2Pairs.lean` (output kept in `proofs/.lake/scratch/edition2pairs.out`). Every twin passed on the first run and nothing was mended after it. For each red guard that fails by evaluation, what today's core says was printed clause by clause from a scratch copy (`proofs/.lake/scratch/e2probe.lean`): each fails for the reason in its comment, and every act before the guarded one is taken. "Not compiling" means the `proposed shape` in the comment above the guard is not in the core; where the missing thing is a field of a structure, Lean goes on without it and the `#guard` then also reports false. The number after a name is the line of its `#guard`.
+`proofs/Machine/Edition2Pairs.lean`, 69 guards. Judge: `lake env lean Machine/Edition2Pairs.lean` once after the mend (output in `proofs/.lake/scratch/edition2pairs.out`): every red guard fails and every twin and every `Guard` passes. Each new clause of a red guard was printed from a scratch copy first (`proofs/.lake/scratch/e2probe2.lean`): it fails today for the reason in its comment. "Not compiling" means the `proposed shape` above the guard is not in the core (where it is a missing field, Lean goes on without it and the `#guard` reports false). The number is the line of the `#guard`. "Mended" says what changed after `guards-break.md`.
 
-| fault | law | guard | on today's core | twin |
-|---|---|---|---|---|
-| F001 | 45 | `f001Red` 56 | fails by evaluation: a reaction's act with its cause in another lane is taken on a release | `f001Twin` passes |
-| F002 | 21, 26 | `f002Red` 101 | fails by evaluation: a challenge reaches the re-seated owner's new ownership, removal by silence taken | `f002Twin` passes |
-| F003 | 53 | `f003Red` 135 | fails by evaluation: the stale voice is refused (`backed`) and her clock runs on | `f003Twin` passes |
-| F004 | 17, 32, 33, 55 | `f004Guard` 163 | passes today: `mustSign` already asks it (in run 2 a session's reading, now the law's); an agent cannot sign, even carrying her key | `f004Twin` passes |
-| F005 | 43, 44 | `f005Red` 191 | fails by evaluation: D's four rows on A's lend all taken (counted to A, held against D's 0), A's row refused | `f005Twin` passes |
-| F006 | 23 | `f006Red` 218 | fails by evaluation: the lend to `:system` and its row are taken | `f006Twin` passes |
-| F007 | 19 | `f007Red` 241 | fails by evaluation: a voice naming a give is refused `limit` under a cap of 0 | `f007Twin` passes |
-| F008 | 25 | `f008Red` 273 | fails by evaluation: a hand given to an agent is taken. Borrowing a hand is not guarded: the core lends no hand, and the law's words here ask only the refusal | `f008Twin` passes |
-| F009 | 26, 28 | `f009Red` 300 | not compiling (proposed shape: an item keeps `giver`, `givenFrom`, `lentFrom`) | `f009Twin` passes |
-| F010 | 17, 59 | `f010Red` 327 | fails by evaluation: an act standing on a row of a part she cannot see is taken or refused `live` by whether the row exists | `f010Twin` passes |
-| F011 | 40, 43 | `f011Red` 352 | fails by evaluation: a borrower's row uses up the lender's count in a part she cannot see | `f011Twin` passes |
-| F012 | 23 | `f012Red` 380 | fails by evaluation: the hand to `:system` and its global rule are taken | `f012Twin` passes |
-| F013 | 19, 55 | `f013Red` 255 | fails by evaluation: the verdict on a fixed-path act that makes no lane changes with the base's cap | `f013Twin` passes |
-| F014 | 24, 60 | `f014Red` 405; `f014RedOwn` 425, `f014RedSet` 436 | first fails by evaluation (a lend to an agent with no fact kept passes without the right to give); the other two not compiling (proposed shape: `Kind.agentOf`, `Policy.agents`) | `f014Twin` passes |
-| F015 | 45 | `f015Guard` 452 | passes today: `payloadOk` asks a person as sender and stored code as holder; the row came from a build's report | `f015Twin` passes |
-| F016 | 44 | `f016Guard` 468 | passes today: the core holds a maximum as a number of the code (`maxCauses`); the row is build D holding none, and the number is still not said | `f016Twin` passes |
-| F017 | 59 | `f017Red` 493 | fails by evaluation, not by shape: the core has `Act.standsOn`; `endBacked` reads the giver's and the lender-above's standing from the whole state, so an end that names nothing is taken | `f017Twin` passes |
-| F018 | 32, 36, 57 | `f018Red` 513 | fails by evaluation: she revokes her own key unsigned and it is taken. `Place` already has the four kinds | `f018Twin` passes |
-| F019 | 22, 28, 52 | `f019Red` 545 | fails by evaluation: under a table that writes the three powers as one owner's, one owner changes the cap, hands a piece and revokes another's key | `f019Twin` passes |
-| F020 | 17, 21 | `f020Red` 576 | fails by evaluation: her own challenge, her taking back of a voice, an owner act she sends: none stops her clock | `f020Twin` passes |
-| F021 | 3, 55 | `f021Red` 607 | fails by evaluation: the agent's row in the lane it made is refused `backed`. The act names nothing: `Policy.makers` keeps no id for the base lend, which law 59 will want named | `f021Twin` passes |
-| F022 | 38 | `f022Guard` 644 | passes today: `RowVal` says value, hide, inherit and has no missing value; the stored form of the slot is a build's | `f022Twin` passes |
-| F023 | 5, 7 | `f023Red` 666 | fails by evaluation: every act that reaches the base makes a base point, refused ones and "I am here" among them | `f023Twin` passes |
-| F024 | 17, 20, 21, 53 | `f024Red` 718 | not compiling (proposed shape: `OwnerState` holds `counting`, the three voice defaults, `stops`) | `f024Twin` passes |
-| F025 | 26, 29 | `f025Red` 756 | not compiling (proposed shape: `Right.covers`, a part or one exact act) | `f025Twin` passes |
-| F026 | 25, 26 | `f026Red` 794 | not compiling (proposed shape: `Kind.narrowing`) | `f026Twin` passes |
-| F027 | 40, 43 | `f027Red` 827 | not compiling (stands on F014's `Policy.agents`): count and refusals of an agent go to the person whose agent it is | `f027Twin` passes |
-| F028 | 53 | `f028Guard` 850 | passes today: a voice names content, every T-act starts or ends an id once, so no second act can have it; a non-owner sends the close on their voices. If "used up" must be readable from the state, the core has no mark for it: not guarded | `f028Twin` passes |
-| F029 | 16, 56 | `f029Red` 884 | not compiling (proposed shape: `Kind.keyLeave`, the owners' leave by T) | `f029Twin` passes |
-| F030 | 20 | `f030Red` 914 | fails by evaluation: in a closed lane the voices and the owner act that only switches the timer on are refused | `f030Twin` passes |
-| F110 | 35, 36, 40 | `f110Red` 943 | fails by evaluation: ending a hidden id says `code` or `backed`, a missing id says `live` | `f110Twin` passes |
-| F111 | 36, 42 | `f111Red` 968 | fails by evaluation: a person's act with a cause says `backed` if the line holds the cause and `code` if not | `f111Twin` passes |
-| F122 (+F118, F034) | 54, 42 | `f122Red` 1011 | not compiling (proposed shape: `ActId.picked` takes the lane). One guard for all three: the core's part of Q9 is that the lane is an input of the id; the 16 bytes and the hash are the store's form | `f122Twin` passes |
+| fault | law | guard | on today's core | twin | mended |
+|---|---|---|---|---|---|
+| F001 | 45 | `f001Red` 56 | fails by evaluation: a reaction's act with its cause in another lane is taken on a release | `f001Twin` 65 passes | - |
+| F002 | 21, 26 | `f002Red` 101 | fails by evaluation: an old challenge reaches the re-seated owner's new ownership | `f002Twin` 126 passes | twin: a challenge stands while her ownership stands, though the seats change around her |
+| F003 | 53 | `f003Red` 155 | fails by evaluation: the stale voice is refused and her clock runs on | `f003Twin` 165 passes | - |
+| F004 | 17, 32, 33, 55 | `f004Guard` 183 | passes today: `mustSign` already asks it | `f004Twin` 190 passes | - |
+| F005 | 43, 44 | `f005Red` 211 | fails by evaluation: a borrower's rows are counted to the lender and held against her own 0 | `f005Twin` 218 passes | - |
+| F006 | 23 | `f006Red` 238 | fails by evaluation: a lend to `:system` and its row are taken | `f006Twin` 245 passes | - |
+| F007 | 19 | `f007Red` 261 | fails by evaluation: a voice naming a give is refused `limit` under a cap of 0 | `f007Twin` 268 passes | - |
+| F008 | 25 (22, 24) | `f008Red` 295; `f008RedBorrow` 500 | first fails by evaluation: a hand of the cap or of the global rules to an agent or a stored reaction is taken; second not compiling (proposed shape: a lend of a hand, on law 60's fact) | `f008Twin` 299 passes | stored reactions and a second piece; the borrowed hand |
+| F009 | 26, 28 | `f009Red` 323 | not compiling (proposed shape: `giver`, `givenFrom`, `lentFrom`) | `f009Twin` 331 passes | asks only what law 26 says of each: giver and given-from of a give, giver and lent-from of a lend |
+| F010 | 17, 59 | `f010Red` 354 | fails by evaluation: an act standing on a row is taken, hidden row or her own | `f010Twin` 360 passes | a row she may see |
+| F011 | 40, 43 | `f011Red` 384 | fails by evaluation: a borrower's row uses up the lender's count, and he writes without limit | `f011Twin` 393 passes | the borrower's own third row is refused by the cap |
+| F012 | 23 | `f012Red` 413 | fails by evaluation: hands of the global rules and of the cap to `:system` are taken | `f012Twin` 419 passes | the cap |
+| F013 | 19, 55 | `f013Red` 275 | fails by evaluation: a fixed-path act that makes no lane is judged by the base's cap | `f013Twin` 281 passes | - |
+| F014 | 24, 60 | `f014Red` 438; `f014RedOwn` 458, `f014RedSet` 469 | first fails by evaluation; the others not compiling (proposed shape: `Kind.agentOf`, `Policy.agents`) | `f014Twin` 442 passes | - |
+| F015 | 45 | `f015Guard` 517 | passes today: `payloadOk` asks a person as sender and stored code as holder | `f015Twin` 521 passes | the agent now holds see and write |
+| F016 | 44 | `f016Guard` 539 | passes today: the core holds a maximum (`maxCauses`) | `f016Twin` 545 passes | no longer says how the length is counted: with a maximum of 1 a chain of three is not taken whole |
+| F017 | 59 | `f017Red` 570 | fails by evaluation: an end as giver or as lender above is taken naming nothing, or naming another right of hers | `f017Twin` 578 passes | naming a right it was not given from |
+| F018 | 32, 36, 57 | `f018Red` 593 | fails by evaluation: she revokes her key unsigned, or signed by another's key, and it is taken | `f018Twin` 600 passes | another person's key |
+| F019 | 22, 28, 52 | `f019Red` 625 | fails by evaluation: a table that says "one owner" lets one owner change the cap, hand a piece, revoke another's key | `f019Twin` 638 passes | the revocation by T is in the twin; the acts on her keys carry their sender's key |
+| F020 | 17, 21 | `f020Red` 665 | fails by evaluation: her challenge, her taking back of a voice, an owner act or a close she sends do not stop her clock | `f020Twin` 675 passes | the close; the taking back names her ownership |
+| F021 | 3, 55 | `f021Red` 709 | not compiling (proposed shape: `Policy.makers` keeps the id of the lend in the base, and the agent's act names it) | `f021Twin` 719 passes | was by evaluation with an act that named nothing, which law 59 refuses |
+| F022 | 38 | `f022Guard` 743 | passes today: `RowVal` has the three states | `f022Twin` 746 passes | - |
+| F023 | 5, 7 | `f023Red` 769 | fails by evaluation: every act that reaches the base makes a base point | `f023Twin` 777 passes | a taken challenge and a voice taken back make none |
+| F024 | 17, 20, 21, 53 | `f024Red` 834 | not compiling (proposed shape: `OwnerState` holds `counting`, the three voice defaults, `stops` as a list of kinds of act) | `f024Twin` 846 passes | all three voice values are read; `stops` is a value |
+| F025 | 26, 29 | `f025Red` 875 | not compiling (proposed shape: `Right.covers`) | `f025Twin` 882 passes | - |
+| F026 | 25, 26 | `f026Red` 922 | not compiling (proposed shape: `Kind.narrowing`) | `f026Twin` 930 passes | a lend with see and write is capped, not emptied; who may narrow |
+| F027 | 40, 43 | `f027Red` 956 | not compiling (on F014's `Policy.agents`) | `f027Twin` 960 passes | - |
+| F028 | 53 | `f028Guard` 979 | passes today: no second act can have a voice's content | `f028Twin` 985 passes | - |
+| F029 | 16, 56 | `f029Red` 1020 | not compiling (proposed shape: `Kind.keyLeave`) | `f029Twin` 1025 passes | starts from a signed revocation; the leave lets one key through |
+| F030 | 20 | `f030Red` 1050 | fails by evaluation: a closed lane refuses the owner act that only switches the timer on | `f030Twin` 1072 passes | twin: signatures on, and timer off, are refused in a closed lane |
+| F110 | 35, 36, 40 | `f110Red` 1095 | fails by evaluation: ending a hidden id says `code` or `backed`, a missing id `live` | `f110Twin` 1101 passes | a hidden permission; the twin names what it ends |
+| F111 | 36, 42 | `f111Red` 1121 | fails by evaluation: a person's act with a cause says `backed` or `code` by what the line holds | `f111Twin` 1131 passes | - |
+| F122 (+F118, F034) | 54, 42 | `f122Red` 1164 | not compiling (proposed shape: `ActId.picked` takes the lane) | `f122Twin` 1173 passes | twin: a stored reaction's act sent again is answered, and another thing under its id gets a word |
 
-Not guarded, and why: in F017, "a refusal names the right she holds" (the record keeps the act with its `standsOn`, so nothing is missing to state) and whether a holder who ends her own permission must also name it; in F018, whose key signs a revocation by T (law 32 does not say).
+## Open: the law leaves it, so no guard says it
+
+F017: whether a holder who ends her own permission or voice must name her standing (every such act here now names one); and "a refusal names the right she holds", which is Q1's shown words and not in law 59. F018: whose key signs an act by T on a person's keys (those acts here carry their sender's key, which passes either way); B's own revocation names nothing, since law 59's list holds no key and her signature is her standing. F009: what a lend keeps as "given from". F016: the number, and how a chain's length is counted. F012: whether `:system` may send an act that voices by T let through. F024: `counting` has one value. F028: a mark in the state for a used-up voice. F030: changing the set time of a timer that is already on in a closed lane.
+
+## Disagreements
+
+- `f018Red` against `f029Red`/`f029Twin`: no clash in the laws, the mistake was mine in F029. Law 32 asks a signature "for every act on a person's keys, her first key apart", and law 56's "a key is revoked by its person" does not lift it, so unsigned `dropKey` is refused and `f018Red` stands. F029 now starts from her signed revocation. `Pairs.lean:1603` (`base3 [dropKey] == [T]`), and `rec1` and `hDrop` which use `dropKey`, must turn with the mend; they are not my files.
+- `f028Guard`, second clause: the break says close 352 "has other content than 351". It has the same content (a place, no starts, ends 99); it is refused `live` because 99 is ended. The conclusion stands (the clause cannot fail) and the clause is left: no history exists in which "used up" shows in a verdict.
+- Shape notes taken as notes for the mender, not as changes: one person per agent in `Policy.agents` (a map keyed by agent); literals `⟨5, …⟩` under `Right.covers`.
 
 ## The rows of "Not said": whose each is
 
-- F107 (law 49): a build's, the door's. The law puts the check before the depot and "what it turns away is not an act"; the core has no door, and its own ceiling (`maxAct`) stays.
-- F108 (laws 2, 54): a build's. The core already answers a repeat with its kept refusal (`idsOnce`, pairs of law 54); the note says the builds drop the input.
-- F109 (laws 13, 39): a statement's, section C (`aStoredRuleCanOnlyRefuse`). The core already holds "stale" as a part's rule that its own rule replaces; gate 1 §4 item 2 narrows the statement.
-- F110 (laws 35, 36, 40): the core's. Which word a verdict says is the judge's own behaviour. Guarded above.
-- F111 (laws 36, 42): the core's. The order of the two checks is `Line.answer`'s. Guarded above.
-- F112 (law 37): a statement's, section G, and the page's words after it. It is a sentence about `readLayers`; no verdict reads layers.
-- F113 (laws 34-40): build E's. The core has `:replaces` needing see and the stale rule; the source says no build wrote them.
-- F114 (laws 2, 4): the builds' (D and level 2). The order they are held to is the core's `judge`: live, backed, then the refusers. Not checked here against `MACHINE.md`.
-- F115 (law 55): a build's. The core judges the making act's shape (`Starter.making`).
-- F116 (laws 22, 48, 55): a build's. The core has the vault entry, the hand and the right to make lanes, and their ends.
-- F117: the statements', each section its own, in stage 2.
-- F118 (law 54): the core's for one part (the lane is an input of the id: F122's guard); the bytes and the hash are a build's (the act form).
-- F119 (law 32): a build's (the stored form). The core's `Sender.key` already rides beside the act and says which key; with one scheme no verdict reads the scheme.
-- F120 (law 5): a build's. The core has no `:version` and no verdict reads one.
-- F121 (laws 32, 36, 57): the builds' that carry a place. The core's `Place` has the four kinds (F018).
+- The core's: F110 and F111 (which word a verdict says, and the order of `Line.answer`'s checks, are the judge's own behaviour; guarded above); F118 in part (the lane is an input of the id: F122's guard; its bytes and hash are a build's).
+- A build's: F107 (the door's: law 49 puts the check before the depot, the core has no door); F108 (the core already answers a repeat with its kept refusal); F113 (build E: the core has `:replaces` needing see and the stale rule); F114 (builds D and level 2; the order they are held to is `judge`'s: live, backed, the refusers; not checked against `MACHINE.md`); F115 (the core judges the making act's shape); F116 (the core has the vault entry, the hand, the right to make lanes and their ends); F119 (stored form: `Sender.key` already says which key, and with one scheme no verdict reads it); F120 (the core has no `:version`); F121 (the core's `Place` has the four kinds).
+- A statement's: F109 (section C, `aStoredRuleCanOnlyRefuse`: gate 1 §4 item 2 narrows it); F112 (section G, and the page's words after it: a sentence about `readLayers`); F117 (each section its own, in stage 2).
