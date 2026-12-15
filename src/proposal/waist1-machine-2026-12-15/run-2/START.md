@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **done**, committed in `74459f92`: 75 statements (43 stand, 13 restated, 19 new; 1 retired), 459 pair checks, `Table.v3`, MACHINE.md §18 |
 | 2b | reprove | **done**: `lake build Machine` is green, 75 statements proved, 0 stuck or false; the main thread rebuilt it |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **done** (99 statements, 446 checks; three statements false of the core); carbon's fusion **done** (green, committed); **running:** neon's check (agy), the proof loop in two halves |
+| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **done** (99 statements, 446 checks; three statements false of the core); carbon's fusion **done** (green, committed); the proof loop's half A to D **done** (45 proved, 3 false, 0 stuck); **running:** neon's check (agy), the proof loop's half E to the end |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -190,6 +190,15 @@ Committed so far: `3842678e` (steps 0 and 1).
   `lake build Fusion` (green) and `#print axioms` on seven main theorems
   (Lean's three only), then committed. No open goals. Its findings are in
   `MORNING.md`; the one for the laws page is L33 of `proofs/PASS-3.md`.
+
+- **The proof loop, sections A to D** (opus, high) replied after 27
+  minutes: 48 statements, 45 proved, 0 stuck, 3 false, each false one with
+  a checked theorem `Machine.Proofs.Laws.<name>_false`. Seven files
+  `AD*.lean` under `proofs/Machine/Proofs/Laws/`, each built on its own;
+  report `proofs-report-2-AD.md`. Two of the false ones are gate 1's
+  (laws 19, 23). The third is new: `aSecondRunGivesTheSameTables`, where
+  the prover holds the statement at fault and not the law. Committed; the
+  check over both halves comes when the other half replies.
 
 ## Still owed by the main thread
 

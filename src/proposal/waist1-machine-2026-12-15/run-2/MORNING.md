@@ -181,6 +181,20 @@ as the machine standing is yours to say.
     - The two 8s in the table (the longest chain of lends, the longest
       chain of causes) are a session's numbers. Nothing is claimed for
       them.
+- **The proof loop, laws 1 to 23 and 52 to 55** (opus, high; sections A
+  to D of `Laws.lean`): of 48 statements, **45 are proved, none is stuck
+  and 3 are false**, each false one with a checked theorem that holds the
+  history against it. Report: `proofs-report-2-AD.md`.
+  - Two of the three are the ones gate 1 named: the machine breaks law 19
+    and law 23.
+  - **The third is new: the statement of laws 3, 4 and 5, "a second run
+    gives the same tables", is false as gate 1 wrote it.** The model lets a
+    store hold two lanes under one number, and the check that an act's base
+    point exists looks at the first of them only. The prover holds the
+    statement at fault, not the law: it needs lanes with distinct numbers.
+    The corrected sentence is not proved here. Carbon's replay theorem,
+    below, is a proof of the same law by another road, on another writing
+    of it.
 - **Carbon's fusion** (gemini-4-carbon-high, through agy; 5 h 50 min).
   `proofs/Fusion/`, eight files and 16,340 lines of Lean, a library of its
   own (`lake build Fusion`), and `fusion-report.md`. It changed only its
