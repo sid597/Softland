@@ -48,3 +48,8 @@ Judge: `timeout 900 lake build Machine.Proofs.Laws.B_Judging_Proofs Machine.Proo
 - `aTakenWriteIsWithinTheLimitInForce_false` (`writesCountedTo` now takes the BaseRecord): unchanged and still builds. The release 333 is A's own act, so it counts to A under whatever policy it was judged at. The core's `countFor` still counts no release.
 - `nobodyElseUsesHerIds`: proved, in the new `B_Judging_Proofs3.lean` (namespace `Machine.Proofs.BJudging3`; axioms propext, Quot.sound). `.used` and `.again` come only after `a.idOk` and `l.held a.id = some j`. `held` finds only entries whose act passed `idOk` under the same id, so `j.act.sender.who = a.id.sender = a.sender.who`.
 - Untouched: everything else in both older files. The header of `B_Judging_Proofs.lean` still lists the old verdicts of the two base statements, which are proved in `B_Judging_Proofs2.lean`.
+
+## After the arbiter (arbiter-1.md): B_Judging_Proofs.lean and B_Judging_Proofs4.lean
+- `anActStandsOnlyOnRightsSheHolds_false` (B_Judging_Proofs.lean): not edited. With `.maker` in `isHeldRight` the file still builds: the proof's break (a release held by B, named by A) is a release, which was and is a held right, so the changed statement is still false by it.
+- `anIdIsMadeForItsLane_false` (B_Judging_Proofs4.lean, new): proved false by the pair: `[r3]` then `r7`, two rows of A with ids `.picked (.person 1) 3 530` and `.picked (.person 1) 7 531`; the second is answered taken after the first, the first is in the record taken. `decide +kernel` throughout.
+- Judge: `lake build` of `B_Judging_Proofs`, `_Proofs2`, `_Proofs3`, `_Proofs4` all green; no `sorry`, no `native_decide`.
