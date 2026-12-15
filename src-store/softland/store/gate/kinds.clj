@@ -41,10 +41,12 @@
                  :naming :may :ended-by #{} :end-level 0}
    ;; a permission given to a person (laws 24, 26, 28)
    :given       {:sits :part :started-by :give :level 2 :lasts :once
-                 :naming :never :ended-by #{:holder :giver :one-owner} :end-level 0}
+                 :naming :never :ended-by #{:holder :giver :one-owner} :end-level 0
+                 :owner-gives :one-owner}
    ;; a permission lent to an agent, a run or a stored reaction (law 25)
    :lent        {:sits :part :started-by :lend :level 2 :lasts :while-its-source
-                 :naming :never :ended-by #{:holder :lender-above :one-owner} :end-level 0}
+                 :naming :never :ended-by #{:holder :lender-above :one-owner} :end-level 0
+                 :owner-gives :one-owner}
    ;; a release (law 45): lent, from the see of a person on the source
    :release     {:sits :part :started-by :lend :level 2 :lasts :while-its-source
                  :naming :never :ended-by #{:holder :lender-above :one-owner} :end-level 0}
@@ -109,9 +111,27 @@
    :keyleave    {:sits :a-persons-record :started-by :owners-by-T :level 1 :lasts :once
                  :naming :never :ended-by #{:owners-by-T} :end-level 0}
    ;; names a permission by its source and says the right left of it (law 26);
-   ;; started by one who may end that permission (law 28)
-   :narrowing   {:sits :part :started-by :one-who-may-end :level 2 :lasts :once
-                 :naming :never :ended-by #{} :end-level 0}})
+   ;; started by one who may end that permission (law 28). Level 1, as in
+   ;; `Table.v3`: it only takes away, so no limit reaches it (law 19, K293),
+   ;; and a closed lane does not take it
+   :narrowing   {:sits :part :started-by :one-who-may-end :level 1 :lasts :once
+                 :naming :never :ended-by #{} :end-level 0}
+   ;; two numbers of the base's policy (K217). The door paces the making of
+   ;; lanes "by a number in the base's policy" (law 55); the door's set
+   ;; distances, of the time and of the base point it stamps, "are data"
+   ;; (law 58). `Table.v3` has no kind for either yet
+   :lanes-pace     {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
+                    :lasts :until-replaced :naming :never :ended-by #{} :end-level 0}
+   :door-distances {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
+                    :lasts :until-replaced :naming :never :ended-by #{} :end-level 0}})
+
+(def optional-words
+  "Columns that only some entries carry, each with its words. `:owner-gives`:
+  how an owner gives a permission of this kind from her ownership, apart
+  from the holder's right to give that `:give` and `:lend` ask (laws 22, 28,
+  52, 56; K210). `:one-owner` is law 52's default, Core.lean's `ownerGive`;
+  a lane may raise it to `:owners-by-T` (Q3)."
+  {:owner-gives #{:one-owner :owners-by-T}})
 
 (defn problems
   "Takes a table. Gives what is wrong with it, empty when nothing is: a field
@@ -127,6 +147,11 @@
           :when (if (= :ended-by field)
                   (not (and (set? v) (every? allowed v)))
                   (not (contains? allowed v)))]
+      [:not-a-word kind field v])
+    (for [[kind entry] table
+          [field allowed] optional-words
+          :let [v (get entry field ::absent)]
+          :when (not (or (= ::absent v) (contains? allowed v)))]
       [:not-a-word kind field v])
     (when-not (= :owners-by-T (get-in table [:owner-state :started-by]))
       [[:the-owner-act-takes-T (get-in table [:owner-state :started-by])]])

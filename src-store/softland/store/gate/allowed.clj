@@ -49,6 +49,10 @@
    ;; law 55: :anyone-signed-in or :holders-of-the-right
    :who-may-make-a-lane :anyone-signed-in
    :holds-the-right?    (constantly false)
+   ;; laws 55, 59, 25: a sender that is not the lane's one owner makes it only
+   ;; on a lend it holds in the base of a right to make lanes, at whose root
+   ;; that owner stands: (fn [sender person]). With no such lend known, none
+   :lent-the-right?     (constantly false)
    ;; law 16: whether a person has signed in, for the one owner of a new lane
    :signed-in?          (constantly true)
    ;; the party of a seat's person
@@ -147,17 +151,23 @@
 (defn policy-objects
   "The base's policy judges the making of a lane, and nothing else on a
   fixed path (laws 19, 55). The lane is born with one owner: its maker, or
-  the person at the root of the agent that made it (`:root` of `given`); she
-  has signed in (law 16); where the base's owners narrowed the making, she
-  holds the right. An act that starts no owner state is judged on `:root`,
-  or the sender."
+  the person whose agent made it (`:root` of `given`, the base's record, law
+  60). An agent stands in its draft on its lend in the base (law 55), and
+  only borrows (law 25), so it makes a lane for her only on a lend it holds
+  of a right to make lanes with her at the root (`:lent-the-right?`, laws 55,
+  59), whatever the base's policy says of persons. The owner has signed in
+  (law 16); where the base's owners narrowed the making, she holds the right.
+  An act that starts no owner state is judged on `:root`, or the sender."
   [in given act]
   (when (some #(= :lane (:kind %)) (:starts act))
-    (let [root (get given :root (:sender act))
-          seats (seat-persons in act)]
+    (let [sender (:sender act)
+          root (get given :root sender)
+          seats (seat-persons in act)
+          maker? (fn [p] (or (= p sender)
+                             (and (= p root) (boolean ((:lent-the-right? in) sender p)))))]
       (or (some (fn [p]
                   (cond
-                    (not (or (= p (:sender act)) (= p root))) {:one-owner p :not-the-maker true}
+                    (not (maker? p)) {:one-owner p :not-the-maker true}
                     (not ((:signed-in? in) p)) {:one-owner p :signed-in false}))
                 seats)
           (some (fn [p]
@@ -206,8 +216,10 @@
   "Limits reach levels 2 and 3, in a part: ordinary writes and the giving
   of permissions (law 19). A limit counts items started, the finest grain
   (laws 43, 44, 50; the code's default until what a limit counts is the
-  lane's, as data). `:count` is what the person at the root of the sender
-  has started in the part (`count-for`); the act is refused when that count
+  lane's, as data). `:count` is what the party the count goes to has started
+  in the part (`count-for`): the person whose agent the sender is, by the
+  base's record, else the sender itself as a party, never the root of a lend
+  (laws 43, 60; K176, K255); releases count, being items started (K273); the act is refused when that count
   and every item the act itself starts, a hold among them, are over the
   limit in force."
   [_in given act]
@@ -265,13 +277,15 @@
 
 (defn stale-rule
   "The rule of a part on a write with `:replaces`, for the meaning `m`. It
-  reads the part only on such a write, so a sender who may not see the part
-  is refused on it: `:replaces` needs see (law 39)."
+  reads the part on every such write and only there, whatever `m` and
+  whatever the cell holds, so a sender who may not see the part is refused
+  on it: `:replaces` needs see (law 39, K282)."
   [m]
   {:refuses? (fn [act rows]
                (some (fn [st]
-                       (when-let [x (and (= :row (:kind st)) (not= :never m) (:replaces st))]
-                         (stale? m (filter #(= (:slot st) (:slot %)) (rows)) x)))
+                       (when-let [x (and (= :row (:kind st)) (:replaces st))]
+                         (let [cell (filterv #(= (:slot st) (:slot %)) (rows))]
+                           (stale? m cell x))))
                      (:starts act)))})
 
 (defn part-rules

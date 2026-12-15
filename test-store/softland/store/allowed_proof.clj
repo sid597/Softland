@@ -124,6 +124,8 @@
    ["\"I am here\"" [:here]]
    ["A piece of the policy (global rule, sign-in way, cap, a number)"
     [:global-rule :sign-in-way :cap :lend-max :lanes-by]]
+   ["Two numbers of the policy: the pace of making lanes, the door's distances (laws 55, 58)"
+    [:lanes-pace :door-distances]]
    ["A hand of a piece of the policy" [:hand]]
    ["Signing key" [:key]]
    ["A right to make lanes" [:maker]]
@@ -149,6 +151,10 @@
          ;; a field that is not one of its words
          (seq (problems (assoc-in kinds/table [:row :level] 4)))
          (seq (problems (assoc-in kinds/table [:given :ended-by] #{:anyone})))
+         ;; one owner's give is a column of its own, apart from `:give` (K210)
+         (= :give (get-in kinds/table [:given :started-by]))
+         (= :one-owner (get-in kinds/table [:given :owner-gives]))
+         (seq (problems (assoc-in kinds/table [:given :owner-gives] :anyone)))
          ;; the owner act and the close take T, whatever the data says
          (seq (problems (assoc-in kinds/table [:owner-state :started-by] :one-owner)))
          (seq (problems (assoc-in kinds/table [:lane :ended-by] #{:one-owner})))
@@ -478,20 +484,30 @@
                           (r3 501))))
    ;; :replaces needs see
    (= :rule (refused-by impl (r3 501) :may-see? false))
+   ;; whatever the meaning of stale and whatever the cell holds (K282)
+   (= :rule (refused-by impl (r3 501) :may-see? false :stale :never))
    (every? (fn [[m acts expected]] (= expected (stale-run impl m acts true))) stale-histories)))
 
 ;; -------------------------------------------------------------- 10. policy
 
 (defn- check-10 [{:keys [refuser] :as impl}]
-  (let [narrow (allowed/inputs {:kind-of kind-of-id :who-may-make-a-lane :holders-of-the-right
-                                :holds-the-right? #{ann}})
+  (let [lent (fn [a p] (= [a p] [ada ann]))
+        narrow (allowed/inputs {:kind-of kind-of-id :who-may-make-a-lane :holders-of-the-right
+                                :holds-the-right? #{ann} :lent-the-right? lent})
+        lent-in (allowed/inputs {:kind-of kind-of-id :lent-the-right? lent})
         by (fn [i act & {:as kvs}]
              (:refused-by (refuser i (merge (given-for impl act) kvs) act)))]
     (and
      (nil? (by in (making ben)))
      (nil? (by narrow (making ann)))
-     ;; law 55: an agent's lane is born with the person whose agent it is
+     ;; law 55: an agent's lane is born with the person whose agent it is,
+     ;; made on its lend of her right to make lanes (laws 55, 59, 25)
      (nil? (by narrow (making ada ann) :root ann))
+     (nil? (by lent-in (making ada ann) :root ann))
+     ;; with no such lend the agent makes no lane, whatever the policy says
+     ;; of persons, and her own right is not its own
+     (= :policy (by in (making ada ann) :root ann))
+     (= :policy (by (assoc narrow :lent-the-right? (constantly false)) (making ada ann) :root ann))
      (= :policy (by narrow (making ben)))
      (= :policy (by narrow (making ada ann) :root ben))
      ;; the one owner is the maker or the person at her root, and no other
@@ -689,7 +705,7 @@
              check-2 {:level level-without-ends})
   (sentence! 3 "A limit refuses only an ordinary write into a part or the giving of a permission, a stored rule only an ordinary write into its own part, and neither refuses anything on the fixed path, an act that only takes away, or the setting or lifting of a rule, a limit or a setting."
              check-3 {:refuser (with-step :limit limit-at-every-level)})
-  (sentence! 4 "The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the items the person at the root of the sender started in that part, and the act's own items, a hold among them, count with it."
+  (sentence! 4 "The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the items the party it goes to (the person whose agent the sender is by the base's record, else the sender) started in that part, and the act's own items, a hold among them, count with it."
              check-4 {:refuser (with-step :limit limit-without-cap)})
   (sentence! 5 "Ending a permission frees no room under a limit: the count is of items started and not of things held."
              check-5 {:count-for count-held})
