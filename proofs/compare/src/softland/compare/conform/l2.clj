@@ -183,8 +183,10 @@
 (def causes
   "What a first difference of a whole run rests on, the first that fits, in
   this order. Each is the harness's reading of the smallest histories it was
-  drawn from; a difference that fits none is `:other`."
-  [[:sign-in "the sender signed in through a way the base does not hold: no build checks a sign-in (law 31; brief A's)"
+  drawn from; a difference that fits none is `:other`. Where both sides
+  refuse, the difference is one of order (`cause-of`) unless the step refuses
+  in Backed what the machine lets through Backed, or the other way round."
+  [[:sign-in "the sender signed in through a way the base does not hold at the judging point: the machine refuses it in Backed (laws 16 and 30); no build of B to F checks a sign-in (brief A's door stamps its outcome, and A is not run in run 2)"
     (fn [{:keys [a policies]}]
       (let [policy (nth policies (min (get-in a [:stamp :base] 0) (dec (count policies))))]
         (and (not (t/reaction? (:who a))) (not= :system (:who a))
@@ -244,10 +246,28 @@
    [:order "both refuse, in other words: the machine and the step ask their checks in another order"
     (fn [{:keys [d]}] (and (str/includes? (:lean d) "refused") (str/includes? (:build d) "refused")))]])
 
-(defn cause-of [hc d steps]
+(defn cause-of
+  "The first cause that fits. Where both sides refuse, under other names, the
+  cause is `:order`, unless one side refuses in Backed and the other only in a
+  refuser after it (policy, close, limit, rule): then a rule of Backed that
+  one side holds and the other does not is the cause. The making of a lane
+  and a person's record are named first: D refuses both before any other
+  function is asked."
+  [hc d steps]
   (let [{:keys [items ended]} (line-before hc d steps)
         a (:act d)
-        x {:a a :items items :ended ended :policies (:policies hc) :d d :hc hc}]
-    (or (some (fn [[k _ f]] (when (f x) k)) causes) :other)))
+        x {:a a :items items :ended ended :policies (:policies hc) :d d :hc hc}
+        word (fn [s] (last (str/split (str s) #"\.")))
+        lw (word (:lean d))
+        sw (word (:build d))
+        later #{"policy" "close" "limit" "rule"}
+        refused? (fn [s] (str/includes? (str s) "refused"))
+        order? (and (= :answer (:what d)) (refused? (:lean d)) (refused? (:build d))
+                    (not (and (= "backed" sw) (later lw)))
+                    (not (and (= "backed" lw) (later sw))))]
+    (or (some (fn [[k _ f]] (when (and (#{:making :persons-record} k) (f x)) k)) causes)
+        (when order? :order)
+        (some (fn [[k _ f]] (when (f x) k)) causes)
+        :other)))
 
 (defn cause-text [k] (or (some (fn [[k' text]] (when (= k k') text)) causes) "fits none of the causes the harness knows"))
