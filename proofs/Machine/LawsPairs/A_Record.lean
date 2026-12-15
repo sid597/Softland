@@ -33,6 +33,9 @@ def agentsC : BaseRecord := [{ pol0 with agents := [(9, 3)] }]
 -- once: a held id is not judged again, the same act or another thing
 #guard (lineOf [g1, aRow]).step .v3 b0 aRow == lineOf [g1, aRow] &&
   (lineOf [g1, aRow]).step .v3 b0 aRow' == lineOf [g1, aRow]
+-- every act: one under an id not its sender's own is judged and kept
+#guard (lineOf [dAsA]).record.length == 1 &&
+  (lineOf []).answer .v3 b0 dAsA == .judged (R .code)
 -- the twin: where the table keeps no ids, the second is judged and kept
 #guard (run .page b0 lane3 [aRow, aRow]).record.length == 2
 
@@ -73,6 +76,12 @@ def setAt1 : Act := control 373 (me 1) 101 5 .setting (.num 1) { base := 1 }
 #guard reachedOf (stateOf [setAt1]) (.part 6) == {} && reachedOf (stateOf [setAt1]) .fixed == {}
 #guard (find (stateOf [setAt1, aRow]).started 500).map (fun it => (it.place, it.stamp)) ==
   some (.part 5, { base := 1 })
+-- what it started is what the act says, with the gate's own fields beside it
+-- (the root person, and for a permission its giver): the act's starts come back
+#guard ((stateOf [setAt1, aRow]).started.drop (stateOf [setAt1]).started.length).map
+  (·.toStartOf) == aRow.starts &&
+  ((stateOf [g1]).started.drop lane3.started.length).map (·.toStartOf) == g1.starts
+#guard ((stateOf [setAt1, aRow]).started.getLast?.map (·.root)) == some (.person 1)
 #guard (find (stateOf [setAt1, rowIn 506 (me 1) 6 101 1]).started 506).map (·.stamp) == some {}
 #guard reachedOf (stateOf [rowIn 506 (me 1) 6 101 1, setAt1]) (.part 6) == {} &&
   reachedOf (stateOf [here 366 1 101, setAt1]) .fixed == {}

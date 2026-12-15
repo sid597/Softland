@@ -21,3 +21,10 @@ No new law falls to A.
 - `Policy.sameFor` (`LawsDefs.lean`) leaves out `agents`, though edition 2 reads it in `judge` (in `Backed` through `si.agents`, and in the count through `viewOf … pol.agents`). Law 3's list does not name the base's record of agents (law 60) either. The mend puts it in the statement; it belongs in `sameFor` and in law 3's words. That last part is Sid's call.
 - Law 7's "the base judges its own acts at its own position" has no statement in A. `baseStep` rewrites the stamp when `baseAtOwnPosition` is set.
 - `everyJudgedActIsKept`, conjunct (2), assumes `causeOk`. A person's act with a cause is refused in the code's name, whatever the line holds. That is the core's rule (L26), not law 2's.
+
+## After the break (`A_Record-break.md`: 2 broken, both checked in Lean)
+
+- `aTakenActWritesOnlyAtItsOnePlace`, **false on the core: mended**. The `{ st with place, stamp }` shape left out `root`, `giver`, `givenFrom` and `lentFrom`, which `State.take` writes. Now: `∃ items`, the started list is `s.started ++ items`, `items.map (·.toStartOf) = a.starts`, and every item sits at `a.place` with the judging point as its stamp. This is the breaker's shape. Pairs: the starts of `aRow` and `g1` come back whole, and `aRow`'s item is counted to person 1.
+- `everyJudgedActIsKept`, **too weak: mended**. Fourth conjunct, the breaker's own: with no ids kept, an id that is not its sender's own, or an id the line does not hold, the act gets `∃ v, answer = .judged v`, so it is kept. The verdict (`.refused .code`) stays the core's rule (L26). Pair: `dAsA` is judged `R .code` and kept.
+- No disagreement. Notes 1-3 are by hand, not breaks, and are left: `s.sound` as a hypothesis is the prover's call; a lane number the store does not hold falls outside `aSecondRunGivesTheSameTables`, so a lane before its making act must be an empty line in `w.lanes`.
+- Judge clean after the mend.

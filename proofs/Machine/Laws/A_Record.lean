@@ -12,7 +12,10 @@ law 60). "Judged by the state before it": an act whose id is new to the line,
 its own and whose cause is true to the record is judged by the three
 functions on the line's state as it stands, and on nothing else; where the
 table keeps no ids, every act is. "Once": an act under an id of its sender's
-own that the line holds is not judged again and changes nothing.
+own that the line holds is not judged again and changes nothing. "Every
+act": any other act that arrives is judged, also one under an id that is not
+its sender's own or with a cause that is not true (how is the core's rule,
+L26), and so is kept.
 `refusedChangesNothing` lets a refused act leave the record as it was; this
 does not. Claimed for every table. -/
 def everyJudgedActIsKept : Prop :=
@@ -23,7 +26,9 @@ def everyJudgedActIsKept : Prop :=
           actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩]) ∧
     ((t.idsOnce = false ∨ (a.idOk = true ∧ l.held a.id = none ∧ l.causeOk a = true)) →
       l.answer t base a = .judged (judge t base l.state a)) ∧
-    (t.idsOnce = true → a.idOk = true → l.held a.id ≠ none → l.step t base a = l)
+    (t.idsOnce = true → a.idOk = true → l.held a.id ≠ none → l.step t base a = l) ∧
+    ((t.idsOnce = false ∨ a.idOk = false ∨ l.held a.id = none) →
+      ∃ v : Verdict, l.answer t base a = .judged v)
 
 /-- Laws 1, 2, 4. "A second run of the gates over the depots gives the same
 tables." What the three functions read is a fold of the acts that the record
@@ -55,9 +60,9 @@ nothing; claimed for every table. -/
 def aTakenActWritesOnlyAtItsOnePlace : Prop :=
   ∀ (t : Table) (base : BaseRecord) (s : State) (a : Act),
     ((t.blindAtOwnStamp = false → (step t base s a).2 = .taken →
-      (step t base s a).1.started =
-        s.started ++
-          a.starts.map (fun st => { st with place := a.place, stamp := judgingPoint t s a }) ∧
+      (∃ items : List Item, (step t base s a).1.started = s.started ++ items ∧
+        items.map (·.toStartOf) = a.starts ∧
+        ∀ it ∈ items, it.place = a.place ∧ it.stamp = judgingPoint t s a) ∧
       reachedOf (step t base s a).1 a.place = judgingPoint t s a ∧
       ∀ pl, pl ≠ a.place → reachedOf (step t base s a).1 pl = reachedOf s pl) ∧
     ((t = Table.v3 ∨ t = Table.page) → (step t base s a).2 = .taken →
