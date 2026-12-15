@@ -251,14 +251,14 @@
 
 (defn- check-4 [{:keys [count-for] :as impl}]
   ;; one entry for each item started (K218: a limit counts items started)
-  (let [taken [{:root ann :place notes :level 3}         ; her agent's row counts to her
-               {:root ann :place notes :level 3}
-               {:root ann :place notes :level 2}
-               {:root ann :place notes :level 0}         ; an end is not counted
-               {:root ann :place notes :level 1}         ; nor a control
-               {:root ann :place other :level 3}         ; another part
-               {:root ann :place other :level 3}
-               {:root ben :place notes :level 3}]]       ; another person
+  (let [taken [{:root ann :place notes :kind :row}       ; her agent's row counts to her
+               {:root ann :place notes :kind :release}   ; a release counts (K273)
+               {:root ann :place notes :kind :given}
+               {:root ann :place notes :kind :hold}      ; a hold of the past does not (C13)
+               {:root ann :place notes :kind :limit}     ; nor a control
+               {:root ann :place other :kind :row}       ; another part
+               {:root ann :place other :kind :lent}
+               {:root ben :place notes :kind :row}]]     ; another person
     (and (= 3 (allowed/limit-in-force 10 3))
          (= 2 (allowed/limit-in-force 2 5))
          (= 5 (allowed/limit-in-force nil 5))
@@ -627,8 +627,13 @@
                                (= :rule (:kind s)) (assoc-in [:rules place] [(:holds s)])
                                (= :row (:kind s)) (update-in [:rows place] (fnil conj []) s)))
                            (-> st
-                               (update :taken conj {:root root :place place :level lvl
-                                                    :started (mapv :id (:starts act)) :ended (:ends act)})
+                               ;; one entry for each item started, with its kind (K218, C13)
+                               (update :taken into
+                                       (cons {:root root :place place :level lvl :kind :end
+                                              :started [] :ended (:ends act)}
+                                             (map (fn [s] {:root root :place place :level lvl :kind (:kind s)
+                                                           :started [(:id s)] :ended []})
+                                                  (:starts act))))
                                (cond-> (some #(= :lane (get-in st [:kinds %])) (:ends act))
                                  (assoc :open? false)))
                            (:starts act))

@@ -38,18 +38,19 @@
   {;; a fact row; a write that names another with `:replaces` supersedes the
    ;; cell's earlier rows (law 39)
    :row         {:sits :part :started-by :write :level 3 :lasts :until-replaced
-                 :naming :may :ended-by #{} :end-level 0}
+                 :naming :may :ended-by #{} :end-level 0 :counted true}
    ;; a permission given to a person (laws 24, 26, 28)
    :given       {:sits :part :started-by :give :level 2 :lasts :once
                  :naming :never :ended-by #{:holder :giver :one-owner} :end-level 0
-                 :owner-gives :one-owner}
+                 :owner-gives :one-owner :counted true}
    ;; a permission lent to an agent, a run or a stored reaction (law 25)
    :lent        {:sits :part :started-by :lend :level 2 :lasts :while-its-source
                  :naming :never :ended-by #{:holder :lender-above :one-owner} :end-level 0
-                 :owner-gives :one-owner}
+                 :owner-gives :one-owner :counted true}
    ;; a release (law 45): lent, from the see of a person on the source
    :release     {:sits :part :started-by :lend :level 2 :lasts :while-its-source
-                 :naming :never :ended-by #{:holder :lender-above :one-owner} :end-level 0}
+                 :naming :never :ended-by #{:holder :lender-above :one-owner} :end-level 0
+                 :counted true}
    ;; a hold on bytes, started only by uploading them with their row (law 46);
    ;; its holder is its writer, the person at the root (law 47)
    :hold        {:sits :part :started-by :upload :level 3 :lasts :once
@@ -130,8 +131,12 @@
   how an owner gives a permission of this kind from her ownership, apart
   from the holder's right to give that `:give` and `:lend` ask (laws 22, 28,
   52, 56; K210). `:one-owner` is law 52's default, Core.lean's `ownerGive`;
-  a lane may raise it to `:owners-by-T` (Q3)."
-  {:owner-gives #{:one-owner :owners-by-T}})
+  a lane may raise it to `:owners-by-T` (Q3). `:counted`: a limit counts
+  the items of this kind started (law 19: ordinary writes into parts and the
+  giving of permissions; a release among them, K273), Core.lean's
+  `Kind.counted` (C13); a kind without it is never counted."
+  {:owner-gives #{:one-owner :owners-by-T}
+   :counted #{true}})
 
 (defn problems
   "Takes a table. Gives what is wrong with it, empty when nothing is: a field

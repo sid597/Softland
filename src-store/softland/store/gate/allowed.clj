@@ -232,13 +232,19 @@
 
 (defn count-for
   "Takes the items started on a line, one entry for each item (an act that
-  starts three items gives three), each with `:root`, `:place` and the
-  `:level` of the act that started it; a person and a place. Gives how many
-  items that person, at the root, has started there by acts a limit
-  reaches. It counts items started, never things held, so an end frees no
-  room (laws 43, 51)."
+  starts three items gives three), each with `:root`, `:place` and `:kind`;
+  a person and a place. Gives how many items that person, at the root, has
+  started there whose kind the table counts (`:counted`: rows, gives, lends
+  and releases, law 19; Core.lean's `Kind.counted`), whatever the level of
+  the act that started them, as `countFor`. It counts items started, never
+  things held, so an end frees no room (laws 43, 51). An entry that names
+  no `:kind` (the older form) is counted when its `:level` is 2 or 3."
   [started root place]
-  (count (filter #(and (= root (:root %)) (= place (:place %)) (<= 2 (:level %))) started)))
+  (count (filter #(and (= root (:root %)) (= place (:place %))
+                       (if-let [k (:kind %)]
+                         (true? (get-in kinds/table [k :counted]))
+                         (<= 2 (get % :level 0))))
+                 started)))
 
 (defn- reads-outside []
   (throw (ex-info "a rule read its part outside what the sender may see"
