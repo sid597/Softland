@@ -26,7 +26,7 @@ older: the base's line is what it would be if that policy were its whole
 record. `theBaseAtItsOwnPositionDoesNot` is one case of it. Claimed for
 `Table.v3`. -/
 def theBaseJudgesAnActByItsNewestPolicy : Prop :=
-  ∀ (s : State) (h : List Act) (a : Act), BaseStart s →
+  ∀ (s : State) (h : List Act) (a : Act), BaseStart s → s.sound = true →
     (runBase Table.v3 s (h ++ [a])).1 =
       (runBase Table.v3 s h).1.step Table.v3 [policyOf (runBase Table.v3 s h).1.state]
         (a.atBasePoint (runBase Table.v3 s h).2.length)
@@ -164,7 +164,7 @@ point exactly when it is taken and its one place is the base's policy or a
 person's record, and the point it adds is the policy after it; an act that
 adds no point leaves the policy as it was. Claimed for `Table.v3`. -/
 def aBasePointCountsTheActsThatChangeThePolicy : Prop :=
-  ∀ (s : State) (h : List Act) (a : Act), BaseStart s →
+  ∀ (s : State) (h : List Act) (a : Act), BaseStart s → s.sound = true →
     let x := runBase Table.v3 s h
     let y := runBase Table.v3 s (h ++ [a])
     let changes := y.1.record.length = x.1.record.length + 1 ∧

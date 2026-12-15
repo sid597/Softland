@@ -18,6 +18,7 @@ open Machine.Pairs
 #guard aBase3.started.all (fun it => !Laws.isPolicyKind it.kind ||
   it.place == .policy || (match it.place with | .person _ => true | _ => false))
 #guard aBase3.started.any (fun it => Laws.isPolicyKind it.kind)
+#guard aBase3.sound
 #guard (runBase .v3 aBase3 (passBase endWay ++ [late])).1 ==
   (runBase .v3 aBase3 (passBase endWay)).1.step .v3
     [policyOf (runBase .v3 aBase3 (passBase endWay)).1.state] (late.atBasePoint 2)
