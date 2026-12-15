@@ -39,8 +39,10 @@ act of `:system` is its act that signs a person in, which starts nothing but
 entries of the email vault and ends nothing (law 23), and it carries the way
 she came through, which the base holds then (after the break, K5: false on
 the frozen core, whose `Backed` asks no way of `:system`). A stored reaction's
-act signs in through no way. That revoking a way ends no ownership and no permission is law 30's own
-statement, in F. Claimed for `Table.v3`. -/
+act signs in through no way. That revoking a way ends no ownership and no
+permission (law 30) is stated nowhere yet: a gap, named in the section's
+report. False on the frozen core (proved): `Backed` asks no way of `:system`.
+Claimed for `Table.v3`. -/
 def anActComesThroughALiveSignInWay : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     (a.sender.who.isReaction = true ∨ a.sender.verifier ∈ (policyFor base s a).ways) ∧
@@ -64,18 +66,22 @@ def aTakenRowMeetsEveryRule : Prop :=
         (Rule.stale .latest).objects true st (s.rowsFor a.sender.who a.place) = false) ∧
       (∀ r ∈ (policyFor base s a).globalRules, r.objects true st none = false)
 
-/-- The person at the root of a right, up the ids it was lent from. -/
+/-- The person at the root of a right: the holder of the right at the top of
+the chain of lends it hangs on (after neon, break 3). -/
 def rootOfLend (started : List Item) : Nat → Id → Option Party
   | 0, _ => none
   | f + 1, i =>
     match find started i with
     | some it =>
-      match it.holder with
-      | .person p => some (.person p)
-      | _ =>
+      -- a lend hangs on what it was lent from: the root is the top of the chain
+      if it.hangs then
         match it.src with
         | some j => rootOfLend started f j
         | none => none
+      else
+        match it.holder with
+        | .person p => some (.person p)
+        | _ => none
     | none => none
 
 /-- The root person an act is counted to (law 43), read here without the
@@ -97,20 +103,23 @@ def countedTo (pol : Policy) (started : List Item) (a : Act) : Party :=
   | _ => byLend
 
 /-- The writes a limit counts, with a count of their own (F033): the rows and
-permissions (given, lent, released) that stand in `pl` and that a taken act of
-the line started whose sender is counted to `root`. -/
-def writesCountedTo (pol : Policy) (l : Line) (pl : Place) (root : Party) : Nat :=
+permissions (given, lent, released) started in `pl`, ended or not, as
+`Table.v3` counts (`countHeld` off), and counted to `root`. An item a taken
+act of the line started is counted to that act's root under the policy at the
+point it was judged at (after neon, break 2); an item of the state the line
+started from, to the root it carries. -/
+def writesCountedTo (base : BaseRecord) (l : Line) (pl : Place) (root : Party) : Nat :=
   (l.state.started.filter (fun it =>
     it.place == pl &&
     (it.kind == .row || it.kind == .given || it.kind == .lent || it.kind == .release) &&
-    stands l.state.started l.state.ended it.id &&
-    l.record.any (fun j => j.verdict == .taken &&
-      countedTo pol l.state.started j.act == root &&
-      j.act.starts.any (·.id == it.id)))).length
+    (match l.record.find? (fun j => j.verdict == .taken && j.act.starts.any (·.id == it.id)) with
+     | some j => countedTo (base.at j.point.base) l.state.started j.act == root
+     | none => it.root == root))).length
 
 /-- Laws 9, 19, 43, 50 (**pending section L**: "finer counts … and what a
-limit may count"; whether an ended write still counts is taken here as no,
-with `Table.v3.countHeld`). "A lane can lift none of it"; "the limit in force
+limit may count"; an ended write still counts here, as `Table.v3` has it with
+`countHeld` off). False on the frozen core (proved): `countFor` counts no
+release. "A lane can lift none of it"; "the limit in force
 is the lower of the lane's limit and the base's cap at the point the act is
 judged at". An act that a line takes and that starts a row or a permission in
 a part keeps the count of its root person's writes there, counted here from
@@ -126,7 +135,7 @@ def aTakenWriteIsWithinTheLimitInForce : Prop :=
     (∃ st ∈ a.starts,
       st.kind = .row ∨ st.kind = .given ∨ st.kind = .lent ∨ st.kind = .release) →
     let pol := policyFor base l.state a
-    let held := writesCountedTo pol l a.place (countedTo pol l.state.started a)
+    let held := writesCountedTo base l a.place (countedTo pol l.state.started a)
     (∀ c, pol.cap = some c → held + a.starts.length ≤ c) ∧
     (∀ m, l.state.limitOf a.place = some m → held + a.starts.length ≤ m)
 
@@ -139,7 +148,8 @@ def aGlobalRuleLooksOnlyAtTheAct : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act),
     (judge Table.v3 base s a = .taken →
       ∀ st ∈ a.starts, st.kind = .globalRule →
-        a.place = .policy ∧ ∃ r, st.payload = .body (.rule r) ∧ r.actOnly = true) ∧
+        inBase Table.v3 s.started = true ∧ a.place = .policy ∧
+          ∃ r, st.payload = .body (.rule r) ∧ r.actOnly = true) ∧
     (judge Table.v3 base s a = .refused .rule → ∃ st ∈ a.starts, st.kind = .row)
 
 /-- Laws 42, 54 (**pending L26**, what the cause that the core stamps holds,
@@ -157,6 +167,17 @@ def anIdComesFromItsSenderAndItsCause : Prop :=
     a.id.sender = a.sender.who ∧
     (a.sender.who.isReaction = false → a.cause = none ∧ ∃ ln n, a.id = .picked a.sender.who ln n) ∧
     (a.sender.who.isReaction = true → ∃ c, a.cause = some c ∧ a.id = .caused a.sender.who c.act)
+
+/-- Law 54. "The gate checks the sender's half, so nobody else can use her
+ids"; "an id is used once in a line: the same act arriving again under it is
+answered and not judged again, and another thing under it gets a word". When
+an act is answered again, or gets the word that its id is used, the act that
+used the id first was sent by the same sender: an act under another's id
+never uses that id up (after neon). Claimed for `Table.v3`. -/
+def nobodyElseUsesHerIds : Prop :=
+  ∀ (base : BaseRecord) (l : Line) (a : Act),
+    (l.answer Table.v3 base a = .used ∨ ∃ v, l.answer Table.v3 base a = .again v) →
+    ∃ j ∈ l.record, j.act.id = a.id ∧ j.act.sender.who = a.sender.who
 
 /-- Laws 5, 7 (Q11 row 2). "A base point counts the base's taken acts that
 changed its policy or a person's record." One more act of the base adds a
@@ -183,7 +204,12 @@ def isHeldRight (k : Kind) : Bool :=
 that names a right she does not hold … A row is never something an act stands
 on." An act that is taken names only ids that still stand, up their chain (or, in a draft,
 the base's rights to make lanes it stands on, law 55), none of them a row, and
-each right among them is held by its sender. Claimed for `Table.v3`. -/
+each right among them is held by its sender. False on the frozen core
+(proved): `Backed` checks the holder of a named release or hand not; and, in
+a draft lane, an id of the base's draft standing that is also a row of the
+lane skips `liveWith`'s row check (after neon, break 3). A right to make lanes
+is not among the rights she must hold: in a draft an agent stands on its
+person's (law 55). Claimed for `Table.v3`. -/
 def anActStandsOnlyOnRightsSheHolds : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     ∀ i ∈ a.standsOn,
@@ -199,14 +225,17 @@ verdict reads her standing from those ids and nowhere else"; "or none where it
 needs one". A right of hers that the act does not name changes no verdict:
 starting one more ownership, permission or hand held by her, under a new id that the act
 does not name and nothing hangs on, and counted to another root (so that the
-count of law 43 is not what moves), leaves the verdict as it was. Claimed for
-`Table.v3`. -/
+count of law 43 is not what moves), leaves the verdict as it was. A lend or
+release hangs on a right that is started (after neon). False on the frozen
+core (proved): `maySee` reads every see right she holds, and `seatsAccount`
+reads every live ownership of the lane, named or not (after neon, break 2).
+Claimed for `Table.v3`. -/
 def aVerdictReadsHerStandingOnlyFromTheIdsItNames : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (it : Item),
     it.holder = a.sender.who →
     (it.kind = .ownership ∨ it.kind = .given ∨ it.kind = .lent ∨ it.kind = .release ∨
       it.kind = .hand) →
-    it.hangs = false →
+    (it.hangs = true → ∃ x ∈ s.started, it.src = some x.id) →
     it.id ∉ s.started.map (·.id) → it.id ∉ s.ended → it.id ∉ a.named →
     (∀ x ∈ s.started, x.src ≠ some it.id) →
     it.root ≠ actRoot a s.started (policyFor base s a).agents →

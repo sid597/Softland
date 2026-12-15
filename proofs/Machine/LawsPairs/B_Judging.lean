@@ -57,8 +57,8 @@ open Machine.Pairs
   [T, T, R .limit]
 #guard let l := run .v3 bCap lane3 [g1, rowIn 560 (me 4) 5 301 1]
   let a := rowIn 561 (me 4) 5 301 2
-  Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5) (.person 1) == 1 &&
-  Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5)
+  Laws.writesCountedTo bCap l (.part 5) (.person 1) == 1 &&
+  Laws.writesCountedTo bCap l (.part 5)
     (Laws.countedTo (policyFor bCap l.state a) l.state.started a) == 1 &&
   l.answer .v3 bCap a == .judged (R .limit)
 -- agent 9 writes on D's lend: it is counted to D, the root of its lend, and
@@ -66,13 +66,20 @@ open Machine.Pairs
 #guard let l := run .v3 bCap lane3 [g1, g2]
   let a := rowIn 562 (agent 9) 5 302 2
   Laws.countedTo (policyFor bCap l.state a) l.state.started a == .person 4 &&
-  Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5) (.person 4) == 1 &&
+  Laws.writesCountedTo bCap l (.part 5) (.person 4) == 1 &&
   l.answer .v3 bCap a == .judged (R .limit)
+-- a run on a chain of lends is counted to the top of the chain: agent 10 on
+-- agent 9's lend, on D's lend, on A's give to D, counts to D, who holds the
+-- give at the chain's top
+#guard let l := run .v3 b0 lane3 [g1, g2, g3]
+  let a := rowIn 563 (agent 10) 5 303 2
+  Laws.countedTo (policyFor b0 l.state a) l.state.started a == .person 4 &&
+  l.verdicts == [T, T, T]
 -- the hypotheses hold together: D's first row, taken, within the cap
 #guard let l := run .v3 bCap lane3 [g1]
   let a := rowIn 560 (me 4) 5 301 1
   l.answer .v3 bCap a == .judged T &&
-  Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5) (.person 4) + 1 ≤ 1
+  Laws.writesCountedTo bCap l (.part 5) (.person 4) + 1 ≤ 1
 
 -- aGlobalRuleLooksOnlyAtTheAct: the base takes a global rule that looks only
 -- at the act, and none that reads a part
@@ -81,6 +88,12 @@ open Machine.Pairs
 -- a global rule into a part of a lane is refused; a global rule refuses only rows
 #guard verdicts .v3 b0 lane3 [control 343 (me 1) 101 5 .globalRule (.rule (.valueAtMost 9))] ==
   [R .code]
+-- a lane is not the base: a global rule sent to `.policy` in it is refused,
+-- and the base is the base
+#guard verdicts .v3 b0 lane3
+  [{ control 343 (me 1) 101 5 .globalRule (.rule (.valueAtMost 9)) with place := .policy }] ==
+  [R .backed]
+#guard !inBase .v3 lane3.started && inBase .v3 aBase3.started
 
 -- anIdComesFromItsSenderAndItsCause: a reaction's act under an id that comes
 -- from another act than its cause, and a person's act under another's id, are
@@ -96,6 +109,13 @@ open Machine.Pairs
 #guard replies .v3 b0 lane3
   [{ aRow with cause := some { act := own (me 1) 1, place := some (.part 5), depth := 1 } }] ==
   [.judged (R .code)]
+
+-- nobodyElseUsesHerIds: D's act under A's id 500 is refused and uses it not;
+-- A's act under it is then taken, and sent again it is answered again
+#guard replies .v3 b0 lane3 [dAsA, aRow, aRow] == [.judged (R .code), .judged T, .again T]
+#guard let l := run .v3 b0 lane3 [aRow]
+  l.answer .v3 b0 aRow == .again T &&
+  l.record.any (fun j => j.act.id == aRow.id && j.act.sender.who == aRow.sender.who)
 
 -- aBasePointCountsTheActsThatChangeThePolicy: the base starts at one point;
 -- the voices for ending way 8 make none, the taken end of way 8 makes one; a
@@ -134,5 +154,11 @@ def seeOfD : Item :=
   it.root != actRoot a s.started (policyFor b0 s a).agents &&
   judge .v3 b0 { s with started := s.started ++ [it] } a == judge .v3 b0 s a &&
   judge .v3 b0 s a == T
+-- and with a lend of hers that hangs on a started right (A's give 301)
+#guard let s := stateOf [g1]
+  let a := rowIn 547 (me 4) 5 301 1
+  let it : Item := { seeOfD with kind := .lent, hangs := true, src := some 301 }
+  (s.started.map (·.id)).contains 301 &&
+  judge .v3 b0 { s with started := s.started ++ [it] } a == judge .v3 b0 s a
 
 end Machine.LawsPairs
