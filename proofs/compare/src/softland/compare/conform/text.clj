@@ -77,7 +77,10 @@
 
 (defn- parse-act-id-parts [[k p & more]]
   (case k
-    "P" [:picked (parse-party p) (parse-long (first more))]
+    ;; `P.party.n` is lane 0; edition 2's `P.party.lane.n` has no place in the builds' ids
+    "P" (if (next more)
+          (throw (ex-info (str "an act id with a lane: P." p "." (str/join "." more)) {}))
+          [:picked (parse-party p) (parse-long (first more))])
     "C" [:caused (parse-party p) (parse-act-id-parts more)]))
 
 (defn parse-act-id [s] (parse-act-id-parts (str/split s #"\.")))
@@ -257,7 +260,9 @@
    :cap (parse-opt (get fs "cap" "-")) :global (parse-rules (get fs "global" "-"))
    :lanesbyright (= "1" (get fs "lanesbyright" "0"))
    :makers (if (= "-" (get fs "makers" "-")) []
-               (mapv (fn [m] (let [[w n] (str/split m #":")] [(parse-party w) (parse-long n)]))
+               ;; edition 2 writes `id:party:n` (the id of the right in the base, law 55);
+               ;; the builds hold no id, so it is read and dropped
+               (mapv (fn [m] (let [[w n] (take-last 2 (str/split m #":"))] [(parse-party w) (parse-long n)]))
                      (str/split (fs "makers") #",")))})
 
 (defn parse-case

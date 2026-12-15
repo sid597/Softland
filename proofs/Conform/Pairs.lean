@@ -242,7 +242,7 @@ def histories : List H := [
   onLane3t "open-remove-by-T" (passTwo removeCByT),
   onLane3t "open-timer-off" (passTwo offTimer),
   onLane3t "closed-voice-not-silent" (hShut ++ [voice 811 1 101
-    (ownerAct 373 (me 1) 100 ⟨[⟨101, 1, 1⟩, ⟨102, 2, 1⟩], 2, none, false⟩ [] [] [103]) (some 100)]),
+    (ownerAct 373 (me 1) 100 { seats := [⟨101, 1, 1⟩, ⟨102, 2, 1⟩], T := 2, timer := none, signatures := false } [] [] [103]) (some 100)]),
   onLane3t "closed-voice-row-end" (hShut ++ [voice 811 1 101 (offTimer []) (some 100),
     row 380 (me 4) 5 301 1, endOf 382 (me 4) (.part 5) [301]]),
   -- making a lane
@@ -254,7 +254,7 @@ def histories : List H := [
       [{ id := 11, kind := .ownership, holder := .person 4, payload := .body .none },
        { id := 13, kind := .ownership, holder := .person 3, payload := .body .none },
        { id := 12, kind := .ownerState, holder := .person 4,
-         payload := .body (.owners ⟨[⟨11, 4, 1⟩, ⟨13, 3, 1⟩], 2, none, false⟩),
+         payload := .body (.owners { seats := [⟨11, 4, 1⟩, ⟨13, 3, 1⟩], T := 2, timer := none, signatures := false }),
          slot := some (0, 0) }] }],
   onNothing "make-twice" b0 [make 10 (me 4) 4, make 20 (me 3) 3],
   onNothing "remake" b0 [make 10 (me 4) 4, remake],
@@ -262,14 +262,14 @@ def histories : List H := [
       [{ id := 14, kind := .lane, holder := .person 4, payload := .body .none }] }],
   onNothing "make-other-slot" b0 [{ make 10 (me 4) 4 with starts := (make 10 (me 4) 4).starts.take 2 ++
       [{ id := 12, kind := .ownerState, holder := .person 4,
-         payload := .body (.owners ⟨[⟨11, 4, 1⟩], 1, none, false⟩), slot := some (9, 9) }] }],
+         payload := .body (.owners { seats := [⟨11, 4, 1⟩], T := 1, timer := none, signatures := false }), slot := some (9, 9) }] }],
   onNothing "unmade-takes-nothing" b0 [here 2 4 11, row 20 (me 4) 5 11 1, idle],
   onNothing "narrow-d" bNarrow [make 10 (me 4) 4],
   onNothing "narrow-c" bNarrow [make 10 (me 3) 3],
   onNothing "agent-makes" bAgent [make 10 (agent 9) 4],
   onNothing "agent-makes-unlisted" b0 [make 10 (agent 9) 4],
   onNothing "agent-makes-for-another" bAgent [make 10 (agent 9) 3],
-  onNothing "agent-makes-narrowed" [{ pol0 with lanesByRight := true, makers := [(.agent 9, 4)] }]
+  onNothing "agent-makes-narrowed" [{ pol0 with lanesByRight := true, makers := [(0, .agent 9, 4)] }]
     [make 10 (agent 9) 4],
   onNothing "lane-id-is-hers" b0 [{ make 10 (me 3) 3 with id := own (me 4) 10 }, make 10 (me 4) 4],
   onNothing "make-signed-no-key" b0 [make 10 (me 4) 4 true],

@@ -162,6 +162,8 @@
                   "clock and D keeps none for a part (law 7 names a base point and an edition); in these cases "
                   n " judging points in a part have a time other than 0 on the machine's side."))))
 
+(declare level-1-f)
+
 (defn level-1 [seed]
   (heading "Level 1: each build against the machine, question by question")
   (println "  Each case is small: at most four parties (the name :system not counted), three parts and twelve items;")
@@ -171,6 +173,9 @@
   (d-part-times seed)
   (level-1-build "D" 5 seed "Build D and the Lean give the same answer to every question of 10,000 generated cases.")
   (level-1-build "E" 6 seed "Build E and the Lean give the same answer to every question of 10,000 generated cases.")
+  (level-1-f seed))
+
+(defn level-1-f [seed]
   (let [td (f/table-differences)]
     (println (str "  F's table against Table.v3: " (count (f/lean-table)) " entries; " (count td)
                   " fields differ, as [kind field machine F]:"))
@@ -184,6 +189,20 @@
       (dorun (engine/report-kinds f/side r "F"))
       (sentence! 7 (and (empty? td) (zero? (:differences r)))
                  "Build F's table has the entries of Table.v3, and build F and the Lean give the same answer to every question of 10,000 generated cases."))))
+
+(defn one-build
+  "One build's sentence of level 1 (3 to 7), for `proofs/compare/run build`.
+  True when it passed."
+  [x seed]
+  (heading (str "Level 1, build " x " against the machine, question by question (seed " seed ")"))
+  (case x
+    "B" (level-1-build "B" 3 seed "Build B and the Lean give the same answer to every question of 10,000 generated cases.")
+    "C" (level-1-build "C" 4 seed "Build C and the Lean give the same answer to every question of 10,000 generated cases.")
+    "D" (do (d-part-times seed)
+            (level-1-build "D" 5 seed "Build D and the Lean give the same answer to every question of 10,000 generated cases."))
+    "E" (level-1-build "E" 6 seed "Build E and the Lean give the same answer to every question of 10,000 generated cases.")
+    "F" (level-1-f seed))
+  (every? second @results))
 
 ;; -------------------------------------------------------------- level 2
 

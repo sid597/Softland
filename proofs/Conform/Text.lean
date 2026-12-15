@@ -12,11 +12,14 @@ One thing to a line, words split by spaces, a field as `key=value`:
 
     case <name>
     item id=<n> kind=<k> holder=<party> pay=<payload> slot=<a.b|-> src=<n|->
-         hangs=<0|1> replaces=<n|-> place=<place> stamp=<b.e.t>     (one line)
+         hangs=<0|1> replaces=<n|-> place=<place> stamp=<b.e.t>
+         [giver=<party|->] [gfrom=<n|->] [lfrom=<n|->] [root=<party>]   (one line)
     ended <id>
+    sent <party> <ids> <n>          (edition 2: a taken act on the fixed path)
     reached <place> <b.e.t>
     policy ways=<ns> keys=<p:k,…> maxlends=<n|-> signedin=<ns> cap=<n|->
-           global=<rule;…|-> lanesbyright=<0|1> makers=<party:n,…|->   (one line)
+           global=<rule;…|-> lanesbyright=<0|1> makers=<[id:]party:n,…|->
+           agents=<agent:person,…|->                                    (one line)
     content <name> place=<place> ends=<ids>
     cstart <name> <the fields of a start, with a body for pay>
     act <n> id=<act id> who=<party> way=<n> at=<n> key=<n|-> place=<place>
@@ -27,11 +30,12 @@ One thing to a line, words split by spaces, a field as `key=value`:
     end
 
 Parties `p<n>`, `a<n>`, `r<n>`, `sys`. Places `part<n>`, `fixed`, `policy`,
-`rec<n>`. An act id is `P.<party>.<n>` (picked) or `C.<party>.<act id>`
-(caused). Kinds are the constructors of `Kind` in lower case. A list of ids is
-comma-separated, `-` when empty. A body is `none`, `right/<part>/<s|-><w|-><g|->`,
+`rec<n>`. An act id is `P.<party>.<n>` (picked, lane 0) or
+`P.<party>.<lane>.<n>`, or `C.<party>.<act id>` (caused). Kinds are the
+constructors of `Kind` in lower case. A list of ids is comma-separated, `-` when
+empty. A body is `none`, `right/<part>[x<hex digest>]/<s|-><w|-><g|->`,
 `row/v<n>|hide|inherit/<digest|->/<based-on|->`,
-`owners/<T>/<timer|->/<0|1>/<id:person:weight,…|->`, `rule/<rule>`, `num/<n>`,
+`owners/<T>/<timer|->/<0|1>/<id:person:weight,…|->[/<3 bits>:<stops>]`, `rule/<rule>`, `num/<n>`,
 `person/<n>`, `piece/<kind>`. A rule is `vmax.<n>`, `rmax.<n>`, `big.<over>.<n>`
 or `stale.<latest|notreplaced|alllive|never>`. A voice's payload is
 `names/<content name>/<owner state id|->`.
@@ -114,14 +118,16 @@ def parseStamp (s : String) : Option Stamp :=
 def stampText (st : Stamp) : String := s!"{st.base}.{st.edition}.{st.time}"
 
 def parseActIdParts : List String → Option ActId
-  | ["P", p, n] => do pure (.picked (← parseParty p) (← n.toNat?))
+  | ["P", p, n] => do pure (.picked (← parseParty p) 0 (← n.toNat?))
+  | ["P", p, l, n] => do pure (.picked (← parseParty p) (← l.toNat?) (← n.toNat?))
   | "C" :: p :: rest => do pure (.caused (← parseParty p) (← parseActIdParts rest))
   | _ => none
 
 def parseActId (s : String) : Option ActId := parseActIdParts (s.splitOn ".")
 
 def actIdText : ActId → String
-  | .picked p n => s!"P.{partyText p}.{n}"
+  | .picked p 0 n => s!"P.{partyText p}.{n}"
+  | .picked p l n => s!"P.{partyText p}.{l}.{n}"
   | .caused p c => s!"C.{partyText p}." ++ actIdText c
 
 /-! ## Kinds, rights, rows, rules, owner states, bodies -/
@@ -132,19 +138,55 @@ def kindNames : List (Kind × String) :=
    (.ownerState, "ownerstate"), (.lane, "lane"), (.voice, "voice"), (.challenge, "challenge"),
    (.here, "here"), (.globalRule, "globalrule"), (.key, "key"), (.signInWay, "signinway"),
    (.cap, "cap"), (.vault, "vault"), (.release, "release"), (.hand, "hand"),
-   (.lendMax, "lendmax"), (.lanesBy, "lanesby"), (.maker, "maker")]
+   (.lendMax, "lendmax"), (.lanesBy, "lanesby"), (.maker, "maker"), (.agentOf, "agentof"),
+   (.keyLeave, "keyleave"), (.narrowing, "narrowing")]
 
 def parseKind (s : String) : Option Kind := (kindNames.find? (·.2 == s)).map (·.1)
 
 def kindText (k : Kind) : String := ((kindNames.find? (·.1 == k)).map (·.2)).getD "?"
 
+/-- A digest as one word: the bytes of its flat text in hex. -/
+def hexOf (s : String) : String :=
+  let d := "0123456789abcdef".toList
+  String.ofList (s.toUTF8.toList.flatMap (fun b =>
+    [d.getD (b.toNat / 16) '0', d.getD (b.toNat % 16) '0']))
+
+def hexDigit (c : Char) : Option Nat :=
+  if c.isDigit then some (c.toNat - '0'.toNat)
+  else if 'a' ≤ c && c ≤ 'f' then some (c.toNat - 'a'.toNat + 10) else none
+
+def unhexBytes : List Char → Option (List UInt8)
+  | a :: b :: rest => do
+    let x ← hexDigit a
+    let y ← hexDigit b
+    let r ← unhexBytes rest
+    pure ((x * 16 + y).toUInt8 :: r)
+  | [] => some []
+  | _ => none
+
+def unhex (s : String) : Option String := do
+  let bs ← unhexBytes s.toList
+  String.fromUTF8? (ByteArray.mk bs.toArray)
+
+/-- A cover: `<part>` for a part, `<part>x<hex of the digest>` for one exact
+act (law 29, edition 2). -/
+def parseCovers (p : String) : Option Covers :=
+  match p.splitOn "x" with
+  | [n] => n.toNat?.map .part
+  | [n, h] => do pure (.exact (← n.toNat?) ⟨← unhex h⟩)
+  | _ => none
+
+def coversText : Covers → String
+  | .part n => toString n
+  | .exact n d => s!"{n}x{hexOf d.flat}"
+
 def parseRight (p f : String) : Option Right :=
-  match p.toNat?, f.toList with
-  | some n, [s, w, g] => some { part := n, see := s == 's', write := w == 'w', give := g == 'g' }
+  match parseCovers p, f.toList with
+  | some c, [s, w, g] => some { covers := c, see := s == 's', write := w == 'w', give := g == 'g' }
   | _, _ => none
 
 def rightText (r : Right) : String :=
-  s!"right/{r.part}/" ++ (if r.see then "s" else "-") ++ (if r.write then "w" else "-") ++
+  s!"right/{coversText r.covers}/" ++ (if r.see then "s" else "-") ++ (if r.write then "w" else "-") ++
     (if r.give then "g" else "-")
 
 def parseRowVal (s : String) : Option RowVal :=
@@ -190,21 +232,48 @@ def parseSeat (s : String) : Option Seat :=
 
 def seatText (s : Seat) : String := s!"{s.id}:{s.person}:{s.weight}"
 
-def parseOwners (t timer sig seats : String) : Option OwnerState := do
+def stopNames : List (FixedAct × Char) :=
+  [(.here, 'h'), (.voice, 'v'), (.challenge, 'c'), (.ownerAct, 'o'), (.close, 'x'),
+   (.takeBack, 't')]
+
+/-- The settings of an owner state that edition 2 added (laws 17, 21, 53), as
+one optional word: three bits (the voice dies with the state, is taken back, may
+be sent on a lend) and the acts that stop her clock, e.g. `100:hvcoxt`. Absent,
+each takes the core's default. -/
+def parseOwnerSettings (os : OwnerState) (x : String) : Option OwnerState :=
+  match x.splitOn ":" with
+  | [bits, stops] => match bits.toList with
+    | [d, t, l] => do
+      let stops ← stops.toList.mapM (fun c => (stopNames.find? (·.2 == c)).map (·.1))
+      pure { os with voiceDiesWithState := d == '1', voiceTakenBack := t == '1',
+                     voiceLent := l == '1', stops := stops }
+    | _ => none
+  | _ => none
+
+def parseOwners (t timer sig seats : String) (x : Option String := none) : Option OwnerState := do
   let T ← t.toNat?
   let timer ← optNat timer
   let signatures ← boolOf sig
   let seats ← (listOf seats).mapM parseSeat
-  pure { seats := seats, T := T, timer := timer, signatures := signatures }
+  let os : OwnerState := { seats := seats, T := T, timer := timer, signatures := signatures }
+  match x with
+  | none => pure os
+  | some x => parseOwnerSettings os x
 
 def ownersText (os : OwnerState) : String :=
+  let d : OwnerState := { seats := os.seats, T := os.T, timer := os.timer,
+                          signatures := os.signatures }
   s!"owners/{os.T}/{optText os.timer}/{bit os.signatures}/" ++
-    (if os.seats.isEmpty then "-" else ",".intercalate (os.seats.map seatText))
+    (if os.seats.isEmpty then "-" else ",".intercalate (os.seats.map seatText)) ++
+    (if os == d then ""
+     else s!"/{bit os.voiceDiesWithState}{bit os.voiceTakenBack}{bit os.voiceLent}:" ++
+       String.ofList (os.stops.filterMap (fun f => (stopNames.find? (·.1 == f)).map (·.2))))
 
 /-- An owner state as one word, as the questions of brief C give it. -/
 def parseOwnersWord (s : String) : Option OwnerState :=
   match s.splitOn "/" with
   | ["owners", t, timer, sig, seats] => parseOwners t timer sig seats
+  | ["owners", t, timer, sig, seats, x] => parseOwners t timer sig seats (some x)
   | _ => none
 
 def parseBody (s : String) : Option Body :=
@@ -213,6 +282,7 @@ def parseBody (s : String) : Option Body :=
   | ["right", p, f] => (parseRight p f).map .right
   | ["row", v, d, b] => do pure (.row (← parseRowVal v) (← optNat d) (← optNat b))
   | ["owners", t, timer, sig, seats] => (parseOwners t timer sig seats).map .owners
+  | ["owners", t, timer, sig, seats, x] => (parseOwners t timer sig seats (some x)).map .owners
   | ["rule", r] => (parseRule r).map .rule
   | ["num", n] => n.toNat?.map .num
   | ["person", n] => n.toNat?.map .person
@@ -291,10 +361,16 @@ def parsePolicy (fs : List (String × String)) : Option Policy := do
   let lanesByRight ← boolOf ((field fs "lanesbyright").getD "0")
   let makers ← (listOf ((field fs "makers").getD "-")).mapM (fun k =>
     match k.splitOn ":" with
-    | [p, n] => do pure ((← parseParty p), (← n.toNat?))
+    | [p, n] => do pure (0, (← parseParty p), (← n.toNat?))
+    | [i, p, n] => do pure ((← i.toNat?), (← parseParty p), (← n.toNat?))
     | _ => none)
-  pure { ways := ways, keys := keys, maxLends := maxLends, signedIn := signedIn, cap := cap,
-         globalRules := globalRules, lanesByRight := lanesByRight, makers := makers }
+  let agents ← (listOf ((field fs "agents").getD "-")).mapM (fun k =>
+    match k.splitOn ":" with
+    | [a, p] => do pure ((← a.toNat?), (← p.toNat?))
+    | _ => none)
+  pure { ways := ways, keys := keys, maxLends := maxLends, agents := agents,
+         signedIn := signedIn, cap := cap, globalRules := globalRules,
+         lanesByRight := lanesByRight, makers := makers }
 
 def policyText (p : Policy) : String :=
   s!"policy ways={natsText p.ways} keys=" ++
@@ -302,7 +378,9 @@ def policyText (p : Policy) : String :=
     s!" maxlends={optText p.maxLends} signedin={natsText p.signedIn} cap={optText p.cap}" ++
     s!" global={rulesText p.globalRules} lanesbyright={bit p.lanesByRight} makers=" ++
     (if p.makers.isEmpty then "-"
-     else ",".intercalate (p.makers.map (fun m => s!"{partyText m.1}:{m.2}")))
+     else ",".intercalate (p.makers.map (fun m => s!"{m.1}:{partyText m.2.1}:{m.2.2}"))) ++
+    " agents=" ++
+    (if p.agents.isEmpty then "-" else ",".intercalate (p.agents.map (fun k => s!"{k.1}:{k.2}")))
 
 def parseCause (s : String) : Option (Option Cause) :=
   if s == "-" then some none
@@ -359,6 +437,25 @@ def parseActHead (n : Nat) (fs : List (String × String)) : Option Act := do
          place := place, stamp := stamp, starts := [], ends := ends, standsOn := stands,
          cause := cause }
 
+/-- Edition 2 has the gate write four fields of an item when it takes the act
+that starts it (`State.take`, laws 26 and 43): who gave it, the id it was given
+or lent from, and the root it was counted to. A case written before edition 2
+gives none of them for the items it starts from. Each field a line leaves out
+is drawn from the item as the gate would have written it in a lawful state: the
+giver is the holder of the id a permission comes from, `givenFrom`/`lentFrom`
+is that id by `hangs`, and the root is the root holder of `src`, which is what
+run 2's core counted by. A field the line gives is kept as given. -/
+def drawWritten (st0 : List Item) (marks : List (Bool × Bool × Bool × Bool)) : List Item :=
+  (st0.zip marks).map (fun (it, m) =>
+    let perm := isPermission it.kind
+    { it with
+      root := if m.1 then (it.src.bind (rootHolder st0 (st0.length + 1))).getD .system
+              else it.root,
+      giver := if m.2.1 then (if perm then (it.src.bind (find st0)).map (·.holder) else none)
+               else it.giver,
+      givenFrom := if m.2.2.1 then (if perm && !it.hangs then it.src else none) else it.givenFrom,
+      lentFrom := if m.2.2.2 then (if perm && it.hangs then it.src else none) else it.lentFrom })
+
 /-- A case from its lines. The contents come first, since a voice names one. -/
 def parseCase (name : String) (lines : List String) : Except String Case := do
   -- contents
@@ -379,6 +476,7 @@ def parseCase (name : String) (lines : List String) : Except String Case := do
   let mut c : Case := { name := name }
   let mut acts : List (Nat × Act) := []
   let mut judgedLines : List (Nat × Verdict × Stamp × Party) := []
+  let mut marks : List (Bool × Bool × Bool × Bool) := []
   for l in lines do
     match words l with
     | "item" :: rest =>
@@ -386,8 +484,22 @@ def parseCase (name : String) (lines : List String) : Except String Case := do
       let some st := parseStartWith (parsePayload contents) fs | throw s!"{name}: not an item: {l}"
       let some pl := (field fs "place").bind parsePlace | throw s!"{name}: an item with no place: {l}"
       let some sp := parseStamp ((field fs "stamp").getD "0.0.0") | throw s!"{name}: stamp: {l}"
-      let it : Item := { toStartOf := st, place := pl, stamp := sp }
+      let optParty : String → Option (Option Party) := fun w =>
+        if w == "-" then some none else (parseParty w).map some
+      let some giver := (field fs "giver").mapM optParty | throw s!"{name}: giver: {l}"
+      let some gfrom := (field fs "gfrom").mapM optNat | throw s!"{name}: gfrom: {l}"
+      let some lfrom := (field fs "lfrom").mapM optNat | throw s!"{name}: lfrom: {l}"
+      let some root := (field fs "root").mapM parseParty | throw s!"{name}: root: {l}"
+      let it : Item := { toStartOf := st, place := pl, stamp := sp, giver := giver.join,
+                         givenFrom := gfrom.join, lentFrom := lfrom.join,
+                         root := root.getD .system }
+      marks := marks ++ [(root.isNone, giver.isNone, gfrom.isNone, lfrom.isNone)]
       c := { c with state := { c.state with started := c.state.started ++ [it] } }
+    | ["sent", w, e, b] =>
+      let some w := parseParty w | throw s!"{name}: sent {w}"
+      let some e := natList e | throw s!"{name}: sent ends {e}"
+      let some b := b.toNat? | throw s!"{name}: sent before {b}"
+      c := { c with state := { c.state with sent := c.state.sent ++ [⟨w, e, b⟩] } }
     | ["ended", i] =>
       let some i := i.toNat? | throw s!"{name}: ended {i}"
       c := { c with state := { c.state with ended := c.state.ended ++ [i] } }
@@ -417,6 +529,7 @@ def parseCase (name : String) (lines : List String) : Except String Case := do
     | "q" :: tag :: rest =>
       c := { c with questions := c.questions ++ [(tag, rest)] }
     | _ => pure ()
+  c := { c with state := { c.state with started := drawWritten c.state.started marks } }
   let mut record : List Judged := []
   for (n, v, p, r) in judgedLines do
     let some a := (acts.find? (·.1 == n)).map (·.2) | throw s!"{name}: judged names no act {n}"
@@ -459,7 +572,9 @@ def contentLines (cs : Contents) : List String :=
 
 def itemLine (cs : Contents) (it : Item) : String :=
   "item " ++ startFieldsText (payloadText cs) it.toStartOf ++
-    s!" place={placeText it.place} stamp={stampText it.stamp}"
+    s!" place={placeText it.place} stamp={stampText it.stamp}" ++
+    s!" giver={(it.giver.map partyText).getD "-"} gfrom={optText it.givenFrom}" ++
+    s!" lfrom={optText it.lentFrom} root={partyText it.root}"
 
 def actLines (cs : Contents) (n : Nat) (a : Act) : List String :=
   (s!"act {n} id={actIdText a.id} who={partyText a.sender.who} way={a.sender.verifier} " ++
@@ -474,6 +589,7 @@ def historyText (name : String) (base : BaseRecord) (s : State) (h : List Act) :
   let cs := contentsOf (s.started.map (·.payload) ++ h.flatMap (fun a => a.starts.map (·.payload)))
   [s!"case {name}"] ++ contentLines cs ++ s.started.map (itemLine cs) ++
     s.ended.map (fun i => s!"ended {i}") ++
+    s.sent.map (fun x => s!"sent {partyText x.who} {natsText x.ends} {x.before}") ++
     s.reached.map (fun r => s!"reached {placeText r.1} {stampText r.2}") ++
     base.map policyText ++
     ((List.range h.length).zip h).flatMap (fun (i, a) => actLines cs (i + 1) a) ++

@@ -22,12 +22,12 @@ def starterText : Starter → String
   | .oneOwner => "oneowner" | .ownerAct => "owneract" | .winning => "winning"
   | .winningOrWrite => "winningorwrite" | .winningOrHanded => "winningorhanded"
   | .herself => "herself" | .door => "door" | .nobody => "nobody" | .making => "making"
-  | .ownKey => "ownkey"
+  | .ownKey => "ownkey" | .ownRecord => "ownrecord" | .mayEnd => "mayend"
 
 def enderText : Ender → String
   | .holder => "holder" | .giverByName => "giverbyname" | .giverById => "giverbyid"
   | .lenderAbove => "lenderabove" | .oneOwner => "oneowner" | .winning => "winning"
-  | .ownerAct => "owneract" | .handed => "handed"
+  | .ownerAct => "owneract" | .handed => "handed" | .recordOwner => "recordowner"
 
 def lastsText : Lasts → String
   | .once => "once" | .whileSource => "whilesource" | .untilReplaced => "untilreplaced"
@@ -69,7 +69,10 @@ def tableLines : List String :=
      s!"lanesaremade={bit t.lanesAreMade} signfixed={bit t.signFixed} " ++
      s!"voicekeepsstate={bit t.voiceKeepsState} voicedieswithstate={bit t.voiceDiesWithState} " ++
      s!"ownergive={powerText t.ownerGive} noselfgive={bit t.noSelfGive} " ++
-     s!"firstkeyever={bit t.firstKeyEver} anyfixedactanswers={bit t.anyFixedActAnswers}"]
+     s!"firstkeyever={bit t.firstKeyEver} anyfixedactanswers={bit t.anyFixedActAnswers} " ++
+     s!"tincode={bit t.tInCode} pointsonchange={bit t.pointsOnChange} " ++
+     s!"stopsbysetting={bit t.stopsBySetting} challengesownership={bit t.challengesOwnership} " ++
+     s!"hiddenismissing={bit t.hiddenIsMissing} closedtakestimeron={bit t.closedTakesTimerOn}"]
 
 /-- Every case on standard input, answered as soon as its `end` is read. -/
 def askAll : IO UInt32 := do

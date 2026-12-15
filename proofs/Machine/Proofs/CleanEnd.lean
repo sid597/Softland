@@ -11,9 +11,9 @@ to `Core.lean`: a sound state ends only ids that it started.
 namespace Machine.Proofs
 open Machine
 
-/-- The right an item gives, if it is a given or a lent one. -/
+/-- The right an item gives, if it is a given or a lent one, or a release. -/
 def rightOf (it : Item) : Option (Party × Right) :=
-  if it.kind == .given || it.kind == .lent then
+  if it.kind.isRight then
     (match it.payload with
      | .body (.right r) => some (it.holder, r)
      | _ => none)
@@ -26,11 +26,8 @@ theorem liveRights_eq (s : State) :
   congr 1
   funext it
   unfold rightOf
-  cases it.kind == .given <;> cases it.kind == .lent <;>
-    cases stands s.started s.ended it.id <;> simp <;>
-    cases it.payload with
-    | names _ => rfl
-    | body b => cases b <;> rfl
+  cases it.kind.isRight <;>
+    cases stands s.started s.ended it.id <;> simp <;> rfl
 
 theorem lentUnder_false_iff {s : State} {x : Id} :
     lentUnder s x = false ↔ ∀ it ∈ s.started, hangsUnder s.started it.id x = true →
@@ -39,7 +36,7 @@ theorem lentUnder_false_iff {s : State} {x : Id} :
   rw [List.any_eq_false]
   refine forall_congr' fun it => forall_congr' fun _ => ?_
   unfold rightOf
-  cases it.kind == .given <;> cases it.kind == .lent <;>
+  cases it.kind.isRight <;>
     cases stands s.started s.ended it.id <;> cases hangsUnder s.started it.id x <;> simp <;>
     split <;> simp_all
 
@@ -108,11 +105,6 @@ theorem theCleanEnd : Machine.theCleanEnd := by
   rw [step_taken hjg, hn2]
   -- the parts of the states
   obtain ⟨hd, hen, -, hsl⟩ := sound_parts hsound
-  have hslots : ∀ y ∈ s.started, rightOf y ≠ none → y.slot = none := by
-    intro y hy hr
-    rcases hsl y hy with h | ⟨-, h1, h2⟩
-    · exact h
-    · exact absurd (by simp [rightOf, h1, h2]) hr
   have hitm := find_mem hf
   have hid := find_id hf
   have hitslot : it.slot = none := by
@@ -121,7 +113,7 @@ theorem theCleanEnd : Machine.theCleanEnd := by
     · exact absurd hk h
   have hright : rightOf it = some (it.holder, r) := by
     have : it.payload = .body (.right r) := by rw [← hsp]; exact hsrc.payload
-    simp [rightOf, hk, this]
+    simp [rightOf, hk, this, Kind.isRight]
   -- what the new item gives
   let new : Item := { st with place := g.place, stamp := n2 }
   have hstarted2 : ((s.take e n1).take g n2).started = s.started ++ [new] := by
@@ -149,7 +141,7 @@ theorem theCleanEnd : Machine.theCleanEnd := by
     have h1 : new.kind = .given := hsk
     have h2 : new.payload = .body (.right r) := hsrc.payload
     have h3 : new.holder = it.holder := hsh
-    simp [rightOf, h1, h2, h3]
+    simp [rightOf, h1, h2, h3, Kind.isRight]
   -- what each old item gives after the two acts
   let f : Item → Option (Party × Right) := fun y =>
     if stands s.started s.ended y.id then rightOf y else none
@@ -160,35 +152,57 @@ theorem theCleanEnd : Machine.theCleanEnd := by
     cases hr : rightOf y with
     | none => simp [f, hr]
     | some v =>
-      have hys := hslots y hy (by rw [hr]; simp)
       have hfy := find_of_mem hd hy
-      have key : stands (s.started ++ [new]) (s.ended ++ [x]) y.id = true ↔
-          stands s.started s.ended y.id = true ∧ y.id ≠ x ∧
-            hangsUnder s.started y.id x = false := by
-        constructor
-        · intro h
-          have h' : stands ((s.take e n1).take g n2).started ((s.take e n1).take g n2).ended
-              y.id = true := by rw [hstarted2, hended2]; exact h
-          have h1 := (stands_of_take hs1 (by rw [hstarted]; exact hfy) hys h').1
-          obtain ⟨h2, h3⟩ := stands_of_take hsound hfy hys h1
-          exact ⟨h2, h3 x (by rw [hee]; exact List.mem_cons_self ..)⟩
-        · rintro ⟨h1, h2, h3⟩
-          have h4 : stands (s.take e n1).started (s.take e n1).ended y.id = true := by
-            refine stands_take hfy hys h1 fun e' he' => ?_
-            rw [hee, List.mem_singleton] at he'
-            rw [he']
-            exact ⟨h2, h3⟩
-          have h5 : stands ((s.take e n1).take g n2).started ((s.take e n1).take g n2).ended
-              y.id = true := by
-            refine stands_take (by rw [hstarted]; exact hfy) hys h4 fun e' he' => ?_
-            rw [hge] at he'
-            cases he'
-          rw [hstarted2, hended2] at h5
-          exact h5
-      cases hx : (y.id == x) <;> cases hu : hangsUnder s.started y.id x <;>
-        cases hy' : stands s.started s.ended y.id <;>
-        cases hz : stands (s.started ++ [new]) (s.ended ++ [x]) y.id <;>
-        simp [f, hy', hr] <;> simp_all
+      cases hys : y.slot with
+      | some sl =>
+        -- an item in a slot hangs on nothing, is not `x`, and stands as it stood
+        have hyh : y.hangs = false := by
+          rcases hsl y hy with h | ⟨h, -, -⟩
+          · rw [hys] at h; cases h
+          · exact h
+        have hyx : (y.id == x) = false := by
+          rw [beq_eq_false_iff_ne]
+          intro e
+          have := find_of_mem hd hy
+          rw [e, ← hid, find_of_mem hd hitm] at this
+          cases this
+          rw [hitslot] at hys
+          cases hys
+        have hyu : hangsUnder s.started y.id x = false := by
+          simp [hangsUnder, ancestors, hfy, hyh]
+        have hst' : stands (s.started ++ [new]) (s.ended ++ [x]) y.id =
+            stands s.started s.ended y.id := by
+          simp [stands, find_append hfy, hfy, hys, isLatest, slotItems, List.filter_append,
+            new, hslot]
+        simp [f, hyx, hyu, hst', hr]
+      | none =>
+        have key : stands (s.started ++ [new]) (s.ended ++ [x]) y.id = true ↔
+            stands s.started s.ended y.id = true ∧ y.id ≠ x ∧
+              hangsUnder s.started y.id x = false := by
+          constructor
+          · intro h
+            have h' : stands ((s.take e n1).take g n2).started ((s.take e n1).take g n2).ended
+                y.id = true := by rw [hstarted2, hended2]; exact h
+            have h1 := (stands_of_take hs1 (by rw [hstarted]; exact hfy) hys h').1
+            obtain ⟨h2, h3⟩ := stands_of_take hsound hfy hys h1
+            exact ⟨h2, h3 x (by rw [hee]; exact List.mem_cons_self ..)⟩
+          · rintro ⟨h1, h2, h3⟩
+            have h4 : stands (s.take e n1).started (s.take e n1).ended y.id = true := by
+              refine stands_take hfy hys h1 fun e' he' => ?_
+              rw [hee, List.mem_singleton] at he'
+              rw [he']
+              exact ⟨h2, h3⟩
+            have h5 : stands ((s.take e n1).take g n2).started ((s.take e n1).take g n2).ended
+                y.id = true := by
+              refine stands_take (by rw [hstarted]; exact hfy) hys h4 fun e' he' => ?_
+              rw [hge] at he'
+              cases he'
+            rw [hstarted2, hended2] at h5
+            exact h5
+        cases hx : (y.id == x) <;> cases hu : hangsUnder s.started y.id x <;>
+          cases hy' : stands s.started s.ended y.id <;>
+          cases hz : stands (s.started ++ [new]) (s.ended ++ [x]) y.id <;>
+          simp [f, hy', hr] <;> simp_all
   -- the two lists, side by side
   have hafter : liveRights ((s.take e n1).take g n2) =
       s.started.filterMap (fun y =>
@@ -270,11 +284,11 @@ taken and nothing was lent under 301, yet D is left with no right. So
 `theCleanEnd` was false for `soundBefore`. -/
 theorem theCleanEnd_was_false :
     soundBefore strayEnd = true ∧ strayEnd.sound = false ∧
-    (step .machine b0 strayEnd endG).2 = .taken ∧
-    (step .machine b0 (step .machine b0 strayEnd endG).1 regive).2 = .taken ∧
+    (step .v3 b0 strayEnd endG).2 = .taken ∧
+    (step .v3 b0 (step .v3 b0 strayEnd endG).1 regive).2 = .taken ∧
     lentUnder strayEnd 301 = false ∧
     liveRights strayEnd = [(.person 4, full)] ∧
-    liveRights (step .machine b0 (step .machine b0 strayEnd endG).1 regive).1 = [] := by
+    liveRights (step .v3 b0 (step .v3 b0 strayEnd endG).1 regive).1 = [] := by
   decide +kernel
 
 end Machine.Proofs

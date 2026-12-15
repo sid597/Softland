@@ -88,12 +88,13 @@ theorem whatAnOwnerGaveStands : Machine.whatAnOwnerGaveStands := by
 
 /-- A start that hangs is a lend or a voice; its source is a started item. And
 a start in a slot neither hangs nor is a right. -/
-theorem start_sound {t : Table} (ht : t ∈ [Table.machine, Table.page]) {a : Act}
+theorem start_sound {t : Table} (ht : t ∈ Two) {a : Act}
     {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {st : Start}
     (h : startBacked t a started ended now si st = true) :
     (st.hangs = true → ∃ j, st.src = some j ∧ (find started j).isSome = true) ∧
     (st.slot = none ∨ (st.hangs = false ∧ st.kind ≠ .given ∧ st.kind ≠ .lent)) := by
-  have lasting : (t.entry st.kind).lasts = .whileSource → st.kind = .lent ∨ st.kind = .voice := by
+  have lasting : (t.entry st.kind).lasts = .whileSource →
+      st.kind = .lent ∨ st.kind = .voice ∨ st.kind = .release := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
     rcases ht with rfl | rfl <;> cases st.kind <;> decide
   have e1 := (entry_given ht).2
@@ -105,11 +106,13 @@ theorem start_sound {t : Table} (ht : t ∈ [Table.machine, Table.page]) {a : Ac
   · intro hh
     have hl : (t.entry st.kind).lasts = .whileSource := by
       cases hc : (t.entry st.kind).lasts <;> simp [hc, hh] at h2 ⊢
-    rcases lasting hl with hk | hk
+    rcases lasting hl with hk | hk | hk
     · obtain ⟨-, -, it, r, q, hsrc⟩ := lent_start ht hk h
       exact ⟨it.id, hsrc.src, by rw [hsrc.found]; rfl⟩
-    · obtain ⟨-, -, hsrc, -⟩ := voice_payload hk h4
+    · obtain ⟨-, -, -, hsrc, -⟩ := voice_payload hk h4
       exact hsrc
+    · obtain ⟨-, -, it, r, q, hsrc⟩ := release_start ht hk h
+      exact ⟨it.id, hsrc.src, by rw [hsrc.found]; rfl⟩
   · cases hs : st.slot with
     | none => exact .inl rfl
     | some _ =>
@@ -162,40 +165,46 @@ theorem soundIsKept : Machine.soundIsKept := by
   · rw [step_refused hj]
     exact hsound
 
+theorem isRight_cases {k : Kind} (h : k.isRight = true) :
+    k = .given ∨ k = .lent ∨ k = .release := by
+  cases k <;> simp_all [Kind.isRight]
+
 /-- What a taken act's rights come from. -/
-theorem right_start {t : Table} (ht : t ∈ [Table.machine, Table.page]) {base : BaseRecord}
+theorem right_start {t : Table} (ht : t ∈ Two) {base : BaseRecord}
     {s : State} {a : Act} (hj : judge t base s a = .taken) {st : Start} (hst : st ∈ a.starts)
-    (hk : st.kind = .given ∨ st.kind = .lent) :
+    (hk : st.kind.isRight = true) :
     ∃ it r q, Sourced a s.started st it r q ∧ (st.kind = .given → it.hangs = false) ∧
-      (st.kind = .lent → st.hangs = true) := by
+      (st.kind ≠ .given → st.hangs = true) := by
   obtain ⟨-, b2, -⟩ := backed_parts (judge_taken hj).2.1
-  rcases hk with hk | hk
+  rcases isRight_cases hk with hk | hk | hk
   · obtain ⟨-, -, it, r, q, h1, h2⟩ := given_start ht hk (b2 st hst)
-    exact ⟨it, r, q, h1, fun _ => h2, fun h => by rw [hk] at h; cases h⟩
+    exact ⟨it, r, q, h1, fun _ => h2, fun h => absurd hk h⟩
   · obtain ⟨h0, -, it, r, q, h1⟩ := lent_start ht hk (b2 st hst)
     exact ⟨it, r, q, h1, (fun h => by rw [hk] at h; cases h), fun _ => h0⟩
+  · obtain ⟨h0, -, it, r, q, h1⟩ := release_start ht hk (b2 st hst)
+    exact ⟨it, r, q, h1, (fun h => by rw [hk] at h; cases h), fun _ => h0⟩
 
-/-- Laws 24, 25. -/
+/-- Laws 24, 25, 45. -/
 theorem noStartExceedsItsSource : Machine.noStartExceedsItsSource := by
   intro t ht base s a hj st hst hk
   obtain ⟨it, r, q, h, -, -⟩ := right_start ht hj hst hk
   obtain ⟨-, -, -, l4, -⟩ := live_parts (judge_taken hj).1
   exact ⟨it, r, q, find_mem h.found, h.src, h.holder, l4 _ h.stood, h.payload, h.covers, h.within⟩
 
-/-- Laws 25, 26. -/
+/-- Laws 25, 26, 45. -/
 theorem noGiveUnderALend : Machine.noGiveUnderALend := by
   intro t ht base s a hj st hst hk it hsrc hf hh
   obtain ⟨it', r, q, h, h1, h2⟩ := right_start ht hj hst hk
-  rcases hk with hk | hk
+  by_cases hg : st.kind = .given
   · have hid : it'.id = it.id := by
       have := h.src.symm.trans hsrc
       simpa using this
     have := h.found
     rw [hid, hf] at this
     cases this
-    rw [h1 hk] at hh
+    rw [h1 hg] at hh
     cases hh
-  · exact h2 hk
+  · exact h2 hg
 
 /-- Laws 25, 28. -/
 theorem nothingLentEndsItsSource : Machine.nothingLentEndsItsSource := by
@@ -217,11 +226,12 @@ theorem nothingLentEndsItsSource : Machine.nothingLentEndsItsSource := by
     exact ⟨j, ancestors_hang_sub hm, hj⟩
   have enders : (t.entry it.kind).endedBy = [.holder, .giverById, .oneOwner] ∨
       (t.entry it.kind).endedBy = [.holder, .giverByName, .oneOwner] ∨
-      (t.entry it.kind).endedBy = [.holder, .lenderAbove, .oneOwner] := by
+      (t.entry it.kind).endedBy = [.holder, .lenderAbove, .oneOwner] ∨
+      (t.entry it.kind).endedBy = [] := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
-    rcases ht with rfl | rfl <;> rcases hk with hk | hk <;> rw [hk] <;> decide
+    rcases ht with rfl | rfl <;> rcases isRight_cases hk with hk | hk | hk <;> rw [hk] <;> decide
   simp only [endBacked, hf] at hb
-  rcases enders with hen | hen | hen <;>
+  rcases enders with hen | hen | hen | hen <;>
     simp only [hen, List.any_cons, List.any_nil, Bool.or_false, Bool.or_eq_true, beq_iff_eq] at hb
   · rcases hb with hb | hb | hb
     · exact .inl hb
@@ -243,5 +253,6 @@ theorem nothingLentEndsItsSource : Machine.nothingLentEndsItsSource := by
     · exact .inl hb
     · exact .inr (.inl (byLender hb))
     · exact .inr (.inr hb)
+  · cases hb
 
 end Machine.Proofs

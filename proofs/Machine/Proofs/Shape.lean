@@ -3,17 +3,31 @@ import Machine.Proofs.Basic
 /-!
 # Item 1: shape
 
-The eight statements of `MACHINE.md` §16 item 1. Each theorem is named after
-its statement and holds for every table.
+The seven statements of `MACHINE.md` §16 item 1. Each theorem is named after
+its statement and holds for every table. The eighth, `aTakenActIsNotTakenAgain`,
+was retired by the third pass; it is kept here under a name of its own for the
+tables that do not read the record first (`aTakenActIsNotTakenAgainWithoutIds`).
 -/
 
 namespace Machine.Proofs
 open Machine
 
-/-- Law 2. -/
+/-- Laws 2, 54. -/
 theorem refusedChangesNothing : Machine.refusedChangesNothing := by
-  intro t base s a h
-  exact step_refused h
+  intro t base l a h
+  have hs : (l.step t base a).state = l.state := by
+    simpa [h] using lineStep_state t base l a
+  refine ⟨hs, ?_⟩
+  rw [lineStep_record]
+  revert h
+  cases l.answer t base a with
+  | judged v =>
+    intro h
+    cases v with
+    | taken => exact absurd rfl h
+    | refused w => exact .inr ⟨w, rfl⟩
+  | again v => intro _; exact .inl rfl
+  | used => intro _; exact .inl rfl
 
 /-- Laws 1, 7. -/
 theorem theStateOnlyGrows : Machine.theStateOnlyGrows := by
@@ -96,12 +110,13 @@ theorem anIdStartsOnce : Machine.anIdStartsOnce := by
     exact hs
 
 /-- Started ids and ended ids stay. -/
-theorem run_grows (t : Table) (base : BaseRecord) (s : State) (h : List Act) :
-    (∀ i ∈ s.started.map (·.id), i ∈ (run t base s h).state.started.map (·.id)) ∧
-    (∀ i ∈ s.ended, i ∈ (run t base s h).state.ended) := by
-  refine run_induct (P := fun s' =>
-    (∀ i ∈ s.started.map (·.id), i ∈ s'.started.map (·.id)) ∧ (∀ i ∈ s.ended, i ∈ s'.ended))
-    ?_ h s ⟨fun _ h => h, fun _ h => h⟩
+theorem runL_grows (t : Table) (base : BaseRecord) (l : Line) (h : List Act) :
+    (∀ i ∈ l.state.started.map (·.id), i ∈ (runL t base l h).state.started.map (·.id)) ∧
+    (∀ i ∈ l.state.ended, i ∈ (runL t base l h).state.ended) := by
+  refine runL_induct (P := fun s' =>
+    (∀ i ∈ l.state.started.map (·.id), i ∈ s'.started.map (·.id)) ∧
+      (∀ i ∈ l.state.ended, i ∈ s'.ended))
+    ?_ h l ⟨fun _ h => h, fun _ h => h⟩
   intro s' a hs'
   obtain ⟨⟨m1, e1⟩, ⟨m2, e2⟩, -⟩ := theStateOnlyGrows t base s' a
   rw [e1, e2]
@@ -110,21 +125,36 @@ theorem run_grows (t : Table) (base : BaseRecord) (s : State) (h : List Act) :
     exact List.mem_append_left _ (hs'.1 i hi)
   · exact List.mem_append_left _ (hs'.2 i hi)
 
-/-- Laws 2, 42. -/
-theorem aTakenActIsNotTakenAgain : Machine.aTakenActIsNotTakenAgain := by
-  intro t base s h h' a hne h1 h2
+theorem run_grows (t : Table) (base : BaseRecord) (s : State) (h : List Act) :
+    (∀ i ∈ s.started.map (·.id), i ∈ (run t base s h).state.started.map (·.id)) ∧
+    (∀ i ∈ s.ended, i ∈ (run t base s h).state.ended) :=
+  runL_grows t base ⟨s, []⟩ h
+
+/-- Laws 2, 42, on a table that does not read the record first. This was the
+statement `aTakenActIsNotTakenAgain` before the third pass, which retired it:
+on such a table the three components alone keep an act from being taken
+twice. Law 54 says more, and on `Table.v3` the line keeps its act ids
+(`anActIdIsUsedOnce`, `aRepeatIsAnsweredNotJudged`). -/
+theorem aTakenActIsNotTakenAgainWithoutIds :
+    ∀ (t : Table) (base : BaseRecord) (s : State) (h h' : List Act) (a : Act),
+      t.idsOnce = false → (a.starts ≠ [] ∨ a.ends ≠ []) →
+      verdictAfter t base s h a = .taken → verdictAfter t base s (h ++ [a] ++ h') a ≠ .taken := by
+  intro t base s h h' a hid hne h1 h2
   unfold verdictAfter at h1 h2
-  rw [List.append_assoc, run_append, run_append, run_singleton] at h2
-  generalize (run t base s h).state = s₁ at h1 h2
-  obtain ⟨g1, g2⟩ := run_grows t base (step t base s₁ a).1 h'
-  obtain ⟨hl, -, -⟩ := judge_taken h2
-  obtain ⟨l1, -, l3, -, -⟩ := live_parts hl
-  rw [step_taken h1] at g1 g2 l1 l3
+  rw [List.append_assoc, run_append, List.singleton_append, runL_cons] at h2
+  generalize hl : run t base s h = l at h1 h2
+  have hst : (l.step t base a).state = l.state.take a (judgingPoint t l.state a) := by
+    rw [lineStep_state, step_taken h1]
+    simp [answer_of_not_idsOnce hid, h1]
+  obtain ⟨g1, g2⟩ := runL_grows t base (l.step t base a) h'
+  obtain ⟨hl', -, -⟩ := judge_taken h2
+  obtain ⟨l1, -, l3, -, -⟩ := live_parts hl'
+  rw [hst] at g1 g2
   rcases hne with hne | hne
-  · obtain ⟨st, hst⟩ := List.exists_mem_of_ne_nil _ hne
-    refine l1 st hst (g1 _ ?_)
+  · obtain ⟨st, hst'⟩ := List.exists_mem_of_ne_nil _ hne
+    refine l1 st hst' (g1 _ ?_)
     rw [take_started, List.map_append, newItems_ids]
-    exact List.mem_append_right _ (List.mem_map.2 ⟨st, hst, rfl⟩)
+    exact List.mem_append_right _ (List.mem_map.2 ⟨st, hst', rfl⟩)
   · obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil _ hne
     refine (l3 e he).2 (g2 _ ?_)
     rw [take_ended]
@@ -231,52 +261,71 @@ theorem ownerActOn_spec {t : Table} {base : BaseRecord} {x : Id} {s : State} {a 
         rw [he] at this
         cases this
 
-theorem foldl_line_record (t : Table) (base : BaseRecord) :
-    ∀ (h : List Act) (l : Line),
-      (h.foldl (Line.step t base) l).record =
-        l.record ++ (run t base l.state h).record
-  | [], l => by simp [run]
-  | a :: h, l => by
-    simp only [run, List.foldl_cons]
-    rw [foldl_line_record t base h (Line.step t base l a),
-      foldl_line_record t base h (Line.step t base ⟨l.state, []⟩ a)]
-    simp [Line.step, run]
+/-- A taken entry of the record for an owner act on `x`. -/
+def onX (x : Id) (j : Judged) : Bool := j.verdict == .taken && ownerActOn x j.act
 
-theorem run_cons_record (t : Table) (base : BaseRecord) (s : State) (a : Act) (h : List Act) :
-    (run t base s (a :: h)).record =
-      ⟨a, judge t base s a, judgingPoint t s a, actRoot a s.started⟩ ::
-        (run t base (step t base s a).1 h).record := by
-  show (h.foldl (Line.step t base) (Line.step t base ⟨s, []⟩ a)).record = _
-  rw [foldl_line_record]
-  rfl
+theorem passed_lineStep {t : Table} {base : BaseRecord} {x : Id} {l : Line} (a : Act)
+    (h : Passed x l.state) : Passed x (l.step t base a).state := by
+  rw [lineStep_state]
+  split
+  · exact passed_step a h
+  · exact h
+
+/-- What one step adds to the record's owner acts on `x`: nothing, or this act,
+after which `x` has passed. -/
+theorem lineStep_onX {t : Table} {base : BaseRecord} {x : Id} (l : Line) (a : Act) :
+    ((l.step t base a).record.filter (onX x) = l.record.filter (onX x)) ∨
+      ((l.step t base a).record.filter (onX x) =
+          l.record.filter (onX x) ++ [⟨a, .taken, judgingPoint t l.state a, actRoot a l.state.started⟩] ∧
+        ¬ Passed x l.state ∧ Passed x (l.step t base a).state) := by
+  rw [lineStep_record]
+  have hs := lineStep_state t base l a
+  have ht := @answer_taken t base l a
+  revert hs ht
+  cases l.answer t base a with
+  | judged v =>
+    intro hs ht
+    rw [List.filter_append]
+    by_cases hv : onX x ⟨a, v, judgingPoint t l.state a, actRoot a l.state.started⟩ = true
+    · have hv' := hv
+      simp only [onX, Bool.and_eq_true, beq_iff_eq] at hv'
+      obtain ⟨rfl, hx⟩ := hv'
+      have hj := ht rfl
+      obtain ⟨h1, h2⟩ := ownerActOn_spec hx hj
+      refine .inr ⟨by simp [hv], h1, ?_⟩
+      rw [hs]
+      simpa using h2
+    · exact .inl (by simp [hv])
+  | again v => intro _ _; exact .inl rfl
+  | used => intro _ _; exact .inl rfl
 
 /-- Law 17. -/
 theorem oneOwnerActPerOwnerState : Machine.oneOwnerActPerOwnerState := by
   intro t base s h x
-  show ((run t base s h).record.filter
-    (fun j => j.verdict == .taken && ownerActOn x j.act)).length ≤ 1
-  have none_after : ∀ (h : List Act) (s : State), Passed x s →
-      (run t base s h).record.filter (fun j => j.verdict == .taken && ownerActOn x j.act) = [] := by
+  show ((run t base s h).record.filter (onX x)).length ≤ 1
+  have none_after : ∀ (h : List Act) (l : Line), Passed x l.state →
+      (runL t base l h).record.filter (onX x) = l.record.filter (onX x) := by
     intro h
     induction h with
-    | nil => intro s _; rfl
+    | nil => intro l _; rfl
     | cons a h ih =>
-      intro s hp
-      rw [run_cons_record, List.filter_cons, ih _ (passed_step a hp)]
-      split
-      · rename_i hc
-        simp only [Bool.and_eq_true, beq_iff_eq] at hc
-        exact absurd hp (ownerActOn_spec hc.2 hc.1).1
-      · rfl
-  induction h generalizing s with
-  | nil => simp [run]
-  | cons a h ih =>
-    rw [run_cons_record, List.filter_cons]
-    split
-    · rename_i hc
-      simp only [Bool.and_eq_true, beq_iff_eq] at hc
-      rw [none_after h _ (ownerActOn_spec hc.2 hc.1).2]
-      simp
-    · exact ih _
+      intro l hp
+      rw [runL_cons, ih _ (passed_lineStep a hp)]
+      rcases lineStep_onX (t := t) (base := base) (x := x) l a with e | ⟨-, hn, -⟩
+      · exact e
+      · exact absurd hp hn
+  have main : ∀ (h : List Act) (l : Line), l.record.filter (onX x) = [] →
+      ((runL t base l h).record.filter (onX x)).length ≤ 1 := by
+    intro h
+    induction h with
+    | nil => intro l hl; simp [hl]
+    | cons a h ih =>
+      intro l hl
+      rw [runL_cons]
+      rcases lineStep_onX (t := t) (base := base) (x := x) l a with e | ⟨e, -, hp⟩
+      · exact ih _ (by rw [e, hl])
+      · rw [none_after h _ hp, e, hl]
+        simp
+  exact main h ⟨s, []⟩ rfl
 
 end Machine.Proofs

@@ -29,6 +29,16 @@ def holdsWhatSheStandsOn (a : Act) (started : List Item) : Bool :=
     !(it.kind == .ownership || it.kind == .given || it.kind == .lent) ||
       it.holder == a.sender.who)
 
+/-- The ids in the base an agent's act in its draft stands on (law 55, edition
+2), as `judge` reads them. -/
+def outsideOf (c : Case) (a : Act) : List Id :=
+  let now := judgingPoint tbl c.state a
+  if tbl.lanesAreMade then draftStanding (c.base.at now.base) c.state a else []
+
+/-- The base's "agent n is person p" at the act's judging point (law 60). -/
+def agentsOf (c : Case) (a : Act) : List (Nat × Nat) :=
+  (c.base.at (judgingPoint tbl c.state a).base).agents
+
 /-- Brief B's "may this sender start this": `Live`, the line of `Backed` that
 she holds what she stands on, `placed`, and `startBacked` for each start. The
 sign-in, the signature and the cause are other briefs'. -/
@@ -36,16 +46,18 @@ def mayStart (c : Case) (a : Act) : Bool :=
   let s := c.state
   let now := judgingPoint tbl s a
   let si := (c.base.at now.base).toSignIns
-  liveWith tbl.staleInLive a s.started s.ended && holdsWhatSheStandsOn a s.started &&
-    placed tbl a s.started && a.starts.all (startBacked tbl a s.started s.ended now si)
+  let out := outsideOf c a
+  liveWith tbl.staleInLive a s.started s.ended out && holdsWhatSheStandsOn a s.started &&
+    placed tbl a s.started && a.starts.all (startBacked tbl a s.started s.sent s.ended now si · out)
 
 /-- Brief B's "may this sender end this": `Live`, she holds what she stands
 on, `placed`, and `endBacked` for each end. -/
 def mayEnd (c : Case) (a : Act) : Bool :=
   let s := c.state
   let now := judgingPoint tbl s a
-  liveWith tbl.staleInLive a s.started s.ended && holdsWhatSheStandsOn a s.started &&
-    placed tbl a s.started && a.ends.all (endBacked tbl a s.started s.ended now)
+  liveWith tbl.staleInLive a s.started s.ended (outsideOf c a) &&
+    holdsWhatSheStandsOn a s.started &&
+    placed tbl a s.started && a.ends.all (endBacked tbl a s.started s.sent s.ended now)
 
 /-- Brief C's "is this act that takes T backed": `tBacked` at the judging
 point, with every voice the act cites standing, as `Live` asks of every id it
@@ -54,7 +66,7 @@ def tBackedLive (c : Case) (a : Act) : Bool :=
   let s := c.state
   let now := judgingPoint tbl s a
   let voices := (a.standsOn.filterMap (find s.started)).filter (fun it => it.kind == .voice)
-  voices.all (fun v => stands s.started s.ended v.id) && tBacked tbl a s.started now
+  voices.all (fun v => stands s.started s.ended v.id) && tBacked tbl a s.started s.sent now
 
 def ownerOf (s : State) (p : Nat) : Bool :=
   s.started.any (fun it =>
@@ -75,17 +87,17 @@ def viewText (c : Case) (a : Act) : String :=
   let s := c.state
   let now := judgingPoint tbl s a
   let pol := c.base.at now.base
-  let v := viewOf tbl s a
+  let v := viewOf tbl s a pol.agents
   let silent := a.starts.map (fun st => match st.payload with
     | .names cn _ => bit (silentShape s.started cn)
     | _ => "-")
   s!"count={v.count} limit={optText v.limit} maysee={bit v.rows.isSome} rules={rulesText v.rules} " ++
-    s!"open={openText (openFor tbl s)} root={partyText (actRoot a s.started)} " ++
-    s!"rests={bit (restsOnSilence tbl a s.started now)} levelat={levelAt tbl s now a} " ++
+    s!"open={openText (openFor tbl s)} root={partyText (actRoot a s.started pol.agents)} " ++
+    s!"rests={bit (restsOnSilence tbl a s.started s.sent now)} levelat={levelAt tbl s now a} " ++
     s!"cap={optText pol.cap} global={rulesText pol.globalRules} " ++
     s!"lanesbyright={bit pol.lanesByRight} makers=" ++
     (if pol.makers.isEmpty then "-"
-     else ",".intercalate (pol.makers.map (fun m => s!"{partyText m.1}:{m.2}"))) ++
+     else ",".intercalate (pol.makers.map (fun m => s!"{m.1}:{partyText m.2.1}:{m.2.2}"))) ++
     s!" signedin={natsText pol.signedIn} silent=" ++
     (if silent.isEmpty then "-" else ",".intercalate silent)
 
@@ -115,11 +127,15 @@ def allowedText (c : Case) (a : Act) : String :=
   let s := c.state
   let now := judgingPoint tbl s a
   let si := (c.base.at (if tbl.signInAtJudging then now.base else a.stamp.base)).toSignIns
-  if !liveWith tbl.staleInLive a s.started s.ended then "skip.live"
-  else if !Backed a s.started s.ended now si tbl then "skip.backed"
+  let out := outsideOf c a
+  if !liveWith tbl.staleInLive a s.started s.ended out ||
+      (tbl.hiddenIsMissing &&
+        !a.ends.all (fun e => (find s.started e).all (seesItem s a.sender.who))) then "skip.live"
+  else if !Backed a s.started s.sent s.ended now si tbl out then "skip.backed"
   else
     let pol := c.base.at now.base
-    match refuser a (viewOf tbl s a) (openFor tbl s) pol (levelAt tbl s now a) tbl.code with
+    match refuser a (viewOf tbl s a pol.agents) (openFor tbl s) pol (levelAt tbl s now a)
+        tbl.code with
     | none => "none"
     | some .code => "code." ++ codeWhy a (openFor tbl s) pol tbl.code
     | some w => whyText w
@@ -172,7 +188,7 @@ def ask (c : Case) (tag : String) (q : List String) : List String :=
     | some o, some now =>
       one (boolText (match ownerState s.started with
         | some (_, os) => match os.seats.find? (·.id == o) with
-          | some seat => timedOut tbl s.started os.timer now seat.person
+          | some seat => timedOut tbl s.started s.sent os.timer now seat.person
           | none => false
         | none => false))
     | _, _ => bad

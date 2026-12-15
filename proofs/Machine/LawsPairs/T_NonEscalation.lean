@@ -1,0 +1,58 @@
+import Machine.LawsDefs
+import Machine.Pairs
+import Machine.LawsPairs.Fixtures
+
+namespace Machine.LawsPairs
+
+open Machine.Pairs
+
+/-! ## Non-escalation -/
+
+-- nonEscalation, the first part: the first states begin well
+#guard lane3.wellBegun && lane3t.wellBegun && aBase3.wellBegun && ({} : State).wellBegun
+#guard !(stateOf [v201]).wellBegun
+-- a close, a removal by silence and a change to the base's policy are taken,
+-- each on voices that their owners sent
+#guard (lineOf (hClosed.take 5)).answer .v3 b0 (cl [351, 352]) == .judged T &&
+  backed (lineOf (hClosed.take 5)) {} (cl [351, 352])
+#guard backed (run .v3 b0 lane3t ((hCapture 10).take 3)) { time := 10 } (removeBC [363] 10)
+#guard backed (runBase .v3 aBase3 ((passBase (setRule 602 (me 1))).take 2)).1 {}
+  (setRule 602 (me 1) [681, 682])
+-- A alone gets none of them taken: not with her own voice twice, not with a
+-- voice in B's name, not through an agent she lends to
+#guard !backed (lineOf [voice 351 1 101 (cl []) (some 100)]) {} (cl [351])
+#guard verdicts .v3 b0 lane3
+  [voice 351 1 101 (cl []) (some 100),
+   { voice 352 1 101 (cl []) (some 100) with
+     starts := (voice 352 2 101 (cl []) (some 100)).starts },
+   lend 320 (me 1) 101 (.agent 9) ⟨5, true, true, true⟩,
+   { voice 353 1 101 (cl []) (some 100) with
+     id := own (agent 9) 353, sender := agent 9, standsOn := [320] },
+   { cl [351] with id := own (agent 9) 355, sender := agent 9 }] ==
+  [T, R .backed, T, R .backed, R .backed]
+-- nor with B's voice for another act, nor by a removal before B's and C's
+-- time has run out
+#guard verdicts .v3 b0 lane3 [voice 351 1 101 (cl []) (some 100), v202, cl [351, 202]] ==
+  [T, T, R .backed]
+#guard !backed (lineOf [voice 351 1 101 (cl []) (some 100), v202]) {} (cl [351, 202])
+#guard verdicts .v3 b0 lane3t (hCapture 9) == [T, T, T, R .backed]
+#guard !backed (run .v3 b0 lane3t ((hCapture 9).take 3)) { time := 9 } (removeBC [363] 9)
+-- the second part: nobody adds a key for another person
+#guard base3 [addKey 650 4 44] == [T]
+#guard base3 [{ addKey 650 4 44 with sender := me 1, id := own (me 1) 650 }] == [R .backed]
+#guard base3 [revokeB [101]] == [R .backed]
+-- the third part: A challenges B at time 0. Whatever A, C and D do after it,
+-- an owner act of A and C among it, B's time has still run out at time 10;
+-- only B's own "I am here" stops it.
+#guard bIsOut [challenge 361 1 101 2] 10
+#guard bIsOut
+  ([challenge 361 1 101 2, here 366 3 103, challenge 369 3 103 2 { time := 5 }, g1,
+    rowIn 520 (me 4) 5 301 1,
+    voice 811 1 101 (ownerAct 110 (me 1) 100 (os3 3 |> fun os => { os with timer := some 10 }) [])
+      (some 100),
+    voice 812 3 103 (ownerAct 110 (me 1) 100 (os3 3 |> fun os => { os with timer := some 10 }) [])
+      (some 100),
+    ownerAct 110 (me 1) 100 (os3 3 |> fun os => { os with timer := some 10 }) [811, 812]]) 10
+#guard !bIsOut [challenge 361 1 101 2, here 365 2 102] 10
+
+end Machine.LawsPairs

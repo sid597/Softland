@@ -12,4 +12,9 @@ import Machine.Proofs.Findings
 import Machine.Proofs.Found
 import Machine.Proofs.Mend
 import Machine.Proofs.Timed
+import Machine.Proofs.ThirdPass
 import Machine.Proofs.Check
+import Machine.Laws
+import Machine.LawsPairs
+import Machine.Edition2Pairs
+import Machine.Proofs.LawsCheck

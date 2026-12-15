@@ -93,7 +93,11 @@
                  (keyword (or (re-find #"^[a-z]+" (name (:holder st))) "?"))
                  (if (or (:see r) (:write r) (:give r)) :some-right :no-right)])
       "end" (let [own (first (filter #(= :ownership (:kind %)) (hers (:items c) (:ended c) (:who a))))]
-              [(if own (boolean (some #{(:id own)} (:stands a))) :not-an-owner) foreign]))))
+              ;; edition 2 (law 59): whether it names each id that what it ends was given or lent from
+              [(if own (boolean (some #{(:id own)} (:stands a))) :not-an-owner) foreign
+               (every? (fn [e] (let [src (:src (g/by-id (:items c) e))]
+                                 (or (nil? src) (boolean (some #{src} (:stands a))))))
+                       (:ends a))]))))
 
 (defn kind [d]
   (case (first (:q d))
@@ -179,6 +183,8 @@
    [:uncited-ownership "an owner ends a permission without standing on her ownership: B lets her end it as an owner (law 28), the machine does not know her as one"]
    [:release-to-agent "a release to an agent: B takes it, the machine refuses it (a release is a person's, to a stored reaction: law 45 and the mend's late change)"]
    [:empty-right "a lend or a give of an empty right to another person, by one who may not give: B takes it (nothing passes), the machine refuses it (passing to a person needs the right to give, law 24)"]
+   [:unnamed-source "edition 2, law 59: a giver or a lender above ends a permission only by naming (standing on) the id she gave or lent it from; B lets her end it without"]
+   [:lend-not-hers "edition 2, laws 24 and 60: a lend to an agent the base does not say is the lender's, or to a stored reaction, needs the right to give; B takes it with her right alone"]
    [:other "fits none of the causes above"]])
 
 (defn cause [d]
@@ -191,10 +197,12 @@
                       (not cited?) :uncited-source
                       (and (= :release sk) (= :agent holder)) :release-to-agent
                       (= :no-right right) :empty-right
+                      (and (= :lent sk) (#{:agent :reaction} holder)) :lend-not-hers
                       :else :other))
-      "end" (let [[own-cited? foreign?] f]
+      "end" (let [[own-cited? foreign? named?] f]
               (cond foreign? :foreign-cite
                     (and (= :owner why) (false? own-cited?)) :uncited-ownership
+                    (and (#{:giver :lender-above} why) (false? named?)) :unnamed-source
                     :else :other))
       :other)))
 
