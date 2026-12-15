@@ -51,3 +51,15 @@ axioms propext, Classical.choice, Quot.sound only). **4 proved, 3 proved false, 
 - For the next edition of the core: in `liveWith`, an id of `outside` counts only if it is not also a started id of the lane
   (or `draftStanding` returns ids the lane cannot start); and `.lenderAbove` in `endBacked` could ask `stands` of `j`, as
   `.giverById` does. Either closes the two reached counterexamples.
+
+# Third try (opus): `onlyAnOwnerSetsARuleALimitOrASetting` restated over reached states: proved
+
+The statement now reads `(run Table.v3 b₀ {} h).state`. In `E_Permissions_Proofs2.lean` only its old negation was taken out
+(`dBase2`, `s0D`, `sO`, `aR`, `stR`, the theorem, its `#print axioms`, one header sentence). File:
+`proofs/Machine/Proofs/Laws/E_Permissions_Proofs3.lean` (imports the second). Judge
+`timeout 900 lake build Machine.Proofs.Laws.E_Permissions_Proofs3`: clean, the second builds too; no `sorry`, no
+`native_decide`, axioms propext, Classical.choice, Quot.sound. **1 proved.**
+- Proof: invariant `OwnP` (every ownership in started is held by a person) over `run` (as `run_P`: `take_O`, `lstep_O`,
+  `run_O`); an ownership starts only by `.ownerAct`, whose seat names `.person`. `ownsNow` gives an ownership the sender
+  holds and stands on; `liveWith` gives `stands` or the id is in `draftStanding`, which is non-empty only for an agent
+  sender (`ds_agent`), and no agent holds an ownership. The second prover's note holds.

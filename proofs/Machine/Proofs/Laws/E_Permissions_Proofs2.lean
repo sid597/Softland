@@ -10,9 +10,10 @@ Proved: `whoMayEndAPermissionMaySeeIt`, `aWriteNeedsTheRightToWrite`,
 Proved false: `passingARightToAPersonNeedsTheRightToGive`,
 `aPermissionIsEndedByOneOfFour` (both on a history of a draft lane: `liveWith`
 lets the agent stand on its lend in the lane after the lend has ended, because
-the lend's id is also the id the base lists for its right to make lanes), and
-`onlyAnOwnerSetsARuleALimitOrASetting` (on a state no history reaches: an
-agent holds an ended ownership whose id is in `draftStanding`).
+the lend's id is also the id the base lists for its right to make lanes).
+(The negation of the old, every-state form of
+`onlyAnOwnerSetsARuleALimitOrASetting` was taken out when the statement was
+restated over reached states; see `E_Permissions_Proofs3.lean`.)
 -/
 
 open Machine Machine.Pairs Machine.LawsPairs Machine.Proofs.E
@@ -226,31 +227,6 @@ theorem aPermissionIsEndedByOneOfFour_false :
   · have : ∀ o ∈ sD.started, o.kind = .ownership → o.holder ≠ .agent 9 := by decide +kernel
     exact this o ho hok hoh
 
-/-! ## Proved false on a state no history reaches: the agent that made the
-draft lane holds its ownership 11, which is ended, and 11 is the id the base
-lists for the agent's right to make lanes. The agent sets a rule standing on
-11. -/
-
-def dBase2 : BaseRecord := [{ pol0 with makers := [(11, .agent 9, 4)] }]
-def s0D : State := (run .v3 dBase2 {} [make 10 (agent 9) 4]).state
-def sO : State :=
-  { s0D with started := s0D.started.map (fun it =>
-      if it.id == 11 then { it with holder := .agent 9 } else it), ended := [11] }
-def aR : Act := control 90 (agent 9) 11 5 .rule (.rule (.valueAtMost 1))
-def stR : Start :=
-  { id := 90, kind := .rule, holder := .agent 9, payload := .body (.rule (.valueAtMost 1)),
-    slot := some (0, 0) }
-
-theorem onlyAnOwnerSetsARuleALimitOrASetting_false :
-    ¬ Machine.Laws.onlyAnOwnerSetsARuleALimitOrASetting := by
-  intro h
-  obtain ⟨o, ho, hok, -, -, hst⟩ :=
-    h.2 dBase2 sO aR (by decide +kernel) stR (by simp [aR, Pairs.control, stR, Pairs.agent]) (Or.inl rfl)
-  have : ∀ o ∈ sO.started, o.kind = .ownership → stands sO.started sO.ended o.id = false := by
-    decide +kernel
-  rw [this o ho hok] at hst
-  cases hst
-
 /-! ## A give or a lend sits on the part its right is on, in every state reached -/
 
 theorem rightOn_place {it : Item} {pl : Place} {r : Right} (h : rightOn it pl = some r) :
@@ -425,6 +401,5 @@ theorem aPermissionIsOnOnePartAndGivesWhatItSays :
 #print axioms anOwnerHoldsEveryPartOfHerLane
 #print axioms passingARightToAPersonNeedsTheRightToGive_false
 #print axioms aPermissionIsEndedByOneOfFour_false
-#print axioms onlyAnOwnerSetsARuleALimitOrASetting_false
 
 end Machine.Proofs.E2
