@@ -1,4 +1,5 @@
 import Machine.LawsDefs
+import Machine.Laws.F_Identity
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
 
@@ -96,5 +97,121 @@ def bTwoKeys : BaseRecord := [{ pol0 with keys := pol0.keys ++ [(1, 19)] }]
 #guard rightOn (Item.ownership ⟨101, 1, 1⟩) (.part 3) == some ⟨3, true, true, true⟩
 #guard base3 [setRule 602 (me 1) [101]] == [R .backed]
 #guard !maySee aBase3 (.person 1) .policy && maySee aBase3 (.person 1) (.part 3)
+
+
+/-! ### Run 3: the statements mended or added -/
+
+-- anActOnHerKeysIsSigned: B's revoking of her key 12 is taken signed with it
+-- and refused unsigned; A's further key is refused unsigned and taken signed;
+-- D's first key needs no signature
+#guard base3 [dropKeyS] == [T] && base3 [dropKey] == [R .backed]
+#guard base3 [addKey 651 1 55] == [R .backed] && base3 [addKey 651 1 55 (some 11)] == [T]
+#guard base3 [addKey 650 4 44] == [T]
+
+-- anActOnAPartOrThePolicyIsUnsigned, beyond parts and the policy: on the fixed
+-- path of a lane with signatures off, and a right to make lanes in D's record,
+-- any key or none gets one verdict
+#guard [none, some 11, some 99].map (fun k => verdicts .v3 b0 lane3 [here 712 1 101 {} 7 k]) ==
+  [[T], [T], [T]]
+#guard [none, some 11, some 99].map (fun k =>
+  base3 [addKey 650 4 44, { giveMaker with sender := { giveMaker.sender with key := k } }]) ==
+  [[T, T], [T, T], [T, T]]
+
+-- anOwnerCountsOnce, on the judge: voices of A and B close the lane; two of
+-- A's, signed with two keys, do not, and neither does one of them
+#guard verdicts .v3 b0 lane3
+  [voice 811 1 101 (cl []) (some 100), voice 812 2 102 (cl []) (some 100), cl [811, 812]] ==
+  [T, T, T]
+#guard verdicts .v3 bTwoKeys lane3s
+  [voice 811 1 101 (cl []) (some 100) (some 11), voice 812 1 101 (cl []) (some 100) (some 19),
+   cl [811, 812]] == [T, T, R .backed]
+#guard verdicts .v3 b0 lane3 [voice 811 1 101 (cl []) (some 100), cl [811]] == [T, R .backed]
+
+/-- Person `p` says that agent `n` is hers (law 60), sent by `s`, in the
+record of `at`. -/
+def agentIsHers (id : Id) (p : Nat) (n : AgentId) (s : Sender := me p) (at_ : Nat := p) : Act :=
+  { id := own s id, sender := s, place := .person at_,
+    starts := [{ id := id, kind := .agentOf, holder := .agent n, payload := .body .none }] }
+
+-- onlyAPersonSaysWhoseAgentIsHers: A says agent 9 is hers; B cannot say it
+-- for her; only A ends it
+#guard base3 [agentIsHers 670 1 9] == [T]
+#guard base3 [agentIsHers 670 1 9 (me 2)] != [T]
+-- anAgentIsOnePersonsAgent, false on the frozen core (the arbiter of run 3):
+-- B also keeps that agent 9 is hers, in her own record; both acts are taken,
+-- and the base's policy, which held no agent, then holds two persons for it
+#guard base3 [agentIsHers 670 1 9, agentIsHers 672 2 9 (me 2) 2] == [T, T]
+#guard (policyOf aBase3).agents == [] && aBase3.sound
+#guard let ag := (policyOf (runBase .v3 aBase3
+    [agentIsHers 670 1 9, agentIsHers 672 2 9 (me 2) 2]).1.state).agents
+  ag.contains (9, 1) && ag.contains (9, 2)
+#guard base3 [agentIsHers 670 1 9, endOf 671 (me 1) (.person 1) [670]] == [T, T]
+#guard base3 [agentIsHers 670 1 9, endOf 671 (me 2) (.person 1) [670]] == [T, R .backed]
+
+-- theBasesRecordIsItsLinesPolicy, law 60: the fact enters the base's record
+-- at the point of the act that keeps it, and leaves it when she ends it
+#guard ((runBase .v3 aBase3 [agentIsHers 670 1 9]).2.getLast?.map (·.agents)) == some [(9, 1)]
+-- (after the break) a point only for a taken act that changed the policy or a
+-- person's record: a refused act adds none; and a later act keeps every point
+#guard (runBase .v3 aBase3 [dropKey]).2.length == 1 &&
+  (runBase .v3 aBase3 [dropKeyS]).2.length == 2
+#guard (runBase .v3 aBase3 [agentIsHers 670 1 9]).2.isPrefixOf
+  (runBase .v3 aBase3 [agentIsHers 670 1 9, endOf 671 (me 1) (.person 1) [670]]).2
+#guard (runBase .v3 aBase3 [agentIsHers 670 1 9]).1.state.sound
+-- (after the prover) the hypotheses hold: the base's first state is placed,
+-- and a lane made from its empty line is reached
+-- (after neon) anOwnerCountsOnce: the close citing A's voice first and B's
+-- after is taken; citing only the first of A's two voices is refused, as
+-- citing both is
+#guard verdicts .v3 b0 lane3
+  [voice 811 1 101 (cl []) (some 100), voice 812 2 102 (cl []) (some 100), cl [811, 812]] ==
+  verdicts .v3 b0 lane3
+  [voice 811 1 101 (cl []) (some 100), voice 812 2 102 (cl []) (some 100), cl [811, 812, 811]]
+-- (after neon) onlyAPersonAddsAKeyForHerself: A, who holds key 11, adds a
+-- further key only signed; the leave is for one who holds none
+#guard base3 [addKey 651 1 55] == [R .backed]
+#guard Machine.Laws.placedStart aBase3 && aBase3.sound
+-- (after the second prover) the lane of the anOwnerCountsOnce pairs is sound
+-- before and after the close
+#guard lane3.sound && (run .v3 b0 lane3
+  [voice 811 1 101 (cl []) (some 100), voice 812 2 102 (cl []) (some 100), cl [811, 812]]).state.sound
+#guard verdicts .v3 b0 {} [make 10 (me 1) 1 false] == [T]
+-- in the base, out of a placed start, a global rule by T with any key: one verdict
+#guard [none, some 11, some 99].map (fun k =>
+  base3 (passBase (fun v => { setRule 602 (me 1) v with sender := me 1 7 k }))) ==
+  [[T, T, T], [T, T, T], [T, T, T]]
+#guard ((runBase .v3 aBase3
+  [agentIsHers 670 1 9, endOf 671 (me 1) (.person 1) [670]]).2.getLast?.map (·.agents)) ==
+  some []
+
+-- everyKindSitsWhereTheTableSays: the fact on a part, and a key in a lane,
+-- are refused
+#guard base3 [{ agentIsHers 670 1 9 with place := .part 1 }] == [R .code]
+#guard verdicts .v3 b0 lane3 [addKey 650 4 44] != [T]
+#guard verdicts .v3 b0 lane3 [agentIsHers 670 1 9] != [T]
+
+/-- D holds see and write on part 5 from A, without the right to give. -/
+def gNoGive := give 301 (me 1) 101 (.person 4) ⟨5, true, true, false⟩
+/-- D lends see and write to agent 9. -/
+def lendTo9 := lend 302 (me 4) 301 (.agent 9) ⟨5, true, true, false⟩
+
+-- aLendToAnAgentNotHersNeedsTheRightToGive: with nothing kept, or with agent 9
+-- kept as A's, D's lend without the right to give is refused; with it kept as
+-- D's, it is taken; with the right to give, it is taken anyway
+#guard verdicts .v3 b0 lane3 [gNoGive, lendTo9] == [T, R .backed]
+#guard verdicts .v3 [{ pol0 with agents := [(9, 1)] }] lane3 [gNoGive, lendTo9] == [T, R .backed]
+#guard verdicts .v3 [{ pol0 with agents := [(9, 4)] }] lane3 [gNoGive, lendTo9] == [T, T]
+#guard verdicts .v3 b0 lane3 [g1, lendTo9] == [T, T]
+-- (after neon) the lend stands on 301, which D holds; standing on nothing it
+-- is refused even with the right to give
+#guard lendTo9.standsOn == [301]
+#guard verdicts .v3 b0 lane3 [g1, { lendTo9 with standsOn := [] }] != [T, T]
+
+-- onlyAPersonAddsAKeyForHerself: A cannot add a key for D; D's first key is
+-- hers to add; once B has revoked her only key she cannot add one alone
+#guard base3 [{ addKey 650 4 44 with sender := me 1 7 (some 11), id := own (me 1) 650 }] ==
+  [R .backed]
+#guard base3 [addKey 650 4 44] == [T]
+#guard base3 [dropKeyS, addKey 653 2 66] == [T, R .backed]
 
 end Machine.LawsPairs

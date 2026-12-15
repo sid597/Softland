@@ -48,7 +48,7 @@
    ;; law 60, edition 2: the base's record of whose agent an agent is, the
    ;; policy's `agents=` (the machine reads the first claim on an agent)
    :own-agent? (fn [person agent]
-                 (= person (some (fn [[n p]] (when (= n (t/party-n agent)) (t/person p)))
+                 (= person (some (fn [[n p]] (when (= n (t/agent-key agent)) (t/person p)))
                                  (:agents (first (:policies c))))))})
 
 (defn b-start [act st]

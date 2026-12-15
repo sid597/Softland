@@ -171,7 +171,9 @@ Law 17: "The fixed path is these two acts, … the making of the lane (law 55)
 in lanes that opt in". Law 33: "Keys belong to a person". -/
 
 /-- A base in which agent 9 may make a lane for A, who holds key 11. -/
-def f004Base : BaseRecord := [{ pol0 with makers := [(0, .agent 9, 1)] }]
+-- run 4, last round (laws 55, 60): the base also keeps agent 9 as A's, as a
+-- base that reached this maker row does
+def f004Base : BaseRecord := [{ pol0 with makers := [(0, .agent 9, 1)], agents := [(9, 1)] }]
 
 -- Passes today. In run 2 it was a session's reading ("a making act is signed
 -- when the lane is born with signatures on"); the fourth pass says it. The
@@ -198,7 +200,7 @@ same root it holds the act against, and the record counts to that root. -/
 def f005LendW : Act := lend 320 (me 1) 101 (.person 4) ⟨5, false, true, false⟩
 def f005GiveW : Act := give 320 (me 1) 101 (.person 4) ⟨5, false, true, false⟩
 /-- D's rows into four cells of part 5, standing on 320. -/
-def f005Four : List Act := [1, 2, 3, 4].map (fun c => rowIn (500 + c) (me 4) 5 320 c)
+def f005Four : List Act := [1, 2, 3, 4].map (fun c => rowIn (Id.ofNat (500 + c)) (me 4) 5 320 c)
 
 -- Red: with a limit of 2, D writes on a right that A lent her. Her third and
 -- fourth rows are refused, and A's own row after them is taken. Today all four
@@ -379,7 +381,7 @@ def f011Red : Bool :=
   verdicts .v3 f011Cap2 lane3
     [f011Give, f011Lend, rowIn 501 (me 5) 5 373 1, rowIn 502 (me 4) 5 372 2] == [T, T, T, T] &&
   verdicts .v3 f011Cap2 lane3
-    ([f011Give, f011Lend] ++ [1, 2, 3].map (fun c => rowIn (500 + c) (me 5) 5 373 c)) ==
+    ([f011Give, f011Lend] ++ [1, 2, 3].map (fun c => rowIn (Id.ofNat (500 + c)) (me 5) 5 373 c)) ==
     [T, T, T, T, R .limit]
 #guard f011Red
 
@@ -458,7 +460,7 @@ def f014RedOwn : Bool :=
 #guard f014RedOwn
 
 /-- Person `p` says in her own record that agent `n` is hers. -/
-def f014Says (id : Id) (p n : Nat) : Act :=
+def f014Says (id : Id) (p : Nat) (n : AgentId) : Act :=
   { id := own (me p) id, sender := me p 7 (some (10 + p)), place := .person p,
     starts := [{ id := id, kind := .agentOf, holder := .agent n, payload := .body .none }] }
 -- Red: fails today by not compiling. Only she sets it: in her own record it is
@@ -574,7 +576,7 @@ def f017Red : Bool :=
 def f017Twin : Bool :=
   verdicts .v3 b0 lane3 [g1, g5, endOf 310 (me 4) (.part 5) [306] [301]] == [T, T, T] &&
   verdicts .v3 b0 lane3 [g1, g2, g3, endOf 310 (me 4) (.part 5) [303] [301]] == [T, T, T, T] &&
-  verdicts .v3 b0 lane3 [dRow] == [R .backed]
+  verdicts .v3 b0 lane3 [dRow] == [R .live]  -- edition 3: law 59 (fifth pass), was R .backed
 #guard f017Twin
 
 /-! ## F018. Laws 32, 36, 57 (Q2)
@@ -688,10 +690,12 @@ over." -/
 --                               -- the id of the right or lend in the base, its
 --                               -- holder, the person at its root
 /-- A base in which agent 9 holds the lend 77 of D's right to make lanes. -/
-def f021Base : BaseRecord := [{ pol0 with makers := [(77, .agent 9, 4)] }]
+-- run 4, last round (laws 55, 60): the base also keeps agent 9 as D's, as a
+-- base that reached this maker row does
+def f021Base : BaseRecord := [{ pol0 with makers := [(77, .agent 9, 4)], agents := [(9, 4)] }]
 /-- A row that agent `who` sends into part 5 of the lane, standing on
 `stands`, stamped with a base point. -/
-def f021Row (who : Nat) (stands : List Id) (base : Nat) : Act :=
+def f021Row (who : AgentId) (stands : List Id) (base : Nat) : Act :=
   { id := own (agent who) 500, sender := agent who, place := .part 5, stamp := { base := base },
     starts := [{ id := 500, kind := .row, holder := .agent who,
                  payload := .body (.row (.value 1)), slot := some (1, 1), src := stands.head? }],
@@ -942,7 +946,7 @@ is (law 60)". -/
 three rows. -/
 def f027H : List Act :=
   [limit2, lend 320 (me 1) 101 (.agent 9) ⟨5, false, true, false⟩] ++
-    [1, 2, 3].map (fun c => rowIn (500 + c) (agent 9) 5 320 c)
+    [1, 2, 3].map (fun c => rowIn (Id.ofNat (500 + c)) (agent 9) 5 320 c)
 
 -- Red: fails today by not compiling (`f014Own`). Agent 9 is D's and borrows
 -- from A. Its rows count to D: the third is refused, A's own row after them is
@@ -1149,7 +1153,10 @@ into part 5 of this lane. -/
 def f122Fired (lane : Nat) (id : Id) : Act :=
   { id := .caused (.reaction 7) (f122Cause lane), sender := reaction 7, place := .part 5,
     starts := [{ id := id, kind := .row, holder := .reaction 7,
-                 payload := .body (.row (.value 1)), slot := some (2, id), src := some 330 }],
+                 payload := .body (.row (.value 1)),
+                 slot := some (2, (match id.act with
+                                   | .picked _ _ v => v
+                                   | _ => 0)), src := some 330 }],
     standsOn := [330, 333],
     cause := some ⟨f122Cause lane, none, 1⟩ }
 

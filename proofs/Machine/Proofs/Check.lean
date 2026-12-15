@@ -21,7 +21,45 @@ two counts add up to the number of statements, which is named here.
 open Lean Elab Command in
 run_cmd do
   /- (statement, why, the theorem that shows it false if it is false) -/
-  let stuck : List (Name × String × Option Name) := []
+  let stuck : List (Name × String × Option Name) := [
+    (``Machine.refusedChangesNothing,
+      "false on edition 2: the record keeps a refused act's root counted with the base's agents (law 60); the statement names actRoot without them",
+      some ``Machine.Proofs.refusedChangesNothing_false),
+    (``Machine.noStartExceedsItsSource,
+      "false on edition 2: a hand is lent to one's own agent as a piece (laws 22, 24), a lent start whose payload is no right (guard f008RedBorrow)",
+      some ``Machine.Proofs.noStartExceedsItsSource_false),
+    (``Machine.noKeyAfterTheLastIsRevoked,
+      "false on edition 2: by T the owners give a person who holds no key leave to add a new first key (law 56, guard f029Red)",
+      some ``Machine.Proofs.noKeyAfterTheLastIsRevoked_false),
+    (``Machine.mustTake,
+      "stuck: judge now also asks hiddenBad = false (law 36); the statement's live, backed, level 0 do not obviously give it (an end backed by giverByName)",
+      none),
+    (``Machine.theLevelZeroLemma,
+      "stuck: sent, holdsKey under signFixed, and hiddenBad now differ between the states before and after e; the run-2 proof is kept commented in Floor.lean",
+      none),
+    (``Machine.aVoiceNeedsAKeyHeldAtTheJudgingPoint,
+      "stuck: a voice lasts whileSource, so it hangs, and placed now lets a hanging start sit where its source sits; for an arbitrary state the ownership it hangs on may sit in a part, where mustSign is false. May be false; no counterexample built",
+      none),
+    (``Machine.theFixedPathIsNotTheSendersChoice,
+      "stuck: same cause as aVoiceNeedsAKeyHeldAtTheJudgingPoint (a voice is on the fixed path and hangs)",
+      none),
+    (``Machine.anIAmHereClosesTheKeyWindow,
+      "stuck: its proof rests on aVoiceNeedsAKeyHeldAtTheJudgingPoint; kept commented in Mend.lean",
+      none),
+    (``Machine.silenceTakesTheSetTime,
+      "stuck: on v3 (stopsBySetting) the clock is stopped only by kinds in the owner state's stops, while the statement's last clause reads answers under FixedAct.all; likely false where stops leaves a kind out; no counterexample built; kept commented in Timed.lean",
+      none),
+    (``Machine.aClosedLaneKeepsItsOwnersButForSilence,
+      "stuck: levelAt now also gives level 0 on a closed lane to a timer-on shape (closedTakesTimerOn, law 20); the statement's only exception is silence. May be false; no counterexample built; kept commented in ThirdPass.lean",
+      none),
+
+
+
+
+
+    (``Machine.aPolicyChangeTakesTOrAHand,
+      "false on edition 2: a hand is lent to one's own agent as a lend of the piece (laws 22, 24, 60), and the agent sets the piece standing on that lend; no voices win and the agent holds no hand (guard f008RedBorrow)",
+      some ``Machine.Proofs.aPolicyChangeTakesTOrAHand_false)]
   let statements : Nat := 75
   let env ← getEnv
   let some idx := env.getModuleIdx? `Machine.Statements | throwError "no Machine.Statements"

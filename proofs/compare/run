@@ -25,6 +25,9 @@ case "$1" in
     # this build's copy first, run 2's copies of the others after it
     cp="\"proofs/compare/out/$x/src-store\""
     for y in B C D E F; do cp="$cp \"$b/$y/src-store\""; done
+    # where Table.v5 and Table.v3 give the machine different verdicts on a case
+    # of this sentence: counted on its own, never a difference of the build
+    export MACHINE_V5="$root/proofs/compare/out/$x/v5.txt"; : > "$MACHINE_V5"
     set +e
     { clojure -Sdeps "{:aliases {:cmp {:extra-paths [\"proofs/compare/src\" $cp]}}}" -M:store:cmp -m softland.compare.conform.one "$x" "$w" $4 2>&1
       echo $? > "proofs/compare/out/$x/status"; } | tee "proofs/compare/out/$x/run.txt"
@@ -34,6 +37,8 @@ case "$1" in
     (cd "$root/proofs" && lake build m0 machine >/dev/null)
     cd "$root"
     b=proofs/compare/out/builds
+    mkdir -p proofs/compare/out
+    export MACHINE_V5="$root/proofs/compare/out/v5-$1.txt"; : > "$MACHINE_V5"
     exec clojure -Sdeps "{:aliases {:cmp {:extra-paths [\"proofs/compare/src\" \"$b/B/src-store\" \"$b/C/src-store\" \"$b/D/src-store\" \"$b/E/src-store\" \"$b/F/src-store\"]}}}" -M:store:cmp -m softland.compare.conform.main "$@"
     ;;
 esac

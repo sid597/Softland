@@ -25,9 +25,13 @@ theorem aStampBehindCapturesALane : Machine.aStampBehindCapturesALane := by
 
 /-! ## Which act started an item, and what came after it -/
 
+/-- The root a taken act is counted to, as `step` reads it. -/
+abbrev stepRoot (t : Table) (base : BaseRecord) (s : State) (a : Act) : Party :=
+  actRoot a s.started (base.at (judgingPoint t s a).base).agents
+
 theorem lineStep_taken {t : Table} {base : BaseRecord} {l : Line} {a : Act}
     (h : l.answer t base a = .judged .taken) :
-    (l.step t base a).state = l.state.take a (judgingPoint t l.state a) := by
+    (l.step t base a).state = l.state.take a (judgingPoint t l.state a) (stepRoot t base l.state a) := by
   rw [lineStep_state, step_taken (answer_taken h)]
   simp [h]
 
@@ -40,7 +44,7 @@ theorem lineStep_not {t : Table} {base : BaseRecord} {l : Line} {a : Act}
 theorem runL_started_mid {t : Table} {base : BaseRecord} {l : Line} {h₃ h₄ : List Act} {y : Act}
     (hy : (runL t base l h₃).answer t base y = .judged .taken) {m : List Item}
     (hm : (runL t base l (h₃ ++ y :: h₄)).state.started = l.state.started ++ m) :
-    ∀ it ∈ newItems y (judgingPoint t (runL t base l h₃).state y), it ∈ m := by
+    ∀ it ∈ newItems y (judgingPoint t (runL t base l h₃).state y) (stepRoot t base (runL t base l h₃).state y), it ∈ m := by
   intro it hit
   rw [runL_append, runL_cons] at hm
   obtain ⟨v, hv⟩ := runL_started t base ((runL t base l h₃).step t base y) h₄
@@ -55,10 +59,10 @@ theorem trace {t : Table} {base : BaseRecord} :
     ∀ (h : List Act) (l : Line) (pre post : List Item) (ch : Item),
       (runL t base l h).state.started = l.state.started ++ (pre ++ ch :: post) →
       ∃ h₁ c h₂, h = h₁ ++ c :: h₂ ∧ (runL t base l h₁).answer t base c = .judged .taken ∧
-        ch ∈ newItems c (judgingPoint t (runL t base l h₁).state c) ∧
+        ch ∈ newItems c (judgingPoint t (runL t base l h₁).state c) (stepRoot t base (runL t base l h₁).state c) ∧
         ∀ h₃ y h₄, h₂ = h₃ ++ y :: h₄ →
           (runL t base l (h₁ ++ c :: h₃)).answer t base y = .judged .taken →
-          ∀ it ∈ newItems y (judgingPoint t (runL t base l (h₁ ++ c :: h₃)).state y), it ∈ post
+          ∀ it ∈ newItems y (judgingPoint t (runL t base l (h₁ ++ c :: h₃)).state y) (stepRoot t base (runL t base l (h₁ ++ c :: h₃)).state y), it ∈ post
   | [], l, pre, post, ch, h => by
     have : l.state.started = l.state.started ++ (pre ++ ch :: post) := h
     have := congrArg List.length this
@@ -69,10 +73,10 @@ theorem trace {t : Table} {base : BaseRecord} :
     -- an item that a later act started
     have later : ∀ pre', m = pre' ++ ch :: post →
         ∃ h₁ c h₂, a :: h = h₁ ++ c :: h₂ ∧ (runL t base l h₁).answer t base c = .judged .taken ∧
-          ch ∈ newItems c (judgingPoint t (runL t base l h₁).state c) ∧
+          ch ∈ newItems c (judgingPoint t (runL t base l h₁).state c) (stepRoot t base (runL t base l h₁).state c) ∧
           ∀ h₃ y h₄, h₂ = h₃ ++ y :: h₄ →
             (runL t base l (h₁ ++ c :: h₃)).answer t base y = .judged .taken →
-            ∀ it ∈ newItems y (judgingPoint t (runL t base l (h₁ ++ c :: h₃)).state y),
+            ∀ it ∈ newItems y (judgingPoint t (runL t base l (h₁ ++ c :: h₃)).state y) (stepRoot t base (runL t base l (h₁ ++ c :: h₃)).state y),
               it ∈ post := by
       intro pre' hm'
       obtain ⟨h₁, c, h₂, e, hj, hch, hrest⟩ := trace h (l.step t base a) pre' post ch
@@ -82,9 +86,9 @@ theorem trace {t : Table} {base : BaseRecord} :
       exact hrest h₃ y h₄ e' hy
     by_cases ha : l.answer t base a = .judged .taken
     · have hs' : (l.step t base a).state.started =
-          l.state.started ++ newItems a (judgingPoint t l.state a) := by
+          l.state.started ++ newItems a (judgingPoint t l.state a) (stepRoot t base l.state a) := by
         rw [lineStep_taken ha]; rfl
-      have hcut : newItems a (judgingPoint t l.state a) ++ m = pre ++ ch :: post := by
+      have hcut : newItems a (judgingPoint t l.state a) (stepRoot t base l.state a) ++ m = pre ++ ch :: post := by
         rw [hm, hs', List.append_assoc] at hrun
         exact List.append_cancel_left hrun
       rcases List.append_eq_append_iff.1 hcut with ⟨u, -, hu2⟩ | ⟨u, hu1, hu2⟩
@@ -132,13 +136,13 @@ theorem clock_le {t : Table} {base : BaseRecord} {M : Nat} :
     · rw [lineStep_not hj]
       exact hs pl
 
-theorem openChallenges_spec {t : Table} {p : Nat} {ch : Item} :
-    ∀ {l : List Item}, ch ∈ openChallenges t p l →
+theorem openChallenges_spec {t : Table} {p : Nat} {stops : List FixedAct} {ch : Item} :
+    ∀ {l : List Item}, ch ∈ openChallengesBy t p stops l →
       ch.kind = .challenge ∧ ch.payload = .body (.person p) ∧
-        ∃ pre post, l = pre ++ ch :: post ∧ ∀ it ∈ post, answers t p it = false
+        ∃ pre post, l = pre ++ ch :: post ∧ ∀ it ∈ post, answers t p it stops = false
   | [], h => by cases h
   | it :: l, h => by
-    rw [openChallenges] at h
+    rw [openChallengesBy] at h
     split at h
     · rename_i hc
       simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', List.any_eq_false] at hc
@@ -169,6 +173,17 @@ theorem lane_made {seats : List Seat} {T stateId laneId : Nat} {timer : Option N
     unmade ((State.lane seats T stateId laneId timer signatures).started ++ m) = false := by
   simp [unmade, State.lane]
 
+/-! `silenceTakesTheSetTime` is stuck on the frozen core (listed in Check).
+On `Table.v3` (`stopsBySetting`) `timedOut` reads `openChallengesBy … stops` with the
+owner state's `stops`, so a taken removal by silence gives only that no later item of
+hers answers *under `os.stops`*; the statement's last clause asks `answers t p it` under
+the default `FixedAct.all`. Where `os.stops` leaves out a kind (say `.here`), an
+I-am-here of hers after the challenge answers by the statement and does not stop the
+clock by the core. The statement would close reading `answers … os.stops` (and the two
+mechanical gaps below are known: `hsplit` is taken over the `dropWhile` suffix of
+`s₁.started` under `challengesOwnership`, and `hle` is now a conjunction).
+The run-2 proof, partly mended, is kept below. -/
+/-
 /-- Laws 5, 21, 58. -/
 theorem silenceTakesTheSetTime : Machine.silenceTakesTheSetTime := by
   intro t ht base seats T stateId laneId timer signatures d h now a x os o s s₁
@@ -262,5 +277,7 @@ theorem silenceTakesTheSetTime : Machine.silenceTakesTheSetTime := by
         have hin := hq hz' _ (List.mem_map.2 ⟨sz, hsz, rfl⟩)
         rw [answers_asItem t seat.person sz z.2.place]
         exact hno _ hin
+
+-/
 
 end Machine.Proofs

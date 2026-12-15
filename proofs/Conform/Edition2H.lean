@@ -81,7 +81,7 @@ def histories : List Conform.PairsV3.H := [
   ("g-f011Red", f011Cap2, lane3,
     [f011Give, f011Lend, rowIn 501 (me 5) 5 373 1, rowIn 502 (me 4) 5 372 2]),
   ("g-f011Red-2", f011Cap2, lane3,
-    [f011Give, f011Lend] ++ [1, 2, 3].map (fun c => rowIn (500 + c) (me 5) 5 373 c)),
+    [f011Give, f011Lend] ++ [1, 2, 3].map (fun c => rowIn (Id.ofNat (500 + c)) (me 5) 5 373 c)),
   ("g-f011Twin", f011Cap2, lane3, [f011Give, f011Lend, rowIn 502 (me 4) 5 372 2]),
   ("g-f011Twin-2", f011Cap2, lane3,
     [f011Give, f011Lend, rowIn 502 (me 4) 5 372 2, rowIn 503 (me 4) 5 372 3]),

@@ -43,7 +43,7 @@ def silent (started : List Item) (sent : List Sent) (now : Stamp) (a : Act) (os 
     seats := os.seats.filter (fun seat => !a.ends.contains seat.id),
     T := min os.T (((os.seats.filter (fun seat => !a.ends.contains seat.id)).map
       (·.weight)).foldl (· + ·) 0) } &&
-  (os.family.silence a.ends).wins (votersOf a started)
+  (os.family.silence (os.personsOf a.ends)).wins (votersOf a started)
 
 /-- `isRemovalBySilence`, by evaluation. -/
 def silentIn (s : State) (now : Stamp) (a : Act) : Bool :=

@@ -33,16 +33,24 @@
 (defn party-text [p]
   (if (= :system p)
     "sys"
-    (let [[_ kind n] (re-matches #"(person|agent|reaction)\.(\d+)" (name p))]
+    (let [[_ kind n] (re-matches #"(person|agent|reaction)\.(\d+(?:_\d+)?)" (name p))]
       (str ({"person" "p" "agent" "a" "reaction" "r"} kind) n))))
 
 (defn parse-party [s]
   (if (= "sys" s)
     :system
-    (let [[_ k n] (re-matches #"([par])(\d+)" s)]
+    (let [[_ k n] (re-matches #"([par])(\d+(?:_\d+)?)" s)]
       (when k (keyword (str ({"p" "person" "a" "agent" "r" "reaction"} k) "." n))))))
 
 (defn party-n [p] (some->> (name p) (re-find #"\d+$") parse-long))
+
+(declare parse-id)
+(defn agent-key
+  "An agent's id as the base's record `agents=` holds it (law 60): its value
+  for an agent made from no person, `\"<person>_<value>\"` for one made from her."
+  [p]
+  (when (and (keyword? p) (str/starts-with? (name p) "agent."))
+    (parse-id (subs (name p) 6))))
 
 (defn person [n] (keyword (str "person." n)))
 (defn agent [n] (keyword (str "agent." n)))
@@ -87,9 +95,14 @@
 (defn parse-act-id [s] (parse-act-id-parts (str/split s #"\.")))
 
 (defn nats-text [xs] (if (empty? xs) "-" (str/join "," xs)))
-(defn parse-nats [s] (if (= "-" s) [] (mapv parse-long (str/split s #","))))
+;; Law 54 (fifth pass): an id the gate made from an act's id and an index is
+;; written `<act id>#<index>`; it is kept as that string (an opaque key), and an
+;; id written as a number is a number, as before. Law 60: an agent made from her
+;; person is `a<person>_<value>`, the keyword `:agent.<person>_<value>`.
+(defn parse-id [s] (if (re-matches #"\d+" s) (parse-long s) s))
+(defn parse-nats [s] (if (= "-" s) [] (mapv parse-id (str/split s #","))))
 (defn opt-text [x] (if (nil? x) "-" (str x)))
-(defn parse-opt [s] (when-not (= "-" s) (parse-long s)))
+(defn parse-opt [s] (when-not (= "-" s) (parse-id s)))
 (defn bit [b] (if b "1" "0"))
 
 (defn right-text
@@ -131,8 +144,8 @@
 (defn parse-owners [[t timer sig seats]]
   {:T (parse-long t) :timer (parse-opt timer) :signatures (= "1" sig)
    :seats (if (= "-" seats) []
-              (mapv (fn [x] (let [[i p w] (map parse-long (str/split x #":"))]
-                              {:id i :person p :weight w}))
+              (mapv (fn [x] (let [[i p w] (str/split x #":")]
+                              {:id (parse-id i) :person (parse-long p) :weight (parse-long w)}))
                     (str/split seats #",")))})
 
 (defn body-text [[k a b c]]
@@ -256,7 +269,7 @@
   (into {} (keep (fn [w] (let [i (str/index-of w "=")] (when i [(subs w 0 i) (subs w (inc i))])))) ws))
 
 (defn- parse-start [pay fs]
-  {:id (parse-long (fs "id")) :kind (keyword (fs "kind")) :holder (parse-party (fs "holder"))
+  {:id (parse-id (fs "id")) :kind (keyword (fs "kind")) :holder (parse-party (fs "holder"))
    :payload (pay (fs "pay")) :slot (parse-slot (get fs "slot" "-")) :src (parse-opt (get fs "src" "-"))
    :hangs (= "1" (get fs "hangs" "0")) :replaces (parse-opt (get fs "replaces" "-"))})
 
@@ -278,11 +291,13 @@
                (mapv (fn [m] (let [ws (str/split m #":")
                                    [w n] (take-last 2 ws)]
                                (cond-> [(parse-party w) (parse-long n)]
-                                 (= 3 (count ws)) (conj (parse-long (first ws))))))
+                                 (= 3 (count ws)) (conj (parse-id (first ws))))))
                      (str/split (fs "makers") #",")))
    ;; law 60, edition 2: "agent a is person p", in the order the base holds them
    :agents (if (= "-" (get fs "agents" "-")) []
-               (mapv #(mapv parse-long (str/split % #":")) (str/split (fs "agents") #",")))})
+               ;; an agent made from her person (fifth pass) is kept as `"<person>_<value>"`
+               (mapv #(let [[a q] (str/split % #":")] [(parse-id a) (parse-long q)])
+                     (str/split (fs "agents") #",")))})
 
 (defn parse-case
   "A case from its lines between `case` and `end`."
@@ -307,7 +322,7 @@
                   (update c :items conj (assoc (parse-start pay fs)
                                                :place (parse-place (fs "place"))
                                                :stamp (parse-stamp (get fs "stamp" "0.0.0")))))
-         "ended" (update c :ended conj (parse-long (first rest)))
+         "ended" (update c :ended conj (parse-id (first rest)))
          "reached" (update c :reached conj [(parse-place (first rest)) (parse-stamp (second rest))])
          "policy" (update c :policies conj (parse-policy (fields rest)))
          "act" (let [fs (fields (next rest))]

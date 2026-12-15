@@ -85,16 +85,27 @@ def sortStrings (l : List String) : List String := (l.toArray.qsort (· < ·)).t
 
 /-! ## Parties, places, stamps, act ids -/
 
+/-- An agent's id (law 60, fifth pass): `<value>` is made from no person (the
+histories written before the fifth pass), `<person>_<value>` is made from her. -/
+def parseAgentId (s : String) : Option AgentId :=
+  match s.splitOn "_" with
+  | [v] => v.toNat?.map (fun v => ⟨0, v⟩)
+  | [p, v] => do pure ⟨← p.toNat?, ← v.toNat?⟩
+  | _ => none
+
+def agentIdText (a : AgentId) : String :=
+  if a.person == 0 then s!"{a.value}" else s!"{a.person}_{a.value}"
+
 def parseParty (s : String) : Option Party :=
   if s == "sys" then some .system
   else if s.startsWith "p" then (dropS s 1).toNat?.map .person
-  else if s.startsWith "a" then (dropS s 1).toNat?.map .agent
+  else if s.startsWith "a" then (parseAgentId (dropS s 1)).map .agent
   else if s.startsWith "r" then (dropS s 1).toNat?.map .reaction
   else none
 
 def partyText : Party → String
   | .person n => s!"p{n}"
-  | .agent n => s!"a{n}"
+  | .agent n => "a" ++ agentIdText n
   | .system => "sys"
   | .reaction n => s!"r{n}"
 
@@ -130,6 +141,40 @@ def actIdText : ActId → String
   | .picked p 0 n => s!"P.{partyText p}.{n}"
   | .picked p l n => s!"P.{partyText p}.{l}.{n}"
   | .caused p c => s!"C.{partyText p}." ++ actIdText c
+
+/-- An id (law 54, fifth pass). A number `n` is `Id.ofNat n`, an id that no act
+of the line made (a begun state's, and every id of the histories written before
+the fifth pass); an id the gate made is `<act id>#<index>`. -/
+def parseId (s : String) : Option Id :=
+  match s.splitOn "#" with
+  | [n] => n.toNat?.map Id.ofNat
+  | [a, i] => do pure ⟨← parseActId a, ← i.toNat?⟩
+  | _ => none
+
+def idText (i : Id) : String :=
+  match i.act, i.index with
+  | .picked .system 0 n, 0 => toString n
+  | a, k => s!"{actIdText a}#{k}"
+
+def optId (s : String) : Option (Option Id) :=
+  if s == "-" then some none else (parseId s).map some
+
+def idList (s : String) : Option (List Id) := (listOf s).mapM parseId
+
+def idsText (l : List Id) : String :=
+  if l.isEmpty then "-" else ",".intercalate (l.map idText)
+
+def optIdText (o : Option Id) : String := (o.map idText).getD "-"
+
+/-- A digest's code (C16) as one word: its numbers joined by `.`. -/
+def codeText (l : List Nat) : String := ".".intercalate (l.map toString)
+
+def parseCode (s : String) : Option (List Nat) :=
+  if s.isEmpty then some [] else (s.splitOn ".").mapM String.toNat?
+
+/-- A cover written `<part>@<n>` is held with this mark until the acts are read:
+no content's code starts with it (a place's tag is 0 to 3). -/
+def atMark : Nat := 999999
 
 /-! ## Kinds, rights, rows, rules, owner states, bodies -/
 
@@ -175,11 +220,11 @@ def parseCovers (p : String) : Option Covers :=
   match p.splitOn "@" with
   -- `<part>@<n>`: one exact act, the case's act `n` (a generated case has no
   -- digest of its own); held as `@<n>` until the acts are read (`exactOfActs`)
-  | [n, k] => do pure (.exact (← n.toNat?) ⟨"@" ++ toString (← k.toNat?)⟩)
+  | [n, k] => do pure (.exact (← n.toNat?) ⟨[atMark, ← k.toNat?]⟩)
   | _ =>
     match p.splitOn "x" with
     | [n] => n.toNat?.map .part
-    | [n, h] => do pure (.exact (← n.toNat?) ⟨← unhex h⟩)
+    | [n, h] => do pure (.exact (← n.toNat?) ⟨← parseCode h⟩)
     | _ => none
 
 /-- A right written `<part>@<n>` covers the one exact act that is the case's
@@ -189,20 +234,20 @@ def exactOfActs (acts : List (Nat × Act)) (p : Payload) : Payload :=
   | .body (.right r) =>
     match r.covers with
     | .exact n d =>
-      if d.flat.startsWith "@" then
-        match (dropS d.flat 1).toNat? with
-        | some k =>
+      match d.code with
+      | [m, k] =>
+        if m == atMark then
           match (acts.find? (·.1 == k)).map (·.2) with
           | some a => .body (.right { r with covers := .exact n (contentOf a).digest })
           | none => p
-        | none => p
-      else p
+        else p
+      | _ => p
     | _ => p
   | _ => p
 
 def coversText : Covers → String
   | .part n => toString n
-  | .exact n d => s!"{n}x{hexOf d.flat}"
+  | .exact n d => s!"{n}x{codeText d.code}"
 
 def parseRight (p f : String) : Option Right :=
   match parseCovers p, f.toList with
@@ -251,14 +296,31 @@ def parseRules (s : String) : Option (List Rule) :=
 
 def parseSeat (s : String) : Option Seat :=
   match s.splitOn ":" with
-  | [i, p, w] => do pure ⟨← i.toNat?, ← p.toNat?, ← w.toNat?⟩
+  | [i, p, w] => do pure ⟨← parseId i, ← p.toNat?, ← w.toNat?⟩
   | _ => none
 
-def seatText (s : Seat) : String := s!"{s.id}:{s.person}:{s.weight}"
+def seatText (s : Seat) : String := s!"{idText s.id}:{s.person}:{s.weight}"
 
 def stopNames : List (FixedAct × Char) :=
   [(.here, 'h'), (.voice, 'v'), (.challenge, 'c'), (.ownerAct, 'o'), (.close, 'x'),
    (.takeBack, 't')]
+
+/-- **(C15)** What each taken act on the fixed path was, as `Sent.acts` holds
+it (law 21): `<c>:<party>,…`, `c` a letter of `stopNames` or `y` for `other`;
+`-` when none (a line written before edition 3 has no such word). -/
+def sentActNames : List (FixedAct × Char) := stopNames ++ [(.other, 'y')]
+
+def parseSentActs (s : String) : Option (List (FixedAct × Party)) :=
+  (listOf s).mapM (fun w => match w.splitOn ":" with
+    | [c, p] => do
+      let f ← (sentActNames.find? (fun x => [x.2] == c.toList)).map (·.1)
+      pure (f, ← parseParty p)
+    | _ => none)
+
+def sentActsText (xs : List (FixedAct × Party)) : String :=
+  if xs.isEmpty then "-"
+  else ",".intercalate (xs.map (fun (f, p) =>
+    s!"{((sentActNames.find? (·.1 == f)).map (·.2)).getD '?'}:{partyText p}"))
 
 /-- The settings of an owner state that edition 2 added (laws 17, 21, 53), as
 one optional word: three bits (the voice dies with the state, is taken back, may
@@ -268,7 +330,8 @@ def parseOwnerSettings (os : OwnerState) (x : String) : Option OwnerState :=
   match x.splitOn ":" with
   | [bits, stops] => match bits.toList with
     | [d, t, l] => do
-      let stops ← stops.toList.mapM (fun c => (stopNames.find? (·.2 == c)).map (·.1))
+      -- (C15) `y`: `other`, an act of none of the other kinds
+      let stops ← stops.toList.mapM (fun c => (sentActNames.find? (·.2 == c)).map (·.1))
       pure { os with voiceDiesWithState := d == '1', voiceTakenBack := t == '1',
                      voiceLent := l == '1', stops := stops }
     | _ => none
@@ -291,7 +354,7 @@ def ownersText (os : OwnerState) : String :=
     (if os.seats.isEmpty then "-" else ",".intercalate (os.seats.map seatText)) ++
     (if os == d then ""
      else s!"/{bit os.voiceDiesWithState}{bit os.voiceTakenBack}{bit os.voiceLent}:" ++
-       String.ofList (os.stops.filterMap (fun f => (stopNames.find? (·.1 == f)).map (·.2))))
+       String.ofList (os.stops.filterMap (fun f => (sentActNames.find? (·.1 == f)).map (·.2))))
 
 /-- An owner state as one word, as the questions of brief C give it. -/
 def parseOwnersWord (s : String) : Option OwnerState :=
@@ -304,7 +367,8 @@ def parseBody (s : String) : Option Body :=
   match s.splitOn "/" with
   | ["none"] => some .none
   | ["right", p, f] => (parseRight p f).map .right
-  | ["row", v, d, b] => do pure (.row (← parseRowVal v) (← optNat d) (← optNat b))
+  | ["row", v, d, b] => do pure (.row (← parseRowVal v) (← optNat d) (← optId b))
+  | ["voicefor", d, u] => do pure (.voiceFor ⟨← parseCode d⟩ (← optId u))
   | ["owners", t, timer, sig, seats] => (parseOwners t timer sig seats).map .owners
   | ["owners", t, timer, sig, seats, x] => (parseOwners t timer sig seats (some x)).map .owners
   | ["rule", r] => (parseRule r).map .rule
@@ -316,7 +380,8 @@ def parseBody (s : String) : Option Body :=
 def bodyText : Body → String
   | .none => "none"
   | .right r => rightText r
-  | .row v d b => s!"row/{rowValText v}/{optText d}/{optText b}"
+  | .row v d b => s!"row/{rowValText v}/{optText d}/{optIdText b}"
+  | .voiceFor d u => s!"voicefor/{codeText d.code}/{optIdText u}"
   | .owners os => ownersText os
   | .rule r => "rule/" ++ ruleText r
   | .num n => s!"num/{n}"
@@ -329,7 +394,7 @@ def parsePayload (cs : Contents) (s : String) : Option Payload :=
   match s.splitOn "/" with
   | ["names", c, u] => do
     let c ← (cs.find? (·.1 == c)).map (·.2)
-    pure (.names c (← optNat u))
+    pure (.names c (← optId u))
   | _ => (parseBody s).map .body
 
 def parseSlot (s : String) : Option (Option (Nat × Nat)) :=
@@ -344,21 +409,21 @@ def slotText : Option (Nat × Nat) → String
 
 def parseStartWith {β : Type} (pay : String → Option β) (fs : List (String × String)) :
     Option (StartOf β) := do
-  let id ← (field fs "id").bind String.toNat?
+  let id ← (field fs "id").bind parseId
   let kind ← (field fs "kind").bind parseKind
   let holder ← (field fs "holder").bind parseParty
   let payload ← (field fs "pay").bind pay
   let slot ← parseSlot ((field fs "slot").getD "-")
-  let src ← optNat ((field fs "src").getD "-")
+  let src ← optId ((field fs "src").getD "-")
   let hangs ← boolOf ((field fs "hangs").getD "0")
-  let replaces ← optNat ((field fs "replaces").getD "-")
+  let replaces ← optId ((field fs "replaces").getD "-")
   pure { id := id, kind := kind, holder := holder, payload := payload, slot := slot, src := src,
          hangs := hangs, replaces := replaces }
 
 def startFieldsText {β : Type} (pay : β → String) (st : StartOf β) : String :=
-  s!"id={st.id} kind={kindText st.kind} holder={partyText st.holder} pay={pay st.payload} " ++
-    s!"slot={slotText st.slot} src={optText st.src} hangs={bit st.hangs} " ++
-    s!"replaces={optText st.replaces}"
+  s!"id={idText st.id} kind={kindText st.kind} holder={partyText st.holder} pay={pay st.payload} " ++
+    s!"slot={slotText st.slot} src={optIdText st.src} hangs={bit st.hangs} " ++
+    s!"replaces={optIdText st.replaces}"
 
 /-! ## A case -/
 
@@ -385,12 +450,12 @@ def parsePolicy (fs : List (String × String)) : Option Policy := do
   let lanesByRight ← boolOf ((field fs "lanesbyright").getD "0")
   let makers ← (listOf ((field fs "makers").getD "-")).mapM (fun k =>
     match k.splitOn ":" with
-    | [p, n] => do pure (0, (← parseParty p), (← n.toNat?))
-    | [i, p, n] => do pure ((← i.toNat?), (← parseParty p), (← n.toNat?))
+    | [p, n] => do pure (Id.ofNat 0, (← parseParty p), (← n.toNat?))
+    | [i, p, n] => do pure ((← parseId i), (← parseParty p), (← n.toNat?))
     | _ => none)
   let agents ← (listOf ((field fs "agents").getD "-")).mapM (fun k =>
     match k.splitOn ":" with
-    | [a, p] => do pure ((← a.toNat?), (← p.toNat?))
+    | [a, p] => do pure ((← parseAgentId a), (← p.toNat?))
     | _ => none)
   pure { ways := ways, keys := keys, maxLends := maxLends, agents := agents,
          signedIn := signedIn, cap := cap, globalRules := globalRules,
@@ -402,9 +467,10 @@ def policyText (p : Policy) : String :=
     s!" maxlends={optText p.maxLends} signedin={natsText p.signedIn} cap={optText p.cap}" ++
     s!" global={rulesText p.globalRules} lanesbyright={bit p.lanesByRight} makers=" ++
     (if p.makers.isEmpty then "-"
-     else ",".intercalate (p.makers.map (fun m => s!"{m.1}:{partyText m.2.1}:{m.2.2}"))) ++
+     else ",".intercalate (p.makers.map (fun m => s!"{idText m.1}:{partyText m.2.1}:{m.2.2}"))) ++
     " agents=" ++
-    (if p.agents.isEmpty then "-" else ",".intercalate (p.agents.map (fun k => s!"{k.1}:{k.2}")))
+    (if p.agents.isEmpty then "-"
+     else ",".intercalate (p.agents.map (fun k => s!"{agentIdText k.1}:{k.2}")))
 
 def parseCause (s : String) : Option (Option Cause) :=
   if s == "-" then some none
@@ -453,8 +519,8 @@ def parseActHead (n : Nat) (fs : List (String × String)) : Option Act := do
   let key ← optNat ((field fs "key").getD "-")
   let place ← (field fs "place").bind parsePlace
   let stamp ← parseStamp ((field fs "stamp").getD "0.0.0")
-  let stands ← natList ((field fs "stands").getD "-")
-  let ends ← natList ((field fs "ends").getD "-")
+  let stands ← idList ((field fs "stands").getD "-")
+  let ends ← idList ((field fs "ends").getD "-")
   let cause ← parseCause ((field fs "cause").getD "-")
   let _ := n
   pure { id := id, sender := { who := who, verifier := way, signedAt := at_, key := key },
@@ -483,13 +549,13 @@ def drawWritten (st0 : List Item) (marks : List (Bool × Bool × Bool × Bool)) 
 /-- A case from its lines. The contents come first, since a voice names one. -/
 def parseCase (name : String) (lines : List String) : Except String Case := do
   -- contents
-  let mut cs : List (String × Place × List Nat × List (StartOf Body)) := []
+  let mut cs : List (String × Place × List Id × List (StartOf Body)) := []
   for l in lines do
     match words l with
     | "content" :: c :: rest =>
       let fs := fieldsOf rest
       let some pl := (field fs "place").bind parsePlace | throw s!"{name}: content {c}: no place"
-      let some ends := natList ((field fs "ends").getD "-") | throw s!"{name}: content {c}: ends"
+      let some ends := idList ((field fs "ends").getD "-") | throw s!"{name}: content {c}: ends"
       cs := cs ++ [(c, pl, ends, [])]
     | "cstart" :: c :: rest =>
       let some st := parseStartWith parseBody (fieldsOf rest)
@@ -511,21 +577,22 @@ def parseCase (name : String) (lines : List String) : Except String Case := do
       let optParty : String → Option (Option Party) := fun w =>
         if w == "-" then some none else (parseParty w).map some
       let some giver := (field fs "giver").mapM optParty | throw s!"{name}: giver: {l}"
-      let some gfrom := (field fs "gfrom").mapM optNat | throw s!"{name}: gfrom: {l}"
-      let some lfrom := (field fs "lfrom").mapM optNat | throw s!"{name}: lfrom: {l}"
+      let some gfrom := (field fs "gfrom").mapM optId | throw s!"{name}: gfrom: {l}"
+      let some lfrom := (field fs "lfrom").mapM optId | throw s!"{name}: lfrom: {l}"
       let some root := (field fs "root").mapM parseParty | throw s!"{name}: root: {l}"
       let it : Item := { toStartOf := st, place := pl, stamp := sp, giver := giver.join,
                          givenFrom := gfrom.join, lentFrom := lfrom.join,
                          root := root.getD .system }
       marks := marks ++ [(root.isNone, giver.isNone, gfrom.isNone, lfrom.isNone)]
       c := { c with state := { c.state with started := c.state.started ++ [it] } }
-    | ["sent", w, e, b] =>
+    | "sent" :: w :: e :: b :: x =>
       let some w := parseParty w | throw s!"{name}: sent {w}"
-      let some e := natList e | throw s!"{name}: sent ends {e}"
+      let some e := idList e | throw s!"{name}: sent ends {e}"
       let some b := b.toNat? | throw s!"{name}: sent before {b}"
-      c := { c with state := { c.state with sent := c.state.sent ++ [⟨w, e, b⟩] } }
+      let some xs := parseSentActs (x.headD "-") | throw s!"{name}: sent acts {x}"
+      c := { c with state := { c.state with sent := c.state.sent ++ [⟨w, e, b, xs⟩] } }
     | ["ended", i] =>
-      let some i := i.toNat? | throw s!"{name}: ended {i}"
+      let some i := parseId i | throw s!"{name}: ended {i}"
       c := { c with state := { c.state with ended := c.state.ended ++ [i] } }
     | ["reached", pl, sp] =>
       let some pl := parsePlace pl | throw s!"{name}: reached {pl}"
@@ -562,7 +629,7 @@ def parseCase (name : String) (lines : List String) : Except String Case := do
   return { c with acts := acts, record := record, state := { c.state with started := started } }
 
 /-- The cases of a text: from each `case <name>` to its `end`. -/
-def splitCases (text : String) : List (String × List String) := Id.run do
+def splitCases (text : String) : List (String × List String) := _root_.Id.run do
   let mut out : List (String × List String) := []
   let mut cur : Option (String × List String) := none
   for raw in text.splitOn "\n" do
@@ -577,7 +644,7 @@ def splitCases (text : String) : List (String × List String) := Id.run do
 /-! ## Writing a case (for the histories of `Pairs.lean`) -/
 
 /-- The contents that the voices of these payloads name, each with a name. -/
-def contentsOf (ps : List Payload) : Contents := Id.run do
+def contentsOf (ps : List Payload) : Contents := _root_.Id.run do
   let mut cs : Contents := []
   for p in ps do
     match p with
@@ -588,23 +655,23 @@ def contentsOf (ps : List Payload) : Contents := Id.run do
 
 def payloadText (cs : Contents) : Payload → String
   | .body b => bodyText b
-  | .names c u => s!"names/{((cs.find? (·.2 == c)).map (·.1)).getD "?"}/{optText u}"
+  | .names c u => s!"names/{((cs.find? (·.2 == c)).map (·.1)).getD "?"}/{optIdText u}"
 
 def contentLines (cs : Contents) : List String :=
   cs.flatMap (fun (n, c) =>
-    s!"content {n} place={placeText c.place} ends={natsText c.ends}" ::
+    s!"content {n} place={placeText c.place} ends={idsText c.ends}" ::
       c.starts.map (fun st => s!"cstart {n} " ++ startFieldsText bodyText st))
 
 def itemLine (cs : Contents) (it : Item) : String :=
   "item " ++ startFieldsText (payloadText cs) it.toStartOf ++
     s!" place={placeText it.place} stamp={stampText it.stamp}" ++
-    s!" giver={(it.giver.map partyText).getD "-"} gfrom={optText it.givenFrom}" ++
-    s!" lfrom={optText it.lentFrom} root={partyText it.root}"
+    s!" giver={(it.giver.map partyText).getD "-"} gfrom={optIdText it.givenFrom}" ++
+    s!" lfrom={optIdText it.lentFrom} root={partyText it.root}"
 
 def actLines (cs : Contents) (n : Nat) (a : Act) : List String :=
   (s!"act {n} id={actIdText a.id} who={partyText a.sender.who} way={a.sender.verifier} " ++
       s!"at={a.sender.signedAt} key={optText a.sender.key} place={placeText a.place} " ++
-      s!"stamp={stampText a.stamp} stands={natsText a.standsOn} ends={natsText a.ends} " ++
+      s!"stamp={stampText a.stamp} stands={idsText a.standsOn} ends={idsText a.ends} " ++
       s!"cause={causeText a.cause}") ::
     a.starts.map (fun st => s!"astart {n} " ++ startFieldsText (payloadText cs) st)
 
@@ -613,8 +680,9 @@ question `run`. -/
 def historyText (name : String) (base : BaseRecord) (s : State) (h : List Act) : List String :=
   let cs := contentsOf (s.started.map (·.payload) ++ h.flatMap (fun a => a.starts.map (·.payload)))
   [s!"case {name}"] ++ contentLines cs ++ s.started.map (itemLine cs) ++
-    s.ended.map (fun i => s!"ended {i}") ++
-    s.sent.map (fun x => s!"sent {partyText x.who} {natsText x.ends} {x.before}") ++
+    s.ended.map (fun i => s!"ended {idText i}") ++
+    s.sent.map (fun x =>
+      s!"sent {partyText x.who} {idsText x.ends} {x.before} {sentActsText x.acts}") ++
     s.reached.map (fun r => s!"reached {placeText r.1} {stampText r.2}") ++
     base.map policyText ++
     ((List.range h.length).zip h).flatMap (fun (i, a) => actLines cs (i + 1) a) ++

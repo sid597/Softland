@@ -237,7 +237,7 @@ def lendHand : Act :=
     starts := [{ id := 671, kind := .lent, holder := .agent 9, payload := .body (.piece .globalRule),
                  src := some 660, hangs := true }],
     standsOn := [660] }
-def agentIsHers (id : Id) (p n : Nat) (s : Sender := me p) (at_ : Nat := p) : Act :=
+def agentIsHers (id : Id) (p : Nat) (n : AgentId) (s : Sender := me p) (at_ : Nat := p) : Act :=
   { id := own s id, sender := s, place := .person at_,
     starts := [{ id := id, kind := .agentOf, holder := .agent n, payload := .body .none }] }
 def h3 : List Act := passBase (handTo 660 (.person 4) .globalRule) ++ [agentIsHers 670 4 9]

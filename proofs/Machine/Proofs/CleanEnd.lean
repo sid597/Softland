@@ -89,20 +89,23 @@ theorem theCleanEnd : Machine.theCleanEnd := by
   simp only [step_snd] at hje hjg
   -- the state after the end
   generalize hn1 : judgingPoint t s e = n1 at *
-  have h1 : (step t base s e).1 = s.take e n1 := by rw [step_taken hje, hn1]
+  have h1 : (step t base s e).1 = s.take e n1 (actRoot e s.started (base.at n1.base).agents) := by
+    rw [step_taken hje, hn1]
+  generalize actRoot e s.started (base.at n1.base).agents = r1 at h1
   rw [h1] at hjg ⊢
-  have hs1 : (s.take e n1).sound = true := by
+  have hs1 : (s.take e n1 r1).sound = true := by
     rw [← h1]; exact soundIsKept t ht base s e hsound
-  have hstarted : (s.take e n1).started = s.started := by
+  have hstarted : (s.take e n1 r1).started = s.started := by
     rw [take_started, newItems, hes]; simp
-  have hended : (s.take e n1).ended = s.ended ++ [x] := by rw [take_ended, hee]
+  have hended : (s.take e n1 r1).ended = s.ended ++ [x] := by rw [take_ended, hee]
   -- the give
   obtain ⟨hl, hb, -⟩ := judge_taken hjg
   have hstm : st ∈ g.starts := by rw [hgs]; exact List.mem_cons_self ..
   have hnew := (live_parts hl).1 st hstm
   obtain ⟨hhang, hslot, src, r, q, hsrc, -⟩ := given_start ht hsk ((backed_parts hb).2.1 st hstm)
-  generalize hn2 : judgingPoint t (s.take e n1) g = n2 at *
+  generalize hn2 : judgingPoint t (s.take e n1 r1) g = n2 at *
   rw [step_taken hjg, hn2]
+  generalize actRoot g (s.take e n1 r1).started (base.at n2.base).agents = r2
   -- the parts of the states
   obtain ⟨hd, hen, -, hsl⟩ := sound_parts hsound
   have hitm := find_mem hf
@@ -115,10 +118,14 @@ theorem theCleanEnd : Machine.theCleanEnd := by
     have : it.payload = .body (.right r) := by rw [← hsp]; exact hsrc.payload
     simp [rightOf, hk, this, Kind.isRight]
   -- what the new item gives
-  let new : Item := { st with place := g.place, stamp := n2 }
-  have hstarted2 : ((s.take e n1).take g n2).started = s.started ++ [new] := by
+  let new : Item :=
+    { st with place := g.place, stamp := n2, root := r2,
+              giver := (if isPermission st.kind then some g.sender.who else none),
+              givenFrom := (if isPermission st.kind && !st.hangs then st.src else none),
+              lentFrom := (if isPermission st.kind && st.hangs then st.src else none) }
+  have hstarted2 : ((s.take e n1 r1).take g n2 r2).started = s.started ++ [new] := by
     rw [take_started, hstarted, newItems, hgs]; rfl
-  have hended2 : ((s.take e n1).take g n2).ended = s.ended ++ [x] := by
+  have hended2 : ((s.take e n1 r1).take g n2 r2).ended = s.ended ++ [x] := by
     rw [take_ended, hended, hge]; simp
   have hnotin : st.id ∉ s.started.map (·.id) := by rw [← hstarted]; exact hnew
   have hfnew : find (s.started ++ [new]) st.id = some new := by
@@ -181,18 +188,18 @@ theorem theCleanEnd : Machine.theCleanEnd := by
               hangsUnder s.started y.id x = false := by
           constructor
           · intro h
-            have h' : stands ((s.take e n1).take g n2).started ((s.take e n1).take g n2).ended
+            have h' : stands ((s.take e n1 r1).take g n2 r2).started ((s.take e n1 r1).take g n2 r2).ended
                 y.id = true := by rw [hstarted2, hended2]; exact h
             have h1 := (stands_of_take hs1 (by rw [hstarted]; exact hfy) hys h').1
             obtain ⟨h2, h3⟩ := stands_of_take hsound hfy hys h1
             exact ⟨h2, h3 x (by rw [hee]; exact List.mem_cons_self ..)⟩
           · rintro ⟨h1, h2, h3⟩
-            have h4 : stands (s.take e n1).started (s.take e n1).ended y.id = true := by
+            have h4 : stands (s.take e n1 r1).started (s.take e n1 r1).ended y.id = true := by
               refine stands_take hfy hys h1 fun e' he' => ?_
               rw [hee, List.mem_singleton] at he'
               rw [he']
               exact ⟨h2, h3⟩
-            have h5 : stands ((s.take e n1).take g n2).started ((s.take e n1).take g n2).ended
+            have h5 : stands ((s.take e n1 r1).take g n2 r2).started ((s.take e n1 r1).take g n2 r2).ended
                 y.id = true := by
               refine stands_take (by rw [hstarted]; exact hfy) hys h4 fun e' he' => ?_
               rw [hge] at he'
@@ -204,7 +211,7 @@ theorem theCleanEnd : Machine.theCleanEnd := by
           cases hz : stands (s.started ++ [new]) (s.ended ++ [x]) y.id <;>
           simp [f, hy', hr] <;> simp_all
   -- the two lists, side by side
-  have hafter : liveRights ((s.take e n1).take g n2) =
+  have hafter : liveRights ((s.take e n1 r1).take g n2 r2) =
       s.started.filterMap (fun y =>
         if y.id == x then none else if hangsUnder s.started y.id x then none else f y) ++
         [(it.holder, r)] := by

@@ -85,7 +85,7 @@ def optIn (v : List Id) : Act := ownerAct 910 (me 1) 900 (osPlus 4 true) v
 #guard verdicts .v3 b0 lane3 [voice 351 1 101 (cl []) (some 100),
   voice 352 2 102 (cl []) (some 100), cl [351, 352]] == [T, T, T]
 #guard verdicts .v3 b0 lane3 [voice 351 1 101 (cl []) (some 100), cl [351]] == [T, R .backed]
-#guard verdicts .v3 b0 lane3 [v201, v202, cl [201, 202]] == [T, T, R .backed]
+#guard verdicts .v3 b0 lane3 [v201, v202, cl [201, 202]] == [T, T, R .live]  -- run 4, last round: law 59, a voice it does not count is answered as not there; was R .backed
 #guard verdicts .v3 b0 lane3 [voice 351 1 101 (cl []) (some 100),
   voice 352 2 102 (cl []) (some 100), takeBack, cl [351, 352]] == [T, T, T, R .live]
 #guard verdicts .v3 b0 lane3 (hSurvives true) == [T, T, T, T, T, R .backed]
@@ -102,7 +102,7 @@ def optIn (v : List Id) : Act := ownerAct 910 (me 1) 900 (osPlus 4 true) v
 #guard verdicts .v3 b0 lane3
   [{ voice 354 1 101 (cl []) (some 100) with
      starts := (voice 354 2 101 (cl []) (some 100)).starts }] == [R .backed]
-#guard verdicts .v3 b0 lane3 [voice 354 1 102 (cl []) (some 100)] == [R .backed]
+#guard verdicts .v3 b0 lane3 [voice 354 1 102 (cl []) (some 100)] == [R .live]  -- edition 3: law 59, was R .backed
 #guard verdicts .v3 b0 lane3
   [{ voice 354 1 101 (cl []) (some 100) with
      starts := (voice 354 1 102 (cl []) (some 100)).starts }] == [R .backed]
@@ -347,10 +347,12 @@ def sysRow : Act :=
 def makeTimed (id : Id) (s : Sender) (owner : Nat) (timer : Option Nat) : Act :=
   { id := own s id, sender := s, place := .fixed,
     starts := [{ id := id, kind := .lane, holder := .person owner, payload := .body .none },
-               { id := id + 1, kind := .ownership, holder := .person owner,
+               { id := Id.ofNat ((match id.act with | .picked _ _ v => v | _ => 0) + 1),
+                 kind := .ownership, holder := .person owner,
                  payload := .body .none },
-               { id := id + 2, kind := .ownerState, holder := .person owner,
-                 payload := .body (.owners { seats := [⟨id + 1, owner, 1⟩], T := 1, timer := timer, signatures := false }),
+               { id := Id.ofNat ((match id.act with | .picked _ _ v => v | _ => 0) + 2),
+                 kind := .ownerState, holder := .person owner,
+                 payload := .body (.owners { seats := [⟨Id.ofNat ((match id.act with | .picked _ _ v => v | _ => 0) + 1), owner, 1⟩], T := 1, timer := timer, signatures := false }),
                  slot := some (0, 0) }] }
 
 -- aPersonWhoHasSignedInMakesALane: with the timer off or on; not through a
@@ -369,5 +371,121 @@ def makeTimed (id : Id) (s : Sender) (owner : Nat) (timer : Option Nat) : Act :=
   [T, R .backed]
 #guard openOf (run .v3 b0 {} [make 10 (me 4) 4]).state == .open
 #guard unmade ({} : State).started && !unmade (run .v3 b0 {} [make 10 (me 4) 4]).state.started
+
+/-! ### Run 3, stage 2: the pairs of the mended and new statements -/
+
+-- theOwnerStateIsWhatTheActSays: the state after the owner act is the one it said
+#guard (ownerState (stateOf (passTwo (heavyA 4))).started).map (·.2) ==
+  some { seats := [⟨101, 1, 3⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], T := 4, timer := none, signatures := false }
+
+-- onlyAnOwnerActChangesTheOwnerState: the owner act that changes it takes T and
+-- stands on the state it replaces; a challenge and an "I am here" leave it
+#guard takesT lane3 (raiseT 110 []) && (raiseT 110 [201, 202]).standsOn.contains 100
+#guard verdicts .v3 b0 lane3 [challenge 361 1 101 2, here 365 2 102] == [T, T] &&
+  ownerState (stateOf [challenge 361 1 101 2, here 365 2 102]).started == ownerState lane3.started
+
+-- aVoiceIsUsedUpByTheActItLetsThrough: the owner act is taken; the same content
+-- sent again by B under another id, on the same voices, is not. Nor a second close.
+#guard (verdicts .v3 b0 lane3 (passTwo (heavyA 4))).getLast? == some T
+#guard (verdicts .v3 b0 lane3 (passTwo (heavyA 4) ++
+  [{ heavyA 4 [811, 812] with id := own (me 2) 801, sender := me 2 }])).getLast? != some T
+#guard (verdicts .v3 b0 lane3 (hRead ++
+  [{ cl [351, 352] with id := own (me 2) 359, sender := me 2 }])).getLast? != some T
+
+-- aVoiceIsItsOwnersOwnAct: a voice under a replaced owner state is kept (law 53:
+-- a dead voice is kept, not refused); a voice under an id that is no owner state
+-- is refused (above)
+#guard (verdicts .v3 b0 lane3 [v201, v202, raiseT 110 [201, 202],
+  voice 354 1 101 (cl []) (some 100)]).getLast? == some T
+
+-- herVoiceIsTakenBack: A takes her voice back in a closed lane with a limit of 0
+-- and a rule
+#guard (verdicts .v3 b0 lane3 ([voice 360 1 101 (erase []) (some 100)] ++ hClosed ++
+  [endOf 364 (me 1) .fixed [360]])).getLast? == some T
+
+-- anOwnerMayChallengeAnother: in a closed lane with a limit of 0 and a rule
+#guard (verdicts .v3 b0 lane3 (hClosed ++ [challenge 361 1 101 2])).getLast? == some T
+
+-- herAnswerStopsHerClock: B's own challenge stops her clock; her row on a part
+-- is taken and does not
+#guard bIsOut [challenge 361 1 101 2, challenge 366 2 102 1] 100 == false
+#guard verdicts .v3 b0 lane3t [challenge 361 1 101 2, row 380 (me 2) 5 102 1] == [T, T] &&
+  bIsOut [challenge 361 1 101 2, row 380 (me 2) 5 102 1] 100 == true
+
+-- whatAClosedLaneTakes: in a closed lane the owners switch the timer on by T
+-- (law 20, Q15); a voice for adding an owner is refused by close
+#guard (verdicts .v3 b0 lane3 (hClosed ++ passTwo (setTimer 5))).drop 6 == [T, T, T]
+#guard (verdicts .v3 b0 lane3 (hClosed ++
+  [voice 811 1 101 (addOwner 4 false []) (some 100)])).getLast? == some (R .close)
+
+-- onlyTheMakingOfALaneIsJudgedByThePolicy: a cap of 0 and a global rule that
+-- refuses every row move no verdict on the fixed path
+#guard verdicts .v3 [{ pol0 with cap := some 0, globalRules := [.rowsAtMost 0] }] lane3
+    [voice 811 1 101 g1 (some 100), here 2 1 101, voice 812 2 102 (cl []) (some 100)] ==
+  verdicts .v3 b0 lane3
+    [voice 811 1 101 g1 (some 100), here 2 1 101, voice 812 2 102 (cl []) (some 100)]
+
+-- systemOwnsNothingAndWritesNoFact: no hand of the policy for `:system`
+#guard (base3 (passBase (handTo 660 .system .globalRule))).getLast? != some T
+
+-- whoMayMakeALaneIsThePolicys: the making act starts one owner state of one seat
+#guard (statesOf (make 10 (me 4) 4)).map (·.seats.length) == [1]
+
+/-- A making act with the owner state `os`, whose one seat is ownership 11. -/
+def makeWith (s : Sender) (os : OwnerState) : Act :=
+  { id := own s 10, sender := s, place := .fixed,
+    starts := [{ id := 10, kind := .lane, holder := s.who, payload := .body .none },
+               { id := 11, kind := .ownership, holder := s.who, payload := .body .none },
+               { id := 12, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners os), slot := some (0, 0) }] }
+
+/-- A first owner state with a weight of 2, T of 2, the timer on, signatures
+on, and voices that can be lent. -/
+def osM : OwnerState :=
+  { seats := [⟨11, 4, 2⟩], T := 2, timer := some 3, signatures := true, voiceLent := true }
+
+-- aPersonWhoHasSignedInMakesALane: with other settings, signed with her key;
+-- unsigned it is refused
+#guard verdicts .v3 [{ pol0 with keys := pol0.keys ++ [(4, 14)] }] {}
+  [makeWith (me 4 7 (some 14)) osM] == [T]
+#guard verdicts .v3 [{ pol0 with keys := pol0.keys ++ [(4, 14)] }] {}
+  [makeWith (me 4) osM] != [T]
+
+-- anOwnerActIsJudgedByTheStateItLeaves: parts of its hypotheses hold of
+-- `heavyA 4`: it states the whole change, and its voices win
+#guard seatsAccount (heavyA 4 [811, 812]) (stateOf ((passTwo (heavyA 4)).take 2)).started
+    (stateOf ((passTwo (heavyA 4)).take 2)).ended
+    { seats := [⟨101, 1, 3⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], T := 4, timer := none, signatures := false } &&
+  (ownerState lane3.started).any (fun x => x.2.family.wins
+    (votersOf (heavyA 4 [811, 812]) (stateOf ((passTwo (heavyA 4)).take 2)).started))
+
+-- aVoiceIsItsOwnersOwnAct, of a reached state: lane3 is well begun with one
+-- "open", so a run from it is reached; A's voice there is taken, held by A,
+-- hanging on her ownership 101, under the owner state 100
+#guard lane3.wellBegun && (lane3.started.filter (fun it => it.kind == .lane)).length ≤ 1
+#guard verdicts .v3 b0 lane3 [g1, voice 354 1 101 (cl []) (some 100)] == [T, T] &&
+  (find (stateOf [g1, voice 354 1 101 (cl []) (some 100)]).started 354).any (fun it =>
+    it.holder == .person 1 && it.src == some 101 && it.hangs &&
+    it.payload == .names (contentOf (cl [])) (some 100))
+
+-- After neon (stage 2). anOwnerActAsSaid asks one owner-state start: an owner
+-- act with a second, empty one is refused, and is outside the statement
+def twoStateStarts (v : List Id) : Act :=
+  { heavyA 4 v with starts := (heavyA 4 v).starts ++
+    [{ id := 801, kind := .ownerState, holder := .person 1, payload := .body .none,
+       slot := some (0, 1) }] }
+#guard (verdicts .v3 b0 lane3 (passTwo twoStateStarts)).getLast? != some T
+#guard ((heavyA 4 []).starts.filter (fun st => st.kind == .ownerState)).length == 1
+
+/-- The timer-on act with a voice of its own beside it. -/
+def timerOnWithVoice (v : List Id) : Act :=
+  { setTimer 5 v with starts := (setTimer 5 v).starts ++
+    [{ id := 830, kind := .voice, holder := .person 1,
+       payload := .names (contentOf (cl [])) (some 100), src := some 101, hangs := true }] }
+-- whatAClosedLaneTakes: an act that switches the timer on and also starts a
+-- voice of its own is not taken in a closed lane
+#guard (verdicts .v3 b0 lane3 (hClosed ++ passTwo timerOnWithVoice)).getLast? != some T
+-- herAnswerStopsHerClock, of a reached state: lane3t is well begun with one "open"
+#guard lane3t.wellBegun && (lane3t.started.filter (fun it => it.kind == .lane)).length ≤ 1
 
 end Machine.LawsPairs

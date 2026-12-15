@@ -21,79 +21,127 @@ theorem distinct_iff : ∀ {l : List Nat}, distinct l = true ↔ l.Nodup
 
 /-! ## The step, taken apart -/
 
+/-- The ids of the base a sender stands on in a draft (law 55), as `judge` reads them. -/
+def outsideOf (t : Table) (base : BaseRecord) (s : State) (a : Act) : List Id :=
+  if t.lanesAreMade then draftStanding (base.at (judgingPoint t s a).base) s a else []
+
+/-- What `hiddenIsMissing` asks of the ids an act ends (law 36). -/
+def hiddenBad (t : Table) (s : State) (a : Act) : Bool :=
+  t.hiddenIsMissing &&
+    !a.ends.all (fun e => (find s.started e).all (seesItem s a.sender.who))
+
 theorem judge_taken_iff {t : Table} {base : BaseRecord} {s : State} {a : Act} :
     judge t base s a = .taken ↔
-    liveWith t.staleInLive a s.started s.ended = true ∧
-    Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t = true ∧
-    refuser a (viewOf t s a) (openFor t s) (base.at (judgingPoint t s a).base)
-      (levelAt t s (judgingPoint t s a) a) t.code = none := by
+    (liveWith t.staleInLive a s.started s.ended (outsideOf t base s a) = true ∧
+    Backed a s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
+      (outsideOf t base s a) = true ∧
+    refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
+      (base.at (judgingPoint t s a).base)
+      (levelAt t s (judgingPoint t s a) a) t.code = none) ∧ hiddenBad t s a = false := by
   have e : judge t base s a =
-      if !liveWith t.staleInLive a s.started s.ended then .refused .live
-      else if !Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t then
+      if !(liveWith t.staleInLive a s.started s.ended (outsideOf t base s a)) ||
+          hiddenBad t s a then .refused .live
+      else if !Backed a s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
+          (outsideOf t base s a) then
         .refused (if placed t a s.started then .backed else .code)
       else
-        match refuser a (viewOf t s a) (openFor t s) (base.at (judgingPoint t s a).base)
+        match refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
+          (base.at (judgingPoint t s a).base)
           (levelAt t s (judgingPoint t s a) a) t.code with
         | some w => .refused w
-        | none => .taken := rfl
+        | none => .taken := by
+    unfold judge outsideOf hiddenBad signInsFor
+    rfl
   rw [e]
-  cases liveWith t.staleInLive a s.started s.ended <;>
-    cases Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t <;>
-    cases refuser a (viewOf t s a) (openFor t s) (base.at (judgingPoint t s a).base)
+  cases liveWith t.staleInLive a s.started s.ended (outsideOf t base s a) <;>
+    cases hiddenBad t s a <;>
+    cases Backed a s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
+      (outsideOf t base s a) <;>
+    cases refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
+      (base.at (judgingPoint t s a).base)
       (levelAt t s (judgingPoint t s a) a) t.code <;> simp
 
 theorem judge_taken {t : Table} {base : BaseRecord} {s : State} {a : Act}
     (h : judge t base s a = .taken) :
-    liveWith t.staleInLive a s.started s.ended = true ∧
-    Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t = true ∧
-    refuser a (viewOf t s a) (openFor t s) (base.at (judgingPoint t s a).base)
+    liveWith t.staleInLive a s.started s.ended (outsideOf t base s a) = true ∧
+    Backed a s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t
+      (outsideOf t base s a) = true ∧
+    refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
+      (base.at (judgingPoint t s a).base)
       (levelAt t s (judgingPoint t s a) a) t.code = none :=
-  judge_taken_iff.1 h
+  (judge_taken_iff.1 h).1
+
+theorem judge_taken_hidden {t : Table} {base : BaseRecord} {s : State} {a : Act}
+    (h : judge t base s a = .taken) : hiddenBad t s a = false :=
+  (judge_taken_iff.1 h).2
 
 @[simp] theorem step_snd (t : Table) (base : BaseRecord) (s : State) (a : Act) :
     (step t base s a).2 = judge t base s a := rfl
 
 theorem step_taken {t : Table} {base : BaseRecord} {s : State} {a : Act}
     (h : judge t base s a = .taken) :
-    (step t base s a).1 = s.take a (judgingPoint t s a) := by
+    (step t base s a).1 =
+      s.take a (judgingPoint t s a)
+        (actRoot a s.started (base.at (judgingPoint t s a).base).agents) := by
   simp [step, h]
 
 theorem step_refused {t : Table} {base : BaseRecord} {s : State} {a : Act}
     (h : judge t base s a ≠ .taken) : (step t base s a).1 = s := by
   simp [step, h]
 
-/-- The items a taken act starts. -/
-def newItems (a : Act) (now : Stamp) : List Item :=
-  a.starts.map (fun st => { st with place := a.place, stamp := now })
+/-- The items a taken act starts, as the gate writes them. -/
+def newItems (a : Act) (now : Stamp) (root : Party) : List Item :=
+  a.starts.map (fun st =>
+    { st with place := a.place, stamp := now, root := root,
+              giver := if isPermission st.kind then some a.sender.who else none,
+              givenFrom := if isPermission st.kind && !st.hangs then st.src else none,
+              lentFrom := if isPermission st.kind && st.hangs then st.src else none })
 
-theorem take_started (s : State) (a : Act) (now : Stamp) :
-    (s.take a now).started = s.started ++ newItems a now := rfl
+theorem take_started (s : State) (a : Act) (now : Stamp) (root : Party) :
+    (s.take a now root).started = s.started ++ newItems a now root := rfl
 
-theorem take_ended (s : State) (a : Act) (now : Stamp) :
-    (s.take a now).ended = s.ended ++ a.ends := rfl
+theorem take_ended (s : State) (a : Act) (now : Stamp) (root : Party) :
+    (s.take a now root).ended = s.ended ++ a.ends := rfl
 
-theorem newItems_ids (a : Act) (now : Stamp) :
-    (newItems a now).map (·.id) = a.starts.map (·.id) := by
+theorem newItems_ids (a : Act) (now : Stamp) (root : Party) :
+    (newItems a now root).map (·.id) = a.starts.map (·.id) := by
   simp [newItems, Function.comp_def]
 
 /-! ## `Live`, taken apart -/
 
 theorem live_parts {m : Stale} {a : Act} {started : List Item} {ended : List Id}
-    (h : liveWith m a started ended = true) :
+    {outside : List Id}
+    (h : liveWith m a started ended outside = true) :
     (∀ st ∈ a.starts, st.id ∉ started.map (·.id)) ∧
     (a.starts.map (·.id)).Nodup ∧
     (∀ e ∈ a.ends, e ∈ started.map (·.id) ∧ e ∉ ended) ∧
-    (∀ i ∈ a.standsOn, stands started ended i = true) ∧
+    (∀ i ∈ a.standsOn, i ∈ outside ∨
+      (stands started ended i = true ∧ (find started i).any (·.kind == .row) = false)) ∧
     (∀ st ∈ a.starts, namesOk m started a.place st = true) := by
   simp only [liveWith, Bool.and_eq_true, List.all_eq_true, distinct_iff] at h
   obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
-  refine ⟨?_, h2, ?_, h4, h5⟩
+  refine ⟨?_, h2, ?_, ?_, h5⟩
   · intro st hst
     have := h1 st hst
     simpa using this
   · intro e he
     have := h3 e he
     simpa using this
+  · intro i hi
+    have := h4 i hi
+    simp only [Bool.or_eq_true, Bool.and_eq_true, List.contains_iff_mem, Bool.not_eq_true'] at this
+    rcases this with h | ⟨h, h'⟩
+    · exact .inl h
+    · exact .inr ⟨h, h'⟩
+
+/-- Where nothing stands outside, an act stands only on what stands. -/
+theorem live_parts_standsOn {m : Stale} {a : Act} {started : List Item} {ended : List Id}
+    (h : liveWith m a started ended [] = true) :
+    ∀ i ∈ a.standsOn, stands started ended i = true := by
+  intro i hi
+  rcases (live_parts h).2.2.2.1 i hi with h | h
+  · cases h
+  · exact h.1
 
 /-! ## `find` -/
 
@@ -285,12 +333,12 @@ theorem stands_eq_chainLive {started : List Item} {ended : List Id} {i : Id} {it
 
 /-! ## Reached -/
 
-theorem reachedOf_take_self (s : State) (a : Act) (now : Stamp) :
-    reachedOf (s.take a now) a.place = now.later (reachedOf s a.place) := by
+theorem reachedOf_take_self (s : State) (a : Act) (now : Stamp) (root : Party) :
+    reachedOf (s.take a now root) a.place = now.later (reachedOf s a.place) := by
   simp [reachedOf, State.take]
 
-theorem reachedOf_take_ne (s : State) (a : Act) (now : Stamp) {pl : Place}
-    (h : pl ≠ a.place) : reachedOf (s.take a now) pl = reachedOf s pl := by
+theorem reachedOf_take_ne (s : State) (a : Act) (now : Stamp) {root : Party} {pl : Place}
+    (h : pl ≠ a.place) : reachedOf (s.take a now root) pl = reachedOf s pl := by
   have hb : (a.place == pl) = false := by simpa using Ne.symm h
   have : ∀ l : List (Place × Stamp),
       (l.filter (fun r => r.1 != a.place)).find? (fun r => r.1 == pl) =
@@ -356,7 +404,8 @@ theorem lineStep_state (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
 theorem lineStep_record (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
     (l.step t base a).record =
       match l.answer t base a with
-      | .judged v => l.record ++ [⟨a, v, judgingPoint t l.state a, actRoot a l.state.started⟩]
+      | .judged v => l.record ++ [⟨a, v, judgingPoint t l.state a,
+          actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩]
       | _ => l.record := by
   unfold Line.step
   cases l.answer t base a <;> rfl
@@ -366,7 +415,8 @@ three functions take it. -/
 theorem lineStep_cases (t : Table) (base : BaseRecord) (l : Line) (a : Act) :
     (l.step t base a).state = l.state ∨
       (l.answer t base a = .judged .taken ∧ judge t base l.state a = .taken ∧
-        (l.step t base a).state = l.state.take a (judgingPoint t l.state a)) := by
+        (l.step t base a).state = l.state.take a (judgingPoint t l.state a)
+          (actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents)) := by
   rw [lineStep_state]
   by_cases h : l.answer t base a = .judged .taken
   · have hj := answer_taken h

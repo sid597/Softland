@@ -36,7 +36,7 @@ def outsideOf (c : Case) (a : Act) : List Id :=
   if tbl.lanesAreMade then draftStanding (c.base.at now.base) c.state a else []
 
 /-- The base's "agent n is person p" at the act's judging point (law 60). -/
-def agentsOf (c : Case) (a : Act) : List (Nat × Nat) :=
+def agentsOf (c : Case) (a : Act) : List (AgentId × Nat) :=
   (c.base.at (judgingPoint tbl c.state a).base).agents
 
 /-- Brief B's "may this sender start this": `Live`, the line of `Backed` that
@@ -101,7 +101,7 @@ def viewText (c : Case) (a : Act) : String :=
     s!"cap={optText pol.cap} global={rulesText pol.globalRules} " ++
     s!"lanesbyright={bit pol.lanesByRight} makers=" ++
     (if pol.makers.isEmpty then "-"
-     else ",".intercalate (pol.makers.map (fun m => s!"{m.1}:{partyText m.2.1}:{m.2.2}"))) ++
+     else ",".intercalate (pol.makers.map (fun m => s!"{idText m.1}:{partyText m.2.1}:{m.2.2}"))) ++
     s!" signedin={natsText pol.signedIn} silent=" ++
     (if silent.isEmpty then "-" else ",".intercalate silent) ++
     " timeron=" ++ (if timerOn.isEmpty then "-" else ",".intercalate timerOn) ++
@@ -147,8 +147,12 @@ def allowedText (c : Case) (a : Act) : String :=
     | some .code => "code." ++ codeWhy a (openFor tbl s) pol tbl.code
     | some w => whyText w
 
+/-- Seats named by their ownership ids, as the persons of those seats. -/
+def seatPersons (os : OwnerState) (xs : List Nat) : List Nat :=
+  xs.map (fun n => ((os.seats.find? (·.id == Id.ofNat n)).map (·.person)).getD n)
+
 def stateDigest (s : State) : String :=
-  s!"started={natsText (s.started.map (·.id))} ended={natsText s.ended} reached=" ++
+  s!"started={idsText (s.started.map (·.id))} ended={idsText s.ended} reached=" ++
     (let rs := sortStrings (s.reached.map (fun r => s!"{placeText r.1}@{stampText r.2}"))
      if rs.isEmpty then "-" else ";".intercalate rs)
 
@@ -159,16 +163,16 @@ def ask (c : Case) (tag : String) (q : List String) : List String :=
   let bad := one s!"?{" ".intercalate q}"
   match q with
   -- brief B
-  | ["stands", i] => match i.toNat? with
+  | ["stands", i] => match parseId i with
     | some i => one (boolText (stands s.started s.ended i))
     | none => bad
-  | ["chain", i] => match i.toNat? with
+  | ["chain", i] => match parseId i with
     | some i => one (toString (chainLength s.started i))
     | none => bad
-  | ["root", i] => match i.toNat? with
+  | ["root", i] => match parseId i with
     | some i => one (((rootHolder s.started (s.started.length + 1) i).map partyText).getD "-")
     | none => bad
-  | ["hangs", i, x] => match i.toNat?, x.toNat? with
+  | ["hangs", i, x] => match parseId i, parseId x with
     | some i, some x => one (boolText (hangsUnder s.started i x))
     | _, _ => bad
   | ["start", n] => match actOf c n with
@@ -181,17 +185,22 @@ def ask (c : Case) (tag : String) (q : List String) : List String :=
   | ["lawful", os] => match parseOwnersWord os with
     | some os => one (boolText (lawfulState tbl.code os))
     | none => bad
+  -- The frozen core's family is by person (`OwnerState.family`, stage 1's
+  -- `votersOf`); brief C's questions name seats by their ownership ids, so
+  -- each is read as the person of its seat (`seatPersons`).
   | ["wins", os, S] => match parseOwnersWord os, natList S with
-    | some os, some S => one (boolText (os.family.wins S))
+    | some os, some S => one (boolText (os.family.wins (seatPersons os S)))
     | _, _ => bad
   | ["silence", os, out, S] => match parseOwnersWord os, natList out, natList S with
-    | some os, some out, some S => one (boolText ((os.family.silence out).wins S))
+    | some os, some out, some S =>
+      one (boolText ((os.family.silence (seatPersons os out)).wins (seatPersons os S)))
     | _, _, _ => bad
   | ["page", os, out, S] => match parseOwnersWord os, natList out, natList S with
     | some os, some out, some S =>
-      one (boolText ((Family.pageRule (os.seats.map (fun x => (x.id, x.weight))) os.T out).wins S))
+      one (boolText ((Family.pageRule (os.seats.map (fun x => (x.person, x.weight))) os.T
+        (seatPersons os out)).wins (seatPersons os S)))
     | _, _, _ => bad
-  | ["timedout", o, now] => match o.toNat?, parseStamp now with
+  | ["timedout", o, now] => match parseId o, parseStamp now with
     | some o, some now =>
       one (boolText (match ownerState s.started with
         | some (_, os) => match os.seats.find? (·.id == o) with
@@ -224,12 +233,12 @@ def ask (c : Case) (tag : String) (q : List String) : List String :=
     | none => bad
   -- brief E
   | ["liverows", pl, sl] => match parsePlace pl, parseSlot sl with
-    | some pl, some sl => one (natsText ((liveRows (slotItems s.started .row pl sl)).map (·.id)))
+    | some pl, some sl => one (idsText ((liveRows (slotItems s.started .row pl sl)).map (·.id)))
     | _, _ => bad
   | ["seen", p] => match p.toNat? with
     | some p =>
       let x := (lineOfCase c).seenBy p
-      one (s!"rows={natsText (x.rows.map (·.id))} receipts=" ++
+      one (s!"rows={idsText (x.rows.map (·.id))} receipts=" ++
         (if x.receipts.isEmpty then "-"
          else ";".intercalate (x.receipts.map (fun j => actIdText j.act.id ++ "~" ++
            verdictText j.verdict))))

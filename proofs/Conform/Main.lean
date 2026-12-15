@@ -2,6 +2,7 @@ import Conform.Ask
 import Conform.Pairs
 import Conform.Edition2H
 import Conform.FalseH
+import Conform.Edition3H
 
 /-!
 # The program `machine`
@@ -76,10 +77,63 @@ def tableLines : List String :=
      s!"stopsbysetting={bit t.stopsBySetting} challengesownership={bit t.challengesOwnership} " ++
      s!"hiddenismissing={bit t.hiddenIsMissing} closedtakestimeron={bit t.closedTakesTimerOn}"]
 
-/-- Every case on standard input, answered as soon as its `end` is read. -/
+/-! ## The fifth pass's table beside the third's
+
+The harness compares the builds under `Table.v3`: the builds and the cases write
+an item's id as the act chose it, and the id that `Table.v5` makes from the
+act's id and index is the door's (brief A, the store track's), not B to F's.
+`.v5` is not a restriction of `.v3` (`Table.v5`'s comment), so the cases where
+the two tables give the machine different verdicts are counted here, on their
+own, and never as differences of a build. -/
+
+/-- An id the case wrote as a number, carried to the id the gate makes for it
+under `.v5`; the first act that started it wins, as `.v3` keeps the first. -/
+def carry (m : List (Id × Id)) (i : Id) : Id := ((m.find? (·.1 == i)).map (·.2)).getD i
+
+def carryPayload (m : List (Id × Id)) : Payload → Payload
+  | .names c u =>
+    .names { c with ends := c.ends.map (carry m),
+                    starts := c.starts.map (fun st =>
+                      { st with id := carry m st.id, src := st.src.map (carry m),
+                                replaces := st.replaces.map (carry m) }) } (u.map (carry m))
+  | p => p
+
+/-- A history's acts as `.v5` reads them: each later id that names an item an
+earlier act started names it by the id `.v5` made for it (the act's own ids
+first, for its own items). -/
+def toV5 (h : List Act) : List Act :=
+  (h.foldl (fun (acc : List (Id × Id) × List Act) a =>
+    let own := ((List.range a.starts.length).zip a.starts).map (fun (i, st) => (st.id, (⟨a.id, i⟩ : Id)))
+    let m := acc.1
+    let a' := { a with ends := a.ends.map (carry m), standsOn := a.standsOn.map (carry m),
+                       starts := a.starts.map (fun st =>
+                         { st with src := st.src.map (carry (own ++ m)),
+                                   replaces := st.replaces.map (carry (own ++ m)),
+                                   payload := carryPayload (own ++ m) st.payload }) }
+    (m ++ own, acc.2 ++ [a'])) ([], [])).2
+
+/-- Where `.v5` and `.v3` give the machine different verdicts on a case: a
+history (`q run run`) is run whole under each; any other case's acts are judged
+one by one on its state, as the builds' sentences ask them. -/
+def v5Differs (c : Case) : Option String :=
+  let h := c.acts.map (·.2)
+  let (v3, v5) :=
+    if c.questions.any (fun q => q.2 == ["run"]) then
+      ((Machine.run .v3 c.base c.state h).verdicts,
+       (Machine.run .v5 c.base c.state (toV5 h)).verdicts)
+    else (h.map (judge .v3 c.base c.state), h.map (judge .v5 c.base c.state))
+  if v3 == v5 then none
+  else some (",".intercalate (v3.map verdictText) ++ " " ++ ",".intercalate (v5.map verdictText))
+
+/-- Every case on standard input, answered as soon as its `end` is read. With
+`MACHINE_V5=<file>`, one line for each case where `.v5` and `.v3` differ is
+appended there. -/
 def askAll : IO UInt32 := do
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
+  let v5log ← match (← IO.getEnv "MACHINE_V5") with
+    | some p => pure (some (← IO.FS.Handle.mk p .append))
+    | none => pure none
   let mut cur : Option (String × Array String) := none
   let mut n := 0
   repeat
@@ -92,6 +146,11 @@ def askAll : IO UInt32 := do
       let out := match parseCase name ls.toList with
         | .ok c => answerCase c
         | .error e => [s!"case {name}", s!"error {e}", "end"]
+      if let some hd := v5log then
+        if let .ok c := parseCase name ls.toList then
+          if let some d := v5Differs c then
+            hd.putStrLn s!"v5 {name} {d}"
+            hd.flush
       stdout.putStr ("\n".intercalate out ++ "\n")
       n := n + 1
       cur := none
@@ -111,7 +170,17 @@ def pairs : IO UInt32 := do
     if (PairsV3.distinct ++ acc).any (fun y => y.2 == x.2) then acc else acc ++ [x]) []
   let falses := FalseH.histories.foldl (fun acc x =>
     if (PairsV3.distinct ++ guards ++ acc).any (fun y => y.2 == x.2) then acc else acc ++ [x]) []
-  for (name, base, s, h) in PairsV3.distinct ++ guards ++ falses do
+  -- edition 3's guards (`e3-`, Edition3Pairs.lean; `e3v5-` for those stated
+  -- under `Table.v5`), each without a history already listed
+  let e3 := (Edition3H.histories ++ Edition3H.v5Histories).foldl (fun acc x =>
+    if (PairsV3.distinct ++ guards ++ falses ++ acc).any (fun y => y.2 == x.2) then acc
+    else acc ++ [x]) []
+  -- where `.v5` and `.v3` differ on a history, counted on its own
+  let all := PairsV3.distinct ++ guards ++ falses ++ e3
+  let v5 := all.filter (fun (_, base, s, h) =>
+    (Machine.run .v3 base s h).verdicts != (Machine.run .v5 base s (toV5 h)).verdicts)
+  for (name, _, _, _) in v5 do IO.eprintln s!"v5 differs: {name}"
+  for (name, base, s, h) in all do
     let ls := historyText s!"pairs/{name}" base s h
     let body := (ls.drop 1).dropLast
     match parseCase name body with
@@ -127,7 +196,9 @@ def pairs : IO UInt32 := do
   IO.eprintln (s!"{PairsV3.distinct.length} histories of Pairs.lean on Table.v3 " ++
     s!"({PairsV3.histories.length} named, the repeats left out); guards: {guards.length} " ++
     s!"of Edition2Pairs.lean ({Edition2H.histories.length} named); _false: {falses.length} " ++
-    s!"({FalseH.histories.length} named); each read back as itself")
+    s!"({FalseH.histories.length} named); edition 3: {e3.length} " ++
+    s!"({Edition3H.histories.length} named on .v3, {Edition3H.v5Histories.length} on .v5); " ++
+    s!"each read back as itself; .v5 and .v3 differ on {v5.length} of {all.length}")
   return 0
 
 def usage : String := "machine ask | machine table | machine pairs"

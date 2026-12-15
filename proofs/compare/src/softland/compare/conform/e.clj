@@ -76,7 +76,7 @@
   With no record, none: the refusal is read by its sender and the lane's
   owners only. Given to E as its `:agent-of`."
   [o c a]
-  (let [n (t/party-n (:who a))
+  (let [n (t/agent-key (:who a))
         p (when (str/starts-with? (name (:who a)) "agent.")
             (some (fn [[m q]] (when (= m n) (t/person q))) (:agents (first (:policies c)))))]
     (if p (assoc o :agent-of (fn [w] (when (= w (:who a)) p))) o)))

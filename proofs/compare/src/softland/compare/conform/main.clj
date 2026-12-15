@@ -243,11 +243,17 @@
   (let [pc (l2/pairs-cases)
         ;; run 3's 222 (`Pairs.lean`), edition 2's guards (`g-`, Edition2Pairs.lean)
         ;; and the histories of run 3's `_false` theorems (`f-`), each counted on its own
-        kind-of #(cond (re-find #"^(pairs/)?g-" (:name %)) :guards (re-find #"^(pairs/)?f-" (:name %)) :false :else :pairs)
+        ;; and edition 3's guards (`e3-`, Edition3Pairs.lean; `e3v5-`, those stated
+        ;; under Table.v5, here judged under Table.v3 as every case is)
+        kind-of #(cond (re-find #"^(pairs/)?g-" (:name %)) :guards (re-find #"^(pairs/)?f-" (:name %)) :false
+                       (re-find #"^(pairs/)?e3v5-" (:name %)) :edition3v5
+                       (re-find #"^(pairs/)?e3-" (:name %)) :edition3 :else :pairs)
         by (group-by kind-of pc)
         rs (for [[k label] [[:pairs "the histories of Pairs.lean on Table.v3 (run 3's)"]
                             [:guards "guards: the histories of Edition2Pairs.lean's guards"]
-                            [:false "_false: the histories of run 3's _false theorems"]]
+                            [:false "_false: the histories of run 3's _false theorems"]
+                            [:edition3 "edition 3: the histories of Edition3Pairs.lean's guards"]
+                            [:edition3v5 "edition 3, stated under Table.v5: judged here under Table.v3"]]
                  :when (seq (by k))]
              (let [r (l2/run-all (by k))] (print-level-2 r label) r))]
     (sentence! 8 (every? (comp empty? :firsts) rs)
