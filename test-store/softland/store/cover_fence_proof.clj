@@ -318,10 +318,14 @@
                                  :rows [])
                     judged-at {:base (rand-below r 9) :edition 1}
                     o (opts-for sees :reads-the-part? reads-part?)
-                    told (cover/told-to-writer o writer controls judged-at)]
+                    told (cover/told-to-writer o writer controls judged-at)
+                    ;; the base's cap and global rules judge her too (K277)
+                    base {:cap (rand-below r 4) :global-rules (new-rules) :keys [(rand-below r 9)]}]
                 (and (= told {:limits (:limits controls)
                               :rules (vec (remove reads-part? rules))
                               :judged-at judged-at})
+                     (= (cover/told-to-writer o writer (assoc controls :base base) judged-at)
+                        (assoc told :base (select-keys base [:cap :global-rules])))
                      (= told (cover/told-to-writer o writer other judged-at))
                      (not-any? row? (tree-seq coll? seq told))
                      (empty? (:rules (cover/told-to-writer (opts-for sees) writer controls judged-at)))))))))
@@ -349,6 +353,14 @@
                                          (= x (whose (:who refused))))
                                    (= read (dissoc refused :lane :position))
                                    (nil? read))))
+                             (into readers agents))
+                     ;; she can raise it, with no hidden count; nobody else can (K209)
+                     (every? (fn [x]
+                               (let [read (cover/read-refused o x refused)
+                                     raised (cover/raise-refused o x refused)]
+                                 (if read
+                                   (= raised {:raise read :by x :to [:owners (:lane refused)]})
+                                   (nil? raised))))
                              (into readers agents))
                      ;; without `:agent-of`, sender and owners only
                      (every? (fn [x]

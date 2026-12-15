@@ -16,8 +16,10 @@
   "The open matters, each an input with its default (brief E). None is decided."
   {;; Which row of a conflict shows as newest (law 39: a default that can change).
    :newest peek
-   ;; At a layer she may not see, a read goes past it or stops there.
-   :at-a-layer-she-may-not-see :go-past
+   ;; At a layer she may not see, a read goes past it or stops there. Default:
+   ;; it stops, and she is told where (K092, K203, K204); her tool or the
+   ;; stack's setting turns it.
+   :at-a-layer-she-may-not-see :stop
    ;; Whether a rule of a part reads the part, beyond the act. There is no
    ;; shape for this yet, so every rule is taken to read it: a writer who
    ;; cannot see is then told no rule.
@@ -173,14 +175,17 @@
   not (law 36): its limits, its rules that look only at the act, and the point
   she was judged at. A reader of the part is told every rule of it; its rows
   she reads by `read-part`. `controls` is the part's `{:lane :part :limits
-  :rules}`; anything else in it is not told."
-  [opts writer {:keys [limits rules] :as controls} judged-at]
+  :rules}`, and `:base`, the base's `{:cap :global-rules}` at its newest
+  point, which judge her too and are hers to learn, seeing or not (K277; the
+  machine's `Line.hersToLearnAt`); anything else in it is not told."
+  [opts writer {:keys [limits rules base] :as controls} judged-at]
   (let [opts (with-defaults opts)]
-    {:limits limits
-     :rules (if (sees? opts writer controls)
-              (vec rules)
-              (filterv (complement (:reads-the-part? opts)) rules))
-     :judged-at judged-at}))
+    (cond-> {:limits limits
+             :rules (if (sees? opts writer controls)
+                      (vec rules)
+                      (filterv (complement (:reads-the-part? opts)) rules))
+             :judged-at judged-at}
+      base (assoc :base (select-keys base [:cap :global-rules])))))
 
 (def receipt-keys
   "What a receipt of a refused act holds. No lane-wide number: not its position
@@ -202,3 +207,12 @@
               (let [person (agent-of who)]
                 (and (some? person) (= reader person)))))
     (select-keys refused receipt-keys)))
+
+(defn raise-refused
+  "Law 40, \"she can raise it\" (K209, K277): whoever may read a receipt can
+  raise it to the lane's owners. The raise carries the receipt as she reads it,
+  so it holds no hidden count, and who raised it; nil for a reader who may not
+  read the receipt. How the owners answer a raise is not this function's."
+  [opts reader refused]
+  (when-let [receipt (read-refused opts reader refused)]
+    {:raise receipt :by reader :to [:owners (:lane refused)]}))
