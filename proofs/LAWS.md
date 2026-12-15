@@ -6,8 +6,12 @@ sessions tested the 51 laws for contradictions, and Sid went through what they
 found. Changed on 15 December in a third pass: five sessions had read one
 machine out of these laws ([MACHINE.md](MACHINE.md)), what it needed from Sid
 was put to him ([PASS-3.md](PASS-3.md)) with the four Path-2 calls that were
-still open, and he answered all of it. Waist 1 is what the compiled code holds
-whatever any data says. Waist 2, what the base holds on day one as data, is not
+still open, and he answered fifteen questions; four more lines (P1, P4, P8 and
+P13) were stated to him, and he answered them by not stopping them. Changed
+again on 15 December in a fourth pass, from his answers at a second sitting
+([sitting-2.md](../src/proposal/waist1-machine-2026-12-15/run-3/sitting-2.md)),
+which sorted every point that run 2 left for him into fifteen questions.
+Waist 1 is what the compiled code holds whatever any data says. Waist 2, what the base holds on day one as data, is not
 on this page: Sid deferred it on 14 December.
 
 **What is his and what is a session's.** Every wording is a session's. The tag
@@ -33,12 +37,18 @@ on each law names what stands behind it:
   of this page had shortened;
 - **FP** is one of nine lines of the first writing's final pass. He said "yes
   to all" to them on 14 December and said that he did not look them over.
-  Section L says where each stands now.
+  Section L says where each stands now;
+- **Q n** is his answer to question n of the second sitting (15 December),
+  listed at the end with his words;
+- **forced** is a line of the fourth pass that other laws or his answers
+  leave one way. A session wrote it, and it is his to stop. The end of this
+  page lists them.
 
 **Numbers.** A law keeps the number it had in the first writing. Law 10 is
 removed and its number is not reused. Law 52 was added in the second pass and
 sits in section D. Laws 53 to 58 were added in the third pass and sit in
-sections B, D, F, G and J.
+sections B, D, F, G and J. Laws 59 and 60 were added in the fourth pass and
+sit in sections B and F.
 
 Nothing here is built. Section L says what is not proved and what is not
 verified.
@@ -53,30 +63,39 @@ verified.
    the base's policy at the point the act is judged at (law 7) and, for a
    person who signs or is named on the fixed path, her sign-in standing, her
    keys and any right to make lanes, as the base holds them at that point
-   (laws 16, 32, 55). *(F4, lock 2, list, list 3, answer 6)*
+   (laws 16, 32, 55); and, for an agent in a lane it made while the lane is a
+   draft, its lend in the base (law 55).
+   *(F4, lock 2, list, list 3, answer 6, Q6)*
 4. A second run of the gates over the depots gives the same tables.
    *(13 Oct, lock 2)*
 
 ## B. Judging
 
-5. Before the depot, the door stamps four things on an act: the act id, the
-   time, the rules edition, and the base point. It stamps only a base point
-   that exists. The maker's `:version` names only the act's list of fields.
-   The act id is law 54's. *(lock 2, list, stated)*
+5. Before the depot, the door stamps five things on an act: the act id, the
+   time, the rules edition, the base point, and the sign-in outcome (law 31).
+   It stamps only a base point that exists. The maker's `:version` names only
+   the act's list of fields; until an act is kept for good, that list is
+   number 1, made again. The act id is law 54's.
+   *(lock 2, list, stated, Q8, Q11)*
 6. An old act keeps its answer when the code changes. Every shipped rules
    edition stays runnable. *(S66, lock 2)*
 7. Each part keeps the newest base point and rules edition it has judged by,
    and never judges below them: an act is judged at the later of its own
    stamps and what its part has reached. The fixed path keeps its own. Only a
    taken act moves them. In the base, an act is judged at its own position in
-   the base's line. *(FP3, list, list 3)*
+   the base's line. A base point counts the base's taken acts that changed
+   its policy or a person's record. *(FP3, list, list 3, Q11)*
 8. Anything from outside that a verdict needs, such as the time or a
    provider's keys, enters as a fact sealed into a line. No verdict reads
    anything outside a line. *(locks 2, 9)*
 9. The base's policy reaches every lane, and a lane can lift none of it. The
-   policy holds sign-in ways, caps and global rules, and does not grow with
-   the number of people. A global rule judges rows only, and looks only at
-   the act. *(S25, lock 7, list, stated)*
+   policy holds the base's rules and numbers, as data, and does not grow with
+   the number of people. Today these are its sign-in ways, caps and global
+   rules, the longest chain of lends (law 44), who may make a lane and the
+   pace of making lanes (law 55), the distances of law 58, the numbers under
+   the code's ceilings (law 49) and the rule on adding a key (law 56). A
+   global rule judges rows only, and looks only at the act.
+   *(S25, lock 7, list, stated, Q8, Q16)*
 10. *Removed in the second pass.* It said that a base change that widens what
     is accepted cannot be tried first on a live lane. Laws 9 and 13 already
     say so: the base's policy reaches every lane, and a lane's own rules can
@@ -90,8 +109,22 @@ Added in the third pass:
     line: the same act arriving again under it is answered and not judged
     again, and another thing under it gets a word and changes nothing. The
     digest of what was sent is kept beside the id. The id is opaque: it shows
-    no position in the lane and no sender. A lane's id is made the same way,
-    from its maker (law 55). *(answer 8, 7 Oct, list 3)*
+    no position in the lane and no sender. It is 16 bytes: one hash of the
+    sender, the lane and the value she picks. Her pick rides beside it on the
+    record, and the lane is not written inside it. The digest covers what she
+    sent, without the door's stamps. A lane's id is made the same way: one
+    16-byte hash of its maker and a value she picks (law 55).
+    *(answer 8, 7 Oct, list 3, Q9, Q16)*
+
+Added in the fourth pass:
+
+59. An act names the ids of what it stands on: the permission or hand it
+    uses, her ownership, the owner state it was written against, and the
+    voices it counts. A verdict reads her standing from those ids and nowhere
+    else, and refuses an act that names a right she does not hold, or none
+    where it needs one. A row is never something an act stands on. Her tool
+    fills the ids in, and which right to use is hers or her tool's to pick.
+    *(Q1, forced)*
 
 ## C. Stored code
 
@@ -117,8 +150,8 @@ Added in the third pass:
 
 16. Only a person is an owner. She must have signed in first; the base's first
     owner, named at deploy (law 23), is the one exception. In the base, and in
-    a lane that has opted in to signatures, she must have registered a key.
-    *(FP5, lock 6, list)*
+    a lane that has opted in to signatures, she must hold a key when she is
+    seated. *(FP5, lock 6, list, Q14)*
 17. Each owner's voice has a weight of at least 1, and each lane has a number
     T of at least 1. Two acts pass only when the voices behind them reach T:
     *(lock 3, call 1)*
@@ -135,6 +168,11 @@ Added in the third pass:
     T (law 53), the making of the lane (law 55), and the challenge and "I am
     here" of law 21. Where the other acts that take T sit is not decided
     (section L). *(answer 1)*
+
+    The **owner state** holds the seats, T, the silence timer's setting,
+    whether signatures are on, how voices are counted (today's value: weights
+    against T), law 53's three voice defaults and what stops a challenged
+    owner's clock (law 21), each as a value. *(Q11, Q16)*
 18. An owner act is judged by the state it leaves, in every lane alike:
     *(lock 3, S73, call 2)*
     - the owners left can reach T;
@@ -160,15 +198,18 @@ Added in the third pass:
 20. Closing takes T. A closed lane stays readable, and still takes acts that
     only take away: the ending of a permission and the erasing of bytes beside
     the line, with the voices that an erase by T needs (law 47). Removal by
-    silence (law 21) still works in it; nothing else changes its owners. The
-    base never closes. *(lock 3, S72, S50, call 8, answer 12)*
+    silence (law 21) still works in it, and its owners may still switch the
+    silence timer on, by T; nothing else changes its owners. The base never
+    closes. *(lock 3, S72, S50, call 8, answer 12, Q15)*
 21. By T, a lane's owners may switch on a silence timer with a set time. It is
     off by default. *(lock 4, FP6, call 3, list, answer 2, list 3, stated)*
     - Any one owner may challenge another. Nobody else may. A challenge
       against an owner already challenged changes nothing.
-    - Only a taken act of hers on the fixed path stops the clock: an "I am
-      here", which nothing can refuse while she is an owner, or a voice of
-      hers on any act that takes T.
+    - Any taken act of hers on the fixed path stops the clock: an "I am
+      here", which nothing can refuse while she is an owner, a voice of hers,
+      a challenge, an owner act or a close that she sends, or the taking back
+      of a voice of hers. This is the default of a setting of the owner state
+      (law 17). *(Q4)*
     - An owner may send an "I am here" whether the timer is on or off. Where
       signatures are on, an "I am here" and a challenge are signed (law 32).
     - Once her time has run out, an owner act may remove her, and any other
@@ -178,28 +219,31 @@ Added in the third pass:
       setting.
     - The fixed path's clock only moves forward, by taken acts. A challenge
       starts at the later of that clock and its own door stamp, and a removal
-      counts the later of the two as now.
-22. A change to the base's policy (its sign-in ways, caps and global rules)
-    takes T, unless by T the base's owners handed that piece to someone.
-    *(lock 3, S45, answer 4)*
+      counts the later of the two as now. Her time runs out only when the set
+      time, plus the two distances by which law 58 lets a door's time stand
+      behind and ahead, has passed. *(Q16)*
+22. A change to the base's policy (law 9) takes T, in the code, unless by T
+    the base's owners handed that piece to someone. A hand is a permission on
+    that piece, given by T. It is ended by its holder or, by default, by any
+    one of the base's owners (law 52); law 28 does not reach it (law 56).
+    *(lock 3, S45, answer 4, Q3, Q16)*
 23. Whoever deploys names the base's first owner, with her key. `:system` owns
     nothing and holds nothing; it is only the name the software writes under,
     and it never writes a fact into a part. *(FP9, S71, list)*
 
 Added in the second pass:
 
-52. The owner act and the close take T, in the code. For every other owner
-    power this list is the default, with no rule behind it, and a number for
-    each power stays open as data (section L). *(call 7, Nov 6, 7 Dec,
-    list 3, answer 4)*
+52. The owner act, the close, a change to the base's policy, the handing of
+    a piece of it (law 22) and the revoking of another's key (law 56) take T,
+    in the code. For every other owner power this list is the default, with
+    no rule behind it, and a number for each power stays open as data
+    (section L). *(call 7, Nov 6, 7 Dec, list 3, answer 4, Q3)*
     - By default one owner alone can write the lane's settings and limits,
-      set and lift stored rules, end an ordinary permission, and give a
-      permission. Giving see is among them, though what was seen cannot be
-      taken back.
+      set and lift stored rules, end an ordinary permission, end a hand of a
+      piece of the base's policy, and give a permission. Giving see is among
+      them, though what was seen cannot be taken back.
     - By default these take T: erasing another's bytes (law 47) or another's
-      entry in the email vault (law 48), a change to the base's policy or the
-      handing of a piece of it (law 22), and the revoking of another's key
-      (law 56).
+      entry in the email vault (law 48).
 
 Added in the third pass:
 
@@ -213,18 +257,25 @@ Added in the third pass:
     - A voice is signed wherever signatures are on (law 32).
     - A voice is kept with the owner state it was given under, apart from
       what it agrees to.
-    - Three defaults, which may become settings of the owner state: a voice
-      is dead once the owner state it was given under is replaced; its owner
-      can take it back before the act lands; it cannot be lent.
+    - A voice is used up by the one act it lets through, whoever sends that
+      act: once that act is taken, the voice counts for nothing more. *(Q13)*
+    - Three defaults, each a value in the owner state (law 17): a voice is
+      dead once the owner state it was given under is replaced; its owner can
+      take it back before the act lands; it cannot be lent. A dead voice is
+      kept, not refused: it counts for nothing, and as a taken act of hers it
+      still stops her clock (law 21). *(Q16, forced)*
 55. Who may make a lane is the base's policy, as data. By default any person
     who has signed in may. The base's owners can narrow it to persons who
     hold a right given in the base. *(answer 6, 2 Dec, stated)*
     - A lane is born with one owner: the person who made it, or the person
       whose agent made it.
-    - Its id is made from its maker (law 54), so nobody else can make it
-      first.
-    - The making act may also lend to the agent that asked, and say the
-      lane's settings.
+    - Its id is made like an act's: one 16-byte hash of its maker and a value
+      she picks (law 54), so nobody else can make it first. *(Q16)*
+    - The making act may also say the lane's settings. It lends nothing. A
+      lane that an agent makes is a draft: while it is a draft, the agent
+      stands in it on its lend in the base (law 3), and that standing ends
+      when the lend ends or the draft is taken over. For now a draft is never
+      taken over. *(Q6, Q8)*
     - No count of lanes per person is part of a verdict (law 3). The door
       paces the making of lanes (law 49), by a number in the base's policy.
 
@@ -233,7 +284,7 @@ Added in the third pass:
 24. A permission comes only from someone who holds it. Nobody raises her own
     standing. Passing a right to another person needs the right to give it,
     which a permission carries or not; lending what one holds to one's own
-    agent or run comes with holding it. *(S29, S31, Nov 3)*
+    agent or run (law 60) comes with holding it. *(S29, S31, Nov 3, Q5)*
 25. What is lent only narrows, is capped by what its lenders hold now, and
     falls when a lender ends. Agents, runs and stored reactions only borrow.
     What a borrower passes on is lent from her borrow. Nothing lent can end
@@ -241,19 +292,25 @@ Added in the third pass:
 26. A give to a person stands on its own unless it was lent. The gate never
     ends it because its giver ended. Every permission, an ownership among
     them, has its own id, and keeps the name of who gave it and the id of the
-    permission it was given from. Ended is ended: giving again is a new
+    permission it was given from and, when it is lent, the id of the
+    permission it is lent from. Ended is ended: giving again is a new
     permission with a new id, and nothing lent from the old one comes back.
-    *(lock 5, Nov 1, 4 and 6, list 3)*
+    Narrowing is not ending: a narrowed permission keeps its id, and what was
+    lent from it stays, capped to what is left (law 25).
+    *(lock 5, Nov 1, 4 and 6, list 3, Q11)*
 27. Removing an owner ends her ownership only: what she lent from it falls,
     what she gave stands, and any other permission she holds stays until it is
     ended. *(FP7, Nov 4)*
-28. An owner sees, writes and can give on every part of her lane, and sees
-    every permission in it. A permission can be ended by its holder, by its
+28. An owner sees and writes on every part of her lane, can give on every
+    part of it (one owner alone, by default: law 52), and sees every
+    permission in it. A permission can be ended by its holder, by its
     giver while the permission she gave it from still stands, by a lender
     above it and, if it is an ordinary one, by any one owner. The same four
     can see it. An ownership is ended only by an owner act.
-    *(Nov 5, 7 Dec, lock 5, call 6, list 3)*
-29. See and write are separate rights, per part. *(lock 7)*
+    *(Nov 5, 7 Dec, lock 5, call 6, list 3, Q3)*
+29. See and write are separate rights, per part. What a permission covers is
+    one value: a part by default, and one exact act is one value of it.
+    *(lock 7, Q11)*
 
 ## F. Identity
 
@@ -266,12 +323,16 @@ Added in the third pass:
     person id, which verifier, base point. *(lock 6)*
 32. A key signature, checked by fixed code, is required for every act on the
     fixed path (a voice, an "I am here" and a challenge among them) in the
-    base, and in lanes that opt in, which takes T (law 17). Every
-    other act is unsigned. The base is the only authority on a person's key:
+    base, and in lanes that opt in, which takes T (law 17), and for every act
+    on a person's keys, her first key apart (law 56). Every other act is
+    unsigned. Where signatures are on, the signature rides beside the act on
+    the record, as the door's stamps do, and says which key; it signs the
+    act's digest (law 54). The scheme is a value of the key, and the first
+    edition ships one scheme. The base is the only authority on a person's key:
     the gate checks a signature against the key the base holds at the point
     the act is judged at (law 7), never on a door's word, and a key revoked
     in the base stops working in every lane.
-    *(lock 6, call 7, list, answers 1 and 2, list 3)*
+    *(lock 6, call 7, list, answers 1 and 2, list 3, Q2, Q10)*
 33. Keys belong to a person, and weight belongs to the owner. Several keys are
     one voice. *(lock 6)*
 
@@ -282,8 +343,19 @@ Added in the third pass:
     - Only a person adds a key for herself. What more that takes is a rule of
       the base, as data. Until stored rules run, the code's default is: her
       first key by signing in, and any further key signed by a key she
-      already has.
+      already has. A person who holds no key may add a new first key once the
+      base's owners allow it, by T; a key she set aside in advance needs
+      nobody. *(Q14)*
     - A key is revoked by its person, or by the base's owners by T.
+
+Added in the fourth pass:
+
+60. Whose agent an agent is is a fact of the base that only that person
+    sets, as only she adds a key for herself (law 56), and it stands apart
+    from anything she lends the agent. "One's own agent" (law 24), "a
+    person's agents" (law 43) and "the person whose agent made it" (law 55)
+    read that fact. Until it is kept for an agent, a lend to that agent is a
+    lend to someone else's agent. *(Q5)*
 
 ## G. Parts and reading
 
@@ -292,17 +364,19 @@ Added in the third pass:
 35. A part is read whole. Whoever may see it reads all it ever said, and
     readers with the same clearance see the same thing. *(lock 7)*
 36. Every lane-wide number is per part or hidden: stamps, base points, counts,
-    limits, reverse indexes, refusal receipts. Every control that a verdict
-    reads is in the owner state or belongs to one part. What judges a writer
+    limits, reverse indexes, refusal receipts. Every control that a lane's
+    verdict reads is in the owner state or belongs to one part; the base's
+    policy and a person's keys are places of their own (laws 56, 57). What judges a writer
     is hers to learn, whether she sees the part or not: its limits, its rules
     that look only at the act, and the point she was judged at.
-    *(lock 7, list, list 3, answer 10, stated)*
+    *(lock 7, list, list 3, answer 10, stated, Q2)*
 37. The store serves a part only to those who may see it, at every hop of a
     read through layers and at any past point. A read of a past point needs
     see now (law 35). Layers are put together at read; a verdict never reads
     through them. A holder can still retell what she read.
     *(S34, S55, list, list 3)*
-38. A fact row has three states: value, hide, inherit. *(lock 8)*
+38. A fact row has three states: value, hide, inherit. Hide and inherit are
+    said by a slot of their own, never by a missing value. *(lock 8, Q11)*
 39. `:replaces` is optional, names one row of its cell and needs see. Whether
     a write with it is refused as stale is a rule of its part, as data. The
     default: it is refused unless the row it names is the latest of its cell,
@@ -313,14 +387,16 @@ Added in the third pass:
     change. `:based-on` is kept on every act, points inside the part, and a
     read can give it back. The code does not check it, and a part's rule may
     read it. *(lock 10, 27 Nov, 13 Oct, list, answer 3, list 3)*
-40. A refused act is read by its sender and the lane's owners and by nobody
-    else. Her receipt shows no hidden count, and she can raise it.
-    *(lock 11, S33)*
+40. A refused act is read by its sender, the lane's owners and, for an
+    agent's act, the person whose agent it is (law 60), and by nobody else.
+    Her receipt shows no hidden count, and she can raise it.
+    *(lock 11, S33, Q8, Q12)*
 
 Added in the third pass:
 
-57. An act has one place: one part of its lane, or the fixed path.
-    *(answer 5)*
+57. An act has one place: one part of its lane or the lane's fixed path,
+    and in the base also the base's policy or one person's keys. Each is
+    judged at its own place. *(answer 5, Q2)*
 
 ## H. Reactions
 
@@ -333,18 +409,22 @@ Added in the third pass:
     *(lock 10, 2 Dec, list 3)*
 43. One count applies to every party, whether a person, an outside agent or a
     stored reaction. What a person's agents, runs and stored reactions do
-    counts against her, the person at the root of the lend, per part, and she
-    answers for it. Finer counts stay open (section L).
-    *(lock 10, list, list 3; not built today)*
+    counts against her, per part, and she answers for it. For an agent she is
+    the person whose agent it is (law 60), not the person at the root of a
+    lend it uses; for a run or a stored reaction, the person at the root of
+    its lend. A lender learns nothing of a borrower's writes in a part she
+    cannot see. Finer counts stay open (section L).
+    *(lock 10, list, list 3, Q12; not built today)*
 44. A chain of causes has a maximum length, and no shared pool exists that one
     party can drain for the others. A chain of lends has a maximum length
     too: its number is data in the base's policy, under a ceiling in the
     code. *(lock 10, list 3)*
-45. Stored code run by the core writes only into the part it read. Writing to
-    another part, to another lane or out to the network needs a release from a
-    person who may see the source. The release is lent, and ends when the see
+45. Stored code run by the core writes only into the part it read, and only
+    inside its lane. Writing to another part or out to the network needs a
+    release from a person who may see the source; a write into another lane
+    goes as an intent that a worker with a right there performs (law 15). The release is lent, and ends when the see
     it was lent from ends. A person is never held back by this.
-    *(lock 10, list, list 3)*
+    *(lock 10, list, list 3, forced: Q7)*
 
 ## I. Beside the lines
 
@@ -378,8 +458,7 @@ Added in the third pass:
 
 Added in the third pass:
 
-58. The laws assume four things of a door, and no gate can check them.
-    *(answers 14 and 15)*
+58. The laws assume four things of a door. *(answers 14 and 15, Q8)*
     - Only a door appends to a depot.
     - The time a door stamps is within a set distance of the time the act
       reaches the depot, behind as well as ahead.
@@ -406,15 +485,17 @@ Added in the third pass:
 - 14 Oct: order never uses time.
 - 19 Nov: no signatures, outside law 32.
 - 9 Oct: a person's id is opaque and her sign-in links can be erased.
-- 7 Oct: each lane holds its own copy of what its gate reads, and the two
-  speed classes.
+- 7 Oct: the two speed classes.
 - 7 Oct, 13 Oct and 28 Nov: two depots and two gates, and a lane's speed as
   its own choice (answer 10).
 - 7 Oct: a repeat is answered, not decided twice (law 54).
 - 13 Oct: how a conflict is handled is for the layer, the group or the tool;
   the store gives a range and a default (law 39).
-- 2 Dec: an agent may make lanes for its person, and the making act may lend
-  to the agent that asked and say the lane's settings (law 55).
+- 2 Dec: an agent may make lanes for its person, and the making act may say
+  the lane's settings; a lane an agent makes is a draft, and for now a draft
+  is never taken over (law 55, Q8).
+- 20–21 and 26–28 Nov: a permission for one exact act, and everyone as a
+  holder (Q11).
 
 **Retired:**
 
@@ -437,8 +518,17 @@ Added in the third pass:
 - Call 8's closed lane also takes removal by silence (answer 12).
 - Law 52's reason, "what another owner can undo", is dropped. Its list stands
   as the default (list 3).
-- Law 21's two answering acts become an "I am here" or any voice of hers
-  (stated).
+- Law 21: any taken act of hers on the fixed path stops a challenged
+  owner's clock, as P4 was stated to him (Q4). The line written here in the
+  third pass, "an 'I am here' or any voice of hers (stated)", was not what
+  was stated (Q16).
+- 7 Oct: each lane holding its own copy of what its gate reads gives way to
+  answer 11: each task holds the base's policy and each person's standing
+  and keys, by base point (Q8).
+- 2 Dec: the making act's lend to the agent that asked gives way to the
+  agent's lend in the base (law 55, Q6).
+- Law 43: an agent's acts count against the person whose agent it is, not
+  the person at the root of the lend (Q12).
 - F1 gains two erasable stores beside the lines.
 - S46 stands as it was: law 10, which narrowed it, is removed.
 - Lock 3's five acts are one owner act and the close (call 1).
@@ -455,8 +545,6 @@ Added in the third pass:
   [../NOW.md](../NOW.md)):
   - the number of tasks. Rama cannot change it after launch. Brief H takes it
     from Rama's guidance and shows it to Sid before launch;
-  - the exact bytes of an act id, and whether the lane sits inside it
-    (brief A);
   - how a lane changes its speed after it is made (28 Nov, not built);
   - a root in the policy with a proof on the act, in place of each task
     holding the people's standing and keys, as a later edition.
@@ -470,8 +558,7 @@ Added in the third pass:
     refuse a second vote at write;
   - the distances of law 58. No number is chosen. Until every door has heard
     of a base change, an act through a slow door is judged by the older
-    rules. Law 58's bound on a door's lag is the only thing that closes
-    that, and no gate can check it;
+    rules (Q8);
   - what the owner tool shows before a voice is given: who could then block
     every change, and what a new owner will be able to read;
   - whether starting an ownership needs the new owner's own voice. Today the
@@ -480,16 +567,14 @@ Added in the third pass:
 - **Open after the third pass, not decided:**
   - a change across parts that lands whole or not at all: a group of acts
     that the gate takes all or none. Not built and not traced (answer 5);
-  - the three defaults of law 53 as settings of the owner state;
-  - whether an owner's own challenge of another stops her own clock
-    (law 21);
   - who may send an act that takes T once its voices are in;
   - where an act that takes T sits, other than the owner act and the close.
     The Lean mend puts an end where the thing it ends sits, so an erase by T
     sits on the part of the bytes (the proofs report, section 9);
-  - a closed lane whose timer was off at close and whose quorum is gone, and
-    a base whose owners are all lost. Nobody can erase another's bytes there
-    (answer 12);
+  - a closed lane whose quorum is gone while its timer is off, and a base
+    whose owners are all lost. Nobody can erase another's bytes there
+    (answer 12). While its owners can still reach T, they may switch the
+    timer on (Q15);
   - the ending of a sign-in way. With one challenger it removes the owners
     who signed in only through it, though law 30 says that it ends no
     ownership by itself (the proofs report, section 3);
@@ -497,7 +582,15 @@ Added in the third pass:
     (law 43);
   - what the base's rule on adding a key may ask for, such as a second
     sign-in way or a wait (law 56);
-  - the stored form of the owner state and of a permission.
+  - the exact bytes of the stored owner state and permission, which briefs A
+    and H write (laws 17, 26, 29);
+  - a hand for revoking keys at once, for a base that wants one security
+    officer (Q3);
+  - whether a release is a value of a lend or a kind of its own (law 45);
+  - whose count a run's or a stored reaction's acts go to when the person at
+    the root of its lend is not the one it acts for, and whose bytes an
+    agent uploaded (laws 43, 47; Q12 settled it for an agent's count and
+    refusals).
 - **Not proved yet:** weights, the two after-state rules, parts, and every
   change of the second pass. The math so far covers equal voices and removal
   only, on toy models ([MATH-ARC.md](MATH-ARC.md), T11). In the second pass
@@ -519,6 +612,9 @@ Added in the third pass:
   On the mended core an "I am here" closes the window of a revoked key in
   its lane; law 58's bound on a door's lag closes it where no newer act
   comes.
+
+  Nothing of the fourth pass is proved: run 3 holds the Lean against it
+  ([OPENER.md](../src/proposal/waist1-machine-2026-12-15/run-3/OPENER.md)).
 - **Unverified:** that the door's stamp costs no extra hop, that an
   overnight Lean tree models several keys as one voice, and that each task
   can hold the people's standing and keys by base point at the size of a
@@ -672,3 +768,54 @@ His words are as he typed them. The questions, with their traces, are in
   the tests came from its text, which he pasted in. The two catches above
   were read from that text in the record. What he answered there is not on
   this page.
+
+## The fourth pass, 15 December
+
+Every point that run 2 left for him (248, in twelve files) was put in one
+ledger ([ledger.md](../src/proposal/waist1-machine-2026-12-15/run-3/ledger.md))
+and sorted into questions
+([sitting-2.md](../src/proposal/waist1-machine-2026-12-15/run-3/sitting-2.md)).
+His words are kept beside what he was shown in
+[sitting-2-answers.md](../src/proposal/waist1-machine-2026-12-15/run-3/sitting-2-answers.md).
+
+| Q | What he chose | His words | Laws |
+|---|---|---|---|
+| 1 | An act names the ids of what it stands on, and the verdict reads only those (A) | "1 A" (‹02f40e03›) | 59 |
+| 2 | Four kinds of place; an act on a person's keys is signed by a key of hers, her first key apart (A) | "I have read the other questions, 2, 3, and 4, and I agree with the recommendations." (‹f44774a7›) | 32, 36, 57 |
+| 3 | Changing the base's policy, handing a piece of it and revoking another's key take T in the code; giving a permission stays a default | the same line | 22, 28, 52 |
+| 4 | Any taken act of hers on the fixed path stops her clock, as the default of a setting | the same line | 17, 21, section K |
+| 5 | Whose agent an agent is: a fact of the base that only its person sets, apart from her lends (turned) | "Anything that I have not directly commented on, I agree with the recommended options that have been put there." (‹f44774a7›); to the turn, "yeah yes to all these a-h" | 24, 40, 43, 55, 60 |
+| 6 | The making act lends nothing; the agent stands in its draft on its lend in the base (turned) | the same two lines | 3, 55, section K |
+| 7 | Not his: moved off as forced | "But why is this the waist1 question?" (‹02f40e03›) | 45 |
+| 8 | Eight lines that differed from what he had been shown | "Anything that I have not directly commented on, …" | the opening, 5, 9, 40, 55, 58, sections K and L |
+| 9 | The act id: 16 bytes, one hash of the sender, the lane and her pick | the same line | 54 |
+| 10 | The signature rides beside the act; the scheme is a value of the key | the same line | 32 |
+| 11 | Six stored forms, with rows 3, 4 and 5 turned | the same line; to the turns, "yes to all these a-h" | 5, 7, 17, 26, 29, 38 |
+| 12 | An agent's count and refusals go to the person whose agent it is | "yeah yes to all these a-h" | 40, 43 |
+| 13 | A voice is used up by the one act it lets through | the same line | 53 |
+| 14 | A person who holds no key may add a new first key once the base's owners allow it, by T | the same line | 16, 56 |
+| 15 | A closed lane's owners may still switch the silence timer on, by T | the same line | 20 |
+| 16 | Six lines of this page | "and the 6 lines" | 9, 21, 22, 53, 54, 55, section K |
+
+- **How they were put.** One page of eleven questions; then, after he asked
+  how far the sort could be trusted (‹8d302152›), a second read of every
+  row the first sort had folded away from him. That read turned Q5, Q6 and
+  Q11 and added Q12 to Q16; the turns and the new questions were put as one
+  list lettered A to H with six lines, and he took them in one line. Q7 was
+  moved off after he asked why it was a Waist 1 question.
+- **His words.** ‹f44774a7› and ‹02f40e03› are held in the record in
+  another session ("native language neon"); the same words reached the
+  session that wrote this pass. His last two lines were typed in that
+  session: "yeah yes to all these a-h, and the 6 lines … go ahead update the
+  ledger and sitting page commit all please" and "Yes — draft the LAWS.md
+  update from my answers and commit".
+- **Forced, a session's, his to stop:** law 45, that stored code writes only
+  inside its lane and a write into another lane goes as an intent (Q7);
+  law 53, that a dead voice is kept, not refused, and still stops her clock;
+  law 59, that a row is never something an act stands on (laws 13, 17, 39).
+- **A session's, inside the laws:** every wording; in law 9, the list of
+  today's numbers; in law 16, "when she is seated", drawn from Q14; in
+  law 43, that a run's or a stored reaction's count stays with the person at
+  the root of its lend, which Q12 did not ask; in law 60, "until it is kept,
+  a lend to an agent is a lend to someone else's agent", shown under Q5's
+  turn.
