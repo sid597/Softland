@@ -155,7 +155,11 @@ def agentIsHers (id : Id) (p n : Nat) (s : Sender := me p) (at_ : Nat := p) : Ac
 #guard (runBase .v3 aBase3 [agentIsHers 670 1 9]).1.state.sound
 -- (after the prover) the hypotheses hold: the base's first state is placed,
 -- and a lane made from its empty line is reached
-#guard Machine.Laws.placedStart aBase3
+#guard Machine.Laws.placedStart aBase3 && aBase3.sound
+-- (after the second prover) the lane of the anOwnerCountsOnce pairs is sound
+-- before and after the close
+#guard lane3.sound && (run .v3 b0 lane3
+  [voice 811 1 101 (cl []) (some 100), voice 812 2 102 (cl []) (some 100), cl [811, 812]]).state.sound
 #guard verdicts .v3 b0 {} [make 10 (me 1) 1 false] == [T]
 -- in the base, out of a placed start, a global rule by T with any key: one verdict
 #guard [none, some 11, some 99].map (fun k =>

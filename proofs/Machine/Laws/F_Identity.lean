@@ -17,10 +17,12 @@ def placedStart (s : State) : Bool :=
     (!it.kind.onAPart || it.place.isPart))
 
 /-- A state the machine reaches: a lane from its empty line, beside any base,
-or the base from a first state whose items are placed (`placedStart`). -/
+or the base from a first state whose items are placed (`placedStart`); and
+sound, so that one id names one item (after the second prover, run 3). -/
 def ReachedState (s : State) : Prop :=
-  (∃ (b₀ : BaseRecord) (h : List Act), s = (run Table.v3 b₀ {} h).state) ∨
-  (∃ (s₀ : State) (h : List Act), placedStart s₀ = true ∧ s = (runBase Table.v3 s₀ h).1.state)
+  s.sound = true ∧
+  ((∃ (b₀ : BaseRecord) (h : List Act), s = (run Table.v3 b₀ {} h).state) ∨
+  (∃ (s₀ : State) (h : List Act), placedStart s₀ = true ∧ s = (runBase Table.v3 s₀ h).1.state))
 
 /-- Laws 21, 32, 53. "A key signature, checked by fixed code, is required for
 every act on the fixed path (a voice, an 'I am here' and a challenge among
@@ -90,13 +92,14 @@ owner counts once: whether a set of owners wins depends only on who is in it,
 not on how often, nor in what order. **Mended (run 3)**, on the judge: an act
 that is taken citing two voices on one ownership (signed with any keys) is
 taken citing one of them; so two voices of one owner weigh what one does.
+Of a sound state (after the second prover: two items under one id broke it).
 Claimed for every weighted family, and for `Table.v3`. -/
 def anOwnerCountsOnce : Prop :=
   (∀ (ws : List (Nat × Nat)) (T : Nat) (S S' : List Nat),
     (∀ o, o ∈ S ↔ o ∈ S') →
     (Family.weighted ws T).wins S = (Family.weighted ws T).wins S') ∧
   (∀ (base : BaseRecord) (s : State) (a : Act) (v v' : Id) (it it' : Item),
-    judge Table.v3 base s a = .taken →
+    s.sound = true → judge Table.v3 base s a = .taken →
     v ∈ a.standsOn → v' ∈ a.standsOn → v ≠ v' →
     it ∈ s.started → it' ∈ s.started → it.id = v → it'.id = v' →
     it.kind = .voice → it'.kind = .voice → it.src.isSome → it'.src = it.src →
@@ -127,7 +130,7 @@ stands; a later act only adds points, never rewrites one. **Mended after the
 break (run 3):** the count of points is not said here: under law 7
 (`pointsOnChange`) a point is added only for a taken act that changed the
 policy or a person's record. **After the prover:** the first conjunct is of a
-placed first state; a key sitting on a part, ended there, changed the policy
+placed and sound first state; a key sitting on a part, ended there, changed the policy
 with no point. That policy holds a key for a person exactly while the base's line
 holds one that is started and not ended; a sign-in way likewise; and that
 agent `n` is person `p`'s exactly while her record holds such a fact, started
@@ -137,7 +140,7 @@ key, a way or that fact, the base holds it no more;
 `anActComesThroughALiveSignInWay` say what follows in a lane. Claimed for
 `Table.v3`. -/
 def theBasesRecordIsItsLinesPolicy : Prop :=
-  (∀ (s : State) (h : List Act), placedStart s = true →
+  (∀ (s : State) (h : List Act), placedStart s = true → s.sound = true →
     (runBase Table.v3 s h).2.getLast? = some (policyOf (runBase Table.v3 s h).1.state)) ∧
   (∀ (s : State) (h : List Act) (a : Act),
     (runBase Table.v3 s h).2 <+: (runBase Table.v3 s (h ++ [a])).2) ∧

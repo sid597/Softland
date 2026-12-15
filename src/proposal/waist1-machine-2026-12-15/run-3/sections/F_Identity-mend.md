@@ -44,3 +44,5 @@ The by-hand breaks are not acted on, per the brief. The one I would take next is
 ## After the prover
 
 `theBasesRecordIsItsLinesPolicy` (first conjunct, now `placedStart s →`) and `anActOnAPartOrThePolicyIsUnsigned` (now `ReachedState s →`) are restated: both were false only of states with an item out of place. The new definitions `placedStart` and `ReachedState` are in `Laws/F_Identity.lean`; `ReachedState` covers a lane from `{}` beside any base, or the base from a placed start. Pairs: `aBase3` is placed, a lane is made from `{}`, and a global rule set by T in the base gets one verdict with any key. The pairs file now imports `Machine.Laws.F_Identity`.
+
+After the second prover: `theBasesRecordIsItsLinesPolicy` (first conjunct) now also needs `s.sound`, `anOwnerCountsOnce` (second conjunct) is of a sound state, and `ReachedState` now requires `s.sound` (one id, one item). Pairs: `aBase3` and the close's lane are sound before and after.
