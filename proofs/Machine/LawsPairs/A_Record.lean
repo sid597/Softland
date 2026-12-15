@@ -145,6 +145,11 @@ def sAt1 : State := (run .v3 b5 lane3 hSeen₂).state
   ((passTwo (addOwner 4 false)).take 2) (addOwner 4 false [811, 812]) == R .code
 
 
+-- said of a reached state: D makes a lane from the empty line; a row on its
+-- part reads no person's keys, so two bases that differ only in B's keys agree
+def madeD : State := (run .v3 b0 {} [make 10 (me 4) 4]).state
+#guard openOf madeD == .open &&
+  judge .v3 [pol0] madeD aRow == judge .v3 [{ pol0 with keys := [(2, 12)] }] madeD aRow
 -- the act on a part reads the base's record of agents: D's lend is taken
 -- where agent 9 is hers and refused where it is C's, with all else the same.
 -- So the statement asks the agents to agree (edition 2, law 60)

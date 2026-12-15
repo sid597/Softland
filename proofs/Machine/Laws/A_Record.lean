@@ -103,9 +103,13 @@ act on a part. For any other act it reads only the persons the act names: its
 sender, each person it starts an ownership for, and each person who holds a
 seat of an owner state it says. Of the base's record of agents (law 60) it
 may read all, and of the rights to make lanes, those its sender holds (law
-55, an agent in its draft). Claimed for `Table.v3`. -/
+55, an agent in its draft). Said of a state that a lane reaches: a history
+run from the lane before its making act (the empty line), under any base
+(after the second prover: a state no run reaches, an ownership at a part,
+breaks it). Claimed for `Table.v3`. -/
 def aVerdictReadsOnlyThePersonsItNames : Prop :=
-  ∀ (base base' : BaseRecord) (s : State) (a : Act),
+  ∀ (b₀ base base' : BaseRecord) (h : List Act) (a : Act),
+    let s := (run Table.v3 b₀ {} h).state
     Policy.sameFor (if a.place.isPart then [] else a.persons)
       (policyFor base s a) (policyFor base' s a) →
     (policyFor base s a).agents = (policyFor base' s a).agents →
