@@ -3,7 +3,12 @@
 Frozen core: af839ec6
 
 The runner appends one line at each return. Times are IST, 15 December 2026
-unless a line says otherwise.
+unless a line says otherwise. **The times of the lines from 19:31 to 21:40
+were the runner's estimates, not read from a clock, and run ahead of it; the
+commits' own times are exact** (`git log --date=format:%H:%M`): briefs
+19:28, red 19:39, harness now 19:44, map 19:58, round 2 20:07, mend 20:28,
+reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
+21:10, the freeze 21:14. From 21:14 on, each time is read with `date`.
 
 - 19:07 Start. The runner is opus 5.5 (`claude-opus-5-5`); the six build
   worktrees are among its working directories; `rm
@@ -157,15 +162,19 @@ unless a line says otherwise.
   `BreakGuards` 6. Committed `b4a4822d`. The same mender resumed once (its
   second round) for the three, with the opener's leave to change a fixture or
   an older guard a law turns, named.
-- 21:38 The last round returned: fable's B3 (`mayMake` reads whose agent the
+- 21:13 The last round returned: fable's B3 (`mayMake` reads whose agent the
   maker is; six hand-made bases given the agent fact), neon's B2b (a lend of a
   hand or of the right to make lanes sits where its source sits; k287Twin's
   fixture moved to `.policy`), B6c (another's voice the act does not count is
   refused `.live`, law 59; three older guards named) mended. Fable 3 of 3;
   neon 12 of 14, B4b dropped, B8c held wrong.
-- 21:40 **Freeze.** Runner's `lake build Machine.Core Machine.LawsDefs
+- 21:14 **Freeze.** Runner's `lake build Machine.Core Machine.LawsDefs
   Machine.Pairs Machine.Edition2Pairs Machine.LawsPairs Machine.Reached
   Machine.Edition3Pairs`: "Build completed successfully (57 jobs)";
   `Edition3Pairs.lean` 126 `#guard` lines. `tools/digest.py` again: 561 lines.
   Committed `af839ec6`: `Core.lean`, `LawsDefs.lean`, `Reached.lean`,
   `Edition3Pairs.lean` frozen from here (rule 2).
+- 21:15 (`date`) Started: the pilot, E's mend (opus, high, alone, the
+  workflow's start line with the note on `.v5`); stage 2, the pages (opus,
+  medium); stage 5, the harness to the frozen core (opus, high, conformance
+  worktree; asked which table it compares under).
