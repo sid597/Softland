@@ -1,6 +1,6 @@
 ---
 name: decision-sitting
-description: MANUAL-ONLY — never auto-invoke. Use ONLY when Sid explicitly types /decision-sitting or explicitly asks to start a sitting in which a set of questions that sessions wrote (a pass of the laws, a packet, open calls) is put to him for his answers. Before any question reaches him, hold each one against the tests here (core or data, the range it closes, forced or chosen, one-way door, write or read, whose frame the question is in, human failure, his own earlier lines), re-sort the set, and put what is left one at a time in plain words. Not for Linear decision tickets (decision-review), and not for a review of a design that has no question for him (design-pitfalls).
+description: MANUAL-ONLY — never auto-invoke. Use ONLY when Sid explicitly types /decision-sitting or explicitly asks to start a sitting in which a set of questions that sessions wrote (a pass of the laws, a packet, open calls) is put to him for his answers. Before any question reaches him, hold every row of the set, folded rows included, against the tests here (core or data, the range it closes, forced or chosen, one-way door, write or read, whose frame the question is in, human failure, his own earlier lines) and against design-pitfalls' questions, the spectrum ones first, then re-sort the set and put what is left one at a time in plain words. Not for Linear decision tickets (decision-review), and not for a review of a design that has no question for him (design-pitfalls).
 ---
 
 # decision-sitting
@@ -37,8 +37,28 @@ added when a real miss teaches one, with its case.
   the day before existed, and neither the page of questions nor the session
   putting them had run them. A second session gave six more («6a7de959»),
   which he pasted in.
+- **15 December 2026, the second sitting's packet.** A packet folded 248
+  points into eleven questions. Only the questions it wrote were held
+  against these tests, though this page says the whole set, and nobody ran
+  `design-pitfalls`. Held against it afterwards, three answers he had given
+  turned and one question proved not his. He then said: "It is not only
+  about these 11 questions. You went through much more than that. And now
+  I'm not sure how much confidence I have in the ability of the others that
+  you yourself folded." (‹8d302152›). A second read of the 221 folded rows
+  changed 42 marks. His word the same day: "update the decision-sittion so
+  future packets run both the decision-sitting and design-pitfalls over
+  eevyr row before sorting".
 
 ## Before the first question
+
+**Every row, before the sort.** When a packet gathers many points before
+any reach him, both pages run over every row before it is sorted: the
+tests here and the questions of `.agents/skills/design-pitfalls/SKILL.md`,
+the spectrum ones first (tests 1 to 3 here; its questions 3, 7 and 11). A
+row folded away from him (a fault, a choice of those who use Softland,
+later, or the same as another row) is held to them as much as a row that
+becomes a question, and its mark says which test set it. A sort that holds
+only the questions it has written leaves every folded row unchecked.
 
 Run the tests over the whole set, any "no choice" list included, and tell him
 the re-sort before asking anything: which test moved which item. An item
