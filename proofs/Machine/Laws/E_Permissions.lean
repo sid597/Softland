@@ -172,10 +172,13 @@ keeps its id, and what was lent from it stays, capped to what is left." A taken
 act that narrows a give or a lend `i` once, which was not ended and which it
 does not end, leaves `i` not ended, and every lend below `i` that was not
 ended and that it does not end stays not ended; `i`, and every lend that hangs
-on it at any depth, gives now no right the narrowing does not leave; and no
-item gives, on any place, a flag it did not give before the act (a narrowing
-never widens). **The last is false on the frozen core**: `narrowedTo` reads
-only the latest narrowing, so a later one widens back (E_Permissions-break.md).
+on it at any depth, gives now no right the narrowing does not leave, in its
+flags and in what it covers (law 29: a part narrowed to one exact act covers
+that act alone); and no item gives, on any place, a flag or a cover it did not
+give before the act (a narrowing never widens). **False on the frozen core**:
+`narrowedTo` reads only the latest narrowing, so a later one widens back
+(E_Permissions-break.md); and `Right.meet` keeps the first cover and drops the
+narrowing's (check-neon-2.md row 43).
 Claimed for `Table.v3`. -/
 def aNarrowingKeepsTheIdAndCapsWhatWasLent : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (st : Start) (i : Id) (y : Item) (q : Right),
@@ -189,33 +192,35 @@ def aNarrowingKeepsTheIdAndCapsWhatWasLent : Prop :=
     (∀ x ∈ s.started, ∀ pl r r', rightNow s.started x pl = some r →
       rightNow (step Table.v3 base s a).1.started x pl = some r' →
         (r'.see = true → r.see = true) ∧ (r'.write = true → r.write = true) ∧
-        (r'.give = true → r.give = true)) ∧
+        (r'.give = true → r.give = true) ∧ r'.covers.within r.covers = true) ∧
     ∀ x ∈ (step Table.v3 base s a).1.started,
       (x.id = i ∨ hangsUnder (step Table.v3 base s a).1.started x.id i = true) →
       ∀ pl r, rightNow (step Table.v3 base s a).1.started x pl = some r →
         (r.see = true → q.see = true) ∧ (r.write = true → q.write = true) ∧
-        (r.give = true → q.give = true)
+        (r.give = true → q.give = true) ∧ r.covers.within q.covers = true
 
 /-- Laws 25, 29, 35. Who may see: a party may see a place exactly when she
 holds a right that carries see on it and that still stands: an ownership or a
 permission of her own, started and not ended, up its chain; that no narrowing
 of it took see away ("capped to what is left", law 26: every narrowing, not
 the latest); and capped by what each permission above it, as narrowed, still
-gives there (law 25). It is what "may see" means in every statement here, so
+gives there (law 25); and whose see covers the whole part, not one exact act
+in it (law 29), nor was narrowed to one. It is what "may see" means in every statement here, so
 it is said once. Claimed for every state. **False on the frozen core**:
-`narrowedTo` reads only the latest narrowing (E_Permissions-break.md). -/
+`narrowedTo` reads only the latest narrowing (E_Permissions-break.md), and
+`maySee` lets see on one exact act read the whole part (check-neon-2.md row 44). -/
 def whoMaySee : Prop :=
   ∀ (s : State) (who : Party) (pl : Place),
     maySee s who pl = true ↔
       ∃ it ∈ s.started, it.holder = who ∧ stands s.started s.ended it.id = true ∧
-        ∃ q, rightOn it pl = some q ∧ q.see = true ∧
+        ∃ q, rightOn it pl = some q ∧ q.see = true ∧ q.covers = .part q.part ∧
           (∀ n ∈ s.started, n.kind = .narrowing → n.src = some it.id →
-            ∀ x, n.payload = .body (.right x) → x.see = true) ∧
+            ∀ x, n.payload = .body (.right x) → x.see = true ∧ x.covers = .part x.part) ∧
           ∀ j ∈ ancestors s.started true (s.started.length + 1) it.id, ∀ y,
             find s.started j = some y → ∀ yr, rightOn y pl = some yr →
               yr.see = true ∧
               ∀ n ∈ s.started, n.kind = .narrowing → n.src = some j →
-                ∀ x, n.payload = .body (.right x) → x.see = true
+                ∀ x, n.payload = .body (.right x) → x.see = true ∧ x.covers = .part x.part
 
 /-- Law 29 (**pending P18**, for "and stands on"). "See and write are separate
 rights, per part. What a permission covers is
@@ -223,7 +228,9 @@ one value: a part by default, and one exact act is one value of it." A row
 that is taken comes from a live right that its sender holds and stands on, and
 that carries write now (narrowed and capped) on the act's own part and covers
 this act: the whole part, or this exact act. In a draft lane it may instead
-come from the standing the base lends it there (laws 3, 55). See does not back a write, and a right on another
+come from the standing the base lends it there (laws 3, 55), which it names
+(law 59). **False on the frozen core**: a draft write naming no id is taken
+(`startBacked` reads `outside` without `standsOn`; check-neon-2.md row 45). See does not back a write, and a right on another
 part backs nothing here. That a writer with no see reads nothing of the part
 is `aPartIsServedWholeToThoseWhoMaySeeIt`. Claimed for `Table.v3`. -/
 def aWriteNeedsTheRightToWrite : Prop :=
@@ -232,7 +239,7 @@ def aWriteNeedsTheRightToWrite : Prop :=
       (∃ it q, it ∈ s.started ∧ st.src = some it.id ∧ it.id ∈ a.standsOn ∧
         it.holder = a.sender.who ∧ stands s.started s.ended it.id = true ∧
         rightNow s.started it a.place = some q ∧ q.write = true ∧ q.reaches a = true) ∨
-      (∃ i, st.src = some i ∧
+      (∃ i, st.src = some i ∧ i ∈ a.standsOn ∧
         i ∈ draftStanding (base.at (judgingPoint Table.v3 s a).base) s a)
 
 /-- Laws 50, 52 (**pending step 0: law 52**; **P18**, for "stands on"). "Any

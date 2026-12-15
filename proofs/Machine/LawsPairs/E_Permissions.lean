@@ -200,4 +200,57 @@ def hNarrow : List Act := [g1, lendSW, narrow301 (me 1) [101] ⟨5, true, false,
 #guard (verdicts .v3 b0 {} [make 10 (me 1) 1, control 340 (me 4) 11 5 .limit (.num 1)]).getLast?
   != some T
 
+/-! ### After neon's second check (check-neon-2.md rows 43-45) -/
+
+/-- D's row 501 on part 5, standing on 301, and another, 502. -/
+def eActA : Act := rowIn 501 (me 4) 5 301 1 1
+def eActB : Act := rowIn 502 (me 4) 5 301 2 9
+/-- A narrows 301 (D's full right on part 5) to the one exact act `eActA`. -/
+def eNarrowToA : Act :=
+  { id := own (me 1) 380, sender := me 1, place := .part 5,
+    starts := [{ id := 380, kind := .narrowing, holder := .person 4,
+                 payload := .body (.right ⟨Covers.act (contentOf eActA), true, true, false⟩),
+                 src := some 301 }],
+    standsOn := [101] }
+-- aNarrowingKeepsTheIdAndCapsWhatWasLent: narrowed to one exact act, that act
+-- is taken. The other half, that `eActB` is refused, is false on the frozen
+-- core (`Right.meet` drops the narrowing's cover), so it is not a guard here:
+--   verdicts .v3 b0 lane3 [g1, eNarrowToA, eActB] == [T, T, R .backed]
+#guard verdicts .v3 b0 lane3 [g1, eNarrowToA, eActA] == [T, T, T]
+
+/-- A gives D see on the one exact act `eActA`. -/
+def eGiveExactSee : Act :=
+  { id := own (me 1) 381, sender := me 1, place := .part 5,
+    starts := [{ id := 381, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨Covers.act (contentOf eActA), true, false, false⟩),
+                 src := some 101 }],
+    standsOn := [101] }
+-- whoMaySee: see on the whole part lets D see it. See on one exact act is
+-- taken as a give; that it lets her see the whole part is the frozen core's
+-- fault, so the refused half is not a guard:
+--   !maySee (stateOf [eGiveExactSee]) (.person 4) (.part 5)
+#guard maySee (stateOf [g4]) (.person 4) (.part 5)
+#guard verdicts .v3 b0 lane3 [eGiveExactSee] == [T]
+
+/-- A base whose maker 777 is agent 1, for person 1 (a draft lane, law 55). -/
+def eDraftBase : BaseRecord := [{ ways := [7], signedIn := [1], makers := [(777, .agent 1, 1)] }]
+def eAgentMakes : Act :=
+  { id := .picked (.agent 1) 0 1, sender := { who := .agent 1, verifier := 7 }, place := .fixed,
+    starts := [{ id := 1, kind := .lane, holder := .system, payload := .body .none },
+               { id := 2, kind := .ownership, holder := .person 1, payload := .body .none },
+               { id := 3, kind := .ownerState, holder := .agent 1,
+                 payload := .body (.owners { seats := [⟨2, 1, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+def eDraft : State := (run Table.v3 eDraftBase {} [eAgentMakes]).state
+def eDraftWrite (on : List Id) : Act :=
+  { id := .picked (.agent 1) 0 9, sender := { who := .agent 1, verifier := 7 }, place := .part 0,
+    starts := [{ id := 990, kind := .row, holder := .agent 1,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some 777 }],
+    standsOn := on }
+-- aWriteNeedsTheRightToWrite: in the draft lane the agent writes standing on
+-- its standing 777, which it names. Naming nothing it should be refused (law
+-- 59); the frozen core takes it, so that half is not a guard:
+--   judge Table.v3 eDraftBase eDraft (eDraftWrite []) != .taken
+#guard judge Table.v3 eDraftBase eDraft (eDraftWrite [777]) == .taken
+
 end Machine.LawsPairs

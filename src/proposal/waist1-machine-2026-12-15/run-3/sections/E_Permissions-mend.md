@@ -36,3 +36,13 @@ Faults F048, F049 and F050 are covered above.
 - No disagreement with the checked breaks. The by-hand rows (`agentsRunsAndReactionsOnlyBorrow`: a borrower giving on; `onlyAnOwner…`: lifting a rule; `aPermissionKeeps…`: an ownership's ids) are left for the next pass.
 - For the core's next edition, beyond the items above: `narrowedTo` should take the meet of every narrowing, or `payloadOk` should refuse a narrowing wider than what is left. And a narrowing of an ended permission is taken today (`.mayEnd` does not ask that the id is live).
 - After the prover (E_Permissions-prove.md): `onlyAnOwnerSetsARuleALimitOrASetting` kept its name and is now claimed only of `(run Table.v3 b₀ {} h).state`, the states a lane reaches from its empty line. The counterexample was an arbitrary state in which an agent holds an ended ownership named in `draftStanding`, which no history reaches. New pair: in a lane made from `{}`, its owner sets a limit standing on 11; agent 9 and person 4, standing on the same id, do not.
+
+## After neon (check-neon-2.md, the six checked in Lean)
+
+- Row 37 `agentsRunsAndReactionsOnlyBorrow` (a maker held by an agent): 1, already settled (`_false`, same cause).
+- Row 39 `aPermissionIsEndedByOneOfFour` (a draft lane's outside id skips `stands`): 1, already settled (`_false`, same cause).
+- Row 41 `aPermissionIsSeenByTheSameFour`: 1, already settled.
+- Row 43 `aNarrowingKeepsTheIdAndCapsWhatWasLent`: break 1 (widening back) is 1. Break 2 is 3: the statement now also asks that a lend under the narrowing, and the narrowed permission, cover no more than the narrowing (`r.covers.within q.covers`), and that nothing's cover widens. That is false on the core (`Right.meet` drops the cover), so a line goes to next-edition. Pair: the exact act is taken; the refused half is left as a comment.
+- Row 44 `whoMaySee`: break 1 is 1. Break 2 is 3: see must cover the whole part, both in the right and in any narrowing of it or above it. Exact-cover see reading the whole part is already in next-edition (1d). Pair: part-wide see sees; an exact give is taken; the refused half is a comment.
+- Row 45 `aWriteNeedsTheRightToWrite`: 3. The draft disjunct now asks `i ∈ a.standsOn` (law 59), which is false on the core (a line goes to next-edition). Pair: the draft agent naming 777 is taken; naming nothing should be refused, left as a comment.
+- Changed, for a prover: `aNarrowingKeepsTheIdAndCapsWhatWasLent`, `whoMaySee`, `aWriteNeedsTheRightToWrite` (the last was proved before; it is now false on the core).
