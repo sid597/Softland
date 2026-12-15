@@ -365,7 +365,7 @@ def whoMayMakeALaneIsThePolicys : Prop :=
     ∀ os ∈ statesOf a, ∀ seat ∈ os.seats,
       seat.person ∈ (policyFor base {} a).signedIn ∧
       ((policyFor base {} a).lanesByRight = true →
-        (Party.person seat.person, seat.person) ∈ (policyFor base {} a).makers)
+        (Party.person seat.person, seat.person) ∈ ((policyFor base {} a).makers.map (·.2)))
 
 /-- Law 55. "By default any person who has signed in may." A person who has
 signed in, through a live sign-in way, makes a lane whose one owner she is,
@@ -379,12 +379,12 @@ def aPersonWhoHasSignedInMakesALane : Prop :=
       [{ id := i, kind := .lane, holder := .person p, payload := .body .none },
        { id := j, kind := .ownership, holder := .person p, payload := .body .none },
        { id := k, kind := .ownerState, holder := .person p,
-         payload := .body (.owners ⟨[⟨j, p, 1⟩], 1, timer, false⟩), slot := some (0, 0) }] →
+         payload := .body (.owners { seats := [⟨j, p, 1⟩], T := 1, timer := timer, signatures := false }), slot := some (0, 0) }] →
     a.ends = [] → a.standsOn = [] → i ≠ j → i ≠ k → j ≠ k →
     a.sender.verifier ∈ (policyFor base {} a).ways →
     p ∈ (policyFor base {} a).signedIn →
     ((policyFor base {} a).lanesByRight = true →
-      (Party.person p, p) ∈ (policyFor base {} a).makers) →
+      (Party.person p, p) ∈ ((policyFor base {} a).makers.map (·.2))) →
     judge Table.v3 base {} a = .taken
 
 /-- Law 55. "A lane is born with one owner … nobody else can make it first."

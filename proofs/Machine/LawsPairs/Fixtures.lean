@@ -27,7 +27,7 @@ def passSigned (act : List Id → Act) : List Act :=
 
 /-- The owner state of A, B and C with one more owner, person `p`. -/
 def osPlus (p : Nat) (signatures : Bool) : OwnerState :=
-  ⟨threeOwners ++ [⟨104, p, 1⟩], 2, none, signatures⟩
+  { seats := threeOwners ++ [⟨104, p, 1⟩], T := 2, timer := none, signatures := signatures }
 
 /-- The owner act that adds person `p` as a fourth owner. -/
 def addOwner (p : Nat) (signatures : Bool) (v : List Id) : Act :=

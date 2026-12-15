@@ -95,7 +95,8 @@ def probe : Act := { rowIn 530 (me 4) 6 373 1 with standsOn := [373, 500] }
 #guard !(stateOf (hDark ++ [aRow, dWrite6])).namesNothingHidden 4 probe
 #guard Line.alikeFor 4 (lineOf (hDark ++ [dWrite6])) (lineOf (hDark ++ [aRow, dWrite6]))
 #guard verdicts .v3 b0 lane3 (hDark ++ [dWrite6, probe]) == [T, T, T, R .live]
-#guard verdicts .v3 b0 lane3 (hDark ++ [aRow, dWrite6, probe]) == [T, T, T, T, T]
+-- (fourth pass, law 59: a row is never something an act stands on)
+#guard verdicts .v3 b0 lane3 (hDark ++ [aRow, dWrite6, probe]) == [T, T, T, T, R .live]
 -- Not a statement: a person's act that carries a cause is refused in two
 -- names: Backed's where the cause is true to the record, the code's where it
 -- is not. So it tells her whether the act she names was taken, and where.
@@ -103,7 +104,8 @@ def probe : Act := { rowIn 530 (me 4) 6 373 1 with standsOn := [373, 500] }
 def probeCause : Act :=
   { rowIn 531 (me 4) 6 373 1 with
     id := .caused (.person 4) aRow.id, cause := some ⟨aRow.id, some (.part 5), 1⟩ }
-#guard verdicts .v3 b0 lane3 (hDark ++ [dWrite6, probeCause]) == [T, T, T, R .code]
+-- (fourth pass, laws 36, 42: now refused in one name, Backed's)
+#guard verdicts .v3 b0 lane3 (hDark ++ [dWrite6, probeCause]) == [T, T, T, R .backed]
 #guard (verdicts .v3 b0 lane3 (hDark₂ ++ [dWrite6, probeCause])).getLast? == some (R .backed)
 
 end Machine.LawsPairs

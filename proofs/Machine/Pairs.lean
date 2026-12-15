@@ -56,7 +56,7 @@ way. -/
 def reaction (n : Nat) : Sender := { who := .reaction n }
 
 /-- An act id of the sender's own: herself, and a value she picks (law 54). -/
-def own (s : Sender) (n : Nat) : ActId := .picked s.who n
+def own (s : Sender) (n : Nat) : ActId := .picked s.who 0 n
 
 /-- A row into cell (1, 1) of a part, standing on the right `src`. -/
 def row (id : Id) (s : Sender) (part : Nat) (src : Id) (v : Nat)
@@ -190,7 +190,9 @@ def dRow := row 501 (me 4) 5 101 3
 -- theGateEndsOnlyWhatIsNamed: owner B ends 301; what hangs on it is not named
 #guard (lineOf [g1, g2, endOf 310 (me 2) (.part 5) [301] [102]]).verdicts == [T, T, T]
 #guard (stateOf [g1, g2, endOf 310 (me 2) (.part 5) [301] [102]]).ended == [301]
-#guard (lineOf [g1, g2, endOf 309 (agent 9) (.part 5) [301] [302]]).verdicts == [T, T, R .backed]
+-- (fourth pass, laws 28, 36: agent 9 may not see 301, which is above it, so
+-- the id is refused as one that does not exist)
+#guard (lineOf [g1, g2, endOf 309 (agent 9) (.part 5) [301] [302]]).verdicts == [T, T, R .live]
 #guard (stateOf [g1, g2, endOf 309 (agent 9) (.part 5) [301] [302]]).ended == []
 
 -- verdictsIgnoreBytesAndIndexes
@@ -235,7 +237,7 @@ def store : Store := [(1, ⟨lane3, []⟩), (2, ⟨lane3, []⟩)]
   (·.verdicts) == some [R .backed, T]
 
 -- oneOwnerActPerOwnerState: an owner act that raises T to 3, sent twice
-def os3 (t : Nat) : OwnerState := ⟨threeOwners, t, none, false⟩
+def os3 (t : Nat) : OwnerState := { seats := threeOwners, T := t, timer := none, signatures := false }
 def raiseT (id : Id) (v : List Id) : Act := ownerAct id (me 1) 100 (os3 3) v
 def v201 := voice 201 1 101 (raiseT 110 []) (some 100)
 def v202 := voice 202 2 102 (raiseT 110 []) (some 100)
@@ -349,7 +351,7 @@ def regive := give 305 (me 1) 101 (.person 4) full
 
 -- whatAnOwnerGaveStands (law 27): C lends 320 and gives 321 from her
 -- ownership, and holds 322 from A; A and B remove her
-def os2 : OwnerState := ⟨[⟨101, 1, 1⟩, ⟨102, 2, 1⟩], 2, none, false⟩
+def os2 : OwnerState := { seats := [⟨101, 1, 1⟩, ⟨102, 2, 1⟩], T := 2, timer := none, signatures := false }
 def removeC (v : List Id) : Act := ownerAct 330 (me 1) 100 os2 v [] [103]
 def h27 : List Act :=
   [lend 320 (me 3) 103 (.agent 9) ⟨5, false, true, false⟩,
@@ -382,8 +384,8 @@ def h27 : List Act :=
 -- nothingLentEndsItsSource: agent 9 cannot end 301; D, a lender above 303,
 -- ends 303, and as its holder ends 301
 #guard verdicts .v3 b0 lane3
-  [g1, g2, g3, endOf 309 (agent 9) (.part 5) [301] [302], endOf 311 (me 4) (.part 5) [303],
-   endOf 312 (me 4) (.part 5) [301]] == [T, T, T, R .backed, T, T]
+  [g1, g2, g3, endOf 309 (agent 9) (.part 5) [301] [302], endOf 311 (me 4) (.part 5) [303] [301],
+   endOf 312 (me 4) (.part 5) [301]] == [T, T, T, R .live, T, T]
 
 -- a release is lent as any right is (law 45): from a see its lender holds, no
 -- wider, and it hangs. Its holder, a lender above or any one owner ends it.
@@ -396,9 +398,9 @@ def relD : Act :=
 #guard verdicts .v3 b0 lane3 [g1, relD] == [T, T]
 #guard verdicts .v3 b0 lane3 [g1, { relD with starts := relD.starts.map (fun st =>
   { st with hangs := false }) }] == [T, R .backed]
-#guard verdicts .v3 b0 lane3 [g1, relD, endOf 315 (me 4) (.part 5) [314]] == [T, T, T]
+#guard verdicts .v3 b0 lane3 [g1, relD, endOf 315 (me 4) (.part 5) [314] [301]] == [T, T, T]
 #guard verdicts .v3 b0 lane3 [g1, relD, endOf 315 (me 3) (.part 5) [314] [103]] == [T, T, T]
-#guard verdicts .v3 b0 lane3 [g1, relD, endOf 315 (agent 9) (.part 5) [314]] == [T, T, R .backed]
+#guard verdicts .v3 b0 lane3 [g1, relD, endOf 315 (agent 9) (.part 5) [314]] == [T, T, R .live]
 
 -- nobodyGivesToHerself (law 24): D, who holds 301 with the right to give, gives
 -- herself a copy. Before the third pass it is taken, and the copy outlives
@@ -425,7 +427,9 @@ def selfGive : Act := give 317 (me 4) 301 (.person 4) full
 #guard verdicts .v3 b0 lane3
   [g4, lend 318 (me 4) 304 (.agent 9) ⟨5, true, false, false⟩,
    lend 319 (me 4) 304 (.agent 10) ⟨5, true, false, false⟩,
-   lend 320 (me 4) 304 (.person 3) ⟨5, true, false, false⟩] == [T, T, T, R .backed]
+   lend 320 (me 4) 304 (.person 3) ⟨5, true, false, false⟩] == [T, R .backed, R .backed, R .backed]
+-- (fourth pass, laws 24, 60: the base keeps no fact that agent 9 is hers, so
+-- the lend needs the right to give; `Edition2Pairs` f014 has the fact)
 
 -- the longest chain of lends (law 44): the number in force is the lower of the
 -- code's ceiling and the number in the base's policy. With either at 1 the
@@ -467,9 +471,11 @@ def g5 := give 306 (me 4) 301 (.person 5) ⟨5, true, false, false⟩
 #guard ((lineOf [g1, g2, g3, g5]).rightsSeenBy (.person 2)).map (·.id) == [301, 302, 303, 306]
 -- once 301 is ended D no longer sees what she gave from it, and cannot end it
 #guard ((lineOf [g1, g5, endG]).rightsSeenBy (.person 4)).map (·.id) == [301]
-#guard verdicts .v3 b0 lane3 [g1, g5, endG, endOf 313 (me 4) (.part 5) [306]] ==
-  [T, T, T, R .backed]
-#guard verdicts .v3 b0 lane3 [g1, g5, endOf 313 (me 4) (.part 5) [306]] == [T, T, T]
+#guard verdicts .v3 b0 lane3 [g1, g5, endG, endOf 313 (me 4) (.part 5) [306] [301]] ==
+  [T, T, T, R .live]
+#guard verdicts .v3 b0 lane3 [g1, g5, endOf 313 (me 4) (.part 5) [306] [301]] == [T, T, T]
+-- (fourth pass, law 59: the giver names what she gave from)
+#guard verdicts .v3 b0 lane3 [g1, g5, endOf 313 (me 4) (.part 5) [306]] == [T, T, R .backed]
 
 /-! ## 4. Floor -/
 
@@ -529,7 +535,7 @@ def tHeld : Table := { Table.v3 with countHeld := true }
 -- time of 10. Her removal stamped 5 is refused. She ends an old voice of her
 -- own with a stamp of 20, which moves the fixed path's clock; the same
 -- removal is then taken.
-def os1 : OwnerState := ⟨[⟨101, 1, 1⟩], 1, some 10, false⟩
+def os1 : OwnerState := { seats := [⟨101, 1, 1⟩], T := 1, timer := some 10, signatures := false }
 def removeBC (v : List Id) (time : Nat) : Act :=
   ownerAct 370 (me 1) 100 os1 v [] [102, 103] { time := time }
 def hClock : List Act :=
@@ -573,17 +579,20 @@ def eBlind : Act := endOf 375 (me 4) (.part 5) [371]
 -- refused in the first lane and taken in the second.
 def lane2 : State := State.lane [⟨101, 1, 1⟩, ⟨102, 2, 1⟩] 2 100 99 (some 10) true
 def dropKey : Act := endOf 700 (me 2) (.person 2) [92]
+/-- The same, signed with her key 12: law 32 (fourth pass) asks a signature
+for every act on a person's keys, her first key apart. -/
+def dropKeyS : Act := { dropKey with sender := me 2 7 (some 12) }
 def rec0 : BaseRecord := (runBase .v3 aBase3 []).2
-def rec1 : BaseRecord := (runBase .v3 aBase3 [dropKey]).2
+def rec1 : BaseRecord := (runBase .v3 aBase3 [dropKeyS]).2
 def removeB (v : List Id) (time : Nat) : Act :=
-  ownerAct 370 (me 1 7 (some 11)) 100 ⟨[⟨101, 1, 1⟩], 1, some 10, true⟩ v [] [102]
+  ownerAct 370 (me 1 7 (some 11)) 100 { seats := [⟨101, 1, 1⟩], T := 1, timer := some 10, signatures := true } v [] [102]
     { time := time }
 def hDrop : List Act :=
   [challenge 361 1 101 2 {} (some 11), here 365 2 102 { base := 1, time := 1 } 7 (some 12),
    voice 363 1 101 (removeB [] 0) (some 100) (some 11)]
 
-#guard (runBase .v3 aBase3 [dropKey]).1.verdicts == [T]
-#guard Act.level .v3 aBase3.started dropKey == 0
+#guard (runBase .v3 aBase3 [dropKeyS]).1.verdicts == [T]
+#guard Act.level .v3 aBase3.started dropKeyS == 0
 #guard rec0.map (·.keys) == [[(1, 11), (2, 12), (3, 13)]] &&
   rec1.map (·.keys) == [[(1, 11), (2, 12), (3, 13)], [(1, 11), (3, 13)]]
 #guard verdicts .v3 rec0 lane2 (hDrop ++ [removeB [363] 10]) == [T, T, T, R .backed]
@@ -752,7 +761,7 @@ def hErase (onState : Bool) : List Act :=
 -- onePersonReachesTAlone: A and B add a second ownership for A. Each
 -- ownership has weight 1 and T is 2, so law 18 counted by ownership passes.
 -- A then closes the lane with her two voices alone.
-def os4 : OwnerState := ⟨threeOwners ++ [⟨104, 1, 1⟩], 2, none, false⟩
+def os4 : OwnerState := { seats := threeOwners ++ [⟨104, 1, 1⟩], T := 2, timer := none, signatures := false }
 def hTwice : List Act :=
   let add := fun (v : List Id) => ownerAct 630 (me 1) 100 os4 v [⟨104, 1, 1⟩]
   [voice 631 1 101 (add []) (some 100), voice 632 2 102 (add []) (some 100), add [631, 632],
@@ -780,7 +789,8 @@ def endWay (v : List Id) : Act := endOf 704 (me 1) .policy [89] v
 #guard base3 [endWay [], late] == [R .backed, T]
 #guard Act.level .v3 aBase3.started (endWay []) == 1
 #guard base3 (passBase endWay ++ [late]) == [T, T, T, R .backed]
-#guard (runBase .v3 aBase3 (passBase endWay)).2.map (·.ways) == [[7, 8], [7, 8], [7, 8], [7]]
+-- (fourth pass, law 7: the voices change no policy and make no point)
+#guard (runBase .v3 aBase3 (passBase endWay)).2.map (·.ways) == [[7, 8], [7]]
 
 -- aRevokedKeyStillSigns, aVoiceNeedsAKeyHeldAtTheJudgingPoint: the base drops
 -- B's key 12 at point 1. Her voice, signed with it and stamped 0, is taken
@@ -849,7 +859,7 @@ def hVoiceAnswers : List Act :=
   [T, T, T, T, T, R .backed]
 #guard verdicts { Table.v3 with anyVoiceAnswers := false } b0 lane3t
   (hVoiceAnswers.take 3 ++ [here 366 3 103, voice 363 1 101
-    (ownerAct 370 (me 1) 100 ⟨[⟨101, 1, 1⟩, ⟨103, 3, 1⟩], 2, some 10, false⟩ [] [] [102])
+    (ownerAct 370 (me 1) 100 { seats := [⟨101, 1, 1⟩, ⟨103, 3, 1⟩], T := 2, timer := some 10, signatures := false } [] [] [102])
     (some 100)]) == [T, T, T, T, T]
 -- with the timer off nobody is removed by silence
 #guard verdicts .v3 b0 lane3 (hCapture 10) == [T, T, T, R .backed]
@@ -861,7 +871,8 @@ def hVoiceAnswers : List Act :=
 def hOwnChallenge : List Act :=
   [challenge 361 1 101 2, challenge 362 1 101 3, challenge 368 2 102 1, challenge 369 3 103 1,
    voice 363 1 101 (removeBC [] 0) (some 100), removeBC [363] 10]
-#guard verdicts .v3 b0 lane3t hOwnChallenge == [T, T, T, T, T, T]
+-- (fourth pass, law 21: her challenge stops her clock by default)
+#guard verdicts .v3 b0 lane3t hOwnChallenge == [T, T, T, T, T, R .backed]
 #guard verdicts { Table.v3 with anyFixedActAnswers := true } b0 lane3t hOwnChallenge ==
   [T, T, T, T, T, R .backed]
 -- there a challenge is its sender's own mark: A cannot send one in C's name to
@@ -1076,7 +1087,7 @@ def hZero : List Act := passTwo (twoStates (os3 0)) ++ [close 820 (me 4) (some 8
 #guard (stateAfter .v3 hZero).map (·.T) == some 2
 
 -- everyOwnerStateMeetsLaw18: the second state gives A a weight that reaches T
-def osA : OwnerState := ⟨[⟨101, 1, 2⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], 2, none, false⟩
+def osA : OwnerState := { seats := [⟨101, 1, 2⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], T := 2, timer := none, signatures := false }
 #guard verdicts old b0 lane3 (passTwo (twoStates osA)) == [T, T, T]
 #guard (stateAfter old (passTwo (twoStates osA))).map (fun os => os.family.wins [101]) == some true
 #guard verdicts .v3 b0 lane3 (passTwo (twoStates osA)) == [T, T, R .code]
@@ -1104,7 +1115,7 @@ def hInEach : List Act := passTwo oneInEach 98
 
 -- The same hole let law 16 be passed by: D has no key and joins a lane whose
 -- second state turns signatures on
-def osD (signatures : Bool) : OwnerState := ⟨threeOwners ++ [⟨104, 4, 1⟩], 2, none, signatures⟩
+def osD (signatures : Bool) : OwnerState := { seats := threeOwners ++ [⟨104, 4, 1⟩], T := 2, timer := none, signatures := signatures }
 def hNoKey : List Act := passTwo (fun v => twoStates (osD true) v [⟨104, 4, 1⟩] (osD false))
 #guard verdicts old b0 lane3 hNoKey == [T, T, T]
 #guard verdicts .v3 b0 lane3 hNoKey == [T, T, R .code]
@@ -1308,7 +1319,8 @@ def relA : Act :=
                  payload := .body (.right ⟨5, true, false, false⟩), src := some 101,
                  hangs := true }],
     standsOn := [101] }
-#guard verdicts .v3 b0 lane3 [install 330 7 5, relA, fromAfar] == [T, T, T]
+-- (fourth pass, law 45: a cause in another lane is refused, release or not)
+#guard verdicts .v3 b0 lane3 [install 330 7 5, relA, fromAfar] == [T, T, R .backed]
 #guard verdicts .v3 b0 lane3 (hReact ++ [relA, fromAfar]) == [T, T, T, R .code]
 -- a chain is at least 1 long, whoever stamped it
 #guard verdicts .v3 b0 lane3
@@ -1325,7 +1337,7 @@ def relA : Act :=
   [install 330 7 5, { fromAfar with standsOn := [330] }] == [T, R .backed]
 #guard verdicts .v3 b0 lane3 [install 330 7 5, fromAfar] == [T, R .live]
 #guard verdicts .v3 b0 lane3
-  [install 330 7 5, g1, release 333 (me 4) 301 7 5, fromAfar] == [T, T, T, T]
+  [install 330 7 5, g1, release 333 (me 4) 301 7 5, fromAfar] == [T, T, T, R .backed]
 #guard verdicts .v3 b0 lane3
   [install 330 7 5, g1, release 333 (me 4) 301 7 5, endG, fromAfar] == [T, T, T, T, R .live]
 
@@ -1434,8 +1446,8 @@ def hStill : List Act :=
 -- A and B, with voices given before the close, cannot remove C by T, though
 -- the act has the very shape of a removal; nor raise T; nor change the timer.
 def removeCByT (v : List Id) : Act :=
-  ownerAct 371 (me 1) 100 ⟨[⟨101, 1, 1⟩, ⟨102, 2, 1⟩], 2, some 10, false⟩ v [] [103]
-def offTimer (v : List Id) : Act := ownerAct 372 (me 1) 100 ⟨threeOwners, 2, none, false⟩ v
+  ownerAct 371 (me 1) 100 { seats := [⟨101, 1, 1⟩, ⟨102, 2, 1⟩], T := 2, timer := some 10, signatures := false } v [] [103]
+def offTimer (v : List Id) : Act := ownerAct 372 (me 1) 100 { seats := threeOwners, T := 2, timer := none, signatures := false } v
 def hBefore (act : List Id → Act) : List Act :=
   [voice 811 1 101 (act []) (some 100), voice 812 2 102 (act []) (some 100)] ++ hShut.drop 2
 #guard verdicts .v3 b0 lane3t (hBefore removeCByT ++ [removeCByT [811, 812]]) ==
@@ -1449,7 +1461,7 @@ def hBefore (act : List Id → Act) : List Act :=
 -- else: it has not the shape of a removal by silence
 #guard verdicts .v3 b0 lane3t
   (hShut ++ [voice 811 1 101
-    (ownerAct 373 (me 1) 100 ⟨[⟨101, 1, 1⟩, ⟨102, 2, 1⟩], 2, none, false⟩ [] [] [103])
+    (ownerAct 373 (me 1) 100 { seats := [⟨101, 1, 1⟩, ⟨102, 2, 1⟩], T := 2, timer := none, signatures := false } [] [] [103])
     (some 100)]) == [T, T, T, T, T, R .close]
 -- a voice for an owner act that is not a removal by silence is refused by
 -- close; a row is too; the ending of a permission is not
@@ -1467,7 +1479,7 @@ def make (id : Id) (s : Sender) (owner : Nat) (signatures : Bool := false) : Act
                { id := id + 1, kind := .ownership, holder := .person owner,
                  payload := .body .none },
                { id := id + 2, kind := .ownerState, holder := s.who,
-                 payload := .body (.owners ⟨[⟨id + 1, owner, 1⟩], 1, none, signatures⟩),
+                 payload := .body (.owners { seats := [⟨id + 1, owner, 1⟩], T := 1, timer := none, signatures := signatures }),
                  slot := some (0, 0) }] }
 
 /-- The owners of a line that began with nothing in it. -/
@@ -1489,7 +1501,7 @@ def ownersOf (base : BaseRecord) (h : List Act) : Option (List Nat) :=
       [{ id := 11, kind := .ownership, holder := .person 4, payload := .body .none },
        { id := 13, kind := .ownership, holder := .person 3, payload := .body .none },
        { id := 12, kind := .ownerState, holder := .person 4,
-         payload := .body (.owners ⟨[⟨11, 4, 1⟩, ⟨13, 3, 1⟩], 2, none, false⟩),
+         payload := .body (.owners { seats := [⟨11, 4, 1⟩, ⟨13, 3, 1⟩], T := 2, timer := none, signatures := false }),
          slot := some (0, 0) }] }] == [R .backed]
 #guard verdicts .v3 b0 {} [make 10 (me 4) 4, make 20 (me 3) 3] == [T, R .backed]
 -- nor does a second making act pass that keeps the owner she has: C would set
@@ -1498,7 +1510,7 @@ def remake : Act :=
   { id := own (me 3) 30, sender := me 3, place := .fixed,
     starts := [{ id := 30, kind := .lane, holder := .person 4, payload := .body .none },
                { id := 32, kind := .ownerState, holder := .person 3,
-                 payload := .body (.owners ⟨[⟨11, 4, 1⟩], 1, some 1, false⟩),
+                 payload := .body (.owners { seats := [⟨11, 4, 1⟩], T := 1, timer := some 1, signatures := false }),
                  slot := some (0, 0) }] }
 #guard verdicts .v3 b0 {} [make 10 (me 4) 4, remake] == [T, R .backed]
 -- it starts one "open", and its owner state sits in the one slot that every
@@ -1510,23 +1522,23 @@ def remake : Act :=
 #guard verdicts .v3 b0 {}
   [{ make 10 (me 4) 4 with starts := (make 10 (me 4) 4).starts.take 2 ++
       [{ id := 12, kind := .ownerState, holder := .person 4,
-         payload := .body (.owners ⟨[⟨11, 4, 1⟩], 1, none, false⟩), slot := some (9, 9) }] }] ==
+         payload := .body (.owners { seats := [⟨11, 4, 1⟩], T := 1, timer := none, signatures := false }), slot := some (9, 9) }] }] ==
   [R .backed]
 -- a line that is not made takes nothing else
 #guard verdicts .v3 b0 {} [here 2 4 11, row 20 (me 4) 5 11 1, idle] ==
   [R .live, R .live, R .code]
 -- the base's owners narrow it to persons who hold a right, as data
-def bNarrow : BaseRecord := [{ pol0 with lanesByRight := true, makers := [(.person 3, 3)] }]
+def bNarrow : BaseRecord := [{ pol0 with lanesByRight := true, makers := [(0, .person 3, 3)] }]
 #guard verdicts .v3 bNarrow {} [make 10 (me 4) 4] == [R .policy]
 #guard verdicts .v3 bNarrow {} [make 10 (me 3) 3] == [T]
 -- an agent makes a lane for the person at the root of its lend, as the base
 -- holds it, and that person is its owner (step 0: law 55)
-def bAgent : BaseRecord := [{ pol0 with makers := [(.agent 9, 4)] }]
+def bAgent : BaseRecord := [{ pol0 with makers := [(0, .agent 9, 4)] }]
 #guard verdicts .v3 bAgent {} [make 10 (agent 9) 4] == [T]
 #guard ownersOf bAgent [make 10 (agent 9) 4] == some [4]
 #guard verdicts .v3 b0 {} [make 10 (agent 9) 4] == [R .policy]
 #guard verdicts .v3 bAgent {} [make 10 (agent 9) 3] == [R .policy]
-#guard verdicts .v3 [{ pol0 with lanesByRight := true, makers := [(.agent 9, 4)] }] {}
+#guard verdicts .v3 [{ pol0 with lanesByRight := true, makers := [(0, .agent 9, 4)] }] {}
   [make 10 (agent 9) 4] == [R .policy]
 -- the lane's id is the id of its making act, which carries its maker: nobody
 -- else can make it first
@@ -1563,15 +1575,16 @@ def agentMaker : Act :=
 #guard base3 [agentMaker] == [R .code]
 #guard base3 (passBase narrow ++ [giveMaker]) == [T, T, T, T]
 #guard (runBase .v3 aBase3 (passBase narrow ++ [giveMaker])).2.getLast?.map
-  (fun p => (p.lanesByRight, p.makers)) == some (true, [(.person 4, 4)])
+  (fun p => (p.lanesByRight, p.makers)) == some (true, [(641, .person 4, 4)])
 -- a lane reads it at the point its act is judged at: a door that has not
 -- heard of the narrowing stamps an older point
 def recN : BaseRecord := (runBase .v3 aBase3 (passBase narrow ++ [giveMaker])).2
-#guard recN.length == 5
-#guard verdicts .v3 recN {} [{ make 10 (me 4) 4 with stamp := { base := 4 } }] == [T]
-#guard verdicts .v3 recN {} [{ make 10 (me 3) 3 with stamp := { base := 4 } }] == [R .policy]
-#guard verdicts .v3 recN {} [{ make 10 (me 4) 4 with stamp := { base := 3 } }] == [R .policy]
-#guard verdicts .v3 recN {} [{ make 10 (me 3) 3 with stamp := { base := 2 } }] == [T]
+-- (fourth pass, law 7: only the narrowing and the right make points)
+#guard recN.length == 3
+#guard verdicts .v3 recN {} [{ make 10 (me 4) 4 with stamp := { base := 2 } }] == [T]
+#guard verdicts .v3 recN {} [{ make 10 (me 3) 3 with stamp := { base := 2 } }] == [R .policy]
+#guard verdicts .v3 recN {} [{ make 10 (me 4) 4 with stamp := { base := 1 } }] == [R .policy]
+#guard verdicts .v3 recN {} [{ make 10 (me 3) 3 with stamp := { base := 0 } }] == [T]
 
 /-! ### The base's own kinds (laws 22, 52, 56) -/
 
@@ -1600,13 +1613,16 @@ def addKey (id : Id) (p k : Nat) (signedBy : Option Nat := none) : Act :=
 -- aKeyIsRevokedByItsPersonOrByT: B revokes her own key; A alone cannot revoke
 -- it; A and C by T can
 def revokeB (v : List Id) : Act := endOf 652 (me 1) (.person 2) [92] v
-#guard base3 [dropKey] == [T]
+#guard base3 [dropKeyS] == [T]
 #guard base3 [revokeB [101]] == [R .backed]
 #guard base3 [voice 681 1 101 (revokeB []) (some 100) (some 11),
-              voice 683 3 103 (revokeB []) (some 100) (some 13), revokeB [681, 683]] == [T, T, T]
+              voice 683 3 103 (revokeB []) (some 100) (some 13),
+              { revokeB [681, 683] with sender := me 1 7 (some 11) }] == [T, T, T]
+-- (fourth pass, law 32: unsigned, an act on her keys is refused)
+#guard base3 [dropKey] == [R .backed]
 -- a revoked key stops working on the base's fixed path: B's "I am here"
 #guard base3 [here 653 2 102 {} 7 (some 12)] == [T]
-#guard base3 [dropKey, here 653 2 102 {} 7 (some 12)] == [T, R .backed]
+#guard base3 [dropKeyS, here 653 2 102 {} 7 (some 12)] == [T, R .backed]
 -- revoking a key and erasing a vault entry only take away (law 19): level 0.
 -- D erases her own entry; A alone cannot erase it; by T the owners can
 #guard Act.level .v3 aBase3.started (endOf 654 (me 4) (.person 4) [97]) == 0
@@ -1617,20 +1633,20 @@ def revokeB (v : List Id) : Act := endOf 652 (me 1) (.person 2) [92] v
 -- noKeyAfterTheLastIsRevoked (P15): once B's last key is revoked, signing in
 -- does not give her another. On the other reading it does: whoever can sign in
 -- as B revokes her key and adds a new one.
-#guard base3 [dropKey, addKey 655 2 22] == [T, R .backed]
+#guard base3 [dropKeyS, addKey 655 2 22] == [T, R .backed]
 #guard (runBase { Table.v3 with firstKeyEver := false } aBase3
-  [dropKey, addKey 655 2 22]).1.verdicts == [T, T]
+  [dropKeyS, addKey 655 2 22]).1.verdicts == [T, T]
 -- Not a statement: on that other reading the level-0 lemma fails in one line.
 -- B's unsigned key is refused while she holds key 12 and taken once she has
 -- revoked it, which is an end at level 0; the judging point is the same.
 def firstAgain : Table := { Table.v3 with firstKeyEver := false }
 #guard verdictAfter firstAgain rec0 aBase3 [] (addKey 655 2 22) == R .backed
-#guard verdictAfter firstAgain rec0 aBase3 [dropKey] (addKey 655 2 22) == T
-#guard judgingPoint firstAgain (run firstAgain rec0 aBase3 [dropKey]).state (addKey 655 2 22) ==
+#guard verdictAfter firstAgain rec0 aBase3 [dropKeyS] (addKey 655 2 22) == T
+#guard judgingPoint firstAgain (run firstAgain rec0 aBase3 [dropKeyS]).state (addKey 655 2 22) ==
   judgingPoint firstAgain aBase3 (addKey 655 2 22)
-#guard verdictAfter .v3 rec0 aBase3 [dropKey] (addKey 655 2 22) == R .backed
+#guard verdictAfter .v3 rec0 aBase3 [dropKeyS] (addKey 655 2 22) == R .backed
 -- with a second key she signs the next one, and may then drop the first
-#guard base3 [addKey 655 2 22 (some 12), dropKey, addKey 656 2 23 (some 22)] == [T, T, T]
+#guard base3 [addKey 655 2 22 (some 12), dropKeyS, addKey 656 2 23 (some 22)] == [T, T, T]
 
 -- aPolicyChangeTakesTOrAHand: by T the owners hand the global rules to D, who
 -- then changes one alone. One owner hands nothing. A hand of another piece

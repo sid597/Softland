@@ -988,7 +988,7 @@ def aLaneIsBornWithOneOwner : Prop :=
     ∃ os seat, statesOf a = [os] ∧ os.seats = [seat] ∧
       (a.sender.who = .person seat.person ∨
         (a.sender.who, seat.person) ∈
-          (base.at (judgingPoint Table.v3 {} a).base).makers)
+          ((base.at (judgingPoint Table.v3 {} a).base).makers.map (·.2)))
 
 /-! ### The base's own kinds (laws 22, 52, 56)
 

@@ -72,9 +72,9 @@ permission with a new id, and nothing lent from the old one comes back." A
 challenge is against one ownership; a removed and re-seated owner is a new
 ownership, and an old challenge does not reach it. -/
 
-def f002osAC : OwnerState := ⟨[⟨101, 1, 1⟩, ⟨103, 3, 1⟩], 2, some 10, false⟩
-def f002osACB : OwnerState := ⟨[⟨101, 1, 1⟩, ⟨103, 3, 1⟩, ⟨105, 2, 1⟩], 2, some 10, false⟩
-def f002osA : OwnerState := ⟨[⟨101, 1, 1⟩], 1, some 10, false⟩
+def f002osAC : OwnerState := { seats := [⟨101, 1, 1⟩, ⟨103, 3, 1⟩], T := 2, timer := some 10, signatures := false }
+def f002osACB : OwnerState := { seats := [⟨101, 1, 1⟩, ⟨103, 3, 1⟩, ⟨105, 2, 1⟩], T := 2, timer := some 10, signatures := false }
+def f002osA : OwnerState := { seats := [⟨101, 1, 1⟩], T := 1, timer := some 10, signatures := false }
 /-- By T, B's ownership 102 is ended. -/
 def f002Out (v : List Id) : Act := ownerAct 330 (me 1) 100 f002osAC v [] [102]
 /-- By T, B is seated again: a new ownership, 105. -/
@@ -100,8 +100,8 @@ def f002Red : Bool := (verdicts .v3 b0 lane3t (f002H [])).length == 10 &&
   endsRefused (verdicts .v3 b0 lane3t (f002H []))
 #guard f002Red
 
-def f002osABCD : OwnerState := ⟨threeOwners ++ [⟨104, 4, 1⟩], 3, some 10, false⟩
-def f002osAD : OwnerState := ⟨[⟨101, 1, 1⟩, ⟨104, 4, 1⟩], 2, some 10, false⟩
+def f002osABCD : OwnerState := { seats := threeOwners ++ [⟨104, 4, 1⟩], T := 3, timer := some 10, signatures := false }
+def f002osAD : OwnerState := { seats := [⟨101, 1, 1⟩, ⟨104, 4, 1⟩], T := 2, timer := some 10, signatures := false }
 /-- By T, D is seated and T is raised to 3. B's ownership 102 stays. -/
 def f002AddD (v : List Id) : Act := ownerAct 333 (me 1) 100 f002osABCD v [⟨104, 4, 1⟩]
 /-- At time 20, A and D remove B and C by silence: two voices, where T is 3. -/
@@ -133,7 +133,7 @@ stops her clock (law 21)." -/
 
 /-- An owner act that says the state again: owner state 100 is replaced by
 110. -/
-def f003Keep (v : List Id) : Act := ownerAct 110 (me 1) 100 ⟨threeOwners, 2, some 10, false⟩ v
+def f003Keep (v : List Id) : Act := ownerAct 110 (me 1) 100 { seats := threeOwners, T := 2, timer := some 10, signatures := false } v
 def f003Close (v : List Id) : Act := close 351 (me 1) none v
 /-- A challenges B; then owner state 100 is replaced. -/
 def f003H : List Act :=
@@ -171,7 +171,7 @@ Law 17: "The fixed path is these two acts, … the making of the lane (law 55)
 in lanes that opt in". Law 33: "Keys belong to a person". -/
 
 /-- A base in which agent 9 may make a lane for A, who holds key 11. -/
-def f004Base : BaseRecord := [{ pol0 with makers := [(.agent 9, 1)] }]
+def f004Base : BaseRecord := [{ pol0 with makers := [(0, .agent 9, 1)] }]
 
 -- Passes today. In run 2 it was a session's reading ("a making act is signed
 -- when the lane is born with signatures on"); the fourth pass says it. The
@@ -225,7 +225,7 @@ writes under, and it never writes a fact into a part." -/
 def f006LendSys : Act := lend 320 (me 1) 101 .system ⟨5, false, true, false⟩
 /-- A row sent under `:system`, standing on that lend. -/
 def f006SysRow : Act :=
-  { id := .picked .system 1, sender := { who := .system }, place := .part 5,
+  { id := .picked .system 0 1, sender := { who := .system }, place := .part 5,
     starts := [{ id := 500, kind := .row, holder := .system, payload := .body (.row (.value 1)),
                  slot := some (1, 1), src := some 320 }],
     standsOn := [320] }
@@ -399,7 +399,7 @@ to `:system` is refused, and `:system` changes no global rule. -/
 
 /-- A global rule set under `:system`, standing on the hand 660. -/
 def f012SysRule : Act :=
-  { id := .picked .system 1, sender := { who := .system }, place := .policy,
+  { id := .picked .system 0 1, sender := { who := .system }, place := .policy,
     starts := [{ id := 661, kind := .globalRule, holder := .system,
                  payload := .body (.rule (.valueAtMost 5)), slot := some (0, 0) }],
     standsOn := [660] }
@@ -647,7 +647,7 @@ of the owner state (law 17)." The setting is F024's; this is its default. -/
 /-- A challenges B at time 0, with the timer at 10. -/
 def f020Ch : Act := challenge 360 1 101 2
 /-- An owner act that B sends, saying the state again. -/
-def f020Keep (v : List Id) : Act := ownerAct 110 (me 2) 100 ⟨threeOwners, 2, some 10, false⟩ v
+def f020Keep (v : List Id) : Act := ownerAct 110 (me 2) 100 { seats := threeOwners, T := 2, timer := some 10, signatures := false } v
 
 -- Red: B's time has not run out at 20 after a challenge of her own, after she
 -- takes back a voice she gave before she was challenged (naming her
@@ -1034,10 +1034,10 @@ def f030Shut : List Act :=
   [voice 841 1 101 (cl []) (some 100), voice 842 2 102 (cl []) (some 100), cl [841, 842]]
 /-- An owner act that switches the silence timer on and changes nothing
 else. -/
-def f030TimerOn (v : List Id) : Act := ownerAct 372 (me 1) 100 ⟨threeOwners, 2, some 10, false⟩ v
+def f030TimerOn (v : List Id) : Act := ownerAct 372 (me 1) 100 { seats := threeOwners, T := 2, timer := some 10, signatures := false } v
 /-- An owner act that switches the timer on and raises T. -/
 def f030TimerAndT (v : List Id) : Act :=
-  ownerAct 372 (me 1) 100 ⟨threeOwners, 3, some 10, false⟩ v
+  ownerAct 372 (me 1) 100 { seats := threeOwners, T := 3, timer := some 10, signatures := false } v
 /-- A and B give their voices to `act`, and it is sent. -/
 def f030Pass (act : List Id → Act) : List Act :=
   [voice 851 1 101 (act []) (some 100), voice 852 2 102 (act []) (some 100), act [851, 852]]
@@ -1051,9 +1051,9 @@ def f030Red : Bool :=
 
 /-- An owner act that switches the timer on and signatures on. -/
 def f030TimerAndSigns (v : List Id) : Act :=
-  ownerAct 372 (me 1) 100 ⟨threeOwners, 2, some 10, true⟩ v
+  ownerAct 372 (me 1) 100 { seats := threeOwners, T := 2, timer := some 10, signatures := true } v
 /-- An owner act that switches the timer off. -/
-def f030TimerOff (v : List Id) : Act := ownerAct 372 (me 1) 100 ⟨threeOwners, 2, none, false⟩ v
+def f030TimerOff (v : List Id) : Act := ownerAct 372 (me 1) 100 { seats := threeOwners, T := 2, timer := none, signatures := false } v
 
 -- Twin: in the open lane the same act is taken. "Nothing else changes its
 -- owners": in the closed lane an owner act that raises T is refused, with the

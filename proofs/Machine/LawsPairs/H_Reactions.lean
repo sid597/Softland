@@ -39,22 +39,23 @@ def dFour : List Act := [1, 2, 3, 4].map (fun c => rowIn (500 + c) (me 4) 5 320 
 #guard verdicts .v3 b0 lane3
   [limit2, g1, g2, rowIn 502 (agent 9) 5 302 2, rowIn 503 (agent 9) 5 302 3] ==
   [T, T, T, T, R .limit]
--- **the break**: D writes on a right that A lent her. All four rows are taken:
--- the record counts them to D, the judge counts them to A, and holds D against
--- her own count, which stays at 0. A's own row is then refused.
+-- (fourth pass, the break mended, laws 43, 44): D writes on a right that A
+-- lent her. Her rows are counted to her, by the judge as by the record: her
+-- third is refused, and A's own row is then taken.
 #guard verdicts .v3 b0 lane3 ([limit2, lendW] ++ dFour ++ [rowIn 600 (me 1) 5 101 9]) ==
-  [T, T, T, T, T, T, R .limit]
-#guard (run .v3 b0 lane3 ([limit2, lendW] ++ dFour)).countedTo (.person 4) (.part 5) == 4
+  [T, T, T, T, R .limit, R .limit, T]
+#guard (run .v3 b0 lane3 ([limit2, lendW] ++ dFour)).countedTo (.person 4) (.part 5) == 2
 #guard (run .v3 b0 lane3 ([limit2, lendW] ++ dFour)).record.map (·.root) ==
   [.person 1, .person 1, .person 4, .person 4, .person 4, .person 4]
--- **the break**, again: an agent that stands on rights from two lenders is
--- held against the first and counted to the second
+-- (fourth pass, the break mended): an agent that stands on rights from two
+-- lenders, with no fact of whose it is, is held against the first and its
+-- rows are counted to the first
 #guard verdicts .v3 b0 lane3
   ([limit2, lend 320 (me 1) 101 (.agent 9) ⟨5, false, true, false⟩,
     lend 321 (me 2) 102 (.agent 9) ⟨5, false, true, false⟩] ++
    [1, 2, 3, 4].map (fun c =>
      { rowIn (500 + c) (agent 9) 5 321 c with standsOn := [320, 321] })) ==
-  [T, T, T, T, T, T, T]
+  [T, T, T, T, R .limit, R .limit, R .limit]
 
 -- aChainOfLendsHasAMaximum: with the ceiling at 1, and with the number in the
 -- base's policy at 1, the second lend in a chain is refused

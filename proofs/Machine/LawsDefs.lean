@@ -240,7 +240,7 @@ def Policy.sameFor (ps : List Nat) (x y : Policy) : Prop :=
   ∀ p ∈ ps,
     x.signedIn.contains p = y.signedIn.contains p ∧
     x.keys.filter (fun k => k.1 == p) = y.keys.filter (fun k => k.1 == p) ∧
-    x.makers.filter (fun m => m.2 == p) = y.makers.filter (fun m => m.2 == p)
+    x.makers.filter (fun m => m.2.2 == p) = y.makers.filter (fun m => m.2.2 == p)
 
 /-! ## The base and the lanes together (law 4)
 

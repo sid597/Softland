@@ -11,10 +11,11 @@ open Machine.Pairs
 -- theBaseJudgesAnActByItsNewestPolicy: way 8 is ended at the base's fourth
 -- point. B's act through way 8, stamped with point 0, is judged by the policy
 -- the base holds when it arrives: refused. Before the end it is taken.
-#guard (runBase .v3 aBase3 (passBase endWay)).2.length == 4
+-- (fourth pass, law 7: the two voices make no point)
+#guard (runBase .v3 aBase3 (passBase endWay)).2.length == 2
 #guard (runBase .v3 aBase3 (passBase endWay ++ [late])).1 ==
   (runBase .v3 aBase3 (passBase endWay)).1.step .v3
-    [policyOf (runBase .v3 aBase3 (passBase endWay)).1.state] (late.atBasePoint 4)
+    [policyOf (runBase .v3 aBase3 (passBase endWay)).1.state] (late.atBasePoint 2)
 #guard (runBase .v3 aBase3 (passBase endWay ++ [late])).1.verdicts.getLast? == some (R .backed)
 #guard base3 [late] == [T]
 

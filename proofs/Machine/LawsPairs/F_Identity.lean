@@ -60,14 +60,16 @@ def bTwoKeys : BaseRecord := [{ pol0 with keys := pol0.keys ++ [(1, 19)] }]
 -- and its newest point is the policy of its line. B's key is held at point 0
 -- and no more from the point of the act that revokes it; a refused revoking
 -- leaves it. The same for a sign-in way that is ended by T.
-#guard (runBase .v3 aBase3 [dropKey, dropKey]).2.length == 3 &&
-  (runBase .v3 aBase3 [dropKey]).2.at 1 == policyOf (runBase .v3 aBase3 [dropKey]).1.state
+-- (fourth pass, law 7: a point for each act that changed the policy or a
+-- person's record; law 32: the revoking is signed)
+#guard (runBase .v3 aBase3 [dropKeyS, dropKeyS]).2.length == 2 &&
+  (runBase .v3 aBase3 [dropKeyS]).2.at 1 == policyOf (runBase .v3 aBase3 [dropKeyS]).1.state
 #guard (rec1.at 0).keys.contains (2, 12) && !(rec1.at 1).keys.contains (2, 12) &&
   (rec1.at 1).keys.contains (1, 11)
 #guard base3 [revokeB [101]] == [R .backed] &&
   ((runBase .v3 aBase3 [revokeB [101]]).2.at 1).keys.contains (2, 12)
 #guard ((runBase .v3 aBase3 (passBase endWay)).2.map (fun pol => pol.ways.contains 8)) ==
-  [true, true, true, false]
+  [true, false]
 
 -- everyKindSitsWhereTheTableSays: a limit on the fixed path, a give in the
 -- policy, a hand on a part, a key on a part and a right to make lanes in

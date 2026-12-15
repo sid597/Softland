@@ -80,7 +80,7 @@ def sAt1 : State := (run .v3 b5 lane3 hSeen₂).state
 -- aVerdictReadsOnlyThePersonsItNames: an act on a part reads nothing of any
 -- person; an act on the fixed path reads its sender's keys, and nobody else's
 #guard judge .v3 [pol0] lane3 aRow == T
-#guard judge .v3 [{ pol0 with keys := [], signedIn := [], makers := [(.agent 9, 4)] }] lane3 aRow
+#guard judge .v3 [{ pol0 with keys := [], signedIn := [], makers := [(0, .agent 9, 4)] }] lane3 aRow
   == T
 #guard judge .v3 [pol0] lane3s hereA == T
 #guard judge .v3 [{ pol0 with keys := [(1, 11)], signedIn := [] }] lane3s hereA == T
@@ -101,7 +101,7 @@ def w0 : Whole :=
 
 /-- B's "I am here" through way 8 and a door that stamped base point 3, at
 which the base holds way 8 no more. -/
-def lateHere : Act := here 365 2 102 { base := 3, time := 1 } 8
+def lateHere : Act := here 365 2 102 { base := 1, time := 1 } 8
 
 /-- A's row into part 6, through way 8 and a door that stamped base point 0,
 at which the base holds way 8. -/
@@ -137,7 +137,9 @@ def order₃ : List Arrival :=
 #guard w0.run .v3 order₁ == w0.run .v3 order₂
 #guard ((w0.run .v3 order₁).lanes.line 1).map (·.verdicts) == some [T, R .backed]
 #guard ((w0.run .v3 order₁).lanes.line 2).map (·.verdicts) == some [T, R .backed, T]
-#guard (w0.run .v3 order₁).base.2.map (·.ways) == [[7, 8], [7, 8], [7, 8], [7]]
+-- (fourth pass, law 7: the voices make no point; `lateHere` is stamped with
+-- point 1, where it was 3)
+#guard (w0.run .v3 order₁).base.2.map (·.ways) == [[7, 8], [7]]
 -- law 5 is what it needs: an act that arrives before its base point exists is
 -- judged by the newest point there is, and the two runs differ
 #guard !w0.pointsExist .v3 order₃

@@ -43,15 +43,17 @@ def hGiven : List Act := [g1, g5]
 -- is an owner: each ends it. B, standing on nothing, does not; agent 9, which
 -- only borrows from 301, does not; and D does not once 301 is ended.
 #guard verdicts .v3 b0 lane3 (hGiven ++ [endOf 313 (me 5) (.part 5) [306]]) == [T, T, T]
-#guard verdicts .v3 b0 lane3 (hGiven ++ [endOf 313 (me 4) (.part 5) [306]]) == [T, T, T]
+-- (fourth pass, law 59: the giver names what she gave from; agent 9 and D
+-- after 301 is ended may not see 306, laws 28, 36)
+#guard verdicts .v3 b0 lane3 (hGiven ++ [endOf 313 (me 4) (.part 5) [306] [301]]) == [T, T, T]
 #guard verdicts .v3 b0 lane3 (hGiven ++ [endOf 313 (me 3) (.part 5) [306] [103]]) == [T, T, T]
 #guard verdicts .v3 b0 lane3 (hGiven ++ [endOf 313 (me 2) (.part 5) [306]]) == [T, T, R .backed]
 #guard verdicts .v3 b0 lane3 (hGiven ++ [g2, endOf 313 (agent 9) (.part 5) [306] [302]]) ==
-  [T, T, T, R .backed]
-#guard verdicts .v3 b0 lane3 (hGiven ++ [endG, endOf 313 (me 4) (.part 5) [306]]) ==
-  [T, T, T, R .backed]
+  [T, T, T, R .live]
+#guard verdicts .v3 b0 lane3 (hGiven ++ [endG, endOf 313 (me 4) (.part 5) [306] [301]]) ==
+  [T, T, T, R .live]
 -- a lender above ends what was lent below her
-#guard verdicts .v3 b0 lane3 [g1, g2, g3, endOf 311 (me 4) (.part 5) [303]] == [T, T, T, T]
+#guard verdicts .v3 b0 lane3 [g1, g2, g3, endOf 311 (me 4) (.part 5) [303] [301]] == [T, T, T, T]
 
 -- whoMayEndAPermissionMaySeeIt: the same parties see 306, and no other
 #guard [Party.person 5, .person 4, .person 3].all (fun who =>

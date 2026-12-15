@@ -25,3 +25,6 @@ One line for each start and each return, IST.
 - 14:20 1b returned (16 min): of 35 guard pairs 14 broken, 4 off, 17 hold; 4 mutant cores in Lean pass guards while breaking their laws; f018Red and f029 cannot both pass. Back to the writer once. Committed.
 - 14:20 1a resumed: mend the broken and off guards once (fable high, 20 min).
 - 14:27 1a returned from mending (7 min): 69 guards; all 18 breaks and offs mended, the f018/f029 clash was the writer's mistake in F029 (law 32), open choices unpinned and listed; one clause conceded and left. Runner's run: 50 errors, all on red guards or proposed shapes, none on a twin or Guard. No arbiter needed. Committed.
+- 14:27 start 1c mend of the core (opus high, 60 min).
+- 14:41 1c returned (14 min): core mended for 25 laws behind six table flags (on in `Table.v3`); Core, LawsDefs, Pairs, LawsPairs, Laws build clean; every guard passes but f020Red (laws 17, 21) and f025Red (laws 26, 29). Runner's run agrees. Committed, not frozen.
+- 15:10 the runner saw 1c's return 29 min late: it was writing the stage-2 briefs in one long call. An empty slot with work ready, counted in the costs.

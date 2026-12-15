@@ -81,7 +81,7 @@ reaction. Claimed for `Table.v3`. -/
 def anIdComesFromItsSenderAndItsCause : Prop :=
   ∀ (base : BaseRecord) (l : Line) (a : Act), l.answer Table.v3 base a = .judged .taken →
     a.id.sender = a.sender.who ∧
-    (a.cause = none → ∃ n, a.id = .picked a.sender.who n) ∧
+    (a.cause = none → ∃ l n, a.id = .picked a.sender.who l n) ∧
     (∀ c, a.cause = some c → a.id = .caused a.sender.who c.act)
 
 end Machine.Laws

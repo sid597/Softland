@@ -51,10 +51,10 @@ def optIn (v : List Id) : Act := ownerAct 910 (me 1) 900 (osPlus 4 true) v
 
 -- everyWeightIsAtLeastOne: an owner state with a weight of 0 is refused
 #guard verdicts .v3 b0 lane3 (passTwo (fun v =>
-  ownerAct 800 (me 1) 100 ⟨[⟨101, 1, 0⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], 2, none, false⟩ v)) ==
+  ownerAct 800 (me 1) 100 { seats := [⟨101, 1, 0⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], T := 2, timer := none, signatures := false } v)) ==
   [T, T, R .code]
 #guard verdicts .v3 b0 lane3 (passTwo (fun v =>
-  ownerAct 800 (me 1) 100 ⟨[⟨101, 1, 1⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], 3, none, false⟩ v)) ==
+  ownerAct 800 (me 1) 100 { seats := [⟨101, 1, 1⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], T := 3, timer := none, signatures := false } v)) ==
   [T, T, T]
 
 -- theOwnerStateSaysWhoOwns: an owner act whose state leaves C out and does
@@ -118,7 +118,7 @@ def optIn (v : List Id) : Act := ownerAct 910 (me 1) 900 (osPlus 4 true) v
 
 /-- An owner act that gives A a weight of 3 and sets T to `t`. -/
 def heavyA (t : Nat) (v : List Id) : Act :=
-  ownerAct 800 (me 1) 100 ⟨[⟨101, 1, 3⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], t, none, false⟩ v
+  ownerAct 800 (me 1) 100 { seats := [⟨101, 1, 3⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], T := t, timer := none, signatures := false } v
 
 -- anOwnerActIsJudgedByTheStateItLeaves: with T at 4 no change passes without
 -- A, and the act is taken: the code holds no rule on it. With T at 3 A reaches
@@ -133,7 +133,7 @@ def heavyA (t : Nat) (v : List Id) : Act :=
 -- laws 17 and 18, as the statement says them: the state with T at 4 meets
 -- them, and those with T at 3 and at 6 do not
 #guard [4, 3, 6].map (fun t =>
-  (⟨[⟨101, 1, 3⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], t, none, false⟩ : OwnerState).meetsLaws17And18) ==
+  ({ seats := [⟨101, 1, 3⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], T := t, timer := none, signatures := false } : OwnerState).meetsLaws17And18) ==
   [true, false, false]
 -- its hypotheses hold of that act: it is live and backed where it is sent
 #guard liveWith Table.v3.staleInLive (heavyA 4 [811, 812])
@@ -147,10 +147,10 @@ def heavyA (t : Nat) (v : List Id) : Act :=
 #guard verdicts .v3 b0 lane3
   [control 340 (me 1) 101 5 .limit (.num 0), ruleAt5, here 2 1 101, aRow, g1] ==
   [T, T, T, R .limit, R .limit]
--- **the break**: with the base's cap at 0, a voice that names a give is
--- refused in a limit's name, on the fixed path. A voice for a close is not.
+-- (fourth pass, the break mended, law 19): with the base's cap at 0, a voice
+-- that names a give is taken: it is on the fixed path. So is a voice for a close.
 #guard verdicts .v3 [{ pol0 with cap := some 0 }] lane3
-  [voice 811 1 101 g1 (some 100), voice 812 1 101 (cl []) (some 100)] == [R .limit, T]
+  [voice 811 1 101 g1 (some 100), voice 812 1 101 (cl []) (some 100)] == [T, T]
 
 -- onlyTheMakingOfALaneIsJudgedByThePolicy: the base's owners narrowed who may
 -- make a lane to person 3. D makes none. An owner act of a lane that is made
@@ -251,14 +251,14 @@ def hSilentFor (act : Act) : List Act :=
 #guard verdicts .v3 b0 lane3t (hSilentFor (removeBC [363] 10)) == [T, T, T, T]
 -- one that comes before their time has run out is refused
 #guard verdicts .v3 b0 lane3t (hCapture 9) == [T, T, T, R .backed]
-#guard verdicts .v3 b0 lane3t (hSilentFor (removeInto ⟨[⟨101, 1, 1⟩], 1, none, false⟩)) ==
+#guard verdicts .v3 b0 lane3t (hSilentFor (removeInto { seats := [⟨101, 1, 1⟩], T := 1, timer := none, signatures := false })) ==
   [T, T, T, R .backed]
-#guard verdicts .v3 b0 lane3t (hSilentFor (removeInto ⟨[⟨101, 1, 2⟩], 1, some 10, false⟩)) ==
+#guard verdicts .v3 b0 lane3t (hSilentFor (removeInto { seats := [⟨101, 1, 2⟩], T := 1, timer := some 10, signatures := false })) ==
   [T, T, T, R .backed]
-#guard verdicts .v3 b0 lane3t (hSilentFor (removeInto ⟨[⟨101, 1, 1⟩], 2, some 10, false⟩)) ==
+#guard verdicts .v3 b0 lane3t (hSilentFor (removeInto { seats := [⟨101, 1, 1⟩], T := 2, timer := some 10, signatures := false })) ==
   [T, T, T, R .backed]
 #guard verdicts .v3 b0 lane3t
-  (hSilentFor (removeInto ⟨[⟨101, 1, 1⟩, ⟨103, 3, 1⟩], 2, some 10, false⟩ [102])) ==
+  (hSilentFor (removeInto { seats := [⟨101, 1, 1⟩, ⟨103, 3, 1⟩], T := 2, timer := some 10, signatures := false } [102])) ==
   [T, T, T, R .backed]
 
 -- onlyAnOwnerChallengesAnother: A challenges B. D, who owns nothing,
@@ -304,14 +304,14 @@ def hSilentFor (act : Act) : List Act :=
 
 /-- An owner act that only sets the timer to `n`. -/
 def setTimer (n : Nat) (v : List Id) : Act :=
-  ownerAct 372 (me 1) 100 ⟨threeOwners, 2, some n, false⟩ v
+  ownerAct 372 (me 1) 100 { seats := threeOwners, T := 2, timer := some n, signatures := false } v
 
 -- noSetOfOwnersGainsByAShorterTimer: A alone does not shorten the timer; A and
 -- B do. Nor does A shorten it inside a removal by silence.
 #guard verdicts .v3 b0 lane3t [voice 811 1 101 (setTimer 1 []) (some 100), setTimer 1 [811]] ==
   [T, R .backed]
 #guard verdicts .v3 b0 lane3t (passTwo (setTimer 1)) == [T, T, T]
-#guard verdicts .v3 b0 lane3t (hSilentFor (removeInto ⟨[⟨101, 1, 1⟩], 1, some 1, false⟩)) ==
+#guard verdicts .v3 b0 lane3t (hSilentFor (removeInto { seats := [⟨101, 1, 1⟩], T := 1, timer := some 1, signatures := false })) ==
   [T, T, T, R .backed]
 
 /-- A lends write on part 5 to `:system`. -/
@@ -319,7 +319,7 @@ def lendSys : Act := lend 320 (me 1) 101 .system ⟨5, false, true, false⟩
 
 /-- A row sent under `:system`, standing on that lend. -/
 def sysRow : Act :=
-  { id := .picked .system 1, sender := { who := .system }, place := .part 5,
+  { id := .picked .system 0 1, sender := { who := .system }, place := .part 5,
     starts := [{ id := 500, kind := .row, holder := .system, payload := .body (.row (.value 1)),
                  slot := some (1, 1), src := some 320 }],
     standsOn := [320] }
@@ -331,9 +331,10 @@ def sysRow : Act :=
   { addOwner 4 false v with starts := (addOwner 4 false v).starts.map (fun st =>
       if st.kind == .ownership then { st with holder := .system } else st) })) ==
   [T, T, R .backed]
--- **the break**: a holder lends to `:system`, and `:system` then writes a row
-#guard verdicts .v3 b0 lane3 [lendSys, sysRow] == [T, T]
-#guard (find (stateOf [lendSys]).started 320).map (·.holder) == some .system
+-- (fourth pass, the break mended, law 23): a lend to `:system` is refused,
+-- and so is the row on it
+#guard verdicts .v3 b0 lane3 [lendSys, sysRow] == [R .backed, R .live]
+#guard (find (stateOf [lendSys]).started 320).map (·.holder) == none
 
 -- whoMayMakeALaneIsThePolicys: a person who has signed in makes a lane; where
 -- the base's owners narrowed it, only one who holds the right
@@ -349,7 +350,7 @@ def makeTimed (id : Id) (s : Sender) (owner : Nat) (timer : Option Nat) : Act :=
                { id := id + 1, kind := .ownership, holder := .person owner,
                  payload := .body .none },
                { id := id + 2, kind := .ownerState, holder := .person owner,
-                 payload := .body (.owners ⟨[⟨id + 1, owner, 1⟩], 1, timer, false⟩),
+                 payload := .body (.owners { seats := [⟨id + 1, owner, 1⟩], T := 1, timer := timer, signatures := false }),
                  slot := some (0, 0) }] }
 
 -- aPersonWhoHasSignedInMakesALane: with the timer off or on; not through a
