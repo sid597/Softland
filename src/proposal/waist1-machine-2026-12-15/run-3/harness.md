@@ -16,7 +16,7 @@ Run from anywhere (it finds the conformance worktree by its own path). It copies
 - `Main.lean`: the new starters and enders; `table` prints the six new fields. `Pairs.lean`: owner-state and makers literals in edition 2's form (forced, meaning kept).
 - Clojure: `text.clj` reads `id:party:n` makers (drops the id, the builds have none) and stops on an id with a lane; `b.clj` has two new causes (below); `main.clj` + new `one.clj` for the command; `run` has mode `build`.
 
-## The last run, the one gate 2 reads (seed 20261215)
+## The last run, the one gate 2 reads (seed 20261215; second last run, after two harness fixes)
 
 `builds.edn` at the five branch heads as they stand: B 32b304ff, C 5fdc4469, D 79eb5719, E d0e6e351, F feccb032 (no worktree dirty). Output: `proofs/compare/conform-run.txt` on `path2/conformance`.
 
@@ -28,16 +28,16 @@ Run from anywhere (it finds the conformance worktree by its own path). It copies
 | 4 C | 1,549 of 67,425 | 1,805 | **PASSED, 0** |
 | 5 D | 268 of 60,000 | 337 | **PASSED, 0** |
 | 6 E | 652 of 51,629 | 652 | FAILED, 563 |
-| 7 F | 765; table 8 fields | 871; table 11 fields | FAILED, 81; table 0 fields |
-| 8 Pairs | 36 of 222 differ | 46 | 34 (712 acts compared, 678 same) |
+| 7 F | 765; table 8 fields | 871; table 11 fields | FAILED, 80; table 0 fields |
+| 8 Pairs | 36 of 222 differ | 46 | 12 (690 acts compared, 678 same; not built: 25 makings of a lane, 12 uploads) |
 | 9 generated | 546 of 906 differ | 587 | 375 (7,561 compared, 7,186 same) |
 | 10 | PASSED | PASSED | PASSED |
 
-**E and F, the differences that wait on a question (counted apart):** E 563, all row-order: which row a read shows as newest (law 39; K226, K254). F 80 count: what a limit counts, items or acts, and whether it counts the act's own starts (laws 43, 44, 50; K228). **Not waiting on a question:** F 1 "other", a closed lane where F says `close` and the machine `none` for an owner state with no ends (`allowed2`, case f5256), not yet given a cause. So E has nothing left outside its question, and F has 1.
+**E and F, the differences that wait on a question (counted apart):** E 563, all row-order: which row a read shows as newest (law 39; K226, K254). F 80 count: what a limit counts, items or acts, and whether it counts the act's own starts (laws 43, 44, 50; K228). **Not waiting on a question:** none. The one F difference of the run before (case f5256) was the harness's: it passed F the timer-on bit only for what a voice names, never for the act itself. `machine` now prints the act's own `timerOnShape` (`timeronact=`), and `f.clj` passes it as `:timer-on?`.
 
-**Level 2 by cause.** Pairs (34): making 22, order 6, sign-in 2, persons-record 2, replaces-blind 1, uncited-ownership 1. Generated (375): sign-in 204, order 65, foreign-cite 29, two-of-a-mark 23, voices-cited 19, count 13, part-mismatch 9, uncited-ownership 6, other 3, self-lend 3, replaces-blind 1.
+**Level 2 by cause.** Pairs (12): order 6, sign-in 2, persons-record 2, replaces-blind 1, uncited-ownership 1. Generated (375): sign-in 204, order 65, foreign-cite 29, two-of-a-mark 23, voices-cited 19, count 13, part-mismatch 9, uncited-ownership 6, other 3, self-lend 3, replaces-blind 1.
 
-**The 22 lane-making histories of sentence 8: the harness's fault, not D's.** D's rules-edition function does not refuse them: on `pairs/make`, D's `code-fault` (with D's fix 79eb5719) returns nil. The `[:refused :code]` comes from the join's `standing` (`join.clj`). The making act starts an ownership and an owner state, so it counts as an owner act and goes to `c-judge`. C's `voices/judge` sees a line that has no owner state yet (a lane before its making) and says `:not-one-owner-state`, which `c-word` maps to `:code`. The making start itself gives `[:not-built "the making of a lane"]` (no build wrote that rule; K231), but `standing` ranks a refusal above not-built, so C's refusal wins. The cause's label in `l2.clj` ("D refuses its first owner state") is out of date. The mend (not made; this run is the one gate 2 reads) is one rule in `standing`: an act whose start is `:the-making` is not built, ahead of every other part. That would move these 22 from "differ" to "not built".
+**The 22 lane-making histories of sentence 8: the harness's fault, now mended.** D's rules-edition function never refused them. The join's `standing` treated the making act as an owner act and handed it to C. On a line with no owner state yet, C said `:not-one-owner-state`, which the join reported as `[:refused :code]`, and that refusal outranked "not built". `standing` now looks at the making of a lane first and counts it as not built (no build wrote its rule; K231). The 22 are among the not-built acts of sentence 8.
 
 ## The builders' inputs, held against the law (second round)
 
