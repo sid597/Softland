@@ -57,3 +57,32 @@ no `native_decide`, axioms only propext, Classical.choice, Quot.sound.
   Not checked in Lean in this budget; the off-fixed-path rest should go as in run 2's
   `bytesAndAVaultEntryAreErasedOffTheFixedPath` (EZFalse.lean), which `wellMade` now
   supplies.
+
+# I_Beside: proofs (stage 2, third try; the statement restated with D's condition)
+
+File: `proofs/Machine/Proofs/Laws/I_Beside_Proofs2.lean`, written anew (imports `Machine.Laws.I_Beside`,
+`Machine.Pairs`). Judge: `timeout 900 lake build Machine.Proofs.Laws.I_Beside_Proofs2`: clean, no `sorry`,
+no `native_decide`; axioms propext, Classical.choice, Quot.sound.
+
+## Proved false
+- `bytesAndAVaultEntryAreErasedByTheirPersonOrByT_false` (47, 48, 52): **still false with D's condition**, by a
+  different history than the second try's (that one is gone: the condition shuts it). The statement asks every cited
+  voice to `stands`. `liveWith` skips `stands` for an id of `outside`, and in a draft lane (first owner state held by an
+  agent, law 55) `outside` is `draftStanding`: the base's maker ids for that agent whose person holds a seat. `tBacked`
+  asks nothing of a voice's standing, only that `find` gives a voice item. The state (well-made, `#guard`ed): `lane3`
+  after `[g1, D lends full on part 5 to agent 9, D uploads hold 401, voices 421 (A) and 422 (B) naming agent 9's erase
+  under owner state 100]`, with the owner state's holder set to agent 9 and 421 put in `ended`. The base has a maker
+  `(421, .agent 9, 1)`. Agent 9's erase of 401 in part 5, standing on [100, 421, 422], is taken (`#guard`); D is not
+  its sender and cited voice 421 does not stand. The state is a literal, not reached by a history of taken acts; the
+  statement is claimed of every well-made state, so that is enough, but a reached one would need a taken act to end a
+  voice while the owner state is a draft's (not tried).
+- Same family as the E section's open note (`E_Permissions-prove.md`: "`liveWith` lets an id of `outside` skip
+  `stands`"): D's `anActThatTakesTPassesInOneWay` (also asks `stands` of cited voices) and the four E statements that
+  need "the id stands" very probably meet it too; not checked.
+
+## For the next edition
+- Mend options: the core asks `stands` of the standing items in `liveWith` (`i ∈ outside` should still have to stand
+  when `find` gives a started item), or the statements say "every cited voice that is not in `outside`".
+- The off-fixed-path rest of the proof is not written: with a mend in place, `endBacked` with `codeEnders` for
+  hold/vault gives `[.holder, .winning]`; `tBacked` gives the voices' names, seats and `wins || bySilence`; the silence
+  branch is shut by `ownersAsSaid` (the ended id would be a seat, hence an ownership item, not a hold).
