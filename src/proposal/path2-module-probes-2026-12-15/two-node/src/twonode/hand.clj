@@ -110,7 +110,10 @@
 
 (defn worker-mem
   "Runs the collector in one worker three times, then gives its resident
-  memory and heap in use, in MiB, and its number of threads."
+  memory and heap in use, in MiB, and its number of threads. When the
+  worker runs with native memory tracking, also what the JVM counts as
+  `Other`, committed: direct buffers are there, and Rama takes one for each
+  partition of a table."
   [node pid]
   (dotimes [_ 3]
     (shell/sh "docker" "exec" node "jcmd" (str pid) "GC.run")
@@ -118,10 +121,13 @@
   (let [status (:out (shell/sh "docker" "exec" node "cat" (str "/proc/" pid "/status")))
         field (fn [k] (some (fn [l] (when (str/starts-with? l k) (Long/parseLong (re-find #"\d+" l)))) (str/split-lines status)))
         heap (:out (shell/sh "docker" "exec" node "jcmd" (str pid) "GC.heap_info"))
-        used (some->> (re-find #"used (\d+)K" heap) second Long/parseLong)]
+        used (some->> (re-find #"used (\d+)K" heap) second Long/parseLong)
+        nmt (:out (shell/sh "docker" "exec" node "jcmd" (str pid) "VM.native_memory" "summary"))
+        other (some->> (re-find #"Other \(reserved=\d+KB, committed=(\d+)KB" nmt) second Long/parseLong)]
     {:node node :pid pid
      :rss (/ (or (field "VmRSS:") 0) 1024.0)
      :heap (/ (or used 0) 1024.0)
+     :direct (when other (/ other 1024.0))
      :threads (field "Threads:")}))
 
 (defn say-mem
@@ -130,8 +136,9 @@
   (let [ms (mapv (fn [[n p]] (worker-mem n p)) (all-workers))]
     (say (format "   %s: %s. Both workers together: resident %.0f MiB, heap in use %.0f MiB."
                  label
-                 (str/join "; " (for [{:keys [node pid rss heap threads]} ms]
-                                  (format "the worker on %s (pid %d): resident %.0f MiB, heap in use %.0f MiB, threads %d" node pid rss heap threads)))
+                 (str/join "; " (for [{:keys [node pid rss heap direct threads]} ms]
+                                  (format "the worker on %s (pid %d): resident %.0f MiB, heap in use %.0f MiB, outside the heap in buffers %s, threads %d"
+                                          node pid rss heap (if direct (format "%.0f MiB" direct) "(not tracked)") threads)))
                  (reduce + (map :rss ms)) (reduce + (map :heap ms))))
     ms))
 
@@ -256,9 +263,15 @@
   node. Gives seconds."
   [module-name]
   (let [t0 (System/nanoTime)]
-    ;; the CLI asks for the module's name on its input before it destroys
-    (let [r (shell/sh "docker" "exec" "-i" conductor-container "./rama" "destroy" module-name :in (str module-name "\n"))]
-      (when-not (zero? (:exit r)) (throw (ex-info "the destroy failed" (select-keys r [:exit :out :err])))))
+    ;; the CLI asks for the module's name on its input before it destroys.
+    ;; A module in the middle of an update may refuse: tried again every
+    ;; 10 s for up to 17 minutes (Rama aborted a stalled update after 13)
+    (loop [tries 0]
+      (let [r (shell/sh "docker" "exec" "-i" conductor-container "./rama" "destroy" module-name :in (str module-name "\n"))]
+        (when-not (zero? (:exit r))
+          (when (>= tries 100) (throw (ex-info "the destroy failed" (select-keys r [:exit :out :err]))))
+          (Thread/sleep 10000)
+          (recur (inc tries)))))
     (or (wait-until 180000 500 #(empty? (all-workers)))
         (throw (ex-info "workers are still running after the destroy" {:workers (all-workers)})))
     (s-since t0)))

@@ -8,10 +8,13 @@
     other; a start over kept tables (a module update with the same module);
     the destroy.
 
-    clojure -M:measure <tasks> <threads> <workers> <idle tables: 0 or 7> <label>
-    clojure -M:measure <tasks> <threads> <workers> <idle tables> <label> quiet
+    clojure -M:measure <tasks> <threads> <workers> <idle tables: 0 or 7> <label> <mode> [<worker options>]
 
-  With `quiet` it stops after the changes of the base one at a time.
+  The mode is `full`, or `quiet`: it stops after the changes of the base
+  one at a time. The worker options name a file of ./overrides (without
+  .yaml) that is given to the launch and to the update with
+  --configOverrides; with none, the workers run with Rama's defaults
+  (-Xmx4096m -XX:MaxDirectMemorySize=500m).
 
   Run it through ./run.sh, which holds the one cluster lock for the whole
   run. The cluster must be up (./cluster.sh up) and hold no module."
@@ -114,8 +117,9 @@
   "A module update with the same module, while one sender goes on sending
   acts through the door. Says how long it took until the old workers were
   gone and the module was running again, and the longest that one act
-  waited."
-  [m module-var-name module-name last-point]
+  waited. When the old workers are still there after `give-up-s`, it says
+  so and gives up: Rama aborts an update whose new workers cannot start."
+  [m module-var-name module-name last-point overrides give-up-s]
   (h/say-load "the start of the update")
   (let [old (set (h/all-workers))
         old-target (:read-target (h/module-status module-name))
@@ -135,12 +139,23 @@
                        (recur (inc i) (conj acc {:i i :start a :end b :ok ok}))))))
         _ (Thread/sleep 2000)
         tu (System/nanoTime)
-        _ (h/rama! "deploy" "--action" "update" "--jar" h/jar "--module" module-var-name)
+        _ (apply h/rama! "deploy" "--action" "update" "--jar" h/jar "--module" module-var-name overrides)
         t-cmd (h/s-since tu)
-        _ (or (h/wait-until 900000 250 #(let [now (set (h/all-workers))]
-                                          (and (seq now) (empty? (filter old now)))))
-              (throw (ex-info "the old workers are still there" {:old old :now (h/all-workers)})))
+        most (atom 0)
+        gone? (h/wait-until (* 1000 give-up-s) 250
+                            #(let [now (set (h/all-workers))]
+                               (swap! most max (count now))
+                               (and (seq now) (empty? (filter old now)))))
         t-old-gone (h/s-since tu)
+        _ (when-not gone?
+            (reset! stop true)
+            (let [sent @sender
+                  during (filter #(> (:end %) tu) sent)]
+              (h/say (format "   A start over what is kept (a module update with the unchanged module, two copies): NOT DONE. %.0f s after the deploy command the old workers were still running (%s) and the module's state was %s; the most worker processes seen at once: %d. One sender went on sending acts meanwhile: %d sent, %d answered, the longest wait of one %.1f s."
+                             t-old-gone (pr-str (h/all-workers)) (:state (h/module-status module-name)) @most
+                             (count during) (count (filter :ok during))
+                             (/ (apply max 0 (map #(- (:end %) (:start %)) during)) 1e9))))
+            (throw (ex-info "the update was given up" {})))
         st (or (h/wait-until 600000 500 #(let [s (h/module-status module-name)]
                                            (when (and (= "RUNNING" (:state s)) (not= old-target (:read-target s))) s)))
                (throw (ex-info "the module did not come back to RUNNING on a new instance" {})))
@@ -160,8 +175,9 @@
                    (count during) (count (filter :ok during)) (/ longest 1e9)
                    (/ (h/median (map #(- (:end %) (:start %)) before)) 1e6) (count before)))))
 
-(defn -main [tasks threads workers idle label & [mode]]
+(defn -main [tasks threads workers idle label & [mode options]]
   (let [tasks (Long/parseLong tasks) threads (Long/parseLong threads) workers (Long/parseLong workers)
+        overrides (if options ["--configOverrides" (str "/jars/" options ".yaml")] [])
         module (case idle "0" mod/Sized0 "7" mod/Sized7)
         var-name (case idle "0" "twonode.module/Sized0" "7" "twonode.module/Sized7")
         module-name (get-module-name module)
@@ -173,11 +189,14 @@
        (h/say "TWO NODES," label (if quiet? "(only the changes one at a time)." ".")
               "Rama 1.6.0, a conductor and two supervisors in containers on one machine, two copies of each task."
               tasks "tasks," threads "threads," workers "worker (so one worker process on each node),"
-              tables "tables (" (* tables tasks) "table partitions, each on both nodes).")
+              tables "tables (" (* tables tasks) "table partitions, each on both nodes)."
+              "Worker options:" (if options
+                (str/join " ; " (remove #(or (str/blank? %) (str/starts-with? % "#")) (str/split-lines (slurp (str "overrides/" options ".yaml")))))
+                "Rama's defaults (-Xmx4096m, and 500 MB of direct memory)") ".")
        (when (seq (h/all-workers))
          (throw (ex-info "the cluster holds a module already" {:workers (h/all-workers)})))
        (h/say-load "the launch")
-       (let [[t-cmd t-first] (h/launch! var-name module-name tasks threads workers)]
+       (let [[t-cmd t-first] (apply h/launch! var-name module-name tasks threads workers overrides)]
          (h/say (format "   The launch: the deploy command returned after %.1f s; a first record was on every task, on both copies, %.1f s after the command's start." t-cmd t-first))
          (try
            (Thread/sleep 10000)
@@ -192,7 +211,7 @@
                (acts-through-the-door! m)
                (let [last-point (burst! m 141 5000)]
                  (h/say-mem "After 5,140 base points and 2,200 acts")
-                 (start-over-kept! m var-name module-name last-point)
+                 (start-over-kept! m var-name module-name last-point overrides 240)
                  (h/say-mem "After that start"))))
            (finally
              (h/say (format "   The destroy: %.1f s until no worker was left on either node." (h/destroy! module-name)))

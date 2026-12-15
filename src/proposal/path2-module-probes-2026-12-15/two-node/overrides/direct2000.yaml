@@ -1,0 +1,9 @@
+# Worker options for a run that needs more direct memory than Rama's default
+# of 500 MB for each worker process. The setting is Rama's own
+# (worker.max.direct.memory.size, its page of all configs): Rama puts its
+# -XX:MaxDirectMemorySize after worker.child.opts on the worker's command
+# line, so a limit written into worker.child.opts is overruled (see
+# direct2g.yaml). Native memory tracking is on so that the hand can read what
+# a worker holds outside its heap.
+worker.child.opts: "-Xmx4096m -XX:NativeMemoryTracking=summary"
+worker.max.direct.memory.size: "2000m"

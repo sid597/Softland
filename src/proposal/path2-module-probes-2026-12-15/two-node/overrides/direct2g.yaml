@@ -1,0 +1,8 @@
+# A TRAP, kept as it was run. This was meant to raise the worker's direct
+# memory to 2,000 MB, and does not: Rama appends its own
+# -XX:MaxDirectMemorySize=500m (worker.max.direct.memory.size) after these
+# options, and the JVM takes the last. The runs made with this file
+# (n3-t016-13tables-2g, n3-t032-13tables-2g) therefore ran with Rama's
+# default limit of 500 MB, and with native memory tracking on. The file that
+# does raise the limit is direct2000.yaml.
+worker.child.opts: "-Xmx4096m -XX:MaxDirectMemorySize=2000m -XX:NativeMemoryTracking=summary"

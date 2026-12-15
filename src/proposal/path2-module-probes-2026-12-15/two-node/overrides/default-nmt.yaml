@@ -1,0 +1,3 @@
+# Rama's default worker options, with native memory tracking on so that the
+# hand can read what a worker holds outside its heap.
+worker.child.opts: "-Xmx4096m -XX:MaxDirectMemorySize=500m -XX:NativeMemoryTracking=summary"
