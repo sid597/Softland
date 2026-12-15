@@ -159,3 +159,4 @@ One line for each start and each return, IST.
 - 16:25 C_StoredCode prove returned: after neon (opus): aRuleReadsItsPartThroughWhatTheSenderMaySee proved with its fifth part (two new lemmas). Runner's judge clean. Committed.
 - 16:25 I_Beside prove returned: after neon (opus): readingBytesNeedsSee and bytesAreKeptOnlyForATakenUpload proved with their new halves; the erase statement's negation still holds as it was. Runner's judge clean. Committed.
 - 16:26 H_Reactions prove returned: after neon (opus): oneCountAppliesToEveryParty still false (same pair); storedCodeWritesOnlyWhereItsCauseSat now proved false from hExfil (a release given by one who may not see the cause's part). Runner's judge clean. Committed.
+- 16:27 B_Judging prove returned: after neon (opus): aGlobalRuleLooksOnlyAtTheAct proved with inBase; two negations still hold unchanged; the new nobodyElseUsesHerIds proved. Runner's judge clean. Committed.

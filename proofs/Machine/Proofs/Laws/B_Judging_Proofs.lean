@@ -196,7 +196,12 @@ theorem aGlobalRuleLooksOnlyAtTheAct : Machine.Laws.aGlobalRuleLooksOnlyAtTheAct
     have hp := (startBacked_parts (hst' st hst)).2
     have hsh := (startBacked_parts (hst' st hst)).1
     have hga : Table.v3.code.globalByAct = true := rfl
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
+    · have hsb := hst' st hst
+      simp only [startBacked, Bool.and_eq_true] at hsb
+      have hbo := hsb.1.1.1.1
+      have he : (Table.v3.entry st.kind).baseOnly = true := by rw [hk]; rfl
+      simpa [he] using hbo
     · simp only [placed, Bool.and_eq_true, List.all_eq_true] at hpl
       have h1 := (hpl.1 st hst).1
       have hl : (Table.v3.entry st.kind).lasts = .untilReplaced := by rw [hk]; rfl
