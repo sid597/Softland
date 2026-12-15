@@ -105,3 +105,7 @@ No sorry, no native_decide, axioms propext/Classical.choice/Quot.sound.
   ask that no item of `s.started` hang on or be given from v' (or that a.ends name none),
   or of a reached state whose start has no item sourced from a voice. Not proved for such
   a mend in this budget.
+
+## After the arbiter (arbiter-1.md): F_Identity_Proofs6.lean
+- `anAgentIsOnePersonsAgent_false` (F_Identity_Proofs6.lean, new): proved false from `aBase3` (policy holds no agent, sound) with the history `agentIsHers 670 1 9`, `agentIsHers 672 2 9 (me 2) 2`; the policy after holds `(9, 1)` and `(9, 2)`. `decide +kernel` throughout.
+- Judge: `lake build` of `F_Identity_Proofs` and `_Proofs2` to `_Proofs6` all green; no `sorry`, no `native_decide`.
