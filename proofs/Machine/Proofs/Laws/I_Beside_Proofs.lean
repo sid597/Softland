@@ -134,7 +134,20 @@ theorem bytesOk_run {ι : Type} (base : BaseRecord) (fold : ι → Judged → ι
 
 /-- Law 46. -/
 theorem readingBytesNeedsSee : Machine.Laws.readingBytesNeedsSee := by
-  intro ι base fold l i h who hold b w hr
+  intro ι base fold l i h who hold b w
+  refine ⟨fun hr => ?_, ?_⟩
+  rotate_left
+  · intro it hf hsee hbm
+    unfold World.read
+    rw [hf]
+    simp only [hsee, ite_true]
+    obtain ⟨c, hc⟩ : ∃ c, w.bytes.find? (fun b => b.1 == hold) = some c := by
+      cases hc : w.bytes.find? (fun b => b.1 == hold) with
+      | some c => exact ⟨c, rfl⟩
+      | none =>
+        have := List.find?_eq_none.1 hc (hold, b) hbm
+        simp at this
+    exact ⟨c.2, by rw [hc]; rfl⟩
   have hok : BytesOk w.line.state w.bytes := bytesOk_run base fold h ⟨l, [], i⟩ (fun b hb => by cases hb)
   unfold World.read at hr
   cases hf : find w.line.state.started hold with
@@ -164,7 +177,16 @@ theorem readingBytesNeedsSee : Machine.Laws.readingBytesNeedsSee := by
 
 /-- Law 46. -/
 theorem bytesAreKeptOnlyForATakenUpload : Machine.Laws.bytesAreKeptOnlyForATakenUpload := by
-  intro ι t base fold w x b hb
+  intro ι t base fold w x
+  refine ⟨?_, ?_⟩
+  · intro hans st hst hk hnot
+    simp only [World.step, List.mem_filter, List.mem_append]
+    refine ⟨.inr ?_, ?_⟩
+    · simp only [hans, beq_self_eq_true, ite_true, List.mem_map, List.mem_filter, beq_iff_eq]
+      exact ⟨st, ⟨hst, hk⟩, rfl⟩
+    · simp only [World.step] at hnot
+      simpa using hnot
+  intro b hb
   simp only [World.step, List.mem_filter, List.mem_append] at hb
   refine ⟨?_, ?_⟩
   · have h2 := hb.2

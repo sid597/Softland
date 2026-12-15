@@ -86,3 +86,28 @@ no `native_decide`; axioms propext, Classical.choice, Quot.sound.
 - The off-fixed-path rest of the proof is not written: with a mend in place, `endBacked` with `codeEnders` for
   hold/vault gives `[.holder, .winning]`; `tBacked` gives the voices' names, seats and `wins || bySilence`; the silence
   branch is shut by `ownersAsSaid` (the ended id would be a seat, hence an ownership item, not a hold).
+
+# I_Beside: proofs (stage 2, after neon: three statements changed by the remend)
+
+Files edited in place: `I_Beside_Proofs.lean` (two theorems), `I_Beside_Proofs2.lean` (no change needed). Judge:
+`timeout 900 lake build Machine.Proofs.Laws.I_Beside_Proofs Machine.Proofs.Laws.I_Beside_Proofs2`: clean, no `sorry`,
+no `native_decide`; axioms propext, Classical.choice, Quot.sound (`aHoldIsMadeOnlyByUploading_false`: propext only).
+
+## Proved
+- `readingBytesNeedsSee` (46), with neon 2's converse: the first half as before (`BytesOk` invariant); the converse
+  straight from `World.read`: `find` gives the hold, `maySee` is true, and `find?` on the bytes cannot be `none`
+  since `(hold, b)` is in them.
+- `bytesAreKeptOnlyForATakenUpload` (46), with neon 2's positive half: a taken act's hold is in `added`
+  (`filter` by kind, `map` with `x.2`), and the bytes filter keeps it since its id is not in the new `ended`.
+- `erasingOneHoldRemovesNoOther` (47): unchanged.
+
+## Proved false
+- `aHoldIsMadeOnlyByUploading_false`: unchanged (the agent on two lends). The draft-lane falsity of neon 2 (74,
+  break 2) is not proved in Lean here; one counterexample is enough for the negation.
+- `bytesAndAVaultEntryAreErasedByTheirPersonOrByT_false` (47, 48, 52): the proof in `I_Beside_Proofs2.lean` builds
+  unchanged against the restated statement (each voice held by its seat's person, every start has a body): it
+  uses only the `stands` conjunct of the cited voice 421, which the new conjuncts do not touch. Still false on the
+  frozen core by the ended voice in a draft lane.
+
+## Not closed
+- None in this section's list.
