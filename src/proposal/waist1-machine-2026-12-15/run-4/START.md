@@ -448,6 +448,25 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   not yet listed in `Check`; ThirdPass (about 30 errors), CleanEnd and Check
   left. Started: the harness's seventh round (its 12, F's `root-of`,
   `builds.edn` at D `b980d645`, F `e62193d3`); the older chain's second
-  session (fresh).
+  session (fresh). Started too: stage 6's forms across the two tracks
+  (opus, high).
+- 22:33 (`date`) The older chain's second session returned (about 4.5 min).
+  Runner's `lake build Machine`: "Build completed successfully (168 jobs)";
+  `Check.lean:22`: "53 statements proved, 22 stuck or false, of 75";
+  `LawsCheck.lean:66`: "91 statements of the laws proved, 10 proved false, 20
+  stuck, of 121". The older 22: run 3's 11 and 11 taken out on edition 3
+  (memory, the kernel's time, or not building), each listed with its reason;
+  three that were false on edition 2 now name no `_false` theorem. Committed
+  `4146f215`.
+- 22:33 (`date`) The forms returned (about 5 min): `forms.md`, committed
+  `cb443280`. By its report, read from source lines of `af839ec6`, not in
+  Lean: of 34 act fields the frozen core reads, 18 kept, 11 kept in another
+  form (D1: an act's own items named by index in the core, by hash id in the
+  store's content digest, against law 53; D2: a start's holder; D3:
+  `basedOn` per row in the core, per act in the store), 5 not kept: four
+  `shapes.md` says wait, and one gap it does not list, a voice's whole content
+  (the store keeps its digest; the core reads it for `Act.level`, law 20).
+  Laws: 54 stated, 5 not (8, 14, 15, 31, 41). Scratch copies written under
+  the session's `/tmp` scratchpad (rule 11).
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.
