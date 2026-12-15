@@ -34,6 +34,13 @@
                        `:never`. A kind with no entry sits nowhere.
     :stands?           fn of the line and an id. Default: started and not
                        ended (`softland.store.gate.live`).
+    :outside           fn of the line, the act and its judging point: the
+                       ids of the base the sender stands on in a draft lane
+                       (law 55), read from the base's record at the point's
+                       base. Live lets such an id through while the line
+                       has not started it. Default: none.
+    :anyones-kinds     the kinds an act stands on whoever holds them (law
+                       59). Default: an owner state and a voice.
     :stale-in-live?    default false (law 39).
     :base?             the line is the base. Default false.
     :editions          edition -> function, as above."
@@ -51,6 +58,7 @@
    :kinds                            {}
    :stands?                          live/started-and-not-ended?
    :stale-in-live?                   false
+   :outside                          (constantly #{})
    :base?                            false
    :editions                         {}})
 
@@ -227,7 +235,7 @@
   before its other refusers; the frame asks them again of an act the edition
   takes, so that no edition takes what the code refuses."
   [line act point {:keys [refuse-an-act-that-does-nothing? kinds editions] :as in}]
-  (let [lived (live/live line act in)]
+  (let [lived (live/live line act (assoc in :outside-ids (set ((:outside in) line act point))))]
     (cond
       (not (taken? lived))         lived
       (not (placed? line act kinds)) [:refused :place]

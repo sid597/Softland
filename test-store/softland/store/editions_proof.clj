@@ -308,7 +308,9 @@
 
 (def live-ground
   (e/run judged/empty-line
-         [(act :person.a 1 :starts [(row-start 10) {:id 30 :kind :given} {:id 31 :kind :given}])
+         [(act :person.a 1 :starts [(row-start 10) {:id 30 :kind :given :holder :person.a}
+                                    {:id 31 :kind :given :holder :person.a}
+                                    {:id 32 :kind :given :holder :person.b}])
           (act :person.a 2 :ends [30])]
          opts))
 
@@ -324,6 +326,16 @@
          ;; an act stands on a right, never on a row (law 59)
          (= L (v (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [10 31])))
          (= :taken (v (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [31])))
+         ;; a right she does not hold is answered as one that is not there
+         ;; (law 59, the core's C4)
+         (= L (v (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [32])))
+         ;; an id of the base she stands on in a draft, which the line has
+         ;; not started, is let through (law 55); one the line has started
+         ;; is asked as any other
+         (= :taken (second (answer live-ground (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [500])
+                                   (assoc opts :outside (fn [_ _ _] #{500})))))
+         (= L (second (answer live-ground (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [32])
+                              (assoc opts :outside (fn [_ _ _] #{32})))))
          (= :taken (v (act :person.a 3 :ends [31]))))))
 
 ;; ---------------------------------------------------------------- sentence 11
@@ -579,12 +591,12 @@
         :else v))
 
 (def pairs
-  [{:pair "theStateOnlyGrows" :lean "Pairs.lean 179-182: step aRow = T; step dRow = R .backed, the state unchanged"
+  [{:pair "theStateOnlyGrows" :lean "Pairs.lean 182-185 (edition 3): step aRow = T; step dRow = R .live (law 59, fifth pass; was R .backed), the state unchanged"
     :check #(let [l0 (lane3 nil) o (lane-opts #{})
                   {l1 :line [_ v1] :answer} (e/arrive l0 a-row o)
                   {l2 :line [_ v2] :answer} (e/arrive l0 d-row o)]
               (and (= T v1) (= (inc (count (:started l0))) (count (:started l1)))
-                   (= [:refused :backed] v2) (= (three l0) (three l2))))}
+                   (= [:refused :live] v2) (= (three l0) (three l2))))}
    {:pair "anIdStartsOnce" :lean "Pairs.lean 249-251: [T, R .live]; [T, T, R .live]"
     :check #(and (= [T [:refused :live]]
                     (map lean-word (verdicts (lane3 nil) [a-row (sent (assoc a-row :id [A 601]))] (lane-opts #{}))))

@@ -34,16 +34,30 @@
   [line act]
   (every? #(started-and-not-ended? line %) (:ends act)))
 
+(def stood-on-by-anyone
+  "The default of `:anyones-kinds`: the kinds an act stands on whoever holds them (law 59, the core's C4): an
+  owner state and a voice. `:ownerstate` is the machine table's name of the
+  owner state, `:owner-state` this code's own."
+  #{:owner-state :ownerstate :voice})
+
 (defn stood-on-live?
   "Each id the act stands on stands, and is not a row: an act stands on a
   right, a hand, a voice, an ownership or the owner state, never on a row
-  (law 59). One that sits in a slot is the latest of its slot."
-  [line act stands?]
+  (law 59). One that sits in a slot is the latest of its slot. An item of
+  the line it stands on is the sender's, an owner state or a voice apart
+  (law 59: an act that names a right she does not hold is refused as one
+  that names an item that is not there). An id of `outside`, which the line
+  has not started, is one of the base that the sender stands on in a draft
+  (law 55): the base's record answers for it, not the line."
+  [line act stands? outside anyones]
   (every? (fn [id]
-            (and (stands? line id)
-                 (let [it (item-of line id)]
-                   (and (not= :row (:kind it))
-                        (or (nil? (:slot it)) (latest-of-slot? line it))))))
+            (or (and (contains? outside id) (nil? (item-of line id)))
+                (and (stands? line id)
+                     (let [it (item-of line id)]
+                       (and (not= :row (:kind it))
+                            (or (nil? (:slot it)) (latest-of-slot? line it))
+                            (or (= (:sender act) (:holder it))
+                                (contains? anyones (:kind it))))))))
           (:stands-on act)))
 
 (defn named-latest?
@@ -64,12 +78,16 @@
           (:starts act)))
 
 (defn live
-  "`:taken` or `[:refused :live]`."
-  [line act {:keys [stands? kinds stale-in-live?]
-             :or {stands? started-and-not-ended? stale-in-live? false}}]
+  "`:taken` or `[:refused :live]`. `:outside-ids` is the set of ids of the
+  base the sender stands on in a draft (law 55), as the frame reads them
+  (its input `:outside`) at the act's judging point; with none, Live is the
+  machine's `Live`."
+  [line act {:keys [stands? kinds stale-in-live? outside-ids anyones-kinds]
+             :or {stands? started-and-not-ended? stale-in-live? false
+                  outside-ids #{} anyones-kinds stood-on-by-anyone}}]
   (if (and (starts-new? line act)
            (ends-live? line act)
-           (stood-on-live? line act stands?)
+           (stood-on-live? line act stands? (set outside-ids) anyones-kinds)
            (named-latest? line act kinds stale-in-live?))
     :taken
     [:refused :live]))
