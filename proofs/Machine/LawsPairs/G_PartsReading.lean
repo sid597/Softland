@@ -257,4 +257,49 @@ def bAg : BaseRecord := [{ pol0 with agents := [(9, 4)] }]
 #guard (bAg.at (judgingPoint .v3 lane3 agentRefused).base).agents.find? (·.1 == 9) ==
   some (9, 4)
 
+/-! ### After the break -/
+
+/-- D's row 520 on 301, and her row 521, which an exact-act right covers. -/
+def brkD : Act := rowIn 520 (me 4) 5 301 1
+def brkD0 : Act := rowIn 521 (me 4) 5 301 1
+/-- A gives D a right that covers the one act `brkD0`. -/
+def brkExact : Act :=
+  give 301 (me 1) 101 (.person 4) ⟨.exact 5 (contentOf brkD0).digest, true, true, false⟩
+/-- A narrowing of 301 to see alone, put into the state after `g1`. -/
+def brkNarrowing : Item :=
+  { id := 900, kind := .narrowing, holder := .person 1,
+    payload := .body (.right ⟨5, true, false, false⟩), src := some 301, place := .part 5 }
+def brkN : State := { stateOf [g1] with started := (stateOf [g1]).started ++ [brkNarrowing] }
+def brk301 : Item := ((stateOf [g1]).started.find? (·.id == 301)).getD brkNarrowing
+
+-- aWriteThatNamesNoRowIsTaken and aStaleWriteIsRefusedByDefault: the right as it
+-- stands now is asked. Narrowed to see alone, 301 gives no write now, and D's
+-- row is refused; unnarrowed it is taken. An exact-act right does not reach
+-- her other row, and that row is refused.
+#guard (rightNow (stateOf [g1]).started brk301 (.part 5)).map (·.write) == some true
+#guard judge .v3 b0 (stateOf [g1]) brkD == T
+#guard (rightNow brkN.started brk301 (.part 5)).map (·.write) == some false
+#guard judge .v3 b0 brkN brkD == R .backed
+#guard verdicts .v3 b0 lane3 [brkExact, brkD0] == [T, T]
+#guard verdicts .v3 b0 lane3 [brkExact, brkD] == [T, R .backed]
+
+/-- `Laws.givesExactRight`, said again here (this file does not import the laws). -/
+def givesExactRight (it : Item) : Bool :=
+  match it.payload with
+  | .body (.right ⟨.exact _ _, _, _, _⟩) => true
+  | _ => false
+
+-- theCodeDoesNotCheckBasedOn: an act on an exact-act right is left out, as one
+-- on a voice is; on a part-wide right the verdict ignores `:based-on`
+#guard (find (stateOf [brkExact]).started 301).any givesExactRight
+#guard !(find (stateOf [g1]).started 301).any givesExactRight
+#guard judge .v3 b0 (stateOf [g1]) (brkD.withBasedOn (fun _ => some 999)) ==
+  judge .v3 b0 (stateOf [g1]) brkD
+
+-- aVerdictNeverReadsThroughLayers: a row of A's in part 6, which D may not see,
+-- changes nothing of the verdict on D's row; under the id D's row starts, it
+-- does (the proviso)
+#guard judge .v3 b0 (stateOf [g1, row 530 (me 1) 6 101 3]) brkD == judge .v3 b0 (stateOf [g1]) brkD
+#guard judge .v3 b0 (stateOf [g1, row 520 (me 1) 6 101 3]) brkD == R .live
+
 end Machine.LawsPairs

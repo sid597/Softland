@@ -58,13 +58,22 @@ def aReadThroughLayersServesOnlyWhatSheMaySee : Prop :=
   (∀ xs : List (Bool × RowVal),
     readThrough .inherit xs = readLayers ((xs.filter (·.1)).map (·.2)))
 
-/-- Law 37. "A verdict never reads through them." The rows a verdict is given
-are rows of the act's own place, and only those: no row of another part,
-so no layer below or above it. Claimed for every table. -/
+/-- Law 37. "A verdict never reads through them." The verdict on an act is the
+same in two states that differ only in rows of other parts: no row of another
+part, so no layer below or above, bears on it. The rows a verdict is given are
+those of the act's own place. Proviso: the added rows have no id the act names
+and none that an item of the state comes from; the core's ids are plain numbers,
+so a fresh id of the act would otherwise be refused for a row of a part its
+sender may not see (`State.namesNothingHidden`; ids per part are the next
+edition's). Claimed for `Table.v3`. -/
 def aVerdictNeverReadsThroughLayers : Prop :=
-  ∀ (t : Table) (s : State) (a : Act) (agents : List (Nat × Nat)) (rs : List Item),
+  (∀ (base : BaseRecord) (s : State) (a : Act) (extra : List Item),
+    (∀ x ∈ extra, x.kind = .row ∧ x.place ≠ a.place ∧ x.id ∉ a.named ∧
+      ∀ it ∈ s.started, it.src ≠ some x.id) →
+    judge Table.v3 base { s with started := s.started ++ extra } a = judge Table.v3 base s a) ∧
+  (∀ (t : Table) (s : State) (a : Act) (agents : List (Nat × Nat)) (rs : List Item),
     (viewOf t s a agents).rows = some rs →
-    rs = s.started.filter (fun it => it.kind == .row && it.place == a.place)
+    rs = s.started.filter (fun it => it.kind == .row && it.place == a.place))
 
 /-- Laws 37, 38. "Layers are put together at read." The laws of
 `(M, ▷, inherit)`: `inherit` is the unit on both sides; putting one row over
@@ -128,7 +137,7 @@ def aStaleWriteIsRefusedByDefault : Prop :=
     openOf s ≠ .closed →
     find s.started it.id = some it → it.holder = a.sender.who →
     stands s.started s.ended it.id = true →
-    rightOn it (.part n) = some q → q.write = true →
+    rightNow s.started it (.part n) = some q → q.write = true → q.reaches a = true →
     maySee s a.sender.who (.part n) = true →
     a.sender.who ≠ .system → a.sender.who.isReaction = false → a.cause = none →
     a.sender.verifier ∈ (policyFor base s a).ways →
@@ -152,7 +161,8 @@ def aStaleWriteIsRefusedByDefault : Prop :=
 is raised." A row that names none is taken whatever its cell holds. Spelled
 out: a party that is no stored reaction, and that came through a live sign-in
 way, stands on a right of her own that still stands and carries write on a
-part, in a line that is not closed. Her act starts one row there, under a new
+part as it stands now (narrowed and capped, law 26) and reaches the act (law 29),
+in a line that is not closed. Her act starts one row there, under a new
 id, into any cell, naming no row. The limit that was set last in the part and
 the base's cap leave room for one more, and no rule that the part stores and
 no global rule of the base objects to the row (a rule that a later one of its
@@ -165,7 +175,7 @@ def aWriteThatNamesNoRowIsTaken : Prop :=
     openOf s ≠ .closed →
     find s.started it.id = some it → it.holder = a.sender.who →
     stands s.started s.ended it.id = true →
-    rightOn it (.part n) = some q → q.write = true →
+    rightNow s.started it (.part n) = some q → q.write = true → q.reaches a = true →
     a.sender.who ≠ .system → a.sender.who.isReaction = false → a.cause = none →
     a.sender.verifier ∈ (policyFor base s a).ways →
     a.place = .part n → a.starts = [st] → a.ends = [] → a.standsOn = [it.id] →
@@ -204,14 +214,23 @@ def withoutReplacesBothWritesAreKept : Prop :=
           it.kind == .row && it.place == pl && it.slot == sl))
       else [])
 
+/-- An item gives a right that covers one exact act (law 29). -/
+def givesExactRight (it : Item) : Bool :=
+  match it.payload with
+  | .body (.right ⟨.exact _ _, _, _, _⟩) => true
+  | _ => false
+
 /-- Law 39. "`:based-on` is kept on every act … The code does not check it."
-The verdict on an act that stands on no voice is the same whatever
-`:based-on` its rows carry, a row that does not exist among them. A voice
-agrees to an act's whole content, the `:based-on` of its rows with it, so an
-act that takes T is left out. Claimed for `Table.v3`. -/
+The verdict on an act that stands on no voice and on no right that covers one
+exact act is the same whatever `:based-on` its rows carry, a row that does not
+exist among them. A voice agrees to an act's whole content, and an exact-act
+right covers it by its digest, the `:based-on` of its rows with it in both, so
+those acts are left out (whether the digest should hold `:based-on` is the next
+edition's). Claimed for `Table.v3`. -/
 def theCodeDoesNotCheckBasedOn : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (f : Id → Option Id),
-    (∀ i ∈ a.standsOn, (find s.started i).all (fun it => it.kind != .voice) = true) →
+    (∀ i ∈ a.standsOn, (find s.started i).all (fun it =>
+      it.kind != .voice && !givesExactRight it) = true) →
     judge Table.v3 base s (a.withBasedOn f) = judge Table.v3 base s a
 
 /-- Law 40. "A refused act is read by its sender, the lane's owners and, for an

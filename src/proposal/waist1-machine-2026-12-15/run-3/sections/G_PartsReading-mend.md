@@ -38,3 +38,12 @@ Each statement has a guard pair (shown/not shown, taken/refused); the stale-live
 ## Not done
 
 - No guard yet for "a rule replaced by a later one of its slot is not asked" (F057's `isLatest` half): I did not read how `control` gives a rule a slot.
+
+## After the break (fable, `G_PartsReading-break.md`): the four checked in Lean
+
+- `aWriteThatNamesNoRowIsTaken` (break 1): mended. Asks `rightNow s.started it (.part n) = some q` and `q.reaches a`, as the judge does. A narrowed right and an exact-act right are now outside it. Guards: narrowed 301, refused; unnarrowed, taken; exact right on another row, refused.
+- `aStaleWriteIsRefusedByDefault`, second half (break 2): mended the same way.
+- `theCodeDoesNotCheckBasedOn` (break 3): an act standing on a right that covers one exact act is now carved out, as voices are (new `givesExactRight`). Both agree to the content by its digest. Whether the digest should hold `:based-on` is the next edition's.
+- `aVerdictNeverReadsThroughLayers` (break 4): mended to the stronger sentence. The verdict (v3) is the same when only rows of other parts are added. Proviso: their ids are not named by the act and no item of the state comes from them (the id channel, `State.namesNothingHidden`; ids per part are the next edition's). The `viewOf` half is kept. Guards: a row at part 6 under id 530 changes nothing; under 520 it gives `.refused .live`.
+- The by-hand breaks are not mended in this round: past point, read through layers, hers to learn, one place. Their causes are core needs already listed above, except "one place". The core refuses a lane act at the policy or at a person's keys (`.refused .code`), and no statement says so yet.
+- Judge: clean.
