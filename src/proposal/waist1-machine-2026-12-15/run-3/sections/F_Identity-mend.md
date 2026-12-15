@@ -30,3 +30,13 @@ Pairs: each mended or new statement has taken and refused histories in `LawsPair
 - **Law 56, revocation: not stated** for lack of time. "A key is revoked by its person, or by the base's owners by T" has no statement here. `revokeB` and `dropKeyS` show it in pairs.
 - **Law 60, a gap in the law:** nothing stops two persons each keeping that one agent is theirs (pair: `[agentIsHers 670 1 9, agentIsHers 672 2 9 (me 2) 2] = [T, T]`). The agent's side is not said. This is a question for the next pass, not a pick of mine.
 - **Law 60, other sections:** "a person's agents" (law 43, `countFor`/`actRoot` agents) and "whose agent made it" (law 55, `draftStanding` / `makers`) read the fact. Their statements are in H and D.
+
+## After the break (`F_Identity-break.md`, 5 checked in Lean)
+
+1. `theBasesRecordIsItsLinesPolicy`: **mended**. The count `length = h.length + 1` is gone, since law 7 (`pointsOnChange`) adds a point only for a taken act that changed the policy or a record. It now says: the newest point is `policyOf` of the line, and the record of `h` is a prefix of the record of `h ++ [a]` (the breaker's "from that point on"). The conjuncts are now five. Pairs: a refused act adds no point, and a prefix guard.
+2. `everyKindSitsWhereTheTableSays`: kept as the law's sentence, marked **false on the frozen core**, pending the question to Sid on a hand lent to one's own agent (a `lent` in the policy).
+3. `noRightReachesThePolicyOrAPersonsRecord`: the second conjunct is kept and marked **false on the frozen core**, pending the same question.
+4. `anActOnHerKeysIsSigned`: kept, marked **false on the frozen core**. The fix belongs in the core: the guard at Core:1554 should let off only an act that starts her first key.
+5. `onlyAPersonSaysWhoseAgentIsHers`: **mended**. It now takes the hypothesis `s.sound = true` (one id, one item).
+
+The by-hand breaks are not acted on, per the brief. The one I would take next is `aLendToAnAgentNotHersNeedsTheRightToGive`: its source should be stood on and held, and `give` read from `rightNow`.

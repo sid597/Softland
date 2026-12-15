@@ -145,6 +145,13 @@ def agentIsHers (id : Id) (p n : Nat) (s : Sender := me p) (at_ : Nat := p) : Ac
 -- theBasesRecordIsItsLinesPolicy, law 60: the fact enters the base's record
 -- at the point of the act that keeps it, and leaves it when she ends it
 #guard ((runBase .v3 aBase3 [agentIsHers 670 1 9]).2.getLast?.map (·.agents)) == some [(9, 1)]
+-- (after the break) a point only for a taken act that changed the policy or a
+-- person's record: a refused act adds none; and a later act keeps every point
+#guard (runBase .v3 aBase3 [dropKey]).2.length == 1 &&
+  (runBase .v3 aBase3 [dropKeyS]).2.length == 2
+#guard (runBase .v3 aBase3 [agentIsHers 670 1 9]).2.isPrefixOf
+  (runBase .v3 aBase3 [agentIsHers 670 1 9, endOf 671 (me 1) (.person 1) [670]]).2
+#guard (runBase .v3 aBase3 [agentIsHers 670 1 9]).1.state.sound
 #guard ((runBase .v3 aBase3
   [agentIsHers 670 1 9, endOf 671 (me 1) (.person 1) [670]]).2.getLast?.map (·.agents)) ==
   some []

@@ -26,7 +26,11 @@ def everyActOnTheFixedPathIsSigned : Prop :=
 keys, her first key apart." An act in a person's record that starts or ends a
 key, and is taken, carries a key that the base holds for its sender at the
 point it is judged at; unless it is her first key: the act ends no key, and
-its sender holds no live key. Claimed for `Table.v3`. -/
+its sender holds no live key. **False on the frozen core** (breaker, checked
+in Lean): `Backed` (Core:1554) lets off any sender who holds no live key, so a
+keyless owner's unsigned revoking of another's key by T is taken. The sentence
+is the law's; the core's guard should let off only an act that starts her
+first key. Claimed for `Table.v3`. -/
 def anActOnHerKeysIsSigned : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     onKeys a s.started = true →
@@ -99,7 +103,10 @@ lane"; "revoking it stops sign-ins through it from that point on"; "whose
 agent an agent is is a fact of the base … apart from anything she lends the
 agent". The base's record has a point for the state it began from and one for
 each act that arrived, and its newest point is the policy of its line as it
-stands. That policy holds a key for a person exactly while the base's line
+stands; a later act only adds points, never rewrites one. **Mended after the
+break (run 3):** the count of points is not said here: under law 7
+(`pointsOnChange`) a point is added only for a taken act that changed the
+policy or a person's record. That policy holds a key for a person exactly while the base's line
 holds one that is started and not ended; a sign-in way likewise; and that
 agent `n` is person `p`'s exactly while her record holds such a fact, started
 and not ended (no lend enters it). So from the point of the act that ends a
@@ -109,8 +116,9 @@ key, a way or that fact, the base holds it no more;
 `Table.v3`. -/
 def theBasesRecordIsItsLinesPolicy : Prop :=
   (∀ (s : State) (h : List Act),
-    (runBase Table.v3 s h).2.length = h.length + 1 ∧
-    (runBase Table.v3 s h).2.at h.length = policyOf (runBase Table.v3 s h).1.state) ∧
+    (runBase Table.v3 s h).2.getLast? = some (policyOf (runBase Table.v3 s h).1.state)) ∧
+  (∀ (s : State) (h : List Act) (a : Act),
+    (runBase Table.v3 s h).2 <+: (runBase Table.v3 s (h ++ [a])).2) ∧
   (∀ (s : State) (p k : Nat),
     (p, k) ∈ (policyOf s).keys ↔
       ∃ it ∈ s.started, it.kind = .key ∧ it.holder = .person p ∧
@@ -135,8 +143,11 @@ piece of the base's policy and a hand of one in the policy; a key, a right to
 make lanes and a vault entry in the record of the person who holds it; whose
 agent an agent is, and the owners' leave for a new first key, in a person's
 record. And a row sits in a cell. **Mended (run 3):** what sits in the policy
-or in a person's record is started only in the base. Claimed for
-`Table.v3`. -/
+or in a person's record is started only in the base. **False on the frozen
+core** (breaker, checked in Lean): a hand lent to one's own agent is a `lent`
+that sits in the policy and is taken. The sentence is kept as the law's,
+**pending** the question put to Sid whether that lend is to be taken, and
+where it sits. Claimed for `Table.v3`. -/
 def everyKindSitsWhereTheTableSays : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     ∀ st ∈ a.starts,
@@ -155,7 +166,11 @@ base's policy or on a person's record: a right is on a part. **Mended
 (run 3)**, on the judge: an act in the policy or in a person's record that is
 taken is taken with every permission it stands on taken away from it, so no
 permission does anything there. (An owner's power alone, law 52, is not a right
-of law 28.) Claimed for every item, and for `Table.v3`. -/
+of law 28.) **The second conjunct is false on the frozen core** (breaker,
+checked in Lean): an agent sets a global rule standing only on a hand lent to
+it, which is a `lent`. Kept as the law's sentence, **pending** the same
+question as `everyKindSitsWhereTheTableSays`. Claimed for every item, and for
+`Table.v3`. -/
 def noRightReachesThePolicyOrAPersonsRecord : Prop :=
   (∀ (it : Item) (pl : Place), (rightOn it pl).isSome = true → ∃ n, pl = .part n) ∧
   (∀ (base : BaseRecord) (s : State) (a : Act),
@@ -184,9 +199,12 @@ def onlyAPersonAddsAKeyForHerself : Prop :=
 /-- Law 60 (Q5). "Whose agent an agent is is a fact of the base that only that
 person sets, as only she adds a key for herself." A taken act that starts such
 a fact starts it in its sender's own record, of an agent; a taken act that ends
-one is sent by the person in whose record it sits. Claimed for `Table.v3`. -/
+one is sent by the person in whose record it sits. **Mended after the break
+(run 3):** of a sound state, where one id names one item. Claimed for
+`Table.v3`. -/
 def onlyAPersonSaysWhoseAgentIsHers : Prop :=
-  ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
+  ∀ (base : BaseRecord) (s : State) (a : Act), s.sound = true →
+    judge Table.v3 base s a = .taken →
     (∀ st ∈ a.starts, st.kind = .agentOf →
       ∃ p n, a.sender.who = .person p ∧ a.place = .person p ∧ st.holder = .agent n) ∧
     (∀ it ∈ s.started, it.id ∈ a.ends → it.kind = .agentOf →
