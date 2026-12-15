@@ -37,3 +37,17 @@ None.
 
 As `H_Reactions-mend.md` says: `countFor` / `Line.countedTo` count no release; `actRoot` takes the
 first thing stood on; a lend of a piece meets no `lendMax`.
+
+## After neon (two statements changed by the remend, `ea0229a4`)
+
+Same file, the two theorems edited in place; judge builds (37 jobs), no `sorry`, no `native_decide`,
+no new `axiom`.
+
+- `oneCountAppliesToEveryParty_false`: still false, same pair (`relHist`, then `install 331 8 5`);
+  the new part clause is met (`install` sits in part 5), one more `decide +kernel` argument.
+- `storedCodeWritesOnlyWhereItsCauseSat`: now **proved false**, `storedCodeWritesOnlyWhereItsCauseSat_false`,
+  from `hExfil` / `exfilAct` with `b0`, `lane3`. The hypothesis on the starting state holds (`lane3`
+  starts no release); the act is taken; its cause sits in part 0, the act in part 1; every release
+  in the line's state was given by a person who may not see part 0 (one `decide +kernel` over the
+  state), so the `maySee` conjunct fails. The earlier proof's helpers (`RelOk`, `release_new`,
+  `relOk_run`, `outside_nil`) are kept in the file, unused.

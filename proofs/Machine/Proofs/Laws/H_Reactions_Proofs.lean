@@ -119,7 +119,7 @@ def relHist : List Act := [limit2, install 330 7 5, release 332 (me 1) 101 7 5]
 theorem oneCountAppliesToEveryParty_false : ¬ Machine.Laws.oneCountAppliesToEveryParty := by
   intro h
   have h1 := (h b0 lane3 relHist (install 331 8 5)).1 (by decide +kernel)
-  have h2 := h1.1 2 (by decide +kernel) (by decide +kernel)
+  have h2 := h1.1 2 (by decide +kernel) (by decide +kernel) (by decide +kernel)
   revert h2
   decide +kernel
 
@@ -181,52 +181,32 @@ theorem outside_nil {base : BaseRecord} {s : State} {a : Act} (hr : a.sender.who
   | agent n => simp [hw, Party.isReaction] at hr
   | system => simp [hw, Party.isReaction] at hr
 
-/-- Laws 42, 45. -/
-theorem storedCodeWritesOnlyWhereItsCauseSat : Machine.Laws.storedCodeWritesOnlyWhereItsCauseSat := by
-  intro base s h a c l hinv hc hans
-  have hRel : RelOk l.state := relOk_run base h ⟨s, []⟩ hinv
-  obtain ⟨-, -, hco, hj⟩ := answer_taken_parts (t := Table.v3) rfl hans
-  obtain ⟨hlive, hb, -⟩ := judge_taken hj
-  have hca := (backed_all hb).2.2.2.1 rfl
-  simp only [caused, hc, Bool.and_eq_true] at hca
-  obtain ⟨⟨⟨hre, -⟩, -⟩, hmatch⟩ := hca
-  have hco' := hco rfl hre
-  simp only [Line.causeOk, hc] at hco'
-  cases hpl : c.place with
-  | none => simp [hpl] at hmatch
-  | some pl =>
-    simp only [hpl] at hmatch hco'
-    cases hh : l.held c.act with
-    | none => simp [hh, hpl] at hco'
-    | some j =>
-      simp only [hh, Bool.and_eq_true, beq_iff_eq] at hco'
-      obtain ⟨⟨hv, hpj⟩, -⟩ := hco'
-      have hjp : j.act.place = pl := (Option.some.inj hpj).symm
-      refine ⟨hre, pl, rfl, ⟨j, rfl, by simpa using hv, hjp⟩, ?_⟩
-      simp only [Bool.or_eq_true, beq_iff_eq] at hmatch
-      rcases hmatch with hp | hrel
-      · exact .inl hp
-      · right
-        simp only [released, stood, List.any_eq_true, List.mem_filter, List.mem_filterMap,
-          Bool.and_eq_true, beq_iff_eq] at hrel
-        obtain ⟨it, ⟨⟨i, hi, hf⟩, hholder⟩, hkind, hpay⟩ := hrel
-        have hid : it.id = i := find_id hf
-        refine ⟨it, find_mem hf, hid ▸ hi, hholder, hkind, (hRel it (find_mem hf) hkind).1, ?_,
-          (hRel it (find_mem hf) hkind).2, ?_⟩
-        · have := hlive
-          simp only [liveWith, Bool.and_eq_true, List.all_eq_true] at this
-          have h3 := this.1.2 i hi
-          rw [outside_nil hre] at h3
-          simp only [List.not_mem_nil, List.contains_nil, Bool.false_or, Bool.and_eq_true] at h3
-          rw [hid]
-          exact h3.1
-        · cases hp2 : it.payload with
-          | body b =>
-            cases b <;> simp [hp2] at hpay
-            rename_i r
-            cases pl <;> simp [hp2] at hpay
-            rename_i n
-            exact ⟨r, rfl, hpay.2, by rw [hpay.1]⟩
-          | names _ _ => simp [hp2] at hpay
+/-- Laws 42, 45: false on the frozen core. In `hExfil` (`LawsPairs/H_Reactions.lean`) D
+lends reaction 1 a release from her see on part 0, A narrows D's right to no see, and the
+reaction's row into part 1 on that release is still taken (`released` reads the release's own
+payload only). The act is not in its cause's part, and the one release it stands on was given by
+D, who may no longer see part 0. -/
+theorem storedCodeWritesOnlyWhereItsCauseSat_false :
+    ¬ Machine.Laws.storedCodeWritesOnlyWhereItsCauseSat := by
+  intro h
+  have hs : lane3.started.all (fun it => it.kind != .release) = true := by decide +kernel
+  have hall : ((run Table.v3 b0 lane3 hExfil).state.started.all fun it =>
+      !(it.kind == .release) || match it.giver with
+        | some (.person p) => !maySee (run Table.v3 b0 lane3 hExfil).state (.person p) (.part 0)
+        | _ => true) = true := by decide +kernel
+  have hinv : ∀ it ∈ lane3.started, it.kind = .release →
+      it.hangs = true ∧ ∃ p, it.giver = some (.person p) := by
+    intro it hit hk
+    have := List.all_eq_true.1 hs it hit
+    simp [hk] at this
+  have hans : (run Table.v3 b0 lane3 hExfil).answer Table.v3 b0 exfilAct = .judged .taken := by
+    decide +kernel
+  obtain ⟨-, pl, hpl, -, hor⟩ := h b0 lane3 hExfil exfilAct _ hinv rfl hans
+  have hpl0 : pl = .part 0 := by simp [exfilAct] at hpl; exact hpl.symm
+  subst hpl0
+  rcases hor with hp | ⟨it, hit, -, -, hk, -, -, ⟨p, hg, hms⟩, -⟩
+  · simp [exfilAct] at hp
+  · have := List.all_eq_true.1 hall it hit
+    simp [hk, hg, hms] at this
 
 end Machine.Proofs.H
