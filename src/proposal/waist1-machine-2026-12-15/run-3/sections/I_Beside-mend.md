@@ -36,3 +36,11 @@ Names kept, but the bodies changed, so these proofs will break: `Machine/Proofs/
 - Ids: my note was wrong, and it is withdrawn above.
 - No disagreement. Judge clean again.
 - `bytesAndAVaultEntryAreErasedByTheirPersonOrByT` (after the prover, I_Beside_Proofs2.lean): it said more than law 53 asks, so it now has D's condition: each voice names the content under some `u`, with `os.voiceDiesWithState = true → u = some x`. New pair: once the owners turn `voiceDiesWithState` off, an erase citing voices given under the old state is taken; with the default left on, the same erase is refused (`.backed`). Judge clean.
+
+## After neon (`check-neon-2.md` §3, 72-75)
+
+- 72 `readingBytesNeedsSee`, checked in Lean: **3, mended**. A store that keeps no bytes passed it vacuously. Added the converse: one who may see the hold's part reads the bytes kept under it. Pair: the agent's upload, read by D.
+- 73 `bytesAreKeptOnlyForATakenUpload`, checked in Lean: **3, mended**. Added the positive half: a taken act's hold that the act does not end keeps `x.2`. Pair: `agentUp` keeps `[(411, [5])]`.
+- 74 `aHoldIsMadeOnlyByUploading`, break 1: **1, already settled** (the agent on two lends, proved false). Break 2, the draft lane, where the hold is taken with the agent as holder: **2, a new falsity**. Marked in the doc, with a line in `next-edition.md`.
+- 75 `bytesAndAVaultEntryAreErasedByTheirPersonOrByT`, worked by hand: two of its points taken, to match D: each voice is held by its seat's person, and every start has a body. Not taken: "nothing else can" (law 48), which has no second store in the core to state it against. "Safety only" was answered in the first round.
+- Changed, for the prover: `readingBytesNeedsSee`, `bytesAreKeptOnlyForATakenUpload`, `bytesAndAVaultEntryAreErasedByTheirPersonOrByT` (and the doc only of `aHoldIsMadeOnlyByUploading`). Judge clean.

@@ -7,24 +7,29 @@ namespace Machine.Laws
 /-- Law 46. "Reading the bytes needs see on the fact that names them." In a
 world reached by acts from a line with no bytes beside it, whoever reads bytes
 under an id reads the bytes kept under that id, under a live hold, which names a row of the line that
-carries a digest, and she may see the part that row sits in. Claimed for
+carries a digest, and she may see the part that row sits in; and one who may
+see the hold's part reads bytes kept under it. Claimed for
 `Table.v3`, from any line. -/
 def readingBytesNeedsSee : Prop :=
   ∀ (ι : Type) (base : BaseRecord) (fold : ι → Judged → ι) (l : Line) (i : ι)
     (h : List (Act × List Nat)) (who : Party) (hold : Id) (b : List Nat),
     let w := World.run Table.v3 base fold ⟨l, [], i⟩ h
-    w.read who hold = some b →
+    (w.read who hold = some b →
     (hold, b) ∈ w.bytes ∧
     ∃ it, find w.line.state.started hold = some it ∧ it.kind = .hold ∧
       hold ∉ w.line.state.ended ∧
       ∃ r row, it.src = some r ∧ find w.line.state.started r = some row ∧
         row.kind = .row ∧ row.place = it.place ∧
         (∃ v d bo, row.payload = .body (.row v (some d) bo)) ∧
-        maySee w.line.state who row.place = true
+        maySee w.line.state who row.place = true) ∧
+    -- and she who may see reads what is kept (neon 2, 72)
+    (∀ it, find w.line.state.started hold = some it → maySee w.line.state who it.place = true →
+      (hold, b) ∈ w.bytes → ∃ b', w.read who hold = some b')
 
 /-- Laws 46, 47 (**false on the frozen core**, checked in Lean by the breaker:
 an agent on two lends; which person "its lend" means waits on Q1 and Q5,
-K079/K085). "A hold on bytes is per part and is made only by uploading
+K079/K085; and false a second way, neon 2: in a draft lane, standing on a lend
+in the base, an agent's hold is taken with the agent as holder). "A hold on bytes is per part and is made only by uploading
 them: naming a digest gives nothing"; "the writer of bytes that an agent or a
 run uploaded is the person at the root of its lend". In a well-made state, an
 act that is taken and starts a hold starts, in the same act and so in the same
@@ -47,11 +52,15 @@ def aHoldIsMadeOnlyByUploading : Prop :=
 start no hold". Bytes beside the line after an act sit under an id that is not
 ended, and were there before it, or came with this act, which the line took,
 under a hold it starts; under `Table.v3` that hold names a row of the same act
-that carries a digest. Claimed for every table. -/
+that carries a digest. And a taken act's hold, unless the act ends it, keeps
+the bytes that came with it (neon 2, 73). Claimed for every table. -/
 def bytesAreKeptOnlyForATakenUpload : Prop :=
   ∀ (ι : Type) (t : Table) (base : BaseRecord) (fold : ι → Judged → ι) (w : World ι)
-    (x : Act × List Nat) (b : Id × List Nat),
-    b ∈ (World.step t base fold w x).bytes →
+    (x : Act × List Nat),
+    (w.line.answer t base x.1 = .judged .taken → ∀ st ∈ x.1.starts, st.kind = .hold →
+      st.id ∉ (World.step t base fold w x).line.state.ended →
+      (st.id, x.2) ∈ (World.step t base fold w x).bytes) ∧
+    ∀ b : Id × List Nat, b ∈ (World.step t base fold w x).bytes →
     b.1 ∉ (World.step t base fold w x).line.state.ended ∧
     (b ∈ w.bytes ∨
       (w.line.answer t base x.1 = .judged .taken ∧ b.2 = x.2 ∧
@@ -93,7 +102,8 @@ def bytesAndAVaultEntryAreErasedByTheirPersonOrByT : Prop :=
       (∀ v ∈ citedVoices a s.started,
         stands s.started s.ended v.id = true ∧
         (∃ u, v.payload = .names (contentOf a) u ∧ (os.voiceDiesWithState = true → u = some x)) ∧
-        ∃ seat ∈ os.seats, v.src = some seat.id) ∧
+        ∃ seat ∈ os.seats, v.src = some seat.id ∧ v.holder = .person seat.person) ∧
+      (∀ st ∈ a.starts, (bodyOf st).isSome = true) ∧
       os.family.wins (votersOf a s.started) = true
 
 end Machine.Laws

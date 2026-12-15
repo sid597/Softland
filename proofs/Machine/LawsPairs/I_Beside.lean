@@ -50,6 +50,9 @@ def up2 : Act :=
 #guard (world [1, 2, 3] [g1, up]).bytes == [(401, [1, 2, 3])]
 #guard (world [1, 2, 3] [up]).bytes == []
 #guard !(world [1, 2, 3] [g1, up]).line.state.ended.contains 401
+-- an agent's taken upload keeps its bytes too (the store does not drop them)
+#guard (world [5] [g1, g2, agentUp (.person 4)]).bytes == [(411, [5])]
+#guard (world [5] [g1, g2, agentUp (.person 4)]).read (.person 4) 411 == some [5]
 #guard (world [1, 2, 3] [g1, { up with starts := up.starts.take 1 }]).line.verdicts == [T, T]
 #guard (world [1, 2, 3] [g1, { up with starts := up.starts.take 1 }]).bytes == []
 
