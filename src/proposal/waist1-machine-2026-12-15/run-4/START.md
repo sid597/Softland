@@ -92,3 +92,56 @@ unless a line says otherwise.
   the freeze); under 60, so D's six stuck and the older 75 run inside it. The
   runner broke rule 9 once: three replacements in that script went through a
   python heredoc in the shell, not the Edit tool.
+- 20:25 Runner's run of the harness at `0bb1b290`
+  (`proofs/.lake/scratch/runner-conform-now2.txt`): as the worker said, 1, 2,
+  4, 10 pass; 8: 11 of 222, 16 of 99 guards, 17 of 40 `_false`; 9: 355 of
+  906, and the new kinds 184 of 252.
+- 20:36 The mend returned (opus, max; about 29 min). Runner's judge: `lake
+  build Machine.Core Machine.LawsDefs Machine.Pairs Machine.Edition2Pairs
+  Machine.LawsPairs`: "Build completed successfully (53 jobs)"; `lake env
+  lean Machine/Edition3Pairs.lean`: errors at lines 258/259 (k270Red, C22),
+  296/297 (k271bRed, C21), 776 (k308Red), 824 (k309bRed, ledger L1); the
+  other 42 guards and the 45 twins pass. 22 of 22 causes closed by its report;
+  40 older guards turned by a law, each named; 50 forced syntax changes. Its
+  fork: under `madeIds` the gate makes item ids, not checks them (law54Red
+  needs two acts that both write item 500 to be taken). k308 is a reading of
+  law 56 against P15, not tried twice. Committed `e0e387c0` (not the freeze).
+- 20:40 Started, side by side: the fable reader (`1-read-fable.md`), neon's
+  read through agy (`neon-read.md`, log `agy-neon-read.log`; `agy usage`
+  before: Gemini's week 7%), a reached state (`1-reached.md`, opus high, over
+  a table given as a parameter). Both readers asked to settle k308's reading
+  and the made-ids fork.
+- 20:47 A reached state returned (opus, high; about 6 min). Runner's `lake
+  build Machine.Reached`: "Build completed successfully (9 jobs)", no `sorry`
+  or `native_decide`. `Reached t s` over any table, from a deploy
+  (`State.base3`), every lane at a base point the base holds; six invariants
+  stated, none proved (stage 3, the contract); guards under `.v3` and `.v5`.
+  Assumed: one first owner reaches what a deploy of several does (the
+  store track's S1 has the base's first owner as a point for Sid). Committed
+  `e2d69147`.
+- 20:55 The fable reader returned (about 14 min). Runner's `lake env lean` of
+  its scratch: `Guards.lean` 4 red guards fail (lines 47, 52, 87, 91: b1Red,
+  b1bRed, b2Red, b2bRed), `Guards3.lean` 1 (line 62: b3Red); `V5V3.lean` and
+  `Read.lean` no error. Breaks: B1 (C1, `Line.laneOf` from a refused act), B2
+  (C8, one unsigned act starts two keys), B3 (C3, an agent's maker lend
+  outlives "she is hers"), checked; B4 (C5, by hand; the same reading as L1).
+  k308: the guard is wrong, by law 56 with P15 (answered at Q14); it should
+  check `takesT aBase3 (leave [])`. Made ids: right for laws 54 and 59. The
+  lemma v5 ⇒ v3 is false as worded (`V5V3.lean`); a ledger line: under `.v5`
+  an owner act refused once costs every voice given for it (laws 17, 53,
+  54). It broke rule 11 twice (a shell `printf`; a note under `/tmp`).
+  Committed `4472e4c8`. Waiting on neon.
+- 21:00 Neon's read returned (agy, exit 0; report written 20:46). `agy usage`
+  after: Gemini's week 7% (no change at this reading's grain). Runner's
+  `lake env lean proofs/.lake/scratch/neon-read/BreakGuards.lean`: 25
+  "Expression" errors of 26 `#guard`s. 15 breaks, all checked in Lean; k308
+  the guard's fault (agrees with fable); made ids fit law 54, but
+  `Table.idsOf` breaks laws 53 and 29 and `backedByTheirOwners`, and the
+  v5 ⇒ v3 lemma (agrees with fable). Committed `788e5563`.
+- 21:02 Started: the mend after the read (opus, max, fresh; 60 min and 70
+  rounds, over the brief's 30 and 35, for eighteen breaks). Runner's answers
+  in the start line: k308's guard rewritten to the owners' leave by T (both
+  readers); the v5 ⇒ v3 lemma dropped, `.v5` not bent to save it; the guards
+  of what the edition leaves out kept in a last section as `#guard !<name>`
+  with their `next-edition.md` line, and `Edition3Pairs` imported by
+  `Machine.lean`.

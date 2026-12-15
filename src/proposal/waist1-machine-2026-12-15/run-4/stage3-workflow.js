@@ -61,7 +61,8 @@ const pipes = pipeline(args.sections,
   // 1. mend (E's is the pilot's)
   s => (args.pilot && args.pilot.section === s)
     ? args.pilot.result
-    : agent(start('3-section-mend.md', s, bud('mend')), { label: `mend:${s}`, phase: 'Mend', ...OPUS }),
+    : agent(start('3-section-mend.md', s, [args.mendNote || '', bud('mend')].join(' ').trim()),
+        { label: `mend:${s}`, phase: 'Mend', ...OPUS }),
   // 2. break: only what changed, and new statements
   (m, s) => {
     if (!m) { log(`mend:${s} returned nothing; its break is skipped`); return { m: null, b: null } }

@@ -17,4 +17,5 @@ import Machine.Proofs.Check
 import Machine.Laws
 import Machine.LawsPairs
 import Machine.Edition2Pairs
+import Machine.Edition3Pairs
 import Machine.Proofs.LawsCheck

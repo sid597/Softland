@@ -140,6 +140,9 @@ def takesT (s : State) (a : Act) : Bool :=
       (isPiece .v3 st.kind && !standsOnHandOf s a st.kind)) ||
   a.ends.any (fun e => (find s.started e).any (fun it =>
     it.kind == .lane ||
+    -- after the read (B15): ending the owners' leave, which `Table.v3` ends by
+    -- T (`.winning`)
+    it.kind == .keyLeave ||
     ((it.kind == .hold || it.kind == .vault || it.kind == .key) && it.holder != a.sender.who) ||
     (isPiece .v3 it.kind && !standsOnHandOf s a it.kind)))
 
@@ -233,6 +236,11 @@ lanes that end at her. -/
 def Policy.sameFor (ps : List Nat) (x y : Policy) : Prop :=
   x.ways = y.ways ∧ x.maxLends = y.maxLends ∧ x.cap = y.cap ∧ x.globalRules = y.globalRules ∧
   x.lanesByRight = y.lanesByRight ∧
+  -- after the read (B9): whose agent each agent is, and each agent's lend of a
+  -- right to make lanes (laws 3, 55, 60), for every agent, since `ps` names
+  -- persons only and an act on a part is given none
+  x.agents = y.agents ∧
+  x.makers.filter (fun m => !m.2.1.isPerson) = y.makers.filter (fun m => !m.2.1.isPerson) ∧
   ∀ p ∈ ps,
     x.signedIn.contains p = y.signedIn.contains p ∧
     x.keys.filter (fun k => k.1 == p) = y.keys.filter (fun k => k.1 == p) ∧

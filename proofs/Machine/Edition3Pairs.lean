@@ -29,7 +29,8 @@ Only `Machine.LawsPairs.Fixtures` is imported: every history taken from a
 proof or a pair file is copied here, so that this file does not fall when
 those files fall at the mend.
 
-This file is not in `Machine.lean`: the runner adds it at the freeze.
+This file is in `Machine.lean` (after the read), so `lake build Machine`
+checks every guard; what edition 3 leaves out is checked in its last section.
 -/
 
 namespace Machine.Edition3Pairs
@@ -248,15 +249,8 @@ def k268Twin : Bool := !x268SAg.started.any (fun it => it.id == 501 && x268SAg.h
 
 Law 49: a ceiling on the work of one turn; law 51: no lifetime total. -/
 
-/- proposed shape:
-structure Code where
-  …
-  turnMax : Nat := 16    -- law 49's ceiling on one turn, a value of the code
--/
--- Red (fails by not compiling on edition 2): the code holds a ceiling for one
--- turn.
-def k270Red : Bool := ({} : Code).turnMax > 0
-#guard k270Red
+-- Red: moved after the read to the last section, "Left out of edition 3"
+-- (C22, left out by the map).
 
 -- Twin: no lifetime total: twenty rows of A, one per turn, are all taken.
 def k270Twin : Bool :=
@@ -285,16 +279,8 @@ def k271Twin : Bool :=
   (lineOf [aRow]).answer .v3 b0 aRow == .again T
 #guard k271Twin
 
-/- proposed shape:
-def bytesDigest : List Nat → Nat     -- in the core, the digest that names bytes;
-                                     -- `World.run` keeps the bytes of an upload
-                                     -- only when it is the row's digest
--/
--- Red (fails by not compiling on edition 2): bytes that are not the ones the
--- row's digest (77) names are not kept.
-def k271bRed : Bool :=
-  bytesDigest [1, 2, 3] == 77 || (world [1, 2, 3] [g1, up]).bytes == []
-#guard k271bRed
+-- Red (b): moved after the read to the last section, "Left out of edition 3"
+-- (C21, left out by the map).
 
 -- Twin: the verdicts read no bytes; a refused upload keeps none.
 def k271bTwin : Bool :=
@@ -771,12 +757,35 @@ def xKey (p id : Nat) : Act :=
   { id := own (me p) (Id.ofNat id), sender := me p, place := .person p,
     starts := [{ id := Id.ofNat id, kind := .key, holder := .person p, payload := .body (.num 44) }] }
 
--- Red: D's first key takes T.
-def k308Red : Bool := takesT aBase3 (xKey 4 690)
+/-- The owners' leave for B (person 2) to add a new first key, on the voices
+`v` (from fable's read, `R4/core-read-fable.md`). -/
+def rLeave (v : List Id) : Act :=
+  { id := own (me 1) 670, sender := me 1 7 (some 11), place := .person 2,
+    starts := [{ id := 670, kind := .keyLeave, holder := .person 2, payload := .body .none }],
+    standsOn := v }
+
+/-- B ends her one key, signed by it. -/
+def rDrop : Act := { dropKey with sender := me 2 7 (some 12) }
+
+/-- A's and C's voices for an act of the base, then the act on them. -/
+def rAc (act : List Id → Act) : List Act :=
+  [voice 681 1 101 (act []) (some 100) (some 11),
+   voice 683 3 103 (act []) (some 100) (some 13), act [681, 683]]
+
+-- Red: the owners' leave for a new first key takes T. Changed after the read
+-- (the runner's answer, Q14): both readers hold that law 56 with PASS-3 P15
+-- gives D her first key ever by signing in, so the guard as first written
+-- (`takesT aBase3 (xKey 4 690)`) asked T of her key and not of the owners'
+-- leave.
+def k308Red : Bool := takesT aBase3 (rLeave [])
 #guard k308Red
 
--- Twin: A, who holds a key, adds another without T.
-def k308Twin : Bool := !takesT aBase3 (xKey 1 691)
+-- Twin: D's first key ever takes no T and is taken; A's further key takes
+-- none; B's new first key, on the leave, takes none.
+def k308Twin : Bool :=
+  !takesT aBase3 (xKey 4 690) && (runBase .v3 aBase3 [xKey 4 690]).1.verdicts == [T] &&
+  !takesT aBase3 (xKey 1 691) &&
+  !takesT (runBase .v3 aBase3 ([rDrop] ++ rAc rLeave)).1.state (addKey 655 2 22)
 #guard k308Twin
 
 /-! ## K309. Law 59
@@ -810,18 +819,8 @@ def x309Timer (vs : List Id) : Act :=
   ownerAct 650 (me 1) 100 { seats := threeOwners, T := 2, timer := some 10 } vs
 def x309Voices : State :=
   (run .v3 b0 lane3 [voice 831 1 101 (x309Timer []) (some 100), voice 832 2 102 (x309Timer []) (some 100)]).state
-/-- An ownership of A's that her act does not name (put in by hand: no
-history seats a person twice under `.v3`). -/
-def x309Own : Item :=
-  { id := 698, kind := .ownership, holder := .person 1, payload := .body .none, place := .fixed,
-    root := .person 2 }
-
--- Red (b): an unnamed ownership of hers does not change her owner act's
--- verdict (a state not reached).
-def k309bRed : Bool :=
-  judge .v3 b0 { x309Voices with started := x309Voices.started ++ [x309Own] } (x309Timer [831, 832]) ==
-    judge .v3 b0 x309Voices (x309Timer [831, 832])
-#guard k309bRed
+-- Red (b): moved after the read to the last section, "Left out of edition 3"
+-- (ledger row L1).
 
 -- Twin (b): without it, the owner act is taken.
 def k309bTwin : Bool := judge .v3 b0 x309Voices (x309Timer [831, 832]) == .taken
@@ -994,5 +993,509 @@ def law59Red : Bool :=
 -- Twin: on her own right, her row is taken.
 def law59Twin : Bool := verdicts .v3 b0 lane3 [x59GiveB, g1, row 501 (me 4) 5 301 3] == [T, T, T]
 #guard law59Twin
+
+/-! ## After the read (run 4, stage 1)
+
+The breaks that the two readers of the mended core checked in Lean
+(`R4/core-read-fable.md`, `R4/core-read-neon.md`), each with a guard and its
+twin, keyed `read-<reader>-<n>` by the reader's own number. Fable's B1 and
+neon's B1 are one break, and so are fable's B2 and neon's B11. A break left
+open has its red guard in the last section. Fable's B4 and neon's B5 are
+ledger row L1 and have no guard here; neon's B8c is held wrong (the mend
+report says why); neon's B4b, the lemma that `.v5` takes only what `.v3`
+takes, is dropped. -/
+
+/-! ### read-fable-1, read-neon-1. Laws 2, 54, 55: a refused act sets no lane -/
+
+/-- A stranger's row under an id of hers made for lane 9, on A's ownership. -/
+def rJunk : Act :=
+  { id := .picked (.person 66) 9 1, sender := me 66, place := .part 5,
+    starts := [{ id := 900, kind := .row, holder := .person 66,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some 101 }],
+    standsOn := [101] }
+
+/-- An outsider's empty act under an id of hers made for lane 77. -/
+def rOutsider : Act :=
+  { id := .picked (.person 99) 77 1, sender := { who := .person 99, verifier := 0 },
+    place := .part 5 }
+
+def rARow9 : Act := { row 510 (me 1) 5 101 4 with id := .picked (.person 1) 9 510 }
+
+-- Red: after a refused act, A's row and B's "I am here" are answered as
+-- without it, and in a lane not yet made the maker's act is taken.
+def readFable1Red : Bool :=
+  (run .v3 b0 lane3 [rJunk]).answer .v3 b0 aRow == (run .v3 b0 lane3 []).answer .v3 b0 aRow &&
+  (run .v3 b0 lane3 [rOutsider]).answer .v3 b0 (here 712 1 101) == .judged T &&
+  (verdicts .v3 x305Base {} [rJunk, x305Make]).getLast? == some T
+#guard readFable1Red
+
+-- Twin: once the line has taken an act of lane 0, an id of lane 9 is refused
+-- in the code's name.
+def readFable1Twin : Bool :=
+  verdicts .v3 b0 lane3 [aRow] == [T] && verdicts .v3 b0 lane3 [aRow, rARow9] == [T, R .code]
+#guard readFable1Twin
+
+/-! ### read-neon-10. Law 54: an act sent again is answered, a refused one too -/
+
+-- Red: an act refused for its lane, sent again, is answered with its verdict
+-- and not judged again.
+def readNeon10Red : Bool :=
+  (run .v3 b0 lane3 [x286r3, x286r7]).answer .v3 b0 x286r7 == .again (R .code) &&
+  (run .v3 b0 lane3 [x286r3, x286r7, x286r7]).record.length == 2
+#guard readNeon10Red
+
+-- Twin: the act under the other lane is refused when it first comes; a
+-- taken act sent again is answered.
+def readNeon10Twin : Bool :=
+  verdicts .v3 b0 lane3 [x286r3, x286r7] == [T, R .code] &&
+  (run .v3 b0 lane3 [x286r3]).answer .v3 b0 x286r3 == .again T
+#guard readNeon10Twin
+
+/-! ### read-fable-2, read-neon-11. Laws 32, 56: an unsigned act starts one first key -/
+
+def rBv (h : List Act) : List Verdict := (runBase .v3 aBase3 h).1.verdicts
+
+def rTwoKeys (p a b : Nat) : Act :=
+  { id := own (me p) (Id.ofNat a), sender := me p, place := .person p,
+    starts := [{ id := Id.ofNat a, kind := .key, holder := .person p, payload := .body (.num 44) },
+               { id := Id.ofNat b, kind := .key, holder := .person p, payload := .body (.num 45) }] }
+
+-- Red: D, who holds no key, gets no two keys by one unsigned act; one leave
+-- of the owners lets one key through, not two.
+def readFable2Red : Bool :=
+  rBv [rTwoKeys 4 650 651] != [T] &&
+  (rBv ([rDrop] ++ rAc rLeave ++ [rTwoKeys 2 655 656])).getLast? != some T
+#guard readFable2Red
+
+-- Twin: her second key signed by her first is taken, unsigned it is not; B's
+-- one key on the leave is taken.
+def readFable2Twin : Bool :=
+  rBv [addKey 650 4 44, addKey 651 4 45 (some 44)] == [T, T] &&
+  rBv [addKey 650 4 44, addKey 651 4 45] == [T, R .backed] &&
+  rBv ([rDrop] ++ rAc rLeave ++ [addKey 655 2 22]) == [T, T, T, T, T]
+#guard readFable2Twin
+
+/-! ### read-fable-3 (left open: its red guard is in the last section). Laws 55, 60 -/
+
+def rMk4 : Act :=
+  { id := own (me 1) 641, sender := me 1, place := .person 4,
+    starts := [{ id := 641, kind := .maker, holder := .person 4, payload := .body .none }],
+    standsOn := [101] }
+def rLendM : Act :=
+  { id := own (me 4) 672, sender := me 4, place := .person 4,
+    starts := [{ id := 672, kind := .lent, holder := .agent 9, payload := .body .none,
+                 src := some 641, hangs := true }],
+    standsOn := [641] }
+def rUnkeep : Act := endOf 673 (me 4) (.person 4) [670]
+def rKept : Line × BaseRecord := runBase .v3 aBase3 [rMk4, agentIsHers 670 4 9, rLendM]
+def rUnkept : Line × BaseRecord := runBase .v3 aBase3 [rMk4, agentIsHers 670 4 9, rLendM, rUnkeep]
+def rMake9 (n : Nat) : Act :=
+  { id := .picked (.agent 9) 0 1, sender := agent 9, place := .fixed, stamp := { base := n },
+    starts := [{ id := 1, kind := .lane, holder := .system, payload := .body .none },
+               { id := 2, kind := .ownership, holder := .person 4, payload := .body .none },
+               { id := 3, kind := .ownerState, holder := .agent 9,
+                 payload := .body (.owners { seats := [⟨2, 4, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+
+-- Twin: while the base keeps agent 9 as hers, it makes her lane.
+def readFable3Twin : Bool := verdicts .v3 rKept.2 {} [rMake9 (rKept.2.length - 1)] == [T]
+#guard readFable3Twin
+
+/-! ### read-neon-2. Laws 7, 55, 57: a lend of a right to make lanes, or of a hand
+
+(a) is mended; (b) is left open, its red guard in the last section. -/
+
+def rLendMakerPart5 : Act :=
+  { id := own (me 4) 700, sender := me 4, place := .part 5,
+    starts := [{ id := 700, kind := .lent, holder := .agent 9, payload := .body .none,
+                 src := some 641, hangs := true }],
+    standsOn := [641] }
+def rRevokeMakerPart5 : Act := endOf 701 (me 4) (.part 5) [700] [641]
+def rB2Kept : Line × BaseRecord :=
+  runBase .v3 aBase3 [rMk4, agentIsHers 670 4 9, rLendMakerPart5, agentIsHers 675 1 10]
+def rB2Run : Line × BaseRecord :=
+  runBase .v3 aBase3 [rMk4, agentIsHers 670 4 9, rLendMakerPart5, agentIsHers 675 1 10,
+    rRevokeMakerPart5]
+def rAgentRow (n : Nat) : Act :=
+  ({ id := own (agent 9) 501, sender := agent 9, place := .part 5,
+     starts := [{ id := 501, kind := .row, holder := .agent 9,
+                  payload := .body (.row (.value 1)), slot := some (1, 1), src := some 700 }],
+     standsOn := [700] } : Act).atBasePoint n
+
+-- Red (a): once her lend is ended, the base's newest point does not hold it,
+-- and agent 9 does not both make a lane and write in it on that point.
+def readNeon2aRed : Bool :=
+  !(rB2Run.2.at rB2Run.2.length).makers.any (·.1 == 700) &&
+  verdicts .v3 rB2Run.2 {}
+    [(make 10 (agent 9) 4).atBasePoint rB2Run.2.length, rAgentRow rB2Run.2.length] != [T, T]
+#guard readNeon2aRed
+
+-- Twin (a): while it stands, the newest point holds it, and agent 9 makes the
+-- lane and writes in it.
+def readNeon2aTwin : Bool :=
+  (rB2Kept.2.at rB2Kept.2.length).makers.any (·.1 == 700) &&
+  verdicts .v3 rB2Kept.2 {}
+    [(make 10 (agent 9) 4).atBasePoint rB2Kept.2.length, rAgentRow rB2Kept.2.length] == [T, T]
+#guard readNeon2aTwin
+
+def rB2bState : State := (runBase .v3 aBase3 (x293Hand ++ [agentIsHers 670 4 9])).1.state
+
+-- Twin (b): D lends her hand to her agent in the base's policy.
+def readNeon2bTwin : Bool := judge .v3 [policyOf rB2bState] rB2bState x311Lend == .taken
+#guard readNeon2bTwin
+
+/-! ### read-neon-3. Laws 53, 29 under `.v5`: a voice and an exact cover do not read the act's id -/
+
+def rHandBy1 (vs : List Id) : Act :=
+  { id := .picked (.person 1) 0 660, sender := me 1 7 (some 11), place := .policy,
+    starts := [{ id := 660, kind := .hand, holder := .person 4,
+                 payload := .body (.piece .globalRule) }],
+    standsOn := vs }
+def rHandBy2 (vs : List Id) : Act :=
+  { rHandBy1 vs with id := .picked (.person 2) 0 660, sender := me 2 7 (some 12) }
+def rHandV1 : Act := voice 681 1 101 (Table.v5.idsOf (rHandBy1 [])) (some 100) (some 11)
+def rHandV2 : Act := voice 682 2 102 (Table.v5.idsOf (rHandBy1 [])) (some 100) (some 12)
+
+def rUseExact (nonce : Nat) (v : Nat := 1) : Act :=
+  let gId := itemId (own (me 1) 381) 0
+  let r := rowIn 501 (me 4) 5 381 1 v
+  { r with
+    id := .picked (.person 4) 0 nonce,
+    starts := r.starts.map (fun st => { st with src := some gId }),
+    standsOn := [gId] }
+def rGiveExact : Act :=
+  { id := own (me 1) 381, sender := me 1, place := .part 5,
+    starts := [{ id := 381, kind := .given, holder := .person 4,
+                 payload := .body (.right
+                   ⟨Covers.exact 5 (contentOf (Table.v5.idsOf (rUseExact 501))).digest,
+                    false, true, false⟩),
+                 src := some 101 }],
+    standsOn := [101] }
+
+-- Red: the voices given for A's hand act let it through sent by B; D's row
+-- under the exact cover is taken under another id.
+def readNeon3Red : Bool :=
+  (runBase .v5 aBase3
+    [rHandV1, rHandV2, rHandBy2 [itemId rHandV1.id 0, itemId rHandV2.id 0]]).1.verdicts ==
+    [T, T, T] &&
+  verdicts .v5 b0 lane3 [rGiveExact, rUseExact 999] == [T, T]
+#guard readNeon3Red
+
+-- Twin: sent by A it is taken; under the exact cover the one row is taken and
+-- another row is not.
+def readNeon3Twin : Bool :=
+  (runBase .v5 aBase3
+    [rHandV1, rHandV2, rHandBy1 [itemId rHandV1.id 0, itemId rHandV2.id 0]]).1.verdicts ==
+    [T, T, T] &&
+  verdicts .v5 b0 lane3 [rGiveExact, rUseExact 501] == [T, T] &&
+  (verdicts .v5 b0 lane3 [rGiveExact, rUseExact 502 2]).getLast? != some T
+#guard readNeon3Twin
+
+/-! ### read-neon-4. Law 54 under `.v5`: the record holds the ids the state holds -/
+
+def rLine5 : Line := run .v5 b0 lane3 [voice 811 1 101 (cl []) (some 100)]
+
+-- Red: every voice the state started is one that a taken act of the record
+-- starts, under the same id.
+def readNeon4Red : Bool :=
+  rLine5.state.started.all (fun v =>
+    v.kind != .voice ||
+      rLine5.record.any (fun j =>
+        j.verdict == .taken && j.act.starts.any (fun st => st.kind == .voice && st.id == v.id)))
+#guard readNeon4Red
+
+-- Twin: the voice is taken under both tables, and sent again it is answered.
+def readNeon4Twin : Bool :=
+  rLine5.verdicts == [T] &&
+  (run .v3 b0 lane3 [voice 811 1 101 (cl []) (some 100)]).verdicts == [T] &&
+  rLine5.answer .v5 b0 (voice 811 1 101 (cl []) (some 100)) == .again T
+#guard readNeon4Twin
+
+/-! ### read-neon-6. Law 59: what a refusal says of an item she may not name -/
+
+def rProbeRule (target : Id) : Act :=
+  { id := own (me 4) 901, sender := me 4, place := .part 5,
+    starts := [{ id := 901, kind := .rule, holder := .person 4,
+                 payload := .body (.rule (.valueAtMost 1)), slot := some (0, 0),
+                 replaces := some target }] }
+def rHandBase : Line × BaseRecord := runBase .v3 aBase3 x293Hand
+def rEndHand (target : Id) (p : Nat) : Act :=
+  { id := own (me p) 702, sender := me p, place := .policy, ends := [target] }
+def rVoiceA : Act := voice 811 1 101 (cl []) (some 100)
+def rRowOnVoice (on : List Id) : Act := { rowIn 575 (me 4) 5 301 2 1 with standsOn := on }
+
+-- Red (a): a rule she may not see, named as the one she replaces, is answered
+-- as one that is not there.
+def readNeon6aRed : Bool :=
+  xAfter .v3 b0 lane3 [x252Rule] (rProbeRule 344) == xAfter .v3 b0 lane3 [x252Rule] (rProbeRule 999)
+#guard readNeon6aRed
+
+-- Red (b): an outsider who ends D's hand is answered as for an id not there.
+def readNeon6bRed : Bool :=
+  rHandBase.1.answer .v3 rHandBase.2 (rEndHand 660 5) ==
+    rHandBase.1.answer .v3 rHandBase.2 (rEndHand 999 5)
+#guard readNeon6bRed
+
+-- Red (c): left open; its guard is in the last section.
+
+-- Twin: the outsider's refusal for the rule is not taken; D ends her own
+-- hand; D's row on her right alone is taken.
+def readNeon6Twin : Bool :=
+  xAfter .v3 b0 lane3 [x252Rule] (rProbeRule 344) != .judged T &&
+  rHandBase.1.answer .v3 rHandBase.2 (rEndHand 660 4) == .judged T &&
+  verdicts .v3 b0 lane3 [g1, rVoiceA, rRowOnVoice [301]] == [T, T, T]
+#guard readNeon6Twin
+
+/-! ### read-neon-7. Laws 26, 35, 45: a release as it is narrowed, read whole -/
+
+def rGiveD0 : Act :=
+  { id := own (me 1) 301, sender := me 1, place := .part 0,
+    starts := [{ id := 301, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨0, true, true, true⟩), src := some 101 }],
+    standsOn := [101] }
+def rRel (c : Covers) : Act :=
+  { id := own (me 4) 302, sender := me 4, place := .part 0,
+    starts := [{ id := 302, kind := .release, holder := .reaction 1,
+                 payload := .body (.right ⟨c, true, false, false⟩), src := some 301, hangs := true }],
+    standsOn := [301] }
+def rLendR1 : Act :=
+  { id := own (me 1) 303, sender := me 1, place := .part 1,
+    starts := [{ id := 303, kind := .lent, holder := .reaction 1,
+                 payload := .body (.right ⟨1, false, true, false⟩), src := some 101, hangs := true }],
+    standsOn := [101] }
+def rNarrowRel : Act := xNarrow 305 (me 1) 302 (.reaction 1) ⟨0, false, false, false⟩ [101]
+def rExfilAct : Act :=
+  { id := .caused (.reaction 1) (rowIn 500 (me 1) 0 101 1 42).id,
+    sender := { who := .reaction 1, verifier := 0 }, place := .part 1,
+    starts := [{ id := 501, kind := .row, holder := .reaction 1,
+                 payload := .body (.row (.value 42)), slot := some (1, 1), src := some 303 }],
+    standsOn := [302, 303],
+    cause := some { act := (rowIn 500 (me 1) 0 101 1 42).id, place := some (.part 0), depth := 1 } }
+
+-- Red: a release narrowed to nothing releases nothing; a release that covers
+-- one exact act does not release the part.
+def readNeon7Red : Bool :=
+  (lineOf [rGiveD0, rRel 0, rLendR1, rNarrowRel, rowIn 500 (me 1) 0 101 1 42]).answer
+    .v3 b0 rExfilAct != .judged T &&
+  (lineOf [rGiveD0, rRel (Covers.exact 0 (contentOf aRow).digest), rLendR1,
+    rowIn 500 (me 1) 0 101 1 42]).answer .v3 b0 rExfilAct != .judged T
+#guard readNeon7Red
+
+-- Twin: the release of the whole part, not narrowed, lets the write through.
+def readNeon7Twin : Bool :=
+  (lineOf [rGiveD0, rRel 0, rLendR1, rowIn 500 (me 1) 0 101 1 42]).answer
+    .v3 b0 rExfilAct == .judged T
+#guard readNeon7Twin
+
+/-! ### read-neon-8. Law 21: what stops her clock -/
+
+def rB8Lane (stops : List FixedAct) : State :=
+  { started := threeOwners.map Item.ownership ++
+      [{ id := 100, kind := .ownerState, holder := .system,
+         payload := .body (.owners { seats := threeOwners, T := 2, timer := some 10, stops := stops }),
+         slot := some (0, 0), place := .fixed },
+       { id := 200, kind := .lane, holder := .system, payload := .body .none, place := .fixed }] }
+def rNoChallenge : List FixedAct := [.here, .voice, .ownerAct, .close, .takeBack, .other]
+def rB8Line (stops : List FixedAct) : Line :=
+  run .v3 b0 (rB8Lane stops) [challenge 360 1 101 2, challenge 361 2 102 3]
+def rBegun (answered : Bool) : State :=
+  { started := threeOwners.map Item.ownership ++
+      [{ id := 100, kind := .ownerState, holder := .system,
+         payload := .body (.owners { seats := threeOwners, T := 2, timer := some 10 }),
+         slot := some (0, 0), place := .fixed },
+       { id := 200, kind := .lane, holder := .system, payload := .body .none, place := .fixed },
+       { id := 360, kind := .challenge, holder := .person 1, payload := .body (.person 2),
+         place := .fixed }] ++
+      (if answered then
+        [{ id := 712, kind := .here, holder := .person 2, payload := .body .none, place := .fixed }]
+       else []) }
+
+-- Red (a): where the setting leaves challenges out of what stops her clock,
+-- B's challenge does not stop hers.
+def readNeon8aRed : Bool :=
+  timedOut .v3 (rB8Line rNoChallenge).state.started (rB8Line rNoChallenge).state.sent (some 10)
+    { time := 20 } 2
+#guard readNeon8aRed
+
+-- Red (b): in a begun state that holds B's "I am here" after the challenge,
+-- her time has not run out.
+def readNeon8bRed : Bool :=
+  (rBegun true).wellBegun && !timedOut .v3 (rBegun true).started [] (some 10) { time := 20 } 2
+#guard readNeon8bRed
+
+-- Twin: both challenges are taken; under the default setting B's challenge
+-- stops her clock; with no answer her time runs out.
+def readNeon8Twin : Bool :=
+  (rB8Line rNoChallenge).verdicts == [T, T] &&
+  !timedOut .v3 (rB8Line FixedAct.all).state.started (rB8Line FixedAct.all).state.sent (some 10)
+    { time := 20 } 2 &&
+  (rBegun false).wellBegun && timedOut .v3 (rBegun false).started [] (some 10) { time := 20 } 2
+#guard readNeon8Twin
+
+/-! ### read-neon-9. Law 3: two policies the same for an agent's act -/
+
+-- Red: policies that differ in whose agent agent 9 is, or in an agent's
+-- right to make lanes, are not the same for agent 9's act or agent 1's.
+def readNeon9Red : Bool :=
+  !decide (Policy.sameFor (Act.persons x255Run) { ways := [7], cap := some 1 }
+    { ways := [7], cap := some 1, agents := [(9, 4)] }) &&
+  !decide (Policy.sameFor (Act.persons (x307Write [777]))
+    { ways := [7], signedIn := [1], makers := [(777, .agent 1, 1)] }
+    { ways := [7], signedIn := [1], makers := [] })
+#guard readNeon9Red
+
+-- Twin: policies that differ only in another person's key are the same for
+-- D's row.
+def readNeon9Twin : Bool :=
+  decide (Policy.sameFor (Act.persons x255D) { ways := [7], cap := some 1, keys := [(5, 1)] }
+    { ways := [7], cap := some 1 })
+#guard readNeon9Twin
+
+/-! ### read-neon-12. Law 20: what a closed lane takes -/
+
+def rVoiceEndMissing : Act := voice 371 1 101 (endOf 372 (me 1) .fixed [999]) (some 100)
+def rVoiceEmpty : Act :=
+  voice 373 1 101 { id := own (me 1) 374, sender := me 1, place := .fixed } (some 100)
+
+-- Red: a closed lane takes no narrowing, and no voice for an end of an id
+-- that is not there or for an act that does nothing.
+def readNeon12Red : Bool :=
+  judge .v3 b0 (stateOf ([g1] ++ x293Closed)) x293Nar != .taken &&
+  judge .v3 b0 (stateOf x293Closed) rVoiceEndMissing != .taken &&
+  judge .v3 b0 (stateOf x293Closed) rVoiceEmpty != .taken
+#guard readNeon12Red
+
+-- Twin: in the open lane the narrowing is taken; the closed lane takes a
+-- voice for an end that only takes away (k293cTwin's).
+def readNeon12Twin : Bool :=
+  judge .v3 b0 (stateOf [g1]) x293Nar == .taken &&
+  judge .v3 b0 (stateOf ([g1] ++ x293Closed))
+    (voice 376 1 101 (endOf 377 (me 1) (.part 5) [301]) (some 100)) == .taken
+#guard readNeon12Twin
+
+/-! ### read-neon-13. Law 57: a narrowing sits on the part of what it narrows -/
+
+def rCrossNarrow (pl : Nat) : Act :=
+  { id := own (me 1) 385, sender := me 1, place := .part pl,
+    starts := [{ id := 385, kind := .narrowing, holder := .person 4,
+                 payload := .body (.right ⟨5, false, false, false⟩), src := some 301 }],
+    standsOn := [101] }
+
+-- Red: placed on part 6, A's narrowing of D's right on part 5 is refused.
+def readNeon13Red : Bool := (verdicts .v3 b0 lane3 [g1, rCrossNarrow 6]).getLast? != some T
+#guard readNeon13Red
+
+-- Twin: placed on part 5, it is taken.
+def readNeon13Twin : Bool := verdicts .v3 b0 lane3 [g1, rCrossNarrow 5] == [T, T]
+#guard readNeon13Twin
+
+/-! ### read-neon-14. Law 55: a right to make lanes is one at its root -/
+
+/-- A body-less lend of A's ownership of the base to agent 9 (put in by hand:
+the gate lends a body-less lend only from a right to make lanes). -/
+def rOwnLendBase : State :=
+  { aBase3 with started := aBase3.started ++
+      [{ id := 400, kind := .lent, holder := .agent 9, payload := .body .none,
+         place := .fixed, src := some 101, hangs := true }] }
+
+-- Red (a state not reached): it is no right to make lanes.
+def readNeon14Red : Bool := !(policyOf rOwnLendBase).makers.any (·.1 == 400)
+#guard readNeon14Red
+
+-- Twin: D's lend of her right to make lanes to her agent is one.
+def readNeon14Twin : Bool := (policyOf rKept.1.state).makers.any (·.1 == 672)
+#guard readNeon14Twin
+
+/-! ### read-neon-15. Laws 52, 56: ending the owners' leave takes T, as the table says -/
+
+/-- A leave for D (put in by hand). -/
+def rWithLeave : State :=
+  { aBase3 with started := aBase3.started ++
+      [{ id := 695, kind := .keyLeave, holder := .person 4, payload := .body .none,
+         place := .person 4 }] }
+def rEndLeave : Act := endOf 696 (me 1 7 (some 11)) (.person 4) [695] []
+
+-- Red (a state not reached): ending the leave takes T.
+def readNeon15Red : Bool := takesT rWithLeave rEndLeave
+#guard readNeon15Red
+
+-- Twin: B ending her own key takes none.
+def readNeon15Twin : Bool := !takesT aBase3 rDrop
+#guard readNeon15Twin
+
+/-! ## Left out of edition 3
+
+The red guards of what edition 3 leaves out, each with the line of
+`R4/next-edition.md` that holds it. Each is checked as `#guard !name`, so
+that the file builds and the fault stays in sight; a guard whose shape the
+core does not have is checked as a term that does not elaborate. When a later
+edition closes one, its check here fails, and the guard goes back to its row
+as `#guard name`. -/
+
+/-! ### K270 (C22). next-edition.md: "the code holds no ceiling on the work of one turn"
+
+proposed shape:
+```
+structure Code where
+  …
+  turnMax : Nat := 16    -- law 49's ceiling on one turn, a value of the code
+```
+Red, as written: `def k270Red : Bool := ({} : Code).turnMax > 0`. -/
+#check_failure (({} : Code).turnMax > 0 : Bool)
+
+/-! ### K271b (C21). next-edition.md: "bytes are not held against their digest"
+
+proposed shape:
+```
+def bytesDigest : List Nat → Nat     -- in the core, the digest that names bytes;
+                                     -- `World.run` keeps the bytes of an upload
+                                     -- only when it is the row's digest
+```
+Red, as written: `def k271bRed : Bool := bytesDigest [1, 2, 3] == 77 || (world [1, 2, 3] [g1, up]).bytes == []`. -/
+#check_failure (bytesDigest [1, 2, 3] == 77 || (world [1, 2, 3] [g1, up]).bytes == [] : Bool)
+
+/-! ### K309b (row L1). next-edition.md: "`seatsAccount` refuses an owner act for a live
+ownership of hers that it does not name" -/
+
+/-- An ownership of A's that her act does not name (put in by hand: no
+history seats a person twice under `.v3`). -/
+def x309Own : Item :=
+  { id := 698, kind := .ownership, holder := .person 1, payload := .body .none, place := .fixed,
+    root := .person 2 }
+
+-- Red (b): an unnamed ownership of hers does not change her owner act's
+-- verdict (a state not reached).
+def k309bRed : Bool :=
+  judge .v3 b0 { x309Voices with started := x309Voices.started ++ [x309Own] } (x309Timer [831, 832]) ==
+    judge .v3 b0 x309Voices (x309Timer [831, 832])
+#guard !k309bRed
+
+/-! ### read-fable-3. next-edition.md: "`mayMake` reads the base's makers and never whose agent the maker is" -/
+
+-- Red: once person 4 has ended "agent 9 is hers", agent 9 makes no lane for
+-- her.
+def readFable3Red : Bool :=
+  rUnkept.1.verdicts == [T, T, T, T] &&
+  (rUnkept.2.getLast?.map (·.agents)) == some [] &&
+  verdicts .v3 rUnkept.2 {} [rMake9 (rUnkept.2.length - 1)] != [T]
+#guard !readFable3Red
+
+/-! ### read-neon-2b. next-edition.md: "a lend of a hand, or of a right to make lanes, sits on a part" -/
+
+-- Red (b): D's lend of her hand (which sits in the base's policy) does not
+-- sit on part 5.
+def readNeon2bRed : Bool :=
+  judge .v3 [policyOf rB2bState] rB2bState { x311Lend with place := .part 5 } != .taken
+#guard !readNeon2bRed
+
+/-! ### read-neon-6c. next-edition.md: "a row that names another's voice, which it does not count, is taken" -/
+
+-- Red (c): D's row that names A's voice, which it does not count, is refused,
+-- in the words of an id that is not there.
+def readNeon6cRed : Bool :=
+  (verdicts .v3 b0 lane3 [g1, rVoiceA, rRowOnVoice [301, 811]]).getLast? != some T &&
+  xAfter .v3 b0 lane3 [g1, rVoiceA] (rRowOnVoice [811]) ==
+    xAfter .v3 b0 lane3 [g1, rVoiceA] (rRowOnVoice [999])
+#guard !readNeon6cRed
 
 end Machine.Edition3Pairs
