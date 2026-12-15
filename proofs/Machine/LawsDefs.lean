@@ -157,10 +157,11 @@ def citedVoices (a : Act) (started : List Item) : List Item :=
 at `now`. It starts one thing, the owner state: the current one with those
 seats gone, and T the lower of T and the weight of those who remain. And the
 owners behind its voices win among those who remain. -/
-def removesBySilence (started : List Item) (now : Stamp) (a : Act) (os : OwnerState) : Prop :=
+def removesBySilence (started : List Item) (sent : List Sent) (now : Stamp) (a : Act)
+    (os : OwnerState) : Prop :=
   a.ends ≠ [] ∧ a.starts.length = 1 ∧
   (∀ o ∈ a.ends, ∃ seat ∈ os.seats, seat.id = o ∧
-    timedOut .v3 started os.timer now seat.person = true) ∧
+    timedOut .v3 started sent os.timer now seat.person = true) ∧
   startsState a = some { os with
     seats := os.seats.filter (fun seat => !a.ends.contains seat.id),
     T := min os.T (((os.seats.filter (fun seat => !a.ends.contains seat.id)).map
@@ -169,7 +170,7 @@ def removesBySilence (started : List Item) (now : Stamp) (a : Act) (os : OwnerSt
 
 /-- The act is a removal by silence in the state `s`, at the point `now`. -/
 def isRemovalBySilence (s : State) (now : Stamp) (a : Act) : Prop :=
-  ∃ x os, ownerState s.started = some (x, os) ∧ removesBySilence s.started now a os
+  ∃ x os, ownerState s.started = some (x, os) ∧ removesBySilence s.started s.sent now a os
 
 /-- Laws 17 and 18 on an owner state, said without the core's own check
 (`lawfulState`): T is at least 1 and the owners can reach it; every weight is
@@ -196,7 +197,7 @@ def backedByTheirOwners (l : Line) (now : Stamp) (a : Act) : Prop :=
         ∃ j ∈ l.record, j.verdict = .taken ∧ j.act.sender.who = .person seat.person ∧
           ∃ st ∈ j.act.starts, st.kind = .voice ∧ st.id = v.id) ∧
     (os.family.wins (votersOf a l.state.started) = true ∨
-      removesBySilence l.state.started now a os)
+      removesBySilence l.state.started l.state.sent now a os)
 
 /-- `P` holds of every act that arrives at every line that is reached from a
 well-begun state: at a lane, beside any base, and at the base itself, which

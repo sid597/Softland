@@ -39,7 +39,7 @@ def nonEscalation : Prop :=
       (∀ st ∈ a.starts, st.kind = .key → st.holder = a.sender.who)) ∧
   (∀ (base : BaseRecord) (l : Line) (a : Act) (timer : Option Nat) (now : Stamp) (d : Nat),
     a.sender.who ≠ .person d →
-    timedOut Table.v3 l.state.started timer now d = true →
-    timedOut Table.v3 (l.step Table.v3 base a).state.started timer now d = true)
+    timedOut Table.v3 l.state.started l.state.sent timer now d = true →
+    timedOut Table.v3 (l.step Table.v3 base a).state.started (l.step Table.v3 base a).state.sent timer now d = true)
 
 end Machine.Laws

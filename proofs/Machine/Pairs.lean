@@ -506,7 +506,7 @@ def hClosed : List Act :=
 def idle : Act :=
   { id := own (me 4) 1, sender := me 4, place := .part 5, stamp := { edition := 7 } }
 #guard liveWith Table.v3.staleInLive idle lane3.started lane3.ended &&
-  Backed idle lane3.started lane3.ended (judgingPoint .v3 lane3 idle)
+  Backed idle lane3.started lane3.sent lane3.ended (judgingPoint .v3 lane3 idle)
     (signInsFor .v3 b0 lane3 idle) .v3 && idle.level .v3 lane3.started == 0
 #guard judge .v3 b0 lane3 idle == R .code
 
@@ -1041,9 +1041,9 @@ def removeAtOnce (send : Act → Act) : List Act :=
 -- away would have made `mustTake` false.
 def strayHere : Act := atUnusedPart (here 714 1 101)
 #guard liveWith old.staleInLive strayHere lane3.started lane3.ended &&
-  Backed strayHere lane3.started lane3.ended (judgingPoint old lane3 strayHere)
+  Backed strayHere lane3.started lane3.sent lane3.ended (judgingPoint old lane3 strayHere)
     (signInsFor old b0 lane3 strayHere) old && strayHere.level old lane3.started == 0
-#guard !Backed strayHere lane3.started lane3.ended (judgingPoint .v3 lane3 strayHere)
+#guard !Backed strayHere lane3.started lane3.sent lane3.ended (judgingPoint .v3 lane3 strayHere)
   (signInsFor .v3 b0 lane3 strayHere) .v3
 
 -- anEndSitsWhereWhatItEndsSits: D ends her right on part 5, from part 77

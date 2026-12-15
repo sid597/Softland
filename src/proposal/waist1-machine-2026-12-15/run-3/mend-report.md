@@ -58,3 +58,34 @@ Every new flag is off in `Table.page` and on in `Table.v3`.
 - F021: a draft is recognised by its first owner state's holder; "taken over" is not modelled. `outside` ids share the number space with the lane's ids.
 - `Table.voiceDiesWithState` is now ANDed with the lane's value, and `anyFixedActAnswers` is unread under `stopsBySetting`: retire both. `releasedHere` is unused.
 - Six new flags in `Table`: whether to fold them into one table value per pass.
+
+## The two items (stage 1d)
+
+The judge, from `proofs/`: `lake build Machine.Core Machine.LawsDefs Machine.Pairs Machine.LawsPairs Machine.Laws` is clean (67 jobs), and `lake env lean Machine/Edition2Pairs.lean` prints nothing: `f020Red` and `f025Red` pass, with their twins, and no guard or twin that passed before fails. `Edition2Pairs.lean` is not changed at all. Base: the mend at `12b9a773`. Nothing is left red.
+
+### `f020Red` (laws 17, 21): any taken act of hers stops her clock
+
+- **What the core does now.** `State` has a fourth fold of the taken acts, `sent : List Sent`: for each taken act on the fixed path, who sent it, what it ended, and how many items the line had started before it (`State.take` writes it). `timedOut` reads it (`stoppedBySent`, under `stopsBySetting`): a challenge against her does not count when an act of hers, taken after it, ended a voice of hers (the taking back) or the lane (a close she sends), where the owner state's `stops` holds that kind. Her "I am here", voice, challenge and owner act stop it as before, by their items.
+- **Turned from the mender's view.** The mender said the clock should read the line's record. It reads a fold in the state instead. Ground: the three functions read folds of the taken acts and never the record (§3), `judge` takes a `State`, and the laws are said of `judge` on any state. `sent` is the part of the record the clock needs (taken, on the fixed path), kept the way the other three components are. It is not a mark item: nothing is added to `started`.
+- **Drawn at read.** `sent` keeps no kind of act. Whether an entry is a taking back or a close is drawn when the clock reads, from what the act ended, so the setting `stops` can change without the fold changing.
+- **Not a default argument.** `sent` is a required argument beside `started` in `timedOut`, `bySilence`, `tBacked`, `endBacked`, `startBacked`, `Backed` and `restsOnSilence`. With a default of none, a statement of the form "`Backed` holds, so the act is taken" would have gone on compiling and become false (a removal by silence of an owner who took a voice back).
+- **Tried to break it** (`proofs/.lake/scratch/twoitems-full.lean`): her taking back before the challenge does not stop the clock; A's taking back of A's voice and a close that A sends do not stop B's clock.
+- **Left as it is, for the next edition.** (1) The four item kinds still stop the clock through `answers` and the holder-is-sender check the mender called thin; all six could be read from `sent` and that check retired. (2) A voice sent on a lend of her ownership (`voiceLent`) and taken back by the agent does not stop her clock: the sender is not her. No law says. (3) `sent` is written under every table and read only under `stopsBySetting`; no new flag. (4) `viewOf` shows nothing of `sent`; I did not check the other readers.
+
+### `f025Red` (laws 26, 29): a permission that covers one exact act
+
+- **The choice: the digest, not the id, not the whole content.** Law 29 says "one exact act". An id alone does not make it exact: the holder picks what she sends under it. The whole content is what made the types loop, and it is more than the law asks. Law 54 already has the line keep a digest beside the id. So `Covers` is `part n` or `exact part digest`, and `Right.covers : Covers`. The combined type definition was not tried.
+- **What the digest is of.** The act's content as a voice agrees to it (`contentOf`: place, starts, ends), which is what the guard hands over. Not the act's id and not its sender: the law leaves open whether the id is covered too, and this pins less. It is used once only because ids are once (law 54).
+- **The guard's text is unchanged.** `Covers.act (c : Content)` builds the cover from a content, so `covers := .act (contentOf f025Exact)` compiles as written. The "proposed shape" comment above it in `Edition2Pairs.lean` still says `act (c : Content)`; it was not mine to change.
+- **The gate.** `writeOk` asks `Right.reaches`: a part cover reaches every act of its part, an exact cover only the act whose content has its digest. `Right.within` also asks `Covers.within`: an exact act is within its part and within itself, a part is not within an exact act. No flag: every right before this was a part cover, and those behave as before.
+- **Tried to break it** (same scratch file): the same row under another item id, the exact act from another sender, and a lend of the whole part from the exact-act permission are each refused; the exact act sent twice is answered, not judged again.
+- **This session's choices, open.** (1) `Digest` is the content written out flat (its `Repr` text): the model has no hash. It refers to none of the core's types, which is what breaks the loop, but equal digests cannot be proved to mean equal contents: a theorem can say "taken on an exact cover, so the digests are equal", no more. The next edition should give the digest a type the store's law names. (2) The cover carries the part beside the digest so that `Right.part` stays total (`rightOn`, the statements and `Pairs` read it); a cover whose part is not the act's place reaches nothing. (3) `see` on an exact cover still reads the whole part: the law does not say what see means for one act. (4) A narrowing keeps the cover; narrowing a part down to one exact act is not modelled.
+
+### Forced changes (syntax, meaning kept)
+
+- `Backed a S.started S.ended …` → `Backed a S.started S.sent S.ended …`: `Statements.lean` (1), `Laws/D_Owners` (2), `Pairs` (3), `LawsPairs/D_Owners` (2).
+- `timedOut t E.started …` → `timedOut t E.started E.sent …`: `Laws/T_NonEscalation` (2), `Laws/D_Owners` (3), `LawsPairs/D_Owners` (1), `LawsPairs/Fixtures` (`bIsOut`, which is how `f020`'s guards read the clock).
+- `removesBySilence` (`LawsDefs`) and `silent` (`LawsPairs/Fixtures`) take `sent` beside `started`, and so do their callers: `LawsDefs` (2), `Laws/D_Owners` (3), `LawsPairs/Fixtures` (2).
+- `restsOnSilence … s.started s.sent …`: `Statements.lean` (1), `LawsPairs/D_Owners` (1).
+- `Right.part` is now a function of `covers`, not a field; `⟨5, true, true, false⟩` and `⟨p, …⟩` still read as part covers (a numeral and a `Nat` coerce to `Covers`). No file outside the core changed for it.
+- Not in the judge and not touched: `Machine/Proofs/`, which reads `timedOut` and `Backed` with the old arguments.

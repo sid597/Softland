@@ -346,7 +346,7 @@ part (law 39). -/
 def mustTake : Prop :=
   ∀ t ∈ [Table.v3, Table.page], ∀ (base : BaseRecord) (s : State) (a : Act),
     liveWith t.staleInLive a s.started s.ended = true →
-    Backed a s.started s.ended (judgingPoint t s a) (signInsFor t base s a) t = true →
+    Backed a s.started s.sent s.ended (judgingPoint t s a) (signInsFor t base s a) t = true →
     a.starts.length + a.ends.length + a.standsOn.length ≤ t.code.maxAct →
     (a.starts ≠ [] ∨ a.ends ≠ []) →
     a.level t s.started = 0 →
@@ -959,7 +959,7 @@ def aClosedLaneKeepsItsOwnersButForSilence : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act),
     openOf s = .closed → (startsState a).isSome = true →
     judge Table.v3 base s a = .taken →
-    restsOnSilence Table.v3 a s.started (judgingPoint Table.v3 s a) = true
+    restsOnSilence Table.v3 a s.started s.sent (judgingPoint Table.v3 s a) = true
 
 /-- Law 20 (**pending L23**). What a closed lane still takes. In the lane of
 three, after its close, every act of a history is taken, and among them are a

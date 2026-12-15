@@ -128,18 +128,56 @@ def Place.owner? : Place → Option Party
   | .person p => some (.person p)
   | _ => none
 
+/-- The digest of what an act says (law 54), as a permission that covers one
+exact act holds it (law 29). The model has no hash: the digest is the content
+written out flat (`Content.digest`), so it refers to none of the core's types
+and two contents have one digest exactly when they are written alike. -/
+structure Digest where
+  flat : String
+deriving DecidableEq, Repr
+
+/-- What a permission covers (law 29): one value. A part by default; one exact
+act is one value of it, held as the part the act sits in and the digest of
+what it says. Whether the act's id is covered too is not said: here it is not
+(the less pinned). -/
+inductive Covers where
+  | part (n : Nat)
+  | exact (part : Nat) (digest : Digest)
+deriving DecidableEq, Repr
+
+instance : OfNat Covers n := ⟨.part n⟩
+instance : Coe Nat Covers := ⟨.part⟩
+
+/-- The part a cover lies in. -/
+def Covers.partOf : Covers → Nat
+  | .part n => n
+  | .exact n _ => n
+
+/-- `c` is no wider than `d`: the same part, and one exact act is within its
+part and within itself. -/
+def Covers.within : Covers → Covers → Bool
+  | .part n, .part m => n == m
+  | .exact n _, .part m => n == m
+  | .exact n x, .exact m y => n == m && x == y
+  | .part _, .exact _ _ => false
+
 /-- A right on one part: see and write are separate (law 29); `give` is the
-right to give it to a person (law 24). -/
+right to give it to a person (law 24). **Fourth pass, law 29**: what it covers
+is one value, a part or one exact act in a part. -/
 structure Right where
-  part : Nat
+  covers : Covers
   see : Bool := false
   write : Bool := false
   give : Bool := false
 deriving DecidableEq, Repr
 
+/-- The part a right is on. -/
+def Right.part (r : Right) : Nat := r.covers.partOf
+
 /-- `r` is no wider than `s`. -/
 def Right.within (r s : Right) : Bool :=
-  r.part == s.part && (!r.see || s.see) && (!r.write || s.write) && (!r.give || s.give)
+  r.part == s.part && (!r.see || s.see) && (!r.write || s.write) && (!r.give || s.give) &&
+    r.covers.within s.covers
 
 /-! ## Act ids (law 54) -/
 
@@ -322,14 +360,28 @@ structure Item extends StartOf Payload where
   root : Party := .system
 deriving DecidableEq, Repr
 
-/-- The three things the three functions read (§3), each a fold of the taken
-acts. The fourth, the record of the acts the line has judged, is in `Line`:
-the step reads it before any of the three functions, and none of them reads
-it. -/
+/-- A taken act on the fixed path, as the clock reads it (law 21): who sent
+it, what it ended, and how many items the line had started before it. What the
+act started is in `started`. The kind of act is not kept: the clock draws it
+when it reads. -/
+structure Sent where
+  who : Party
+  ends : List Id
+  before : Nat
+deriving DecidableEq, Repr
+
+/-- What the three functions read (§3), each a fold of the taken acts: the
+three components and, since the fourth pass, `sent`, the taken acts on the
+fixed path as the clock reads them (law 21). The record of the acts the line
+has judged is in `Line`: the step reads it before any of the three functions,
+and none of them reads it. -/
 structure State where
   started : List Item := []
   ended : List Id := []
   reached : List (Place × Stamp) := []
+  /-- **Fourth pass, law 21.** The taken acts on the fixed path, as the clock
+  reads them: a fold of the taken acts, as the three above are. -/
+  sent : List Sent := []
 deriving DecidableEq, Repr
 
 /-! ## An act (§4) -/
@@ -939,6 +991,22 @@ def bodyOf (st : Start) : Option (StartOf Body) :=
 def contentOf (a : Act) : Content :=
   ⟨a.place, a.starts.filterMap bodyOf, a.ends⟩
 
+/-- The digest of a content (laws 29, 54): the content written out flat. -/
+def Content.digest (c : Content) : Digest := ⟨toString (repr c)⟩
+
+/-- The cover of one exact act (law 29), from what the act says: the part it
+sits in and its digest. An act outside every part is covered by no right
+(`rightOn`). -/
+def Covers.act (c : Content) : Covers :=
+  .exact (match c.place with | .part n => n | _ => 0) c.digest
+
+/-- Law 29: a right reaches an act when the act is in what the right covers:
+any act of its part, or the one exact act. -/
+def Right.reaches (r : Right) (a : Act) : Bool :=
+  match r.covers with
+  | .part _ => true
+  | .exact _ d => (contentOf a).digest == d
+
 /-- An act sits where the table says (§11): each kind it starts sits at its
 place, and what it ends sits there too. A kind of a person's record sits in
 its holder's. The place is not the sender's to choose. -/
@@ -1008,14 +1076,28 @@ def openChallengesBy (t : Table) (p : Nat) (stops : List FixedAct) : List Item �
 def openChallenges (t : Table) (p : Nat) (l : List Item) : List Item :=
   openChallengesBy t p FixedAct.all l
 
+/-- Law 21: a taken act of hers on the fixed path that leaves no item of hers
+stops her clock too: the taking back of a voice of hers, and a close that she
+sends. They are read from the fold of the taken acts on the fixed path: an
+act of hers, taken after the challenge, that ends a voice of hers or the
+lane, where the owner state's `stops` holds that kind of act. -/
+def stoppedBySent (started : List Item) (sent : List Sent) (stops : List FixedAct) (p : Nat)
+    (ch : Item) : Bool :=
+  let pos := started.findIdx (fun x => x.id == ch.id)
+  sent.any (fun e =>
+    e.who == .person p && pos < e.before &&
+      e.ends.any (fun i => (find started i).any (fun it =>
+        (stops.contains .takeBack && it.kind == .voice && it.holder == .person p) ||
+        (stops.contains .close && it.kind == .lane))))
+
 /-- Her time has run out: some open challenge started at least the set time
 before now. A second challenge changes nothing (**L7**: law 21).
 
 **P16.** Law 58 lets a door's time be a set distance behind and a set distance
 ahead, so this can hold that much before the set time has truly passed. The
 gate adds no margin: the law as written. -/
-def timedOut (t : Table) (started : List Item) (timer : Option Nat) (now : Stamp)
-    (p : Nat) : Bool :=
+def timedOut (t : Table) (started : List Item) (sent : List Sent) (timer : Option Nat)
+    (now : Stamp) (p : Nat) : Bool :=
   match timer with
   | none => false
   | some set =>
@@ -1029,21 +1111,23 @@ def timedOut (t : Table) (started : List Item) (timer : Option Nat) (now : Stamp
          | some o => started.dropWhile (fun it => it.id != o)
          | none => [])
       else started
-    (openChallengesBy t p stops since).any (fun ch => ch.stamp.time + set ≤ now.time)
+    (openChallengesBy t p stops since).any (fun ch =>
+      ch.stamp.time + set ≤ now.time &&
+        !(t.stopsBySetting && stoppedBySent started sent stops p ch))
 
 /-- A removal by silence (law 21): the act ends only ownerships whose time
 has run out, and its new state changes nothing else: T becomes the lower of T
 and the weight of those who remain. Its voices then need only win in the
 reduced sets (§9). -/
-def bySilence (t : Table) (a : Act) (started : List Item) (now : Stamp) (os : OwnerState)
-    (voters : List Id) : Bool :=
+def bySilence (t : Table) (a : Act) (started : List Item) (sent : List Sent) (now : Stamp)
+    (os : OwnerState) (voters : List Id) : Bool :=
   match startsState a with
   | none => false
   | some os' =>
     let rest := os.seats.filter (fun s => !a.ends.contains s.id)
     !a.ends.isEmpty && a.starts.length == 1 &&
     a.ends.all (fun o =>
-      os.seats.any (fun s => s.id == o && timedOut t started os.timer now s.person)) &&
+      os.seats.any (fun s => s.id == o && timedOut t started sent os.timer now s.person)) &&
     os' == { os with seats := rest,
                      T := min os.T ((rest.map (·.weight)).foldl (· + ·) 0) } &&
     (os.family.silence a.ends).wins voters
@@ -1089,7 +1173,8 @@ How a voice is tied to its owner state:
 - before the third pass, by the state the act stands on, which the voice
   names with the content. With **P2** (`tActsOnState`) every T-act has to
   stand on the state; without it only an owner act has to. -/
-def tBacked (t : Table) (a : Act) (started : List Item) (now : Stamp) : Bool :=
+def tBacked (t : Table) (a : Act) (started : List Item) (sent : List Sent)
+    (now : Stamp) : Bool :=
   match ownerState started with
   | none => false
   | some (sid, os) =>
@@ -1108,7 +1193,7 @@ def tBacked (t : Table) (a : Act) (started : List Item) (now : Stamp) : Bool :=
             else under == (if onState then some sid else none))
        | _ => false) &&
       v.src.any (fun o => os.seats.any (fun s => s.id == o))) &&
-    (os.family.wins voters || bySilence t a started now os voters)
+    (os.family.wins voters || bySilence t a started sent now os voters)
 
 /-- An owner act states the whole change (law 17): every seat is a live
 ownership it keeps or one it starts, and every live ownership is a seat or is
@@ -1294,8 +1379,8 @@ def payloadOk (t : Table) (a : Act) (started : List Item) (ended : List Id) (si 
   | _, _ => false
 
 /-- "An end is sent by one of those the table lets end that id." -/
-def endBacked (t : Table) (a : Act) (started : List Item) (ended : List Id) (now : Stamp)
-    (e : Id) : Bool :=
+def endBacked (t : Table) (a : Act) (started : List Item) (sent : List Sent)
+    (ended : List Id) (now : Stamp) (e : Id) : Bool :=
   match find started e with
   | none => false
   | some it =>
@@ -1321,27 +1406,28 @@ def endBacked (t : Table) (a : Act) (started : List Item) (ended : List Id) (now
           a.standsOn.contains j && (find started j).any (fun x => x.holder == a.sender.who))
       | .recordOwner => a.place.owner? == some a.sender.who && it.place == a.place
       | .oneOwner => ownsNow a started
-      | .winning => tBacked t a started now
+      | .winning => tBacked t a started sent now
       | .ownerAct => (startsState a).any (fun os => !os.seats.any (fun s => s.id == e))
       | .handed =>
         (stood a started).any (fun h => h.kind == .hand && h.payload == .body (.piece it.kind)))
 
 /-- "What she stands on covers what she does", for one start. -/
-def startBacked (t : Table) (a : Act) (started : List Item) (ended : List Id) (now : Stamp)
-    (si : SignIns) (st : Start) (outside : List Id := []) : Bool :=
+def startBacked (t : Table) (a : Act) (started : List Item) (sent : List Sent)
+    (ended : List Id) (now : Stamp) (si : SignIns) (st : Start) (outside : List Id := []) : Bool :=
   let e := t.entry st.kind
   let mine := stood a started
   let srcItem := st.src.bind (fun i => mine.find? (fun it => it.id == i))
   let srcRight := srcItem.bind (fun it => rightNow started it a.place)
   -- in a draft an agent stands on its lend in the base (laws 3, 55)
-  let writeOk := srcRight.any (·.write) || st.src.any outside.contains
+  -- law 29: a right that covers one exact act lets only that act through
+  let writeOk := srcRight.any (fun r => r.write && r.reaches a) || st.src.any outside.contains
   let seeOk := mine.any (fun it => (rightNow started it a.place).any (·.see)) ||
     !outside.isEmpty
   -- the first owner state of a lane, in its making act (law 55)
   let birth := makes t a started && st.kind == .ownerState && st.slot == some (0, 0)
   -- law 52: giving a permission from an ownership takes one owner, or T
   let ownerGives := fun (it : Item) =>
-    it.kind != .ownership || t.ownerGive == .one || tBacked t a started now
+    it.kind != .ownership || t.ownerGive == .one || tBacked t a started sent now
   (!e.baseOnly || inBase t started) &&
   (match e.lasts with
    | .whileSource => st.hangs && st.src.isSome && st.slot.isNone
@@ -1391,7 +1477,7 @@ def startBacked (t : Table) (a : Act) (started : List Item) (ended : List Id) (n
            | .agent n, .person p => si.agents.contains (n, p)
            | _, _ => false)
       | _, _, _ => false)
-   | .mayEnd => st.src.any (fun i => endBacked t a started ended now i)
+   | .mayEnd => st.src.any (fun i => endBacked t a started sent ended now i)
    | .upload =>
      st.holder == (if t.holdOfRoot then actRoot a started else a.sender.who) &&
        st.src.any (fun r => a.starts.any (fun x =>
@@ -1403,11 +1489,11 @@ def startBacked (t : Table) (a : Act) (started : List Item) (ended : List Id) (n
    | .ownerAct =>
      (startsState a).any (fun os =>
        os.seats.any (fun s => s.id == st.id && st.holder == .person s.person))
-   | .winning => tBacked t a started now || birth
-   | .winningOrWrite => tBacked t a started now || writeOk
+   | .winning => tBacked t a started sent now || birth
+   | .winningOrWrite => tBacked t a started sent now || writeOk
    | .winningOrHanded =>
      -- W, or the holder of a hand of this piece of the policy (law 22, **L24**)
-     tBacked t a started now ||
+     tBacked t a started sent now ||
        mine.any (fun it =>
          (it.kind == .hand || it.kind == .lent) && it.payload == .body (.piece st.kind))
    | .herself => ownsNow a started || (st.kind == .voice && voiceLentBy a started st)
@@ -1453,8 +1539,8 @@ def holdsKey (who : Party) (started : List Item) (ended : List Id) : Bool :=
 
 /-- **Backed.** Inputs: the act; started; ended; the judging point; the
 base's sign-in ways, keys and longest chain of lends at it; the table. -/
-def Backed (a : Act) (started : List Item) (ended : List Id) (now : Stamp) (si : SignIns)
-    (t : Table) (outside : List Id := []) : Bool :=
+def Backed (a : Act) (started : List Item) (sent : List Sent) (ended : List Id) (now : Stamp)
+    (si : SignIns) (t : Table) (outside : List Id := []) : Bool :=
   -- the act sits where the table says
   placed t a started &&
   -- the sender is who the act says; the door and the core's runner sign in
@@ -1473,8 +1559,8 @@ def Backed (a : Act) (started : List Item) (ended : List Id) (now : Stamp) (si :
     !(it.kind == .ownership || it.kind == .given || it.kind == .lent) ||
       it.holder == a.sender.who) &&
   -- what she stands on covers what she does
-  a.starts.all (fun st => startBacked t a started ended now si st outside) &&
-  a.ends.all (endBacked t a started ended now)
+  a.starts.all (fun st => startBacked t a started sent ended now si st outside) &&
+  a.ends.all (endBacked t a started sent ended now)
 
 /-! ## Allowed (§5, §6) — the act; the sender's view of its place; the lane's
 "open"; the policy at the judging point with the base's record of the persons
@@ -1693,16 +1779,17 @@ def Act.level (t : Table) (started : List Item) (a : Act) : Nat :=
 
 /-- An owner act that rests on silence (law 21), at the point it is judged
 at. -/
-def restsOnSilence (t : Table) (a : Act) (started : List Item) (now : Stamp) : Bool :=
+def restsOnSilence (t : Table) (a : Act) (started : List Item) (sent : List Sent)
+    (now : Stamp) : Bool :=
   match ownerState started with
-  | some (_, os) => bySilence t a started now os (votersOf a started)
+  | some (_, os) => bySilence t a started sent now os (votersOf a started)
   | none => false
 
 /-- The level the refusers are given. Where a closed lane takes a removal by
 silence (law 20), an owner act that rests on silence is at level 0: close does
 not reach it, and every other owner act stays at level 1. -/
 def levelAt (t : Table) (s : State) (now : Stamp) (a : Act) : Nat :=
-  if (t.closedTakesSilence && restsOnSilence t a s.started now) ||
+  if (t.closedTakesSilence && restsOnSilence t a s.started s.sent now) ||
       (t.closedTakesTimerOn && timerOnShape s.started (contentOf a)) then 0
   else a.level t s.started
 
@@ -1804,7 +1891,7 @@ def judge (t : Table) (base : BaseRecord) (s : State) (a : Act) : Verdict :=
       (t.hiddenIsMissing &&
         !a.ends.all (fun e => (find s.started e).all (seesItem s a.sender.who))) then
     .refused .live
-  else if !Backed a s.started s.ended now si t outside then
+  else if !Backed a s.started s.sent s.ended now si t outside then
     .refused (if placed t a s.started then .backed else .code)
   else
     match refuser a (viewOf t s a pol.agents) (openFor t s) pol (levelAt t s now a) t.code with
@@ -1825,7 +1912,9 @@ def State.take (s : State) (a : Act) (now : Stamp) (root : Party := actRoot a s.
                 lentFrom := if isPermission st.kind && st.hangs then st.src else none }),
     ended := s.ended ++ a.ends,
     reached := (a.place, now.later (reachedOf s a.place)) ::
-      s.reached.filter (fun r => r.1 != a.place) }
+      s.reached.filter (fun r => r.1 != a.place),
+    sent := if a.place == .fixed then s.sent ++ [⟨a.sender.who, a.ends, s.started.length⟩]
+            else s.sent }
 
 /-- The three functions and the three components: what one act does to a
 state. The line's record is read in `Line.step`. -/

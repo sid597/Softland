@@ -139,7 +139,7 @@ def heavyA (t : Nat) (v : List Id) : Act :=
 #guard liveWith Table.v3.staleInLive (heavyA 4 [811, 812])
     (stateOf ((passTwo (heavyA 4)).take 2)).started
     (stateOf ((passTwo (heavyA 4)).take 2)).ended &&
-  Backed (heavyA 4 [811, 812]) (stateOf ((passTwo (heavyA 4)).take 2)).started
+  Backed (heavyA 4 [811, 812]) (stateOf ((passTwo (heavyA 4)).take 2)).started (stateOf ((passTwo (heavyA 4)).take 2)).sent
     (stateOf ((passTwo (heavyA 4)).take 2)).ended {} pol0.toSignIns .v3
 
 -- aLimitAppliesOnlyToWritesAndGives: with a limit of 0 on part 5 a rule, a
@@ -226,7 +226,7 @@ def sSilent : State := (run .v3 b0 lane3t (hCapture 10 |>.take 3)).state
 #guard silentIn sSilent { time := 10 } (removeBC [363] 10) &&
   (ownerState sSilent.started).any (fun x => x.2.meetsLaws17And18)
 #guard liveWith Table.v3.staleInLive (removeBC [363] 10) sSilent.started sSilent.ended &&
-  Backed (removeBC [363] 10) sSilent.started sSilent.ended { time := 10 } pol0.toSignIns .v3
+  Backed (removeBC [363] 10) sSilent.started sSilent.sent sSilent.ended { time := 10 } pol0.toSignIns .v3
 #guard judge .v3 b0 sSilent (removeBC [363] 10) == T
 #guard verdicts .v3 b0 lane3t (hShut ++ hStill.drop 3) == [T, T, T, T, T, T, T, T, T]
 #guard !silentIn sSilent { time := 9 } (removeBC [363] 9)
@@ -235,7 +235,7 @@ def sSilent : State := (run .v3 b0 lane3t (hCapture 10 |>.take 3)).state
 -- checks it, agree on these acts
 #guard [(9, removeBC [363] 9), (10, removeBC [363] 10), (10, cl [363]), (10, removeC [363])].all
   (fun x => silentIn sSilent { time := x.1 } x.2 ==
-    restsOnSilence .v3 x.2 sSilent.started { time := x.1 })
+    restsOnSilence .v3 x.2 sSilent.started sSilent.sent { time := x.1 })
 
 /-- A's removal of B and C, with another new state than law 21's. -/
 def removeInto (os : OwnerState) (ends : List Id := [102, 103]) (v : List Id := [363]) : Act :=
@@ -287,7 +287,7 @@ def hSilentFor (act : Act) : List Act :=
 #guard verdicts .v3 b0 lane3s [challenge 361 1 101 2 {} (some 11), here 365 2 102] ==
   [T, R .backed]
 #guard timedOut .v3
-  (run .v3 b0 lane3s [challenge 361 1 101 2 {} (some 11), here 365 2 102]).state.started
+  (run .v3 b0 lane3s [challenge 361 1 101 2 {} (some 11), here 365 2 102]).state.started (run .v3 b0 lane3s [challenge 361 1 101 2 {} (some 11), here 365 2 102]).state.sent
   (some 10) { time := 100 } 2
 
 -- anIAmHereIsTakenWhileSheOwns: in a closed lane whose part has a limit of 0

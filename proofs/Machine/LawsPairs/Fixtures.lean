@@ -34,10 +34,11 @@ def addOwner (p : Nat) (signatures : Bool) (v : List Id) : Act :=
   ownerAct 900 (me 1) 100 (osPlus p signatures) v [⟨104, p, 1⟩]
 
 /-- `removesBySilence`, by evaluation. -/
-def silent (started : List Item) (now : Stamp) (a : Act) (os : OwnerState) : Bool :=
+def silent (started : List Item) (sent : List Sent) (now : Stamp) (a : Act) (os : OwnerState) :
+    Bool :=
   !a.ends.isEmpty && a.starts.length == 1 &&
   a.ends.all (fun o => os.seats.any (fun seat =>
-    seat.id == o && timedOut .v3 started os.timer now seat.person)) &&
+    seat.id == o && timedOut .v3 started sent os.timer now seat.person)) &&
   startsState a == some { os with
     seats := os.seats.filter (fun seat => !a.ends.contains seat.id),
     T := min os.T (((os.seats.filter (fun seat => !a.ends.contains seat.id)).map
@@ -46,7 +47,7 @@ def silent (started : List Item) (now : Stamp) (a : Act) (os : OwnerState) : Boo
 
 /-- `isRemovalBySilence`, by evaluation. -/
 def silentIn (s : State) (now : Stamp) (a : Act) : Bool :=
-  (ownerState s.started).any (fun x => silent s.started now a x.2)
+  (ownerState s.started).any (fun x => silent s.started s.sent now a x.2)
 
 /-- A's "I am here", signed with her key 11. -/
 def hereA : Act := here 712 1 101 {} 7 (some 11)
@@ -56,7 +57,8 @@ def ruleAt5 : Act := control 341 (me 1) 101 5 .rule (.rule (.valueAtMost 5))
 
 /-- Whether B's time has run out at time `now`, with the timer at 10. -/
 def bIsOut (h : List Act) (now : Nat) : Bool :=
-  timedOut .v3 (run .v3 b0 lane3t h).state.started (some 10) { time := now } 2
+  let s := (run .v3 b0 lane3t h).state
+  timedOut .v3 s.started s.sent (some 10) { time := now } 2
 
 /-- A limit of 2 on part 5. -/
 def limit2 : Act := control 340 (me 1) 101 5 .limit (.num 2)
@@ -74,6 +76,6 @@ def backed (l : Line) (now : Stamp) (a : Act) : Bool :=
         l.record.any (fun j =>
           j.verdict == .taken && j.act.sender.who == .person seat.person &&
           j.act.starts.any (fun st => st.kind == .voice && st.id == v.id)))) &&
-    (os.family.wins (votersOf a l.state.started) || silent l.state.started now a os)
+    (os.family.wins (votersOf a l.state.started) || silent l.state.started l.state.sent now a os)
 
 end Machine.LawsPairs

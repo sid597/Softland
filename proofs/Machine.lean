@@ -16,4 +16,5 @@ import Machine.Proofs.ThirdPass
 import Machine.Proofs.Check
 import Machine.Laws
 import Machine.LawsPairs
+import Machine.Edition2Pairs
 import Machine.Proofs.LawsCheck

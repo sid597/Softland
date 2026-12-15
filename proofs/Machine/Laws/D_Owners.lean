@@ -77,7 +77,7 @@ def anActThatTakesTPassesInOneWay : Prop :=
         v.payload = .names (contentOf a) (some x) ∧
         ∃ seat ∈ os.seats, v.src = some seat.id) ∧
       (os.family.wins (votersOf a s.started) = true ∨
-        removesBySilence s.started (judgingPoint Table.v3 s a) a os)
+        removesBySilence s.started s.sent (judgingPoint Table.v3 s a) a os)
 
 /-- Laws 21, 53 (**pending section L**: "the three defaults of law 53", for
 "it cannot be lent" and for the owner state it is given under; **P18**, for
@@ -126,7 +126,7 @@ def anOwnerActIsJudgedByTheStateItLeaves : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (x : Id) (os os' : OwnerState),
     ownerState s.started = some (x, os) → openOf s ≠ .closed →
     liveWith Table.v3.staleInLive a s.started s.ended = true →
-    Backed a s.started s.ended (judgingPoint Table.v3 s a) (signInsFor Table.v3 base s a)
+    Backed a s.started s.sent s.ended (judgingPoint Table.v3 s a) (signInsFor Table.v3 base s a)
       Table.v3 = true →
     a.starts.length + a.ends.length + a.standsOn.length ≤ Table.v3.code.maxAct →
     statesOf a = [os'] →
@@ -232,10 +232,10 @@ def aRemovalBySilenceIsTaken : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (x : Id) (os : OwnerState),
     ownerState s.started = some (x, os) → os.meetsLaws17And18 = true →
     liveWith Table.v3.staleInLive a s.started s.ended = true →
-    Backed a s.started s.ended (judgingPoint Table.v3 s a) (signInsFor Table.v3 base s a)
+    Backed a s.started s.sent s.ended (judgingPoint Table.v3 s a) (signInsFor Table.v3 base s a)
       Table.v3 = true →
     a.starts.length + a.ends.length + a.standsOn.length ≤ Table.v3.code.maxAct →
-    removesBySilence s.started (judgingPoint Table.v3 s a) a os →
+    removesBySilence s.started s.sent (judgingPoint Table.v3 s a) a os →
     (∃ seat ∈ os.seats, seat.id ∉ a.ends) →
     judge Table.v3 base s a = .taken
 
@@ -252,7 +252,7 @@ def aRemovalWithoutTheVoicesRestsOnSilence : Prop :=
     judge Table.v3 base s a = .taken →
     ownerState s.started = some (x, os) → (startsState a).isSome = true →
     os.family.wins (votersOf a s.started) = false →
-    removesBySilence s.started (judgingPoint Table.v3 s a) a os
+    removesBySilence s.started s.sent (judgingPoint Table.v3 s a) a os
 
 /-- Law 21 (**pending L32**: a challenge is against a person here, and not
 against one ownership by its id; **P18**, for "stands on"). "Any one owner may
@@ -285,10 +285,12 @@ def aSecondChallengeChangesNothing : Prop :=
     ∀ (timer : Option Nat) (now : Stamp),
       timedOut Table.v3
           (run Table.v3 base (State.lane seats T stateId laneId timer₀ signatures)
-            (h ++ [a])).state.started timer now p =
+            (h ++ [a])).state.started (run Table.v3 base (State.lane seats T stateId laneId timer₀ signatures)
+            (h ++ [a])).state.sent timer now p =
         timedOut Table.v3
           (run Table.v3 base (State.lane seats T stateId laneId timer₀ signatures)
-            h).state.started timer now p
+            h).state.started (run Table.v3 base (State.lane seats T stateId laneId timer₀ signatures)
+            h).state.sent timer now p
 
 /-- Law 21. "Only a taken act of hers on the fixed path stops the clock: an 'I
 am here' … or a voice of hers on any act that takes T." After an act of hers
@@ -301,7 +303,7 @@ def herAnswerStopsHerClock : Prop :=
     judge Table.v3 base s a = .taken → a.sender.who = .person p →
     (∃ st ∈ a.starts, st.kind = .here ∨ st.kind = .voice) →
     ∀ (timer : Option Nat) (now : Stamp),
-      timedOut Table.v3 (step Table.v3 base s a).1.started timer now p = false
+      timedOut Table.v3 (step Table.v3 base s a).1.started (step Table.v3 base s a).1.sent timer now p = false
 
 /-- Laws 19, 21 (**pending P18**: the act names the ownership it stands on).
 "An 'I am here', which nothing can refuse while she is an
