@@ -13,7 +13,10 @@ step by step, is in [START.md](START.md).
    choices and thirteen list lines that turned up when the machine was held
    against the third pass, mended, built from and compared. None was put to
    you.
-3. **[statements.md](../statements.md).** Every statement on the machine,
+3. **[statements.md](../statements.md).** Its last section is gate 1's:
+   99 new statements, one or more for each law, each marked
+   **[new, unread]**, 30 of them pending with the reason. Before that:
+   every statement on the machine,
    held against the third pass. Of the 57: 43 stand, 13 were restated and 1
    was retired. 19 are new, so there are 75. Each new or changed one is
    marked **[new, unread]**. Three were false of the third pass as they
@@ -176,6 +179,45 @@ as the machine standing is yours to say.
     - The two 8s in the table (the longest chain of lends, the longest
       chain of causes) are a session's numbers. Nothing is claimed for
       them.
+- **Gate 1** (fable, max): 99 new statements in
+  `proofs/Machine/Laws.lean`, a test pair for each in `LawsPairs.lean` (446
+  checks, all passing), and its report, `gate-1-report.md`, with a row for
+  every law. **Nothing in it is proved**; the proof loop is on it. It ran
+  five and a half hours and was stopped by the main session; its section 10
+  says what it left undone.
+  - **Three statements say what their law says and are false of the core:
+    the machine breaks laws 19, 23 and 43/44 as it stands.** Each has a
+    history that runs.
+    - *Laws 43 and 44.* A lends D write on a part whose limit is 2. D
+      writes four rows, all taken: they are counted to A, and D is held
+      against her own count, which stays 0. A's own row is then refused. D
+      is never limited and uses up A's count, which is law 44's "pool that
+      one party can drain for the others".
+    - *Law 23.* A holder lends a right to `:system`, as to any agent, and
+      an act sent under `:system` then writes a row.
+    - *Law 19.* A voice takes the level of the act it names. With the
+      base's cap at 0, a voice that names a give is refused in a limit's
+      name, on the fixed path.
+    The core was not mended for them: two sessions are proving against it.
+    They are the first three things for the next mend.
+  - **Two more clashes between laws:** laws 32 and 56 (every act off the
+    fixed path is unsigned; a further key is signed by a key she has, and
+    that act is not on the fixed path), and laws 13 and 39 (a stored rule
+    can only refuse; a part that stores its own rule on a stale write
+    replaces the default, and so lets through a write that was refused).
+  - **Nine questions the laws do not answer,** in its report, section 4.
+    The ones not said elsewhere on this page: whose count a person's own
+    write on a borrowed right goes to; a lane that turns signatures on and
+    keeps an owner with no key; ids are plain numbers, so naming an id in a
+    part she may not see tells her whether it exists; what else a verdict
+    on her act depends on that she may not see (the chain of lends above
+    her, the owner state), and who may read the fixed path; a hand of the
+    policy given to an agent; what a rule's run over its budget does, refuse
+    or pass.
+  - **Single sentences of twenty laws cannot be stated on this core,** each
+    with what the core would need (its report, section 2).
+  - Non-escalation and non-interference are stated. Both were restated
+    after a broken core was found to satisfy the first writing.
 - **The reprove** (opus, high). **All 75 statements are proved on the
   mended core**, none stuck and none false, on no axiom but Lean's three.
   `lake build Machine` is green, here and in a fresh copy; the main session

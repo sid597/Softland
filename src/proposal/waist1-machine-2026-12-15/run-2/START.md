@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **done**, committed in `74459f92`: 75 statements (43 stand, 13 restated, 19 new; 1 retired), 459 pair checks, `Table.v3`, MACHINE.md §18 |
 | 2b | reprove | **done**: `lake build Machine` is green, 75 statements proved, 0 stuck or false; the main thread rebuilt it |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **finishing** (told to stop at 09:50); **running:** carbon's fusion (agy), neon's check (agy), the proof loop in two halves |
+| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **done** (99 statements, 446 checks; three statements false of the core); **running:** carbon's fusion (agy), neon's check (agy), the proof loop in two halves |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -174,10 +174,18 @@ Committed so far: `3842678e` (steps 0 and 1).
     Neither writes `LawsCheck.lean` or touches `proofs/Machine.lean`.
   - For the minutes until gate 1 replies, five sessions run and not four.
 
+- **Gate 1** (fable, max) replied after five hours thirty-one minutes:
+  99 statements in `proofs/Machine/Laws.lean`, 446 `#guard` checks in
+  `LawsPairs.lean`, 30 pending, 95 pairs shown to bite by 124 breaks of the
+  core in a copy outside the repository. Three statements are false of the
+  core (laws 19, 23, 43/44); the two proof sessions were told which. Two
+  more clashes and nine questions, in `MORNING.md`. Its scratch is at
+  `/mnt/data/projects/research/softland/waist1-gate-1-2026-12-15/`.
+  Four sessions run now: carbon, neon, and the two halves of the proof
+  loop.
+
 ## Still owed by the main thread
 
-- When gate 1 replies: commit its files (`Laws.lean`, `LawsDefs.lean`,
-  `LawsPairs.lean`, `statements.md`, `gate-1-report.md`).
 - When both proof sessions have replied: have one of them (send it a
   message) write `proofs/Machine/Proofs/LawsCheck.lean` over all 99
   statements, with a stuck list, and add the imports to
