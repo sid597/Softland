@@ -62,11 +62,14 @@ one more global rule. A rule on a stale write is a setting of the part (law
 39, answer 3, K083): the code's default is the first value of that setting, so
 storing the part's first one changes the setting and is not said here; a
 further one, beside a stored one, only refuses. The new rule is not one the
-act names. Claimed for `Table.v3`. -/
+act names, nor one that an item of the state already hangs on (the prover's
+`aStoredRuleCanOnlyRefuse_false`: no lane reaches such a state). Claimed for `Table.v3`. -/
 def aStoredRuleCanOnlyRefuse : Prop :=
   (∀ (base : BaseRecord) (s : State) (a : Act) (it : Item) (r : Rule),
     it.kind = .rule → it.payload = .body (.rule r) →
     it.id ∉ s.started.map (·.id) → it.id ∉ s.ended →
+    (∀ x ∈ s.started, x.src ≠ some it.id ∧ x.replaces ≠ some it.id ∧
+      x.givenFrom ≠ some it.id ∧ x.lentFrom ≠ some it.id) →
     slotItems s.started .rule it.place it.slot = [] →
     (r.isStale = false ∨
       ∃ x ∈ s.started, x.kind = .rule ∧ x.place = it.place ∧ isLatest s.started x = true ∧

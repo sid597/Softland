@@ -102,6 +102,8 @@ def namesNot (a : Act) (i : Id) : Bool :=
 the one on a stale rule. -/
 def freshRule (s : State) (a : Act) (it : Item) : Bool :=
   it.kind == .rule && !(s.started.map (·.id)).contains it.id && !s.ended.contains it.id &&
+    s.started.all (fun x => x.src != some it.id && x.replaces != some it.id &&
+      x.givenFrom != some it.id && x.lentFrom != some it.id) &&
     slotItems s.started .rule it.place it.slot == [] && namesNot a it.id
 
 /-- The part stores a rule on a stale write of its own, still the latest. -/
@@ -130,6 +132,15 @@ def storesStale (s : State) (pl : Place) : Bool :=
 -- a global rule: taken without it, refused with it
 #guard judge .v3 (b0.map (fun p => { p with globalRules := Rule.valueAtMost 1 :: p.globalRules }))
   lane3 aRow == R .rule
+-- the prover's state: an item that hangs on rule 2 before 2 is started; the
+-- new hypothesis leaves it out
+def hangsOn2 : Item :=
+  { id := 1, kind := .given, holder := .system, payload := .body .none, hangs := true,
+    src := some 2, place := .part 0 }
+def sHangs : State := { lane3 with started := lane3.started ++ [hangsOn2] }
+#guard !freshRule sHangs aRow (ruleItem 2 7 (.valueAtMost 1))
+#guard freshRule lane3 aRow (ruleItem 2 7 (.valueAtMost 1)) ||
+  (lane3.started.map (·.id)).contains 2
 -- the part's first rule on a stale write is a setting (K083): it lets r3
 -- through, and the statement does not say it, since the part stored none
 def sStale : State := (run .v3 b0 lane3 [r1, r2]).state

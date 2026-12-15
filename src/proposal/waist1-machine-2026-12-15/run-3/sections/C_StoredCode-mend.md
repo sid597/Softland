@@ -37,3 +37,7 @@ Pending: none. Laws 14 and 15 have no statement, as in gate 1 §2 C. They cannot
 - 7a, mended: the third part now ends with `objects … none = true → ∃ rs', says … rs' = true`. Without rows she is refused only on a row the rule refuses for some rows. I checked by hand, form by form, that this holds of the core. Guards: `bigRowsAtMost 5 0` on rows of 3 and 9.
 - 7b, mended: added the breaker's sentence. An act that starts a row to which a latest part rule or a global rule objects is not taken by `judge Table.v3`. It is unproved; the prover checks the level-below-3 case (`levelAt`). Guard: D's row of 9 after `[dWrite, bigRule]` is `R .rule`, and her row of 3 is `T`.
 - Judge: clean.
+
+## After the prover (`C_StoredCode-prove.md`)
+
+- `aStoredRuleCanOnlyRefuse` is false as it stood. Its counterexample is a state no lane reaches, where an item hangs on the new rule's id before that id is started. Mended with the second road: a hypothesis that no item of `s.started` has `src`, `replaces`, `givenFrom` or `lentFrom` equal to the new id. The name is kept. Pair: `sHangs`, the prover's item added to `lane3`, fails `freshRule`, and the earlier pairs still pass `freshRule`. Judge: clean.
