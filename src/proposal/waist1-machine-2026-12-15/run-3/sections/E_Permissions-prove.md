@@ -32,3 +32,22 @@ Helpers in the file: `judge_backed` (taken gives `liveWith` and `Backed`), `back
 - `anOwnerHoldsEveryPartOfHerLane`: needs `wellMade` (ownersAsSaid, shaped) for `rightsSeenBy`; not tried.
 - `aPermissionIsOnOnePartAndGivesWhatItSays`: second conjunct is an unfolding of `rightOn` (run 2's proof is near);
   first is an invariant over `run`/`runBase` (induction on the history); not tried.
+
+# Second try (opus): the seven left, all settled
+
+File: `proofs/Machine/Proofs/Laws/E_Permissions_Proofs2.lean` (imports the first; judge clean; no `sorry`, no `native_decide`,
+axioms propext, Classical.choice, Quot.sound only). **4 proved, 3 proved false, 0 not closed.**
+- Proved: `whoMayEndAPermissionMaySeeIt` (from `hiddenIsMissing`: `seesItem` on a right is the filter of `rightsSeenBy`),
+  `aWriteNeedsTheRightToWrite` (an id in `draftStanding` falls to the second disjunct), `anOwnerHoldsEveryPartOfHerLane`,
+  `aPermissionIsOnOnePartAndGivesWhatItSays` (the invariant over `run`/`runBase`: `startBacked`'s give/lend asks `r.within s`
+  of a right read by `rightNow` on `a.place`, so the part is the place's). Helper: `judge_v3` keeps `outside = draftStanding`.
+- **The fault is real** (`liveWith` lets an id in `draftStanding` skip `stands`). Draft lane, base makers `[(77, agent 9, 4)]`:
+  agent 9 makes it for D; D lends 77 to agent 9 from her ownership 11; agent 9 lends 78 from 77 to C; D ends 77. All taken.
+  - `passingARightToAPersonNeedsTheRightToGive_false`: agent 9 lends 80 from the ended 77 to C: taken.
+  - `aPermissionIsEndedByOneOfFour_false`: agent 9 ends 78 standing on the ended 77: taken (`.lenderAbove` asks no `stands`).
+  - `onlyAnOwnerSetsARuleALimitOrASetting_false`: on a state no history reaches (agent 9 holds the ended ownership 11, which
+    is the base's maker id): it sets a rule. On reached states agents hold no ownership, so this one is the statement's
+    "every state" as much as the core's.
+- For the next edition of the core: in `liveWith`, an id of `outside` counts only if it is not also a started id of the lane
+  (or `draftStanding` returns ids the lane cannot start); and `.lenderAbove` in `endBacked` could ask `stands` of `j`, as
+  `.giverById` does. Either closes the two reached counterexamples.
