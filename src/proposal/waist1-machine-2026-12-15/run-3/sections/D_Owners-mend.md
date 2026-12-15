@@ -40,3 +40,15 @@ Judge: `timeout 900 lake build Machine.Laws.D_Owners Machine.LawsPairs.D_Owners`
 - (c) `whoMayMakeALaneIsThePolicys`: the second disjunct now asks for an agent. This makes it false of the frozen core (`mayMake` asks for no agent), and it is marked so.
 - No disagreement with the ten. The four rows found by hand (9, 10, 12, 20) are not mended in this pass.
 - After prover 1 (`D_Owners-prove-1.md`): `aVoiceIsItsOwnersOwnAct` is now said of a `reachedLane`. The prover had shown it false of a hand-made state whose owner state reads as none. The name is kept. New pair: `lane3` is well begun with one "open", and A's voice in a run from it is taken, held by A, hanging on 101, under owner state 100.
+
+## After neon (`check-neon-2.md` §3 D; the nine checked in Lean, against `lawscheck-report.md`)
+- `onlyAPersonIsAnOwner` (18): 4, neon is wrong. Law 16 in its fourth pass asks for a key "when she is seated", and a lane that opts in later keeps a seated owner. The doc now quotes the fourth-pass words.
+- `theOwnerStateIsWhatTheActSays` (19): 4, neon is wrong. Its "never passes" side is not this statement's job: `anOwnerActIsJudgedByTheStateItLeaves` takes an owner act with any `os'`, voice defaults and `stops` included, and `counting` has one value.
+- `anActThatTakesTPassesInOneWay` (20): 3, mended. The exemption now covers only an act that changes a piece of the policy on a lent hand of that same piece. A keyLeave start (law 56, Q14, by T) is added to what takes T.
+- `aVoiceIsUsedUpByTheActItLetsThrough` (21): 1, already proved false for the same cause (`contentOf` drops voice starts).
+- `anOwnerActIsJudgedByTheStateItLeaves` (24): 3, mended. `anOwnerActAsSaid` now asks for exactly one owner-state start, and the statement is said of a `reachedLane`. Pair: the act with a second, empty owner state is refused. The base is no longer covered.
+- `whatAClosedLaneTakes` (28): 1, already settled (b7). Also mended: a removal by silence or a timer-on may stand only for the act's own owner-state start, so a voice smuggled beside it falls outside the statement (pair). Neon's liveness ask (a): taking the timer-on act is pinned only by a pair.
+- `aRemovalBySilenceIsTaken` (29): 3, mended. Said of a `reachedLane`, and the helper fix above applies.
+- `aSecondChallengeChangesNothing` (31): 1 for break 1, already proved false (`aSecondChallengeChangesNothing_false`: `timedOut`'s `since` once her seat changes). Neon is wrong on break 2: in law 21's fourth pass the clock moves forward by taken acts.
+- `herAnswerStopsHerClock` (32): 3, mended. Both parts are said of a `reachedLane`, since neon's states are hand-made. It stays false of the frozen core for prover 5's cause (`stoppedBySent`), already in `next-edition.md`, and its doc now says so.
+- Counts: 1: 3; 2: 0; 3: 4; 4: 2. Changed: anActThatTakesTPassesInOneWay, anOwnerActAsSaid (so anOwnerActIsJudgedByTheStateItLeaves and aRemovalBySilenceIsTaken), whatAClosedLaneTakes, herAnswerStopsHerClock, and onlyAPersonIsAnOwner (doc only).

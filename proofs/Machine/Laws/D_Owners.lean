@@ -28,9 +28,9 @@ def reachedLane (base : BaseRecord) (s : State) : Prop :=
     (s₀.started.filter (fun it => it.kind == .lane)).length ≤ 1 ∧
     s = (run Table.v3 base s₀ h).state
 
-/-- Law 16. "Only a person is an owner. She must have signed in first … In the
-base, and in a lane that has opted in to signatures, she must have registered
-a key." An act that is taken and starts an ownership starts it for a person
+/-- Law 16 (fourth pass, Q14). "Only a person is an owner. She must have
+signed in first … In the base, and in a lane that has opted in to signatures,
+she must hold a key when she is seated." An act that is taken and starts an ownership starts it for a person
 who has signed in, as the base holds it at the point the act is judged at; and
 in the base, or where an owner state that the act says has signatures on, the
 base holds a key for her at that point. The base's first owner is in the
@@ -101,15 +101,19 @@ state that is current where voices die with their state (law 53's default),
 hangs on an ownership that holds a seat of that state and is held by that
 seat's person; and the owners behind the voices win, or the act is a removal
 by silence (`removesBySilence`, said without the core's own check). Said of a
-reached state, and of an act that stands on no lend of a hand (`takesT` reads
-only a hand itself, so it counts an agent's change on a lent hand as one that
-takes T: `standsOnHandOf`'s fault, for the next edition). Claimed for
+reached state. It leaves out only an act that changes a piece of the policy
+on a lent hand of that piece (`takesT` reads only a hand itself, so it counts
+that act as one that takes T: `standsOnHandOf`'s fault, for the next edition).
+It adds the owners' leave for a new first key (law 56, Q14: by T), which
+`takesT` leaves out. Claimed for
 `Table.v3`. -/
 def anActThatTakesTPassesInOneWay : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act),
     reachedLane base s → judge Table.v3 base s a = .taken →
-    (∀ it ∈ stood a s.started, ∀ k, it.payload ≠ .body (.piece k)) →
-    (takesT s a = true ∨
+    ¬ (∃ it ∈ stood a s.started, ∃ k, it.kind = .lent ∧ it.payload = .body (.piece k) ∧
+        ((∃ st ∈ a.starts, st.kind = k) ∨
+          ∃ e ∈ a.ends, ∃ y, find s.started e = some y ∧ y.kind = k)) →
+    (takesT s a = true ∨ (∃ st ∈ a.starts, st.kind = .keyLeave) ∨
       ∃ e ∈ a.ends, ∃ it, find s.started e = some it ∧ it.kind = .ownership) →
     ∃ x os, ownerState s.started = some (x, os) ∧
       (∀ st ∈ a.starts, (bodyOf st).isSome = true) ∧
@@ -189,7 +193,7 @@ source, no slot) and ends only live ownerships; and it states the whole change
 (`seatsAccount`: every seat is a live ownership it keeps or one it starts, and
 every live ownership is a seat or is ended). Said of the act, not of `Backed`. -/
 def anOwnerActAsSaid (s : State) (a : Act) (x : Id) (os' : OwnerState) : Prop :=
-  statesOf a = [os'] ∧
+  statesOf a = [os'] ∧ (a.starts.filter (fun st => st.kind == .ownerState)).length = 1 ∧
   (∃ i, ({ id := i, kind := .ownerState, holder := a.sender.who,
            payload := .body (.owners os'), slot := some (0, 0), replaces := some x } : Start) ∈
         a.starts) ∧
@@ -234,7 +238,7 @@ nothing else: no veto of one owner, no rule on whose voice is in. Laws 17 and
 Claimed for `Table.v3`. -/
 def anOwnerActIsJudgedByTheStateItLeaves : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (x : Id) (os os' : OwnerState),
-    s.wellMade = true → ownerState s.started = some (x, os) → openOf s ≠ .closed →
+    reachedLane base s → ownerState s.started = some (x, os) → openOf s ≠ .closed →
     a.starts.length + a.ends.length + a.standsOn.length ≤ Table.v3.code.maxAct →
     anOwnerActAsSaid s a x os' → votedAsSaid base s a x os →
     os.family.wins (votersOf a s.started) = true →
@@ -340,8 +344,9 @@ def whatAClosedLaneTakes : Prop :=
         ((c.starts = [] ∧ ∀ e ∈ c.ends, ∀ it, find s.started e = some it →
             it.kind.endsFreely = true) ∨
           silentShape s.started c = true ∨ timerOnShape s.started c = true)) ∨
-      isRemovalBySilence s (judgingPoint Table.v3 s a) a ∨
-      timerOnShape s.started (contentOf a) = true) ∧
+      (st.kind = .ownerState ∧
+        (isRemovalBySilence s (judgingPoint Table.v3 s a) a ∨
+          timerOnShape s.started (contentOf a) = true))) ∧
     (∀ e ∈ a.ends, ∀ it, find s.started e = some it →
       it.kind ≠ .lane ∧
       (it.kind = .ownership → isRemovalBySilence s (judgingPoint Table.v3 s a) a))
@@ -366,7 +371,7 @@ that dropped the removal by silence from its check of T would break it.
 Claimed for `Table.v3`. -/
 def aRemovalBySilenceIsTaken : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (x : Id) (os os' : OwnerState),
-    s.wellMade = true → ownerState s.started = some (x, os) → os.meetsLaws17And18 = true →
+    reachedLane base s → ownerState s.started = some (x, os) → os.meetsLaws17And18 = true →
     a.starts.length + a.ends.length + a.standsOn.length ≤ Table.v3.code.maxAct →
     anOwnerActAsSaid s a x os' → votedAsSaid base s a x os →
     removesBySilence s.started s.sent (judgingPoint Table.v3 s a) a os →
@@ -459,15 +464,21 @@ break `b9`), after a taken act of hers on the fixed path no challenge against he
 is open: her time has not run out, whatever the timer and the point. And an
 act on a part, hers or anyone's, taken or not, changes nothing of her clock.
 What else does not stop it is the fifth part of `nonEscalation` (section T).
-Claimed for `Table.v3`. -/
+Said of a reached state.
+
+**False of the frozen core** (D's fifth prover, `herAnswerStopsHerClock_false`):
+her ending, on the fixed path, of a lend to her own agent is taken and does not
+stop her clock; `stoppedBySent` counts a list of kinds, not every act of hers.
+In `next-edition.md`. Stated for `Table.v3`. -/
 def herAnswerStopsHerClock : Prop :=
   (∀ (base : BaseRecord) (s : State) (a : Act) (p : Nat) (x : Id) (os : OwnerState),
+    reachedLane base s →
     ownerState s.started = some (x, os) → os.stops = FixedAct.all → os.voiceLent = false →
     (ownerState (step Table.v3 base s a).1.started).all (fun y => y.2.stops == FixedAct.all) = true →
     judge Table.v3 base s a = .taken → a.sender.who = .person p → a.place = .fixed →
     ∀ (timer : Option Nat) (now : Stamp),
       timedOut Table.v3 (step Table.v3 base s a).1.started (step Table.v3 base s a).1.sent timer now p = false) ∧
-  (∀ (base : BaseRecord) (s : State) (a : Act) (p n : Nat), a.place = .part n →
+  (∀ (base : BaseRecord) (s : State) (a : Act) (p n : Nat), reachedLane base s → a.place = .part n →
     ∀ (timer : Option Nat) (now : Stamp),
       timedOut Table.v3 (step Table.v3 base s a).1.started (step Table.v3 base s a).1.sent timer now p =
         timedOut Table.v3 s.started s.sent timer now p)

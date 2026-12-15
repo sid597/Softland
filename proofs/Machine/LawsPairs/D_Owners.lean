@@ -466,4 +466,24 @@ def osM : OwnerState :=
     it.holder == .person 1 && it.src == some 101 && it.hangs &&
     it.payload == .names (contentOf (cl [])) (some 100))
 
+-- After neon (stage 2). anOwnerActAsSaid asks one owner-state start: an owner
+-- act with a second, empty one is refused, and is outside the statement
+def twoStateStarts (v : List Id) : Act :=
+  { heavyA 4 v with starts := (heavyA 4 v).starts ++
+    [{ id := 801, kind := .ownerState, holder := .person 1, payload := .body .none,
+       slot := some (0, 1) }] }
+#guard (verdicts .v3 b0 lane3 (passTwo twoStateStarts)).getLast? != some T
+#guard ((heavyA 4 []).starts.filter (fun st => st.kind == .ownerState)).length == 1
+
+/-- The timer-on act with a voice of its own beside it. -/
+def timerOnWithVoice (v : List Id) : Act :=
+  { setTimer 5 v with starts := (setTimer 5 v).starts ++
+    [{ id := 830, kind := .voice, holder := .person 1,
+       payload := .names (contentOf (cl [])) (some 100), src := some 101, hangs := true }] }
+-- whatAClosedLaneTakes: an act that switches the timer on and also starts a
+-- voice of its own is not taken in a closed lane
+#guard (verdicts .v3 b0 lane3 (hClosed ++ passTwo timerOnWithVoice)).getLast? != some T
+-- herAnswerStopsHerClock, of a reached state: lane3t is well begun with one "open"
+#guard lane3t.wellBegun && (lane3t.started.filter (fun it => it.kind == .lane)).length ≤ 1
+
 end Machine.LawsPairs
