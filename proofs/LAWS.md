@@ -11,6 +11,9 @@ P13) were stated to him, and he answered them by not stopping them. Changed
 again on 15 December in a fourth pass, from his answers at a second sitting
 ([sitting-2.md](../src/proposal/waist1-machine-2026-12-15/run-3/sitting-2.md)),
 which sorted every point that run 2 left for him into fifteen questions.
+Changed once more on 15 December in a fifth pass, from his replies to the
+two points that run 3 left for him
+([replies-after-run-3.md](../src/proposal/waist1-machine-2026-12-15/run-3/replies-after-run-3.md)).
 Waist 1 is what the compiled code holds whatever any data says. Waist 2, what the base holds on day one as data, is not
 on this page: Sid deferred it on 14 December.
 
@@ -40,15 +43,17 @@ on each law names what stands behind it:
   Section L says where each stands now;
 - **Q n** is his answer to question n of the second sitting (15 December),
   listed at the end with his words;
-- **forced** is a line of the fourth pass that other laws or his answers
-  leave one way. A session wrote it, and it is his to stop. The end of this
-  page lists them.
+- **R n** is his reply n after run 3 (15 December), listed at the end with
+  his words;
+- **forced** is a line of the fourth or fifth pass that other laws or his
+  answers leave one way. A session wrote it, and it is his to stop. The end
+  of this page lists them.
 
 **Numbers.** A law keeps the number it had in the first writing. Law 10 is
 removed and its number is not reused. Law 52 was added in the second pass and
 sits in section D. Laws 53 to 58 were added in the third pass and sit in
 sections B, D, F, G and J. Laws 59 and 60 were added in the fourth pass and
-sit in sections B and F.
+sit in sections B and F. The fifth pass added no law.
 
 Nothing here is built. Section L says what is not proved and what is not
 verified.
@@ -63,9 +68,10 @@ verified.
    the base's policy at the point the act is judged at (law 7) and, for a
    person who signs or is named on the fixed path, her sign-in standing, her
    keys and any right to make lanes, as the base holds them at that point
-   (laws 16, 32, 55); and, for an agent in a lane it made while the lane is a
-   draft, its lend in the base (law 55).
-   *(F4, lock 2, list, list 3, answer 6, Q6)*
+   (laws 16, 32, 55); for an agent, whose agent it is, as the base holds that
+   fact at that point (law 60); and, for an agent in a lane it made while the
+   lane is a draft, its lend in the base (law 55).
+   *(F4, lock 2, list, list 3, answer 6, Q6, R3)*
 4. A second run of the gates over the depots gives the same tables.
    *(13 Oct, lock 2)*
 
@@ -113,8 +119,13 @@ Added in the third pass:
     sender, the lane and the value she picks. Her pick rides beside it on the
     record, and the lane is not written inside it. The digest covers what she
     sent, without the door's stamps. A lane's id is made the same way: one
-    16-byte hash of its maker and a value she picks (law 55).
-    *(answer 8, 7 Oct, list 3, Q9, Q16)*
+    16-byte hash of its maker and a value she picks (law 55). So is an
+    agent's: one 16-byte hash of its person and a value she picks (law 60).
+    Each item that an act starts (a permission, a hold, a voice and the like)
+    has an id of its own: one 16-byte hash of the act's id and the item's
+    index in the act, never the two written side by side. It is opaque as the
+    act's id is, and the same act sent again gives the same ids.
+    *(answer 8, 7 Oct, list 3, Q9, Q16, R1, R2)*
 
 Added in the fourth pass:
 
@@ -122,9 +133,12 @@ Added in the fourth pass:
     uses, her ownership, the owner state it was written against, and the
     voices it counts. A verdict reads her standing from those ids and nowhere
     else, and refuses an act that names a right she does not hold, or none
-    where it needs one. A row is never something an act stands on. Her tool
-    fills the ids in, and which right to use is hers or her tool's to pick.
-    *(Q1, forced)*
+    where it needs one. An act that names an item that is not hers is refused
+    in the same words as one that names an item that is not there, so a
+    refusal never says that another's item exists. A row is never something
+    an act stands on. Her tool fills the ids in, and which right to use is
+    hers or her tool's to pick.
+    *(Q1, forced, R2)*
 
 ## C. Stored code
 
@@ -291,13 +305,13 @@ Added in the third pass:
     what it was lent from. *(S32, S59, S74, Nov 4)*
 26. A give to a person stands on its own unless it was lent. The gate never
     ends it because its giver ended. Every permission, an ownership among
-    them, has its own id, and keeps the name of who gave it and the id of the
-    permission it was given from and, when it is lent, the id of the
-    permission it is lent from. Ended is ended: giving again is a new
+    them, has its own id (made as law 54 says), and keeps the name of who
+    gave it and the id of the permission it was given from and, when it is
+    lent, the id of the permission it is lent from. Ended is ended: giving again is a new
     permission with a new id, and nothing lent from the old one comes back.
     Narrowing is not ending: a narrowed permission keeps its id, and what was
     lent from it stays, capped to what is left (law 25).
-    *(lock 5, Nov 1, 4 and 6, list 3, Q11)*
+    *(lock 5, Nov 1, 4 and 6, list 3, Q11, R2)*
 27. Removing an owner ends her ownership only: what she lent from it falls,
     what she gave stands, and any other permission she holds stays until it is
     ended. *(FP7, Nov 4)*
@@ -356,6 +370,17 @@ Added in the fourth pass:
     person's agents" (law 43) and "the person whose agent made it" (law 55)
     read that fact. Until it is kept for an agent, a lend to that agent is a
     lend to someone else's agent. *(Q5)*
+    - An agent's id is made like a lane's: one 16-byte hash of its person and
+      a value she picks (law 54). So an agent is one person's by its id: the
+      gate checks the id against the person who records the fact, and a
+      record under an id not made from her is refused. Nobody records
+      another person's agent as hers, and nobody takes an id before her.
+      *(R1, forced)*
+    - An agent here is one instance, the party that acts under one id. What
+      several agents are made from, a shared blueprint, is ordinary data in
+      Softland and not a party. *(R1)*
+    - An agent that serves several persons is its maker's. Others lend to it
+      as to someone else's agent, where law 24 lets them. *(R1)*
 
 ## G. Parts and reading
 
@@ -819,3 +844,36 @@ His words are kept beside what he was shown in
   the root of its lend, which Q12 did not ask; in law 60, "until it is kept,
   a lend to an agent is a lend to someone else's agent", shown under Q5's
   turn.
+
+## The fifth pass, 15 December
+
+Run 3 left two points for him, rows K253 (with K315) and K283 of the
+[ledger](../src/proposal/waist1-machine-2026-12-15/run-3/ledger.md), on
+its page for him
+([MORNING.md](../src/proposal/waist1-machine-2026-12-15/run-3/MORNING.md)),
+and one wording that held no pick (K250). His replies are kept whole in
+[replies-after-run-3.md](../src/proposal/waist1-machine-2026-12-15/run-3/replies-after-run-3.md).
+
+| R | What he chose | His words | Laws |
+|---|---|---|---|
+| 1 | An agent's id is one 16-byte hash of its person and a value she picks, so an agent is one person's by its id (K253: of the ledger's three roads, the second) | "An agent instance's ID is a 16-byte hash of (person, pick), matching act and lane IDs (law 54). One person per agent instance is fixed by construction (no squatting); shared agent blueprints stay ordinary data in Softland; cross-person service agents belong to their creator person and others can still lend to them when allowed by law 24." | 54, 60 |
+| 2 | An item's id is one opaque 16-byte hash of the act's id and its index; the refusals for "not yours" and "not found" read the same (K283) | "Every started item's ID (permission, hold, voice, etc.) is derived as an opaque 16-byte hash of (act-id, index) — NOT a raw [act-id, index] pair — closing hidden-item probing leaks and keeping retries deterministic. Refusals for "not yours" and "not found" stay indistinguishable." | 26, 54, 59 |
+| 3 | Law 3 names the base's record of whose agent an agent is (K250) | "Also ok to apply K250 (law 3 wording matching Q5/law 60)" | 3 |
+
+- **How they were put.** No packet and no sitting. The two rows were on
+  run 3's page for him with the roads the ledger names. He typed "my
+  replies they are" and pasted the three replies under it; they were not
+  yet in the record when this was written.
+- **Forced, a session's, his to stop:** in law 60, that the gate checks an
+  agent's id against the person who records it and refuses a record under
+  an id not made from her. It is how "fixed by construction" holds, as
+  law 54 holds it for an act's id, and it answers the other half of K253:
+  a second person's claim on the same agent is refused.
+- **A session's, inside the laws:** every wording; "agent" for his "agent
+  instance"; in law 59, the place of his line on the two refusals; in
+  law 3, "as the base holds that fact at that point".
+- **Not built and not proved.** `MACHINE.md` and the Lean core (edition 2,
+  frozen at `d7a609cc`) do not hold this pass: ids there are plain numbers,
+  and the policy can hold two persons for one agent. Both are on the list
+  for the core's next edition
+  ([next-edition.md](../src/proposal/waist1-machine-2026-12-15/run-3/next-edition.md)).

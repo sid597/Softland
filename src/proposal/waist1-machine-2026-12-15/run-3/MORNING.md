@@ -35,6 +35,8 @@ Why each target was missed, as `costs.md` gives it:
 
 ## What is his (`R3/ledger.md`, "Run 3's rows": 2 of 66 rows)
 
+*Added after the run: both are answered, 15 December ([replies-after-run-3.md](replies-after-run-3.md)).*
+
 1. **K253, with K315.** When two persons each record the same agent as theirs, how does the base know whose agent it is (the agent confirms, the agent's id is made from her as a lane's is, or the first record stands), and what does the second person's claim get? One person per agent is forced by laws 40, 43 and 55; the way is a kept form, and the core's mend (K313) waits on it.
 2. **K283.** An item's id (a permission, a hold) is made from the id of the act that starts it, so it is as opaque as an act's id (Q9) and nobody can name another's hidden item to learn that it exists.
 
