@@ -161,4 +161,10 @@ def seeOfD : Item :=
   (s.started.map (·.id)).contains 301 &&
   judge .v3 b0 { s with started := s.started ++ [it] } a == judge .v3 b0 s a
 
+-- anIdIsMadeForItsLane, false on the frozen core (the arbiter of run 3): two
+-- rows of A in one line, their ids made for lanes 3 and 7, are both taken
+#guard verdicts .v3 b0 lane3
+  [{ rowIn 530 (me 1) 5 101 1 with id := .picked (.person 1) 3 530 },
+   { rowIn 531 (me 1) 5 101 2 with id := .picked (.person 1) 7 531 }] == [T, T]
+
 end Machine.LawsPairs

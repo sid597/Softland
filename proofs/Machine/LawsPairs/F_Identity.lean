@@ -137,9 +137,14 @@ def agentIsHers (id : Id) (p n : Nat) (s : Sender := me p) (at_ : Nat := p) : Ac
 -- for her; only A ends it
 #guard base3 [agentIsHers 670 1 9] == [T]
 #guard base3 [agentIsHers 670 1 9 (me 2)] != [T]
--- (B may also keep that agent 9 is hers, in her own record: nothing stops two
--- persons from keeping one agent; see the report)
+-- anAgentIsOnePersonsAgent, false on the frozen core (the arbiter of run 3):
+-- B also keeps that agent 9 is hers, in her own record; both acts are taken,
+-- and the base's policy, which held no agent, then holds two persons for it
 #guard base3 [agentIsHers 670 1 9, agentIsHers 672 2 9 (me 2) 2] == [T, T]
+#guard (policyOf aBase3).agents == [] && aBase3.sound
+#guard let ag := (policyOf (runBase .v3 aBase3
+    [agentIsHers 670 1 9, agentIsHers 672 2 9 (me 2) 2]).1.state).agents
+  ag.contains (9, 1) && ag.contains (9, 2)
 #guard base3 [agentIsHers 670 1 9, endOf 671 (me 1) (.person 1) [670]] == [T, T]
 #guard base3 [agentIsHers 670 1 9, endOf 671 (me 2) (.person 1) [670]] == [T, R .backed]
 

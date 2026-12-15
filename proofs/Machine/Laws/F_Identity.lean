@@ -236,8 +236,9 @@ def onlyAPersonAddsAKeyForHerself : Prop :=
 person sets, as only she adds a key for herself." A taken act that starts such
 a fact starts it in its sender's own record, of an agent; a taken act that ends
 one is sent by the person in whose record it sits. **Mended after the break
-(run 3):** of a sound state, where one id names one item. Claimed for
-`Table.v3`. -/
+(run 3):** of a sound state, where one id names one item. That the fact is
+of the base is `everyKindSitsWhereTheTableSays`; that an agent is one
+person's is `anAgentIsOnePersonsAgent`. Claimed for `Table.v3`. -/
 def onlyAPersonSaysWhoseAgentIsHers : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), s.sound = true →
     judge Table.v3 base s a = .taken →
@@ -245,6 +246,24 @@ def onlyAPersonSaysWhoseAgentIsHers : Prop :=
       ∃ p n, a.sender.who = .person p ∧ a.place = .person p ∧ st.holder = .agent n) ∧
     (∀ it ∈ s.started, it.id ∈ a.ends → it.kind = .agentOf →
       ∃ p, it.place = .person p ∧ a.sender.who = .person p)
+
+/-- Laws 40, 43, 55, 60 (Q5, Q12; the arbiter of run 3). "For an agent she is
+the person whose agent it is" (law 43); "the person whose agent it is" (law
+40); "the person whose agent made it" (law 55); "whose agent an agent is is a
+fact of the base that only that person sets" (law 60). The laws that read the
+fact read one person, so the base's policy never holds two persons for one
+agent. Said of what is read, from any sound state whose policy holds it. How
+a claim is made good (the agent's side), and what a second person's claim
+gets, the laws do not say, and this pins neither: Sid's, for the next pass.
+**False on the frozen core** (not yet proved; the pair in
+`LawsPairs/F_Identity.lean`, and neon's `baseTwoClaims`): two persons each
+keep that agent 9 is theirs, both acts are taken, and the policy holds
+`(9, 1)` and `(9, 2)`. Claimed for `Table.v3`. -/
+def anAgentIsOnePersonsAgent : Prop :=
+  ∀ (s : State) (h : List Act) (n p q : Nat), s.sound = true →
+    (∀ (m x y : Nat), (m, x) ∈ (policyOf s).agents → (m, y) ∈ (policyOf s).agents → x = y) →
+    (n, p) ∈ (policyOf (runBase Table.v3 s h).1.state).agents →
+    (n, q) ∈ (policyOf (runBase Table.v3 s h).1.state).agents → p = q
 
 /-- Laws 24, 60 (Q5). "'One's own agent' (law 24) … read[s] that fact. Until
 it is kept for an agent, a lend to that agent is a lend to someone else's

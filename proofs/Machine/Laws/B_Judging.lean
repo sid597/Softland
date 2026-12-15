@@ -179,6 +179,22 @@ def nobodyElseUsesHerIds : Prop :=
     (l.answer Table.v3 base a = .used ∨ ∃ v, l.answer Table.v3 base a = .again v) →
     ∃ j ∈ l.record, j.act.id = a.id ∧ j.act.sender.who = a.sender.who
 
+/-- Law 54 (Q9; the arbiter of run 3, on K3). "It is 16 bytes: one hash of the
+sender, the lane and the value she picks." A line does not know its lane's
+number, so the lane inside an id cannot be held against it. What the law asks
+is said as far as the model reaches: the acts that one line takes are all in
+one lane, so every picked id among them carries one lane. **False on the
+frozen core** (not yet proved; the pair in `LawsPairs/B_Judging.lean`):
+nothing ties the lane inside a picked id to the lane the act arrives in
+(`next-edition.md`). Once a line knows its lane's number, this is to be said
+of that number. Claimed for `Table.v3`. -/
+def anIdIsMadeForItsLane : Prop :=
+  ∀ (base : BaseRecord) (s : State) (h : List Act) (a : Act) (j : Judged),
+    (run Table.v3 base s h).answer Table.v3 base a = .judged .taken →
+    j ∈ (run Table.v3 base s h).record → j.verdict = .taken →
+    ∀ (w w' : Party) (ln n ln' n' : Nat),
+      a.id = .picked w ln n → j.act.id = .picked w' ln' n' → ln = ln'
+
 /-- Laws 5, 7 (Q11 row 2). "A base point counts the base's taken acts that
 changed its policy or a person's record." One more act of the base adds a
 point exactly when it is taken and its one place is the base's policy or a
@@ -195,10 +211,13 @@ def aBasePointCountsTheActsThatChangeThePolicy : Prop :=
     (¬ changes → y.2 = x.2 ∧ policyOf y.1.state = policyOf x.1.state)
 
 /-- The kinds an act stands on that are a right she must hold (law 59): her
-ownership, a permission given or lent to her, a release, a hand. The owner
-state and the voices it counts are named too, and are held by others. -/
+ownership, a permission given or lent to her, a release, a hand, and a right
+to make lanes (law 55: "persons who hold a right given in the base"; the
+arbiter of run 3). The owner state and the voices it counts are named too,
+and are held by others. -/
 def isHeldRight (k : Kind) : Bool :=
-  k == .ownership || k == .given || k == .lent || k == .release || k == .hand
+  k == .ownership || k == .given || k == .lent || k == .release || k == .hand ||
+    k == .maker
 
 /-- Law 59. "An act names the ids of what it stands on … and refuses an act
 that names a right she does not hold … A row is never something an act stands
@@ -208,8 +227,14 @@ each right among them is held by its sender. False on the frozen core
 (proved): `Backed` checks the holder of a named release or hand not; and, in
 a draft lane, an id of the base's draft standing that is also a row of the
 lane skips `liveWith`'s row check (after neon, break 3). A right to make lanes
-is not among the rights she must hold: in a draft an agent stands on its
-person's (law 55). Claimed for `Table.v3`. -/
+is among the rights she must hold (the arbiter of run 3): in a draft the agent
+stands "on its lend in the base" (law 55), which is its own, and
+`draftStanding` reads only the makers that the agent holds. "Or none where it
+needs one" is said where each need is said, not here: a row and a lend name
+the right they come from (`aWriteNeedsTheRightToWrite` in E,
+`aLendToAnAgentNotHersNeedsTheRightToGive` in F), and an act that takes T
+names the owner state and its voices (`onlyAnOwnerActChangesTheOwnerState`,
+`votedAsSaid` in D). Claimed for `Table.v3`. -/
 def anActStandsOnlyOnRightsSheHolds : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     ∀ i ∈ a.standsOn,
@@ -221,8 +246,10 @@ def anActStandsOnlyOnRightsSheHolds : Prop :=
 on what the sender may see, and law 36 hides from her what she may not see;
 whether that seeing is read from the ids the act names or from every right
 she holds is not said; here it is from the ids, as law 59's words say). "A
-verdict reads her standing from those ids and nowhere else"; "or none where it
-needs one". A right of hers that the act does not name changes no verdict:
+verdict reads her standing from those ids and nowhere else." (Law 59's "or
+none where it needs one" is not carried here: a judge that takes an act which
+names nothing passes this statement. See `anActStandsOnlyOnRightsSheHolds`.)
+A right of hers that the act does not name changes no verdict:
 starting one more ownership, permission or hand held by her, under a new id that the act
 does not name and nothing hangs on, and counted to another root (so that the
 count of law 43 is not what moves), leaves the verdict as it was. A lend or
