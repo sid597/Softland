@@ -6,6 +6,7 @@ import Machine.Proofs.Laws.A_Record_Proofs4
 import Machine.Proofs.Laws.A_Record_Proofs
 import Machine.Proofs.Laws.B_Judging_Proofs2
 import Machine.Proofs.Laws.B_Judging_Proofs3
+import Machine.Proofs.Laws.B_Judging_Proofs4
 import Machine.Proofs.Laws.B_Judging_Proofs
 import Machine.Proofs.Laws.C_StoredCode_Proofs2
 import Machine.Proofs.Laws.C_StoredCode_Proofs3
@@ -23,6 +24,7 @@ import Machine.Proofs.Laws.F_Identity_Proofs2
 import Machine.Proofs.Laws.F_Identity_Proofs3
 import Machine.Proofs.Laws.F_Identity_Proofs4
 import Machine.Proofs.Laws.F_Identity_Proofs5
+import Machine.Proofs.Laws.F_Identity_Proofs6
 import Machine.Proofs.Laws.F_Identity_Proofs
 import Machine.Proofs.Laws.G_PartsReading_Proofs2
 import Machine.Proofs.Laws.G_PartsReading_Proofs3
@@ -76,6 +78,9 @@ run_cmd do
     (`Machine.Laws.anActStandsOnlyOnRightsSheHolds,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.BJudging.anActStandsOnlyOnRightsSheHolds_false),
+    (`Machine.Laws.anIdIsMadeForItsLane,
+      "proved false (the reason is in the section's prove report)",
+      some `Machine.Proofs.BJudging4.anIdIsMadeForItsLane_false),
     (`Machine.Laws.aTakenWriteIsWithinTheLimitInForce,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.BJudging2.aTakenWriteIsWithinTheLimitInForce_false),
@@ -172,6 +177,9 @@ run_cmd do
     (`Machine.Laws.noRightReachesThePolicyOrAPersonsRecord,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.FIdentity.noRightReachesThePolicyOrAPersonsRecord_false),
+    (`Machine.Laws.anAgentIsOnePersonsAgent,
+      "proved false (the reason is in the section's prove report)",
+      some `Machine.Proofs.FIdentity6.anAgentIsOnePersonsAgent_false),
     (`Machine.Laws.replacesNamesARowOfItsCellAndNeedsSee,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.GParts2.replacesNamesARowOfItsCellAndNeedsSee_false),
@@ -201,12 +209,12 @@ run_cmd do
       some `Machine.Proofs.TNonEscalation.nonEscalation_false),
     (`Machine.Laws.nonInterferenceForNamesNotHidden,
       "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.Laws.nonInterferenceForNamesNotHidden_false_bySent),
+      some `Machine.Proofs.Laws.nonInterferenceForNamesNotHidden_false),
     (`Machine.Laws.nonInterference,
       "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.Laws.nonInterference_false_clash)
+      some `Machine.Proofs.Laws.nonInterference_false)
   ]
-  let statements : Nat := 118
+  let statements : Nat := 120
   let env ← getEnv
   let mut consts : Array Name := #[]
   let mut thms : Array (Name × Expr) := #[]

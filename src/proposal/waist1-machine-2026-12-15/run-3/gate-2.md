@@ -7,17 +7,17 @@ Each count below is from a command the runner ran itself, on 15 December
 
 ## 1. The machine builds, with both checks, on the frozen core: holds
 
-- `lake build Machine` (from `proofs/`): green, 174 jobs.
+- `lake build Machine` (from `proofs/`): green, 178 jobs.
 - `Check.lean` (the 75 older statements): 64 proved, 11 stuck or proved
   false, each listed with its reason.
-- `LawsCheck.lean` (the laws' statements, now 118): 73 proved, 37 proved
+- `LawsCheck.lean` (the laws' statements, now 120): 73 proved, 39 proved
   false on the frozen core, 8 stuck, each listed with its reason. No
   `sorry`; no axiom beyond Lean's three (LawsCheck fails the build
   otherwise).
 - `Edition2Pairs.lean`: all 69 guards of the core's edition 2 pass (it is
   imported by `Machine.lean`; `lake env lean` on it prints nothing).
 
-## 2. No break checked in Lean is left unmended: see `arbiter-1.md`
+## 2. No break checked in Lean is left unmended: holds
 
 - Fable's round: 116 statements read by thirteen breakers; 57 broken
   (49%), 45 of them checked in Lean (39%). Every checked break went back to
@@ -27,8 +27,11 @@ Each count below is from a command the runner ran itself, on 15 December
   eleven menders sorted the 40: about 17 already settled, 7 new falsities
   on the frozen core, 27 statements mended (and proved again or proved
   false), about 9 answered as neon wrong.
-- The nine "neon wrong" answers are disagreements in writing; they went to
-  a fable arbiter at xhigh (`arbiter-1-page.md`, `arbiter-1.md`).
+- The nine "neon wrong" answers were disagreements in writing; a fable
+  arbiter at xhigh settled them from one page (`arbiter-1.md`): the mender
+  right on 5, neon right on 2, both wrong on 2. Its changes (two new
+  statements, both proved false on the frozen core; one statement widened;
+  U's hiding of others' rights, laws 25 and 28) are mended and proved.
 
 ## 3. The harness, function by function: holds
 

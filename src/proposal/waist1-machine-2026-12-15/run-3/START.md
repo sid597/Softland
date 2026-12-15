@@ -173,3 +173,4 @@ One line for each start and each return, IST.
 - 16:45 B_Judging prove returned: after the arbiter (sonnet): anActStandsOnlyOnRightsSheHolds_false still holds; anIdIsMadeForItsLane proved false (two acts of one sender under lanes 3 and 7). Runner's judge clean. Committed.
 - 16:45 F_Identity prove returned: after the arbiter (sonnet): anAgentIsOnePersonsAgent proved false (two persons each keep agent 9 as theirs, both taken). Runner's judge clean. Committed.
 - 16:46 U_NonInterference prove returned: after ruling 9 (sonnet): all four negations still build against the new hiding, propext only; nothing to edit. Runner's judge clean. Committed.
+- 16:46 LawsCheck, last: `lake build Machine` green (runner's build agrees): laws 73 proved, 39 proved false, 8 stuck, of 120. gate-2.md final.
