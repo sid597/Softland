@@ -6,11 +6,11 @@
 ;; `git show <commit>:<path>`, and checks every copy, byte for byte, against it.
 {
  :B {:branch "path2/stands"
-     :commit "de0c2087a485ee2194dac9aead34ce39e12d2316"
-     :report "de0c2087a485ee2194dac9aead34ce39e12d2316"
+     :commit "32b304ff054a61ca6c354993f66247c900b12ec0"
+     :report "32b304ff054a61ca6c354993f66247c900b12ec0"
      :files {
              "src-store/softland/store/gate/stands.clj"
-             "a033406502178572447a8a94bbd5f91244175ec7dfa7f1ea9aafe6dd9838bb67"
+             "d64e907e21f7213426502f61ace62c83cfcd957a621964d109fd4390c723fbef"
              "test-store/softland/store/stands_proof.clj"
              "3f947ab7ceb3882737f96763c4b2083df88f1de921c7da0e417af1590ff73064"}}
  :C {:branch "path2/voices"
@@ -26,13 +26,13 @@
              "test-store/softland/store/voices_proof.clj"
              "0ca3cf9b722f8801adca9b0a858ed24e5d840bb6d76bf720fd97fb76d0047ed3"}}
  :D {:branch "path2/line-editions"
-     :commit "53193f4dd7378f8e5b091ea49f6430e509f4d03e"
-     :report "53193f4dd7378f8e5b091ea49f6430e509f4d03e"
+     :commit "79eb57198f771b0fcb97ee10c29201cbf7d44cd1"
+     :report "79eb57198f771b0fcb97ee10c29201cbf7d44cd1"
      :files {
              "src-store/softland/store/record/judged.clj"
              "da729a388974a3ba7e99e155ec0ecb0566b6e0aaa5549ea0548cf7fcf09623f5"
              "src-store/softland/store/gate/editions.clj"
-             "1dd603ad88752c0bc574b252d458460a6eed84c92d2c79bb2ad59424c9534752"
+             "25c6a7f9b2c6edc9901cb9ad16301ea7759ab0762ed1942c1c391f7258164f23"
              "src-store/softland/store/gate/live.clj"
              "d21f0600a910903f9c7360624b4cc1e7b357562b448c050af7cbfc466f320062"
              "test-store/softland/store/editions_proof.clj"
