@@ -10,6 +10,10 @@ import Machine.Proofs.Laws.C_StoredCode_Proofs
   an act that starts a row with a row payload is at level at least 3 under
   `levelAt` (`level_ge3`: it rests on no silence and has no timer-on shape), so
   `ruleHit` holds, and a refuser that gives `none` has no rule hit.
+  The fifth conjunct (after neon) runs the other way: a `.refused .rule` from
+  `judge` comes from the refuser (`judge_rule`), whose `.rule` is a rule hit
+  (`refuser_rule_ruleHit`); `viewOf`'s rows are `rowsFor` and `globalByAct`
+  gives the global rules `none`, both by `rfl`.
 * `aStoredRuleCanOnlyRefuse`: the negation of its earlier form was here; the
   statement was restated after it, and `C_StoredCode_Proofs3.lean` takes it.
 
@@ -153,6 +157,66 @@ theorem judge_taken {t : Table} {base : BaseRecord} {s : State} {a : Act}
   | none => intro _; rfl
   | some w => intro h; cases h
 
+/-- A refuser that gives `.rule` had a rule hit. -/
+theorem refuser_rule_ruleHit {a : Act} {v : View} {o : Open} {pol : Policy} {level : Nat} {c : Code}
+    (h : refuser a v o pol level c = some .rule) : ruleHit a v pol.globalRules level c = true := by
+  rw [refuser_eq] at h
+  dsimp only at h
+  generalize (if c.eachStart = true then statesOf a else (startsState a).toList) = os at h
+  by_cases h1 : c.maxAct < a.starts.length + a.ends.length + a.standsOn.length
+  · simp only [h1, ↓reduceIte] at h; cases h
+  simp only [h1, ↓reduceIte] at h
+  by_cases h2 : (c.refuseEmpty && a.starts.isEmpty && a.ends.isEmpty) = true
+  · simp only [h2, ↓reduceIte] at h; cases h
+  simp only [h2, ↓reduceIte] at h
+  by_cases h3 : (c.eachStart && !oncePerSlot a) = true
+  · simp only [h3, ↓reduceIte] at h; cases h
+  simp only [h3, ↓reduceIte] at h
+  by_cases h4 : (!os.all (lawfulState c)) = true
+  · simp only [h4, ↓reduceIte] at h; cases h
+  simp only [h4, ↓reduceIte] at h
+  by_cases h5 : (!ownersBack a o pol.signedIn pol.keys os) = true
+  · simp only [h5, ↓reduceIte] at h; cases h
+  simp only [h5, ↓reduceIte] at h
+  by_cases h6 : ((o == Open.unmade && a.starts.any fun st => st.kind == Kind.lane) && !mayMake pol a) = true
+  · simp only [h6, ↓reduceIte] at h; cases h
+  simp only [h6, ↓reduceIte] at h
+  by_cases h7 : (o == Open.closed && decide (1 ≤ level)) = true
+  · simp only [h7, ↓reduceIte] at h; cases h
+  simp only [h7, ↓reduceIte] at h
+  by_cases h8 : limitHit a v pol.cap level = true
+  · simp only [h8, ↓reduceIte] at h; cases h
+  simp only [h8, ↓reduceIte] at h
+  by_cases h9 : ruleHit a v pol.globalRules level c = true
+  · exact h9
+  · simp only [h9, ↓reduceIte] at h; cases h
+
+/-- An act refused in a rule's name: its refuser gave `.rule`. -/
+theorem judge_rule {t : Table} {base : BaseRecord} {s : State} {a : Act}
+    (h : judge t base s a = .refused .rule) :
+    refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
+      (base.at (judgingPoint t s a).base) (levelAt t s (judgingPoint t s a) a) t.code = some .rule := by
+  unfold judge at h
+  dsimp only at h
+  generalize (if t.lanesAreMade = true then draftStanding (base.at (judgingPoint t s a).base) s a else []) = outside at h
+  by_cases hC1 : (!liveWith t.staleInLive a s.started s.ended outside ||
+      t.hiddenIsMissing && !a.ends.all fun e => Option.all (seesItem s a.sender.who) (find s.started e)) = true
+  · simp only [hC1, ↓reduceIte] at h; cases h
+  simp only [hC1, ↓reduceIte] at h
+  by_cases hC2 : (!Backed a s.started s.sent s.ended (judgingPoint t s a)
+      (base.at (if t.signInAtJudging = true then (judgingPoint t s a).base else a.stamp.base)).toSignIns t
+      outside) = true
+  · simp only [hC2, ↓reduceIte] at h
+    by_cases hpl : placed t a s.started = true
+    · simp only [hpl, ↓reduceIte] at h; cases h
+    · simp only [hpl, Bool.false_eq_true, ↓reduceIte] at h; cases h
+  simp only [hC2, ↓reduceIte] at h
+  revert h
+  cases refuser a (viewOf t s a (base.at (judgingPoint t s a).base).agents) (openFor t s)
+      (base.at (judgingPoint t s a).base) (levelAt t s (judgingPoint t s a) a) t.code with
+  | none => intro h; cases h
+  | some w => intro h; cases h; rfl
+
 end Machine.Proofs.Laws.CS2
 
 namespace Machine.Proofs.Laws
@@ -162,7 +226,7 @@ open Machine Machine.Proofs.Laws.CS Machine.Proofs.Laws.CS2
 theorem aRuleReadsItsPartThroughWhatTheSenderMaySee :
     Machine.Laws.aRuleReadsItsPartThroughWhatTheSenderMaySee := by
   have hbs : Table.v3.code.rulesBySee = true := rfl
-  refine ⟨rfl, fun s a ag => rfl, ?_, ?_⟩
+  refine ⟨rfl, fun s a ag => rfl, ?_, ?_, ?_⟩
   · intro r st v d b rs hp
     rw [hbs]
     refine ⟨?_, ?_, ?_, ?_, rule_none_says r st v d b hp⟩
@@ -239,5 +303,13 @@ theorem aRuleReadsItsPartThroughWhatTheSenderMaySee :
         exact ⟨r, hr, ho⟩
     rw [hhit] at hnh
     cases hnh
+  · intro base s a hj
+    have hh := refuser_rule_ruleHit (judge_rule hj)
+    simp only [ruleHit, Bool.and_eq_true, decide_eq_true_eq, List.any_eq_true, Bool.or_eq_true] at hh
+    obtain ⟨_, st, hst, hk, hr⟩ := hh
+    refine ⟨st, hst, by simpa using hk, ?_⟩
+    rcases hr with ⟨r, hr, ho⟩ | ⟨r, hr, ho⟩
+    · exact Or.inl ⟨r, hr, ho⟩
+    · exact Or.inr ⟨r, hr, ho⟩
 
 end Machine.Proofs.Laws

@@ -74,3 +74,7 @@ picks the wrong `if`; case on named conditions with `by_cases` and `simp only [h
   kind, `find` of ids other than the rule's, `maySee`'s `rightOn` of a rule = none, `findIdx`/
   `dropWhile` positions, voice content ends: rule `endLevel` 0) do not move. The positive proof on
   such a form is still the long one, not started. No change to `Core.lean` asked.
+
+## After neon: the fifth part (2026-12-15)
+
+- `aRuleReadsItsPartThroughWhatTheSenderMaySee`: **proved** with its fifth conjunct, in place in `C_StoredCode_Proofs2.lean`. New lemmas `refuser_rule_ruleHit` (a refuser's `.rule` is a rule hit) and `judge_rule` (`judge`'s `.refused .rule` is the refuser's; the live and backed branches give `.live`, `.backed` or `.code`). The hit's row start, its rule of `rulesOf` (`viewOf`'s rows are `rowsFor` by `rfl`) or global rule (`globalByAct` gives `none`) is the witness. Axioms: propext, Classical.choice, Quot.sound. Judge: `lake build Machine.Proofs.Laws.C_StoredCode_Proofs2 Machine.Proofs.Laws.C_StoredCode_Proofs3` passes.
