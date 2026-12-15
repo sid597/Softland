@@ -1,0 +1,484 @@
+# Core digest
+
+Written by `tools/digest.py` from `proofs/Machine/Core.lean` and `LawsDefs.lean`.
+Do not edit by hand: run the script again.
+
+## proofs/Machine/Core.lean
+
+- `Machine.Id` (line 33): `abbrev Id`
+  - An id of an item.
+- `Machine.Stamp` (line 37): `structure Stamp`
+  - A stamp: base point and rules edition; `time` is the door's time, read / only on the fixed path.
+- `Machine.Stamp.later` (line 44): `def Stamp.later (a b : Stamp) : Stamp`
+  - "Later of", coordinate by coordinate.
+- `Machine.Stamp.le` (line 48): `def Stamp.le (a b : Stamp) : Prop`
+  - `a` is at or before `b` in every coordinate.
+- `Machine.Family` (line 55): `structure Family`
+  - A winning family: the owners who vote, and which sets of them win. The / voters of a lane are its ownership ids.
+- `Machine.weightOf` (line 60): `def weightOf (ws : List (Nat × Nat)) (S : List Nat) : Nat`
+  - The weight of the members of `S`, each counted once.
+- `Machine.Family.weighted` (line 64): `def Family.weighted (ws : List (Nat × Nat)) (T : Nat) : Family`
+  - The weighted instance (law 17): a set wins when its weights reach `T`.
+- `Machine.Family.silence` (line 69): `def Family.silence (F : Family) (out : List Nat) : Family`
+  - Silence (§9): removing `out` leaves R. The winning sets are those of the / family that lie inside R, with R itself added.
+- `Machine.Family.pageRule` (line 75): `def Family.pageRule (ws : List (Nat × Nat)) (T : Nat) (out : List Nat) : Family`
+  - Law 21's own rule for the same removal: the weights of those who remain, / against the lower of `T` and their total weight.
+- `Machine.Family.blockers` (line 82): `def Family.blockers (F : Family) : Family`
+  - The blockers of a winning family (the dual game): a set blocks when the / owners outside it cannot win. No check of the judge reads it. It is the math / of "who could then block every change" (`LAWS.md`, section L).
+- `Machine.blockersT` (line 87): `def blockersT (ws : List (Nat × Nat)) (T : Nat) : Nat`
+  - The blockers of a weighted family, as a number: a set blocks when its / weight reaches the whole weight less `T`, plus 1.
+- `Machine.Party` (line 96): `inductive Party`
+  - Who holds or sends. Outside agents and runs are `agent`; a stored / reaction, which the core's runner sends for (law 42), is `reaction`. All three / only borrow (law 25). `system` is the name the software writes under ...
+- `Machine.Party.isReaction` (line 103): `def Party.isReaction : Party → Bool`
+- `Machine.Party.isPerson` (line 107): `def Party.isPerson : Party → Bool`
+- `Machine.Place` (line 119): `inductive Place`
+- `Machine.Place.owner?` (line 127): `def Place.owner? : Place → Option Party`
+  - The person whose record a place is.
+- `Machine.Digest` (line 135): `structure Digest`
+  - The digest of what an act says (law 54), as a permission that covers one / exact act holds it (law 29). The model has no hash: the digest is the content / written out flat (`Content.digest`), so it refers to none of the core's types ...
+- `Machine.Covers` (line 143): `inductive Covers`
+  - What a permission covers (law 29): one value. A part by default; one exact / act is one value of it, held as the part the act sits in and the digest of / what it says. Whether the act's id is covered too is not said: here it is not ...
+- `instance : OfNat Covers n` (line 148): `instance : OfNat Covers n`
+- `instance : Coe Nat Covers` (line 149): `instance : Coe Nat Covers`
+- `Machine.Covers.partOf` (line 152): `def Covers.partOf : Covers → Nat`
+  - The part a cover lies in.
+- `Machine.Covers.within` (line 158): `def Covers.within : Covers → Covers → Bool`
+  - `c` is no wider than `d`: the same part, and one exact act is within its / part and within itself.
+- `Machine.Right` (line 167): `structure Right`
+  - A right on one part: see and write are separate (law 29); `give` is the / right to give it to a person (law 24). **Fourth pass, law 29**: what it covers / is one value, a part or one exact act in a part.
+- `Machine.Right.part` (line 175): `def Right.part (r : Right) : Nat`
+  - The part a right is on.
+- `Machine.Right.within` (line 178): `def Right.within (r s : Right) : Bool`
+  - `r` is no wider than `s`.
+- `Machine.ActId` (line 195): `inductive ActId`
+- `instance : Inhabited ActId` (line 200): `instance : Inhabited ActId`
+- `Machine.ActId.sender` (line 203): `def ActId.sender : ActId → Party`
+  - The sender's half of an id.
+- `Machine.Kind` (line 210): `inductive Kind`
+  - The kinds of item: the rows of the table of §11.
+- `Machine.RowVal` (line 229): `inductive RowVal`
+  - A fact row has three states (law 38).
+- `Machine.Stale` (line 240): `inductive Stale`
+  - What "stale" means for a row that names another (law 39). `latest`: the / named row is the latest of its cell (the default). `notReplaced`: no row names / it yet. `allLive`: it is the only row since the last replacing write. `never`: ...
+- `Machine.Rule` (line 249): `inductive Rule`
+  - A stored rule can only refuse (law 13). `valueAtMost` looks only at the / act. `rowsAtMost` reads its part on every act. `bigRowsAtMost over n` reads / its part only on a row whose value is over `over`: it is the form that tells ...
+- `Machine.Seat` (line 257): `structure Seat`
+  - One seat of an owner state: the ownership's id, its person, her weight.
+- `Machine.Counting` (line 265): `inductive Counting`
+  - How an owner state counts voices (law 17). One value today: weights / against T.
+- `Machine.FixedAct` (line 270): `inductive FixedAct`
+  - A kind of taken act of hers on the fixed path (law 21).
+- `Machine.FixedAct.all` (line 276): `def FixedAct.all : List FixedAct`
+  - Law 21's default: every taken act of hers on the fixed path stops her / clock.
+- `Machine.OwnerState` (line 282): `structure OwnerState`
+  - The owner state, as an owner act states it whole (law 17). **Fourth pass, / law 17**: it also holds how voices are counted, law 53's three voice defaults / and what stops a challenged owner's clock (law 21), each as a value of the ...
+- `Machine.OwnerState.family` (line 301): `def OwnerState.family (os : OwnerState) : Family`
+  - The winning family of an owner state, over its ownership ids.
+- `Machine.Body` (line 305): `inductive Body`
+  - What an item holds, a voice apart.
+- `Machine.StartOf` (line 319): `structure StartOf (β : Type)`
+  - An item as an act starts it: id, kind, holder, slot, payload, the id it / came from (`src`), whether it hangs on that id, and the item of its slot that / it names as the latest (`replaces`, §7).
+- `Machine.Content` (line 332): `structure Content`
+  - What a voice agrees to (law 53, §8): the act's place, what it starts and / what it ends.
+- `Machine.Payload` (line 340): `inductive Payload`
+  - A payload: a body, or for a voice what it agrees to and, apart from that, / the owner state it is given under (law 53).
+- `Machine.Start` (line 345): `abbrev Start`
+- `Machine.Item` (line 349): `structure Item extends StartOf Payload`
+  - A started item: what the act said, with the act's place and the point it / was judged at.
+- `Machine.Sent` (line 367): `structure Sent`
+  - A taken act on the fixed path, as the clock reads it (law 21): who sent / it, what it ended, and how many items the line had started before it. What the / act started is in `started`. The kind of act is not kept: the clock draws it ...
+- `Machine.State` (line 378): `structure State`
+  - What the three functions read (§3), each a fold of the taken acts: the / three components and, since the fourth pass, `sent`, the taken acts on the / fixed path as the clock reads them (law 21). The record of the acts the line ...
+- `Machine.Sender` (line 392): `structure Sender`
+  - The sender with her sign-in outcome (law 31), and the key she signs with / where the place asks. No check reads `signedAt`: §5 reads the base at the / judging point.
+- `Machine.Cause` (line 409): `structure Cause`
+- `Machine.Act` (line 415): `structure Act`
+- `Machine.Act.depth` (line 428): `def Act.depth (a : Act) : Nat`
+  - The length of the chain of causes that ends at an act.
+- `Machine.Act.sent` (line 435): `def Act.sent (a : Act) : Act`
+  - What was sent: the act without what the door stamps on it (law 5). The / line keeps a digest of it beside the id (law 54); the model keeps it whole, so / two things under one id are the same thing exactly when these are equal. Which ...
+- `Machine.Act.idOk` (line 440): `def Act.idOk (a : Act) : Bool`
+  - The id is the sender's own (law 54): its first half is who sent the act; / its value is one she picked or, for an act with a cause, that cause.
+- `Machine.Why` (line 449): `inductive Why`
+  - The verdict, with the function or refuser that refused. `policy` is the / base's policy on the making of a lane (law 55).
+- `Machine.Verdict` (line 454): `inductive Verdict`
+- `Machine.Answer` (line 464): `inductive Answer`
+  - What a line says to an act that arrives (law 54). `judged`: the id is new / to the line, and the act is judged now, once. `again`: the same act under an / id the line holds; it is answered with the verdict that was kept and is not ...
+- `Machine.Starter` (line 473): `inductive Starter`
+  - Who backs the start of an item.
+- `Machine.Ender` (line 493): `inductive Ender`
+  - Who may end an item by name.
+- `Machine.Lasts` (line 506): `inductive Lasts`
+  - How long an item lasts. `untilReplaced` items sit in a slot.
+- `Machine.Naming` (line 513): `inductive Naming`
+  - Whether a start into a slot names the item it found latest (§7). / `mustUnlessEmpty` is on no page: it is the core before the mend of 15 / December, where a start into an empty slot named nothing.
+- `Machine.Sits` (line 522): `inductive Sits`
+  - Where a kind sits (§11): on the fixed path (law 17), on a part (law 34), / or in the base in the policy or in its holder's own record (law 56, **L22**). / `anywhere` is on no page: it is the core before the mend, where the sender ...
+- `Machine.Sits.admits` (line 529): `def Sits.admits : Sits → Place → Bool`
+  - Whether a kind that sits there may be started at this place.
+- `Machine.Lvl` (line 538): `inductive Lvl`
+  - A level, or for a voice "the level of the act it names".
+- `Machine.Entry` (line 544): `structure Entry`
+  - One row of the table.
+- `Machine.Power` (line 557): `inductive Power`
+  - How many owners an owner power takes (law 52): one alone, or voices that / reach T. A number of another size for each power is open (section L).
+- `Machine.Code` (line 562): `structure Code`
+  - The code's constants (law 49), and how it counts owners (**L4**: law 18).
+- `Machine.Table` (line 594): `structure Table`
+- `Machine.Table.entry` (line 702): `def Table.entry (t : Table) (k : Kind) : Entry`
+  - The entry of a kind. A kind with no row is "not on the page".
+- `Machine.Table.staleInLive` (line 709): `def Table.staleInLive (t : Table) : Stale`
+  - The meaning of "stale" that `Live` checks: none, where it is a rule of the / part (law 39).
+- `Machine.find` (line 714): `def find (started : List Item) (i : Id) : Option Item`
+- `Machine.slotItems` (line 718): `def slotItems (started : List Item) (k : Kind) (pl : Place) (sl : Option (Nat × Nat)) : List Item`
+  - The items of one slot, in order.
+- `Machine.isLatest` (line 723): `def isLatest (started : List Item) (it : Item) : Bool`
+  - A slot's value is its latest item (§7).
+- `Machine.liveRows` (line 727): `def liveRows (rows : List Item) : List Item`
+  - The rows of a cell since its last replacing write (§7).
+- `Machine.ownerState` (line 734): `def ownerState (started : List Item) : Option (Id × OwnerState)`
+  - The current owner state, with its id.
+- `Machine.isBase` (line 743): `def isBase (started : List Item) : Bool`
+  - The base is the line with no lane item: it has no "open" to end.
+- `Machine.unmade` (line 749): `def unmade (started : List Item) : Bool`
+  - A line with nothing on its fixed path: a lane that is not made yet / (law 55). The base is never one: whoever deploys names its first owner / (law 23).
+- `Machine.inBase` (line 753): `def inBase (t : Table) (started : List Item) : Bool`
+  - The line is the base, where lanes are made by an act.
+- `Machine.chainLive` (line 758): `def chainLive (started : List Item) (ended : List Id) : Nat → Id → Bool`
+  - An id's chain is live: it is started and not ended, and so is every id it / hangs on, up its chain. `fuel` bounds the walk.
+- `Machine.stands` (line 773): `def stands (started : List Item) (ended : List Id) (i : Id) : Bool`
+  - What "started and not ended" means for an id an act stands on: a slot / item is live while it is the latest of its slot; any other while its chain / is live.
+- `Machine.ancestors` (line 782): `def ancestors (started : List Item) (hangOnly : Bool) : Nat → Id → List Id`
+  - The ids strictly above `i`: `hangOnly` follows only the ids it hangs on; / otherwise every id it came from.
+- `Machine.hangsUnder` (line 795): `def hangsUnder (started : List Item) (i x : Id) : Bool`
+  - `i` hangs, through one lend or more, on `x`.
+- `Machine.chainLength` (line 799): `def chainLength (started : List Item) (i : Id) : Nat`
+  - The length of the chain of lends that ends at `i`.
+- `Machine.rootHolder` (line 803): `def rootHolder (started : List Item) : Nat → Id → Option Party`
+  - The holder at the top of the chain of lends of `i` (§2 "root person").
+- `Machine.rightOn` (line 818): `def rightOn (it : Item) (pl : Place) : Option Right`
+  - The right an item gives on a place. An ownership gives every right on / every part of its lane (law 28). No right reaches the fixed path, the base's / policy or a person's record (law 56).
+- `Machine.Right.meet` (line 830): `def Right.meet (r s : Right) : Right`
+  - The lower of two rights on one part.
+- `Machine.narrowedTo` (line 834): `def narrowedTo (started : List Item) (it : Item) (r : Right) : Right`
+  - A permission as its latest narrowing leaves it (law 26).
+- `Machine.rightNow` (line 844): `def rightNow (started : List Item) (it : Item) (pl : Place) : Option Right`
+  - The right an item gives on a place now: its own, as narrowed, and for a / lend capped to what is left of each permission above it (laws 25, 26).
+- `Machine.stood` (line 855): `def stood (a : Act) (started : List Item) : List Item`
+  - The rights the act stands on and its sender holds.
+- `Machine.actRoot` (line 860): `def actRoot (a : Act) (started : List Item) (agents : List (Nat × Nat) := []) : Party`
+  - The root person an act is counted to (law 43): a person herself; a / borrower, the top of the chain of the first right she stands on.
+- `Machine.ownsNow` (line 877): `def ownsNow (a : Act) (started : List Item) : Bool`
+  - She stands on a live ownership of her own.
+- `Machine.maySee` (line 881): `def maySee (s : State) (who : Party) (pl : Place) : Bool`
+  - A party may see a place now: she holds a live right with see on it.
+- `Machine.seesItem` (line 889): `def seesItem (s : State) (who : Party) (it : Item) : Bool`
+  - A party may see an item (laws 28, 35, 36): an owner sees all; a holder / her own; a row or hold where she may see its part; a permission as its giver / while what she gave from stands, or as a lender above it; a person's record, ...
+- `Machine.distinct` (line 903): `def distinct : List Nat → Bool`
+- `Machine.State.sound` (line 910): `def State.sound (s : State) : Bool`
+  - A state is sound: its ids differ, only started ids are ended, an item that / hangs names a started id, and neither it nor a right sits in a slot. / Decidable, and it mentions no judge.
+- `Machine.namesOk` (line 923): `def namesOk (m : Stale) (started : List Item) (pl : Place) (st : Start) : Bool`
+  - "If it names an item of a slot": the item is of its own slot. An owner / state it names is still the latest. For a row the meaning of stale is `m`: / with `never` the row it names only has to be a row of its own cell (law 39's ...
+- `Machine.liveWith` (line 940): `def liveWith (m : Stale) (a : Act) (started : List Item) (ended : List Id) (outside : List Id := []) : Bool`
+- `Machine.Live` (line 959): `def Live (a : Act) (started : List Item) (ended : List Id) : Bool`
+  - **Live.** Inputs: the act; started; ended. By law 39 it asks nothing of a / row about "stale". The step calls `liveWith` with the table's meaning, which / is `never` in `Table.v3`.
+- `Machine.SignIns` (line 967): `structure SignIns`
+  - What `Backed` is given of the base at a point: its sign-in ways, its keys, / and the longest chain of lends its policy sets (law 44).
+- `Machine.signed` (line 978): `def signed (a : Act) (si : SignIns) : Bool`
+  - Her key signs: the act carries a key that the base holds for her. Several / keys are one voice (law 33): any one of hers signs.
+- `Machine.bodyOf` (line 983): `def bodyOf (st : Start) : Option (StartOf Body)`
+- `Machine.contentOf` (line 991): `def contentOf (a : Act) : Content`
+  - The content of an act (§8): what a voice for it agrees to.
+- `Machine.Content.digest` (line 995): `def Content.digest (c : Content) : Digest`
+  - The digest of a content (laws 29, 54): the content written out flat.
+- `Machine.Covers.act` (line 1000): `def Covers.act (c : Content) : Covers`
+  - The cover of one exact act (law 29), from what the act says: the part it / sits in and its digest. An act outside every part is covered by no right / (`rightOn`).
+- `Machine.Right.reaches` (line 1005): `def Right.reaches (r : Right) (a : Act) : Bool`
+  - Law 29: a right reaches an act when the act is in what the right covers: / any act of its part, or the one exact act.
+- `Machine.placed` (line 1013): `def placed (t : Table) (a : Act) (started : List Item) : Bool`
+  - An act sits where the table says (§11): each kind it starts sits at its / place, and what it ends sits there too. A kind of a person's record sits in / its holder's. The place is not the sender's to choose.
+- `Machine.startsState` (line 1024): `def startsState (a : Act) : Option OwnerState`
+  - The owner state an act proposes, if it is an owner act.
+- `Machine.statesOf` (line 1033): `def statesOf (a : Act) : List OwnerState`
+  - Every owner state an act starts.
+- `Machine.oncePerSlot` (line 1042): `def oncePerSlot (a : Act) : Bool`
+  - An act starts at most one item into a slot.
+- `Machine.answers` (line 1048): `def answers (t : Table) (p : Nat) (it : Item) (stops : List FixedAct := FixedAct.all) : Bool`
+  - An item of hers that answers a challenge (§9, law 21): an "I am here", or / a voice of hers. It answers by having been taken: ending it later does not / re-open the challenge.
+- `Machine.openChallengesBy` (line 1067): `def openChallengesBy (t : Table) (p : Nat) (stops : List FixedAct) : List Item → List Item`
+  - The challenges against `p` with no later answer of hers, by what stops / her clock.
+- `Machine.openChallenges` (line 1076): `def openChallenges (t : Table) (p : Nat) (l : List Item) : List Item`
+  - The challenges against `p` with no later answer of hers.
+- `Machine.stoppedBySent` (line 1084): `def stoppedBySent (started : List Item) (sent : List Sent) (stops : List FixedAct) (p : Nat) (ch : Item) : Bool`
+  - Law 21: a taken act of hers on the fixed path that leaves no item of hers / stops her clock too: the taking back of a voice of hers, and a close that she / sends. They are read from the fold of the taken acts on the fixed path: an ...
+- `Machine.timedOut` (line 1099): `def timedOut (t : Table) (started : List Item) (sent : List Sent) (timer : Option Nat) (now : Stamp) (p : Nat) : Bool`
+- `Machine.bySilence` (line 1122): `def bySilence (t : Table) (a : Act) (started : List Item) (sent : List Sent) (now : Stamp) (os : OwnerState) (voters : List Id) : Bool`
+  - A removal by silence (law 21): the act ends only ownerships whose time / has run out, and its new state changes nothing else: T becomes the lower of T / and the weight of those who remain. Its voices then need only win in the ...
+- `Machine.silentShape` (line 1139): `def silentShape (started : List Item) (c : Content) : Bool`
+  - The shape of a removal by silence, as a voice can name it: it ends / ownerships of the current owner state, starts one owner state and nothing / else, and that state changes nothing else. Whether their time has run out is ...
+- `Machine.timerOnShape` (line 1151): `def timerOnShape (started : List Item) (c : Content) : Bool`
+  - The shape of an owner act that only switches the silence timer on, as a / voice can name it (law 20).
+- `Machine.votersOf` (line 1161): `def votersOf (a : Act) (started : List Item) : List Id`
+  - The ownerships behind the voices an act cites.
+- `Machine.tBacked` (line 1176): `def tBacked (t : Table) (a : Act) (started : List Item) (sent : List Sent) (now : Stamp) : Bool`
+- `Machine.seatsAccount` (line 1201): `def seatsAccount (a : Act) (started : List Item) (ended : List Id) (os : OwnerState) : Bool`
+  - An owner act states the whole change (law 17): every seat is a live / ownership it keeps or one it starts, and every live ownership is a seat or is / ended by it.
+- `Machine.voiceSigned` (line 1217): `def voiceSigned (t : Table) (started : List Item) (c : Content) : Bool`
+  - Whether a voice has to be signed, before the third pass: signatures are on / in the base and in a lane that opted in (law 32). Off **P2**, only for a voice / on an owner act or a close. With `signFixed` every act on the fixed path is ...
+- `Machine.makes` (line 1225): `def makes (t : Table) (a : Act) (started : List Item) : Bool`
+  - This act makes a lane (law 55): the line is not made yet, and the act / starts its "open".
+- `Machine.mustSign` (line 1232): `def mustSign (t : Table) (a : Act) (started : List Item) : Bool`
+  - Law 32: a key signature is required for every act on the fixed path, in / the base and in a lane that opted in. The door's own acts carry none. A making / act is signed when the lane is born with signatures on (a session's reading: ...
+- `Machine.released` (line 1240): `def released (a : Act) (started : List Item) (src : Place) : Bool`
+  - The sender stands on a release from the part `src` (law 45): a lend of / kind `release` that she holds, made from a see on that part. It ends when the / see it was lent from ends, as every lend does.
+- `Machine.releasedHere` (line 1251): `def releasedHere (a : Act) (started : List Item) : Bool`
+  - The sender stands on a release that she holds in this lane, from whatever / part. It is what the gate can ask of an act whose cause sits in another lane: / by law 3 it cannot read that lane, so it cannot ask that the release is from ...
+- `Machine.caused` (line 1266): `def caused (t : Table) (a : Act) (started : List Item) : Bool`
+- `Machine.lendMax` (line 1279): `def lendMax (ceiling policy : Option Nat) : Option Nat`
+  - The longest chain of lends in force (law 44): the lower of the code's / ceiling and the number in the base's policy.
+- `Machine.Rule.actOnly` (line 1286): `def Rule.actOnly : Rule → Bool`
+  - A rule that looks only at the act (laws 9, 13).
+- `Machine.isPiece` (line 1292): `def isPiece (t : Table) (k : Kind) : Bool`
+  - A piece of the base's policy (law 22): a kind that sits in the policy, / the hand itself apart.
+- `Machine.voiceLentBy` (line 1297): `def voiceLentBy (a : Act) (started : List Item) (st : Start) : Bool`
+  - Law 53's third default, as the owner state's value: the voice is sent by / one who borrows her ownership, standing on a lend from it.
+- `Machine.codeStarter` (line 1302): `def codeStarter (t : Table) (k : Kind) (s : Starter) : Starter`
+  - Law 52: the powers that take T in the code, whatever the table's row.
+- `Machine.codeEnders` (line 1308): `def codeEnders (t : Table) (it : Item) (who : Party) : List Ender`
+- `Machine.leaveFor` (line 1317): `def leaveFor (started : List Item) (ended : List Id) (p : Nat) : Bool`
+  - Law 56: a live leave of the owners for person `p` to add a new first key, / not yet used by a key of hers started after it.
+- `Machine.payloadOk` (line 1323): `def payloadOk (t : Table) (a : Act) (started : List Item) (ended : List Id) (si : SignIns) (st : Start) : Bool`
+  - What a start has to hold, by kind.
+- `Machine.endBacked` (line 1382): `def endBacked (t : Table) (a : Act) (started : List Item) (sent : List Sent) (ended : List Id) (now : Stamp) (e : Id) : Bool`
+  - "An end is sent by one of those the table lets end that id."
+- `Machine.startBacked` (line 1415): `def startBacked (t : Table) (a : Act) (started : List Item) (sent : List Sent) (ended : List Id) (now : Stamp) (si : SignIns) (st : Start) (outside : List Id := []) : Bool`
+  - "What she stands on covers what she does", for one start.
+- `Machine.onKeys` (line 1528): `def onKeys (a : Act) (started : List Item) : Bool`
+  - An act on a person's keys (law 32): in her record, it starts or ends a / key.
+- `Machine.holdsKey` (line 1536): `def holdsKey (who : Party) (started : List Item) (ended : List Id) : Bool`
+  - The sender holds a live key: one who holds none cannot sign (her first / key apart, law 32).
+- `Machine.Backed` (line 1542): `def Backed (a : Act) (started : List Item) (sent : List Sent) (ended : List Id) (now : Stamp) (si : SignIns) (t : Table) (outside : List Id := []) : Bool`
+  - **Backed.** Inputs: the act; started; ended; the judging point; the / base's sign-in ways, keys and longest chain of lends at it; the table.
+- `Machine.Policy` (line 1574): `structure Policy extends SignIns`
+  - What a verdict reads of the base at a point (laws 3, 9): its policy, and / its record of the persons. The policy holds the sign-in ways, the caps, the / global rules, the longest chain of lends (law 44) and who may make a lane ...
+- `Machine.Open` (line 1590): `inductive Open`
+  - The lane's "open". The base has none and never closes (law 20). `unmade` / is a lane before its making act (law 55).
+- `Machine.View` (line 1604): `structure View`
+- `Machine.Rule.refuses` (line 1615): `def Rule.refuses (r : Rule) (v : RowVal) (rows : Option (List Item)) : Bool`
+  - The two forms of rule before the third pass, run on what the sender may / see: a rule that reads the part refuses a sender who cannot see it. Kept for / what was proved of it; the refuser runs `Rule.objects`, which agrees with it ...
+- `Machine.staleUnder` (line 1629): `def staleUnder (m : Stale) (rs : List Item) (st : Start) (x : Id) : Bool`
+  - Whether a row that names `x` is stale under the meaning `m`, among the / rows `rs` of its part (law 39).
+- `Machine.Rule.reads` (line 1638): `def Rule.reads (r : Rule) (st : Start) : Bool`
+  - Whether a rule reads its part on this row.
+- `Machine.Rule.says` (line 1649): `def Rule.says (r : Rule) (st : Start) (val : RowVal) (rs : List Item) : Bool`
+  - What a rule says of a row when it is given the rows of its part.
+- `Machine.Rule.objects` (line 1669): `def Rule.objects (bySee : Bool) (r : Rule) (st : Start) (rows : Option (List Item)) : Bool`
+  - Whether a rule objects to a row, run on what the sender may see (law 13). / With her rows it says what it says. Without them a rule that looks only at the / act still runs. A rule that reads its part refuses her: on an act on which it ...
+- `Machine.lawfulState` (line 1679): `def lawfulState (c : Code) (os : OwnerState) : Bool`
+  - Laws 17 and 18 on a proposed owner state, counted per person when the / code says so (**L4**: law 18).
+- `Machine.limitInForce` (line 1687): `def limitInForce (limit cap : Option Nat) : Option Nat`
+  - The lower of the lane's limit and the base's cap (**L13**: law 50). A / setting above the cap is kept; it is only not in force.
+- `Machine.mayMake` (line 1698): `def mayMake (pol : Policy) (a : Act) : Bool`
+  - The base's policy on the making of a lane (law 55). The one owner the lane / is born with is its maker, or the person that the base holds at the root of / the maker's lend. Any person who has signed in may make one; where the base's ...
+- `Machine.refuser` (line 1706): `def refuser (a : Act) (v : View) (o : Open) (pol : Policy) (level : Nat) (c : Code) : Option Why`
+  - The first refuser that reaches the act's level and objects (§6).
+- `Machine.Allowed` (line 1749): `def Allowed (a : Act) (v : View) (o : Open) (pol : Policy) (level : Nat) (c : Code) : Bool`
+  - **Allowed.** No refuser that reaches the act's level objects.
+- `Machine.maxOf` (line 1754): `def maxOf (ns : List Nat) : Nat`
+- `Machine.endLevel` (line 1756): `def endLevel (t : Table) (started : List Item) (e : Id) : Nat`
+- `Machine.contentLevel` (line 1763): `def contentLevel (t : Table) (started : List Item) (c : Content) : Nat`
+  - The level of the act a voice names. A voice for a removal by silence, by / its shape, is at level 0 where a closed lane takes one (law 20).
+- `Machine.Act.level` (line 1773): `def Act.level (t : Table) (started : List Item) (a : Act) : Nat`
+  - The level of an act: the highest level of what it starts and ends.
+- `Machine.restsOnSilence` (line 1782): `def restsOnSilence (t : Table) (a : Act) (started : List Item) (sent : List Sent) (now : Stamp) : Bool`
+  - An owner act that rests on silence (law 21), at the point it is judged / at.
+- `Machine.levelAt` (line 1791): `def levelAt (t : Table) (s : State) (now : Stamp) (a : Act) : Nat`
+  - The level the refusers are given. Where a closed lane takes a removal by / silence (law 20), an owner act that rests on silence is at level 0: close does / not reach it, and every other owner act stays at level 1.
+- `Machine.reachedOf` (line 1798): `def reachedOf (s : State) (pl : Place) : Stamp`
+- `Machine.judgingPoint` (line 1803): `def judgingPoint (t : Table) (s : State) (a : Act) : Stamp`
+  - The judging point (§2): the later of the act's own stamp and what its / place has reached.
+- `Machine.numOf` (line 1807): `def numOf (it : Item) : Option Nat`
+- `Machine.ruleOf` (line 1812): `def ruleOf (it : Item) : Option Rule`
+- `Machine.Rule.isStale` (line 1817): `def Rule.isStale : Rule → Bool`
+- `Machine.countFor` (line 1823): `def countFor (t : Table) (s : State) (a : Act) (agents : List (Nat × Nat) := []) : Nat`
+  - The count a limit is held against (**L5**: law 43): the rows and rights / started in the part by acts of the same root person.
+- `Machine.rulesOf` (line 1834): `def rulesOf (t : Table) (s : State) (pl : Place) : List Rule`
+  - The rules of a place: its latest stored rules and, where "stale" is a rule / of the part (law 39), the code's default for it unless the part stores its / own.
+- `Machine.viewOf` (line 1839): `def viewOf (t : Table) (s : State) (a : Act) (agents : List (Nat × Nat) := []) : View`
+- `Machine.openOf` (line 1848): `def openOf (s : State) : Open`
+- `Machine.openFor` (line 1855): `def openFor (t : Table) (s : State) : Open`
+  - The lane's "open", as the refusers are given it: a lane that is not made / yet is neither the base nor open.
+- `Machine.BaseRecord` (line 1861): `abbrev BaseRecord`
+  - The base as a line reads it: its policy after each of its points. A door / stamps only a base point that exists (law 5), so a later point reads the / newest.
+- `Machine.BaseRecord.at` (line 1863): `def BaseRecord.at (b : BaseRecord) (n : Nat) : Policy`
+- `Machine.draftStanding` (line 1871): `def draftStanding (pol : Policy) (s : State) (a : Act) : List Id`
+  - Law 55: a lane that an agent made is a draft (for now never taken over). / In it the agent stands on its lend in the base (law 3): the ids of the base's / rights to make lanes that it holds, at the root of which is the lane's owner. ...
+- `Machine.judge` (line 1885): `def judge (t : Table) (base : BaseRecord) (s : State) (a : Act) : Verdict`
+  - The verdict of the three functions on an act in a state. An act that is / not backed because it sits in the wrong place is refused in the code's name: / `Backed` is asked, since it reads started and the table, and no data can lift ...
+- `Machine.isPermission` (line 1903): `def isPermission (k : Kind) : Bool`
+  - A taken act starts items, ends ids and moves its place's clock. The clock / never goes back.
+- `Machine.State.take` (line 1906): `def State.take (s : State) (a : Act) (now : Stamp) (root : Party := actRoot a s.started) : State`
+- `Machine.step` (line 1921): `def step (t : Table) (base : BaseRecord) (s : State) (a : Act) : State × Verdict`
+  - The three functions and the three components: what one act does to a / state. The line's record is read in `Line.step`.
+- `Machine.Judged` (line 1929): `structure Judged`
+  - One entry of the record: the act, its verdict, the point it was judged / at, and the root person it is counted to. The act stands for law 54's id and / digest: `act.id`, and `act.sent`.
+- `Machine.Line` (line 1940): `structure Line`
+  - A line: the state the three functions read, and the record (laws 1, 2, / 54): every act the line has judged, taken or refused, with its verdict. None / of the three functions reads the record. Where `idsOnce` is on the step reads ...
+- `Machine.Line.held` (line 1947): `def Line.held (l : Line) (i : ActId) : Option Judged`
+  - The act the line holds under an id (law 54). An act whose id was not its / sender's own did not use that id: nobody else can use her ids.
+- `Machine.Line.causeOk` (line 1955): `def Line.causeOk (l : Line) (a : Act) : Bool`
+  - The cause the core stamped is true to this line's record (laws 42, 44; / **L26**). If the line holds the act that fired the reaction, that act was / taken, it sat where the stamp says, and its chain was one shorter. A cause the ...
+- `Machine.Line.answer` (line 1973): `def Line.answer (t : Table) (base : BaseRecord) (l : Line) (a : Act) : Answer`
+  - What the line says to an act that arrives (law 54). The record is read / before any of the three functions: / - an act whose id is not its sender's own is refused in the code's name, and ...
+- `Machine.Line.step` (line 1989): `def Line.step (t : Table) (base : BaseRecord) (l : Line) (a : Act) : Line`
+  - One act arrives. A judged act is kept in the record, taken or refused / (law 2); a taken one also changes the state. An act that is answered or gets / a word changes nothing. So a refused act changes one thing: its id is used ...
+- `Machine.run` (line 1998): `def run (t : Table) (base : BaseRecord) (s : State) (h : List Act) : Line`
+- `Machine.Line.verdicts` (line 2001): `def Line.verdicts (l : Line) : List Verdict`
+- `Machine.replies` (line 2004): `def replies (t : Table) (base : BaseRecord) (s : State) (h : List Act) : List Answer`
+  - What the line says to each act of a history, in order.
+- `Machine.policyOf` (line 2011): `def policyOf (s : State) : Policy`
+  - The policy a state of the base holds, and its record of the persons.
+- `Machine.baseStep` (line 2040): `def baseStep (t : Table) (x : Line × BaseRecord) (a : Act) : Line × BaseRecord`
+  - One act of the base. It reads its own record. With **L2** (law 7) its / base point is its own position, so it reads the newest policy.
+- `Machine.runBase` (line 2051): `def runBase (t : Table) (s : State) (h : List Act) : Line × BaseRecord`
+- `Machine.Seen` (line 2067): `structure Seen`
+- `Machine.Line.seenBy` (line 2072): `def Line.seenBy (l : Line) (p : Nat) : Seen`
+- `Machine.Line.hersToLearn` (line 2083): `def Line.hersToLearn (t : Table) (l : Line) (pl : Place) : Option Nat × List Rule`
+  - What judges a writer and is hers to learn, whether she sees the part or not / (law 36): the part's limit, and its rules that look only at the act. The third / thing, the point she was judged at, is on her receipt (`Line.seenBy`). It ...
+- `Machine.Line.rightsSeenBy` (line 2090): `def Line.rightsSeenBy (l : Line) (who : Party) : List Item`
+  - The permissions a party may see (law 28): those she holds, those she gave / while the permission she gave from still stands, those lent below her, and, / as an owner, every ordinary one. The same four may end it.
+- `Machine.Bytes` (line 2106): `abbrev Bytes`
+- `Machine.World` (line 2110): `structure World (ι : Type)`
+  - A line with what sits beside it: the bytes of its holds, and an index of / any type folded over the record.
+- `Machine.World.step` (line 2118): `def World.step {ι : Type} (t : Table) (base : BaseRecord) (fold : ι → Judged → ι) (w : World ι) (x : Act × List Nat) : World ι`
+  - One act with the bytes it uploads. A taken act's holds keep the bytes; / bytes for a refused act start no hold (law 46), and neither do bytes for an / act that is only answered; an ended hold's bytes are erased (law 47).
+- `Machine.World.run` (line 2131): `def World.run {ι : Type} (t : Table) (base : BaseRecord) (fold : ι → Judged → ι) (w : World ι) (h : List (Act × List Nat)) : World ι`
+- `Machine.World.read` (line 2136): `def World.read {ι : Type} (w : World ι) (who : Party) (hold : Id) : Option (List Nat)`
+  - Reading bytes needs see on the part of the hold (law 46).
+- `Machine.Store` (line 2147): `abbrev Store`
+  - Lanes by number. An act goes to one lane. A lane that is not made yet is / a line with nothing in it.
+- `Machine.Store.line` (line 2149): `def Store.line (st : Store) (n : Nat) : Option Line`
+- `Machine.Store.step` (line 2152): `def Store.step (t : Table) (base : BaseRecord) (st : Store) (x : Nat × Act) : Store`
+- `Machine.Store.run` (line 2155): `def Store.run (t : Table) (base : BaseRecord) (st : Store) (h : List (Nat × Act)) : Store`
+- `Machine.Table.v3` (line 2190): `def Table.v3 : Table`
+- `Machine.Table.page` (line 2294): `def Table.page : Table`
+- `Machine.Item.ownership` (line 2346): `def Item.ownership (s : Seat) : Item`
+- `Machine.State.lane` (line 2351): `def State.lane (seats : List Seat) (T : Nat) (stateId laneId : Id) (timer : Option Nat := none) (signatures : Bool := false) : State`
+  - A lane: its ownerships, its owner state, and its "open".
+- `Machine.State.base` (line 2365): `def State.base (seats : List Seat) (T : Nat) (stateId : Id) (ways : List (Id × Nat)) (keys : List (Id × Nat × Nat)) (persons : List (Id × Nat)) : State`
+  - The base's first state as the page before the third pass has it: its / ownerships and owner state, and the policy it is deployed with. `ways` are / (id, sign-in way); `keys` are (id, person, key); `persons` are (id, person) ...
+- `Machine.State.base3` (line 2381): `def State.base3 (seats : List Seat) (T : Nat) (stateId : Id) (ways : List (Id × Nat)) (keys : List (Id × Nat × Nat)) (persons : List (Id × Nat)) : State`
+  - The base's first state under the third pass: the same, with the sign-in / ways in the policy, and each person's key and vault entry in her own record / (law 56, **L22**).
+- `Machine.Door` (line 2404): `structure Door`
+  - Law 58's distances. `behind` and `ahead`: how far the time a door stamps / may be from the time the act reaches the depot. `lag`: how far behind the / base's newest point the base point it stamps may be.
+
+## proofs/Machine/LawsDefs.lean
+
+- `Machine.Place.isPart` (line 31): `def Place.isPart : Place → Bool`
+  - A place is a part of a lane.
+- `Machine.Act.atBasePoint` (line 37): `def Act.atBasePoint (a : Act) (n : Nat) : Act`
+  - The same act, with the base point that the base gives its own acts: their / position in its line (law 7, `baseStep`).
+- `Machine.policyFor` (line 42): `def policyFor (base : BaseRecord) (s : State) (a : Act) : Policy`
+  - The policy that a verdict on `a` reads: the base's, at the point `a` is / judged at (laws 3, 7).
+- `Machine.everyStateReached` (line 47): `def everyStateReached (t : Table) (s : State) (P : State → Prop) : Prop`
+  - `P` holds of every state that is reached from `s`: in a lane, beside any / base, and in the base itself.
+- `Machine.ownsLive` (line 52): `def ownsLive (s : State) (a : Act) : Prop`
+  - The sender stands on a live ownership of her own.
+- `Machine.v3WithMaxChain` (line 58): `def v3WithMaxChain (c : Nat) : Table`
+  - The table of the third pass with the code's ceiling on a chain of lends / set to `c` (law 44).
+- `Machine.Kind.onAPart` (line 63): `def Kind.onAPart : Kind → Bool`
+  - The kinds that sit on a part of a lane.
+- `Machine.Kind.inThePolicy` (line 68): `def Kind.inThePolicy : Kind → Bool`
+  - The pieces of the base's policy, and a hand of one.
+- `Machine.Kind.inAPersonsRecord` (line 73): `def Kind.inAPersonsRecord : Kind → Bool`
+  - The kinds that sit in one person's own record in the base.
+- `Machine.Kind.endsFreely` (line 80): `def Kind.endsFreely : Kind → Bool`
+  - The things whose ending only takes away (law 19): a permission, a release, / a hold on bytes, a voice, a key, a hand of the policy, a right to make lanes, / a vault entry.
+- `Machine.Item.shaped` (line 93): `def Item.shaped (it : Item) : Bool`
+  - An item has the shape its kind lasts by, in the table of the third pass: / what is lent hangs on a source and sits in no slot; what lasts until it is / replaced sits in a slot; anything else does neither.
+- `Machine.hangsOnEarlier` (line 102): `def hangsOnEarlier : List Item → List (Id × Kind) → Bool`
+  - Every item that hangs names an item that was started before it, and that / item is an ownership or a permission: a voice hangs on an ownership, and what / is lent on what it was lent from.
+- `Machine.State.ownersAsSaid` (line 112): `def State.ownersAsSaid (s : State) : Bool`
+  - The owner state says who owns (law 17): its seats are the live ownerships, / each held by the seat's person. A line with no owner state has no ownership.
+- `Machine.State.wellMade` (line 120): `def State.wellMade (s : State) : Bool`
+- `Machine.State.wellBegun` (line 125): `def State.wellBegun (s : State) : Bool`
+  - A well-made state in which no voice has been given yet.
+- `Machine.standsOnHandOf` (line 132): `def standsOnHandOf (s : State) (a : Act) (k : Kind) : Bool`
+  - The sender stands on a hand of the piece `k` of the base's policy, which / she holds (law 22).
+- `Machine.takesT` (line 142): `def takesT (s : State) (a : Act) : Bool`
+  - The acts that take T under the third pass. In the code (laws 17, 52): the / owner act and the close. By law 52's default list: the erasing of another's / bytes (law 47) or of another's entry in the email vault (law 48); a change to ...
+- `Machine.citedVoices` (line 152): `def citedVoices (a : Act) (started : List Item) : List Item`
+  - The voices an act cites: the items it stands on that are voices.
+- `Machine.removesBySilence` (line 160): `def removesBySilence (started : List Item) (sent : List Sent) (now : Stamp) (a : Act) (os : OwnerState) : Prop`
+  - A removal by silence (law 21), said without the core's own check of one / (`bySilence`). The act ends only ownerships of owners whose time has run out / at `now`. It starts one thing, the owner state: the current one with those ...
+- `Machine.isRemovalBySilence` (line 172): `def isRemovalBySilence (s : State) (now : Stamp) (a : Act) : Prop`
+  - The act is a removal by silence in the state `s`, at the point `now`.
+- `Machine.OwnerState.meetsLaws17And18` (line 179): `def OwnerState.meetsLaws17And18 (os : OwnerState) : Bool`
+  - Laws 17 and 18 on an owner state, said without the core's own check / (`lawfulState`): T is at least 1 and the owners can reach it; every weight is / at least 1; with two owners or more no one weight reaches T; and a person ...
+- `Machine.backedByTheirOwners` (line 191): `def backedByTheirOwners (l : Line) (now : Stamp) (a : Act) : Prop`
+  - Law 53, for one act on one line, with the line's record: the act passes in / the one way. Each voice it cites is live, agrees to this act's content, and / was given under the owner state that is current. Its owner holds a seat of ...
+- `Machine.inEveryLine` (line 206): `def inEveryLine (P : BaseRecord → Line → Act → Prop) : Prop`
+  - `P` holds of every act that arrives at every line that is reached from a / well-begun state: at a lane, beside any base, and at the base itself, which / gives the act its own position as its base point (law 7). `P` is given the ...
+- `Machine.Family.Monotone` (line 214): `def Family.Monotone (F : Family) : Prop`
+  - A winning family is monotone: a set that holds a winning set wins. The / weighted family of law 17 is.
+- `Machine.Act.persons` (line 222): `def Act.persons (a : Act) : List Nat`
+  - The persons an act names: its sender, if she is a person; each person it / starts an ownership for; each person who holds a seat of an owner state it / says.
+- `Machine.Policy.sameFor` (line 238): `def Policy.sameFor (ps : List Nat) (x y : Policy) : Prop`
+  - Two policies say the same of the policy itself (the sign-in ways, the / cap, the global rules, the longest chain of lends, who may make a lane) and of / the persons `ps`: whether each has signed in, her keys, and the rights to make ...
+- `Machine.Arrival` (line 253): `inductive Arrival`
+  - One act arrives: at the base, or at the lane `n`.
+- `Machine.Arrival.baseAct?` (line 258): `def Arrival.baseAct? : Arrival → Option Act`
+- `Machine.Arrival.laneAct?` (line 262): `def Arrival.laneAct? (n : Nat) : Arrival → Option Act`
+- `Machine.Whole` (line 267): `structure Whole`
+  - The base, with its record, and the lanes.
+- `Machine.Whole.step` (line 274): `def Whole.step (t : Table) (w : Whole) : Arrival → Whole`
+  - One arrival. A lane reads the base's record as it stands when the act / arrives.
+- `Machine.Whole.run` (line 278): `def Whole.run (t : Table) (w : Whole) (h : List Arrival) : Whole`
+- `Machine.Whole.pointsExist` (line 284): `def Whole.pointsExist (t : Table) (w : Whole) : List Arrival → Bool`
+  - Law 5: "It stamps only a base point that exists." Every act that arrives / at a lane finds, in the base's record as it then stands, the base point it is / judged at.
+- `Machine.RowVal.over` (line 299): `def RowVal.over (x y : RowVal) : RowVal`
+  - One row over another (law 38). `inherit` shows what lies below it. A value / and `hide` show themselves.
+- `Machine.readLayers` (line 305): `def readLayers (rows : List RowVal) : RowVal`
+  - Layers put together at read (law 37), the top one first.
+- `Machine.RowVal.shown` (line 309): `def RowVal.shown : RowVal → Option Nat`
+  - What a read shows: a value, or nothing.
+- `Machine.readThrough` (line 318): `def readThrough (unseen : RowVal) (layers : List (Bool × RowVal)) : RowVal`
+  - A read through layers that checks see at every hop (law 37). `layers` is / the stack, the top first: for each layer, whether the reader may see it now, / and the row it holds for the cell. A layer she may not see is not served: its ...
+- `Machine.State.rowsFor` (line 325): `def State.rowsFor (s : State) (who : Party) (pl : Place) : Option (List Item)`
+  - What a rule is given of a part for a sender (law 13): the part's rows if / she may see it, and nothing if she may not. It is what the core's `viewOf` / gives the refusers as `rows`, said here so that a statement about rules does ...
+- `Machine.State.limitOf` (line 330): `def State.limitOf (s : State) (pl : Place) : Option Nat`
+  - The limit that was set last in a place (law 50), read from the line.
+- `Machine.Line.rowsAt` (line 336): `def Line.rowsAt (l : Line) (p k : Nat) : List Item`
+  - A read of a past point (law 37): the rows of the line as it stood when it / had started `k` things, served to `p` as she stands now. What was started only / grows, so its first `k` things are that past point.
+- `Machine.Act.named` (line 348): `def Act.named (a : Act) : List Id`
+  - The ids an act names: what it ends, what it stands on, and for each thing / it starts its id, the id it comes from and the row it replaces.
+- `Machine.State.hides` (line 354): `def State.hides (s : State) (p : Nat) (it : Item) : Bool`
+  - Another's write into a part that `p` may not see now: a row that is not / counted to her (law 43), or a hold on bytes that are not hers (law 47).
+- `Machine.State.namesNothingHidden` (line 363): `def State.namesNothingHidden (s : State) (p : Nat) (a : Act) : Bool`
+  - An act names nothing that the state hides from `p`. The core's ids of / items are plain numbers: an act can name an id of a part its sender may not / see, and its verdict then tells her whether that id is started there.
+- `Machine.Line.alikeFor` (line 371): `def Line.alikeFor (p : Nat) (l₁ l₂ : Line) : Bool`
+  - Two lines differ only in what others wrote into parts that `p` may not / see, and in the clocks of those parts. They hold the same things but for / those writes, in the same order; the same ends but for the ends of those ...
+- `Machine.Line.countedTo` (line 385): `def Line.countedTo (l : Line) (root : Party) (pl : Place) : Nat`
+  - What the acts that the record counts to `root` have started in the place / `pl`: rows, and rights given or lent (laws 19, 43).
+- `Machine.Act.withBasedOn` (line 392): `def Act.withBasedOn (a : Act) (f : Id → Option Id) : Act`
+  - The same act, with the `:based-on` of each row it starts set by `f` / (law 39).
+- `Machine.Interp.Cost` (line 409): `structure Cost`
+  - A cost in steps and bytes (law 11).
+- `Machine.Interp.Cost.add` (line 414): `def Cost.add (a b : Cost) : Cost`
+- `Machine.Interp.Cost.within` (line 417): `def Cost.within (a b : Cost) : Bool`
+  - `a` is within `b`, in steps and in bytes.
+- `Machine.Interp.Next` (line 421): `inductive Next (ν : Type)`
+  - What an operation leaves: go on at an instruction, or end with a value.
+- `Machine.Interp.Ops` (line 431): `structure Ops (σ ν : Type)`
+  - A set of operations (law 11). `σ` is what the interpreter holds while it / runs, and `ν` is a value it ends with. The meaning of an operation is a / function of what the interpreter holds and of nothing else: it does no I/O. ...
+- `Machine.Interp.Status` (line 439): `inductive Status (σ ν : Type)`
+  - How a run stands: it is at an instruction; it has ended with a value; the / next operation does not fit the budget; or there is no instruction where it / stands.
+- `Machine.Interp.Status.spent` (line 446): `def Status.spent {σ ν : Type} : Status σ ν → Cost`
+- `Machine.Interp.Status.ended` (line 453): `def Status.ended {σ ν : Type} : Status σ ν → Bool`
+  - The run has ended.
+- `Machine.Interp.step` (line 459): `def step {σ ν : Type} (ops : Ops σ ν) (code : List ops.Op) (budget : Cost) : Status σ ν → Status σ ν`
+  - One operation. Its cost is charged before it runs: an operation that does / not fit the budget is not run.
+- `Machine.Interp.runFor` (line 473): `def runFor {σ ν : Type} (ops : Ops σ ν) (code : List ops.Op) (budget : Cost) : Nat → Status σ ν → Status σ ν`
+  - A run of at most `n` operations.
+- `Machine.Interp.start` (line 479): `def start {σ ν : Type} (input : σ) : Status σ ν`
+  - A run begins at the first instruction, with nothing spent.
