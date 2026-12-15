@@ -348,5 +348,47 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   1, E 1, G 1), the older 75 6, the contract 3 invariants. Committed
   `5dfb7fac` (191 paths); `proofs/All.lean`, a two-line stray of G's prover,
   left uncommitted.
+- 22:06 (`date`) The harness's fourth round returned (about 11 min, 90
+  rounds, over its 60): `900246a7`. By its report the step's differences 527
+  to 352: core 0 found (h50, h234 not checked); builds' own (B's part and
+  self-lend, sentence 8's count and persons-record 5); not built (sign-in
+  232 + 51 + 3); harness's (order 15, uncited-ownership 2, other 4). One fix
+  reverted (it refused 327 the machine takes). Two new Live inputs for D.
+  Page committed `a4418cb4`. Runner's own run started
+  (`proofs/.lake/scratch/runner-conform-r4.txt`).
+- 22:08 Started: D's third round; the act door's sentence; the harness's fifth
+  round (B's inputs, order, other); h50 in Lean (harness or core). The
+  runner wrote `neon-3-list.md` (113 names, `tools/neonlist.py`). Neon's
+  check waits on LawsCheck.
+- 22:09 (`date`) Runner's `proofs/compare/run conform 20261215` at `900246a7`
+  (`proofs/.lake/scratch/runner-conform-r4.txt`): PASSED 1, 2, 3, 4, 6, 10;
+  FAILED 5 (D, 2 answered otherwise), 7 (F, 0 answered otherwise; the
+  table), 8 (7, 4, 1; edition 3 7; 0 under `.v5`), 9 (275 of 906; new kinds
+  58 of 252). As the worker said.
+- 22:10 (`date`) h50 returned (about 3.5 min): the harness's, not the core's,
+  checked in Lean. Runner's `lake env lean
+  proofs/.lake/scratch/h50/H50.lean`: as the step gives it, "false judge
+  taken", conjunct 4 (signed where the place asks) and 8 (every start
+  startBacked) false; by the worker, taken once the owner-state start is
+  held by the sender (law 21, `payloadOk`) and p4 has a key (law 32). The
+  generator's (`gen.clj:154`, `:256`, `:282`); sent to the fifth round. No
+  line for the next edition.
+- 22:11 (`date`) D's third round returned (about 4 min): `a04803cb` on
+  `path2/line-editions`, worktree clean. By its report sentence 5 PASSED, 0
+  of 60,000. The runner's run of D's sentence stopped on "Syntax error
+  compiling at (softland/compare/conform/b.clj:84:5)": the fifth harness round
+  is editing `b.clj` in that worktree. D's sentence is judged with the whole
+  run after that round. Its `:record-of` point sent to the fifth round.
+- 22:14 (`date`) The act door's sentence returned (about 8 min, 42 rounds of
+  35): `0f052d03` on `path2/conformance` (`a.clj`, `a_door.clj`, `:A` in
+  `builds.edn` at `945f0dda`, its own JVM). By its report sentence 11 has 0
+  differences on 23 histories of sentence 8 and 906 generated with a resend,
+  another thing or a foreign act; a red copy differs on every compared act.
+  Not asked: a forged id (the machine has no hashes), the record's
+  again/used (the gate's, brief H), the lane check across lanes, content
+  digests, signatures against a key, ceilings. Its whole run crashed in
+  level 2 at `b.clj:53`, the fifth round's file mid-edit; its `builds.edn`
+  commit took the fifth round's uncommitted D line. Judged with the whole run
+  after the fifth round.
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.
