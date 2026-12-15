@@ -33,3 +33,14 @@ The first edit of `live.clj` went through a Python heredoc, not the Edit tool (C
 ## Commits
 
 The commit after `79eb5719` on `path2/line-editions`: `live.clj`, `editions.clj`, `editions_proof.clj`, this report.
+
+## Round 2 (after the freeze; harness 886006f4)
+
+**Judge before:** FAILED 5, 2 of 60,000, both `order` (R4/harness.md, Round 2). **After:** the same 2, the same cases (`proofs/compare/run build D <worktree>`, output in `proofs/.lake/scratch/D-round2.txt`, not committed; 1 on new kinds, narrowing). D's proof: 16 of 16, 29 of 29 copies red.
+
+- **K023, K194: done.** `:a-refused-act-uses-its-id?` is gone; `arrive` keeps every judged act's id (`judged/keep-judged`), with no input. Sentence 3 says so. The harness still passes the key (`d.clj:113`, `join.clj:288`); D ignores it.
+- **K030, K198: done.** An act whose judging point names an edition the gate does not hold stops the line: answer `[:stopped e]`, no row, no id, line `:stopped {:id :edition}` (`e/stopped`); every later act gets the same answer and changes nothing, until that act arrives again to a gate holding the edition, which goes on from it. Asked after the held-id and sender checks, before any judging. `verdict` called directly answers `[:stopped e]`, never `:no-edition`. Sentence 6 shows it; new red copy "a stopped line goes on judging". The judge cannot see it (editions 0 to 31).
+- **K197: done.** `:max-causes` defaults to 8, the machine's `code.maxCauses` in `Table.v3` (Core.lean 2647, a session's number), and must be a number (nil no longer means "no maximum"). Sentence 14 and its red copy follow.
+- **The 2 `order` differences: left.** Same as round 1's d7462 and d10338, now sorted as order because D's Live lets them through and a later check refuses. The law backs the machine: law 59, "an act that names an item that is not hers is refused in the same words as one that names an item that is not there", and "the voices it counts". The machine's `judge` (Core.lean 2278-2289) refuses in Live with `namesHers` (C5: a row that names the row it replaces needs see of the part from the rights she names; d10338) and B6c (a voice of another that it stands on must name the act's content; d7462). D's frame has neither: what she may see is B's standing and what a voice counts for is C's. Closing them takes a Live input of the kind `:outside` is (fn of line, act and outside ids, default: all pass), passed by the harness from the machine's `namesHers` and B6c; not built in this round's budget.
+
+Commit: the one after `a41c89ab` on `path2/line-editions`: `editions.clj`, `editions_proof.clj`, this report.

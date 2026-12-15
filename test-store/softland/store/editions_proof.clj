@@ -156,15 +156,12 @@
               :cause {:act [:person.a 1] :place [:part 1] :chain 1})]
    [(assoc opts :editions {1 (constantly [:refused :a-rule])})
     (act :person.a 56 :stamp {:base 99 :edition 1} :starts [(row-start 56 :slot [1 2])])]
-   [opts (act :person.a 57 :stamp {:base 99 :edition 9} :starts [(row-start 57 :slot [1 3])])]
    [opts (act :person.b 58 :id [:person.a 58] :stamp high :starts [(row-start 58 :slot [1 4])])]])
 
 (defn s3 []
   (and
-   ;; with the input of L25 off, a refused act does not use its id either
-   (let [o (assoc opts :a-refused-act-uses-its-id? false)
-         l (e/step ground (act :person.a 50 :ends [999]) o)]
-     (and (= (:ids ground) (:ids l)) (= (three ground) (three l))))
+   ;; L25 has no input that turns it off
+   (not (contains? e/defaults :a-refused-act-uses-its-id?))
    (every? (fn [[o a]]
             (let [{l :line [k v] :answer} (e/arrive ground a o)]
               (and (= :judged k)
@@ -253,7 +250,21 @@
     (and (= (:record l1) (:record l2))
          (= (:record l2) (subvec (:record l3) 0 (count (:record l2))))
          ;; part 1 has reached edition 2: an act stamped 1 is judged by 2
-         (= [:taken [:refused :too-big] :taken] (verdicts l2 h2 o2)))))
+         (= [:taken [:refused :too-big] :taken] (verdicts l2 h2 o2))
+         ;; an edition the gate does not hold stops the line (L31): no row,
+         ;; no id; a later act is not judged; a gate that holds the edition
+         ;; goes on from the act it stopped on
+         (let [a9 (act :person.a 57 :stamp {:base 0 :edition 9} :starts [(row-start 57 :slot [1 3])])
+               b  (act :person.a 58 :stamp {:base 0 :edition 1} :starts [(row-start 58 :slot [1 4])])
+               {s :line w :answer} (e/arrive l1 a9 o1)
+               {s2 :line w2 :answer} (e/arrive s b o1)
+               o9 (assoc-in o1 [:editions 9] take-all)
+               {s3 :line w3 :answer} (e/arrive s2 a9 o9)]
+           (and (= [:stopped 9] w) (= [:stopped 9] w2) (= s s2)
+                (= (:record l1) (:record s)) (= (:ids l1) (:ids s)) (= (three l1) (three s))
+                (= {:id (:id a9) :edition 9} (e/stopped s))
+                (= [:judged :taken] w3) (nil? (e/stopped s3))
+                (= [:judged :taken] (:answer (e/arrive s3 b o9))))))))
 
 ;; ---------------------------------------------------------------- sentence 7
 
@@ -434,6 +445,10 @@
          ;; a chain longer than the maximum
          (= C (v (reacts F [:part 1] 1) {:max-causes 0}))
          (= :taken (v (reacts F [:part 1] 1) {:max-causes 1}))
+         ;; with none set, the maximum is the machine's number, 8
+         (= 8 (:max-causes e/defaults))
+         (e/cause-chain-short-enough? {:cause {:chain 8}} (:max-causes e/defaults))
+         (not (e/cause-chain-short-enough? {:cause {:chain 9}} (:max-causes e/defaults)))
          ;; outside the place of its cause, with no release and with one
          (= C (v (reacts F [:part 1] 1 :place [:part 2] :starts [(row-start 61 :slot [3 3])]) {}))
          (= :taken (v (reacts F [:part 1] 1 :place [:part 2] :starts [(row-start 61 :slot [3 3])]
@@ -454,9 +469,7 @@
          (= C (v (act :person.a 9 :starts [(row-start 62 :slot [3 3])]
                       :cause {:act F :place [:part 1] :chain 1})
                  {}))
-         (= C (v (act :reaction.r 9 :starts [(row-start 63 :slot [3 3])]) {}))
-         ;; with no maximum set, no length is refused
-         (e/cause-chain-short-enough? (reacts [:person.z 1] nil 1000) nil))))
+         (= C (v (act :reaction.r 9 :starts [(row-start 63 :slot [3 3])]) {})))))
 
 ;; ---------------------------------------------------------------- sentence 15: the pairs of Pairs.lean
 
@@ -735,7 +748,8 @@
                           (into {} (map (fn [[k v]] [k (e/later-of v point)]))
                                 (update reached place e/later-of point)))}]]
    6  [["the newest edition judges"
-        {#'e/edition-of (fn [editions _] (get editions (apply max (keys editions))))}]]
+        {#'e/edition-of (fn [editions _] (get editions (apply max (keys editions))))}]
+       ["a stopped line goes on judging" {#'e/stopped (constantly nil)}]]
    7  [["a row reads a clock" {#'judged/row (let [f @#'judged/row]
                                                (fn [a v p] (assoc (f a v p) :door-time (System/nanoTime))))}]
        ["an arrival writes over an earlier row of its id"
@@ -768,9 +782,8 @@
        ["its id need not come from its cause"
         {#'e/inputs (let [f @#'e/inputs] (fn [o] (assoc (f o) :made-from-cause? (constantly true))))}]
        ["no chain is too long" {#'e/cause-chain-short-enough? (constantly true)}]
-       ["a chain has a maximum when none is set"
-        {#'e/cause-chain-short-enough? (let [f @#'e/cause-chain-short-enough?]
-                                         (fn [a m] (f a (or m 8))))}]
+       ["with none set, a chain has no maximum"
+        {#'e/defaults (assoc e/defaults :max-causes Long/MAX_VALUE)}]
        ["the stamp of a cause is believed" {#'e/cause-true-to-the-line? (constantly true)}]
        ["a reaction's act may sit anywhere" {#'e/cause-in-its-place? (constantly true)}]]})
 
@@ -779,10 +792,10 @@
 (def sentences
   [[1 "An act that arrives under an id the line holds is not judged: with the kept digest it is answered with the kept verdict, with another digest it gets its own word, and in both cases the line is unchanged." s1]
    [2 "A thing whose id is not made from its own sender is refused and its id is not used." s2]
-   [3 "A refused act changes nothing but that its id is used." s3]
+   [3 "A refused act changes nothing but that its id is used, and no input turns that off." s3]
    [4 "An act is judged at the later of its own stamp and what its place has reached, each coordinate by itself; in the base, at its own position." s4]
    [5 "Only a taken act moves a clock, it moves only the clock of its own place, and no clock goes back." s5]
-   [6 "An act is judged by the function of the rules edition in its judging point, and adding an edition changes no row that was judged under an older one." s6]
+   [6 "An act is judged by the function of the rules edition in its judging point, and adding an edition changes no row that was judged under an older one; an edition the gate does not hold stops the line, judging nothing and using no id, until a gate that holds it goes on from that act." s6]
    [7 "A second run over the same acts and stamps gives the same record, ids, started, ended and reached; and an arrival changes no earlier row." s7]
    [8 "A run that reads the kept verdicts and judges nothing gives the same started, ended and reached as the run that judged." s8]
    [9 "Changing `:based-on` changes no verdict." s9]
@@ -790,7 +803,7 @@
    [11 "An act adds at most one item to a slot; an owner state that does not name the latest one is refused; a row that names a row which is no longer the latest of its cell is refused in Live's name only when the caller says so." s11]
    [12 "An owner act, a voice, a challenge and an \"I am here\" are taken only on the fixed path, a row only in a part, and an end only where the thing it ends sits." s12]
    [13 "An act that starts nothing and ends nothing is refused." s13]
-   [14 "A stored reaction's act whose id is not made from its cause, whose chain is longer than the maximum, which sits outside the place of its cause with no release, or whose stamp is not true to an act that the line itself holds, is refused; a person's act that carries a cause is refused; with no maximum set, no length is refused." s14]
+   [14 "A stored reaction's act whose id is not made from its cause, whose chain is longer than the maximum, which sits outside the place of its cause with no release, or whose stamp is not true to an act that the line itself holds, is refused; a person's act that carries a cause is refused; with no maximum set, the maximum is the machine's 8." s14]
    [15 "The histories of `Pairs.lean` for `theStateOnlyGrows`, `anIdStartsOnce`, `theFixedPathIsNotTheSendersChoice`, `anEndSitsWhereWhatItEndsSits`, `anActAddsOneItemToASlot` and `theBaseAtItsOwnPositionDoesNot` give the answers the Lean gives." s15]
    [16 "On 10,000 generated histories, sentences 3, 5 and 7 hold after every act." s16]])
 
