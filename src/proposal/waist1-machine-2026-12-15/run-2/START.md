@@ -220,7 +220,7 @@ Committed so far: `3842678e` (steps 0 and 1).
   statements proved, 0 stuck or false, of 75" and "93 statements of the
   laws proved, 6 stuck or false, of 99".
 
-## How the run ended (15 December, about 10:35 IST)
+## How the run ended (15 December, about 10:25 IST)
 
 Nothing is running. Everything is committed on `main`, files by name, and
 nothing is pushed or merged.
