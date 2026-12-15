@@ -1,11 +1,16 @@
 import Machine.Laws.A_Record
+import Machine.Pairs
+import Machine.LawsPairs.Fixtures
 
 /-!
 # Section A (the record, laws 1 to 4): proofs against the frozen core
 
 Proved here: `everyJudgedActIsKept`, `theStateIsAFoldOfTheTakenActs`,
 `aTakenActWritesOnlyAtItsOnePlace`, `anActIsJudgedAtTheLaterOfItsStampAndItsPlace`,
-`aVerdictReadsTheBaseAtItsJudgingPoint`, `aResendChangesNothing`.
+`aVerdictReadsTheBaseAtItsJudgingPoint`.
+Proved false: `aResendChangesNothing` (`aResendChangesNothing_false`: the
+frozen core's `Act.sent` keeps the key, so `hereA` signed again with key 99,
+the same signed digest, is answered `.used`).
 -/
 
 namespace Machine.Proofs.Laws.AR
@@ -94,6 +99,23 @@ theorem judge_taken_placed {t : Table} {base : BaseRecord} {s : State} {a : Act}
       simp only [Bool.and_eq_true] at hb
       exact hb.1.1.1.1.1.1.1
 
+/-- An entry whose act's id is not its sender's own is never held. -/
+theorem held_append_bad (l : Line) (x : Judged) (hx : x.act.idOk = false) (i : ActId) :
+    ({ state := l.state, record := l.record ++ [x] } : Line).held i = l.held i := by
+  unfold Line.held
+  simp [List.find?_append, hx]
+
+/-- The answer reads only the state and what the line holds. -/
+theorem answer_congr (t : Table) (base : BaseRecord) {l₁ l₂ : Line} (a : Act)
+    (hs : l₁.state = l₂.state) (hh : ∀ i, l₁.held i = l₂.held i) :
+    l₁.answer t base a = l₂.answer t base a := by
+  unfold Line.answer Line.causeOk
+  simp only [hs, hh]
+
+/-- "I am here" signed again with another key. -/
+def hereA99 : Act := { Machine.LawsPairs.hereA with
+  sender := { Machine.LawsPairs.hereA.sender with key := some 99 } }
+
 end Machine.Proofs.Laws.AR
 
 namespace Machine.Proofs.Laws
@@ -102,7 +124,8 @@ open Machine Machine.Proofs.Laws.AR
 /-- Laws 2, 54. -/
 theorem everyJudgedActIsKept : Machine.Laws.everyJudgedActIsKept := by
   intro t base l a
-  refine ⟨fun v h => ?_, fun h => ?_, fun ht hok hh => ?_, fun h => ?_⟩
+  refine ⟨fun v h => ?_, fun h => ?_, fun ht hok hh => ?_, fun h => ?_, fun v h hv => ?_,
+    fun ht h => ?_, fun b ht hb => ?_⟩
   · unfold Line.step; rw [h]
   · unfold Line.answer
     rcases h with h | ⟨hok, hh, hc⟩
@@ -124,6 +147,22 @@ theorem everyJudgedActIsKept : Machine.Laws.everyJudgedActIsKept := by
           split <;> exact ⟨_, rfl⟩
         · simp [ht, hok]
     · simp [ht]
+  · unfold Line.step; rw [h]
+    simp [hv]
+  · unfold Line.answer
+    rcases h with hb | ⟨hh, hc, hr, hco⟩
+    · exact ⟨.code, by simp [ht, hb]⟩
+    · by_cases hok : a.idOk = true
+      · exact ⟨.code, by simp [ht, hok, hh, hc, hr, hco]⟩
+      · exact ⟨.code, by simp [ht, hok]⟩
+  · have hans : l.answer t base b = .judged (.refused .code) := by
+      simp [Line.answer, ht, hb]
+    have hstep : l.step t base b = { state := l.state, record := l.record ++
+        [⟨b, .refused .code, judgingPoint t l.state b,
+          actRoot b l.state.started (base.at (judgingPoint t l.state b).base).agents⟩] } := by
+      unfold Line.step; rw [hans]; rfl
+    rw [hstep]
+    exact answer_congr t base a rfl (held_append_bad l _ hb)
 
 /-- Laws 1, 2, 4. -/
 theorem theStateIsAFoldOfTheTakenActs : Machine.Laws.theStateIsAFoldOfTheTakenActs := by
@@ -236,10 +275,20 @@ theorem aTakenActWritesOnlyAtItsOnePlace : Machine.Laws.aTakenActWritesOnlyAtIts
 theorem anActIsJudgedAtTheLaterOfItsStampAndItsPlace :
     Machine.Laws.anActIsJudgedAtTheLaterOfItsStampAndItsPlace := by
   intro base s a st
-  refine ⟨by simp [judgingPoint, Table.v3], fun hp => ?_⟩
-  unfold judge
-  rw [hp]
-  rfl
+  refine ⟨by simp [judgingPoint, Table.v3], fun hp => ?_, fun base' hb => ?_, fun r hr => ?_⟩
+  · unfold judge
+    rw [hp]
+    rfl
+  · unfold judge
+    have hs : Table.v3.signInAtJudging = true := rfl
+    simp only [hs, if_true, hb]
+  · have hbl : Table.v3.blindAtOwnStamp = false := rfl
+    have hj : judgingPoint Table.v3 { s with reached := r } a = judgingPoint Table.v3 s a := by
+      unfold judgingPoint
+      simp only [hbl, Bool.false_and, Bool.false_eq_true, if_false, hr]
+    unfold judge
+    rw [hj]
+    rfl
 
 /-- Laws 3, 7, 30, 32. -/
 theorem aVerdictReadsTheBaseAtItsJudgingPoint :
@@ -251,19 +300,24 @@ theorem aVerdictReadsTheBaseAtItsJudgingPoint :
   have hs : Table.v3.signInAtJudging = true := rfl
   simp only [hs, if_true, h]
 
-/-- Laws 4, 42, 54. -/
-theorem aResendChangesNothing : Machine.Laws.aResendChangesNothing := by
-  intro t base s h a a' ht hok hmem hid hok'
-  obtain ⟨j, hj⟩ := Option.isSome_iff_exists.1
-    (held_of_mem (base := base) ht hok h ⟨s, []⟩ hmem)
-  have hans : (run t base s h).answer t base a' =
-      (if j.act.sent == a'.sent then .again j.verdict else .used) := by
-    have hj' : (run t base s h).held a'.id = some j := by rw [hid]; exact hj
-    simp [Line.answer, ht, hok', hj']
-  refine ⟨?_, j, hj, hans⟩
-  rw [run_snoc]
-  unfold Line.step
-  rw [hans]
-  by_cases hs : (j.act.sent == a'.sent) = true <;> simp [hs]
+/-- Laws 4, 42, 54: false on the frozen core. `hereA`, taken on `lane3s`, sent
+again signed with key 99: the signed digest is the same, but `Act.sent` keeps
+the key, so the line answers `.used`, not `.again`. -/
+theorem aResendChangesNothing_false : ¬ Machine.Laws.aResendChangesNothing := by
+  intro H
+  have key : (match (run .v3 [Machine.Pairs.pol0] Machine.Pairs.lane3s
+      [Machine.LawsPairs.hereA]).held Machine.LawsPairs.hereA.id with
+    | some j => ((run .v3 [Machine.Pairs.pol0] Machine.Pairs.lane3s
+          [Machine.LawsPairs.hereA]).answer .v3 [Machine.Pairs.pol0] hereA99 ==
+        (if Machine.Laws.Act.signedDigest j.act == Machine.Laws.Act.signedDigest hereA99
+          then Answer.again j.verdict else Answer.used))
+    | none => false) = false := by decide
+  obtain ⟨-, j, hj, hans⟩ := H .v3 [Machine.Pairs.pol0] Machine.Pairs.lane3s
+    [Machine.LawsPairs.hereA] Machine.LawsPairs.hereA hereA99 rfl (by decide)
+    (List.mem_singleton_self _) rfl (by decide)
+  rw [hj] at key
+  simp only at key
+  rw [hans] at key
+  simp at key
 
 end Machine.Proofs.Laws

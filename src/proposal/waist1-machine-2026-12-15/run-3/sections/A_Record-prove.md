@@ -47,3 +47,13 @@ The statement now reads `s := (run Table.v3 b₀ {} h).state` (remend `c07bb160`
 - **Step 4.** The main proof follows the old `ADPersons`, with a part case and a non-part case. `viewOf` agrees by the `agents` hypothesis.
 
 So the second prover's finding holds only for unreached states. For the next edition, option (b) (narrowing `placed`'s hang path to lends) is still the cleaner core: the law then holds without the reached-state hypothesis. That is a core call, not made here.
+
+# After neon (opus): the three changed statements proved again
+
+Edited in place in `A_Record_Proofs.lean`; nothing else in it changed. It now also imports `Machine.Pairs` and `Machine.LawsPairs.Fixtures` (for the witness). Judge: `timeout 900 lake build Machine.Proofs.Laws.A_Record_Proofs Machine.Proofs.Laws.A_Record_Proofs2 Machine.Proofs.Laws.A_Record_Proofs3 Machine.Proofs.Laws.A_Record_Proofs4` builds clean, no `sorry`. Axioms: `propext`, `Quot.sound` at most.
+
+- `everyJudgedActIsKept`: **proved**, all seven conjuncts. The new three: a judged non-taken verdict leaves the state (unfold `Line.step`); the forged-id or false-cause reaction gets `.refused .code` (unfold `Line.answer`); an act whose id is not its sender's own adds a record entry that `Line.held` never finds (`held_append_bad`), and the answer reads only the state and `held` (`answer_congr`), so every later answer is as before.
+- `anActIsJudgedAtTheLaterOfItsStampAndItsPlace`: **proved**, all four conjuncts. Base: `judge` reads the base only at `(judgingPoint …).base` for `v3` (`signInAtJudging` is on), so one `simp only` with the hypothesis. Other clocks: `reached` is read only through `reachedOf`, so the judging point agrees and the rest closes by `rfl`.
+- `aResendChangesNothing`: **proved false**, `theorem aResendChangesNothing_false : ¬ Machine.Laws.aResendChangesNothing`. Witness is the pair's: `hereA` on `lane3s` under `[pol0]`, sent again as `hereA99` (key 99). The `.used`/digest check is by `decide`. The old proof is gone; it proved the `Act.sent` form.
+
+For stage 3: the theorem `Machine.Proofs.Laws.aResendChangesNothing` no longer exists; its place is `aResendChangesNothing_false`.
