@@ -134,6 +134,26 @@
 (defn cases [seed n]
   (let [r (g/rng seed)] (mapv #(one-case r %) (range n))))
 
+(defn act-root
+  "**(C12)** The frozen core's `actRoot` (laws 40, 43, 60): a person herself;
+  an agent, the person of the first claim on it in the base's record
+  (`agents=`), else the agent itself. E's acts are sent by persons and
+  agents only."
+  [pol who]
+  (if (t/person? who)
+    who
+    (or (some (fn [[n p]] (when (= n (t/agent-key who)) (t/person p))) (:agents pol)) who)))
+
+(defn with-roots
+  "Each record's root as the frozen core makes it, once the base's record is
+  in the case (`g/with-agents` runs after `one-case`). The machine's `seenBy`
+  reads the root as the case gives it, so a root drawn at random is a record
+  the core cannot reach."
+  [c]
+  (let [pol (first (:policies c))
+        who (into {} (map (juxt :n :who) (:acts c)))]
+    (update c :record (fn [rs] (mapv #(assoc % :root (act-root pol (who (:act %)))) rs)))))
+
 (defn smaller [c tag]
   (let [c (engine/keep-question c tag)]
     (concat (engine/sound-smaller c nil)
@@ -160,4 +180,4 @@
                :other))
     :other))
 
-(def side {:cases cases :answers answers :kind kind :smaller smaller :lean-view lean-view :cause cause :causes causes})
+(def side {:cases cases :after-new with-roots :answers answers :kind kind :smaller smaller :lean-view lean-view :cause cause :causes causes})

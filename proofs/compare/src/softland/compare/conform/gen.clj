@@ -6,7 +6,8 @@
   its owner's ownership, and an id is ended only once. Every draw comes from
   one `java.util.Random`, so a seed gives the same cases every time."
   (:refer-clojure :exclude [rand])
-  (:require [softland.compare.conform.text :as t]))
+  (:require [clojure.string :as str]
+            [softland.compare.conform.text :as t]))
 
 (defn rng ^java.util.Random [seed] (java.util.Random. (long seed)))
 
@@ -80,6 +81,20 @@
   [items]
   (some->> (filter #(= :ownerstate (:kind %)) items) last
            ((fn [it] [(:id it) (second (second (:payload it)))]))))
+
+(defn draft-standing
+  "Law 55, the machine's `draftPairs`/`draftStanding` (`Ask.outsideOf`): the
+  ids of the base an agent stands on in a lane it made while it is a draft.
+  The lane's first owner state is the sender's own, and the policy's
+  `makers=` holds a right to make lanes (`id:a<n>:<p>`) lent to the sender
+  with a person seated in the current owner state at its end. Else none."
+  [pol items who]
+  (let [first-os (first (filter #(= :ownerstate (:kind %)) items))
+        [_ os] (current-state items)]
+    (if (and first-os os (keyword? who) (str/starts-with? (name who) "agent.") (= who (:holder first-os)))
+      (set (keep (fn [[w p id]] (when (and id (= w who) (some #(= p (:person %)) (:seats os))) id))
+                 (:makers pol)))
+      #{})))
 
 (defn live-ownership
   "The ownership item of person `p` that is a seat of the current state."

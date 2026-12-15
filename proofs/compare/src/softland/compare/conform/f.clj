@@ -139,6 +139,14 @@
 
 (defn act-of [c n] (some #(when (= n (:n %)) %) (:acts c)))
 
+(defn lent-the-right?
+  "Laws 55, 59, 25 (the machine's `mayMake`, `makers.contains (sender, p)`):
+  the sender holds in the base a right to make lanes with person `p` at its
+  end, the policy's `makers=` (`[party n]` or `[party n id]`)."
+  [pol]
+  (fn [sender p]
+    (boolean (some (fn [[w n]] (and (= w sender) (= n (t/party-n p)))) (:makers pol)))))
+
 (defn inputs [c]
   (let [p (first (:policies c))
         items (:items c)]
@@ -148,6 +156,7 @@
       :stale :latest
       :who-may-make-a-lane (if (:lanesbyright p) :holders-of-the-right :anyone-signed-in)
       :holds-the-right? (fn [x] (boolean (some #(= [x (t/party-n x)] %) (:makers p))))
+      :lent-the-right? (lent-the-right? p)
       :kind-of (fn [id] (some-> (g/by-id items id) :kind fk))})))
 
 (defn given [c a v]
@@ -243,7 +252,26 @@
                       (g/random-act r line {:n n :v (+ 900 n) :fresh (+ 600 (* 10 n)) :parties parties :parts [5 6]}))))
         pol (cond-> (g/policy r)
               (g/chance r 0.3) (assoc :lanesbyright true)
-              (g/chance r 0.4) (assoc :makers (vec (for [p (g/some-of r 0.5 persons)] [(t/person p) p]))))]
+              (g/chance r 0.4) (assoc :makers (vec (for [p (g/some-of r 0.5 persons)] [(t/person p) p]))))
+        ;; laws 55, 59, 25 (F's `:lent-the-right?`): sometimes the case's agent
+        ;; holds a lend of the right to make lanes for a person of the case,
+        ;; and the base says it is hers (law 60); a lane it makes then seats
+        ;; her. Drawn from a stream of its own, so run 3's cases stay as drawn.
+        r2 (g/rng (+ 7000 i))
+        lent (when (and (some #{:agent.9} others) (g/chance r2 0.5)) (g/pick r2 persons))
+        pol (cond-> pol
+              lent (update :makers (fnil conj []) [:agent.9 lent])
+              (and lent (not (some #(= 9 (first %)) (:agents pol)))) (update :agents (fnil conj []) [9 lent]))
+        acts (if-not (and lent unmade?)
+               acts
+               (mapv (fn [a]
+                       (if (and (= :agent.9 (:who a)) (g/chance r2 0.7))
+                         (update a :starts (fn [[l o s]]
+                                             [(assoc l :holder (t/person lent))
+                                              (assoc o :holder (t/person lent))
+                                              (assoc-in s [:payload 1 1 :seats 0 :person] lent)]))
+                         a))
+                     acts))]
     {:name (str "f" i) :items items :ended (:ended st) :reached (g/clocks r items) :policies [pol]
      :acts acts :record []
      :questions (vec (concat (for [n [1 2 3]] [(str "level" n) "level" (str n)])

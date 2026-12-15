@@ -138,7 +138,10 @@
         policy (policy-at policies point)
         items (:items cs)
         seen (b/seen cs)
-        bo {:max-chain (:maxlends policy) :chain-ceiling 8 :one-owner-may {:give true :end-ordinary true}}
+        ;; laws 55 and 60 as in sentence 3: the draft's standing (`outside`)
+        ;; and the base's record of agents, any claim (K313)
+        bo {:max-chain (:maxlends policy) :chain-ceiling 8 :one-owner-may {:give true :end-ordinary true}
+            :outside (g/draft-standing policy items (:who a)) :own-agent? (b/own-agent? policy)}
         entry (fn [k] (get kinds/table (f/fk k)))
         starters (map #(:started-by (entry (:kind %))) (:starts a))
         ended (keep #(g/by-id items %) (:ends a))
@@ -211,7 +214,15 @@
         fa (f/f-act a)
         voice-silent? (fn [st] (boolean (#'voices/voice-for-a-removal? ctx (c/c-content (second (:payload st))))))
         silent-of (into {} (keep (fn [[st fst]] (when (= :voice (:kind st)) [(:names fst) (voice-silent? st)]))
-                                 (map vector (:starts a) (:starts fa))))]
+                                 (map vector (:starts a) (:starts fa))))
+        ;; law 20 (Q15): an owner act that only switches the silence timer on,
+        ;; C's `switches-the-timer-on?` (the machine's `timerOnShape`), for the
+        ;; act itself and for the act a voice names
+        holds (:holds (voices/current-owner-state j))
+        timer-on? (fn [content] (boolean (voices/switches-the-timer-on? holds content)))
+        timer-on-of (into {} (keep (fn [[st fst]] (when (= :voice (:kind st))
+                                                    [(:names fst) (timer-on? (c/c-content (second (:payload st))))]))
+                                   (map vector (:starts a) (:starts fa))))]
     {:open? (not (voices/closed? j))
      :limit (some (fn [it] (let [[_ [k n]] (:holds it)] (when (= :num k) n))) (latest-of line :limit dpl))
      :cap (:cap policy)
@@ -224,7 +235,9 @@
      :may-see? (boolean (and (part-of (:place a)) (:see (stands/holds seen (:who a) (part-of (:place a)) {}))))
      :root root
      :rests-on-silence? (boolean (and (some #(= :ownerstate (:kind %)) (:starts a)) (voices/removal-by-silence? ctx)))
-     :silent-shape? (fn [named] (get silent-of named false))}))
+     :silent-shape? (fn [named] (get silent-of named false))
+     :timer-on? (timer-on? (c/c-act a (:items cs)))
+     :timer-on-shape? (fn [named] (get timer-on-of named false))}))
 
 (defn f-inputs [line policies point]
   (let [policy (policy-at policies point)
@@ -233,6 +246,7 @@
      {:table kinds/table :ceilings (assoc allowed/ceilings :facts 16) :stale :latest
       :who-may-make-a-lane (if (:lanesbyright policy) :holders-of-the-right :anyone-signed-in)
       :holds-the-right? (fn [x] (boolean (some #(= [x (t/party-n x)] %) (:makers policy))))
+      :lent-the-right? (f/lent-the-right? policy)
       :kind-of (fn [id] (some-> (some #(when (= id (:id %)) %) items) :kind f/fk))})))
 
 ;; ------------------------------------------------------------- the step
@@ -263,6 +277,11 @@
   (let [cs (case-of line policies)
         seen (b/seen cs)]
     {:made-by? d/id-ok? :made-from-cause? d/made-from-cause? :reaction? t/reaction? :max-causes 8
+     ;; law 55 (K309): the draft's standing in the base at the act's judging
+     ;; point, the machine's `draftStanding` (`judge`'s `outside`)
+     :outside (fn [line' act point]
+                (g/draft-standing (policy-at policies point) (:items (case-of line' policies))
+                                  (:who (:harness act))))
      :released? (fn [_ act place]
                   (let [parts (if place (keep identity [(part-of place)]) (distinct (keep #(part-of (:place %)) (:items cs))))]
                     (boolean (some #(stands/released? seen (:sender act) % {}) parts))))

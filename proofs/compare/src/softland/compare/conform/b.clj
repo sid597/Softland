@@ -42,14 +42,27 @@
 (defn seen [c]
   {:started (mapv #(b-item (:items c) %) (:items c)) :ended (set (:ended c))})
 
+(declare own-agent?)
+
 (defn opts [c]
   {:max-chain (:maxlends (first (:policies c))) :chain-ceiling 8
    :one-owner-may {:give true :end-ordinary true}
-   ;; law 60, edition 2: the base's record of whose agent an agent is, the
-   ;; policy's `agents=` (the machine reads the first claim on an agent)
-   :own-agent? (fn [person agent]
-                 (= person (some (fn [[n p]] (when (= n (t/agent-key agent)) (t/person p)))
-                                 (:agents (first (:policies c))))))})
+   :own-agent? (own-agent? (first (:policies c)))})
+
+(defn own-agent?
+  "Law 60: the base's record of whose agent an agent is, the policy's
+  `agents=`. The machine's lend arm takes any claim on the agent
+  (`si.agents.contains`, K313), not only the first."
+  [pol]
+  (fn [person agent]
+    (boolean (some (fn [[n p]] (and (= n (t/agent-key agent)) (= person (t/person p)))) (:agents pol)))))
+
+(defn opts-for
+  "B's inputs for one act: the case's, and law 55's draft standing (`:outside`,
+  the machine's `outsideOf`): the ids of the base the sender stands on in a
+  draft it made."
+  [c a]
+  (assoc (opts c) :outside (g/draft-standing (first (:policies c)) (:items c) (:who a))))
 
 (defn b-start [act st]
   (cond-> {:id (:id st) :kind (:kind st) :holder (:holder st) :place (b-place (:place act))
@@ -69,10 +82,10 @@
                "chain" {:answer (str (or (stands/chain-length s (parse-long (first args)) o) "-"))}
                "root" {:answer (or (some-> (stands/root-person s (parse-long (first args)) o) t/party-text) "-")}
                "start" (let [a (act-of c (parse-long (first args)))
-                             r (stands/may-start s {:who (:who a) :stands (:stands a)} (b-start a (first (:starts a))) o)]
+                             r (stands/may-start s {:who (:who a) :stands (:stands a)} (b-start a (first (:starts a))) (opts-for c a))]
                          {:answer (if (= :yes (:answer r)) "yes" "no") :why (or (:why r) (:answer r))})
                "end" (let [a (act-of c (parse-long (first args)))
-                           r (stands/may-end s {:who (:who a) :stands (:stands a)} (first (:ends a)) o)]
+                           r (stands/may-end s {:who (:who a) :stands (:stands a)} (first (:ends a)) (opts-for c a))]
                        {:answer (if (= :yes (:answer r)) "yes" "no") :why (or (:why r) (:as r))}))]))))
 
 (defn- hers

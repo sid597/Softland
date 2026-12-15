@@ -101,10 +101,14 @@
                                  (f "sits"))
                           :naming (keyword (f "naming"))}]))))
 
-(defn opts [lean a]
+(defn opts [lean a & [c]]
   (let [n (:n a)
-        verdict (t/parse-verdict (get lean (str "xj" n) "taken"))]
-    {:made-by? id-ok? :made-from-cause? made-from-cause? :reaction? t/reaction? :max-causes 8
+        verdict (t/parse-verdict (get lean (str "xj" n) "taken"))
+        ;; law 55 (K309): the draft's standing in the base, the machine's
+        ;; `outsideOf` (`draftStanding`); the case holds one policy
+        outside (if c (g/draft-standing (first (:policies c)) (:items c) (:who a)) #{})]
+    {:outside (fn [_ _ _] outside) :outside-ids outside
+     :made-by? id-ok? :made-from-cause? made-from-cause? :reaction? t/reaction? :max-causes 8
      :released? (fn [_ _ _] (= "true" (get lean (str "xr" n))))
      :refuse-an-act-that-does-nothing? true :a-refused-act-uses-its-id? true
      :kinds @kinds-of-table
@@ -135,10 +139,12 @@
                 :when (#{"live" "point" "answer"} q)
                 :let [a (act-of c (parse-long (first args)))
                       da (d-act a)
-                      o (opts lean a)]]
+                      o (opts lean a c)]]
             [tag
              (case q
-               "live" {:answer (str (= :taken (live/live line da o)))}
+               ;; the machine's question is `Live` itself (`Ask.lean`), not
+               ;; `judge`'s `liveWith … outside`: no draft standing here
+               "live" {:answer (str (= :taken (live/live line da (assoc o :outside-ids #{}))))}
                "point" (let [p (editions/judging-point line da o)]
                          {:answer (str (:base p) "." (:edition p) "." (if (= :fixed-path (:place da)) (:time p) "-"))})
                "answer" (let [{[k v] :answer} (editions/arrive line da o)]

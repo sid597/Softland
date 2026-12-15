@@ -124,7 +124,10 @@
 ;; -------------------------------------------------------------- level 1
 
 (defn- with-new [side]
-  (update side :cases (fn [cases] (fn [seed n] (g/with-new-kinds seed (cases seed n))))))
+  ;; `:after-new`: what a side draws from the case once the new kinds are in
+  ;; it (E: each record's root, as `actRoot` reads the base's record)
+  (update side :cases (fn [cases] (fn [seed n] (mapv (get side :after-new identity)
+                                                    (g/with-new-kinds seed (cases seed n)))))))
 
 (def sides
   "Each build's side, its cases drawing edition 2's new kinds (`g/with-new-kinds`)."
