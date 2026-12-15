@@ -937,12 +937,27 @@ def tableCaused (t : Table) (a : Act) (mine : List Item) : Bool :=
                 | .body (.right r), .part p => r.part == p && r.see
                 | _, _ => false)))
 
+/-- Law 53's third default (`voiceLentBy`). -/
+def tableVoiceLentBy (a : Act) (st : Start) : TQuery Bool := do
+  let os? ← tableOwnerState
+  let mine ← tableStood a
+  pure (os?.any (·.2.voiceLent) &&
+    mine.any (fun l => l.kind == .lent && l.hangs && l.src == st.src))
+
 def tablePayloadOk (t : Table) (a : Act) (siPt : Nat) (st : Start) :
     TQuery Bool :=
   match st.kind, st.payload with
   | .row, .body (.row _ _ _) => pure true
-  | .given, .body (.right _) => pure true
-  | .lent, .body (.right _) => pure true
+  | .given, .body (.right _) => pure (st.holder != .system)
+  | .lent, .body (.right _) => pure (st.holder != .system)
+  | .lent, .body (.piece _) => pure (st.holder != .system)
+  | .narrowing, .body (.right _) => do
+      let it? ← match st.src with
+        | none => pure none
+        | some i => readLane (.item i)
+      pure (it?.any (fun it =>
+        (it.kind == .given || it.kind == .lent || it.kind == .release) &&
+          it.holder == st.holder))
   | .release, .body (.right r) =>
       pure (r.see && a.sender.who.isPerson && st.holder.isReaction)
   | .rule, .body (.rule _) => pure true
@@ -954,33 +969,39 @@ def tablePayloadOk (t : Table) (a : Act) (siPt : Nat) (st : Start) :
   | .setting, .body (.num _) => pure true
   | .key, .body (.num _) => pure true
   | .signInWay, .body (.num _) => pure true
-  | .hand, .body (.piece k) => pure (isPiece t k)
-  | .ownerState, .body (.owners os) => tableSeatsAccount a os
+  | .hand, .body (.piece k) => pure (isPiece t k && st.holder.isPerson)
+  | .agentOf, .body .none =>
+      pure (match st.holder with
+        | .agent _ => true
+        | _ => false)
+  | .keyLeave, _ => pure st.holder.isPerson
+  | .ownerState, .body (.owners os) => do
+      let sa ← tableSeatsAccount a os
+      pure (sa && (!t.stopsBySetting || st.holder == a.sender.who))
   | .challenge, .body (.person p) => do
       if a.sender.who == .person p then pure false
       else
         let os? ← tableOwnerState
         pure (os?.any (fun x => x.2.seats.any (fun s => s.person == p)) &&
-              (!t.anyFixedActAnswers || st.holder == a.sender.who))
+              (!(t.anyFixedActAnswers || t.stopsBySetting) || st.holder == a.sender.who))
   | .voice, .names c under => do
-      if st.holder != a.sender.who then pure false
-      else
-        let srcOk ← match st.src with
-          | none => pure false
-          | some sid => do
-            let it? ← readLane (.item sid)
-            pure (it?.any (fun it =>
-              it.kind == .ownership && it.holder == a.sender.who &&
-                a.standsOn.contains it.id))
-        if !srcOk then pure false
-        else
-          let underOk ← if !t.voiceKeepsState then pure true else do
-            let os? ← tableOwnerState
-            pure (under == os?.map (·.1))
-          if !underOk then pure false
-          else
-            let vs ← tableVoiceSigned t c
-            if !vs then pure true else tableSigned a siPt
+      let lentBy ← tableVoiceLentBy a st
+      let srcIt ← match st.src with
+        | none => pure none
+        | some sid => readLane (.item sid)
+      let underOk ← if !t.voiceKeepsState then pure true else
+        match under with
+        | none => pure false
+        | some u => do
+          let x? ← readLane (.item u)
+          pure (x?.any (fun x => x.kind == .ownerState))
+      let vs ← tableVoiceSigned t c
+      let sg ← tableSigned a siPt
+      pure ((st.holder == a.sender.who || lentBy) &&
+        srcIt.any (fun it =>
+          it.kind == .ownership && it.holder == st.holder &&
+            (a.standsOn.contains it.id || lentBy)) &&
+        underOk && (!vs || sg))
   | .hold, _ => pure true
   | .ownership, _ => pure true
   | .lane, _ => pure true
@@ -1196,9 +1217,21 @@ def tableSilentShape (c : Content) : TQuery Bool := do
                                       T := min os.T ((rest.map (·.weight)).foldl (· + ·) 0) }
     | _, _ => false
 
+/-- Law 20: an owner act that only switches the timer on (`timerOnShape`). -/
+def tableTimerOnShape (c : Content) : TQuery Bool := do
+  let os? ← tableOwnerState
+  pure <| match os?, c.starts with
+    | some (_, os), [st] =>
+      os.timer.isNone && c.ends.isEmpty && st.kind == .ownerState &&
+        (match st.payload with
+         | .owners os' => os'.timer.isSome && os' == { os with timer := os'.timer }
+         | _ => false)
+    | _, _ => false
+
 def tableContentLevel (t : Table) (c : Content) : TQuery Nat := do
   let ss ← if t.closedTakesSilence then tableSilentShape c else pure false
-  if ss then pure 0
+  let ts ← if t.closedTakesTimerOn then tableTimerOnShape c else pure false
+  if ss || ts then pure 0
   else
     let eLvls ← mapQuery (tableEndLevel t) c.ends
     pure <| maxOf (c.starts.map (fun st =>

@@ -1,19 +1,34 @@
 # Stage 2: the fusion on the frozen core (d7a609cc)
 
-**The judge is red.** `timeout 900 lake build Fusion`: Tables, FoldSpec, Invariants, Updates build. Proofs.lean has 76 errors in 17 theorems. Bounds and Replay are not reached. No `sorry`, no new `axiom`. Logs: `proofs/.lake/scratch/fusion-build-{1..7}.txt`.
+**The judge is red, and stays red on this edition.** `timeout 900 lake build Fusion`: Tables, FoldSpec, Invariants and Updates build. Proofs.lean has **65 errors in 15 theorems**. Bounds and Replay are not reached. No `sorry`, no new `axiom`, no statement weakened. Logs: `proofs/.lake/scratch/fusion-build-{1..21}.txt`.
 
-**Why it is still red.** The fusion is a second judge, `tableJudge`, proved equal to `judge` (`tableJudge_eq_judge`, `step_fusion`, `fusion_run`). The core's edition 2 changed what `judge` computes in about twenty places, under every table, not only its types. So the equalities are false until the table judge does the same. Each change needs a table version that is proved equal, some need new rows, and then the bound has to be proved again. That is design and proof work, not a type mend, and it did not fit in 45 rounds. I did not weaken any statement.
+**Why.** The fusion is a second judge proved equal to `judge` (`tableJudge_eq_judge` → `fusion_run`). Edition 2 changed what `judge` computes in about twenty places, under every table. Each change needs a table version proved equal, and some need new rows. `tBacked`, through the clock, sits under `startBacked`, `endBacked`, `Backed`, the level and the judge, so nothing above the clock goes green before the clock does.
 
-## Changed, file by file
-- `Tables.lean`: `makers` triples (`PersonStanding.ofPolicy`, `pushPolicy`, `ofBaseRecord`). New starters `ownRecord` and `mayEnd`, and new ender `recordOwner`, copied from the core. `tableGiverByName` and `tableEndBacked` moved above `tableStartBacked`, because `mayEnd` reads `tableEndBacked`. Also copied from the core: `tableCaused` (law 45: a cause with no lane is refused), `tableLiveWith` (law 59: refuses standing on a row) and `tablePlaced` (a lend sits where its source sits; a person kind held by a non-person sits in the sender's record).
-- `FoldSpec.lean`: the snoc lemma is now proved for `openChallengesBy` with any `stops`; `openChallenges` takes it as a special case.
-- `Updates.lean`: the `makers` triples in `personMakers_map_eq`, `personStanding_empty_of_not_mentioned` and `ofBaseRecord_matches`.
-- `Proofs.lean`: `eval_tableCaused`, `eval_tableLiveWith`, `eval_tablePlaced` and `eval_tableMayMake` (new `makers3_contains_eq`) mended; all four now pass.
+## Green now (round 1, then round 2)
+- `Tables`: the `makers` triples; the starters `ownRecord` and `mayEnd` and the ender `recordOwner`; `tableCaused` (law 45), `tableLiveWith` (law 59), `tablePlaced` (where a lend sits); `tablePayloadOk` matches the core in full (`:system` holds nothing, a piece lent, narrowing, agentOf, keyLeave, owner state held by its sender, challenge under `stopsBySetting`, voice with `voiceLentBy` and `under` naming an owner state), and it reads through the new `tableVoiceLentBy`. A new `tableTimerOnShape`, read by `tableContentLevel` (law 20).
+- `FoldSpec`: `openChallengesBy`. `Updates`: the `makers` triples.
+- `Proofs`, now passing: `eval_tableCaused`, `eval_tableLiveWith`, `eval_tablePlaced`, `eval_tableMayMake`, `eval_tablePayloadOk`, the new `eval_tableVoiceLentBy` and `eval_tableTimerOnShape`, and `eval_tableContentLevel`.
 
-## Left red, and what each part needs
-- **Copy without a new row** (ownerState, item, liveKeys and stood are already read): the paths for `tInCode` (`codeStarter`, `codeEnders`); `endBacked` (giverById and lenderAbove must appear in standsOn; `voiceTakenBack`; `recordOwner`); new cases in `payloadOk` (no `:system` holder, lending a piece, narrowing, agentOf, keyLeave, owner-state holder must be the sender, `voiceLentBy`); `startBacked` (`.write` refused for `:system`, a lend to an agent through `si.agents`, `Right.reaches`); the key-signing check (`onKeys`/`holdsKey`); the level of `timerOnShape`; the cause check for reaction senders only in `Line.answer`. Lemmas: `eval_tablePayloadOk`, `eval_tableStartBacked`, `eval_tableEndBacked`, `eval_tableBacked`, `eval_tableContentLevel`, `eval_tableLevelAt`, `eval_tableRefuser`, `tableAnswer_eq_answer`.
-- **Need new rows or base fields:** `rightNow`, used by `maySee`, `startBacked` and `seesItem` (`hiddenIsMissing`): needs a row for each permission's latest narrowing, plus a walk up the ancestors. `SignIns.agents`, `draftStanding` and `actRoot` with agents: the base snapshot must hold `agents` and each agent's maker ids, plus a lane row for the holder of the first owner state. `leaveFor`: needs a row for the live, unused leave of each person. `laneStepQuery` must write `root`/`giver`/`givenFrom`/`lentFrom` and `sent`; `quota` then counts by `it.root`. Lemmas: `eval_tableMaySee`, `eval_laneStepQuery` (34 errors), `take_preserves_stateWf`, `tableJudge_eq_judge`.
-- **Needs a new design, the clock** (`eval_tableTimedOut`/`BySilence`/`TBacked`): the `challenge p` row stores the earliest challenge left open under the old `answers`. Today, which acts stop the clock is the owner state's `stops`, read when the clock reads it. It also counts only what came after her present ownership began (`challengesOwnership`), and an act in `sent` can stop it by position. A minimum folded in at write time cannot follow a setting that is read later. A bounded shape I would try: for each person and each of the 6 `FixedAct` kinds, plus the start of her ownership, keep the position of her latest such act and the earliest challenge time after it. The clock reads the entry of the kind in `stops` whose position is highest: 7 rows. Not built.
-- **Base step:** `pointsOnChange` (a snapshot only when the policy or a person's record changed) and `policyOf.agents`. Lemmas: `tableBaseStep_fusion`, `untouch_fold_standing_unchanged`.
-- **Bounds.lean, Replay.lean:** not reached. They will need the new reads (ancestor walk, narrowing, clock rows) bounded in `stepWork`.
-- **Scope:** this is a session of its own, or more than one. Do the clock row design first: it decides whether the fusion's claim of bounded work for each act still holds.
+## The clock rows: designed, not built
+`timedOut` now asks whether some challenge against p is still open at a position at or after S, the latest of these:
+- her latest act whose kind is in `stops` (an item of hers, or a `sent` entry that ends a voice of hers or the lane);
+- under `challengesOwnership`, pos(o), where o is the ownership on her seat in the current owner state.
+
+`stops` is read when the clock reads, so one stored minimum cannot follow it. The shape:
+- **Rows for each person and kind:** for each person p and each of the 6 kinds, keep (L_k, M_k): the position of her latest act of that kind, and the earliest challenge time against her after it. The clock reads the k in `stops` with the highest L_k. That is at most 1 owner-state read and 6 row reads.
+- **Writes:** a challenge against p writes 6 rows; an act that stops the clock writes 1.
+- **Her ownership:** the earliest challenge after max(L_k, pos(o)) is M_k if L_k ≥ pos(o), and N_o otherwise. N_o is the earliest challenge time against p since o started.
+- **Where the bound breaks:** N_o needs a write to every ownership of p on each challenge against her. That write grows with her seats in the owner state, not with the act.
+
+**Does the bound still hold?** With `challengesOwnership` off: yes, reads and writes are bounded by the act. Under `Table.v3`, where it is on: not by the act alone. It is bounded by the number of seats one person holds, unless a person holds at most one seat. The core does not enforce that today: `seatsAccount` asks that seat ids be distinct, not that persons are. This is a design result; nothing was checked in Lean.
+
+## Left red
+- **The clock** (the rows above, their closed form in FoldSpec, and keeping it right in Updates): `eval_tableTimedOut`, `eval_tableBySilence`, `eval_tableTBacked`, `eval_tableLevelAt` (`restsOnSilence`), and through them `eval_tableStartBacked`, `eval_tableEndBacked`, `eval_tableBacked`, `eval_tableRefuser`, `tableJudge_eq_judge`, `tableAnswer_eq_answer`. Of these statements, the ones that take `sent` must add `l.state.sent`; that is a forced change.
+- **Needs new rows or base fields:**
+  - `rightNow` (narrowings; under `maySee`, `startBacked` and `seesItem`): `eval_tableMaySee`.
+  - `SignIns.agents`, `draftStanding`, and `actRoot` with agents: the base snapshot.
+  - `leaveFor`: its own row.
+  - The new fields of `Item`, and `sent`: `eval_laneStepQuery` (34 errors), `take_preserves_stateWf`.
+  - `pointsOnChange` and `policyOf.agents`: `tableBaseStep_fusion`, `untouch_fold_standing_unchanged`.
+- **Still to copy, no new row:** `codeStarter` and `codeEnders`; the `endBacked` paths (standsOn for giverById and lenderAbove, `voiceTakenBack`); the `startBacked` paths (`:system` may not write, a lend to an agent, `Right.reaches`); `onKeys`/`holdsKey`; the cause check for reaction senders only. All of these sit behind the clock in the proofs.
+- **Bounds.lean and Replay.lean:** not reached.

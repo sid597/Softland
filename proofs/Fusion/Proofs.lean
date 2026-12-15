@@ -822,6 +822,13 @@ theorem eval_tableCaused (t : Table) (a : Act) (started : List Item) :
   | some c =>
     cases c.place <;> rfl
 
+theorem eval_tableVoiceLentBy {t : Table} {l : Line} {env : (k : TableKey) → TableVal k}
+    (hlane : ∀ k : LaneKey, env (.lane k) = foldLaneVal t l k) (a : Act) (st : Start) :
+    (tableVoiceLentBy a st).eval env = voiceLentBy a l.state.started st := by
+  unfold tableVoiceLentBy voiceLentBy
+  simp only [Query.eval_bind_monad, Query.eval_pure_monad, eval_tableOwnerState hlane,
+    eval_tableStood hlane]
+
 theorem eval_tablePayloadOk {t : Table} {base : BaseRecord} {l : Line}
     {env : (k : TableKey) → TableVal k} {clamped : Bool}
     (henv : EnvMatches t base l env clamped) (a : Act) (siPt : Nat)
@@ -832,61 +839,21 @@ theorem eval_tablePayloadOk {t : Table} {base : BaseRecord} {l : Line}
   cases st.kind <;> cases st.payload <;> (dsimp only; try rfl)
   all_goals
     try (rename_i b; cases b <;> (dsimp only; try rfl))
-  · -- ownerState
-    exact eval_tableSeatsAccount henv.lane_eq a _
-  · -- voice
-    by_cases hh : st.holder = a.sender.who
-    · have hbeq : (st.holder == a.sender.who) = true := beq_iff_eq.mpr hh
-      have hbne : (st.holder != a.sender.who) = false := by simp [bne, hbeq]
-      rw [hbne, hbeq]
-      simp only [Bool.false_eq_true, ↓reduceIte, Bool.true_and]
-      cases st.src with
-      | none => simp [pure_bind_q]
-      | some sid =>
-        dsimp only [Option.bind]
-        simp only [pure_bind_q, Query.eval_bind_monad, readLane_eq, Query.eval_read,
-          henv.lane_eq (.item sid), foldLaneVal, eval_ite]
-        by_cases hsrc : ((find l.state.started sid).any (fun it =>
-            it.kind == .ownership && it.holder == a.sender.who &&
-              a.standsOn.contains it.id)) = true
-        · simp only [hsrc, Bool.not_true, Bool.false_eq_true, ↓reduceIte, Bool.true_and]
-          cases t.voiceKeepsState
-          · simp only [Bool.not_false, ↓reduceIte, Bool.true_or, Bool.true_and,
-              eval_tableVoiceSigned henv.lane_eq]
-            cases voiceSigned t l.state.started _
-            · simp
-            · simp [eval_tableSigned henv a siPt hpt]
-          · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, Bool.false_or,
-              eval_tableOwnerState henv.lane_eq]
-            cases (_ == (ownerState l.state.started).map (·.1))
-            · simp
-            · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, Bool.true_and,
-                eval_tableVoiceSigned henv.lane_eq]
-              cases voiceSigned t l.state.started _
-              · simp
-              · simp [eval_tableSigned henv a siPt hpt]
-        · cases hf : find l.state.started sid with
-          | none => simp
-          | some x =>
-            rw [hf] at hsrc
-            dsimp only [Option.any] at hsrc
-            have hx : (x.kind == .ownership && x.holder == a.sender.who &&
-                a.standsOn.contains x.id) = false := Bool.eq_false_iff.mpr hsrc
-            change (if (!(x.kind == .ownership && x.holder == a.sender.who &&
-                a.standsOn.contains x.id)) = true then _ else _) =
-              ((x.kind == .ownership && x.holder == a.sender.who &&
-                a.standsOn.contains x.id) && _ && _)
-            rw [hx]
-            simp
-    · have hbeq : (st.holder == a.sender.who) = false := beq_eq_false_iff_ne.mpr hh
-      have hbne : (st.holder != a.sender.who) = true := by simp [bne, hbeq]
-      simp [hbeq, hbne]
-  · -- challenge
-    rename_i p
-    by_cases hp : a.sender.who = .person p
-    · simp [hp]
-    · have hne : (a.sender.who != .person p) = true := bne_iff_ne.mpr hp
-      simp [hp, hne, eval_tableOwnerState henv.lane_eq]
+  all_goals try
+    simp only [Query.eval_bind_monad, Query.eval_pure_monad, eval_ite,
+      eval_tableSeatsAccount henv.lane_eq, eval_tableOwnerState henv.lane_eq,
+      eval_tableVoiceLentBy henv.lane_eq, eval_tableVoiceSigned henv.lane_eq,
+      eval_tableSigned henv a siPt hpt]
+  all_goals (
+    try simp only [Query.eval_bind_monad, Query.eval_pure_monad]
+    repeat' split
+    all_goals simp_all [readLane_eq, Query.eval_read, henv.lane_eq (.item _), foldLaneVal,
+      eval_tableVoiceSigned henv.lane_eq, eval_tableSigned henv a siPt hpt, Option.bind,
+      Query.eval_bind_monad, Query.eval_pure_monad])
+  all_goals (
+    rename_i p hp
+    have hne : (a.sender.who != Party.person p) = true := bne_iff_ne.mpr hp
+    rw [hne, Bool.true_and])
 
 private def lastsOkOf (e : Entry) (st : Start) : Bool :=
   match e.lasts with
@@ -1331,6 +1298,19 @@ theorem eval_tableSilentShape {t : Table} {l : Line} {env : (k : TableKey) → T
     | nil => rfl
     | cons st tl => cases tl <;> rfl
 
+theorem eval_tableTimerOnShape {t : Table} {l : Line} {env : (k : TableKey) → TableVal k}
+    (hlane : ∀ k : LaneKey, env (.lane k) = foldLaneVal t l k) (c : Content) :
+    (tableTimerOnShape c).eval env = timerOnShape l.state.started c := by
+  simp only [tableTimerOnShape, timerOnShape, Query.eval_bind_monad, Query.eval_pure_monad,
+    eval_tableOwnerState hlane]
+  cases ownerState l.state.started with
+  | none => rfl
+  | some pair =>
+    rcases pair with ⟨_, os⟩
+    cases c.starts with
+    | nil => rfl
+    | cons st tl => cases tl <;> rfl
+
 theorem eval_tableContentLevel {t : Table} {l : Line} {env : (k : TableKey) → TableVal k}
     (hlane : ∀ k : LaneKey, env (.lane k) = foldLaneVal t l k) (c : Content) :
     (tableContentLevel t c).eval env = contentLevel t l.state.started c := by
@@ -1338,16 +1318,14 @@ theorem eval_tableContentLevel {t : Table} {l : Line} {env : (k : TableKey) → 
   have hends : c.ends.map (fun x => (tableEndLevel t x).eval env) =
       c.ends.map (endLevel t l.state.started) :=
     map_eq_of_ball (fun x _ => eval_tableEndLevel hlane x)
-  cases t.closedTakesSilence
-  · simp only [Bool.false_eq_true, ↓reduceIte, Bool.false_and,
-      pure_bind_q, Query.eval_bind_monad, Query.eval_pure_monad, eval_mapQuery, hends]
+  cases h1 : t.closedTakesSilence <;> cases h2 : t.closedTakesTimerOn <;>
+    simp only [Bool.false_eq_true, ↓reduceIte, Bool.true_and, Bool.false_and,
+      Bool.false_or, Bool.or_false, Query.eval_bind_monad, Query.eval_pure_monad,
+      eval_tableSilentShape hlane, eval_tableTimerOnShape hlane, pure_bind_q] <;>
+    (try cases silentShape l.state.started c) <;>
+    (try cases timerOnShape l.state.started c) <;>
+    (try simp [Query.eval_pure_monad, Query.eval_bind_monad, eval_mapQuery, hends]) <;>
     congr 2
-  · simp only [↓reduceIte, Bool.true_and, Query.eval_bind_monad, eval_tableSilentShape hlane]
-    cases silentShape l.state.started c
-    · simp only [Bool.false_eq_true, ↓reduceIte, Query.eval_bind_monad,
-        Query.eval_pure_monad, eval_mapQuery, hends]
-      congr 2
-    · simp
 
 theorem eval_tableActLevel {t : Table} {l : Line} {env : (k : TableKey) → TableVal k}
     (hlane : ∀ k : LaneKey, env (.lane k) = foldLaneVal t l k) (a : Act) :
