@@ -55,11 +55,21 @@ All paths are from `/mnt/data/projects/Softland`. `R2` is
   answers. **Neither may exist.** Stage 0 says what to do then.
 - `R3/tools/usage.py`: prints each session's tokens, turns, tool calls and
   long waits from its transcript.
-- Other models: `agy -p "<prompt>" --model gemini-4-neon-xhigh` and
-  `--model gemini-4-carbon-high`, run from the repository's root in the
-  background with output to a log file under `R3/`. `--mode auto` is not
-  available on this machine; they run in agy's default mode with no
-  sandbox, so `git status` is read after each.
+- Other models, through the `agy` command line, run from the repository's
+  root in the background with output to a log file under `R3/`:
+  `agy -p "Read and execute <brief>" --model <model>`. `--mode auto` is not
+  available on this machine; a run goes on in agy's default mode with no
+  sandbox, so `git status` is read after each. `agy usage` prints what is
+  left of each limit. As read on 15 December:
+  - **Gemini: 8% of the week is left, until 17 December, 15:01 IST.** Neon
+    and carbon draw on the same limit, and carbon's six hours in run 2 took
+    most of it. **This run uses neon at xhigh (`gemini-4-neon-xhigh`) and
+    never carbon** (Sid, 15 December), and it uses neon only where rule 3
+    names it.
+  - **Claude through agy: the whole week is left.** `claude-opus-5-5-high`
+    and `claude-sonnet-5-5-high` (also medium and low) run under a limit of
+    their own, apart from the one Claude Code draws on. A smoke test of
+    sonnet through agy answered.
 
 ## The rules of this run
 
@@ -75,9 +85,16 @@ Each is a change from run 2, and each has a number the run records.
    done when the check passes and no other check went red. With that, the
    mend is work for opus at high effort and not for fable. *Recorded: how
    many items closed at each tier.*
-3. **Break before prove.** No proof is tried on a statement until neon has
-   tried to break it once after its mend. *Recorded: the share of
-   statements neon breaks in the second round; run 2's first round was 69%.*
+3. **Break before prove, in two layers.** No proof is tried on a statement
+   until a session whose only job is to break has tried it once after its
+   mend. That breaker is opus at high, another session than the writer,
+   inside each section's pipeline. Neon is the second layer and is scarce:
+   **one run, at xhigh, over every statement that came through,** before
+   gate 2 is called. If `agy usage` shows under 3% of the Gemini week left,
+   that run waits for the limit to return and gate 2 says so. *Recorded:
+   the share the opus breaker broke; then how many more neon broke that
+   opus had passed. Run 2's first round by neon was 69%. The second number
+   says what a breaker from another vendor is worth.*
 4. **Pipelines, not phases.** The statements are thirteen sections. Each
    flows mend, break, mend, prove on its own, and no section waits for
    another. *Recorded: the longest time a free slot stood empty while
@@ -85,12 +102,12 @@ Each is a change from run 2, and each has a number the run records.
 5. **The cheapest model first, and the judge decides who is next.** Where
    Lean or the harness judges, the first try is the lower tier, with one
    attempt and a small budget. Only what the judge turns down goes up.
-   - Proofs: sonnet at high, then opus at high, then carbon through agy,
-     then listed as stuck.
+   - Proofs: sonnet at high, then opus at high, then listed as stuck.
    - Mends of the core and of a build: opus at high, then fable at xhigh
      for the items that failed twice, given only those items.
-   - Statements: opus at high writes; neon breaks; where writer and breaker
-     disagree in writing, fable at xhigh settles it from one page.
+   - Statements: opus at high writes; another opus session breaks; where
+     writer and breaker disagree in writing, fable at xhigh settles it from
+     one page.
    *Recorded: the share closed at tier 1.*
 6. **Small contexts and few turns.** A session's cost is its turns times
    its context. Each brief names files with their sections or line ranges
@@ -114,7 +131,19 @@ Each is a change from run 2, and each has a number the run records.
     the budgets of the other twelve from it. If tier 1 closed under half of
     that section's proofs, tier 1 is dropped for the rest.
 
-At most four Claude sessions at a time, and two agy runs beside them.
+11. **Workers off the Claude Code limit where a judge stands behind
+    them.** Proofs, the breaking by opus, the builds and the refresh of the
+    harness are started through agy (`claude-sonnet-5-5-high`,
+    `claude-opus-5-5-high`), each from its brief, in the background. The
+    runner reads `agy usage` before and after each batch and writes it into
+    `R3/costs.md`; when the Claude week through agy falls under 25%, the
+    rest run as subagents in Claude Code. The mends of the core and of the
+    statements, and the arbiter, are subagents in Claude Code. This is a
+    session's choice for Sid to turn: it spends his agy allowance to spare
+    his Claude Code one, and `R3/tools/usage.py` cannot read an agy run's
+    tokens, only `agy usage` its share of the limit.
+
+At most six workers at a time, however they are started.
 
 ## The stages
 
@@ -138,9 +167,11 @@ At most four Claude sessions at a time, and two agy runs beside them.
   question nobody has answered is marked **waits** with the question.
 - If `R3/sitting-2-answers.md` holds an answer under a heading, the answer
   becomes rows of `R3/faults.md`. A question with no answer is not guessed.
-- Start neon's reading of the fusion now, since it waits for nothing:
-  break carbon's statements three ways (too weak, empty, off target), with
-  `R2/check.md` as the pattern. Report `R3/check-fusion.md`.
+- Start a reading of the fusion now, since it waits for nothing: an opus
+  session at high, through agy, breaks carbon's statements three ways (too
+  weak, empty, off target), with `R2/check.md` as the pattern. Report
+  `R3/check-fusion.md`. Neon reads it only if Gemini's week is above 3%
+  after neon's one run over the statements.
 
 **Stage 1. The core, edition 2.**
 
@@ -177,15 +208,19 @@ side as slots allow.
      one line why neon is wrong. Each has a pair, and a `#guard` that its
      hypotheses can hold together. A statement that rests on an unanswered
      question keeps its pending mark.
-  2. *Break* (neon, through agy; 15 minutes). The section's file only. A
-     claim is marked as checked in Lean or as worked by hand.
+  2. *Break* (opus at high, through agy; 15 minutes; not the session that
+     wrote). The section's file only. A claim is marked as checked in Lean
+     or as worked by hand.
   3. *Mend once more* (the same opus session, sent a message; 10 minutes),
      only for breaks checked in Lean. A disagreement goes to the arbiter.
   4. *Prove* (the ladder). Proof files under `proofs/Machine/Proofs/Laws/`,
      one or more for the section, with the section's letter first in the
      name.
   When all thirteen are through, `LawsCheck.lean` is brought up to date:
-  every statement proved, or listed with the reason.
+  every statement proved, or listed with the reason. Then neon's one run
+  (rule 3): every section's file, `R2/check.md` as its brief with the paths
+  changed, report `R3/check-neon-2.md`. A break it checks in Lean goes back
+  to its section for one more mend and proof.
 - *The harness and the builds.*
   1. *Refresh the harness* (opus, high; 40 minutes), in the conformance
      worktree: the machine's program is built from the frozen core, taken
@@ -202,9 +237,13 @@ side as slots allow.
      left, and the harness reports it apart.
   3. *The whole step* (the harness's sentences 8 and 9), run by the runner
      when the five are in.
-- *The fusion* (carbon, through agy; a limit of three hours). Its
-  statements are mended for what neon found in stage 0, and
-  `lake build Fusion` is made green on the frozen core.
+- *The fusion, without carbon.* After the freeze the runner runs
+  `lake build Fusion` and counts what broke. If the errors are in at most
+  two of its eight files, one opus session at high gets 45 minutes to make
+  it green on the frozen core. If not, it is left red on this edition, the
+  count is written down, and the work waits for the Gemini limit to
+  return. Either way its theorems stay proved of the core of run 2, at
+  commit `c6c7deb5`.
 
 **Stage 3. Gate 2, and the page for Sid** (the runner, then sonnet at high
 for the page; 20 minutes).
@@ -226,8 +265,9 @@ Gate 2 has four parts, and the page for Sid says of each whether it holds:
    mended. The share neon broke in the second round is on the page.
 3. The harness is green function by function for B to F, apart from the
    differences that wait on a question, which are counted.
-4. `lake build Fusion` is green on the frozen core, and `check-fusion.md`
-   exists.
+4. The fusion has been read by a second session (`check-fusion.md`), and
+   the page says which holds: `lake build Fusion` is green on the frozen
+   core, or it is proved of run 2's core only and by how much it broke.
 
 And the run is measured against these, in `R3/costs.md`:
 
@@ -240,6 +280,7 @@ And the run is measured against these, in `R3/costs.md`:
 | Longest time a slot stood empty with work ready | 3 h 56 min | under 15 min |
 | Clock, start to end | 7 h 48 min | under 4 h 30 min |
 | Statements broken at the breaker's last round | 69% | under 20% |
+| Gemini's week used | most of it, by carbon | one neon run |
 
 The targets are a session's, from run 2's measured rates. A target that is
 missed is reported with the reason, and is not a reason to cut a check.
@@ -286,5 +327,6 @@ and the points that are his, by ledger id.
 ## The judge
 
 Lean, for the core, the statements and the fusion. The harness, for the
-builds. Neon, for whether a statement says what its law says, and only
-where its claim is checked in Lean. `proofs/LAWS.md`, for what a law says.
+builds. The breakers, opus and then neon, for whether a statement says what
+its law says, and only where a claim is checked in Lean. `proofs/LAWS.md`,
+for what a law says.

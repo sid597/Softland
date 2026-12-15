@@ -91,10 +91,11 @@ made true. Every line is a session's.
 ╠══════════════════════════════════════════════════════════════════════════════════════════╣
 ║ [NEXT] [10] Core, edition 2: the four broken laws, neon's checked holes, your answers.   ║
 ║             A red pair first, then the mend. Then FROZEN: one commit.                    ║
-║ [NEXT] [11] Statements, section by section: mend -> neon breaks -> mend -> prove.        ║
-║             Break BEFORE prove. Cheapest model first; the judge decides who is next.     ║
+║ [NEXT] [11] Statements, section by section: mend -> break -> mend -> prove.              ║
+║             Break BEFORE prove: opus breaks each section, neon-xhigh once at the end.    ║
 ║ [NEXT] [12] Builds B-F mended against the harness, which each builder runs itself        ║
-║ [NEXT] [13] Fusion proved again on edition 2 (carbon), and read by neon                  ║
+║ [NEXT] [13] Fusion read by a second session; proved again only if little broke.          ║
+║             NO CARBON: Gemini's week is at 8% until 17 Dec, 15:01 IST.                   ║
 ╚══════════════════════════════════════════════════════════════════════════════════════════╝
                                              |
                                              v
