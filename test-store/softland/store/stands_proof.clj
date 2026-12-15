@@ -134,13 +134,16 @@
 
 (defn- o-own? [opts seen sender src holder]
   (let [whose (if (o-person? sender) sender (o-root seen (:id src)))]
-    (boolean (and whose ((or (:own-agent? opts) (constantly true)) whose holder)))))
+    ;; law 60: with no record of whose an agent is, it is someone else's
+    (boolean (and whose ((or (:own-agent? opts) (constantly false)) whose holder)))))
 
 (defn- o-grounds [seen sender it]
   (cond-> #{}
     (= sender (:holder it)) (conj :holder)
     (and (= sender (:given-by it)) (o-stands? seen (:from it))) (conj :giver)
-    (some #(= sender (:holder (o-item seen %))) (o-above seen (:id it))) (conj :lender-above)
+    ;; law 59: she names the lend above that she holds, and a named id stands
+    (some #(and (= sender (:holder (o-item seen %))) (o-stands? seen %)) (o-above seen (:id it)))
+    (conj :lender-above)
     (and (not= :ownership (:kind it)) (o-owner? seen sender)) (conj :owner)))
 
 ;; ---------------------------------------------------------------- the driver
@@ -151,10 +154,20 @@
 
 (defn- standing [seen opts] (set (filter #(stands/stands? seen % opts) (ids seen))))
 
+(defn- named
+  "The act as her tool fills it in (law 59): it names every right she holds
+  that stands."
+  [seen opts sender]
+  {:who sender
+   :stands (vec (filter #(let [it (o-item seen %)]
+                           (and (#{:ownership :given :lent :release} (:kind it))
+                                (= sender (:holder it)) (stands/stands? seen % opts)))
+                        (ids seen)))})
+
 (defn- judge [seen opts [kind sender x]]
   (case kind
-    :start (stands/may-start seen sender x opts)
-    :end (stands/may-end seen sender x opts)
+    :start (stands/may-start seen (named seen opts sender) x opts)
+    :end (stands/may-end seen (named seen opts sender) x opts)
     :owner-act {:answer :yes :as :owner-act}))
 
 (defn- apply-act [seen [kind _ x] answer]
@@ -382,7 +395,8 @@
 (defn- check-6 [{:keys [before opts] :as s}]
   (when-let [[sender x answer] (start-of s)]
     (let [src (o-item before (:from x))
-          to-borrower? (o-borrower? (:holder x))
+          ;; law 24: one's own agent or run; a stored reaction is never hers
+          to-borrower? (and (o-borrower? (:holder x)) (not= rx (:holder x)))
           own? (and to-borrower? src (o-own? opts before sender src (:holder x)))
           rights-ok? (set/subset? (o-rights-in (o-rights x)) (:give (o-rights src)))]
       (cond
@@ -687,9 +701,9 @@
        (fn [] {#'stands/chain-in-force (fn [opts] (:chain-ceiling (#'stands/inputs opts)))})]
    9  ["'above' loses its direction: a holder below may end too"
        (fn [] (let [above @lender-above?]
-                {lender-above? (fn [ctx sender id]
-                                 (or (above ctx sender id)
-                                     (boolean (some #(and (= sender (:holder %))
+                {lender-above? (fn [ctx act id]
+                                 (or (above ctx act id)
+                                     (boolean (some #(and (= (:who act) (:holder %))
                                                           (some #{id} (rest (:ids (climb ctx (:id %))))))
                                                     (vals (:idx ctx))))))}))]
    10 ["a start need not hang as its kind says"

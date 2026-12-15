@@ -41,9 +41,10 @@
    ;; whether a holder covers a party: everyone as a holder (`:anyone`,
    ;; `:anyone-signed-in`) is in a ruling of 26 to 28 November, in no law
    :covered-by?   =
-   ;; whether an agent, a run or a stored reaction is the person's own: no
-   ;; page records it
-   :own-agent?    (constantly true)})
+   ;; whether an agent or a run is the person's own: law 60 reads it from
+   ;; the base's "agent n is person p", which the caller gives; with none
+   ;; given, none is hers
+   :own-agent?    (constantly false)})
 
 (defn- inputs
   [opts]
@@ -76,6 +77,12 @@
   that is not a person, everyone or `:system` is taken to be a borrower."
   [p]
   (and (keyword? p) (not= :system p) (not (person? p)) (not (everyone? p))))
+
+(defn- reaction?
+  "A stored reaction. Missing shape: `act/party-kind` has no kind for one, so
+  it is read from its id, `reaction.<n>`."
+  [p]
+  (and (keyword? p) (nil? (namespace p)) (boolean (re-matches #"reaction\..+" (name p)))))
 
 (defn- actor? [p] (or (person? p) (borrower? p)))
 
@@ -135,6 +142,14 @@
                   {} started)
      :ended (if (coll? ended) (set ended) #{})
      :o (inputs opts)}))
+
+(defn- act-in
+  "The act as a verdict reads it (law 59): its sender and the ids it names
+  as standing on. A bare party is an act that names nothing."
+  [x]
+  (if (map? x)
+    {:who (:who x) :stands (if (coll? (:stands x)) (vec (:stands x)) [])}
+    {:who x :stands []}))
 
 (defn- covers? [ctx holder party] (boolean ((:covered-by? (:o ctx)) holder party)))
 
@@ -235,9 +250,33 @@
                           (holds-it? ctx party %))
                     (vals (:idx ctx)))))))
 
+(defn- stood
+  "The items the act names that its sender holds (law 59): her standing,
+  read from those ids and nowhere else."
+  [ctx {:keys [who stands]}]
+  (keep #(let [it (get (:idx ctx) %)]
+           (when (and it (covers? ctx (:holder it) who)) it))
+        stands))
+
+(defn- names-why
+  "Why the ids an act names cannot be stood on, or nil (law 59): each is
+  started and stands up its chain, none is a row, and each right among them
+  is hers."
+  [ctx {:keys [who stands]}]
+  (some (fn [i]
+          (let [it (get (:idx ctx) i)]
+            (cond
+              (nil? it) :names-what-is-not-started
+              (= :row (:kind it)) :stands-on-a-row
+              (not (stands-in? ctx i)) :names-what-does-not-stand
+              (and (#{:ownership :given :lent} (:kind it))
+                   (not (covers? ctx (:holder it) who))) :names-what-she-does-not-hold)))
+        stands))
+
 (defn- owner?
-  [ctx party]
-  (boolean (some #(and (= :ownership (:kind %)) (holds-it? ctx party %)) (vals (:idx ctx)))))
+  "She names a standing ownership of her own (laws 28, 59)."
+  [ctx act]
+  (boolean (some #(and (= :ownership (:kind %)) (stands-in? ctx (:id %))) (stood ctx act))))
 
 ;; ------------------------------------------------------------------ starting
 
@@ -249,6 +288,8 @@
   agent it is asks the sender, or for a borrower the person at its root."
   [{:keys [ctx sender holder src]}]
   (or (not (borrower? holder))
+      ;; law 24 names one's own agent or run; a stored reaction is not
+      (reaction? holder)
       (let [person (if (person? sender) sender (root-in ctx (:id src)))]
         (not (and (some? person) ((:own-agent? (:o ctx)) person holder))))))
 
@@ -261,6 +302,8 @@
    [:id-used              (fn [f] (let [i (:id (:start f))]
                                     (and (some? i) (not (contains? (:idx (:ctx f)) i)))))]
    [:sender-cannot-act    (fn [f] (actor? (:sender f)))]
+   ;; law 59: what she names she holds, and it stands
+   [:names-why            (fn [f] (nil? (names-why (:ctx f) (:act f))))]
    ;; law 23: `:system` holds nothing
    [:cannot-hold          (fn [f] (holder? (:holder f)))]
    ;; law 26: it keeps the name of who gave it
@@ -268,6 +311,8 @@
    ;; law 24: nobody raises her own standing
    [:to-herself           (fn [f] (not= (:holder f) (:sender f)))]
    [:no-source            (fn [f] (some? (:src f)))]
+   ;; law 59: the right she uses is among what the act names
+   [:source-not-named     (fn [f] (some #(= (:id (:src f)) (:id %)) (stood (:ctx f) (:act f))))]
    [:source-not-passed-on (fn [f] (contains? #{:given :lent :ownership} (:kind (:src f))))]
    ;; law 24: a permission comes only from someone who holds it
    [:source-not-hers      (fn [f] (covers? (:ctx f) (:holder (:src f)) (:sender f)))]
@@ -286,7 +331,7 @@
    ;; law 25: agents, runs and stored reactions only borrow
    [:borrower-only-borrows (fn [f] (or (not= :given (:kind f)) (not (borrower? (:holder f)))))]
    ;; law 45: a release is lent from a person's see, to a stored reaction
-   [:release-not-to-a-borrower (fn [f] (or (not= :release (:kind f)) (borrower? (:holder f))))]
+   [:release-not-to-a-reaction (fn [f] (or (not= :release (:kind f)) (reaction? (:holder f))))]
    [:release-not-from-a-person (fn [f] (or (not= :release (:kind f)) (person? (:sender f))))]
    [:release-without-see  (fn [f] (or (not= :release (:kind f)) (:see (:new f))))]
    ;; law 44
@@ -297,21 +342,25 @@
    [:no-right-to-give     (fn [f] (or (not (passes-on? f)) (gives-each? (:new f) (:has f))))]])
 
 (defn may-start
-  "Whether `sender` may start the permission `start` (laws 24, 25, 44, 45).
+  "Whether the act may start the permission `start` (laws 24, 25, 44, 45,
+  59). `act` is `{:who <sender> :stands [<ids it names>]}`; her standing is
+  read from those ids only, and a bare party is an act that names nothing.
   Gives `{:answer :yes}`, `{:answer :no :why <word>}`, or
   `{:answer :needs-owners-voices}` when one owner may not give from her
   ownership by the inputs."
-  ([seen sender start] (may-start seen sender start {}))
-  ([seen sender start opts]
+  ([seen act start] (may-start seen act start {}))
+  ([seen act start opts]
    (let [ctx (context seen opts)
+         act (act-in act)
+         sender (:who act)
          src (when (map? start) (get (:idx ctx) (:from start)))
-         f {:ctx ctx :sender sender :start start :src src
+         f {:ctx ctx :act act :sender sender :start start :src src
             :kind (when (map? start) (:kind start))
             :holder (when (map? start) (:holder start))
             :new (when (map? start) (rights start))
             :has (some-> src rights)}]
      (if-let [why (some (fn [[why ok?]] (when-not (ok? f) why)) start-rules)]
-       {:answer :no :why why}
+       {:answer :no :why (if (= :names-why why) (names-why ctx act) why)}
        (if (and (passes-on? f) (= :ownership (:kind src))
                 (not (get-in ctx [:o :one-owner-may :give])))
          {:answer :needs-owners-voices}
@@ -320,37 +369,45 @@
 ;; ------------------------------------------------------------------- ending
 
 (defn- lender-above?
-  [ctx sender id]
-  (boolean (some #(= sender (:holder (get (:idx ctx) %))) (rest (:ids (climb ctx id))))))
+  "She names an item above `id` in its chain that she holds (laws 25, 59)."
+  [ctx act id]
+  (let [mine (set (map :id (stood ctx act)))]
+    (boolean (some mine (rest (:ids (climb ctx id)))))))
 
 (def ^:private end-grounds
   "Who may end a permission that is not an ownership, besides one owner
   (law 28). Plain equality: a permission held by everyone does not make
   everyone its holder, giver or lender."
-  [[:holder       (fn [_ sender it] (= sender (:holder it)))]
-   [:giver        (fn [ctx sender it] (and (= sender (:given-by it)) (stands-in? ctx (:from it))))]
-   [:lender-above (fn [ctx sender it] (lender-above? ctx sender (:id it)))]])
+  [[:holder       (fn [_ act it] (= (:who act) (:holder it)))]
+   ;; law 59: she names the id she gave it from, which she holds and stands
+   [:giver        (fn [ctx act it] (and (some #(= (:from it) (:id %)) (stood ctx act))
+                                        (stands-in? ctx (:from it))))]
+   [:lender-above (fn [ctx act it] (lender-above? ctx act (:id it)))]])
 
 (defn may-end
-  "Whether `sender` may end the permission at `id` (laws 25, 27, 28). Gives
+  "Whether the act (`{:who :stands}`, as for `may-start`) may end the
+  permission at `id` (laws 25, 27, 28, 59). Gives
   `{:answer :yes :as <ground>}`, `{:answer :no :why <word>}`, or
   `{:answer :needs-owners-voices}`. An ownership is ended only inside an
   owner act, which is judged elsewhere: here it is `:only-by-an-owner-act`."
-  ([seen sender id] (may-end seen sender id {}))
-  ([seen sender id opts]
+  ([seen act id] (may-end seen act id {}))
+  ([seen act id opts]
    (let [ctx (context seen opts)
+         act (act-in act)
+         sender (:who act)
          it (get (:idx ctx) id)]
      (cond
        (not (actor? sender)) {:answer :no :why :sender-cannot-act}
+       (names-why ctx act) {:answer :no :why (names-why ctx act)}
        (nil? it) {:answer :no :why :not-started}
        (ended-in? ctx id) {:answer :no :why :already-ended}
        (= :ownership (:kind it)) {:answer :no :why :only-by-an-owner-act}
        (not (#{:given :lent :release} (:kind it))) {:answer :no :why :not-a-permission}
        :else
-       (if-let [as (some (fn [[as ok?]] (when (ok? ctx sender it) as)) end-grounds)]
+       (if-let [as (some (fn [[as ok?]] (when (ok? ctx act it) as)) end-grounds)]
          {:answer :yes :as as}
          (cond
-           (not (owner? ctx sender)) {:answer :no :why :not-hers-to-end}
+           (not (owner? ctx act)) {:answer :no :why :not-hers-to-end}
            (get-in ctx [:o :one-owner-may :end-ordinary]) {:answer :yes :as :owner}
            :else {:answer :needs-owners-voices}))))))
 
