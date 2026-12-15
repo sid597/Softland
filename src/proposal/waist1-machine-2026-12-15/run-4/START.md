@@ -539,5 +539,15 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   keeps no sender), K350 his to later (the ownership's id holds the act that
   started it, so its giver can be read when something needs it). The runner
   wrote `gate-2.md` from its own commands.
+- 23:51 (`date`) Costs returned (`costs.md`, read at 23:48, lower bounds),
+  committed `a8466c12`. Started: the page (sonnet, high).
+- 23:55 (`date`) The page returned: `MORNING.md` (99 lines), `NOW.md` and
+  `run-3/ROADMAP.md` brought up to date in place (no `[Sid decided]` line in
+  the diff, by `git diff -- NOW.md | grep "Sid decided"`: none). The runner
+  changed one line of the page (K343's core half: the arbiter's page did not
+  hold it). Committed `5fdb2eed`. **End of run 4**, 4 h 48 min from 19:07.
+  Left in the working tree, not this run's: ` D CLAUDE.md`, `?? CLAUDE-1.md`
+  (another session's, since before 19:31), `?? proofs/All.lean` (a two-line
+  stray of G's prover), `proofs/Softland/M1/Scratch.lean`.
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.
