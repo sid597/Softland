@@ -14,8 +14,10 @@ through, 20 that are empty or a toy, and the rest too weak or off their law.
 It also reports that 68 of the 175 rows of `statements.md` say more or less
 in plain words than their Lean says. Its report is
 [check-neon.md](check-neon.md); the first section lists all 95, worst
-first. The main session has not checked neon's claims one by one. Those it
-marks "checked in Lean" come with the file it ran.
+first. Of the 95, neon checked 43 in Lean, the six false ones among them,
+and gives the file it ran for each; the other 52, and its 43 verdicts of
+"holds up", it worked by hand and does not mark certain. The main session
+has not checked neon's claims one by one.
 
 So "45 of 48 proved" below counts sentences, not laws. The next piece of
 work is a mend of the statements and of the core against neon's list, and
