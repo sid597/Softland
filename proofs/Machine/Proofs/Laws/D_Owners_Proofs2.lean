@@ -268,7 +268,7 @@ theorem whatAClosedLaneTakes_false : ¬ Laws.whatAClosedLaneTakes := fun h => by
   have ho : openOf sC = .closed := by decide +kernel
   have hj : judge Table.v3 b0 sC vEnd = .taken := by decide +kernel
   have key := (h b0 sC vEnd hw ho hj).1 _ (List.Mem.head _)
-  rcases key with k | k | ⟨_, c, u, hp, hc⟩ | k | k
+  rcases key with k | k | ⟨_, c, u, hp, hc⟩ | ⟨k, -⟩
   · revert k; decide +kernel
   · revert k; decide +kernel
   · have e : vEnd.starts[0].payload = .names (contentOf endState) (some 100) := rfl
@@ -285,7 +285,5 @@ theorem whatAClosedLaneTakes_false : ¬ Laws.whatAClosedLaneTakes := fun h => by
         rw [hfi] at hq; simp at hq; simp [hq] at this
     · revert hs; decide +kernel
     · revert ht; decide +kernel
-  · obtain ⟨x, os, _, hne, _⟩ := k
-    exact hne (by decide +kernel)
   · revert k; decide +kernel
 end Machine.Proofs.DOwners2

@@ -207,10 +207,13 @@ end HerAnswer
 her agent (hanging on her ownership). The act is hers, taken, on the fixed
 path, and the owner state keeps `stops = FixedAct.all`; but it starts no item
 that answers and ends neither a voice of hers nor the lane, so
-`stoppedBySent` does not see it: her time has still run out. -/
+`stoppedBySent` does not see it: her time has still run out. The state is
+reached: it is its own well-begun first state, with an empty history. -/
 theorem herAnswerStopsHerClock_false : ¬ Machine.Laws.herAnswerStopsHerClock := by
   intro h
-  have := h.1 HerAnswer.base HerAnswer.s HerAnswer.a 1 2 HerAnswer.os2
+  have hr : Machine.Laws.reachedLane HerAnswer.base HerAnswer.s :=
+    ⟨HerAnswer.s, [], by decide +kernel, by decide +kernel, rfl⟩
+  have := h.1 HerAnswer.base HerAnswer.s HerAnswer.a 1 2 HerAnswer.os2 hr
     (by decide +kernel) rfl rfl (by decide +kernel) (by decide +kernel) rfl rfl (some 0) {}
   revert this
   decide +kernel
