@@ -128,9 +128,36 @@
 
 (defn- erase [id who part hold t] (an-act id who part t [] [hold]))
 
-(defn- verdicts [opts judged acts] (:verdicts (v/run opts judged acts)))
+(defn- her-tool
+  "Law 59: her tool fills in the ids an act stands on, where the act names
+  none: the current owner state and the voices that count for the act's
+  content. The gate reads only those."
+  [opts judged act]
+  (if (contains? act :stands)
+    act
+    (let [o (merge v/defaults opts) c (v/content act)]
+      (assoc act :stands
+             (into (if-let [cur (v/current-owner-state judged)] #{(:id cur)} #{})
+                   (comp (filter #(= :voice (:kind %)))
+                         (filter #(v/speaks-for o judged c %))
+                         (map :id))
+                   (:started judged))))))
 
-(defn- end-of [opts judged acts] (:judged (v/run opts judged acts)))
+(defn- run-with-tool
+  "`v/run`, with each act filled in by `her-tool` at the moment it is sent."
+  [opts judged acts]
+  (reduce (fn [{:keys [judged] :as so-far} act]
+            (let [act (her-tool opts judged act)
+                  verdict (v/judge opts judged act)]
+              (-> so-far
+                  (update :verdicts conj verdict)
+                  (assoc :judged (if (= :taken verdict) (v/take-act judged act) judged)))))
+          {:verdicts [] :judged judged}
+          acts))
+
+(defn- verdicts [opts judged acts] (:verdicts (run-with-tool opts judged acts)))
+
+(defn- end-of [opts judged acts] (:judged (run-with-tool opts judged acts)))
 
 (def ^:private h3
   "Three owners of weight 1, T 2."
@@ -229,7 +256,7 @@
 (defn- backers-copy
   "`v/backers`, written out again, with any of its three rules taken out."
   [{:keys [same-content? under-its-own-state? once?]}]
-  (fn [opts judged c]
+  (fn [opts judged c & [voices]]
     (let [now (:holds (v/current-owner-state judged))
           state-of (into {} (map (juxt :id :holds)) (v/owner-states judged))]
       (into (if once? #{} [])
@@ -242,7 +269,7 @@
                                                    now)
                                                  voice)]
                         (when (silence/seat now o) o)))))
-            (:started judged)))))
+            (or voices (:started judged))))))
 
 (def ^:private all-rules {:same-content? true :under-its-own-state? true :once? true})
 
@@ -332,7 +359,7 @@
 (defn- check-7 []
   (every? (fn [[_ items ended now a b h]]
             (let [started (into (:started (lane h)) items)]
-              (and (= a (silence/timed-out? v/defaults started h :oc (at now)))
+              (and (= a (silence/timed-out? (assoc v/defaults :answers :here-or-voice) started h :oc (at now)))
                    (= b (silence/timed-out? (assoc v/defaults :answers :any-taken-act-on-the-fixed-path)
                                             started h :oc (at now))))))
           cases-7))

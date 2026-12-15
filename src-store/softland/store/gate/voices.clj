@@ -14,7 +14,12 @@
 
     {:id <id> :sender <party> :place <:fixed-path or a part> :stamp <point>
      :signed? <taken as given; the check of a signature is not here>
-     :starts [<item, without :judged-at> …] :ends #{<id> …}}
+     :starts [<item, without :judged-at> …] :ends #{<id> …}
+     :stands #{<id> …}}
+
+  where `:stands` holds the ids of what the act stands on (law 59): the
+  owner state it was written against and the voices it counts. A verdict
+  reads her standing from those ids and nowhere else.
 
   and the lane's \"open\" as an item `{:id <id> :kind :open :place
   :fixed-path}`, which the close ends (`MACHINE.md` §2).
@@ -138,28 +143,55 @@
        (or (not (:voice-dies-with-its-state? opts))
            (= (get-in voice [:holds :given-under]) (:id (current-owner-state judged))))))
 
+(defn cited
+  "The items that `act` names in `:stands` (law 59), as the judge holds
+  them."
+  [judged act]
+  (keep #(item-of judged %) (:stands act)))
+
+(defn cited-voices
+  "The voices among what `act` names in `:stands` (law 59)."
+  [judged act]
+  (filter #(= :voice (:kind %)) (cited judged act)))
+
+(defn speaks-for
+  "The ownership of the current owner state that `voice` counts for, for
+  content `c`, or nil: a live voice that agrees to `c`, from an owner in
+  the state it was given under who is still an owner now."
+  [opts judged c voice]
+  (let [now (:holds (current-owner-state judged))
+        under (:holds (item-of judged (get-in voice [:holds :given-under])))]
+    (when (and (live-voice? opts judged voice)
+               (= c (get-in voice [:holds :agrees-to])))
+      (when-let [o (counts-for opts under voice)]
+        (when (silence/seat now o) o)))))
+
 (defn backers
   "The owners behind content `c`, as a set of ownership ids of the current
-  owner state, so each counts once: the live voices that agree to `c`,
-  each from an owner in the state it was given under who is still an owner
-  now."
-  [opts judged c]
-  (let [now (:holds (current-owner-state judged))
-        state-of (into {} (map (juxt :id :holds)) (owner-states judged))]
-    (into #{}
-          (keep (fn [voice]
-                  (when (and (live-voice? opts judged voice)
-                             (= c (get-in voice [:holds :agrees-to])))
-                    (when-let [o (counts-for opts (state-of (get-in voice [:holds :given-under])) voice)]
-                      (when (silence/seat now o) o)))))
-          (:started judged))))
+  owner state, so each counts once, read from `voices`: by law 59 the
+  voices an act names (`cited-voices`). Without `voices`, every voice the
+  judge holds (what a tool reads to fill in an act's `:stands`)."
+  ([opts judged c] (backers opts judged c (:started judged)))
+  ([opts judged c voices]
+   (into #{} (keep #(speaks-for opts judged c %)) voices)))
+
+(defn stands?
+  "Law 59: every voice the act names counts for its content. An act that
+  names a voice that does not agree to it (dead, taken back, given under
+  another state, or for another act) names a right she does not hold, and
+  is refused; a live voice it does not name is not read."
+  [opts judged act]
+  (let [c (content act)]
+    (every? #(some? (speaks-for opts judged c %)) (cited-voices judged act))))
 
 (defn backed?
-  "An act that takes T is backed when the owners behind its content win in
-  the current owner state (law 53)."
+  "An act that takes T is backed when it stands on what it names (law 59)
+  and the owners behind the voices it names win in the current owner state
+  (laws 53, 59)."
   [opts judged act]
-  (boolean ((:wins? opts) (:holds (current-owner-state judged))
-                          (backers opts judged (content act)))))
+  (boolean (and (stands? opts judged act)
+                ((:wins? opts) (:holds (current-owner-state judged))
+                               (backers opts judged (content act) (cited-voices judged act))))))
 
 ;; ---------------------------------------------------- what takes T
 
@@ -186,7 +218,7 @@
   "The inputs that the laws leave open (brief C, \"What is open\"), each at
   its default. A caller merges its own over these. None is decided."
   {:wins?                      weights-reach-T?
-   :answers                    :here-or-voice
+   :answers                    :any-taken-act-on-the-fixed-path
    :takes-T?                   takes-T-by-default?
    :voice-dies-with-its-state? true
    :voice-can-be-taken-back?   true
@@ -382,14 +414,18 @@
   (silence/removal-by-silence? opts (:started judged) holds (proposed act) (set (:ends act)) now))
 
 (defn owner-act-backed?
-  "An owner act is backed when the owners behind it win in the current
-  state, or when it is a removal by silence and they win in the reduced
-  sets (law 21)."
-  [{:keys [opts judged act holds] :as ctx}]
-  (let [voters (backers opts judged (content act))]
-    (or (boolean ((:wins? opts) holds voters))
-        (and (removal-by-silence? ctx)
-             (silence/silence-wins? (:wins? opts) holds (set (:ends act)) voters)))))
+  "An owner act is backed when it stands on the current owner state (it
+  names it in `:stands`, law 59, beside naming it by `:replaces`, law 17),
+  every voice it names counts for it, and the owners behind those voices
+  win in the current state, or it is a removal by silence and they win in
+  the reduced sets (law 21)."
+  [{:keys [opts judged act holds current] :as ctx}]
+  (let [voters (backers opts judged (content act) (cited-voices judged act))]
+    (and (contains? (set (:stands act)) (:id current))
+         (stands? opts judged act)
+         (or (boolean ((:wins? opts) holds voters))
+             (and (removal-by-silence? ctx)
+                  (silence/silence-wins? (:wins? opts) holds (set (:ends act)) voters))))))
 
 (defn- voice-for-a-removal?
   "A voice whose content has the shape of a removal by silence from the

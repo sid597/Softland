@@ -69,10 +69,11 @@
 
 (defn answers?
   "Whether a taken item answers a challenge against `person`, by the input
-  `:answers`: `:here-or-voice` (law 21 as written) takes an \"I am here\" of
-  hers or a voice of hers; `:any-taken-act-on-the-fixed-path` (what was put
-  to Sid) takes any item of hers on the fixed path, her own challenge of
-  another among them.
+  `:answers`: `:any-taken-act-on-the-fixed-path` (the default, law 21 at
+  its fourth pass: any taken act of hers on the fixed path stops the clock)
+  takes any item of hers on the fixed path, her own challenge of another
+  among them; `:here-or-voice` takes only an \"I am here\" of hers or a voice
+  of hers.
 
   An answer counts once it is taken: `started` keeps an item after it is
   ended, and this reads `started` only, so taking a voice back later does
