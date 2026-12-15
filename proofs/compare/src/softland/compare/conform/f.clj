@@ -45,11 +45,13 @@
   {"sits" {"part" :part "fixed" :fixed-path "policy" :the-policy "person" :a-persons-record}
    "startedby" {"write" :write "give" :give "lend" :lend "upload" :upload "oneowner" :one-owner
                 "winning" :owners-by-T "winningorhanded" :owners-by-T-or-handed "owneract" :owner-act
-                "herself" :herself "ownkey" :her-own-key "making" :the-making "door" :the-door}
+                "herself" :herself "ownkey" :her-own-key "making" :the-making "door" :the-door
+                "ownrecord" :her-own-record "mayend" :one-who-may-end}
    "lasts" {"once" :once "whilesource" :while-its-source "untilreplaced" :until-replaced "mark" :a-mark}
    "naming" {"must" :must "may" :may "never" :never}
    "endedby" {"holder" :holder "giverbyid" :giver "lenderabove" :lender-above "oneowner" :one-owner
-              "winning" :owners-by-T "owneract" :owner-act "handed" :handed}})
+              "winning" :owners-by-T "owneract" :owner-act "handed" :handed
+              "recordowner" :the-record-owner}})
 
 (defn lean-table
   "The machine's table, entry by entry, in F's words. A word with no F word
@@ -154,7 +156,9 @@
         part-rows (filterv #(and (= :row (:kind %)) (= (:place a) (:place %))) (:items c))
         fa (f-act a)
         silent (if (= "-" (v "silent")) [] (str/split (v "silent") #","))
-        silent-of (into {} (map (fn [st s] [(:names st) (= "1" s)]) (:starts fa) silent))]
+        silent-of (into {} (map (fn [st s] [(:names st) (= "1" s)]) (:starts fa) silent))
+        timer-on (if (= "-" (v "timeron" "-")) [] (str/split (v "timeron") #","))
+        timer-on-of (into {} (map (fn [st s] [(:names st) (= "1" s)]) (:starts fa) timer-on))]
     {:open? (not= "closed" (v "open"))
      :limit (t/parse-opt (v "limit")) :cap (t/parse-opt (v "cap")) :count (parse-long (v "count"))
      :rules (vec (concat (map f-rule (remove #(= :stale (first %)) rules)) (map f-rule (rest stale))))
@@ -164,7 +168,16 @@
      :may-see? (= "1" (v "maysee"))
      :root (t/parse-party (v "root"))
      :rests-on-silence? (= "1" (v "rests"))
-     :silent-shape? (fn [named] (get silent-of named false))}))
+     :silent-shape? (fn [named] (get silent-of named false))
+     ;; law 20 (F085): the shape of switching the timer on, which reads the owner state
+     :timer-on-shape? (fn [named] (get timer-on-of named false))}))
+
+(defn- level-given
+  "What `level` is given of the owner state the act's voices name against (law
+  20, F085): the shapes of a removal by silence and of switching the timer on,
+  from the machine's view of the act (asked as `xv<n>`)."
+  [c a lean n]
+  (if-let [v (get lean (str "xv" n))] (given c a (view-of v)) {}))
 
 (defn in-domain?
   "Whether the machine's answer to `allowed` is one F is held to: an act that
@@ -185,8 +198,8 @@
                 :when (or (= "level" q) (in-domain? (get lean tag "")))]
             [tag
              (case q
-               "level" {:answer (str (allowed/level in fa))}
-               "allowed" (let [lv (allowed/level in fa)
+               "level" {:answer (str (allowed/level in (level-given c a lean (first args)) fa))}
+               "allowed" (let [lv (allowed/level in (level-given c a lean (first args)) fa)
                                r (allowed/refuser in (assoc (given c a (view-of (get lean (str "xv" (first args)))))
                                                             :level lv)
                                                   fa)]

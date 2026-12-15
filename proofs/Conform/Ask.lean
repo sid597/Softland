@@ -91,6 +91,10 @@ def viewText (c : Case) (a : Act) : String :=
   let silent := a.starts.map (fun st => match st.payload with
     | .names cn _ => bit (silentShape s.started cn)
     | _ => "-")
+  -- law 20 (F085): what a voice names has the shape of switching the timer on
+  let timerOn := a.starts.map (fun st => match st.payload with
+    | .names cn _ => bit (timerOnShape s.started cn)
+    | _ => "-")
   s!"count={v.count} limit={optText v.limit} maysee={bit v.rows.isSome} rules={rulesText v.rules} " ++
     s!"open={openText (openFor tbl s)} root={partyText (actRoot a s.started pol.agents)} " ++
     s!"rests={bit (restsOnSilence tbl a s.started s.sent now)} levelat={levelAt tbl s now a} " ++
@@ -99,7 +103,8 @@ def viewText (c : Case) (a : Act) : String :=
     (if pol.makers.isEmpty then "-"
      else ",".intercalate (pol.makers.map (fun m => s!"{m.1}:{partyText m.2.1}:{m.2.2}"))) ++
     s!" signedin={natsText pol.signedIn} silent=" ++
-    (if silent.isEmpty then "-" else ",".intercalate silent)
+    (if silent.isEmpty then "-" else ",".intercalate silent) ++
+    " timeron=" ++ (if timerOn.isEmpty then "-" else ",".intercalate timerOn)
 
 /-- Which of the code's own checks in `refuser` turns an act away: the same
 five, in the same order (`Machine/Core.lean`, `refuser`). The harness needs it

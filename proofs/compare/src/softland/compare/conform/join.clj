@@ -143,7 +143,7 @@
                  (cond
                    (not-built-starts sb) [:not-built (not-built-starts sb)]
                    (and (= :owners-by-T-or-handed sb) cites-hand?) [:not-built "a change of the policy by its hand"]
-                   (#{:give :lend} sb) (let [r (stands/may-start seen (:who a) (b/b-start a st) bo)]
+                   (#{:give :lend} sb) (let [r (stands/may-start seen {:who (:who a) :stands (:stands a)} (b/b-start a st) bo)]
                                          (if (= :yes (:answer r)) :taken [:refused :backed]))
                    (= :write sb) (if (and (part-of (:place a)) (:write (stands/holds seen (:who a) (part-of (:place a)) bo)))
                                    :taken [:refused :backed])
@@ -155,7 +155,7 @@
                  (cond
                    (empty? eb) [:refused :backed]
                    (#{:given :lent :release} (:kind it))
-                   (let [r (stands/may-end seen (:who a) (:id it) bo)] (if (= :yes (:answer r)) :taken [:refused :backed]))
+                   (let [r (stands/may-end seen {:who (:who a) :stands (:stands a)} (:id it) bo)] (if (= :yes (:answer r)) :taken [:refused :backed]))
                    (#{:hand :maker} (:kind it)) [:not-built (str "the end of a " (name (:kind it)))]
                    (and (contains? eb :handed) cites-hand?) [:not-built "an end by a hand"]
                    :else :c)))
@@ -234,8 +234,10 @@
         :else
         (let [in (f-inputs line policies point)
               fa (f/f-act (:harness a))
-              lv (allowed/level in fa)
-              r (allowed/refuser in (assoc (f-given line (:harness a) policies point @taken) :level lv) fa)]
+              g (f-given line (:harness a) policies point @taken)
+              ;; law 20 (F085): level reads the shapes the owner state gives
+              lv (allowed/level in g fa)
+              r (allowed/refuser in (assoc g :level lv) fa)]
           (swap! out assoc :level lv)
           (if r [:refused (:refused-by r)] :taken))))))
 

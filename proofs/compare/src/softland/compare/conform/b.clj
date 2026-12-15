@@ -64,10 +64,10 @@
                "chain" {:answer (str (or (stands/chain-length s (parse-long (first args)) o) "-"))}
                "root" {:answer (or (some-> (stands/root-person s (parse-long (first args)) o) t/party-text) "-")}
                "start" (let [a (act-of c (parse-long (first args)))
-                             r (stands/may-start s (:who a) (b-start a (first (:starts a))) o)]
+                             r (stands/may-start s {:who (:who a) :stands (:stands a)} (b-start a (first (:starts a))) o)]
                          {:answer (if (= :yes (:answer r)) "yes" "no") :why (or (:why r) (:answer r))})
                "end" (let [a (act-of c (parse-long (first args)))
-                           r (stands/may-end s (:who a) (first (:ends a)) o)]
+                           r (stands/may-end s {:who (:who a) :stands (:stands a)} (first (:ends a)) o)]
                        {:answer (if (= :yes (:answer r)) "yes" "no") :why (or (:why r) (:as r))}))]))))
 
 (defn- hers

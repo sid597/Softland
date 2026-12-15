@@ -23,6 +23,8 @@
             [softland.compare.conform.text :as t]
             [softland.store.read-path.cover :as cover]))
 
+(declare agent-of-root)
+
 (defn e-row [i it]
   (let [[_ [_ v d b]] (:payload it)
         [part] (when (and (vector? (:place it)) (= :part (first (:place it)))) [(second (:place it))])
@@ -61,11 +63,20 @@
                             receipts (for [j (:record c)
                                            :when (not= :taken (:verdict j))
                                            :let [a (act-of c (:act j))]
-                                           :when (cover/read-refused o p {:lane :this :who (:who a) :act (:id a)
+                                           :when (cover/read-refused (agent-of-root o a j) p {:lane :this :who (:who a) :act (:id a)
                                                                           :verdict (:verdict j)})]
                                        (str (t/act-id-text (:id a)) "~" (t/verdict-text (:verdict j))))]
                         {:answer (str "rows=" (t/nats-text rows) " receipts="
                                       (if (empty? receipts) "-" (str/join ";" receipts)))}))]))))
+
+(defn- agent-of-root
+  "Law 60 (Q12): for an agent's act, the person whose agent it is, as the
+  line's record holds it: the root that judged act was counted to (`Judged.root`).
+  Given to E per act, as its `:agent-of`; a person's act gives none."
+  [o a j]
+  (if (and (str/starts-with? (name (:who a)) "agent.") (t/person? (:root j)))
+    (assoc o :agent-of (fn [w] (when (= w (:who a)) (:root j))))
+    o))
 
 (defn lean-view
   "Of `seenBy`: its rows as a set, and the receipts of refused acts."

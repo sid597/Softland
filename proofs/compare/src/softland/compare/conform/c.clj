@@ -101,7 +101,9 @@
                                      (assoc x :holds {:against (against (second (second (:payload st))))})
                                      x)))
                         (remove #(= :ownership (:kind %)) (:starts a))))
-      :ends (set (:ends a))})))
+      :ends (set (:ends a))
+      ;; law 59: what the act names that it stands on, an input of the act itself
+      :stands (set (:stands a))})))
 
 (defn opts [c]
   (let [p (first (:policies c))]
