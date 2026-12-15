@@ -10,6 +10,7 @@
   a state the two sides no longer share, and are counted, not compared. An act
   that is not built is counted by what was not built, and not compared."
   (:require [clojure.string :as str]
+            [softland.compare.conform.d :as d]
             [softland.compare.conform.engine :as engine]
             [softland.compare.conform.gen :as g]
             [softland.compare.conform.join :as join]
@@ -191,6 +192,9 @@
       (let [policy (nth policies (min (get-in a [:stamp :base] 0) (dec (count policies))))]
         (and (not (t/reaction? (:who a))) (not= :system (:who a))
              (not (some #{(:way a)} (:ways policy))))))]
+   [:draft-live "an agent in its draft stands on its lend of the base's right to make lanes (law 55): the machine's Live lets that id through, D's Live (the step's) refuses an id the lane has not started: D's own (K309, D's half)"
+    (fn [{:keys [a d hc]}] (and (str/includes? (str (:build d)) "refused.live") (not (str/includes? (str (:lean d)) "refused.live"))
+                                (d/draft-standing? hc a)))]
    [:making "the making of a lane: D refuses its first owner state, which names no state it replaces"
     (fn [{:keys [a]}] (some #(= :lane (:kind %)) (:starts a)))]
    [:persons-record "a kind of a person's record (a key): D's `:kinds` has no place for it"
@@ -265,7 +269,9 @@
         order? (and (= :answer (:what d)) (refused? (:lean d)) (refused? (:build d))
                     (not (and (= "backed" sw) (later lw)))
                     (not (and (= "backed" lw) (later sw))))]
-    (or (some (fn [[k _ f]] (when (and (#{:making :persons-record} k) (f x)) k)) causes)
+    ;; K225: "order" is two sides asking the same checks in another order. A
+    ;; sign-in is a check the step never asks, so it is named before order.
+    (or (some (fn [[k _ f]] (when (and (#{:making :persons-record :sign-in :draft-live} k) (f x)) k)) causes)
         (when order? :order)
         (some (fn [[k _ f]] (when (f x) k)) causes)
         :other)))

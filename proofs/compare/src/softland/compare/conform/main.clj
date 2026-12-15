@@ -260,6 +260,18 @@
                   (apply max (map (comp count engine/parts-of) gc)) " parts (not bounded as level 1's cases are)"))
     (print-level-2 rg "generated histories")
     (println (str "  acts not built, by kind: " (if (empty? (:not-built rg)) "none" (pr-str (:not-built rg)))))
+    ;; edition 2's new kinds (the base's record of agents, draft lanes,
+    ;; narrowings), drawn as in sentences 3 to 7 (`g/with-new-kinds`) into about
+    ;; three histories in ten, run beside run 3's and counted on their own
+    (let [nc (->> (g/with-new-kinds seed gc) (filter :new) (mapv #(update % :name (fn [s] (str "n" (subs s 1))))))
+          rn (l2/run-all nc)]
+      (println (str "  new kinds: " (count nc) " of " (count gc) " histories drawn again with them (each kind: "
+                    (pr-str (frequencies (mapcat :new nc))) ")"))
+      (print-level-2 rn "generated histories, new kinds")
+      (println "    the new kinds' first differences, by kinds and cause:")
+      (doseq [[[ks c] n] (sort-by (comp - val) (frequencies (map (fn [f] [(vec (sort (:new (:case f)))) (:cause f)]) (:firsts rn))))]
+        (println (str "      " n " " (str/join "+" (map name ks)) " / " (name c))))
+      (println (str "  new kinds, acts not built, by kind: " (if (empty? (:not-built rn)) "none" (pr-str (:not-built rn))))))
     (sentence! 9 (empty? (:firsts rg))
                "On generated histories of 10,000 acts in all, the same; and the run prints how many acts were \"not built\", by kind.")))
 

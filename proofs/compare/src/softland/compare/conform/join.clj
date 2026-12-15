@@ -84,7 +84,7 @@
           (for [[hk fk] (map (fn [k] [k (f/fk k)])
                              [:row :given :lent :hold :rule :limit :setting :ownership :ownerstate :lane :voice
                               :challenge :here :globalrule :key :signinway :cap :vault :release :hand :lendmax
-                              :lanesby :maker])
+                              :lanesby :maker :narrowing])
                 :let [e (get kinds/table fk)]]
             [hk {:sits (:sits e) :naming (:naming e)}]))))
 
@@ -109,7 +109,17 @@
         j (c/judged cs)
         ca (assoc (c/c-act a (:items cs)) :signed? (signed? policy a))
         ca (update ca :starts (fn [sts] (mapv (fn [st] (if (= :voice (:kind st)) (assoc-in st [:holds :signed?] (:signed? ca)) st)) sts)))
-        v (voices/judge o j ca)]
+        v (voices/judge o j ca)
+        ;; K225: one order of checks, the machine's. The machine asks Backed and
+        ;; the code before the close (`judge`, then `refuser`); C asks the close
+        ;; first. So C is asked again with the lane open, and a refusal there
+        ;; carries its own name ahead of the close.
+        close? #{:closed :timer-changes-after-close}
+        lanes (set (keep #(when (= :lane (:kind %)) (:id %)) (:items cs)))
+        v (if (close? v)
+            (let [v2 (voices/judge o (update j :ended #(reduce disj % lanes)) ca)]
+              (if (or (= :taken v2) (close? v2)) v v2))
+            v)]
     (if (= :taken v)
       :taken
       ;; the owner act names a state that is no longer current: Live's, in the machine
@@ -147,6 +157,11 @@
                                          (if (= :yes (:answer r)) :taken [:refused :backed]))
                    (= :write sb) (if (and (part-of (:place a)) (:write (stands/holds seen (:who a) (part-of (:place a)) bo)))
                                    :taken [:refused :backed])
+                   ;; law 28 (F's table: a narrowing is started by one who may
+                   ;; end the permission it narrows): B's `may-end` on its source
+                   (= :one-who-may-end sb)
+                   (let [r (stands/may-end seen {:who (:who a) :stands (:stands a)} (:src st) bo)]
+                     (if (= :yes (:answer r)) :taken [:refused :backed]))
                    (and (= :one-owner sb) (not= :challenge (:kind st)))
                    (if (silence/seat-of-person (:holds (voices/current-owner-state (c/judged cs))) (:who a))
                      :taken [:refused :backed])

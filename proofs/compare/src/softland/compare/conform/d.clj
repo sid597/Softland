@@ -223,12 +223,22 @@
 
 (def causes
   [[:cause-chain "a stored reaction's act whose cause says a chain that is not one longer than its cause's: the machine refuses it in the code's name (law 44), D's record keeps no chain (D's report: a missing shape)"]
+   [:draft-live "an agent in its draft stands on its lend of the base's right to make lanes (law 55): the machine's Live lets that id through (`liveWith`'s outside branch, in edition 3 too), D's Live refuses an id the lane has not started: D's own, on its list (K309, D's half: `liveWith`'s draft branch)"]
    [:order "both refuse, in the name of another function: D asks an act that does nothing and the cause before Live, and where it sits and its slots before the rules edition; the machine asks Live, then Backed, then the code's own checks"]
    [:other "fits none of the causes above"]])
+
+(defn draft-standing?
+  "Law 55: the act's sender is an agent standing in its draft on its lend of
+  the base's right to make lanes (`makers=`), an id the lane never started."
+  [c a]
+  (boolean (and a (some (fn [p] (some (fn [[ag _ id]] (and (= ag (:who a)) (some #{id} (:stands a)))) (:makers p)))
+                        (:policies c)))))
 
 (defn cause [d]
   (let [a (act-of (:case d) (parse-long (second (:q d))))]
     (cond (and (= "answer" (first (:q d))) (str/includes? (:lean d) "refused.code") (chain-untrue? (:case d) a)) :cause-chain
+          (and (= "answer" (first (:q d))) (str/includes? (str (:build d)) "refused.live")
+               (not (str/includes? (:lean d) "refused.live")) (draft-standing? (:case d) a)) :draft-live
           (and (str/includes? (:lean d) "refused") (str/includes? (str (:build d)) "refused")) :order
           :else :other)))
 

@@ -150,18 +150,13 @@ FAILED 3. Build B and the Lean give the same answer to every question of 10,000 
 PASSED 4. Build C and the Lean give the same answer to every question of 10,000 generated cases.
   not compared: the time of a judging point in a part. The machine keeps one on every place's clock and D keeps none for a part (law 7 names a base point and an edition); in these cases 12441 judging points in a part have a time other than 0 on the machine's side.
   build D: 10000 cases from seed 20261215 (the small ones of the first 11352 drawn), 60000 questions; 591 answered otherwise than the machine, in 6 kinds; by what they rest on:
-    508 order: both refuse, in the name of another function: D asks an act that does nothing and the cause before Live, and where it sits and its slots before the rules edition; the machine asks Live, then Backed, then the code's own checks
-    83 other: fits none of the causes above
+    591 draft-live: an agent in its draft stands on its lend of the base's right to make lanes (law 55): the machine's Live lets that id through (`liveWith`'s outside branch, in edition 3 too), D's Live refuses an id the lane has not started: D's own, on its list (K309, D's half: `liveWith`'s draft branch)
     new kinds of case: 2333 of 10000 cases (each kind: {:agents 1405, :draft 1132, :narrowing 833}); 591 differences on them, by kinds and cause:
-      226 draft / order
-      141 agents+draft / order
-      77 agents+draft+narrowing / order
-      64 draft+narrowing / order
-      41 draft / other
-      16 agents+draft / other
-      14 agents+draft+narrowing / other
-      12 draft+narrowing / other
-  D difference ["answer" "judged.refused.backed" "judged.refused.live" :live] (order): 324 questions; smallest case:
+      267 draft / draft-live
+      157 agents+draft / draft-live
+      91 agents+draft+narrowing / draft-live
+      76 draft+narrowing / draft-live
+  D difference ["answer" "judged.refused.backed" "judged.refused.live" :live] (draft-live): 324 questions; smallest case:
     question answer1 answer 1: the machine says "judged.refused.backed", the build says "judged.refused.live" (:live)
       case d39~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.2
       item id=100 kind=ownerstate holder=a9 pay=owners/1/1/0/101:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
@@ -185,7 +180,7 @@ PASSED 4. Build C and the Lean give the same answer to every question of 10,000 
       q xs306 stands 306
       q xs307 stands 307
       end
-  D difference ["answer" "judged.refused.code" "judged.refused.live" :live] (order): 102 questions; smallest case:
+  D difference ["answer" "judged.refused.code" "judged.refused.live" :live] (draft-live): 102 questions; smallest case:
     question answer2 answer 2: the machine says "judged.refused.code", the build says "judged.refused.live" (:live)
       case d110~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.0~12.0~13.0~14.0~15.2
       item id=100 kind=ownerstate holder=a10 pay=owners/1/-/0/101:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
@@ -209,7 +204,26 @@ PASSED 4. Build C and the Lean give the same answer to every question of 10,000 
       q xs308 stands 308
       q xs309 stands 309
       end
-  D difference ["answer" "judged.refused.rule" "judged.refused.live" :live] (order): 31 questions; smallest case:
+  D difference ["answer" "judged.taken" "judged.refused.live" :live] (draft-live): 83 questions; smallest case:
+    question answer1 answer 1: the machine says "judged.taken", the build says "judged.refused.live" (:live)
+      case d30~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.2
+      item id=100 kind=ownerstate holder=a10 pay=owners/5/8/0/101:4:3,102:2:1,103:1:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:4 agents=10:4,10:4
+      act 1 id=P.a10.901 who=a10 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=50 ends=- cause=-
+      astart 1 id=610 kind=row holder=a10 pay=row/v8/-/- slot=1.1 src=50 hangs=0 replaces=-
+      q answer1 answer 1
+      q xj1 judge 1
+      q xj2 judge 2
+      q xr1 released 1
+      q xr2 released 2
+      q xs101 stands 101
+      q xs102 stands 102
+      q xs103 stands 103
+      q xs100 stands 100
+      q xs99 stands 99
+      q xs301 stands 301
+      end
+  D difference ["answer" "judged.refused.rule" "judged.refused.live" :live] (draft-live): 31 questions; smallest case:
     question answer2 answer 2: the machine says "judged.refused.rule", the build says "judged.refused.live" (:live)
       case d592~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.0~12.2
       item id=100 kind=ownerstate holder=a9 pay=owners/1/-/0/101:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
@@ -232,7 +246,7 @@ PASSED 4. Build C and the Lean give the same answer to every question of 10,000 
       q xs306 stands 306
       q xs307 stands 307
       end
-  D difference ["answer" "judged.refused.close" "judged.refused.live" :live] (order): 27 questions; smallest case:
+  D difference ["answer" "judged.refused.close" "judged.refused.live" :live] (draft-live): 27 questions; smallest case:
     question answer2 answer 2: the machine says "judged.refused.close", the build says "judged.refused.live" (:live)
       case d456~0.0~1.1~2.1~3.1~4.0~5.1~6.2~7.2~8.2~9.4
       item id=100 kind=ownerstate holder=a9 pay=owners/3/11/0/101:3:2,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
@@ -257,7 +271,7 @@ PASSED 4. Build C and the Lean give the same answer to every question of 10,000 
       q xs304 stands 304
       q xs305 stands 305
       end
-  D difference ["answer" "judged.refused.limit" "judged.refused.live" :live] (order): 24 questions; smallest case:
+  D difference ["answer" "judged.refused.limit" "judged.refused.live" :live] (draft-live): 24 questions; smallest case:
     question answer2 answer 2: the machine says "judged.refused.limit", the build says "judged.refused.live" (:live)
       case d828~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.1~10.1~11.1~12.1~13.3
       item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
@@ -281,25 +295,6 @@ PASSED 4. Build C and the Lean give the same answer to every question of 10,000 
       q xs305 stands 305
       q xs306 stands 306
       q xs307 stands 307
-      end
-  D difference ["answer" "judged.taken" "judged.refused.live" :live] (other): 83 questions; smallest case:
-    question answer1 answer 1: the machine says "judged.taken", the build says "judged.refused.live" (:live)
-      case d30~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.2
-      item id=100 kind=ownerstate holder=a10 pay=owners/5/8/0/101:4:3,102:2:1,103:1:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:4 agents=10:4,10:4
-      act 1 id=P.a10.901 who=a10 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=50 ends=- cause=-
-      astart 1 id=610 kind=row holder=a10 pay=row/v8/-/- slot=1.1 src=50 hangs=0 replaces=-
-      q answer1 answer 1
-      q xj1 judge 1
-      q xj2 judge 2
-      q xr1 released 1
-      q xr2 released 2
-      q xs101 stands 101
-      q xs102 stands 102
-      q xs103 stands 103
-      q xs100 stands 100
-      q xs99 stands 99
-      q xs301 stands 301
       end
 FAILED 5. Build D and the Lean give the same answer to every question of 10,000 generated cases.
   build E: 10000 cases from seed 20261215 (the small ones of the first 10480 drawn), 51364 questions; 158 answered otherwise than the machine, in 1 kinds; by what they rest on:
@@ -365,8 +360,8 @@ FAILED 6. Build E and the Lean give the same answer to every question of 10,000 
 FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean give the same answer to every question of 10,000 generated cases.
 
 == Level 2: a whole run, the step put together from the builds beside Machine.run
-  the histories of Pairs.lean on Table.v3 (run 3's): 222 histories, 734 acts; 690 compared, 678 the same; 12 histories differ at an act (7 acts after it, not compared); not built: {"an upload: a hold on bytes" 12, "the making of a lane" 25}
-    6 order: both refuse, in other words: the machine and the step ask their checks in another order
+  the histories of Pairs.lean on Table.v3 (run 3's): 222 histories, 734 acts; 690 compared, 679 the same; 11 histories differ at an act (7 acts after it, not compared); not built: {"an upload: a hold on bytes" 12, "the making of a lane" 25}
+    5 order: both refuse, in other words: the machine and the step ask their checks in another order
     2 sign-in: the sender signed in through a way the base does not hold at the judging point: the machine refuses it in Backed (laws 16 and 30); no build of B to F checks a sign-in (brief A's door stamps its outcome, and A is not run in run 2)
     2 persons-record: a kind of a person's record (a key): D's `:kinds` has no place for it
     1 replaces-blind: a row that names the row it replaces, from a sender who may not see the part: the machine refuses it in Backed (law 39: `:replaces` needs see); in the step only F's rule on a stale write reads the part, and not under the meaning "never"
@@ -413,29 +408,6 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       astart 2 id=812 kind=voice holder=p2 pay=names/c1/100 slot=- src=102 hangs=1 replaces=-
       act 3 id=P.p1.830 who=p1 way=7 at=0 key=- place=fixed stamp=0.0.0 stands=100,811,812 ends=- cause=-
       astart 3 id=830 kind=ownerstate holder=p1 pay=owners/3/-/0/101:1:1,102:2:1,103:3:1 slot=9.9 src=- hangs=0 replaces=-
-      q run run
-      end
-  the histories of Pairs.lean on Table.v3 (run 3's), order: [:answer "judged.refused.backed" "judged.refused.close" [[:ownerstate] [:ownership :ownership]]]: 1 history; smallest:
-    at act 5: the machine says "judged.refused.backed", the step says "judged.refused.close"
-      case pairs/shut-here-stops~0.0~1.0~2.3~3.3~4.3~5.3
-      content c1 place=fixed ends=99
-      content c2 place=fixed ends=102,103
-      cstart c2 id=370 kind=ownerstate holder=p1 pay=owners/1/10/0/101:1:1 slot=0.0 src=- hangs=0 replaces=100
-      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=102 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=103 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/2/10/0/101:1:1,102:2:1,103:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p1.351 who=p1 way=7 at=0 key=- place=fixed stamp=0.0.0 stands=101 ends=- cause=-
-      astart 1 id=351 kind=voice holder=p1 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
-      act 2 id=P.p2.352 who=p2 way=7 at=0 key=- place=fixed stamp=0.0.0 stands=102 ends=- cause=-
-      astart 2 id=352 kind=voice holder=p2 pay=names/c1/100 slot=- src=102 hangs=1 replaces=-
-      act 3 id=P.p1.350 who=p1 way=7 at=0 key=- place=fixed stamp=0.0.0 stands=100,351,352 ends=99 cause=-
-      act 4 id=P.p1.363 who=p1 way=7 at=0 key=- place=fixed stamp=0.0.0 stands=101 ends=- cause=-
-      astart 4 id=363 kind=voice holder=p1 pay=names/c2/100 slot=- src=101 hangs=1 replaces=-
-      act 5 id=P.p1.370 who=p1 way=7 at=0 key=- place=fixed stamp=0.0.10 stands=100,363 ends=102,103 cause=-
-      astart 5 id=370 kind=ownerstate holder=p1 pay=owners/1/10/0/101:1:1 slot=0.0 src=- hangs=0 replaces=100
       q run run
       end
   the histories of Pairs.lean on Table.v3 (run 3's), sign-in: [:answer "judged.refused.backed" "judged.taken" [[] [:given]]]: 1 history; smallest:
@@ -495,9 +467,10 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       q run run
       end
   guards: the histories of Edition2Pairs.lean's guards: 99 histories, 376 acts; 360 compared, 341 the same; 19 histories differ at an act (9 acts after it, not compared); not built: {"the making of a lane" 7}
-    9 other: fits none of the causes the harness knows
+    8 other: fits none of the causes the harness knows
     8 order: both refuse, in other words: the machine and the step ask their checks in another order
     2 count: a limit: the machine holds it against the rows, gives and lends that acts of the same root person started in the part (not releases), plus every item the act itself starts; F counts the acts done at levels 2 and 3, releases among them, one for each act
+    1 draft-live: an agent in its draft stands on its lend of the base's right to make lanes (law 55): the machine's Live lets that id through, D's Live (the step's) refuses an id the lane has not started: D's own (K309, D's half)
   guards: the histories of Edition2Pairs.lean's guards, other: [:answer "judged.taken" "judged.refused.code" [[:narrowing] []]]: 3 histories; smallest:
     at act 2: the machine says "judged.taken", the step says "judged.refused.code"
       case pairs/g-f026Red~0.1~1.1~2.1~3.1
@@ -542,18 +515,6 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       astart 1 id=372 kind=given holder=p4 pay=right/5/sw- slot=- src=101 hangs=0 replaces=-
       act 2 id=P.p4.302 who=p4 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=372 ends=- cause=-
       astart 2 id=302 kind=lent holder=a9 pay=right/5/-w- slot=- src=372 hangs=1 replaces=-
-      q run run
-      end
-  guards: the histories of Edition2Pairs.lean's guards, other: [:answer "judged.taken" "judged.refused.live" [[:row] []]]: 1 history; smallest:
-    at act 2: the machine says "judged.taken", the step says "judged.refused.live"
-      case pairs/g-f021Red
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=77:a9:4 agents=-
-      act 1 id=P.a9.10 who=a9 way=7 at=0 key=- place=fixed stamp=0.0.0 stands=- ends=- cause=-
-      astart 1 id=10 kind=lane holder=p4 pay=none slot=- src=- hangs=0 replaces=-
-      astart 1 id=11 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=-
-      astart 1 id=12 kind=ownerstate holder=a9 pay=owners/1/-/0/11:4:1 slot=0.0 src=- hangs=0 replaces=-
-      act 2 id=P.a9.500 who=a9 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=77 ends=- cause=-
-      astart 2 id=500 kind=row holder=a9 pay=row/v1/-/- slot=1.1 src=77 hangs=0 replaces=-
       q run run
       end
   guards: the histories of Edition2Pairs.lean's guards, other: [:answer "judged.refused.backed" "judged.taken" [[:row] []]]: 1 history; smallest:
@@ -678,16 +639,38 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       astart 4 id=502 kind=row holder=a9 pay=row/v1/-/- slot=1.2 src=320 hangs=0 replaces=-
       q run run
       end
+  guards: the histories of Edition2Pairs.lean's guards, draft-live: [:answer "judged.taken" "judged.refused.live" [[:row] []]]: 1 history; smallest:
+    at act 2: the machine says "judged.taken", the step says "judged.refused.live"
+      case pairs/g-f021Red
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=77:a9:4 agents=-
+      act 1 id=P.a9.10 who=a9 way=7 at=0 key=- place=fixed stamp=0.0.0 stands=- ends=- cause=-
+      astart 1 id=10 kind=lane holder=p4 pay=none slot=- src=- hangs=0 replaces=-
+      astart 1 id=11 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=-
+      astart 1 id=12 kind=ownerstate holder=a9 pay=owners/1/-/0/11:4:1 slot=0.0 src=- hangs=0 replaces=-
+      act 2 id=P.a9.500 who=a9 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=77 ends=- cause=-
+      astart 2 id=500 kind=row holder=a9 pay=row/v1/-/- slot=1.1 src=77 hangs=0 replaces=-
+      q run run
+      end
   _false: the histories of run 3's _false theorems: 40 histories, 89 acts; 78 compared, 58 the same; 20 histories differ at an act (3 acts after it, not compared); not built: {"an upload: a hold on bytes" 2, "the making of a lane" 5, "a change of the policy by its hand" 1}
-    8 other: fits none of the causes the harness knows
+    8 draft-live: an agent in its draft stands on its lend of the base's right to make lanes (law 55): the machine's Live lets that id through, D's Live (the step's) refuses an id the lane has not started: D's own (K309, D's half)
     3 persons-record: a kind of a person's record (a key): D's `:kinds` has no place for it
     2 count: a limit: the machine holds it against the rows, gives and lends that acts of the same root person started in the part (not releases), plus every item the act itself starts; F counts the acts done at levels 2 and 3, releases among them, one for each act
-    2 order: both refuse, in other words: the machine and the step ask their checks in another order
     2 part-mismatch: a right whose part is not the part the act sits in: the machine compares the parts, B's form has no part apart from the place
-    1 self-lend: a lend or a release to its own sender: B refuses it, the machine takes it
+    2 other: fits none of the causes the harness knows
+    1 order: both refuse, in other words: the machine and the step ask their checks in another order
     1 uncited-source: a give, a lend, a release or a row whose source is not among what the act stands on: the machine reads only what it stands on
     1 voices-cited: an act that takes T whose cited voices are not exactly the live voices that agree to it: the machine counts only the voices cited, and none may be dead or for another act; C counts every live voice that agrees
-  _false: the histories of run 3's _false theorems, other: [:answer "judged.taken" "judged.refused.live" [[] [:hold]]]: 2 histories; smallest:
+  _false: the histories of run 3's _false theorems, draft-live: [:answer "judged.taken" "judged.refused.live" [[:lent] []]]: 2 histories; smallest:
+    at act 1: the machine says "judged.taken", the step says "judged.refused.live"
+      case pairs/f-aStoredRuleCanOnlyRefuse-a
+      item id=10 kind=ownerstate holder=a7 pay=owners/1/-/0/11:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=20 kind=lent holder=a7 pay=right/0/swg slot=- src=20 hangs=1 replaces=- place=part0 stamp=0.0.0
+      policy ways=5 keys=- maxlends=4 signedin=- cap=- global=- lanesbyright=0 makers=20:a7:1 agents=-
+      act 1 id=P.a7.0 who=a7 way=5 at=0 key=- place=part0 stamp=0.0.0 stands=20 ends=- cause=-
+      astart 1 id=40 kind=lent holder=a7 pay=right/0/s-- slot=- src=20 hangs=1 replaces=-
+      q run run
+      end
+  _false: the histories of run 3's _false theorems, draft-live: [:answer "judged.taken" "judged.refused.live" [[] [:hold]]]: 2 histories; smallest:
     at act 7: the machine says "judged.taken", the step says "judged.refused.live"
       case pairs/f-anActThatTakesTPassesInOneWay~0.6
       content c1 place=part5 ends=401
@@ -711,19 +694,18 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       act 7 id=P.a9.420 who=a9 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=100,421,422 ends=401 cause=-
       q run run
       end
-  _false: the histories of run 3's _false theorems, other: [:answer "judged.taken" "judged.refused.code" [[:narrowing] []]]: 2 histories; smallest:
-    at act 2: the machine says "judged.taken", the step says "judged.refused.code"
-      case pairs/f-aNarrowingKeepsTheIdAndCapsWhatWasLent~0.1~1.1~2.1
-      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:1:1,102:2:1,103:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p1.301 who=p1 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=101 ends=- cause=-
-      astart 1 id=301 kind=given holder=p4 pay=right/5/swg slot=- src=101 hangs=0 replaces=-
-      act 2 id=P.p1.380 who=p1 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=101 ends=- cause=-
-      astart 2 id=380 kind=narrowing holder=p4 pay=right/5x7b20706c616365203a3d204d616368696e652e506c6163652e7061727420352c0a2020737461727473203a3d205b7b206964203a3d203530312c0a2020202020202020202020202020206b696e64203a3d204d616368696e652e4b696e642e726f772c0a202020202020202020202020202020686f6c646572203a3d204d616368696e652e50617274792e706572736f6e20342c0a2020202020202020202020202020207061796c6f6164203a3d204d616368696e652e426f64792e726f7720284d616368696e652e526f7756616c2e76616c7565203129206e6f6e65206e6f6e652c0a202020202020202020202020202020736c6f74203a3d20736f6d652028312c2031292c0a202020202020202020202020202020737263203a3d20736f6d65203330312c0a20202020202020202020202020202068616e6773203a3d2066616c73652c0a2020202020202020202020202020207265706c61636573203a3d206e6f6e65207d5d2c0a2020656e6473203a3d205b5d207d/sw- slot=- src=301 hangs=0 replaces=-
+  _false: the histories of run 3's _false theorems, draft-live: [:answer "judged.refused.backed" "judged.refused.live" [[:lent] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case pairs/f-aStoredRuleCanOnlyRefuse-b
+      item id=10 kind=ownerstate holder=a7 pay=owners/1/-/0/11:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=20 kind=lent holder=a7 pay=right/0/swg slot=- src=20 hangs=1 replaces=- place=part0 stamp=0.0.0
+      item id=99 kind=rule holder=sys pay=rule/rmax.5 slot=0.0 src=- hangs=0 replaces=- place=part0 stamp=0.0.0
+      policy ways=5 keys=- maxlends=4 signedin=- cap=- global=- lanesbyright=0 makers=20:a7:1 agents=-
+      act 1 id=P.a7.0 who=a7 way=5 at=0 key=- place=part0 stamp=0.0.0 stands=20 ends=- cause=-
+      astart 1 id=40 kind=lent holder=a7 pay=right/0/s-- slot=- src=20 hangs=1 replaces=-
       q run run
       end
-  _false: the histories of run 3's _false theorems, other: [:answer "judged.taken" "judged.refused.live" [[:challenge] []]]: 1 history; smallest:
+  _false: the histories of run 3's _false theorems, draft-live: [:answer "judged.taken" "judged.refused.live" [[:challenge] []]]: 1 history; smallest:
     at act 1: the machine says "judged.taken", the step says "judged.refused.live"
       case pairs/f-onlyAnOwnerChallengesAnother~0.1
       item id=10 kind=lane holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
@@ -736,7 +718,7 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       astart 1 id=20 kind=challenge holder=a7 pay=person/4 slot=- src=- hangs=0 replaces=-
       q run run
       end
-  _false: the histories of run 3's _false theorems, other: [:answer "judged.taken" "judged.refused.live" [[] [:lent]]]: 1 history; smallest:
+  _false: the histories of run 3's _false theorems, draft-live: [:answer "judged.taken" "judged.refused.live" [[] [:lent]]]: 1 history; smallest:
     at act 5: the machine says "judged.taken", the step says "judged.refused.live"
       case pairs/f-aPermissionIsEndedByOneOfFour
       policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=77:a9:4 agents=-
@@ -752,22 +734,7 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       act 5 id=P.a9.81 who=a9 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=77 ends=78 cause=-
       q run run
       end
-  _false: the histories of run 3's _false theorems, other: [:answer "judged.taken" "judged.refused.live" [[:lent] []]]: 1 history; smallest:
-    at act 4: the machine says "judged.taken", the step says "judged.refused.live"
-      case pairs/f-passingARightToAPersonNeedsTheRightToGive~0.2
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=77:a9:4 agents=-
-      act 1 id=P.a9.10 who=a9 way=7 at=0 key=- place=fixed stamp=0.0.0 stands=- ends=- cause=-
-      astart 1 id=10 kind=lane holder=p4 pay=none slot=- src=- hangs=0 replaces=-
-      astart 1 id=11 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=-
-      astart 1 id=12 kind=ownerstate holder=a9 pay=owners/1/-/0/11:4:1 slot=0.0 src=- hangs=0 replaces=-
-      act 2 id=P.p4.77 who=p4 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=11 ends=- cause=-
-      astart 2 id=77 kind=lent holder=a9 pay=right/5/swg slot=- src=11 hangs=1 replaces=-
-      act 3 id=P.p4.79 who=p4 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=11 ends=77 cause=-
-      act 4 id=P.a9.80 who=a9 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=77 ends=- cause=-
-      astart 4 id=80 kind=lent holder=p3 pay=right/5/swg slot=- src=77 hangs=1 replaces=-
-      q run run
-      end
-  _false: the histories of run 3's _false theorems, other: [:answer "judged.taken" "judged.refused.live" [[:row] []]]: 1 history; smallest:
+  _false: the histories of run 3's _false theorems, draft-live: [:answer "judged.taken" "judged.refused.live" [[:row] []]]: 1 history; smallest:
     at act 2: the machine says "judged.taken", the step says "judged.refused.live"
       case pairs/f-replacesNamesARowOfItsCellAndNeedsSee~0.1
       policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=77:a9:4 agents=-
@@ -829,31 +796,6 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       astart 4 id=331 kind=lent holder=r8 pay=right/5/sw- slot=- src=101 hangs=1 replaces=-
       q run run
       end
-  _false: the histories of run 3's _false theorems, order: [:answer "judged.refused.backed" "judged.refused.live" [[:lent] []]]: 1 history; smallest:
-    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
-      case pairs/f-aStoredRuleCanOnlyRefuse-b
-      item id=10 kind=ownerstate holder=a7 pay=owners/1/-/0/11:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=20 kind=lent holder=a7 pay=right/0/swg slot=- src=20 hangs=1 replaces=- place=part0 stamp=0.0.0
-      item id=99 kind=rule holder=sys pay=rule/rmax.5 slot=0.0 src=- hangs=0 replaces=- place=part0 stamp=0.0.0
-      policy ways=5 keys=- maxlends=4 signedin=- cap=- global=- lanesbyright=0 makers=20:a7:1 agents=-
-      act 1 id=P.a7.0 who=a7 way=5 at=0 key=- place=part0 stamp=0.0.0 stands=20 ends=- cause=-
-      astart 1 id=40 kind=lent holder=a7 pay=right/0/s-- slot=- src=20 hangs=1 replaces=-
-      q run run
-      end
-  _false: the histories of run 3's _false theorems, order: [:answer "judged.refused.limit" "judged.refused.code" [[:narrowing] []]]: 1 history; smallest:
-    at act 3: the machine says "judged.refused.limit", the step says "judged.refused.code"
-      case pairs/f-aLimitAppliesOnlyToWritesAndGives~0.2~1.2~2.2
-      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:1:1,102:2:1,103:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p1.301 who=p1 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=101 ends=- cause=-
-      astart 1 id=301 kind=given holder=p4 pay=right/5/swg slot=- src=101 hangs=0 replaces=-
-      act 2 id=P.p1.340 who=p1 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=101 ends=- cause=-
-      astart 2 id=340 kind=limit holder=p1 pay=num/0 slot=0.0 src=- hangs=0 replaces=-
-      act 3 id=P.p4.380 who=p4 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=- ends=- cause=-
-      astart 3 id=380 kind=narrowing holder=p4 pay=right/5/s-- slot=- src=301 hangs=0 replaces=-
-      q run run
-      end
   _false: the histories of run 3's _false theorems, part-mismatch: [:answer "judged.taken" "judged.refused.backed" [[:lent] []]]: 2 histories; smallest:
     at act 4: the machine says "judged.taken", the step says "judged.refused.backed"
       case pairs/f-aWellMadeStateStaysWellMade~0.3~1.3~2.3~3.3~4.3~5.3~6.3~7.3~8.3~9.3
@@ -873,14 +815,30 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       astart 4 id=662 kind=lent holder=a9 pay=piece/globalrule slot=- src=660 hangs=1 replaces=-
       q run run
       end
-  _false: the histories of run 3's _false theorems, self-lend: [:answer "judged.taken" "judged.refused.live" [[:lent] []]]: 1 history; smallest:
-    at act 1: the machine says "judged.taken", the step says "judged.refused.live"
-      case pairs/f-aStoredRuleCanOnlyRefuse-a
-      item id=10 kind=ownerstate holder=a7 pay=owners/1/-/0/11:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=20 kind=lent holder=a7 pay=right/0/swg slot=- src=20 hangs=1 replaces=- place=part0 stamp=0.0.0
-      policy ways=5 keys=- maxlends=4 signedin=- cap=- global=- lanesbyright=0 makers=20:a7:1 agents=-
-      act 1 id=P.a7.0 who=a7 way=5 at=0 key=- place=part0 stamp=0.0.0 stands=20 ends=- cause=-
-      astart 1 id=40 kind=lent holder=a7 pay=right/0/s-- slot=- src=20 hangs=1 replaces=-
+  _false: the histories of run 3's _false theorems, other: [:answer "judged.taken" "judged.refused.code" [[:narrowing] []]]: 2 histories; smallest:
+    at act 2: the machine says "judged.taken", the step says "judged.refused.code"
+      case pairs/f-aNarrowingKeepsTheIdAndCapsWhatWasLent~0.1~1.1~2.1
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:1:1,102:2:1,103:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.301 who=p1 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=101 ends=- cause=-
+      astart 1 id=301 kind=given holder=p4 pay=right/5/swg slot=- src=101 hangs=0 replaces=-
+      act 2 id=P.p1.380 who=p1 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=101 ends=- cause=-
+      astart 2 id=380 kind=narrowing holder=p4 pay=right/5x7b20706c616365203a3d204d616368696e652e506c6163652e7061727420352c0a2020737461727473203a3d205b7b206964203a3d203530312c0a2020202020202020202020202020206b696e64203a3d204d616368696e652e4b696e642e726f772c0a202020202020202020202020202020686f6c646572203a3d204d616368696e652e50617274792e706572736f6e20342c0a2020202020202020202020202020207061796c6f6164203a3d204d616368696e652e426f64792e726f7720284d616368696e652e526f7756616c2e76616c7565203129206e6f6e65206e6f6e652c0a202020202020202020202020202020736c6f74203a3d20736f6d652028312c2031292c0a202020202020202020202020202020737263203a3d20736f6d65203330312c0a20202020202020202020202020202068616e6773203a3d2066616c73652c0a2020202020202020202020202020207265706c61636573203a3d206e6f6e65207d5d2c0a2020656e6473203a3d205b5d207d/sw- slot=- src=301 hangs=0 replaces=-
+      q run run
+      end
+  _false: the histories of run 3's _false theorems, order: [:answer "judged.refused.limit" "judged.refused.code" [[:narrowing] []]]: 1 history; smallest:
+    at act 3: the machine says "judged.refused.limit", the step says "judged.refused.code"
+      case pairs/f-aLimitAppliesOnlyToWritesAndGives~0.2~1.2~2.2
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:1:1,102:2:1,103:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.301 who=p1 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=101 ends=- cause=-
+      astart 1 id=301 kind=given holder=p4 pay=right/5/swg slot=- src=101 hangs=0 replaces=-
+      act 2 id=P.p1.340 who=p1 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=101 ends=- cause=-
+      astart 2 id=340 kind=limit holder=p1 pay=num/0 slot=0.0 src=- hangs=0 replaces=-
+      act 3 id=P.p4.380 who=p4 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=- ends=- cause=-
+      astart 3 id=380 kind=narrowing holder=p4 pay=right/5/s-- slot=- src=301 hangs=0 replaces=-
       q run run
       end
   _false: the histories of run 3's _false theorems, uncited-source: [:answer "judged.taken" "judged.refused.backed" [[:row] []]]: 1 history; smallest:
@@ -913,14 +871,14 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
       end
 FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step put together from the builds says what the Lean says after every act, and reaches the same state.
   generated from seed 20261215: 906 histories; at most 9 items before the first act, 6 parties and 3 parts (not bounded as level 1's cases are)
-  generated histories: 906 histories, 10010 acts; 7528 compared, 7146 the same; 382 histories differ at an act (2215 acts after it, not compared); not built: {"an upload: a hold on bytes" 267}
-    202 sign-in: the sender signed in through a way the base does not hold at the judging point: the machine refuses it in Backed (laws 16 and 30); no build of B to F checks a sign-in (brief A's door stamps its outcome, and A is not run in run 2)
-    68 order: both refuse, in other words: the machine and the step ask their checks in another order
+  generated histories: 906 histories, 10010 acts; 7720 compared, 7365 the same; 355 histories differ at an act (2021 acts after it, not compared); not built: {"an upload: a hold on bytes" 269}
+    223 sign-in: the sender signed in through a way the base does not hold at the judging point: the machine refuses it in Backed (laws 16 and 30); no build of B to F checks a sign-in (brief A's door stamps its outcome, and A is not run in run 2)
     29 foreign-cite: the act stands on a right that its sender does not hold: the machine refuses it, no build reads what an act stands on for this
     23 two-of-a-mark: an act that starts two voices, two "I am here"s or two challenges: C refuses it, the machine takes it (for a voice law 53 says it is an act of its own; for the others the laws do not say)
     19 voices-cited: an act that takes T whose cited voices are not exactly the live voices that agree to it: the machine counts only the voices cited, and none may be dead or for another act; C counts every live voice that agrees
     19 count: a limit: the machine holds it against the rows, gives and lends that acts of the same root person started in the part (not releases), plus every item the act itself starts; F counts the acts done at levels 2 and 3, releases among them, one for each act
-    9 part-mismatch: a right whose part is not the part the act sits in: the machine compares the parts, B's form has no part apart from the place
+    19 order: both refuse, in other words: the machine and the step ask their checks in another order
+    10 part-mismatch: a right whose part is not the part the act sits in: the machine compares the parts, B's form has no part apart from the place
     6 uncited-ownership: an owner who does not stand on her ownership: the machine reads her standing (one owner, herself, write on a part, the see that `:replaces` needs) only from what the act stands on; B and C read it from the line
     3 other: fits none of the causes the harness knows
     3 self-lend: a lend or a release to its own sender: B refuses it, the machine takes it
@@ -975,6 +933,17 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
       act 1 id=P.p4.904 who=p4 way=9 at=0 key=14 place=fixed stamp=0.0.7 stands=301 ends=- cause=-
       astart 1 id=640 kind=here holder=p4 pay=none slot=- src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.code" [[] []]]: 14 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.code"
+      case h14~0.0~1.0~2.0~3.0~4.0~5.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/-/0/101:4:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=ownerstate holder=p1 pay=owners/2/-/0/101:4:1,301:1:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.2
+      reached fixed 1.0.4
+      reached part5 1.1.4
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.902 who=p1 way=9 at=0 key=- place=part5 stamp=0.7.8 stands=- ends=- cause=-
       q run run
       end
   generated histories, sign-in: [:answer "judged.refused.backed" "judged.taken" [[:given] []]]: 12 histories; smallest:
@@ -1105,6 +1074,20 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       act 2 id=P.p4.910 who=p4 way=9 at=0 key=14 place=part6 stamp=0.0.1 stands=- ends=660 cause=-
       q run run
       end
+  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:row] []]]: 5 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
+      case h6~0.0~1.0~2.0~3.0~4.0~5.1~6.1~7.1
+      item id=102 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/3/10/0/101:3:2,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      ended 99
+      reached fixed 0.0.4
+      reached part5 1.1.9
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=vmax.5 lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.905 who=p1 way=9 at=0 key=11 place=part5 stamp=0.1.12 stands=102 ends=- cause=-
+      astart 1 id=650 kind=row holder=p1 pay=row/v3/-/- slot=1.2 src=102 hangs=0 replaces=-
+      q run run
+      end
   generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.rule" [[:row] []]]: 4 histories; smallest:
     at act 1: the machine says "judged.refused.backed", the step says "judged.refused.rule"
       case h88~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0
@@ -1117,20 +1100,6 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       astart 1 id=680 kind=row holder=p2 pay=row/v8/-/- slot=1.1 src=101 hangs=0 replaces=-
       q run run
       end
-  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:row] []]]: 4 histories; smallest:
-    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
-      case h77~0.0~1.0~2.0~3.0~4.1~5.1
-      item id=102 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/3/-/0/101:4:2,102:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      ended 99
-      reached fixed 0.1.3
-      reached part6 1.0.4
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p3.904 who=p3 way=9 at=0 key=13 place=part5 stamp=0.0.2 stands=102 ends=- cause=-
-      astart 1 id=640 kind=row holder=p3 pay=row/v0/-/- slot=1.2 src=102 hangs=0 replaces=-
-      q run run
-      end
   generated histories, sign-in: [:answer "judged.refused.backed" "judged.taken" [[] [:lent]]]: 3 histories; smallest:
     at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
       case h3~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0
@@ -1141,6 +1110,21 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       reached part6 0.0.3
       policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
       act 1 id=P.p1.906 who=p1 way=9 at=0 key=11 place=part6 stamp=0.1.9 stands=- ends=302 cause=-
+      q run run
+      end
+  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:setting] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
+      case h690~0.0~1.1~2.1~3.0~4.1
+      item id=102 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:2:1,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=304 kind=ownerstate holder=p1 pay=owners/2/-/0/101:2:1,102:1:1,303:3:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.8
+      ended 99
+      reached fixed 1.0.12
+      reached part6 1.1.5
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=2 global=rmax.1 lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.902 who=p1 way=9 at=0 key=- place=part5 stamp=0.0.7 stands=102 ends=- cause=-
+      astart 1 id=620 kind=setting holder=p1 pay=num/0 slot=0.0 src=- hangs=0 replaces=-
       q run run
       end
   generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.limit" [[:lent] []]]: 3 histories; smallest:
@@ -1173,19 +1157,18 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       astart 1 id=650 kind=voice holder=p2 pay=names/c1/303 slot=- src=101 hangs=1 replaces=-
       q run run
       end
-  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:setting] []]]: 2 histories; smallest:
+  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:given] []]]: 3 histories; smallest:
     at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
-      case h690~0.0~1.1~2.1~3.0~4.1
+      case h87~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.1~9.1~10.1~11.0
       item id=102 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:2:1,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/3/1/0/101:2:2,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
       item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=304 kind=ownerstate holder=p1 pay=owners/2/-/0/101:2:1,102:1:1,303:3:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.8
       ended 99
-      reached fixed 1.0.12
-      reached part6 1.1.5
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=2 global=rmax.1 lanesbyright=0 makers=- agents=-
-      act 1 id=P.p1.902 who=p1 way=9 at=0 key=- place=part5 stamp=0.0.7 stands=102 ends=- cause=-
-      astart 1 id=620 kind=setting holder=p1 pay=num/0 slot=0.0 src=- hangs=0 replaces=-
+      reached fixed 1.1.3
+      reached part6 1.1.7
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.909 who=p1 way=9 at=0 key=11 place=part5 stamp=0.0.12 stands=102 ends=- cause=-
+      astart 1 id=690 kind=given holder=p2 pay=right/5/s-g slot=- src=102 hangs=0 replaces=-
       q run run
       end
   generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.limit" [[:release] []]]: 2 histories; smallest:
@@ -1251,6 +1234,37 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       astart 1 id=710 kind=release holder=r7 pay=right/5/s-- slot=- src=101 hangs=1 replaces=-
       q run run
       end
+  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.code" [[:setting :setting] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.code"
+      case h181~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=102 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/6/0/101:2:3,102:1:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.0.0
+      reached part6 0.1.6
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=3 global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.907 who=p1 way=9 at=0 key=- place=part6 stamp=0.0.12 stands=102 ends=- cause=-
+      astart 1 id=670 kind=setting holder=p1 pay=num/3 slot=0.0 src=- hangs=0 replaces=-
+      astart 1 id=720 kind=setting holder=p1 pay=num/3 slot=0.0 src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.code" [[:ownerstate :ownerstate] []]]: 1 history; smallest:
+    at act 2: the machine says "judged.refused.backed", the step says "judged.refused.code"
+      case h207~0.1~1.1~2.1~3.1~4.1
+      content c1 place=fixed ends=-
+      cstart c1 id=900 kind=ownerstate holder=p1 pay=owners/1/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=100
+      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=- place=fixed stamp=0.0.3
+      reached fixed 1.0.3
+      reached part5 0.1.1
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=2 global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p2.901 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.2 stands=101 ends=- cause=-
+      astart 1 id=610 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
+      act 2 id=P.p2.905 who=p2 way=9 at=0 key=12 place=fixed stamp=0.0.0 stands=100,302,610 ends=- cause=-
+      astart 2 id=900 kind=ownerstate holder=p1 pay=owners/1/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=100
+      astart 2 id=950 kind=ownerstate holder=p1 pay=owners/1/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=100
+      q run run
+      end
   generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.limit" [[:given :given] []]]: 1 history; smallest:
     at act 1: the machine says "judged.refused.backed", the step says "judged.refused.limit"
       case h243~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0
@@ -1294,20 +1308,6 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       astart 1 id=710 kind=given holder=p1 pay=right/6/sw- slot=- src=101 hangs=0 replaces=-
       q run run
       end
-  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:given] []]]: 1 history; smallest:
-    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
-      case h121~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.1~12.0
-      item id=101 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:4:1,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      ended 99
-      reached fixed 0.1.0
-      reached part5 1.0.1
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p4.912 who=p4 way=9 at=0 key=14 place=part6 stamp=0.0.0 stands=101 ends=- cause=-
-      astart 1 id=720 kind=given holder=p3 pay=right/6/--g slot=- src=101 hangs=0 replaces=-
-      q run run
-      end
   generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:limit] []]]: 1 history; smallest:
     at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
       case h753~0.1~1.1~2.1~3.1~4.1
@@ -1323,99 +1323,7 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       astart 1 id=610 kind=limit holder=p4 pay=num/0 slot=0.0 src=- hangs=0 replaces=-
       q run run
       end
-  generated histories, order: [:answer "judged.refused.backed" "judged.refused.close" [[:ownerstate] []]]: 23 histories; smallest:
-    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
-      case h30~0.0~1.1~2.1~3.1~4.1
-      content c1 place=fixed ends=-
-      cstart c1 id=900 kind=ownerstate holder=p1 pay=owners/1/-/0/101:1:3 slot=0.0 src=- hangs=0 replaces=100
-      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/1/-/0/101:1:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=305 kind=voice holder=p1 pay=names/c1/100 slot=- src=101 hangs=1 replaces=- place=fixed stamp=0.0.8
-      ended 99
-      reached fixed 0.1.8
-      reached part6 0.0.7
-      reached part5 0.1.4
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p1.902 who=p1 way=7 at=0 key=11 place=fixed stamp=1.0.7 stands=305 ends=- cause=-
-      astart 1 id=900 kind=ownerstate holder=p1 pay=owners/1/-/0/101:1:3 slot=0.0 src=- hangs=0 replaces=100
-      q run run
-      end
-  generated histories, order: [:answer "judged.refused.backed" "judged.refused.code" [[] []]]: 14 histories; smallest:
-    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.code"
-      case h14~0.0~1.0~2.0~3.0~4.0~5.0
-      item id=100 kind=ownerstate holder=sys pay=owners/1/-/0/101:4:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=302 kind=ownerstate holder=p1 pay=owners/2/-/0/101:4:1,301:1:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.2
-      reached fixed 1.0.4
-      reached part5 1.1.4
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p1.902 who=p1 way=9 at=0 key=- place=part5 stamp=0.7.8 stands=- ends=- cause=-
-      q run run
-      end
-  generated histories, order: [:answer "judged.refused.backed" "judged.refused.close" [[:ownerstate] [:ownership]]]: 9 histories; smallest:
-    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
-      case h6~0.0~1.1~2.1~3.1~4.0
-      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/3/10/0/101:3:2,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      ended 99
-      reached fixed 0.0.4
-      reached part5 1.1.9
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=vmax.5 lanesbyright=0 makers=- agents=-
-      act 1 id=P.p1.902 who=p1 way=7 at=0 key=11 place=fixed stamp=1.0.9 stands=100 ends=101 cause=-
-      astart 1 id=900 kind=ownerstate holder=p1 pay=owners/1/10/0/102:1:1 slot=0.0 src=- hangs=0 replaces=100
-      q run run
-      end
-  generated histories, order: [:answer "judged.refused.backed" "judged.refused.code" [[:ownerstate :ownerstate] []]]: 8 histories; smallest:
-    at act 4: the machine says "judged.refused.backed", the step says "judged.refused.code"
-      case h49~0.0~1.1~2.1~3.2~4.2~5.3~6.3
-      content c1 place=fixed ends=99
-      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=102 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/3/4/0/101:2:1,102:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      reached fixed 1.0.0
-      reached part5 0.1.3
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=2 global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p3.902 who=p3 way=7 at=0 key=13 place=fixed stamp=1.0.2 stands=102 ends=- cause=-
-      astart 1 id=620 kind=voice holder=p3 pay=names/c1/100 slot=- src=102 hangs=1 replaces=-
-      act 2 id=P.p2.905 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.9 stands=101 ends=- cause=-
-      astart 2 id=650 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
-      act 3 id=P.p2.908 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.6 stands=101 ends=- cause=-
-      astart 3 id=680 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
-      act 4 id=P.p2.909 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.3 stands=100,620,650,680 ends=- cause=-
-      astart 4 id=900 kind=ownerstate holder=p1 pay=owners/3/6/0/101:2:1,102:3:2 slot=0.0 src=- hangs=0 replaces=100
-      astart 4 id=950 kind=ownerstate holder=p1 pay=owners/3/6/0/101:2:1,102:3:2 slot=0.0 src=- hangs=0 replaces=100
-      q run run
-      end
-  generated histories, order: [:answer "judged.refused.code" "judged.refused.limit" [[:row :row] []]]: 7 histories; smallest:
-    at act 1: the machine says "judged.refused.code", the step says "judged.refused.limit"
-      case h11~0.0~1.0~2.0~3.0~4.0
-      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:3:1,102:4:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=302 kind=ownerstate holder=p1 pay=owners/1/-/0/101:3:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.1
-      item id=303 kind=limit holder=p3 pay=num/1 slot=0.0 src=- hangs=0 replaces=- place=part6 stamp=0.0.2
-      reached fixed 1.0.1
-      reached part5 0.0.0
-      reached part6 1.0.2
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=3 signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p3.903 who=p3 way=7 at=0 key=13 place=part6 stamp=0.0.2 stands=101 ends=- cause=-
-      astart 1 id=630 kind=row holder=p3 pay=row/v9/-/- slot=1.2 src=101 hangs=0 replaces=-
-      astart 1 id=680 kind=row holder=p3 pay=row/v9/-/- slot=1.2 src=101 hangs=0 replaces=-
-      q run run
-      end
-  generated histories, order: [:answer "judged.refused.code" "judged.refused.rule" [[:row :row] []]]: 4 histories; smallest:
-    at act 1: the machine says "judged.refused.code", the step says "judged.refused.rule"
-      case h360~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.0~12.0
-      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/4/-/0/101:3:1,102:4:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      reached fixed 1.0.3
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=- global=rmax.4 lanesbyright=0 makers=- agents=-
-      act 1 id=P.p3.911 who=p3 way=7 at=0 key=13 place=part5 stamp=0.0.12 stands=101 ends=- cause=-
-      astart 1 id=710 kind=row holder=p3 pay=row/v1/-/- slot=1.2 src=101 hangs=0 replaces=-
-      astart 1 id=760 kind=row holder=p3 pay=row/v1/-/- slot=1.2 src=101 hangs=0 replaces=-
-      q run run
-      end
-  generated histories, order: [:answer "judged.refused.backed" "judged.refused.code" [[:row :row] []]]: 2 histories; smallest:
+  generated histories, sign-in: [:answer "judged.refused.backed" "judged.refused.code" [[:row :row] []]]: 1 history; smallest:
     at act 1: the machine says "judged.refused.backed", the step says "judged.refused.code"
       case h195~0.0~1.0~2.0
       item id=102 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
@@ -1426,19 +1334,6 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       act 1 id=P.p3.901 who=p3 way=9 at=0 key=- place=part6 stamp=1.1.12 stands=102 ends=- cause=-
       astart 1 id=610 kind=row holder=p3 pay=row/v1/-/- slot=1.2 src=102 hangs=0 replaces=-
       astart 1 id=660 kind=row holder=p3 pay=row/v1/-/- slot=1.2 src=102 hangs=0 replaces=-
-      q run run
-      end
-  generated histories, order: [:answer "judged.refused.backed" "judged.refused.code" [[:setting :setting] []]]: 1 history; smallest:
-    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.code"
-      case h181~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
-      item id=102 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      item id=100 kind=ownerstate holder=sys pay=owners/4/6/0/101:2:3,102:1:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      reached fixed 0.0.0
-      reached part6 0.1.6
-      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=3 global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p1.907 who=p1 way=9 at=0 key=- place=part6 stamp=0.0.12 stands=102 ends=- cause=-
-      astart 1 id=670 kind=setting holder=p1 pay=num/3 slot=0.0 src=- hangs=0 replaces=-
-      astart 1 id=720 kind=setting holder=p1 pay=num/3 slot=0.0 src=- hangs=0 replaces=-
       q run run
       end
   generated histories, foreign-cite: [:answer "judged.refused.backed" "judged.taken" [[:row] []]]: 17 histories; smallest:
@@ -1724,6 +1619,68 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       astart 1 id=720 kind=row holder=p2 pay=row/v4/-/- slot=1.1 src=303 hangs=0 replaces=-
       q run run
       end
+  generated histories, order: [:answer "judged.refused.code" "judged.refused.limit" [[:row :row] []]]: 7 histories; smallest:
+    at act 1: the machine says "judged.refused.code", the step says "judged.refused.limit"
+      case h11~0.0~1.0~2.0~3.0~4.0
+      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:3:1,102:4:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=ownerstate holder=p1 pay=owners/1/-/0/101:3:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.1
+      item id=303 kind=limit holder=p3 pay=num/1 slot=0.0 src=- hangs=0 replaces=- place=part6 stamp=0.0.2
+      reached fixed 1.0.1
+      reached part5 0.0.0
+      reached part6 1.0.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=3 signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p3.903 who=p3 way=7 at=0 key=13 place=part6 stamp=0.0.2 stands=101 ends=- cause=-
+      astart 1 id=630 kind=row holder=p3 pay=row/v9/-/- slot=1.2 src=101 hangs=0 replaces=-
+      astart 1 id=680 kind=row holder=p3 pay=row/v9/-/- slot=1.2 src=101 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, order: [:answer "judged.refused.backed" "judged.refused.code" [[:ownerstate :ownerstate] []]]: 7 histories; smallest:
+    at act 4: the machine says "judged.refused.backed", the step says "judged.refused.code"
+      case h49~0.0~1.1~2.1~3.2~4.2~5.3~6.3
+      content c1 place=fixed ends=99
+      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=102 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/3/4/0/101:2:1,102:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.0
+      reached part5 0.1.3
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=2 global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p3.902 who=p3 way=7 at=0 key=13 place=fixed stamp=1.0.2 stands=102 ends=- cause=-
+      astart 1 id=620 kind=voice holder=p3 pay=names/c1/100 slot=- src=102 hangs=1 replaces=-
+      act 2 id=P.p2.905 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.9 stands=101 ends=- cause=-
+      astart 2 id=650 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
+      act 3 id=P.p2.908 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.6 stands=101 ends=- cause=-
+      astart 3 id=680 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
+      act 4 id=P.p2.909 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.3 stands=100,620,650,680 ends=- cause=-
+      astart 4 id=900 kind=ownerstate holder=p1 pay=owners/3/6/0/101:2:1,102:3:2 slot=0.0 src=- hangs=0 replaces=100
+      astart 4 id=950 kind=ownerstate holder=p1 pay=owners/3/6/0/101:2:1,102:3:2 slot=0.0 src=- hangs=0 replaces=100
+      q run run
+      end
+  generated histories, order: [:answer "judged.refused.code" "judged.refused.rule" [[:row :row] []]]: 4 histories; smallest:
+    at act 1: the machine says "judged.refused.code", the step says "judged.refused.rule"
+      case h360~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.0~12.0
+      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/-/0/101:3:1,102:4:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.3
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=- global=rmax.4 lanesbyright=0 makers=- agents=-
+      act 1 id=P.p3.911 who=p3 way=7 at=0 key=13 place=part5 stamp=0.0.12 stands=101 ends=- cause=-
+      astart 1 id=710 kind=row holder=p3 pay=row/v1/-/- slot=1.2 src=101 hangs=0 replaces=-
+      astart 1 id=760 kind=row holder=p3 pay=row/v1/-/- slot=1.2 src=101 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, order: [:answer "judged.refused.backed" "judged.refused.code" [[:row :row] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.code"
+      case h608~0.0~1.1
+      item id=102 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=103 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/7/-/0/101:3:3,102:2:1,103:4:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.1.0
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p4.901 who=p4 way=7 at=0 key=14 place=part5 stamp=0.1.10 stands=102 ends=- cause=-
+      astart 1 id=610 kind=row holder=p4 pay=row/v4/-/- slot=1.2 src=102 hangs=0 replaces=-
+      astart 1 id=660 kind=row holder=p4 pay=row/v4/-/- slot=1.2 src=102 hangs=0 replaces=-
+      q run run
+      end
   generated histories, part-mismatch: [:answer "judged.refused.backed" "judged.taken" [[:release] []]]: 3 histories; smallest:
     at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
       case h5~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.0
@@ -1772,6 +1729,21 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       astart 1 id=660 kind=row holder=p3 pay=row/v0/-/- slot=1.1 src=101 hangs=0 replaces=-
       act 2 id=P.p3.912 who=p3 way=7 at=0 key=13 place=part6 stamp=0.0.11 stands=101 ends=- cause=-
       astart 2 id=720 kind=lent holder=p2 pay=right/5/swg slot=- src=101 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, part-mismatch: [:answer "judged.refused.backed" "judged.refused.close" [[:lent] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
+      case h448~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.1~12.1~13.1~14.1
+      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/5/0/101:3:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      ended 99
+      reached fixed 0.1.5
+      reached part6 1.0.10
+      reached part5 1.0.8
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p3.912 who=p3 way=7 at=0 key=- place=part77 stamp=0.0.6 stands=101 ends=- cause=-
+      astart 1 id=720 kind=lent holder=p4 pay=right/5/--- slot=- src=101 hangs=1 replaces=-
       q run run
       end
   generated histories, part-mismatch: [:answer "judged.refused.backed" "judged.taken" [[:given] []]]: 1 history; smallest:
@@ -1891,12 +1863,800 @@ FAILED 8. On every history of Pairs.lean that is stated for Table.v3, the step p
       astart 2 id=730 kind=row holder=p3 pay=row/v5/-/- slot=1.1 src=630 hangs=0 replaces=304
       q run run
       end
-  acts not built, by kind: {"an upload: a hold on bytes" 267}
+  acts not built, by kind: {"an upload: a hold on bytes" 269}
+  new kinds: 252 of 906 histories drawn again with them (each kind: {:narrowing 79, :draft 135, :agents 158})
+  generated histories, new kinds: 252 histories, 2811 acts; 1342 compared, 1158 the same; 184 histories differ at an act (1428 acts after it, not compared); not built: {"an upload: a hold on bytes" 41}
+    116 draft-live: an agent in its draft stands on its lend of the base's right to make lanes (law 55): the machine's Live lets that id through, D's Live (the step's) refuses an id the lane has not started: D's own (K309, D's half)
+    46 sign-in: the sender signed in through a way the base does not hold at the judging point: the machine refuses it in Backed (laws 16 and 30); no build of B to F checks a sign-in (brief A's door stamps its outcome, and A is not run in run 2)
+    4 other: fits none of the causes the harness knows
+    4 voices-cited: an act that takes T whose cited voices are not exactly the live voices that agree to it: the machine counts only the voices cited, and none may be dead or for another act; C counts every live voice that agrees
+    4 count: a limit: the machine holds it against the rows, gives and lends that acts of the same root person started in the part (not releases), plus every item the act itself starts; F counts the acts done at levels 2 and 3, releases among them, one for each act
+    3 two-of-a-mark: an act that starts two voices, two "I am here"s or two challenges: C refuses it, the machine takes it (for a voice law 53 says it is an act of its own; for the others the laws do not say)
+    3 foreign-cite: the act stands on a right that its sender does not hold: the machine refuses it, no build reads what an act stands on for this
+    2 order: both refuse, in other words: the machine and the step ask their checks in another order
+    1 self-lend: a lend or a release to its own sender: B refuses it, the machine takes it
+    1 uncited-ownership: an owner who does not stand on her ownership: the machine reads her standing (one owner, herself, write on a part, the see that `:replaces` needs) only from what the act stands on; B and C read it from the line
+  generated histories, new kinds, draft-live: [:answer "judged.refused.backed" "judged.refused.live" [[:lent] []]]: 17 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n37~0.0~1.0~2.0~3.0~4.0~5.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/1/3/0/101:2:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=304 kind=ownerstate holder=p1 pay=owners/4/3/0/101:2:1,303:4:3 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.6
+      reached fixed 0.1.6
+      reached part5 1.0.3
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=vmax.8 lanesbyright=0 makers=50:a10:2 agents=10:2,9:2,9:4,10:1
+      act 1 id=P.a10.902 who=a10 way=7 at=0 key=- place=part6 stamp=0.0.9 stands=50 ends=- cause=-
+      astart 1 id=620 kind=lent holder=p2 pay=right/6/swg slot=- src=50 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.backed" "judged.refused.live" [[:given] []]]: 16 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n83~0.0~1.0~2.0~3.0
+      item id=100 kind=ownerstate holder=a9 pay=owners/3/-/0/101:2:2,102:1:2,103:4:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.0.0
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=1 global=- lanesbyright=0 makers=50:a9:4 agents=9:4
+      act 1 id=P.a9.901 who=a9 way=7 at=0 key=- place=part5 stamp=0.0.6 stands=50 ends=- cause=-
+      astart 1 id=610 kind=given holder=p4 pay=right/5/--- slot=- src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.taken" "judged.refused.live" [[:row] []]]: 13 histories; smallest:
+    at act 1: the machine says "judged.taken", the step says "judged.refused.live"
+      case n42~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0
+      item id=100 kind=ownerstate holder=a9 pay=owners/4/1/0/101:1:1,102:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.0.2
+      reached part5 1.0.5
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a9:1 agents=9:1
+      act 1 id=P.a9.904 who=a9 way=7 at=0 key=- place=part6 stamp=0.0.10 stands=50 ends=- cause=-
+      astart 1 id=640 kind=row holder=a9 pay=row/v7/-/- slot=1.2 src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.code" "judged.refused.live" [[:here] []]]: 12 histories; smallest:
+    at act 1: the machine says "judged.refused.code", the step says "judged.refused.live"
+      case n33~0.0~1.0~2.0~3.0
+      item id=100 kind=ownerstate holder=a9 pay=owners/3/10/0/101:2:1,102:4:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.0.0
+      reached part6 1.0.1
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a9:2 agents=9:2
+      act 1 id=P.a9.901 who=a9 way=7 at=0 key=- place=part5 stamp=0.0.6 stands=50 ends=- cause=-
+      astart 1 id=610 kind=here holder=p2 pay=none slot=- src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.backed" "judged.refused.live" [[:row :hold] []]]: 10 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n12~0.0~1.0~2.0~3.0~4.0~5.0~6.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/3/-/0/101:1:1,102:4:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.0.5
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=- global=vmax.4 lanesbyright=0 makers=50:a10:1 agents=10:1
+      act 1 id=P.a10.903 who=a10 way=7 at=0 key=- place=part6 stamp=0.0.7 stands=50 ends=- cause=-
+      astart 1 id=630 kind=row holder=a10 pay=row/v1/77/- slot=1.1 src=50 hangs=0 replaces=-
+      astart 1 id=631 kind=hold holder=p1 pay=none slot=- src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.backed" "judged.refused.live" [[:release] []]]: 9 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n22~0.0~1.0~2.0~3.0~4.0~5.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/2/5/0/101:2:1,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=ownerstate holder=p1 pay=owners/1/5/0/101:2:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.3
+      reached fixed 0.0.6
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=2 signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:2 agents=10:2,10:1
+      act 1 id=P.a10.903 who=a10 way=7 at=0 key=- place=part6 stamp=0.0.8 stands=50 ends=- cause=-
+      astart 1 id=630 kind=release holder=r7 pay=right/6/s-- slot=- src=50 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.code" "judged.refused.live" [[] []]]: 9 histories; smallest:
+    at act 1: the machine says "judged.refused.code", the step says "judged.refused.live"
+      case n48~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=100 kind=ownerstate holder=a9 pay=owners/6/6/0/101:3:3,102:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.1.0
+      reached part5 1.0.4
+      reached part6 0.0.9
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=1 signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a9:2 agents=9:2,9:3
+      act 1 id=P.a9.902 who=a9 way=7 at=0 key=- place=part5 stamp=0.7.6 stands=50 ends=- cause=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.backed" "judged.refused.live" [[:setting] []]]: 7 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n38~0.0~1.0~2.0~3.0~4.0~5.0~6.0
+      item id=100 kind=ownerstate holder=a9 pay=owners/4/11/0/101:1:1,102:3:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.0
+      reached part5 0.1.1
+      reached part6 0.1.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=1 signedin=1,2,3,4 cap=1 global=- lanesbyright=0 makers=50:a9:3 agents=9:3,9:3
+      act 1 id=P.a9.901 who=a9 way=7 at=0 key=- place=part6 stamp=0.0.8 stands=50 ends=- cause=-
+      astart 1 id=610 kind=setting holder=p3 pay=num/2 slot=0.0 src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.backed" "judged.refused.live" [[:limit] []]]: 5 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n204~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=100 kind=ownerstate holder=a9 pay=owners/5/4/0/101:1:3,102:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.1.3
+      reached part6 1.1.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=1 global=- lanesbyright=0 makers=50:a9:2 agents=9:2
+      act 1 id=P.a9.905 who=a9 way=7 at=0 key=- place=part5 stamp=1.0.3 stands=50 ends=- cause=-
+      astart 1 id=650 kind=limit holder=p2 pay=num/0 slot=0.0 src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.close" "judged.refused.live" [[:row] []]]: 4 histories; smallest:
+    at act 1: the machine says "judged.refused.close", the step says "judged.refused.live"
+      case n6~0.0~1.0~2.0~3.0~4.1~5.1~6.1~7.1~8.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/3/10/0/101:3:2,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      ended 99
+      reached fixed 0.0.4
+      reached part5 1.1.9
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=vmax.5 lanesbyright=0 makers=50:a10:3 agents=10:3
+      act 1 id=P.a10.904 who=a10 way=7 at=0 key=- place=part6 stamp=1.1.4 stands=50 ends=- cause=-
+      astart 1 id=640 kind=row holder=a10 pay=row/v2/-/- slot=1.1 src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.rule" "judged.refused.live" [[:row] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.rule", the step says "judged.refused.live"
+      case n283~0.0~1.0~2.0~3.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/9/-/0/101:2:3,102:3:3,103:4:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.1.0
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=rmax.1 lanesbyright=0 makers=50:a10:2 agents=10:2
+      act 1 id=P.a10.901 who=a10 way=7 at=0 key=- place=part5 stamp=0.0.5 stands=50 ends=- cause=-
+      astart 1 id=610 kind=row holder=a10 pay=row/v3/-/- slot=1.2 src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.backed" "judged.refused.live" [[:rule] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n547~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/2/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.1.0
+      reached part6 0.0.1
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:2 agents=10:2,9:2,9:3,10:2
+      act 1 id=P.a10.905 who=a10 way=7 at=0 key=- place=part5 stamp=1.1.0 stands=50 ends=- cause=-
+      astart 1 id=650 kind=rule holder=p2 pay=rule/stale.alllive slot=0.1 src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.limit" "judged.refused.live" [[:row] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.limit", the step says "judged.refused.live"
+      case n342~0.0~1.0~2.0~3.0~4.0~5.0
+      item id=100 kind=ownerstate holder=a9 pay=owners/1/-/0/101:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=304 kind=ownerstate holder=p1 pay=owners/1/-/0/101:3:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.8
+      reached fixed 1.0.8
+      reached part6 1.0.5
+      reached part5 0.1.5
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=0 global=- lanesbyright=0 makers=50:a9:3 agents=9:3
+      act 1 id=P.a9.901 who=a9 way=7 at=0 key=- place=part6 stamp=0.1.5 stands=50 ends=- cause=-
+      astart 1 id=610 kind=row holder=a9 pay=row/v5/-/- slot=1.2 src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.code" "judged.refused.live" [[:row :row] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.code", the step says "judged.refused.live"
+      case n122~0.0~1.0~2.0~3.0~4.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/4/7/0/101:3:3,102:1:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.0.0
+      reached part5 0.0.3
+      reached part6 0.0.7
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:1 agents=10:1
+      act 1 id=P.a10.901 who=a10 way=7 at=0 key=- place=part6 stamp=0.1.12 stands=50 ends=- cause=-
+      astart 1 id=610 kind=row holder=a10 pay=row/v0/-/- slot=1.2 src=50 hangs=0 replaces=-
+      astart 1 id=660 kind=row holder=a10 pay=row/v0/-/- slot=1.2 src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.backed" "judged.refused.live" [[:lent :lent] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n649~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=100 kind=ownerstate holder=a9 pay=owners/3/-/0/101:4:2,102:2:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.0.5
+      reached part6 1.0.7
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=rmax.4 lanesbyright=0 makers=50:a9:2 agents=9:2
+      act 1 id=P.a9.903 who=a9 way=7 at=0 key=- place=part6 stamp=1.0.1 stands=50 ends=- cause=-
+      astart 1 id=630 kind=lent holder=p2 pay=right/6/--g slot=- src=50 hangs=1 replaces=-
+      astart 1 id=680 kind=lent holder=p2 pay=right/6/--g slot=- src=50 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, draft-live: [:answer "judged.refused.code" "judged.refused.live" [[:voice] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.code", the step says "judged.refused.live"
+      case n56~0.0~1.0~2.0
+      content c1 place=fixed ends=99
+      item id=100 kind=ownerstate holder=a9 pay=owners/3/-/0/101:3:1,102:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=ownerstate holder=p1 pay=owners/1/-/0/101:3:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.1
+      reached fixed 0.0.1
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a9:3 agents=9:3
+      act 1 id=P.a9.901 who=a9 way=7 at=0 key=- place=part77 stamp=0.0.6 stands=50 ends=- cause=-
+      astart 1 id=610 kind=voice holder=p3 pay=names/c1/301 slot=- src=50 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[:voice] []]]: 5 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n173~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.0
+      content c1 place=fixed ends=99
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/-/0/101:1:1,102:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.1.0
+      reached part5 0.0.3
+      reached part6 0.1.4
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=2 signedin=1,2,3,4 cap=3 global=rmax.2 lanesbyright=0 makers=- agents=9:2,10:1
+      act 1 id=P.p1.907 who=p1 way=9 at=0 key=11 place=fixed stamp=0.1.8 stands=101 ends=- cause=-
+      astart 1 id=670 kind=voice holder=p1 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[:row] []]]: 4 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n106~0.0~1.0~2.0~3.0~4.0
+      item id=101 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/3/9/0/101:4:2,102:2:2,103:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.3
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=0 signedin=1,2,3,4 cap=1 global=- lanesbyright=0 makers=- agents=9:1,9:2
+      act 1 id=P.p4.903 who=p4 way=9 at=0 key=- place=part6 stamp=1.0.7 stands=101 ends=- cause=-
+      astart 1 id=630 kind=row holder=p4 pay=row/v8/-/- slot=1.2 src=101 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[:rule] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n26~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.0~12.0~13.0
+      item id=101 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/2/0/101:4:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=303 kind=ownerstate holder=p1 pay=owners/1/2/0/101:4:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.2
+      reached fixed 0.1.2
+      reached part6 1.0.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=3 global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p4.909 who=p4 way=9 at=0 key=- place=part5 stamp=0.0.3 stands=101 ends=- cause=-
+      astart 1 id=690 kind=rule holder=p4 pay=rule/big.0.2 slot=0.0 src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.limit" [[:row] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.limit"
+      case n81~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0
+      item id=102 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/1/0/101:2:2,102:3:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.3
+      reached part5 1.0.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=0 global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p3.906 who=p3 way=9 at=0 key=13 place=part5 stamp=0.1.0 stands=102 ends=- cause=-
+      astart 1 id=660 kind=row holder=p3 pay=row/v3/-/- slot=1.1 src=102 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.code" [[] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.code"
+      case n557~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.1.3
+      reached part6 0.0.4
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=2 global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p3.905 who=p3 way=9 at=0 key=13 place=part6 stamp=0.7.7 stands=- ends=- cause=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[:lent] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n446~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=102 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/3/1/0/101:4:1,102:1:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.1.0
+      reached part6 1.0.4
+      reached part5 1.0.5
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=- global=- lanesbyright=0 makers=50:a10:1 agents=10:1,9:1
+      act 1 id=P.p1.904 who=p1 way=9 at=0 key=11 place=part5 stamp=0.0.3 stands=102 ends=- cause=-
+      astart 1 id=640 kind=lent holder=p1 pay=right/5/s-- slot=- src=102 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.live" [[:release] []]]: 2 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n60~0.0~1.0~2.0~3.0~4.0~5.0~6.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/4/4/0/101:2:3,102:4:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.1.3
+      reached part6 0.1.7
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:2 agents=10:2
+      act 1 id=P.a10.903 who=a10 way=9 at=0 key=- place=part6 stamp=0.0.6 stands=50 ends=- cause=-
+      astart 1 id=630 kind=release holder=r7 pay=right/6/s-- slot=- src=50 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.live" [[:limit] []]]: 2 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n600~0.0~1.0~2.0~3.0~4.0~5.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/2/10/0/101:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.1.4
+      reached part6 1.0.7
+      reached part5 0.1.12
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:2 agents=10:2
+      act 1 id=P.a10.901 who=a10 way=9 at=0 key=- place=part5 stamp=0.0.2 stands=50 ends=- cause=-
+      astart 1 id=610 kind=limit holder=p2 pay=num/1 slot=0.0 src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.live" [[:given] []]]: 2 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n653~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/1/6/0/101:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=306 kind=ownerstate holder=p1 pay=owners/3/6/0/101:2:2,305:4:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.8
+      reached fixed 0.1.8
+      reached part5 0.1.8
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=2 signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:4 agents=10:4,9:3,10:1
+      act 1 id=P.a10.901 who=a10 way=9 at=0 key=- place=part5 stamp=0.1.9 stands=50 ends=- cause=-
+      astart 1 id=610 kind=given holder=p3 pay=right/5/s-g slot=- src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[:here] []]]: 2 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n104~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/-/0/101:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.1
+      reached part5 1.1.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=1 global=- lanesbyright=0 makers=- agents=9:3,10:3
+      act 1 id=P.p3.905 who=p3 way=9 at=0 key=13 place=fixed stamp=0.1.6 stands=101 ends=- cause=-
+      astart 1 id=650 kind=here holder=p3 pay=none slot=- src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[:limit] []]]: 2 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n232~0.0~1.0~2.0~3.0~4.0
+      item id=101 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/3/5/0/101:4:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.0.1
+      reached part6 1.1.3
+      reached part5 1.1.9
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=9:4,10:4
+      act 1 id=P.p4.902 who=p4 way=9 at=0 key=14 place=part5 stamp=0.0.3 stands=101 ends=- cause=-
+      astart 1 id=620 kind=limit holder=p4 pay=num/4 slot=0.0 src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.live" [[:row] []]]: 2 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n136~0.0~1.0~2.0~3.0~4.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/5/7/0/101:2:3,102:3:2,103:4:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=1 global=- lanesbyright=0 makers=50:a10:2 agents=10:2
+      act 1 id=P.a10.901 who=a10 way=9 at=0 key=- place=part5 stamp=1.0.7 stands=50 ends=- cause=-
+      astart 1 id=610 kind=row holder=a10 pay=row/v2/-/- slot=1.2 src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.limit" [[:given] []]]: 2 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.limit"
+      case n625~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.1~8.0~9.1~10.1
+      item id=102 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/5/7/0/101:1:2,102:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=limit holder=p2 pay=num/0 slot=0.0 src=- hangs=0 replaces=- place=part5 stamp=0.0.2
+      reached fixed 0.1.0
+      reached part5 0.1.4
+      reached part6 0.1.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=2 global=vmax.4 lanesbyright=0 makers=- agents=-
+      act 1 id=P.p2.906 who=p2 way=9 at=0 key=12 place=part5 stamp=0.0.5 stands=102 ends=- cause=-
+      astart 1 id=660 kind=given holder=p1 pay=right/5/swg slot=- src=102 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.code" [[:ownerstate :ownerstate] []]]: 1 history; smallest:
+    at act 2: the machine says "judged.refused.backed", the step says "judged.refused.code"
+      case n207~0.1~1.1~2.1~3.1~4.1
+      content c1 place=fixed ends=-
+      cstart c1 id=900 kind=ownerstate holder=p1 pay=owners/1/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=100
+      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/2/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=- place=fixed stamp=0.0.3
+      reached fixed 1.0.3
+      reached part5 0.1.1
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=2 global=- lanesbyright=0 makers=50:a10:2 agents=10:2
+      act 1 id=P.p2.901 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.2 stands=101 ends=- cause=-
+      astart 1 id=610 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
+      act 2 id=P.p2.905 who=p2 way=9 at=0 key=12 place=fixed stamp=0.0.0 stands=100,302,610 ends=- cause=-
+      astart 2 id=900 kind=ownerstate holder=p1 pay=owners/1/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=100
+      astart 2 id=950 kind=ownerstate holder=p1 pay=owners/1/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=100
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.live" [[:row :hold] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n750~0.0~1.0~2.0~3.0~4.0~5.0~6.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/2/5/0/101:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=305 kind=ownerstate holder=p1 pay=owners/3/5/0/101:2:2,304:1:2 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.3
+      reached fixed 0.0.4
+      reached part5 1.1.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:1 agents=10:1
+      act 1 id=P.a10.902 who=a10 way=9 at=0 key=- place=part5 stamp=0.0.8 stands=50 ends=- cause=-
+      astart 1 id=620 kind=row holder=a10 pay=row/v1/77/- slot=1.1 src=50 hangs=0 replaces=-
+      astart 1 id=621 kind=hold holder=p1 pay=none slot=- src=50 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[] [:voice]]]: 1 history; smallest:
+    at act 2: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n63~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.1~11.1~12.1~13.1~14.1~15.1
+      content c1 place=fixed ends=-
+      cstart c1 id=900 kind=ownerstate holder=p1 pay=owners/4/-/0/101:1:3,102:2:1 slot=0.0 src=- hangs=0 replaces=100
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/-/0/101:1:3,102:2:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.0.0
+      reached part5 0.0.0
+      reached part6 1.0.4
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.911 who=p1 way=7 at=0 key=11 place=fixed stamp=1.0.6 stands=101 ends=- cause=-
+      astart 1 id=710 kind=voice holder=p1 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
+      act 2 id=P.p1.912 who=p1 way=9 at=0 key=- place=fixed stamp=0.0.10 stands=101 ends=710 cause=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[:challenge] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n157~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0
+      item id=102 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/12/0/101:3:3,102:4:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 0.1.3
+      reached part6 1.0.5
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=0 signedin=1,2,3,4 cap=3 global=- lanesbyright=0 makers=- agents=9:3
+      act 1 id=P.p4.908 who=p4 way=9 at=0 key=14 place=fixed stamp=0.0.2 stands=102 ends=- cause=-
+      astart 1 id=680 kind=challenge holder=p4 pay=person/3 slot=- src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.live" [[:lent] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n540~0.0~1.0~2.0~3.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/2/2/0/101:2:1,102:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.4
+      reached part6 1.0.3
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=50:a10:3 agents=10:3
+      act 1 id=P.a10.901 who=a10 way=9 at=0 key=- place=part6 stamp=0.0.5 stands=50 ends=- cause=-
+      astart 1 id=610 kind=lent holder=p2 pay=right/6/-wg slot=- src=50 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[:given] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n409~0.0~1.0~2.0~3.0~4.0
+      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/12/0/101:2:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=ownerstate holder=p1 pay=owners/4/12/0/101:2:1,301:4:3 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.3
+      reached fixed 1.0.3
+      reached part5 1.0.6
+      reached part6 1.0.4
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=9:1,9:2,10:4
+      act 1 id=P.p2.902 who=p2 way=9 at=0 key=- place=part5 stamp=1.0.8 stands=101 ends=- cause=-
+      astart 1 id=620 kind=given holder=p4 pay=right/5/--- slot=- src=101 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.live" [[] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.live"
+      case n512~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=100 kind=ownerstate holder=a10 pay=owners/1/-/0/101:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.1.0
+      reached part6 0.0.6
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=0 global=- lanesbyright=0 makers=50:a10:2 agents=10:2
+      act 1 id=P.a10.905 who=a10 way=9 at=0 key=- place=part6 stamp=0.7.8 stands=50 ends=- cause=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:row] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
+      case n749~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.1~11.0~12.1~13.1
+      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/3/-/0/101:3:2,102:4:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=given holder=p3 pay=right/6/sw- slot=- src=101 hangs=0 replaces=- place=part6 stamp=0.0.2
+      ended 99
+      reached fixed 1.0.5
+      reached part6 1.0.8
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=2 global=- lanesbyright=0 makers=- agents=9:3,9:1,10:3
+      act 1 id=P.p3.911 who=p3 way=9 at=0 key=13 place=part6 stamp=0.0.8 stands=301 ends=- cause=-
+      astart 1 id=710 kind=row holder=p3 pay=row/v1/-/- slot=1.1 src=301 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:voice] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
+      case n719~0.0~1.0~2.0~3.0~4.1~5.1~6.0
+      content c1 place=fixed ends=-
+      cstart c1 id=900 kind=ownerstate holder=p1 pay=owners/6/4/0/101:3:3,102:2:2,301:4:1 slot=0.0 src=- hangs=0 replaces=302
+      item id=102 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/4/0/101:3:3,102:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=ownerstate holder=p1 pay=owners/5/4/0/101:3:3,102:2:2,301:4:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.3
+      ended 99
+      reached fixed 1.1.7
+      reached part5 1.0.3
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=3 global=- lanesbyright=0 makers=- agents=9:3,10:4
+      act 1 id=P.p2.905 who=p2 way=9 at=0 key=12 place=fixed stamp=0.0.12 stands=102 ends=- cause=-
+      astart 1 id=610 kind=voice holder=p2 pay=names/c1/302 slot=- src=102 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.taken" [[] [:given]]]: 1 history; smallest:
+    at act 2: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n570~0.0~1.0~2.1~3.1~4.1~5.1~6.1~7.1
+      item id=101 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/3/0/101:4:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=303 kind=ownerstate holder=p1 pay=owners/1/3/0/101:4:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.2
+      reached fixed 1.1.2
+      reached part6 1.0.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=9:3,9:4,10:3,10:4
+      act 1 id=P.p4.903 who=p4 way=7 at=0 key=- place=part5 stamp=0.0.9 stands=101 ends=- cause=-
+      astart 1 id=630 kind=given holder=p3 pay=right/5/s-g slot=- src=101 hangs=0 replaces=-
+      act 2 id=P.p3.905 who=p3 way=9 at=0 key=13 place=part5 stamp=0.0.10 stands=- ends=630 cause=-
+      q run run
+      end
+  generated histories, new kinds, sign-in: [:answer "judged.refused.backed" "judged.refused.close" [[:given] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.close"
+      case n87~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.1~9.1~10.1~11.1~12.1~13.0
+      item id=102 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/3/1/0/101:2:2,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      ended 99
+      reached fixed 1.1.3
+      reached part6 1.1.7
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.909 who=p1 way=9 at=0 key=11 place=part5 stamp=0.0.12 stands=102 ends=- cause=-
+      astart 1 id=690 kind=given holder=p2 pay=right/5/s-g slot=- src=102 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, other: [:answer "judged.refused.backed" "judged.taken" [[:row] []]]: 2 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n261~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=101 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/-/0/101:4:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=303 kind=ownerstate holder=p1 pay=owners/1/-/0/101:4:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.6
+      item id=305 kind=given holder=p3 pay=right/5/-wg slot=- src=101 hangs=0 replaces=- place=part5 stamp=0.0.8
+      item id=471 kind=narrowing holder=p3 pay=right/5/--g slot=- src=305 hangs=0 replaces=- place=part5 stamp=0.0.8
+      reached fixed 0.0.7
+      reached part6 1.1.6
+      reached part5 0.1.8
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=3 global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p3.905 who=p3 way=7 at=0 key=13 place=part5 stamp=0.0.11 stands=305 ends=- cause=-
+      astart 1 id=650 kind=row holder=p3 pay=row/v2/-/- slot=1.2 src=305 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, other: [:answer "judged.refused.backed" "judged.taken" [[:release] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n379~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0
+      item id=102 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/5/-/0/101:1:3,102:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=lent holder=p3 pay=right/5/s-g slot=- src=102 hangs=1 replaces=- place=part5 stamp=0.0.2
+      item id=470 kind=narrowing holder=p3 pay=right/5/--g slot=- src=301 hangs=0 replaces=- place=part5 stamp=0.0.2
+      reached fixed 0.1.0
+      reached part5 1.0.5
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p3.906 who=p3 way=7 at=0 key=- place=part5 stamp=0.0.3 stands=301 ends=- cause=-
+      astart 1 id=660 kind=release holder=r7 pay=right/5/s-- slot=- src=301 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, other: [:answer "judged.refused.backed" "judged.taken" [[:given] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n673~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=102 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/1/0/101:4:2,102:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=given holder=p4 pay=right/5/swg slot=- src=102 hangs=0 replaces=- place=part5 stamp=0.0.3
+      item id=473 kind=narrowing holder=p4 pay=right/5@12/-w- slot=- src=301 hangs=0 replaces=- place=part5 stamp=0.0.3
+      reached fixed 1.1.3
+      reached part5 1.1.3
+      reached part6 0.0.4
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=3 global=vmax.9 lanesbyright=0 makers=- agents=9:1,10:2
+      act 1 id=P.p4.904 who=p4 way=7 at=0 key=- place=part5 stamp=0.0.7 stands=301 ends=- cause=-
+      astart 1 id=640 kind=given holder=p3 pay=right/5/s-g slot=- src=301 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, voices-cited: [:answer "judged.refused.backed" "judged.taken" [[:ownerstate] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n267~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0
+      content c1 place=fixed ends=-
+      cstart c1 id=900 kind=ownerstate holder=p1 pay=owners/1/1/0/101:2:1 slot=0.0 src=- hangs=0 replaces=100
+      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/1/0/101:2:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=305 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=- place=fixed stamp=0.0.7
+      reached fixed 0.0.7
+      reached part6 1.0.2
+      reached part5 0.1.8
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p2.906 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.3 stands=100,305,99 ends=- cause=-
+      astart 1 id=900 kind=ownerstate holder=p1 pay=owners/1/1/0/101:2:1 slot=0.0 src=- hangs=0 replaces=100
+      q run run
+      end
+  generated histories, new kinds, voices-cited: [:answer "judged.refused.backed" "judged.taken" [[:ownerstate] [:ownership]]]: 1 history; smallest:
+    at act 3: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n833~0.3~1.3~2.3~3.3
+      content c1 place=fixed ends=305
+      cstart c1 id=900 kind=ownerstate holder=p1 pay=owners/1/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=306
+      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=305 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.6
+      item id=306 kind=ownerstate holder=p1 pay=owners/4/-/0/101:2:2,305:4:2 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.6
+      reached fixed 1.1.6
+      reached part5 1.1.2
+      reached part6 0.0.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=3 signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=9:2,10:2,10:1
+      act 1 id=P.p2.901 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.7 stands=101 ends=- cause=-
+      astart 1 id=610 kind=voice holder=p2 pay=names/c1/306 slot=- src=101 hangs=1 replaces=-
+      act 2 id=P.p4.902 who=p4 way=7 at=0 key=14 place=fixed stamp=0.0.1 stands=305 ends=- cause=-
+      astart 2 id=620 kind=voice holder=p4 pay=names/c1/306 slot=- src=305 hangs=1 replaces=-
+      act 3 id=P.p4.903 who=p4 way=7 at=0 key=14 place=fixed stamp=0.0.11 stands=306,610,620 ends=305 cause=-
+      astart 3 id=900 kind=ownerstate holder=p1 pay=owners/1/-/0/101:2:2 slot=0.0 src=- hangs=0 replaces=306
+      q run run
+      end
+  generated histories, new kinds, count: [:answer "judged.taken" "judged.refused.limit" [[:row] []]]: 2 histories; smallest:
+    at act 3: the machine says "judged.taken", the step says "judged.refused.limit"
+      case n442~0.0~1.0~2.0~3.2~4.2~5.3
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/9/0/101:1:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=ownerstate holder=p1 pay=owners/3/9/0/101:1:3 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.0
+      item id=302 kind=limit holder=p1 pay=num/3 slot=0.0 src=- hangs=0 replaces=- place=part5 stamp=0.0.0
+      item id=304 kind=ownerstate holder=p1 pay=owners/3/9/0/101:1:3 slot=0.0 src=- hangs=0 replaces=301 place=fixed stamp=0.0.4
+      reached fixed 0.1.4
+      reached part5 0.0.0
+      reached part6 0.1.3
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=9:2,9:1,10:1
+      act 1 id=P.p1.904 who=p1 way=7 at=0 key=11 place=part5 stamp=0.0.10 stands=101 ends=- cause=-
+      astart 1 id=640 kind=row holder=p1 pay=row/v0/-/- slot=1.1 src=101 hangs=0 replaces=-
+      act 2 id=P.p1.905 who=p1 way=7 at=0 key=11 place=part5 stamp=0.1.4 stands=101 ends=- cause=-
+      astart 2 id=650 kind=row holder=p1 pay=row/v1/77/- slot=1.1 src=101 hangs=0 replaces=-
+      astart 2 id=651 kind=hold holder=p1 pay=none slot=- src=650 hangs=0 replaces=-
+      act 3 id=P.p1.907 who=p1 way=7 at=0 key=11 place=part5 stamp=0.0.12 stands=101 ends=- cause=-
+      astart 3 id=670 kind=row holder=p1 pay=row/v4/-/- slot=1.1 src=101 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, count: [:answer "judged.refused.backed" "judged.refused.limit" [[:given] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.limit"
+      case n552~0.0~1.0~2.0~3.0~4.0~5.0~6.0
+      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/8/0/101:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=given holder=p2 pay=right/6/-wg slot=- src=101 hangs=0 replaces=- place=part6 stamp=0.0.1
+      item id=471 kind=narrowing holder=p2 pay=right/6/--g slot=- src=301 hangs=0 replaces=- place=part6 stamp=0.0.1
+      reached fixed 0.0.7
+      reached part6 1.0.10
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=0 global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p2.902 who=p2 way=7 at=0 key=12 place=part6 stamp=0.0.8 stands=301 ends=- cause=-
+      astart 1 id=620 kind=given holder=p3 pay=right/6/-w- slot=- src=301 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, count: [:answer "judged.refused.backed" "judged.refused.limit" [[:row] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.refused.limit"
+      case n765~0.0~1.0~2.0~3.0~4.0~5.0
+      item id=102 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/-/0/101:3:2,102:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=given holder=p3 pay=right/5/-w- slot=- src=102 hangs=0 replaces=- place=part5 stamp=0.0.4
+      item id=470 kind=narrowing holder=p3 pay=right/5@3/--- slot=- src=302 hangs=0 replaces=- place=part5 stamp=0.0.4
+      reached fixed 1.1.0
+      reached part6 0.1.1
+      reached part5 1.1.8
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=0 global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p3.903 who=p3 way=7 at=0 key=13 place=part5 stamp=1.0.5 stands=302 ends=- cause=-
+      astart 1 id=630 kind=row holder=p3 pay=row/v8/-/- slot=1.2 src=302 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, two-of-a-mark: [:answer "judged.taken" "judged.refused.backed" [[:voice :voice] []]]: 3 histories; smallest:
+    at act 1: the machine says "judged.taken", the step says "judged.refused.backed"
+      case n146~0.0~1.0~2.0~3.0~4.0~5.0~6.0
+      content c1 place=fixed ends=99
+      item id=102 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/-/0/101:1:1,102:3:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.1.4
+      reached part5 0.0.8
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=2 signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=9:1,10:1
+      act 1 id=P.p3.902 who=p3 way=7 at=0 key=13 place=fixed stamp=0.1.9 stands=102 ends=- cause=-
+      astart 1 id=620 kind=voice holder=p3 pay=names/c1/100 slot=- src=102 hangs=1 replaces=-
+      astart 1 id=670 kind=voice holder=p3 pay=names/c1/100 slot=- src=102 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, foreign-cite: [:answer "judged.refused.backed" "judged.taken" [[:row] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n154~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=102 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/5/6/0/101:1:2,102:3:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.1.6
+      reached part6 0.0.3
+      reached part5 1.0.6
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=3 global=- lanesbyright=0 makers=- agents=9:1,10:3
+      act 1 id=P.p3.905 who=p3 way=7 at=0 key=- place=part5 stamp=0.0.2 stands=101 ends=- cause=-
+      astart 1 id=650 kind=row holder=p3 pay=row/v5/-/- slot=1.2 src=101 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, foreign-cite: [:answer "judged.refused.backed" "judged.taken" [[] [:hold]]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n263~0.0~1.0~2.0~3.0~4.0
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=102 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/-/0/101:1:1,102:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=row holder=p2 pay=row/v1/-/- slot=1.1 src=102 hangs=0 replaces=- place=part5 stamp=0.0.1
+      item id=302 kind=hold holder=p2 pay=none slot=- src=301 hangs=0 replaces=- place=part5 stamp=0.0.1
+      reached fixed 0.1.0
+      reached part5 0.1.5
+      reached part6 1.1.2
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=9:1,9:3,10:1
+      act 1 id=P.p2.903 who=p2 way=7 at=0 key=- place=part5 stamp=0.0.3 stands=102,101 ends=302 cause=-
+      q run run
+      end
+  generated histories, new kinds, foreign-cite: [:answer "judged.refused.backed" "judged.taken" [[:rule] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n528~0.0~1.0~2.0~3.0~4.0~5.0
+      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=102 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/-/0/101:2:2,102:1:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=given holder=p1 pay=right/6/--g slot=- src=102 hangs=0 replaces=- place=part6 stamp=0.0.0
+      reached fixed 1.1.0
+      reached part6 1.1.1
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=2 global=rmax.1 lanesbyright=0 makers=- agents=9:2,10:2
+      act 1 id=P.p2.906 who=p2 way=7 at=0 key=- place=part5 stamp=0.0.8 stands=101,301 ends=- cause=-
+      astart 1 id=660 kind=rule holder=p2 pay=rule/big.0.0 slot=0.0 src=- hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, order: [:answer "judged.refused.backed" "judged.refused.code" [[:ownerstate :ownerstate] []]]: 1 history; smallest:
+    at act 4: the machine says "judged.refused.backed", the step says "judged.refused.code"
+      case n49~0.0~1.1~2.1~3.2~4.2~5.3~6.3~7.3~8.3
+      content c1 place=fixed ends=99
+      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=102 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/3/4/0/101:2:1,102:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.0
+      reached part5 0.1.3
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=2 global=- lanesbyright=0 makers=- agents=9:1,10:2
+      act 1 id=P.p3.902 who=p3 way=7 at=0 key=13 place=fixed stamp=1.0.2 stands=102 ends=- cause=-
+      astart 1 id=620 kind=voice holder=p3 pay=names/c1/100 slot=- src=102 hangs=1 replaces=-
+      act 2 id=P.p2.905 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.9 stands=101 ends=- cause=-
+      astart 2 id=650 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
+      act 3 id=P.p2.908 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.6 stands=101 ends=- cause=-
+      astart 3 id=680 kind=voice holder=p2 pay=names/c1/100 slot=- src=101 hangs=1 replaces=-
+      act 4 id=P.p2.909 who=p2 way=7 at=0 key=12 place=fixed stamp=0.0.3 stands=100,620,650,680 ends=- cause=-
+      astart 4 id=900 kind=ownerstate holder=p1 pay=owners/3/6/0/101:2:1,102:3:2 slot=0.0 src=- hangs=0 replaces=100
+      astart 4 id=950 kind=ownerstate holder=p1 pay=owners/3/6/0/101:2:1,102:3:2 slot=0.0 src=- hangs=0 replaces=100
+      q run run
+      end
+  generated histories, new kinds, order: [:answer "judged.refused.code" "judged.refused.limit" [[:row :row] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.code", the step says "judged.refused.limit"
+      case n861~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0
+      item id=101 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/-/0/101:4:3,102:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=lent holder=p4 pay=right/6/swg slot=- src=101 hangs=1 replaces=- place=part6 stamp=0.0.1
+      reached fixed 1.1.0
+      reached part6 1.0.1
+      reached part5 1.1.4
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=1 global=- lanesbyright=0 makers=- agents=9:1,10:3
+      act 1 id=P.p4.907 who=p4 way=7 at=0 key=- place=part6 stamp=0.0.11 stands=301 ends=- cause=-
+      astart 1 id=670 kind=row holder=p4 pay=row/v9/-/- slot=1.2 src=301 hangs=0 replaces=-
+      astart 1 id=720 kind=row holder=p4 pay=row/v9/-/- slot=1.2 src=301 hangs=0 replaces=-
+      q run run
+      end
+  generated histories, new kinds, self-lend: [:answer "judged.refused.backed" "judged.taken" [[:lent] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n669~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0~10.0~11.0
+      item id=101 kind=ownership holder=p3 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/-/0/101:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=302 kind=ownerstate holder=p1 pay=owners/4/-/0/101:3:2,301:1:3 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.3
+      item id=304 kind=given holder=p3 pay=right/6/swg slot=- src=101 hangs=0 replaces=- place=part6 stamp=0.0.5
+      item id=470 kind=narrowing holder=p3 pay=right/6@9/sw- slot=- src=304 hangs=0 replaces=- place=part6 stamp=0.0.5
+      reached fixed 0.1.4
+      reached part6 0.0.5
+      reached part5 0.0.5
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3 cap=- global=- lanesbyright=0 makers=- agents=9:3
+      act 1 id=P.p3.909 who=p3 way=7 at=0 key=13 place=part6 stamp=0.0.7 stands=304 ends=- cause=-
+      astart 1 id=690 kind=lent holder=p3 pay=right/6/swg slot=- src=304 hangs=1 replaces=-
+      q run run
+      end
+  generated histories, new kinds, uncited-ownership: [:answer "judged.refused.backed" "judged.taken" [[:row] []]]: 1 history; smallest:
+    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
+      case n522~0.0~1.0~2.0~3.1
+      item id=101 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=102 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:4:1,102:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      reached fixed 1.0.0
+      reached part5 1.0.7
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=vmax.0 lanesbyright=0 makers=- agents=9:1
+      act 1 id=P.p4.902 who=p4 way=7 at=0 key=- place=part6 stamp=0.0.6 stands=102 ends=- cause=-
+      astart 1 id=620 kind=row holder=p4 pay=row/v0/-/- slot=1.1 src=102 hangs=0 replaces=-
+      q run run
+      end
+    the new kinds' first differences, by kinds and cause:
+      49 draft / draft-live
+      43 agents+draft / draft-live
+      19 agents / sign-in
+      15 agents+draft+narrowing / draft-live
+      10 draft / sign-in
+      9 draft+narrowing / draft-live
+      6 narrowing / sign-in
+      5 agents+draft / sign-in
+      3 agents+narrowing / sign-in
+      3 agents+draft+narrowing / sign-in
+      3 narrowing / other
+      3 agents / foreign-cite
+      2 agents+narrowing / order
+      2 agents / count
+      2 narrowing / count
+      2 narrowing / voices-cited
+      2 agents / two-of-a-mark
+      1 agents+narrowing / self-lend
+      1 agents / uncited-ownership
+      1 agents+narrowing / other
+      1 agents / voices-cited
+      1 agents+narrowing / voices-cited
+      1 agents+draft / two-of-a-mark
+  new kinds, acts not built, by kind: {"an upload: a hold on bytes" 41}
 FAILED 9. On generated histories of 10,000 acts in all, the same; and the run prints how many acts were "not built", by kind.
 
 == What each side reads of the other
   the Lean side: `machine ask`, run with an empty environment in an empty folder with the 5873 lines of the Pairs cases on its standard input, gives the same answers as in the harness; the files it opened: /dev/urandom, /etc/ld.so.cache, /lib/x86_64-linux-gnu/libc.so.6, /lib/x86_64-linux-gnu/libdl.so.2, /lib/x86_64-linux-gnu/libm.so.6, /lib/x86_64-linux-gnu/libpthread.so.0, /lib/x86_64-linux-gnu/librt.so.1, /proc/sys/vm/overcommit_memory, /proc/version_signature, /sys/devices/system/cpu/online, /sys/kernel/mm/transparent_hugepage/enabled, /usr/lib/locale/locale-archive
-  the Clojure side read 29 files in this run: proofs/compare/builds.edn, proofs/compare/histories/f1-she-makes-her-own-lane.txt, proofs/compare/histories/f2-her-lane-made-resting-on-the-base.txt, proofs/compare/histories/f3-a-lend-under-anyone-at-all.txt, proofs/compare/histories/f4-a-lend-and-its-lender-leaves.txt, proofs/compare/histories/f5a-she-makes-a-lane-not-made.txt, proofs/compare/histories/f5b-she-makes-a-lane-another-made.txt, proofs/compare/histories/f6-what-she-gave-after-another-ends-her.txt, proofs/compare/histories/f7-she-hands-her-lane-to-the-system.txt, proofs/compare/histories/g1-make-lane-with-limits.txt, proofs/compare/histories/g2-she-lends-herself-and-leaves.txt, proofs/compare/histories/g3-the-borrower-ends-her-lend.txt, proofs/compare/histories/g4-she-lowers-the-other-owner.txt, proofs/compare/histories/g5-she-leaves-her-lane-to-the-system.txt, proofs/compare/histories/g6-her-read-through-a-lane-she-may-not-see.txt, proofs/compare/histories/h1-system-left-owner.txt, proofs/compare/histories/h1b-system-left-owner-of-her-lane.txt, proofs/compare/histories/h2-agent-ends-its-owner.txt, proofs/compare/histories/h2b-agent-ends-its-owner-alone.txt, proofs/compare/histories/h3-a-yes-for-one-act.txt, proofs/compare/histories/h4-a-lane-made-by-another.txt, proofs/compare/histories/h5-the-systems-limits.txt, proofs/compare/histories/h6-first-person-leaves-the-base.txt, proofs/compare/histories/h7-one-owner-takes-the-lane.txt, proofs/compare/histories/s1-her-lane-and-a-yes.txt, proofs/compare/histories/s2-her-lane-two-owners-and-a-lend.txt, proofs/compare/out/sweep-small-1-from-s1-her-lane-and-a-yes.txt, proofs/compare/out/sweep-small-1.txt, /tmp/machine-alone2764015698989452582/trace
+  the Clojure side read 29 files in this run: proofs/compare/builds.edn, proofs/compare/histories/f1-she-makes-her-own-lane.txt, proofs/compare/histories/f2-her-lane-made-resting-on-the-base.txt, proofs/compare/histories/f3-a-lend-under-anyone-at-all.txt, proofs/compare/histories/f4-a-lend-and-its-lender-leaves.txt, proofs/compare/histories/f5a-she-makes-a-lane-not-made.txt, proofs/compare/histories/f5b-she-makes-a-lane-another-made.txt, proofs/compare/histories/f6-what-she-gave-after-another-ends-her.txt, proofs/compare/histories/f7-she-hands-her-lane-to-the-system.txt, proofs/compare/histories/g1-make-lane-with-limits.txt, proofs/compare/histories/g2-she-lends-herself-and-leaves.txt, proofs/compare/histories/g3-the-borrower-ends-her-lend.txt, proofs/compare/histories/g4-she-lowers-the-other-owner.txt, proofs/compare/histories/g5-she-leaves-her-lane-to-the-system.txt, proofs/compare/histories/g6-her-read-through-a-lane-she-may-not-see.txt, proofs/compare/histories/h1-system-left-owner.txt, proofs/compare/histories/h1b-system-left-owner-of-her-lane.txt, proofs/compare/histories/h2-agent-ends-its-owner.txt, proofs/compare/histories/h2b-agent-ends-its-owner-alone.txt, proofs/compare/histories/h3-a-yes-for-one-act.txt, proofs/compare/histories/h4-a-lane-made-by-another.txt, proofs/compare/histories/h5-the-systems-limits.txt, proofs/compare/histories/h6-first-person-leaves-the-base.txt, proofs/compare/histories/h7-one-owner-takes-the-lane.txt, proofs/compare/histories/s1-her-lane-and-a-yes.txt, proofs/compare/histories/s2-her-lane-two-owners-and-a-lend.txt, proofs/compare/out/sweep-small-1-from-s1-her-lane-and-a-yes.txt, proofs/compare/out/sweep-small-1.txt, /tmp/machine-alone17405048629052069921/trace
   its classpath: proofs/compare/src proofs/compare/out/builds/B/src-store proofs/compare/out/builds/C/src-store proofs/compare/out/builds/D/src-store proofs/compare/out/builds/E/src-store proofs/compare/out/builds/F/src-store src-store test-store /home/sid/.m2/repository/org/clojure/clojure/1.12.4/clojure-1.12.4.jar /home/sid/.m2/repository/org/clojure/core.specs.alpha/0.4.74/core.specs.alpha-0.4.74.jar /home/sid/.m2/repository/org/clojure/spec.alpha/0.5.238/spec.alpha-0.5.238.jar
   it reaches the Lean only through proofs/.lake/build/bin/machine (softland.compare.conform.machine/run-machine): the text of the cases in, the text of the answers out
 PASSED 10. The Lean side's program reads nothing but the text of a case, and the Clojure side reads nothing of the Lean but the text of its answers.
@@ -1997,8 +2757,8 @@ RED 7. shown failing on the copy without that rule
       q run run
       end
 RED 8. shown failing on the copy without that rule
-  sentence 9: build F, src-store/softland/store/gate/allowed.clj, without the rule that close refuses levels 1 to 3 in a closed lane, on the histories generated from seed 20261215: 86 histories differ where the builds themselves do not (or at an earlier act)
-  RED [:answer "judged.refused.close" "judged.taken" [[:row] []]]: 34 histories; smallest:
+  sentence 9: build F, src-store/softland/store/gate/allowed.clj, without the rule that close refuses levels 1 to 3 in a closed lane, on the histories generated from seed 20261215: 95 histories differ where the builds themselves do not (or at an earlier act)
+  RED [:answer "judged.refused.close" "judged.taken" [[:row] []]]: 36 histories; smallest:
     at act 1: the machine says "judged.refused.close", the step says "judged.taken"
       case h30~0.1~1.1~2.1~3.1~4.1
       item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
@@ -2026,4 +2786,4 @@ FAILED 7
 FAILED 8
 FAILED 9
 PASSED 10
-EXIT 1
+exit 1
