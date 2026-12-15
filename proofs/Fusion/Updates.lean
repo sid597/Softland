@@ -2217,8 +2217,8 @@ private theorem personMakers_map_eq (ended : List Id) (p : Nat) :
         (fun _ => Party.person p) =
       (((xs.filter (fun it => it.kind == .maker && !ended.contains it.id)).filterMap (fun it =>
         match it.holder with
-        | .person q => some (Party.person q, q)
-        | _ => none)).filter (fun m => m.2 == p)).map (·.1)
+        | .person q => some (it.id, Party.person q, q)
+        | _ => none)).filter (fun m => m.2.2 == p)).map (·.2.1)
   | [] => rfl
   | r :: rs => by
     simp only [List.filter_cons]
@@ -2438,7 +2438,7 @@ theorem pushSnapshot_preserves_lt (bt : BaseTables) (tb : LaneTables) (touched :
 private theorem personStanding_empty_of_not_mentioned (pol : Policy) (p : Nat)
     (hno_si : p ∉ pol.signedIn)
     (hno_k : p ∉ pol.keys.map (·.1))
-    (hno_m : p ∉ pol.makers.map (·.2)) :
+    (hno_m : p ∉ pol.makers.map (·.2.2)) :
     PersonStanding.ofPolicy pol p = {} := by
   unfold PersonStanding.ofPolicy
   have hsi : pol.signedIn.contains p = false := by
@@ -2450,7 +2450,7 @@ private theorem personStanding_empty_of_not_mentioned (pol : Policy) (p : Nat)
     intro k hkm hkp
     simp only [beq_iff_eq] at hkp
     exact hno_k (List.mem_map.mpr ⟨k, hkm, hkp⟩)
-  have hm : (pol.makers.filter (fun m => m.2 == p)) = [] := by
+  have hm : (pol.makers.filter (fun m => m.2.2 == p)) = [] := by
     rw [List.filter_eq_nil_iff]
     intro m hmm hmp
     simp only [beq_iff_eq] at hmp
@@ -2469,7 +2469,7 @@ private def pushAllPersonsStep (allPersons : List Nat) (bt : BaseTables) (pol : 
 theorem ofBaseRecord_matches (base : BaseRecord) :
     BaseMatches base (BaseTables.ofBaseRecord base) := by
   let allPersons := dedupNat (base.flatMap (fun pol =>
-    pol.signedIn ++ pol.keys.map (·.1) ++ pol.makers.map (·.2)))
+    pol.signedIn ++ pol.keys.map (·.1) ++ pol.makers.map (·.2.2)))
   have hnd : allPersons.Nodup := nodup_dedupNat _
   change BaseMatches base (base.foldl (pushAllPersonsStep allPersons) {})
   suffices hsub : ∀ (pre : BaseRecord),
@@ -2539,13 +2539,13 @@ theorem ofBaseRecord_matches (base : BaseRecord) :
           · simp only [hp, ↓reduceIte, htip, latestAtOrBefore_snoc_self]
           · simp only [hp, Bool.false_eq_true, ↓reduceIte, hnot_empty p hp]
             have hnot_flat : p ∉ base.flatMap (fun pol' =>
-                pol'.signedIn ++ pol'.keys.map (·.1) ++ pol'.makers.map (·.2)) :=
+                pol'.signedIn ++ pol'.keys.map (·.1) ++ pol'.makers.map (·.2.2)) :=
               fun hm => hp (mem_dedupNat.mpr hm)
-            have hnot_pol : p ∉ pol.signedIn ++ pol.keys.map (·.1) ++ pol.makers.map (·.2) :=
+            have hnot_pol : p ∉ pol.signedIn ++ pol.keys.map (·.1) ++ pol.makers.map (·.2.2) :=
               fun hm => hnot_flat (List.mem_flatMap.mpr ⟨pol, hpol_mem, hm⟩)
             have h1 : p ∉ pol.signedIn := fun h => hnot_pol (List.mem_append_left _ (List.mem_append_left _ h))
             have h2 : p ∉ pol.keys.map (·.1) := fun h => hnot_pol (List.mem_append_left _ (List.mem_append_right _ h))
-            have h3 : p ∉ pol.makers.map (·.2) := fun h => hnot_pol (List.mem_append_right _ h)
+            have h3 : p ∉ pol.makers.map (·.2.2) := fun h => hnot_pol (List.mem_append_right _ h)
             rw [personStanding_empty_of_not_mentioned pol p h1 h2 h3]
             rfl
     · intro p hp

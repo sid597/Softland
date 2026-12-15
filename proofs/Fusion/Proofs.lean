@@ -133,6 +133,13 @@ private theorem makers_contains_eq (who : Party) (p : Nat) :
         List.contains_cons, h2, Bool.false_or]
       exact makers_contains_eq who p rest
 
+/-- `makers` holds triples since run 3 (law 55: the id of the right in the base). -/
+private theorem makers3_contains_eq (who : Party) (p : Nat) (ms : List (Machine.Id × Party × Nat)) :
+    ((ms.filter (fun m => m.2.2 == p)).map (·.2.1)).contains who =
+      (ms.map (·.2)).contains (who, p) := by
+  rw [← makers_contains_eq who p (ms.map (·.2)), List.filter_map, List.map_map]
+  rfl
+
 private theorem all_eq_of_ball {α : Type} {f g : α → Bool} {xs : List α}
     (h : ∀ x ∈ xs, f x = g x) : xs.all f = xs.all g := by
   induction xs with
@@ -612,10 +619,18 @@ theorem eval_tableLiveWith {t : Table} {l : Line} {env : (k : TableKey) → Tabl
       have hc : (l.state.started.map (·.id)).contains e = true :=
         List.contains_iff_mem.mpr hm
       rw [hc]; rfl
-  have h3 : (allQuery tableStands a.standsOn).eval env =
-      a.standsOn.all (stands l.state.started l.state.ended) := by
+  have h3 : (allQuery (fun i => do
+        let ok ← tableStands i
+        let it? ← readLane (.item i)
+        pure (ok && !it?.any (·.kind == .row))) a.standsOn).eval env =
+      a.standsOn.all (fun i => ([] : List Id).contains i ||
+        (stands l.state.started l.state.ended i &&
+          !(find l.state.started i).any (·.kind == .row))) := by
     rw [eval_allQuery]
-    exact all_eq_of_ball (fun x _ => eval_tableStands hlane hchain x)
+    exact all_eq_of_ball (fun x _ => by
+      simp only [Query.eval_bind_monad, Query.eval_pure_monad, readLane_eq, Query.eval_read,
+        hlane (.item x), foldLaneVal, eval_tableStands hlane hchain x]
+      rfl)
   have h4 : (allQuery (tableNamesOk m a.place) a.starts).eval env =
       a.starts.all (namesOk m l.state.started a.place) := by
     rw [eval_allQuery]
@@ -624,14 +639,38 @@ theorem eval_tableLiveWith {t : Table} {l : Line} {env : (k : TableKey) → Tabl
   cases a.starts.all (fun st => !(l.state.started.map (·.id)).contains st.id) <;>
     cases distinct (a.starts.map (·.id)) <;>
     cases a.ends.all (fun e => (l.state.started.map (·.id)).contains e && !l.state.ended.contains e) <;>
-    cases a.standsOn.all (stands l.state.started l.state.ended) <;> simp
+    cases a.standsOn.all (fun i => ([] : List Id).contains i ||
+        (stands l.state.started l.state.ended i &&
+          !(find l.state.started i).any (·.kind == .row))) <;> simp
 
 theorem eval_tablePlaced {t : Table} {l : Line} {env : (k : TableKey) → TableVal k}
     (hlane : ∀ k : LaneKey, env (.lane k) = foldLaneVal t l k) (a : Act) :
     (tablePlaced t a).eval env = placed t a l.state.started := by
   unfold tablePlaced placed
-  simp only [Query.eval_bind_monad, Query.eval_pure_monad, eval_ite, eval_allQuery,
-    readLane_eq, Query.eval_read]
+  have hs : (allQuery (fun st => do
+      let lentHere ← if st.hangs then
+          anyQuery (fun j => do
+            let x? ← readLane (.item j)
+            pure (x?.any (·.place == a.place))) st.src.toList
+        else pure false
+      pure <| ((t.entry st.kind).sits.admits a.place || lentHere) &&
+        ((t.entry st.kind).sits != .person ||
+          a.place.owner? == some (if st.holder.isPerson then st.holder else a.sender.who)))
+      a.starts).eval env =
+    a.starts.all (fun st =>
+      ((t.entry st.kind).sits.admits a.place ||
+          (st.hangs && st.src.any (fun j => (find l.state.started j).any (·.place == a.place)))) &&
+        ((t.entry st.kind).sits != .person ||
+          a.place.owner? == some (if st.holder.isPerson then st.holder else a.sender.who))) := by
+    rw [eval_allQuery]
+    apply all_eq_of_ball
+    intro st _
+    cases hh : st.hangs <;> cases hs : st.src <;>
+      simp [hh, hs, Query.eval_bind_monad, Query.eval_pure_monad, eval_ite, eval_anyQuery,
+        readLane_eq, Query.eval_read, hlane (.item _), foldLaneVal]
+  simp only [Query.eval_bind_monad, Query.eval_pure_monad, eval_ite, hs]
+  simp only [eval_allQuery, readLane_eq, Query.eval_read, Query.eval_bind_monad,
+    Query.eval_pure_monad]
   have hfn : a.ends.all (fun e => (env (.lane (.item e))).any (fun it =>
         (t.entry it.kind).sits == .anywhere || it.place == a.place)) =
       a.ends.all (fun e => (find l.state.started e).any (fun it =>
@@ -639,8 +678,10 @@ theorem eval_tablePlaced {t : Table} {l : Line} {env : (k : TableKey) → TableV
     all_eq_of_ball (fun e _ => by rw [hlane (.item e)]; rfl)
   rw [hfn]
   cases a.starts.all (fun st =>
-    (t.entry st.kind).sits.admits a.place &&
-      ((t.entry st.kind).sits != .person || a.place.owner? == some st.holder)) <;> simp
+      ((t.entry st.kind).sits.admits a.place ||
+          (st.hangs && st.src.any (fun j => (find l.state.started j).any (·.place == a.place)))) &&
+        ((t.entry st.kind).sits != .person ||
+          a.place.owner? == some (if st.holder.isPerson then st.holder else a.sender.who))) <;> simp
 
 theorem eval_tableSigned {t : Table} {base : BaseRecord} {l : Line}
     {env : (k : TableKey) → TableVal k} {clamped : Bool}
@@ -775,7 +816,7 @@ theorem eval_tableMustSign {t : Table} {l : Line} {env : (k : TableKey) → Tabl
 
 theorem eval_tableCaused (t : Table) (a : Act) (started : List Item) :
     tableCaused t a (stood a started) = caused t a started := by
-  unfold tableCaused caused releasedHere released
+  unfold tableCaused caused released
   cases a.cause with
   | none => rfl
   | some c =>
@@ -1418,7 +1459,7 @@ theorem eval_tableMayMake {t : Table} {base : BaseRecord} {l : Line}
   apply all_eq_of_ball
   intro s _
   simp only [henv.per_eq nowPt s.person hpt, PersonStanding.ofPolicy]
-  rw [makers_contains_eq a.sender.who s.person, makers_contains_eq (.person s.person) s.person]
+  rw [makers3_contains_eq a.sender.who s.person, makers3_contains_eq (.person s.person) s.person]
 
 private def refuserOwnerOk (t : Table) (base : BaseRecord) (l : Line) (a : Act)
     (now : Stamp) (st : Start) : Bool :=

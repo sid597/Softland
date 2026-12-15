@@ -570,22 +570,30 @@ theorem foldGlobalRules_filterMap (started : List Item)
 
 /-! ### 3. `minChallengeTime` vs. `openChallenges` (`timedOut`) -/
 
+private theorem openChallengesBy_append_singleton (t : Table) (p : Nat)
+    (stops : List FixedAct) (xs : List Item) (it : Item) :
+    openChallengesBy t p stops (xs ++ [it]) =
+      (if answers t p it stops then [] else openChallengesBy t p stops xs) ++
+      (if it.kind == .challenge && it.payload == .body (.person p) then [it] else []) := by
+  induction xs with
+  | nil =>
+    simp only [List.nil_append, openChallengesBy, List.any_nil, Bool.not_false, Bool.and_true]
+    cases answers t p it stops <;>
+      cases (it.kind == .challenge && it.payload == .body (.person p)) <;> rfl
+  | cons hd tl ih =>
+    simp only [List.cons_append, openChallengesBy, List.any_append, List.any_cons, List.any_nil,
+      Bool.or_false, ih]
+    cases hans : answers t p it stops
+    · simp only [Bool.or_false, Bool.false_eq_true, ↓reduceIte]
+      split <;> rfl
+    · simp
+
 private theorem openChallenges_append_singleton (t : Table) (p : Nat)
     (xs : List Item) (it : Item) :
     openChallenges t p (xs ++ [it]) =
       (if answers t p it then [] else openChallenges t p xs) ++
-      (if it.kind == .challenge && it.payload == .body (.person p) then [it] else []) := by
-  induction xs with
-  | nil =>
-    simp only [List.nil_append, openChallenges, List.any_nil, Bool.not_false, Bool.and_true]
-    cases answers t p it <;> cases (it.kind == .challenge && it.payload == .body (.person p)) <;> rfl
-  | cons hd tl ih =>
-    simp only [List.cons_append, openChallenges, List.any_append, List.any_cons, List.any_nil,
-      Bool.or_false, ih]
-    cases hans : answers t p it
-    · simp only [Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-      split <;> rfl
-    · simp
+      (if it.kind == .challenge && it.payload == .body (.person p) then [it] else []) :=
+  openChallengesBy_append_singleton t p FixedAct.all xs it
 
 private theorem answers_holder_person {t : Table} {p : Nat} {it : Item}
     (h : answers t p it = true) : it.holder = .person p := by

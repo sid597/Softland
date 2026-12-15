@@ -249,7 +249,7 @@ def PolicyScalars.ofPolicy (pol : Policy) : PolicyScalars :=
 def PersonStanding.ofPolicy (pol : Policy) (p : Nat) : PersonStanding :=
   { signedIn := pol.signedIn.contains p,
     keys := (pol.keys.filter (fun k => k.1 == p)).map (·.2),
-    makersFor := (pol.makers.filter (fun m => m.2 == p)).map (·.1) }
+    makersFor := (pol.makers.filter (fun m => m.2.2 == p)).map (·.2.1) }
 
 /-! ## Keys and row types -/
 
@@ -580,7 +580,7 @@ arbitrary `BaseRecord`). -/
 def BaseTables.pushPolicy (bt : BaseTables) (pol : Policy) : BaseTables :=
   let pt := bt.tip
   let pols' := bt.policies.put pt (PolicyScalars.ofPolicy pol)
-  let persons := dedupNat (pol.signedIn ++ pol.keys.map (·.1) ++ pol.makers.map (·.2))
+  let persons := dedupNat (pol.signedIn ++ pol.keys.map (·.1) ++ pol.makers.map (·.2.2))
   let pRevs' := persons.foldl (fun m p =>
     let prev := m.getD p []
     m.put p (prev ++ [(pt, PersonStanding.ofPolicy pol p)])) bt.personRevs
@@ -592,7 +592,7 @@ synthetic `BaseRecord`s that drop a person at a later index still record her
 cleared standing at that index. -/
 def BaseTables.ofBaseRecord (base : BaseRecord) : BaseTables :=
   let allPersons := dedupNat (base.flatMap (fun pol =>
-    pol.signedIn ++ pol.keys.map (·.1) ++ pol.makers.map (·.2)))
+    pol.signedIn ++ pol.keys.map (·.1) ++ pol.makers.map (·.2.2)))
   base.foldl (fun bt pol =>
     let pt := bt.tip
     let pols' := bt.policies.put pt (PolicyScalars.ofPolicy pol)
@@ -795,14 +795,25 @@ def tableLiveWith (m : Stale) (a : Act) : TQuery Bool := do
       else (!·) <$> readLane (.ended e)) a.ends
     if !endsOk then pure false
     else
-      let standsOk ← allQuery tableStands a.standsOn
+      let standsOk ← allQuery (fun i => do
+        let ok ← tableStands i
+        let it? ← readLane (.item i)
+        pure (ok && !it?.any (·.kind == .row))) a.standsOn
       if !standsOk then pure false
       else allQuery (tableNamesOk m a.place) a.starts
 
 def tablePlaced (t : Table) (a : Act) : TQuery Bool := do
-  if !a.starts.all (fun st =>
-      (t.entry st.kind).sits.admits a.place &&
-        ((t.entry st.kind).sits != .person || a.place.owner? == some st.holder)) then
+  let startsOk ← allQuery (fun st => do
+      let lentHere ← if st.hangs then
+          anyQuery (fun j => do
+            let x? ← readLane (.item j)
+            pure (x?.any (·.place == a.place))) st.src.toList
+        else pure false
+      pure <| ((t.entry st.kind).sits.admits a.place || lentHere) &&
+        ((t.entry st.kind).sits != .person ||
+          a.place.owner? == some (if st.holder.isPerson then st.holder else a.sender.who)))
+    a.starts
+  if !startsOk then
     pure false
   else
     allQuery (fun e => do
@@ -917,7 +928,7 @@ def tableCaused (t : Table) (a : Act) (mine : List Item) : Bool :=
   | some c =>
     a.sender.who.isReaction && 1 ≤ c.depth && c.depth ≤ t.code.maxCauses &&
       (match c.place with
-       | none => mine.any (fun it => it.kind == .release)
+       | none => false
        | some pl =>
          a.place == pl ||
            mine.any (fun it =>
@@ -977,6 +988,62 @@ def tablePayloadOk (t : Table) (a : Act) (siPt : Nat) (st : Start) :
   | .vault, _ => pure true
   | .maker, _ => pure true
   | _, _ => pure false
+
+def tableGiverByName (who : Party) (it : Item) : TQuery Bool := do
+  let srcByWho ← match it.src with
+    | none => pure false
+    | some g => do
+      let git? ← readLane (.item g)
+      pure (git?.any (fun x => x.holder == who))
+  if !srcByWho then pure false
+  else
+    match it.payload with
+    | .body (.right x) =>
+      let oids ← readLane (.partyOwners who)
+      let hasOwn ← anyQuery (fun oid => do
+        let oit? ← readLane (.item oid)
+        match oit? with
+        | some oit =>
+          if (rightOn oit (.part x.part)).any (fun s => x.within s) then tableStands oid
+          else pure false
+        | none => pure false) oids
+      if hasOwn then pure true
+      else
+        let rids ← readLane (.rightsByHolderPart who x.part)
+        anyQuery (fun rid => do
+          let rit? ← readLane (.item rid)
+          match rit? with
+          | some rit =>
+            if (rightOn rit (.part x.part)).any (fun s => x.within s) then tableStands rid
+            else pure false
+          | none => pure false) rids
+    | _ => pure false
+
+def tableEndBacked (t : Table) (a : Act) (now : Stamp) (mine : List Item) (e : Id) :
+    TQuery Bool := do
+  let it? ← readLane (.item e)
+  match it? with
+  | none => pure false
+  | some it =>
+    anyQuery (fun en =>
+      match en with
+      | .holder => pure (it.holder == a.sender.who)
+      | .giverById =>
+        match it.src with
+        | none => pure false
+        | some g => do
+          let git? ← readLane (.item g)
+          if !git?.any (fun x => x.holder == a.sender.who) then pure false
+          else tableStands g
+      | .giverByName => tableGiverByName a.sender.who it
+      | .lenderAbove => tableLenderAbove a.sender.who e
+      | .recordOwner => pure (a.place.owner? == some a.sender.who && it.place == a.place)
+      | .oneOwner => pure (mine.any (fun x => x.kind == .ownership))
+      | .winning => tableTBacked t a now
+      | .ownerAct => pure ((startsState a).any (fun os => !os.seats.any (fun s => s.id == e)))
+      | .handed =>
+          pure (mine.any (fun h => h.kind == .hand && h.payload == .body (.piece it.kind))))
+      (t.entry it.kind).endedBy
 
 def tableStartBacked (t : Table) (a : Act) (now : Stamp) (siPt : Nat)
     (mine : List Item) (st : Start) : TQuery Bool := do
@@ -1061,6 +1128,8 @@ def tableStartBacked (t : Table) (a : Act) (now : Stamp) (siPt : Nat)
             let tb ← tableTBacked t a now
             pure (tb || mine.any (fun it => it.kind == .hand && it.payload == .body (.piece st.kind)))
           | .herself => pure (mine.any (fun it => it.kind == .ownership))
+          | .ownRecord => pure (a.place.owner? == some a.sender.who)
+          | .mayEnd => anyQuery (tableEndBacked t a now mine) st.src.toList
           | .door => pure (a.sender.who == .system)
           | .nobody => pure false
           | .making =>
@@ -1080,61 +1149,6 @@ def tableStartBacked (t : Table) (a : Act) (now : Stamp) (siPt : Nat)
                 else
                   List.isEmpty <$> readLane (.liveKeys p)
             | _ => pure false
-
-def tableGiverByName (who : Party) (it : Item) : TQuery Bool := do
-  let srcByWho ← match it.src with
-    | none => pure false
-    | some g => do
-      let git? ← readLane (.item g)
-      pure (git?.any (fun x => x.holder == who))
-  if !srcByWho then pure false
-  else
-    match it.payload with
-    | .body (.right x) =>
-      let oids ← readLane (.partyOwners who)
-      let hasOwn ← anyQuery (fun oid => do
-        let oit? ← readLane (.item oid)
-        match oit? with
-        | some oit =>
-          if (rightOn oit (.part x.part)).any (fun s => x.within s) then tableStands oid
-          else pure false
-        | none => pure false) oids
-      if hasOwn then pure true
-      else
-        let rids ← readLane (.rightsByHolderPart who x.part)
-        anyQuery (fun rid => do
-          let rit? ← readLane (.item rid)
-          match rit? with
-          | some rit =>
-            if (rightOn rit (.part x.part)).any (fun s => x.within s) then tableStands rid
-            else pure false
-          | none => pure false) rids
-    | _ => pure false
-
-def tableEndBacked (t : Table) (a : Act) (now : Stamp) (mine : List Item) (e : Id) :
-    TQuery Bool := do
-  let it? ← readLane (.item e)
-  match it? with
-  | none => pure false
-  | some it =>
-    anyQuery (fun en =>
-      match en with
-      | .holder => pure (it.holder == a.sender.who)
-      | .giverById =>
-        match it.src with
-        | none => pure false
-        | some g => do
-          let git? ← readLane (.item g)
-          if !git?.any (fun x => x.holder == a.sender.who) then pure false
-          else tableStands g
-      | .giverByName => tableGiverByName a.sender.who it
-      | .lenderAbove => tableLenderAbove a.sender.who e
-      | .oneOwner => pure (mine.any (fun x => x.kind == .ownership))
-      | .winning => tableTBacked t a now
-      | .ownerAct => pure ((startsState a).any (fun os => !os.seats.any (fun s => s.id == e)))
-      | .handed =>
-          pure (mine.any (fun h => h.kind == .hand && h.payload == .body (.piece it.kind))))
-      (t.entry it.kind).endedBy
 
 def tableBacked (t : Table) (a : Act) (now : Stamp) (siPt : Nat) :
     TQuery Bool := do
