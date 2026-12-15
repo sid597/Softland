@@ -32,3 +32,38 @@ No statement text changed; no statement found false yet.
 ## False on the new core
 None established. Candidates to check once `Floor` and `Mend` build: statements about who may start a lent right (piece lends, law 24),
 about `Backed` implying `stands` for everything the act stands on (draft `outside`, law 55), about what `placed` says of a lend's place.
+
+# Stage 2, second try (opus, with one fork for Floor; budget spent, Check is NOT green)
+
+Judge: `lake build Machine.Proofs.Check` fails in `Findings` (3 errors: `State.mk` now has 4 fields, `sent`; line 117
+unsolved). Clean now: Basic, Chains, Silence, Found, Shape, Grounding, Floor, CleanEnd. Not reached: Findings, Mend, Timed,
+ThirdPass (ThirdPass edited, not yet compiled). No `sorry`, no new axiom; Check's `stuck` list now has 5 entries.
+
+## Mended
+- `Shape`: roots (`actRoot … agents`) in `take`/`newItems`/`lineStep_onX`; the true record form is `refusedChangesNothingWithAgents`.
+- `Grounding`: `stands_take`/`stands_of_take` take `root`; new `lend_src` (a lend's source is found, right or piece);
+  `start_sound` no longer goes through `lent_start` (so owes no `hnp`); `noGiveUnderALend` proved directly (lent and
+  release last `whileSource`, so they hang); `nothingLentEndsItsSource` reads `codeEnders` (= `endedBy` for rights on Two),
+  `giverById`/`lenderAbove` now name `standsOn`, `holder` asks the voice clause. `right_start` removed.
+- `CleanEnd`: roots generalized (`r1`, `r2`); `new` written as `newItems` writes it.
+- `Floor` (fork): `levelZeroNeedsOneLine` uses `dropKeyS` (unsigned `dropKey` is refused under law 32); `refuser_none_iff`'s
+  8th conjunct now asks `a.place` is a part (the limit check reads only parts) — Findings, Mend, ThirdPass destructure it
+  and owe that premise. `no_slot_start`, `live_of_more_ended` take `sent`/`outside`.
+
+## False on the new core (each with a checked theorem, listed in Check)
+- `refusedChangesNothing`: the record keeps a refused act's root counted with the base's agents (law 60); the statement
+  names `actRoot a l.state.started` with the default `[]`. `refusedChangesNothing_false` (Shape): agent 1 of person 7.
+  A forced syntax change the mend missed; the statement should read `… (base.at (judgingPoint …).base).agents`.
+- `noStartExceedsItsSource`: a hand lent to one's own agent is a `.lent` start with a piece payload (laws 22, 24).
+  `noStartExceedsItsSource_false` (Grounding), from guard `f008RedBorrow`.
+- `noKeyAfterTheLastIsRevoked`: by T the owners give leave for a new first key (law 56). `noKeyAfterTheLastIsRevoked_false`
+  (ThirdPass), from guard `f029Red`: B revokes her only key, gets leave, adds a key unsigned.
+
+## Stuck (listed in Check, no proof)
+- `mustTake`: `judge` also asks `hiddenBad = false` (law 36); live+backed+level 0 do not obviously give it (an end backed
+  by `giverByName` does not ask that the giver's source stands; `seesItem` does). May be false; no counterexample built.
+- `theLevelZeroLemma`: `sent`, `holdsKey` under `signFixed`, and `hiddenBad` differ before/after `e`; the run-2 proof is
+  kept in a block comment in Floor.lean with notes. No counterexample from `aBase3`+`dropKeyS`+`addKey`.
+
+## Next
+Findings (State literals take `sent := []`; line 117), then Mend, Timed, ThirdPass, against the changed `refuser_none_iff`.

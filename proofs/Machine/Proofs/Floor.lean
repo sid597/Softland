@@ -84,7 +84,8 @@ theorem refuser_none_iff {a : Act} {v : View} {o : Open} {pol : Policy} {level :
       addsOwners c a o pol = true ∧
       (o = .unmade → a.starts.any (fun st => st.kind == .lane) = true → mayMake pol a = true) ∧
       (o = .closed → level = 0) ∧
-      (2 ≤ level → ∀ n, limitInForce v.limit pol.cap = some n → v.count + a.starts.length ≤ n) ∧
+      (2 ≤ level → (match a.place with | .part _ => true | _ => false) = true →
+        ∀ n, limitInForce v.limit pol.cap = some n → v.count + a.starts.length ≤ n) ∧
       (3 ≤ level → ruled a v pol c = false) := by
   have e : refuser a v o pol level c =
       if c.maxAct < a.starts.length + a.ends.length + a.standsOn.length then some .code
@@ -96,6 +97,9 @@ theorem refuser_none_iff {a : Act} {v : View} {o : Open} {pol : Policy} {level :
         some .policy
       else if o == .closed && 1 ≤ level then some .close
       else if 2 ≤ level &&
+          (match a.place with
+           | .part _ => true
+           | _ => false) &&
           (match limitInForce v.limit pol.cap with
            | some n => n < v.count + a.starts.length
            | none => false) then some .limit
@@ -108,7 +112,7 @@ theorem refuser_none_iff {a : Act} {v : View} {o : Open} {pol : Policy} {level :
   · cases c.refuseEmpty <;> cases ha : a.starts <;> cases hb : a.ends <;> simp
   · cases o <;> simp
   · by_cases ho : o = .closed <;> by_cases hl : level = 0 <;> simp [ho, hl] <;> omega
-  · cases limitInForce v.limit pol.cap <;> simp
+  · cases a.place <;> cases limitInForce v.limit pol.cap <;> simp
 
 /-! ## Must take -/
 
@@ -127,8 +131,9 @@ theorem no_owner_start {t : Table} (ht : t ∈ Two)
 
 /-- Every kind that sits in a slot has a level of at least 1. -/
 theorem no_slot_start {t : Table} (ht : t ∈ Two)
-    {started : List Item} {ended : List Id} {now : Stamp} {si : SignIns} {a : Act}
-    (h : a.level t started = 0) (hb : Backed a started ended now si t = true) :
+    {started : List Item} {sent : List Sent} {ended : List Id} {outside : List Id} {now : Stamp}
+    {si : SignIns} {a : Act}
+    (h : a.level t started = 0) (hb : Backed a started sent ended now si t outside = true) :
     ∀ st ∈ a.starts, st.slot = none := by
   intro st hst
   have h2 := (startBacked_parts ((backed_parts hb).2.1 st hst)).1
@@ -150,40 +155,19 @@ theorem levelAt_zero {t : Table} {s : State} {now : Stamp} {a : Act}
   unfold levelAt
   split <;> simp [h]
 
-/-- Laws 19, 20, 21. -/
-theorem mustTake : Machine.mustTake := by
-  intro t ht base s a h1 h2 h3 h0 h4
-  refine judge_taken_iff.2 ⟨h1, h2, refuser_none_iff.2 ?_⟩
-  have hno := no_owner_start ht h4
-  have hl0 := levelAt_zero (now := judgingPoint t s a) h4
-  refine ⟨h3, fun _ => h0, fun _ => ?_, ?_, ?_, ?_, fun _ => hl0, fun h => by omega,
-    fun h => by omega⟩
-  · have : a.starts.filterMap (fun st => st.slot.map (fun sl => (st.kind, sl))) = [] := by
-      rw [List.filterMap_eq_nil_iff]
-      intro st hst
-      rw [no_slot_start ht h4 h2 st hst]
-      rfl
-    unfold oncePerSlot
-    rw [this]
-    rfl
-  · have h1 : startsState a = none := by
-      unfold startsState
-      rw [List.findSome?_eq_none_iff]
-      intro st hst
-      simp [(hno st hst).1]
-    have h2 : statesOf a = [] := by
-      unfold statesOf
-      rw [List.filterMap_eq_nil_iff]
-      intro st hst
-      simp [(hno st hst).1]
-    simp [checkedStates, h1, h2]
-  · unfold addsOwners
-    rw [List.all_eq_true]
-    intro st hst
-    simp [(hno st hst).2.1]
-  · intro _ hl
-    obtain ⟨st, hst, hk⟩ := List.any_eq_true.1 hl
-    exact absurd (by simpa using hk) (hno st hst).2.2
+/-! `Machine.mustTake` (laws 19, 20, 21) is not proved on the frozen core: it is
+listed as stuck in `Check.lean`. `judge` now also asks `hiddenBad t s a = false`
+(law 36, `hiddenIsMissing` on in `Table.v3`): each id the act ends must be one
+its sender sees. The statement's hypotheses (live, backed, level 0) do not
+obviously give it: an end backed by `.giverByName` reads only that the giver's
+source item was hers, where `seesItem` asks that it still stand. The proof of
+run 2, kept below for the next try, gave the other three parts.
+
+    refine judge_taken_iff.2 ⟨⟨h1, h2, refuser_none_iff.2 ?_⟩, ?hidden⟩
+    -- with `outsideOf` read as `[]`, or the hypotheses widened by monotonicity
+    -- in `outside` (liveWith and startBacked only gain from more of it)
+    ...as in run 2 (commit d7a609cc, this file)
+-/
 
 /-! ## The level-0 lemma
 
@@ -194,16 +178,40 @@ person's further key, where "first" means "while she holds none" (**P15**).
 The table reads "first" as "first ever", and that reads no ended id. -/
 
 theorem live_of_more_ended {m : Stale} {a : Act} {started : List Item} {ended es : List Id}
-    (h : liveWith m a started (ended ++ es) = true) : liveWith m a started ended = true := by
+    {outside : List Id}
+    (h : liveWith m a started (ended ++ es) outside = true) :
+    liveWith m a started ended outside = true := by
   simp only [liveWith, Bool.and_eq_true, List.all_eq_true] at h ⊢
   obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
-  refine ⟨⟨⟨⟨h1, h2⟩, fun e he => ⟨(h3 e he).1, ?_⟩⟩, fun i hi => stands_of_more_ended (h4 i hi)⟩,
-    h5⟩
-  have := (h3 e he).2
-  simp only [Bool.not_eq_true', List.contains_eq_mem, List.mem_append, decide_eq_false_iff_not,
-    not_or] at this ⊢
-  exact this.1
+  refine ⟨⟨⟨⟨h1, h2⟩, fun e he => ⟨(h3 e he).1, ?_⟩⟩, fun i hi => ?_⟩, h5⟩
+  · have := (h3 e he).2
+    simp only [Bool.not_eq_true', List.contains_eq_mem, List.mem_append, decide_eq_false_iff_not,
+      not_or] at this ⊢
+    exact this.1
+  · have := h4 i hi
+    simp only [Bool.or_eq_true, Bool.and_eq_true] at this ⊢
+    rcases this with h | ⟨h, h'⟩
+    · exact .inl h
+    · exact .inr ⟨stands_of_more_ended h, h'⟩
 
+/-! `Machine.theLevelZeroLemma` is not proved on the frozen core: it is listed as
+stuck in `Check.lean`. Three things it did not have to carry in run 2 now
+change between the state before the end `e` and the state after it:
+- `sent` (law 21, fourth pass): an `e` on the fixed path adds an entry, which
+  can stop a clock (`stoppedBySent`); `timedOut`, `bySilence`, `tBacked` and
+  `restsOnSilence` (so `levelAt`) read it. More entries only stop clocks, so
+  each should be monotone the right way, but `startBacked` and `endBacked` read
+  `tBacked` inside matches, and the equality `startBacked_eq` below becomes an
+  implication to be proved through them.
+- `holdsKey` (law 32, fourth pass, `signFixed`) reads `ended`: after `e` ends
+  her key the sender holds none and an act on her keys needs no signature. On
+  `aBase3` with `dropKeyS` and `addKey 800 2 14` both states refuse (the table
+  reads "first key" as first ever), so no counterexample was found that way.
+- `hiddenBad` (law 36) reads `ended` through `seesItem`; more ended ids only
+  make it fail, the right way.
+The run-2 helpers and proof, for the next try. -/
+
+/-
 theorem seatsAccount_eq {a : Act} {started : List Item} {ended es : List Id} {os : OwnerState}
     (h : ∀ it ∈ started, it.kind = .ownership → it.id ∉ es) :
     seatsAccount a started (ended ++ es) os = seatsAccount a started ended os := by
@@ -404,15 +412,18 @@ theorem theLevelZeroLemma : Machine.theLevelZeroLemma := by
         have : maySee s a.sender.who a.place = true := maySee_of_more_ended hm
         simp [viewOf, hm, this]
 
+-/
+
 /-! ## What the lemma does not hold without -/
 
 open Machine.Pairs
 
-/-- In the base B revokes her own key, at level 0. In a lane with signatures
+/-- In the base B revokes her own key, at level 0, signed with that key (law 32,
+fourth pass: `dropKey` unsigned is now refused). In a lane with signatures
 on, B's "I am here" signed with that key is then refused, and A's removal of B
 is taken. -/
 theorem levelZeroNeedsOneLine : Machine.levelZeroNeedsOneLine := by
-  refine ⟨dropKey, lane2, hDrop, removeB [363] 10, ?_⟩
+  refine ⟨dropKeyS, lane2, hDrop, removeB [363] 10, ?_⟩
   decide +kernel
 
 /-- A ends an old voice of her own with a later time stamp. -/

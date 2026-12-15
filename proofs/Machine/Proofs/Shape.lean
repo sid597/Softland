@@ -12,8 +12,18 @@ tables that do not read the record first (`aTakenActIsNotTakenAgainWithoutIds`).
 namespace Machine.Proofs
 open Machine
 
-/-- Laws 2, 54. -/
-theorem refusedChangesNothing : Machine.refusedChangesNothing := by
+/-- Laws 2, 54, as the frozen core keeps the record: the root of a refused act
+is counted with the base's agents (law 60), as `Line.step` writes it. The
+statement `refusedChangesNothing` names `actRoot a l.state.started` with no
+agents, and is false on this core (`refusedChangesNothing_false`). -/
+theorem refusedChangesNothingWithAgents :
+    ∀ (t : Table) (base : BaseRecord) (l : Line) (a : Act),
+      l.answer t base a ≠ .judged .taken →
+      (l.step t base a).state = l.state ∧
+      ((l.step t base a).record = l.record ∨
+        ∃ w, (l.step t base a).record =
+          l.record ++ [⟨a, .refused w, judgingPoint t l.state a,
+            actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩]) := by
   intro t base l a h
   have hs : (l.step t base a).state = l.state := by
     simpa [h] using lineStep_state t base l a
@@ -28,6 +38,35 @@ theorem refusedChangesNothing : Machine.refusedChangesNothing := by
     | refused w => exact .inr ⟨w, rfl⟩
   | again v => intro _; exact .inl rfl
   | used => intro _; exact .inl rfl
+
+/-- An agent's act under an id that is not its own: law 54 refuses it in the
+code's name. -/
+def cxAct : Act := { id := .picked .system 0 0, sender := { who := .agent 1 }, place := .fixed }
+
+/-- A base in which agent 1 is person 7's (law 60). -/
+def cxBase : BaseRecord := [{ agents := [(1, 7)] }]
+
+theorem cx_answer : (Line.mk {} []).answer Table.v3 cxBase cxAct = .judged (.refused .code) := by
+  decide
+
+theorem cx_record : (Line.step Table.v3 cxBase ⟨{}, []⟩ cxAct).record =
+    [⟨cxAct, .refused .code, judgingPoint Table.v3 {} cxAct, .person 7⟩] := by
+  decide
+
+/-- Against `refusedChangesNothing`: the line keeps the refused act with root
+person 7 (the base names agent 1 as hers), where the statement says
+`actRoot a []`, which is agent 1. -/
+theorem refusedChangesNothing_false : ¬ Machine.refusedChangesNothing := by
+  intro h
+  have hn : (Line.mk {} []).answer Table.v3 cxBase cxAct ≠ .judged .taken := by
+    rw [cx_answer]; decide
+  rcases (h Table.v3 cxBase ⟨{}, []⟩ cxAct hn).2 with e | ⟨w, e⟩
+  · rw [cx_record] at e; cases e
+  · rw [cx_record] at e
+    have h7 : Party.person 7 = actRoot cxAct [] := by
+      simpa using congrArg (fun r : List Judged => r.map (·.root)) e
+    revert h7
+    decide
 
 /-- Laws 1, 7. -/
 theorem theStateOnlyGrows : Machine.theStateOnlyGrows := by
@@ -143,7 +182,8 @@ theorem aTakenActIsNotTakenAgainWithoutIds :
   unfold verdictAfter at h1 h2
   rw [List.append_assoc, run_append, List.singleton_append, runL_cons] at h2
   generalize hl : run t base s h = l at h1 h2
-  have hst : (l.step t base a).state = l.state.take a (judgingPoint t l.state a) := by
+  have hst : (l.step t base a).state = l.state.take a (judgingPoint t l.state a)
+      (actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents) := by
     rw [lineStep_state, step_taken h1]
     simp [answer_of_not_idsOnce hid, h1]
   obtain ⟨g1, g2⟩ := runL_grows t base (l.step t base a) h'
@@ -207,12 +247,13 @@ theorem passed_step {t : Table} {base : BaseRecord} {x : Id} {s : State} (a : Ac
     rw [step_taken ht]
     refine ⟨it, find_append hf, ?_⟩
     rw [take_started]
-    have hn : it.id ∉ (newItems a (judgingPoint t s a)).map (·.id) := by
+    have hn : it.id ∉ (newItems a (judgingPoint t s a) (actRoot a s.started (base.at (judgingPoint t s a).base).agents)).map (·.id) := by
       rw [newItems_ids]
       intro hm
       obtain ⟨st, hst, e⟩ := List.mem_map.1 hm
       exact l1 st hst (e ▸ List.mem_map.2 ⟨it, find_mem hf, rfl⟩)
-    cases hc : isLatest (s.started ++ newItems a (judgingPoint t s a)) it with
+    cases hc : isLatest (s.started ++ newItems a (judgingPoint t s a)
+        (actRoot a s.started (base.at (judgingPoint t s a).base).agents)) it with
     | false => rfl
     | true => rw [(isLatest_append hn hc).1] at hl; cases hl
   · rw [step_refused ht]
@@ -246,18 +287,24 @@ theorem ownerActOn_spec {t : Table} {base : BaseRecord} {x : Id} {s : State} {a 
     · rw [step_taken ht]
       refine ⟨it, find_append hf, ?_⟩
       rw [take_started]
-      have hni : it.id ∉ (newItems a (judgingPoint t s a)).map (·.id) := by
+      have hni : it.id ∉ (newItems a (judgingPoint t s a) (actRoot a s.started (base.at (judgingPoint t s a).base).agents)).map (·.id) := by
         rw [newItems_ids]
         intro hm
         obtain ⟨st', hst', e⟩ := List.mem_map.1 hm
         exact l1 st' hst' (e ▸ List.mem_map.2 ⟨it, find_mem hf, rfl⟩)
-      cases hc : isLatest (s.started ++ newItems a (judgingPoint t s a)) it with
+      cases hc : isLatest (s.started ++ newItems a (judgingPoint t s a)
+        (actRoot a s.started (base.at (judgingPoint t s a).base).agents)) it with
       | false => rfl
       | true =>
         have he := (isLatest_append hni hc).2
-        have : ({ st with place := a.place, stamp := judgingPoint t s a } : Item) ∈
-            slotItems (newItems a (judgingPoint t s a)) it.kind it.place it.slot :=
-          mem_slotItems.2 ⟨List.mem_map.2 ⟨st, hst, rfl⟩, by rw [h1]; exact hk, h2.symm, h3.symm⟩
+        obtain ⟨y, hy, hyk, hyp, hys⟩ : ∃ y ∈ newItems a (judgingPoint t s a)
+            (actRoot a s.started (base.at (judgingPoint t s a).base).agents),
+            y.kind = st.kind ∧ y.place = a.place ∧ y.slot = st.slot :=
+          ⟨_, List.mem_map.2 ⟨st, hst, rfl⟩, rfl, rfl, rfl⟩
+        have : y ∈ slotItems (newItems a (judgingPoint t s a)
+            (actRoot a s.started (base.at (judgingPoint t s a).base).agents)) it.kind it.place it.slot :=
+          mem_slotItems.2 ⟨hy, by rw [hyk, h1]; exact hk, by rw [hyp]; exact h2.symm,
+            by rw [hys]; exact h3.symm⟩
         rw [he] at this
         cases this
 
@@ -276,7 +323,8 @@ after which `x` has passed. -/
 theorem lineStep_onX {t : Table} {base : BaseRecord} {x : Id} (l : Line) (a : Act) :
     ((l.step t base a).record.filter (onX x) = l.record.filter (onX x)) ∨
       ((l.step t base a).record.filter (onX x) =
-          l.record.filter (onX x) ++ [⟨a, .taken, judgingPoint t l.state a, actRoot a l.state.started⟩] ∧
+          l.record.filter (onX x) ++ [⟨a, .taken, judgingPoint t l.state a,
+            actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩] ∧
         ¬ Passed x l.state ∧ Passed x (l.step t base a).state) := by
   rw [lineStep_record]
   have hs := lineStep_state t base l a
@@ -286,7 +334,8 @@ theorem lineStep_onX {t : Table} {base : BaseRecord} {x : Id} (l : Line) (a : Ac
   | judged v =>
     intro hs ht
     rw [List.filter_append]
-    by_cases hv : onX x ⟨a, v, judgingPoint t l.state a, actRoot a l.state.started⟩ = true
+    by_cases hv : onX x ⟨a, v, judgingPoint t l.state a,
+        actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩ = true
     · have hv' := hv
       simp only [onX, Bool.and_eq_true, beq_iff_eq] at hv'
       obtain ⟨rfl, hx⟩ := hv'

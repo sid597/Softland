@@ -21,7 +21,22 @@ two counts add up to the number of statements, which is named here.
 open Lean Elab Command in
 run_cmd do
   /- (statement, why, the theorem that shows it false if it is false) -/
-  let stuck : List (Name × String × Option Name) := []
+  let stuck : List (Name × String × Option Name) := [
+    (``Machine.refusedChangesNothing,
+      "false on edition 2: the record keeps a refused act's root counted with the base's agents (law 60); the statement names actRoot without them",
+      some ``Machine.Proofs.refusedChangesNothing_false),
+    (``Machine.noStartExceedsItsSource,
+      "false on edition 2: a hand is lent to one's own agent as a piece (laws 22, 24), a lent start whose payload is no right (guard f008RedBorrow)",
+      some ``Machine.Proofs.noStartExceedsItsSource_false),
+    (``Machine.noKeyAfterTheLastIsRevoked,
+      "false on edition 2: by T the owners give a person who holds no key leave to add a new first key (law 56, guard f029Red)",
+      some ``Machine.Proofs.noKeyAfterTheLastIsRevoked_false),
+    (``Machine.mustTake,
+      "stuck: judge now also asks hiddenBad = false (law 36); the statement's live, backed, level 0 do not obviously give it (an end backed by giverByName)",
+      none),
+    (``Machine.theLevelZeroLemma,
+      "stuck: sent, holdsKey under signFixed, and hiddenBad now differ between the states before and after e; the run-2 proof is kept commented in Floor.lean",
+      none)]
   let statements : Nat := 75
   let env ← getEnv
   let some idx := env.getModuleIdx? `Machine.Statements | throwError "no Machine.Statements"

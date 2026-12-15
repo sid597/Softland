@@ -1,4 +1,5 @@
 import Machine.Proofs.Timed
+import Machine.Edition2Pairs
 
 /-!
 # Item 10: what the third pass adds
@@ -622,25 +623,26 @@ theorem onlyAPersonAddsHerKey : Machine.onlyAPersonAddsHerKey := by
   obtain ⟨p, h1, h2, -⟩ := ownKey_start (by rw [hk]; rfl) hb
   exact ⟨by rw [h1, h2], p, h2⟩
 
-/-- Law 56, with "first" read as "first ever" (P15). -/
-theorem noKeyAfterTheLastIsRevoked : Machine.noKeyAfterTheLastIsRevoked := by
-  rintro base s a p hj ⟨st, hst, hk, hh⟩ ⟨it, hit, hik, hih⟩
-  have hb := (backed_parts (judge_taken hj).2.1).2.1 st hst
-  obtain ⟨q, hq1, hq2, hq3⟩ := ownKey_start (by rw [hk]; rfl) hb
-  rw [hh] at hq1
-  cases hq1
-  rcases hq3 with hs | hs
-  · unfold signed at hs
-    rw [hq2] at hs
-    cases hkey : a.sender.key with
-    | none => simp [hkey] at hs
-    | some k =>
-      simp only [hkey, List.contains_iff_mem] at hs
-      exact ⟨k, rfl, hs⟩
-  · have hfk : Table.v3.firstKeyEver = true := rfl
-    simp only [hfk, Bool.true_or, Bool.and_true, List.any_eq_false, Bool.and_eq_true,
-      beq_iff_eq, not_and] at hs
-    exact absurd hih (hs it hit hik)
+/- Law 56, with "first" read as "first ever" (P15): false on edition 2, where
+the owners may give by T a person who holds no key leave to add a new first key
+(law 56, closed in the sitting). The history is the guard `f029Red` of
+`Edition2Pairs`: B revokes her only key, the owners give her leave by T, and
+she adds a new key, unsigned. The old proof is kept in git (commit d7a609cc). -/
+open Machine.Pairs Machine.LawsPairs Machine.Edition2Pairs in
+def keyLeavePre : List Act := [f029Drop] ++ f029AC f029Leave
+
+open Machine.Pairs Machine.LawsPairs Machine.Edition2Pairs in
+theorem keyAfterLeave_taken :
+    judge Table.v3 (runBase .v3 aBase3 keyLeavePre).2 (runBase .v3 aBase3 keyLeavePre).1.state
+      (addKey 655 2 22) = .taken := by
+  decide
+
+open Machine.Edition2Pairs in
+theorem noKeyAfterTheLastIsRevoked_false : ¬ Machine.noKeyAfterTheLastIsRevoked := by
+  intro h
+  obtain ⟨k, hk, -⟩ := h _ _ (addKey 655 2 22) 2 keyAfterLeave_taken
+    ⟨_, List.mem_singleton_self _, rfl, rfl⟩ (by decide)
+  cases hk
 
 /-- What `Table.v3` holds of a piece of the base's policy. -/
 theorem piece_entry {k : Kind} (h : isPiece Table.v3 k = true) :
