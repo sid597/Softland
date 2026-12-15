@@ -43,7 +43,21 @@
                        (law 55), read from the base's record at the point's
                        base. Live lets such an id through while the line
                        has not started it. Default: none.
-    :anyones-kinds     the kinds an act stands on whoever holds them (law
+    :names-hers?       fn of the line, the act and those outside ids: each id
+                       the act names as a source, as the item it replaces or
+                       as an item it ends is one she may see (law 59: refused
+                       in the same words as one that is not there, so as
+                       Live). What she may see is standing's, not the line's.
+                       Default: every act.
+    :voice-counts?     fn of the line, the act and an id it stands on: false
+                       only for a voice of another that does not name this
+                       act's content (law 59, \"the voices it counts\"); asked
+                       with Live. Default: every voice.
+    :record-of         fn of a place: whose record it is, or nil. A kind
+                       that `:sits :a-persons-record` sits in its holder's
+                       record (or, with `:whose :sender` in its entry, the
+                       sender's). Default: `[:record who]` is who's.
+    :anyones-kinds    the kinds an act stands on whoever holds them (law
                        59). Default: an owner state and a voice.
     :stale-in-live?    default false (law 39).
     :base?             the line is the base. Default false.
@@ -62,7 +76,11 @@
    :stands?                          live/started-and-not-ended?
    :stale-in-live?                   false
    :outside                          (constantly #{})
-   :base?                            false
+   :names-hers?                      (constantly true)
+   :voice-counts?                    (constantly true)
+   :record-of                        (fn [place] (when (and (vector? place) (= :record (first place)))
+                                                   (second place)))
+   :base?                           false
    :editions                         {}})
 
 (defn inputs [opts]
@@ -168,21 +186,37 @@
                      (cause-chain-short-enough? act max-causes)
                      (cause-in-its-place? line act released?))))))
 
-(defn sits-at? [sits place]
-  (if (= :part sits)
-    (and (vector? place) (= :part (first place)))
+(defn sits-at?
+  "`:part` admits any part and `:a-persons-record` any person's record, as
+  the machine's `Sits.admits`; whose record is `placed?`'s question. Another
+  word admits the place it names."
+  [sits place record-of]
+  (case sits
+    :part             (and (vector? place) (= :part (first place)))
+    :a-persons-record (some? (record-of place))
     (and (some? sits) (= sits place))))
 
 (defn placed?
   "One act, one place (law 57): what it starts sits where its kind sits, or,
   for a lend, where what it is lent from sits; and what it ends sits where
-  the act sits. The place is not the sender's to choose."
-  [line act kinds]
-  (and (every? #(or (sits-at? (get-in kinds [(:kind %) :sits]) (:place act))
-                    (and (:hangs %) (some? (:src %))
-                         (= (:place act) (:place (live/item-of line (:src %))))))
-               (:starts act))
-       (every? #(= (:place act) (:place (live/item-of line %))) (:ends act))))
+  the act sits. A kind of a person's record sits in its holder's record (the
+  core's C6, no fallback to the sender), or the sender's where its entry
+  says `:whose :sender` (\"agent n is hers\"). A narrowing sits where the
+  permission it narrows sits (law 57). The place is not the sender's to
+  choose."
+  [line act kinds record-of]
+  (let [src-here? (fn [st] (and (some? (:src st))
+                                (= (:place act) (:place (live/item-of line (:src st))))))]
+    (and (every? (fn [st]
+                   (let [{:keys [sits whose]} (get kinds (:kind st))]
+                     (and (or (sits-at? sits (:place act) record-of)
+                              (and (:hangs st) (src-here? st)))
+                          (or (not= :narrowing (:kind st)) (src-here? st))
+                          (or (not= :a-persons-record sits)
+                              (= (record-of (:place act))
+                                 (if (= :sender whose) (:sender act) (:holder st)))))))
+                 (:starts act))
+         (every? #(= (:place act) (:place (live/item-of line %))) (:ends act)))))
 
 (defn once-per-slot?
   "An act starts at most one item into a slot."
@@ -226,6 +260,14 @@
 
 ;; ---------------------------------------------------------------- the verdict and the step
 
+(defn names-only-hers?
+  "What the judge's Live asks beside the line's (law 59): every id she names
+  is one she may see, and every voice of another she stands on names this
+  act's content. Standing answers both (`:names-hers?`, `:voice-counts?`)."
+  [line act outside-ids {:keys [names-hers? voice-counts?]}]
+  (and (names-hers? line act outside-ids)
+       (every? #(voice-counts? line act %) (:stands-on act))))
+
 (defn edition-of [editions point]
   (get editions (:edition point)))
 
@@ -237,11 +279,16 @@
   act's form are the first refuser, so an edition's function asks them
   before its other refusers; the frame asks them again of an act the edition
   takes, so that no edition takes what the code refuses."
-  [line act point {:keys [refuse-an-act-that-does-nothing? kinds editions] :as in}]
-  (let [lived (live/live line act (assoc in :outside-ids (set ((:outside in) line act point))))]
+  [line act point {:keys [refuse-an-act-that-does-nothing? kinds editions
+                          names-hers? voice-counts? record-of] :as in}]
+  (let [outside-ids (set ((:outside in) line act point))
+        lived (live/live line act (assoc in :outside-ids outside-ids))]
     (cond
       (not (taken? lived))         lived
-      (not (placed? line act kinds)) [:refused :place]
+      ;; what the judge's Live reads beside the line's Live (law 59): an id
+      ;; she may not see is answered as one that is not there
+      (not (names-only-hers? line act outside-ids in)) [:refused :live]
+      (not (placed? line act kinds record-of)) [:refused :place]
       (cause-fault? line act in)   [:refused :cause]
       :else
       (if-let [judge (edition-of editions point)]

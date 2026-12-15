@@ -347,6 +347,13 @@
                                    (assoc opts :outside (fn [_ _ _] #{500})))))
          (= L (second (answer live-ground (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [32])
                               (assoc opts :outside (fn [_ _ _] #{32})))))
+         ;; an id she may not see, or a voice of another that does not name
+         ;; this act, is answered in Live's name (law 59); standing says which
+         (let [a (act :person.a 3 :starts [(row-start 41 :slot [1 2])] :stands-on [31])]
+           (and (= L (second (answer live-ground a (assoc opts :names-hers? (fn [_ _ o] (contains? o 500))))))
+                (= :taken (second (answer live-ground a (assoc opts :names-hers? (fn [_ _ o] (contains? o 500))
+                                                              :outside (fn [_ _ _] #{500})))))
+                (= L (second (answer live-ground a (assoc opts :voice-counts? (fn [_ _ id] (not= 31 id))))))))
          (= :taken (v (act :person.a 3 :ends [31]))))))
 
 ;; ---------------------------------------------------------------- sentence 11
@@ -404,7 +411,17 @@
          (= :taken (v (at :fixed-path {:id 302 :kind :challenge})))
          (= :taken (v (at :fixed-path {:id 303 :kind :here})))
          (= :taken (v (at [:part 9] (row-start 304 :slot [5 5]))))
-         (= :taken (v (act :person.a 9 :place [:part 1] :ends [1]))))))
+         (= :taken (v (act :person.a 9 :place [:part 1] :ends [1])))
+         ;; a kind of a person's record sits in its holder's (C6); a
+         ;; narrowing sits where the permission it narrows sits (law 57)
+         (let [o (assoc opts :kinds (assoc kinds :key {:sits :a-persons-record} :narrowing {:sits :part}))
+               w #(second (answer owner-ground % o))
+               key {:id 306 :kind :key :holder :person.a}]
+           (and (= :taken (w (at [:record :person.a] key)))
+                (= P (w (at [:record :person.b] key)))
+                (= P (w (at :fixed-path key)))
+                (= :taken (w (at [:part 1] {:id 307 :kind :narrowing :src 1})))
+                (= P (w (at [:part 2] {:id 307 :kind :narrowing :src 1}))))))))
 
 ;; ---------------------------------------------------------------- sentence 13
 
@@ -766,6 +783,7 @@
                                    (and (f line a stands?)
                                         (every? #(stands? line %) (filter integer? (:based-on a))))))}]]
    10 [["an id it starts need not be new" {#'live/starts-new? (constantly true)}]
+       ["standing is not asked what she may see" {#'e/names-only-hers? (constantly true)}]
        ["an id it ends need not stand" {#'live/ends-live? (constantly true)}]
        ["an id it stands on need not stand" {#'live/stood-on-live? (constantly true)}]]
    11 [["an act may add two items to a slot" {#'e/once-per-slot? (constantly true)}]
@@ -776,7 +794,8 @@
        ["a named row is never held to be the latest"
         {#'live/named-latest? (named-latest-copy (fn [line it naming _]
                                                    (or (= :may naming) (live/latest-of-slot? line it))))}]]
-   12 [["an act sits where its sender sends it" {#'e/placed? (constantly true)}]]
+   12 [["an act sits where its sender sends it" {#'e/placed? (constantly true)}]
+       ["a record admits only its own word" {#'e/sits-at? (fn [s p _] (= s p))}]]
    13 [["an act that does nothing is judged" {#'e/does-nothing? (constantly false)}]]
    14 [["anyone may send an act with a cause" {#'e/cause-sent-by-a-reaction? (constantly true)}]
        ["its id need not come from its cause"
