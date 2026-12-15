@@ -1,0 +1,15 @@
+;; The two-node probe of 16 December 2026 (N3): the stand-in module of probe 4
+;; on a real cluster of two nodes with two copies of each task. Rama 1.6.0.
+;; The cluster is made by ./cluster.sh; a run is started by ./run.sh, behind
+;; the one cluster lock. It requires nothing of the store's tree and nothing
+;; of the other probes. A probe is not a design.
+{:paths ["src"]
+ :mvn/repos {"nexus-releases" {:url "https://nexus.redplanetlabs.com/repository/maven-public-releases"}}
+ :deps {org.clojure/clojure {:mvn/version "1.12.4"}
+        com.rpl/rama        {:mvn/version "1.6.0"}}
+ :aliases {;; the table of probe 4 for one number of tasks: one launch, everything measured
+           :measure {:jvm-opts ["-Xmx2g"] :main-opts ["-m" "twonode.measure"]}
+           ;; question 11: the order of a lane's acts when a batch fails
+           :q11 {:jvm-opts ["-Xmx2g"] :main-opts ["-m" "twonode.q11"]}
+           ;; how many acts one task thread carries in a second
+           :load {:jvm-opts ["-Xmx2g"] :main-opts ["-m" "twonode.load"]}}}
