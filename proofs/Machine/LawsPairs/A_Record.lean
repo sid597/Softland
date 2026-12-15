@@ -1,4 +1,5 @@
 import Machine.LawsDefs
+import Machine.Laws.A_Record
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
 
@@ -33,6 +34,11 @@ def agentsC : BaseRecord := [{ pol0 with agents := [(9, 3)] }]
 -- once: a held id is not judged again, the same act or another thing
 #guard (lineOf [g1, aRow]).step .v3 b0 aRow == lineOf [g1, aRow] &&
   (lineOf [g1, aRow]).step .v3 b0 aRow' == lineOf [g1, aRow]
+-- one under an id not its sender's own is refused, uses no id, and A's own
+-- act under that id is then judged as before (Mallory cannot squat it)
+#guard (lineOf [g1]).answer .v3 b0 dAsA == .judged (R .code) &&
+  ((lineOf [g1]).step .v3 b0 dAsA).answer .v3 b0 aRow == (lineOf [g1]).answer .v3 b0 aRow &&
+  ((lineOf [g1]).step .v3 b0 dAsA).state == (lineOf [g1]).state
 -- every act: one under an id not its sender's own is judged and kept
 #guard (lineOf [dAsA]).record.length == 1 &&
   (lineOf []).answer .v3 b0 dAsA == .judged (R .code)
@@ -124,6 +130,12 @@ def sAt1 : State := (run .v3 b5 lane3 hSeen₂).state
 -- says at point 0; one that says another thing at point 1 gives another
 #guard judgingPoint .v3 sAt1 blindRow == { base := 1 }
 #guard judge .v3 b5 sAt1 blindRow == R .limit
+-- the base is read at the judging point: a base that differs only below it
+-- gives the same verdict; and another place's clock does not move it
+#guard judge .v3 b5 sAt1 blindRow ==
+  judge .v3 [{ pol0 with cap := some 0 }, (b5.getD 1 pol0)] sAt1 blindRow
+#guard judge .v3 b0 { sAt1 with reached := (.part 6, { base := 9 }) :: sAt1.reached } blindRow ==
+  judge .v3 b0 sAt1 blindRow
 #guard judge .v3 [{ pol0 with ways := [] }, { pol0 with cap := some 0 }] sAt1 blindRow == R .limit
 #guard judge .v3 [{ pol0 with cap := some 0 }, { pol0 with cap := some 5 }] sAt1 blindRow == T
 
@@ -225,6 +237,12 @@ def order₃ : List Arrival :=
   run .v3 b0 lane3 [g1, dRow, aRow, aRow'] == run .v3 b0 lane3 [g1, dRow, aRow] &&
   run .v3 b0 lane3 [g1, dRow, aRow, { dRow with stamp := { base := 3 } }] ==
     run .v3 b0 lane3 [g1, dRow, aRow]
+-- the same "I am here" signed again with another key: the same signed digest;
+-- the frozen core keeps the key in `Act.sent` and gives it `.used`
+-- (the statement is false on the frozen core: next-edition.md)
+#guard Machine.Laws.Act.signedDigest hereA == Machine.Laws.Act.signedDigest { hereA with sender := { hereA.sender with key := some 99 } } &&
+  (run .v3 [pol0] lane3s [hereA]).answer .v3 [pol0]
+    { hereA with sender := { hereA.sender with key := some 99 } } == .used
 -- an act under an id that is not its sender's own uses no id, and is judged
 -- again each time; and where the line reads no record, a resend is judged again
 #guard !dAsA.idOk && (run .v3 b0 lane3 [dAsA, dAsA]).record.length == 2

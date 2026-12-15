@@ -15,7 +15,10 @@ table keeps no ids, every act is. "Once": an act under an id of its sender's
 own that the line holds is not judged again and changes nothing. "Every
 act": any other act that arrives is judged, also one under an id that is not
 its sender's own or with a cause that is not true (how is the core's rule,
-L26), and so is kept.
+L26), and so is kept; and it is refused, never taken. A refused act leaves
+the state as it was. An act under an id that is not its sender's own uses no
+id: after it, the line answers any act as it did before (law 54, "nobody
+else can use her ids"; after neon, second round).
 `refusedChangesNothing` lets a refused act leave the record as it was; this
 does not. Claimed for every table. -/
 def everyJudgedActIsKept : Prop :=
@@ -28,7 +31,15 @@ def everyJudgedActIsKept : Prop :=
       l.answer t base a = .judged (judge t base l.state a)) ∧
     (t.idsOnce = true → a.idOk = true → l.held a.id ≠ none → l.step t base a = l) ∧
     ((t.idsOnce = false ∨ a.idOk = false ∨ l.held a.id = none) →
-      ∃ v : Verdict, l.answer t base a = .judged v)
+      ∃ v : Verdict, l.answer t base a = .judged v) ∧
+    (∀ v : Verdict, l.answer t base a = .judged v → v ≠ .taken →
+      (l.step t base a).state = l.state) ∧
+    (t.idsOnce = true →
+      (a.idOk = false ∨ (l.held a.id = none ∧ t.causes = true ∧
+        a.sender.who.isReaction = true ∧ l.causeOk a = false)) →
+      ∃ w, l.answer t base a = .judged (.refused w)) ∧
+    (∀ b : Act, t.idsOnce = true → b.idOk = false →
+      (l.step t base b).answer t base a = l.answer t base a)
 
 /-- Laws 1, 2, 4. "A second run of the gates over the depots gives the same
 tables." What the three functions read is a fold of the acts that the record
@@ -78,13 +89,24 @@ its own stamp and the clock of its own place. No other place's clock moves it,
 and nothing else of the state does: not what its sender may see. And the
 verdict reads the act's stamp only through that point: the same act under
 another stamp that gives the same point gets the same verdict, whatever the
-base. `theFixedPathIsNotTheSendersChoice` says it of a taken act of the fixed
-path. Claimed for `Table.v3`. -/
+base. The base is read only at that point, never below the act's own stamp:
+two bases that hold the same policy there give the same verdict. And no other
+place's clock moves it: a state whose clocks differ only at other places
+gives the same verdict (after neon, second round). The rules edition is in
+the point but no verdict reads it: the core has one edition of the rules.
+`theFixedPathIsNotTheSendersChoice` says it of a taken act of the fixed path.
+Claimed for `Table.v3`. -/
 def anActIsJudgedAtTheLaterOfItsStampAndItsPlace : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (st : Stamp),
     judgingPoint Table.v3 s a = a.stamp.later (reachedOf s a.place) ∧
     (judgingPoint Table.v3 s { a with stamp := st } = judgingPoint Table.v3 s a →
-      judge Table.v3 base s { a with stamp := st } = judge Table.v3 base s a)
+      judge Table.v3 base s { a with stamp := st } = judge Table.v3 base s a) ∧
+    (∀ base' : BaseRecord,
+      base'.at (judgingPoint Table.v3 s a).base = base.at (judgingPoint Table.v3 s a).base →
+      judge Table.v3 base' s a = judge Table.v3 base s a) ∧
+    (∀ r : List (Place × Stamp),
+      reachedOf { s with reached := r } a.place = reachedOf s a.place →
+      judge Table.v3 base { s with reached := r } a = judge Table.v3 base s a)
 
 /-- Laws 3, 7, 30, 32. "A verdict reads only its own lane's past, the base's
 policy at the point the act is judged at"; "never judges below them". Of the
@@ -134,20 +156,29 @@ def aSecondRunGivesTheSameTables : Prop :=
     w.pointsExist t h₁ = true → w.pointsExist t h₂ = true →
     w.run t h₁ = w.run t h₂
 
+/-- What a signature signs (laws 32, 54): what was sent, without the key the
+signature says. -/
+def Act.signedDigest (a : Act) : Act :=
+  { a.sent with sender := { a.sent.sender with key := none } }
+
 /-- Laws 4, 42, 54 (**pending L25**, for a refused act: that it uses up its
 id). "So a second run does not fire it twice." On a second run
 the core's runner sends again what it sent before. Whatever arrives later
 under an id of its sender's own that the line has met, through a door that
 stamped it anew or with other content, changes nothing: neither the record
 nor the state. The same act is answered with the verdict that was kept;
-another thing under that id gets a word. Claimed for every table that reads
-its record first. -/
+another thing under that id gets a word. "The same act" is the same digest
+of what was sent; the signature, and the key it says, ride beside it (law 32),
+so the same act signed again with another key is the same act. **False on the
+frozen core** (after neon, second round): `Act.sent` keeps `sender.key`, and
+such an act gets `.used`; `next-edition.md`. Claimed for every table that
+reads its record first. -/
 def aResendChangesNothing : Prop :=
   ∀ (t : Table) (base : BaseRecord) (s : State) (h : List Act) (a a' : Act),
     t.idsOnce = true → a.idOk = true → a ∈ h → a'.id = a.id → a'.idOk = true →
     run t base s (h ++ [a']) = run t base s h ∧
     ∃ j, (run t base s h).held a.id = some j ∧
       (run t base s h).answer t base a' =
-        (if j.act.sent == a'.sent then .again j.verdict else .used)
+        (if Act.signedDigest j.act == Act.signedDigest a' then .again j.verdict else .used)
 
 end Machine.Laws
