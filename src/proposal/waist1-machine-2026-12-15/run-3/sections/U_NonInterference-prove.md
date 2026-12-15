@@ -14,14 +14,17 @@ only).
   answers are `.judged T` and `.judged (R .live)`. (`blindReplaces` is
   not needed.)
 
-## Not closed
-- `nonInterferenceForNamesNotHidden`. Not attempted past reading: it asks that
-  the judge, over the 2400-line core, for any history pair whose final lines
-  differ only in hidden material, depends only on what she may see (rules,
-  limit counts, lend chains, `judgingPoint`, `live`/`backed` checks on named
-  ids). That needs a locality lemma for `judge`/`step` over every act kind and
-  rule, with only the end state given (no step-wise relation between h₁ and
-  h₂). It is the large piece; a session that takes it should first try to
-  break it by search over small families (an id she does not name but the
-  judge looks up, e.g. an unnamed start id or a `standsOn` row), since the
-  hypothesis `namesNothingHiddenFrom` reads only `a.named`.
+## Second try (opus): `nonInterferenceForNamesNotHidden` proved false
+File `proofs/Machine/Proofs/Laws/U_NonInterference_Proofs2.lean`, theorem
+`nonInterferenceForNamesNotHidden_false`; built, axioms `[propext]` only.
+Nothing hidden is used: the judge reads `State.sent` (who sent each taken
+fixed-path act, law 21), which `differOnlyInHiddenFor` does not hold equal,
+and a non-owner gets no receipt of an owner's close. `lane3t`; A challenges B;
+A and C give voices for a close and for D's removal of B by silence; the close
+is sent by B (`u2HB`) or by A (`u2HA`). Alike for D (person 4). D's removal at
+time 20: `.judged (R .close)` after `u2HB` (B's close stopped her clock, level
+1), `.judged T` after `u2HA` (rests on silence, level 0). For the next edition:
+the hypothesis needs `sent` (or the record's senders of fixed-path acts) the
+same, or says the fixed path's senders are let through. No id leak found:
+ids the judge finds outside `a.named` (voice content ends and `under`, lend
+chains, `sent` ends) cannot be hidden items, or give level 0 (row, hold).
