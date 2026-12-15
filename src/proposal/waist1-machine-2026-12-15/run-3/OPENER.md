@@ -62,8 +62,8 @@ All paths are from `/mnt/data/projects/Softland`. `R2` is
   sandbox, so `git status` is read after each. `agy usage` prints what is
   left of each limit. As read on 15 December:
   - **Gemini: 8% of the week is left, until 17 December, 15:01 IST.** Neon
-    and carbon draw on the same limit, and carbon's six hours in run 2 took
-    most of it. **This run uses neon at xhigh (`gemini-4-neon-xhigh`) and
+    and carbon draw on the same limit. In run 2 carbon ran against it for
+    5 h 50 min and neon for 30 min; how much each took was not measured. **This run uses neon at xhigh (`gemini-4-neon-xhigh`) and
     never carbon** (Sid, 15 December), and it uses neon only where rule 3
     names it.
   - **Claude through agy: the whole week is left.** `claude-opus-5-5-high`
@@ -280,7 +280,7 @@ And the run is measured against these, in `R3/costs.md`:
 | Longest time a slot stood empty with work ready | 3 h 56 min | under 15 min |
 | Clock, start to end | 7 h 48 min | under 4 h 30 min |
 | Statements broken at the breaker's last round | 69% | under 20% |
-| Gemini's week used | most of it, by carbon | one neon run |
+| Gemini's week used | not measured (carbon 5 h 50 min, neon 30 min) | one neon run, read from `agy usage` before and after |
 
 The targets are a session's, from run 2's measured rates. A target that is
 missed is reported with the reason, and is not a reason to cut a check.
