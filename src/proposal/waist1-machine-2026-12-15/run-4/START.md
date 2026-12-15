@@ -390,5 +390,20 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   level 2 at `b.clj:53`, the fifth round's file mid-edit; its `builds.edn`
   commit took the fifth round's uncommitted D line. Judged with the whole run
   after the fifth round.
+- 22:15 (`date`) The fifth harness round returned (about 9 min, 74 rounds):
+  `1e7d73ea`. By its report: 1 to 6 pass (D at `a04803cb`), 7 the table
+  alone, 8: 4 + 1 + 0 + 3, 9: 258 of 906 and 56 of 252, 10 and 11 pass.
+  Its task (2) (order, other) not read; the h50 fix not made. Its "Round 5"
+  sits before "h50: harness or core" in `harness.md`. Page committed
+  `6ab0e53d`. Runner's own run started
+  (`proofs/.lake/scratch/runner-conform-r5.txt`). Started: the sixth and last
+  harness round (the generator's h50 fix; order and other; every difference
+  left in 8 and 9 sorted into the four kinds).
+- 22:19 (`date`) Runner's `proofs/compare/run conform 20261215` at `1e7d73ea`
+  (`proofs/.lake/scratch/runner-conform-r5.txt`): PASSED 1, 2, 3 (B), 4 (C),
+  5 (D), 6 (E), 10, 11 (the act door); FAILED 7 (F: "0 answered otherwise",
+  the table's two K217 kinds), 8 (4, 1, 0; edition 3 3; 0 under `.v5`), 9
+  (258 of 906). B to F each "0 answered otherwise" on 60,000 to 138,146
+  questions.
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.
