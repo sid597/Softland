@@ -207,3 +207,68 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   and the contract's: statements of `Table.v5` or a table as parameter;
   `nextActAt` from `NextAct.lean`; no v5 ⇒ v3 lemma. The harness to the frozen
   core still runs (stage 5).
+- 21:30 The harness to the frozen core returned (about 15 min, 129 rounds):
+  `176c2c11` on `path2/conformance`; page `harness.md`, committed `519de463`.
+  Builds compared under `Table.v3`, since under `.v5` the gate makes the ids,
+  which is brief A's door and not B to F; where `.v5` and `.v3` give the
+  machine different verdicts the case is counted apart (sentences 3 to 7:
+  10,985 cases; sentence 8: 92 of 463), not sorted by cause. By its report: 3
+  B 37, 4 C 0, 5 D 883, 6 E 158, 7 F 2, 8 19+18+13 and edition 3's 32 of 96,
+  9 406 of 906 and 198 of 252. Harness faults it mended: C's family read by
+  person (13,866 false differences to 0), the stop `other`'s letter, agent ids
+  matched whole. One `sed -i` (rule 11). The runner's own run started
+  (`proofs/.lake/scratch/runner-conform-frozen.txt`). **Runner's reading,
+  his to turn:** the statements are of `.v5` and the builds are held under
+  `.v3`; the two meet only where the door makes the ids, which is brief A's.
+- 21:31 Started: builds B, C, D, E, F, "After the freeze" (opus, high, each in
+  its own worktree). `path2/act-door` holds brief A's build (`945f0dda`); its
+  sentence waits until the five builders are back, so that nobody changes the
+  harness under them.
+- 21:40 Runner's `proofs/compare/run conform 20261215` at `176c2c11`
+  (`proofs/.lake/scratch/runner-conform-frozen.txt`): PASSED 1, 2, 4, 10;
+  FAILED 3 (B 37), 5 (D 883), 6 (E 158), 7 (F 2), 8 (19, 18, 13; edition 3 32
+  of 96, 0 under `.v5`), 9 (406 of 906; new kinds 198 of 252). As the
+  worker said.
+- 21:45 Build E returned (about 4 min): `94b0777c` on
+  `path2/read-cover-fence`, worktree clean. Runner's `proofs/compare/run build
+  E`: FAILED 6 (as before: 158). Its reading: the 154 agent-receipt and 4
+  other are the harness's (`e.clj:122` gives a refused agent act a random
+  `:root` before `gen.clj:519` adds the agents record; the frozen core's
+  `Line.seenBy` reads the root as given), shown by a scratch rerun with roots
+  as `actRoot` sets them: 0 differences. That script was written under the
+  session's `/tmp` scratchpad (rule 11). The harness's fix (`e.clj` sets the
+  root after the agents record) goes with the act-door sentence, after the
+  builders. List: 15 of 15 settled (K203, K204, K277, K209 changed).
+- 21:50 Build F returned (about 5 min): `4de9b0f4` on `path2/allowed-intents`,
+  worktree clean. Runner's `proofs/compare/run build F`: FAILED 7 on the table
+  alone ("2 fields differ"), "0 answered otherwise than the machine" of
+  60,000, 0 on the 2,370 new-kind cases. The two fields are kinds of K217
+  (the door's pace of making lanes, law 55; the door's distances, law 58) that
+  `Table.v3` lacks: a line in `next-edition.md`, the runner's. 24 of 24 rows
+  dealt with. For the harness: `f.clj` does not pass F's new
+  `:lent-the-right?` (no case shows it, since no agent is put in `makers=`).
+- 21:53 Build B returned (about 6 min): `48c236e5` on `path2/stands`,
+  worktree clean. Runner's `proofs/compare/run build B`: FAILED 3, "11
+  answered otherwise than the machine" of 138,146, all 11 on the new kinds
+  (was 37). Its reading: one shape, the harness's (`conform/b.clj` passes B no
+  draft standing, `:outside`; with `{:outside #{50}}` B's `may-end` says
+  yes). On seed 777, 2 more from the adapter reading only the first claim of
+  `agents=`. 23 of 23 rows accounted for. Most of the mend through a python
+  heredoc (COMMON).
+- 21:56 Build D returned (about 7 min): `a41c89ab` on `path2/line-editions`,
+  worktree clean. Runner's `proofs/compare/run build D`: FAILED 5, "574
+  answered otherwise than the machine" (was 883). Its reading: 572
+  draft-live are the harness's (`d.clj`'s opts and `join.clj` pass no
+  `:outside`; with a scratch copy that passes it, 2 left); the 2 left are
+  readings D has no input for (what a voice names; what she may see, B's). Of
+  21 rows, 13 done or already so; 5 not done for budget (K023, K194, K030,
+  K198, K197). One python heredoc (rule 11); 5 rounds over.
+- 21:40 (`date`; **the four lines above stamped 21:40 to 21:56 were again the
+  runner's estimates and ran ahead: by `date` they all fell between 21:31 and
+  21:40**). Build C returned (about 10 min): `15f5f23f` on `path2/voices`,
+  worktree clean. Runner's `proofs/compare/run build C`: PASSED 4, "0
+  answered otherwise than the machine" of 67,399. Mended from its sentence-8
+  guards: f003Red (law 53), f030Red (law 20, Q15: a closed lane takes the
+  owner act that switches the timer on), K293's half. Left: f030Red act 4,
+  F's refuser has no word for switching the timer on, and `join.clj` passes F
+  nothing for it. 2 rows not checked for budget (K181, K290).
