@@ -43,3 +43,4 @@ One line for each start and each return, IST.
 - 15:32 U_NonInterference mend returned: nonInterference mended (hiding by the record's count, any act of hers, F010/F011/F070); new pairs; three of neon's points answered as wrong; P18 pending. Runner's judge clean. Committed.
 - 15:32 J_Limits mend returned: two of three mended (laws 50, 51), one held up; P18 and section L pending; two run-2 proofs no longer fit. Runner's judge clean. Committed.
 - 15:32 I_Beside mend returned: all five mended (F062-F066, laws 46, 47; two gain wellMade); law 52's pending mark dropped (Q3). Runner's judge clean. Committed.
+- 15:32 H_Reactions mend returned: oneCountAppliesToEveryParty mended on neon's three points, one new statement for F061/Q7, two held up; one statement false on the frozen core (countFor counts no release). Runner's judge clean. Committed.

@@ -34,6 +34,27 @@ def dFour : List Act := [1, 2, 3, 4].map (fun c => rowIn (500 + c) (me 4) 5 320 
 -- row is refused, and the count held against her is what her acts started.
 #guard verdicts .v3 b0 lane3 ([limit2, giveW] ++ dFour) == [T, T, T, T, R .limit, R .limit]
 #guard (run .v3 b0 lane3 ([limit2, giveW] ++ dFour)).countedTo (.person 4) (.part 5) == 2
+-- the hypotheses hold together: D's second row is taken, starts a row, and the
+-- limit in force is 2; her count before it is 1, and the row is counted to her
+#guard (lineOf ([limit2, giveW] ++ dFour.take 1)).answer .v3 b0 (rowIn 502 (me 4) 5 320 2) == .judged T
+#guard limitInForce (viewOf .v3 (stateOf ([limit2, giveW] ++ dFour.take 1)) (rowIn 502 (me 4) 5 320 2)).limit
+  (policyFor b0 (stateOf ([limit2, giveW] ++ dFour.take 1)) (rowIn 502 (me 4) 5 320 2)).cap == some 2
+#guard ((stateOf ([limit2, giveW] ++ dFour.take 1)).started.filter (fun it =>
+  it.place == .part 5 && (it.kind == .row || it.kind == .given || it.kind == .lent || it.kind == .release) && it.root == .person 4)).length == 1
+#guard ((stateOf ([limit2, giveW] ++ dFour.take 2)).started.drop
+  (stateOf ([limit2, giveW] ++ dFour.take 1)).started.length).map (·.root) == [.person 4]
+-- a count that the line began with is held too: from the state after D's two
+-- rows, her third is refused
+#guard verdicts .v3 b0 (stateOf ([limit2, giveW] ++ dFour.take 2)) [rowIn 503 (me 4) 5 320 3] == [R .limit]
+-- A's lends to stored reactions in part 5 are counted to her: the third is
+-- refused by the limit of 2
+#guard verdicts .v3 b0 lane3 [limit2, install 330 7 5, install 331 8 5, install 334 9 5] ==
+  [T, T, T, R .limit]
+-- (the core's break, for edition 3) a release is not counted: after A's lend
+-- and her release to reaction 7, her second lend is still taken, where a third
+-- counted thing would be refused
+#guard verdicts .v3 b0 lane3
+  [limit2, install 330 7 5, release 332 (me 1) 101 7 5, install 331 8 5] == [T, T, T, T]
 -- an agent that borrows from D is held against D's count: D's lend and the
 -- agent's first row fill it
 #guard verdicts .v3 b0 lane3
@@ -67,5 +88,16 @@ def dFour : List Act := [1, 2, 3, 4].map (fun c => rowIn (500 + c) (me 4) 5 320 
 -- a release is a lend
 #guard verdicts (v3WithMaxChain 1) b0 lane3 [g1, g2, release 332 (me 4) 301 7 5] == [T, T, T]
 #guard verdicts (v3WithMaxChain 0) b0 lane3 [g1, release 332 (me 4) 301 7 5] == [T, R .backed]
+
+-- storedCodeWritesOnlyWhereItsCauseSat: taken where its cause sat, and in
+-- another part on A's release from the cause's part (the hypotheses hold
+-- together); refused in another part with no release, and from a cause in
+-- another lane even on a release
+#guard (lineOf hReact).answer .v3 b0 fired == .judged T
+#guard fired.cause.isSome && fired.cause.bind (·.place) == some (.part 5)
+#guard (lineOf (hTwoParts ++ [release 332 (me 1) 101 7 5])).answer .v3 b0
+  (react 543 7 aRow 6 331 1 [332]) == .judged T
+#guard (lineOf hTwoParts).answer .v3 b0 (react 543 7 aRow 6 331) == .judged (R .backed)
+#guard (lineOf [install 330 7 5, relA]).answer .v3 b0 fromAfar != .judged T
 
 end Machine.LawsPairs
