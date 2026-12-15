@@ -10,12 +10,8 @@ import Machine.Proofs.Laws.C_StoredCode_Proofs
   an act that starts a row with a row payload is at level at least 3 under
   `levelAt` (`level_ge3`: it rests on no silence and has no timer-on shape), so
   `ruleHit` holds, and a refuser that gives `none` has no rule hit.
-* `aStoredRuleCanOnlyRefuse`: false (`aStoredRuleCanOnlyRefuse_false`). The
-  statement is said of every state, and a state may hold an item that hangs on
-  the fresh rule's id before that id is started. An act standing on such an
-  item is refused `.live` before (its chain is not live) and `.code` after the
-  rule is stored (the chain is live; the act is empty). Its second conjunct is
-  `judge_global` of the first file.
+* `aStoredRuleCanOnlyRefuse`: the negation of its earlier form was here; the
+  statement was restated after it, and `C_StoredCode_Proofs3.lean` takes it.
 
 No `sorry`, no axiom.
 -/
@@ -157,36 +153,10 @@ theorem judge_taken {t : Table} {base : BaseRecord} {s : State} {a : Act}
   | none => intro _; rfl
   | some w => intro h; cases h
 
-/-! The counterexample to `aStoredRuleCanOnlyRefuse`. -/
-
-def cxY : Item :=
-  { id := 1, kind := .given, holder := .system, payload := .body (.num 0), hangs := true,
-    src := some 2, place := .part 0 }
-def cxIt : Item :=
-  { id := 2, kind := .rule, holder := .system, payload := .body (.rule (.rowsAtMost 5)),
-    slot := some (0, 0), place := .part 0 }
-def cxS : State := { started := [cxY] }
-def cxA : Act :=
-  { id := .picked .system 0 0, sender := { who := .system }, place := .part 0, standsOn := [1] }
-
-theorem cx_before : judge Table.v3 [] cxS cxA = .refused .live := by decide +kernel
-theorem cx_after : judge Table.v3 [] { cxS with started := cxS.started ++ [cxIt] } cxA =
-    .refused .code := by decide +kernel
-
 end Machine.Proofs.Laws.CS2
 
 namespace Machine.Proofs.Laws
 open Machine Machine.Proofs.Laws.CS Machine.Proofs.Laws.CS2
-
-/-- Law 13. False on the frozen core: a state may hold an item that hangs on
-the fresh rule's id; storing the rule makes that item's chain live, and an act
-that stood on it is no longer refused `.live` but `.code`. -/
-theorem aStoredRuleCanOnlyRefuse_false : ¬ Machine.Laws.aStoredRuleCanOnlyRefuse := by
-  intro h
-  have := h.1 [] cxS cxA cxIt (.rowsAtMost 5) rfl rfl (by decide) (by decide) (by decide)
-    (Or.inl rfl) (by decide) (by decide) (by simp [cxA])
-  rw [cx_after, cx_before] at this
-  rcases this with e | e <;> cases e
 
 /-- Law 13, as answer 13 left it. -/
 theorem aRuleReadsItsPartThroughWhatTheSenderMaySee :

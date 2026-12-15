@@ -57,3 +57,20 @@ picks the wrong `if`; case on named conditions with `by_cases` and `simp only [h
   A_Record/E_Permissions were remended), or add that no item of `s.started` has `src`/`replaces` =
   `it.id`; the positive proof on that form is still the long one (every read of `started` in `judge`
   unchanged by a fresh rule item outside its slot, except `rulesOf`). No core change needed.
+
+## Third try (opus), on the restated form: `C_StoredCode_Proofs3.lean`, judge clean, no `sorry`, axioms propext/choice/Quot.sound
+- `C_StoredCode_Proofs2.lean`: only the old form's negation taken out (`cxY`..`cx_after`,
+  `aStoredRuleCanOnlyRefuse_false`, its line in the header); it builds again.
+- `aStoredRuleCanOnlyRefuse`: still false (`aStoredRuleCanOnlyRefuse_false`, all hypotheses by `decide`).
+  New road: `chainLength` walks with fuel `started.length + 1`, so one more item lengthens the
+  chain of a lend that hangs on itself (`{id 20, lent, hangs, src 20}`). An agent's draft (first
+  owner state held by `.agent 7`, base `makers := [(20, .agent 7, 1)]`, so `outside = [20]` and 20
+  need not stand) lends from 20 under `maxLends := some 4`: before, chain 3, `3 + 1 ≤ 4`, `.taken`;
+  after storing rule 99 in a fresh slot, chain 4, `.refused .backed` (`cy_before`, `cy_after`).
+- No lane reaches it (a lend hangs on an item started before it). For the mender: say it of
+  reached states, or add that every item that hangs names one started before it (no cycle);
+  then the fuel reads (`chainLength`, `chainLive`, `ancestors` in `seesItem`/`rightNow`/`endBacked`,
+  `rootHolder`) give the same on both sides. The other reads of `started` I looked at (filters by
+  kind, `find` of ids other than the rule's, `maySee`'s `rightOn` of a rule = none, `findIdx`/
+  `dropWhile` positions, voice content ends: rule `endLevel` 0) do not move. The positive proof on
+  such a form is still the long one, not started. No change to `Core.lean` asked.
