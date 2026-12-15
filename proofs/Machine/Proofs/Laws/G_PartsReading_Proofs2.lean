@@ -25,6 +25,12 @@ Proved false (each on a history whose acts are all taken):
   lend that hangs on itself, rows of another part change the verdict.
 
 Not closed: `theCodeDoesNotCheckBasedOn`.
+
+The three negations of the old forms of `aWriteThatNamesNoRowIsTaken`,
+`aStaleWriteIsRefusedByDefault` and `aVerdictNeverReadsThroughLayers` were
+taken out after the remend restated them; their fixtures stay, as witnesses
+of what the old forms missed. The restated forms are taken up in
+`G_PartsReading_Proofs3.lean`.
 -/
 
 open Machine Machine.Pairs Machine.LawsPairs
@@ -103,60 +109,6 @@ example : countFor Table.v3 sW aW = 1 ∧
 theorem rules_of_sW : ∀ x ∈ sW.started, x.kind = .rule → x.place = .part 5 →
     x.payload = .body (.rule (.stale .never)) := by decide +kernel
 
-theorem aWriteThatNamesNoRowIsTaken_false : ¬ Machine.Laws.aWriteThatNamesNoRowIsTaken := by
-  intro h
-  have hj := h wBase sW aW i31 full5 5 stW (.value 1) none none
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
-    (by
-      intro c hc
-      have : (policyFor wBase sW aW).cap = none := by decide +kernel
-      rw [this] at hc; cases hc)
-    (by
-      intro m hm
-      have : sW.limitOf aW.place = some 2 := by decide +kernel
-      rw [this] at hm; cases hm; decide +kernel)
-    (by
-      intro x hx r hk hpl _ hpay
-      rw [rules_of_sW x hx hk hpl] at hpay
-      cases hpay
-      decide +kernel)
-    (by decide +kernel)
-  exact absurd hj (by decide +kernel)
-
-theorem aStaleWriteIsRefusedByDefault_false : ¬ Machine.Laws.aStaleWriteIsRefusedByDefault := by
-  intro h
-  have hj := h.2 wBase sW aS i31 full5 5 stS (.value 1) none none 500 .never
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
-    ⟨i500, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
-    (by decide +kernel)
-    ⟨i21, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-      by decide +kernel⟩
-    (by
-      intro c hc
-      have : (policyFor wBase sW aS).cap = none := by decide +kernel
-      rw [this] at hc; cases hc)
-    (by
-      intro m hm
-      have : sW.limitOf aS.place = some 2 := by decide +kernel
-      rw [this] at hm; cases hm; decide +kernel)
-    (by
-      intro x hx r hk hpl _ hpay
-      rw [rules_of_sW x hx hk hpl] at hpay
-      cases hpay
-      decide +kernel)
-    (by decide +kernel)
-  exact absurd hj (by decide +kernel)
-
 /-! ## A verdict reads the length of `started`: on a state no history reaches,
 a draft lane in which item 77 is a lend held by agent 9 that hangs on itself,
 and 77 is the id the base lists for agent 9's right to make lanes. Agent 9
@@ -177,14 +129,6 @@ example : judge Table.v3 cBase sC aC = .taken ∧
     judge Table.v3 cBase { sC with started := sC.started ++ extraC } aC = .refused .backed := by
   decide +kernel
 
-theorem aVerdictNeverReadsThroughLayers_false : ¬ Machine.Laws.aVerdictNeverReadsThroughLayers := by
-  intro h
-  have hj := h.1 cBase sC aC extraC (by decide +kernel)
-  exact absurd hj (by decide +kernel)
-
 #print axioms replacesNamesARowOfItsCellAndNeedsSee_false
-#print axioms aWriteThatNamesNoRowIsTaken_false
-#print axioms aStaleWriteIsRefusedByDefault_false
-#print axioms aVerdictNeverReadsThroughLayers_false
 
 end Machine.Proofs.GParts2
