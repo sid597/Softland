@@ -10,8 +10,10 @@ No `sorry`, no new axiom, no `native_decide`.
 
 - `aWriteThatNamesNoRowIsTaken`: proved, now that the limit and the cap are
   held against the count with the base's agents, as the judge holds them.
-- `aStaleWriteIsRefusedByDefault`: its second half is false on the frozen
-  core, on a history whose acts are all taken. The statement asks that the
+- `aStaleWriteIsRefusedByDefault`: (the negation of the old form that stood
+  here was taken out after neon's mend; the law is proved in
+  `G_PartsReading_Proofs4.lean`; the fixtures below are kept.) Its old second
+  half was false on the frozen core, on a history whose acts are all taken. The statement asks that the
   sender may see the part (`maySee`, by any right she holds); `startBacked`
   asks, for a row that names a row, that a right she stands on carries see
   (`seeOk`). Person 3 holds a write-only right and a see-only right on part 5
@@ -170,34 +172,5 @@ example : judge Table.v3 xBase sX aX = .refused .backed := by decide +kernel
 
 theorem rules_of_sX : ∀ x ∈ sX.started, x.kind = .rule → x.place = .part 5 →
     x.payload = .body (.rule (.stale .never)) := by decide +kernel
-
-theorem aStaleWriteIsRefusedByDefault_false : ¬ Machine.Laws.aStaleWriteIsRefusedByDefault := by
-  intro h
-  have hj := h.2 xBase sX aX i30 w5 5 stX (.value 1) none none 500 .never
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
-    ⟨x500, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
-    (by decide +kernel)
-    ⟨x21, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-      by decide +kernel⟩
-    (by
-      intro c hc
-      have : (policyFor xBase sX aX).cap = none := by decide +kernel
-      rw [this] at hc; cases hc)
-    (by
-      intro m hm
-      have : sX.limitOf aX.place = none := by decide +kernel
-      rw [this] at hm; cases hm)
-    (by
-      intro x hx r hk hpl _ hpay
-      rw [rules_of_sX x hx hk hpl] at hpay
-      cases hpay
-      decide +kernel)
-    (by decide +kernel)
-  exact absurd hj (by decide +kernel)
 
 end Machine.Proofs.GParts3

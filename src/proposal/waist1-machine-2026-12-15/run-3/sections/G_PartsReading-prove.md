@@ -47,3 +47,13 @@ Judge `timeout 900 lake build Machine.Proofs.Laws.G_PartsReading_Proofs3`: build
 ## Not closed (2)
 - `aVerdictNeverReadsThroughLayers` (first conjunct; `_2` stays proved in the first file): not started. Looked for a break and found none: `Act.named` leaves out a voice's `.names c under` ids, but `under` asks `kind = ownerState`, `endLevel` of a row is 0 as of a missing id, and `voiceSigned` asks `kind = lane`, so extra rows do not move them. Needs the congruence of `liveWith`, `Backed`, `refuser` over `started ++ extra`, plus acyclic fuel (`ancestors`, `rootHolder`, `chainLength` at `started.length + 1`) from `hangsOnEarlier`.
 - `theCodeDoesNotCheckBasedOn`: not started (budget). Still looks true; run 2's `EZBasedOn.lean` congruence to be redone through `liveWith`/`Backed`/`refuser`.
+
+# Fourth try (opus): `G_PartsReading_Proofs4.lean` (namespace `Machine.Proofs.GParts4`), after the remend's "After neon"
+Judge `timeout 900 lake build Machine.Proofs.Laws.G_PartsReading_Proofs4`: builds; axioms propext/choice/Quot.sound only; no `sorry`, no `native_decide`.
+`G_PartsReading_Proofs3.lean`: `aStaleWriteIsRefusedByDefault_false` (the old form's negation, which no longer built) taken out; its fixtures (`hX`, `sX`, `aX`, `stX`, the two `example`s, `rules_of_sX`) and the rest kept; a line in its header says so. Its judge builds.
+## Proved (1)
+- `aStaleWriteIsRefusedByDefault`, both halves (`_1`, `_2`).
+  - First half (never decided before): true. Run 2's `EZReading` route, mended: `stale_latest_mem` (the default `.stale .latest` is among `rulesOf`), `rules_pass` (refuser passed level 3 via `refuser_none_iff`/`ruled`; `level_ge3` copied from `C_StoredCode_Proofs2`, now with `s.sent`), then if she may see the part the rule said "not stale"; if not, `rulesBySee` refused her since the rule reads the part, so that case cannot be.
+  - Second half: straight through `judge` as `aWriteThatNamesNoRowIsTaken` (third try), plus `namesOk` from the named row of the cell and `seeOk` from `q.see = true`; the part's own stale rule (`hru`) keeps the default out of `rulesOf`, so `hrules` covers every rule. The `maySee` hypothesis is not used.
+## Not closed (unchanged, not tried here)
+- `aVerdictNeverReadsThroughLayers` (first conjunct), `theCodeDoesNotCheckBasedOn`.
