@@ -20,3 +20,13 @@ Written from scratch against the frozen core (the run-2 `EZ*` files are not impo
   - part 2: `codeRefusalReadsNoView`.
   - part 3 (for every n, n rows of one person into part p are all taken; witness `lane3`, `b0`, part 5, `rowsN n`): stuck. It needs an induction on n: the state after k rows is `lane3` with k more row items, and the judge on it must be shown `.taken` for row k. That needs `liveWith`, `Backed`, `placed`, `draftStanding`, `viewOf`, `levelAt` and `stands` to be shown unchanged by appended row items of part 5 (and `reached` and the ids to stay clean): a lemma "extra rows of the place change no verdict" that is not in this file. Guards pass for n = 0, 3, 40 (LawsPairs); nothing false was found.
   - A next session: prove `judge_rows_invariant` (appending `.row` items to `started` leaves `judge` of a fresh row of the same sender unchanged, given no limit/rule items), then the induction with `Line.step`.
+
+## Second try (opus): `theCodeHoldsNoLifetimeTotal` proved
+
+File: `proofs/Machine/Proofs/Laws/J_Limits_Proofs2.lean` (namespace `Machine.Proofs.Laws.JL2`), imports the first file and does not change it. Judge: `timeout 900 lake build Machine.Proofs.Laws.J_Limits_Proofs2` clean; `#print axioms`: propext, Classical.choice, Quot.sound only. No `sorry`, no `native_decide`.
+
+- Parts 1, 2: `JL.theCodeHoldsNoLifetimeTotal_firstTwo`.
+- Part 3, witness: base `b0`, state `s0 = { lane3 with reached := [(.part 5, {})] }` (so the reached list is the same before and after each take), part 5, sender `me 1`, rows `rowK c = rowIn (500 + c) (me 1) 5 101 c`.
+- Induction (`run_k`): `run .v3 b0 s0 (rows n) = ⟨SK n, recK n⟩`, where `SK k` is lane3's items ++ k row items and `recK k` is k taken entries. `step_k` from `judge_rowK`, `take_k`, `held_k` (ids 500 + c are fresh in the record).
+- `judge_rowK` piece by piece, the appended rows meeting no filter/find/any that matters: `find_St`, `stands_101`, `fresh`, `live_k`, `draft_person`, `narrowed_k`, `rightNow_k`, `stood_k`, `sb_k`, `backed_k`, `maySee_k`, `view_k` (limit none, rules = the code's default stale rule, rows seen), `openFor_k`, `refuser_k` (no refuser objects at any level: no limit or cap, the stale rule says nothing of a row that replaces nothing). The level is never computed.
+- Not the general lemma the first try suggested (any extra rows leave every verdict alone). This proof is for this witness only.
