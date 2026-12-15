@@ -48,3 +48,10 @@ Machine.LawsPairs.H_Reactions`, from `proofs/`): clean, 15 jobs, after the break
    it. (b) The root is `lawRoot`: a person; an agent per the base (law 60); otherwise the root of
    the lend its first counted start writes under (`src`). Now false of the core on `hDrain` too
    (pair: `lawRoot` gives A, the record has B), written in its docstring.
+
+## After neon (`check-neon-2.md` items 69-71; two checked in Lean)
+
+- `oneCountAppliesToEveryParty`, breaks 1 and 2 (release not counted, `actRoot`): **1, already settled** (proved false in `lawscheck-report.md`, same causes).
+- `oneCountAppliesToEveryParty`, break 3 (a lend at the policy under cap 0 is taken): **3, mended**. Conjunct 1 asks `a.place.isPart` (a limit is per part, law 19); pair: `lendHandToAg9` taken at the policy, a row in a part refused under the same cap.
+- `storedCodeWritesOnlyWhereItsCauseSat` (release whose source right was narrowed to no see): **3, mended, and 2**. The release's giver may see the cause's part now (`maySee`), and its source right still gives see (`rightNow`). The core's `released` takes it, so the statement is now false on the frozen core, marked in its doc; pair `hExfil`; a line in `next-edition.md`.
+- Worked by hand, left: `lawRoot` reads the first counted start only (section L "finer counts"); law 44's chain of causes is `Statements.aChainOfCausesHasAMaximum`, outside this file.

@@ -46,7 +46,8 @@ reaction, the person at the root of its lend"; "no shared pool exists that one
 party can drain for the others".
 
 With the root `lawRoot` at the act's judging point:
-1. an act the line takes that starts a counted thing has the count held to
+1. an act the line takes in a part (a limit is per part, law 19) that starts
+   a counted thing has the count held to
    its root in that part (the state the line began in included), with what it
    starts, within the limit in force;
 2. an act the line refuses by the limit has that count, with what it starts,
@@ -69,7 +70,8 @@ def oneCountAppliesToEveryParty : Prop :=
     let inForce := limitInForce (viewOf Table.v3 l.state a agents).limit
       (policyFor base l.state a).cap
     (l.answer Table.v3 base a = .judged .taken →
-      (∀ n, 0 < k → inForce = some n → heldCount l.state a.place root + k ≤ n) ∧
+      (∀ n, a.place.isPart = true → 0 < k → inForce = some n →
+        heldCount l.state a.place root + k ≤ n) ∧
       ((l.step Table.v3 base a).state.started.drop l.state.started.length).all
         (fun it => !countedKind it.kind || it.root == root) = true) ∧
     (l.answer Table.v3 base a = .judged (.refused .limit) →
@@ -106,14 +108,21 @@ An act with a cause that the line takes is a stored reaction's; its cause sat
 in this lane (a cause in another lane is never taken: such a write goes as an
 intent, law 15); and the act sits in the place of its cause, or its sender
 stands on a release that she holds, that is live, that hangs (is lent), that a
-person gave, and that is from a see on the part of the cause. The line holds
+person gave who may see that part now, that is from a see on it, and whose
+source right still gives see on it after every narrowing (law 45: the release
+"ends when the see it was lent from ends"). The line holds
 the cause, taken, in that part. The state the line began in is asked to hold
 only releases that hang and that a person gave, as the core asks of a release
 it starts (`payloadOk`): the core does not read either when the release is
 stood on.
 
 The core holds no record of what a reaction read: the part of its cause is
-the part it read. Claimed for `Table.v3`. -/
+the part it read. Claimed for `Table.v3`.
+
+**False of the core as it stands** (neon, run 3, checked in Lean): `released`
+reads the release's own payload only, so after the giver's source right is
+narrowed to no see, the reaction still writes into another part on it
+(`hExfil` in `LawsPairs/H_Reactions.lean`). -/
 def storedCodeWritesOnlyWhereItsCauseSat : Prop :=
   ∀ (base : BaseRecord) (s : State) (h : List Act) (a : Act) (c : Cause),
     let l := run Table.v3 base s h
@@ -128,7 +137,9 @@ def storedCodeWritesOnlyWhereItsCauseSat : Prop :=
         ∃ it ∈ l.state.started, it.id ∈ a.standsOn ∧ it.holder = a.sender.who ∧
           it.kind = .release ∧ it.hangs = true ∧
           stands l.state.started l.state.ended it.id = true ∧
-          (∃ p, it.giver = some (.person p)) ∧
+          (∃ p, it.giver = some (.person p) ∧ maySee l.state (.person p) pl = true) ∧
+          (∃ j x r', it.src = some j ∧ find l.state.started j = some x ∧
+            rightNow l.state.started x pl = some r' ∧ r'.see = true) ∧
           ∃ r : Right, it.payload = .body (.right r) ∧ r.see = true ∧ pl = .part r.part)
 
 end Machine.Laws
