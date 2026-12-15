@@ -130,3 +130,4 @@ One line for each start and each return, IST.
 - 15:57 D second half returned (sonnet): of 18, 2 proved, 3 proved false (the breaker's histories), 13 not closed (run 2's helpers no longer fit: codeStarter, sent, openChallengesBy with stops). Runner's build clean. Committed.
 - 15:57 B_Judging remend returned: the two base statements take s.sound beside BaseStart; B_Judging_Proofs2's negations of the BaseStart forms no longer apply, and its _ofSound proofs now prove them. Runner's judge clean. Committed.
 - 15:57 D_Owners remend returned: aVoiceIsItsOwnersOwnAct said of a reachedLane, with a pair; its negation in D_Owners_Proofs no longer applies. Runner's judge clean. Committed.
+- 15:58 B_Judging prove returned: tie (sonnet): the two base statements proved as they now stand (wrappers of the _ofSound proofs), old negations out. Section B settled: 5 proved, 6 proved false, none open. Runner's judge clean. Committed.

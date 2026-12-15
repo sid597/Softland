@@ -37,3 +37,6 @@ File: `proofs/Machine/Proofs/Laws/B_Judging_Proofs2.lean` (namespace `Machine.Pr
 ## For the mender
 - Add `s.sound = true` to both base statements; the `_ofSound` theorems are then their proofs as they stand.
 - The limit statement: count releases in the core's `countFor`, or drop `.release` from `writesCountedTo`; the agent case (above) is still to be checked.
+
+## Remend (the two base statements now take `s.sound = true`)
+In `B_Judging_Proofs2.lean`: the negations `theBaseJudgesAnActByItsNewestPolicy_false` and `aBasePointCountsTheActsThatChangeThePolicy_false` are taken out, with their now-unused fixtures (`give777`, `way777`, `sTwice`, `endTwice`, `rowWay9`, `sTwice_baseStart`, `baseStart_of_all`); `aTakenWriteIsWithinTheLimitInForce_false` and the rest stay. `theBaseJudgesAnActByItsNewestPolicy` and `aBasePointCountsTheActsThatChangeThePolicy` are now theorems (in `Machine.Proofs.BJudging2`) of the statements as they stand, wrapping the `_ofSound` proofs. Judge: `lake build Machine.Proofs.Laws.B_Judging_Proofs Machine.Proofs.Laws.B_Judging_Proofs2` clean (two deprecation warnings only; no `sorry`).
