@@ -14,6 +14,10 @@ open Machine.Pairs
 -- the base holds when it arrives: refused. Before the end it is taken.
 -- (fourth pass, law 7: the two voices make no point)
 #guard (runBase .v3 aBase3 (passBase endWay)).2.length == 2
+-- the hypothesis holds: the base's first state is a deploy's
+#guard aBase3.started.all (fun it => !Laws.isPolicyKind it.kind ||
+  it.place == .policy || (match it.place with | .person _ => true | _ => false))
+#guard aBase3.started.any (fun it => Laws.isPolicyKind it.kind)
 #guard (runBase .v3 aBase3 (passBase endWay ++ [late])).1 ==
   (runBase .v3 aBase3 (passBase endWay)).1.step .v3
     [policyOf (runBase .v3 aBase3 (passBase endWay)).1.state] (late.atBasePoint 2)

@@ -4,6 +4,21 @@ namespace Machine.Laws
 
 /-! ## B. Judging (laws 5 to 9, 54, 59) -/
 
+/-- The kinds the base's policy and its record of the persons are read from
+(`policyOf`). -/
+def isPolicyKind (k : Kind) : Bool :=
+  k == .signInWay || k == .key || k == .lendMax || k == .vault || k == .cap ||
+    k == .globalRule || k == .lanesBy || k == .agentOf || k == .maker
+
+/-- A base's first state as a deploy writes it: every item the policy is read
+from sits in the policy or in a person's record, as the table places it. The
+states a history of the base reaches from it are the reached states (after
+the prove stage: of a state with a policy item in a part, the record can lag
+`policyOf`). -/
+def BaseStart (s : State) : Prop :=
+  ∀ it ∈ s.started, isPolicyKind it.kind = true →
+    it.place = .policy ∨ ∃ p, it.place = .person p
+
 /-- Laws 3, 7, 30. "In the base, an act is judged at its own position in the
 base's line." Whatever base point its door stamped, an act of the base is
 judged by the policy that the base holds when the act arrives, and by nothing
@@ -11,7 +26,7 @@ older: the base's line is what it would be if that policy were its whole
 record. `theBaseAtItsOwnPositionDoesNot` is one case of it. Claimed for
 `Table.v3`. -/
 def theBaseJudgesAnActByItsNewestPolicy : Prop :=
-  ∀ (s : State) (h : List Act) (a : Act),
+  ∀ (s : State) (h : List Act) (a : Act), BaseStart s →
     (runBase Table.v3 s (h ++ [a])).1 =
       (runBase Table.v3 s h).1.step Table.v3 [policyOf (runBase Table.v3 s h).1.state]
         (a.atBasePoint (runBase Table.v3 s h).2.length)
@@ -149,7 +164,7 @@ point exactly when it is taken and its one place is the base's policy or a
 person's record, and the point it adds is the policy after it; an act that
 adds no point leaves the policy as it was. Claimed for `Table.v3`. -/
 def aBasePointCountsTheActsThatChangeThePolicy : Prop :=
-  ∀ (s : State) (h : List Act) (a : Act),
+  ∀ (s : State) (h : List Act) (a : Act), BaseStart s →
     let x := runBase Table.v3 s h
     let y := runBase Table.v3 s (h ++ [a])
     let changes := y.1.record.length = x.1.record.length + 1 ∧

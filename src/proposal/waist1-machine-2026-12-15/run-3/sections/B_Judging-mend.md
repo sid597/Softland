@@ -39,3 +39,7 @@ Law 13 runs a part's rule on what the sender may see, and law 36 hides from her 
 - K4, mended: each id stood on must `stands` (still stands, up its chain), not merely be started. New pair: D's row on 301 is taken, and refused `.live` once 301 is ended.
 - K6, mended: ownership is added to the kinds. The statement stays **false on the frozen core** (the unnamed see right or ownership moves a `.rule` refusal to taken) and stays pending on the question above. Not mended: the by-hand point that an unnamed right of hers being ended is also "nowhere else" (not checked in Lean).
 - Judge after the mend: `lake build Machine.Laws.B_Judging Machine.LawsPairs.B_Judging` clean.
+
+## After the prove stage
+
+- `theBaseJudgesAnActByItsNewestPolicy` and `aBasePointCountsTheActsThatChangeThePolicy` (names kept) now take the hypothesis `BaseStart s`: every item `policyOf` reads from (`isPolicyKind`) sits in the policy or in a person's record. Both statements run `runBase` from `s`, so "a reached state" here means a history run from a start like that, not `run` as in the limit statement. New pair: `aBase3` meets the hypothesis. This assumes no taken act in a part can end a policy item of a well-placed state; that is not checked.
