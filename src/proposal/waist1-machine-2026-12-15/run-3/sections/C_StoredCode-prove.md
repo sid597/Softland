@@ -1,0 +1,44 @@
+# Section C_StoredCode: prove (first try, sonnet, 40 rounds)
+
+File: `proofs/Machine/Proofs/Laws/C_StoredCode_Proofs.lean`. Judge: `lake build
+Machine.Proofs.Laws.C_StoredCode_Proofs` clean, no `sorry`, no axiom.
+
+## Proved (5 of 7)
+- `aRunWithinItsBudgetEnds`, `aRunCostsNoMoreThanItsBudget`,
+  `aRunGivesTheSameValueEveryTime`, `aLaterEditionRunsOldCodeTheSame`: the four
+  Interp statements. They use no constant of the core and go through as they
+  stand (run-2 proofs copied from `ADCode.lean`, unchanged in substance).
+- `aRuleRefusesOnlyARowOfItsOwnPart`: proved, the new conjunct `∃ n, a.place =
+  .part n` included. It holds on the core: a row's entry is `lasts := .untilReplaced`
+  (so `startBacked` needs `¬hangs`), `sits := .part`, so `placed` forces a part
+  (lemma `row_in_part`). The three rule sources come from `rulesOf` as before.
+
+## Proved false
+None found.
+
+## Not closed
+- `aStoredRuleCanOnlyRefuse`: second conjunct (one more global rule) is proved as
+  the lemma `judge_global` (not stated as the conjunct; `base.map` on an empty base
+  is handled). The first conjunct (a fresh rule item in `s.started`) is not tried:
+  it needs that `judge` reads nothing of a fresh `.rule` item except through
+  `rulesOf` (find, stood, placed, ownerState, countFor, isLatest ... each to be
+  shown), a long proof. Not started for budget.
+- `aRuleReadsItsPartThroughWhatTheSenderMaySee`: not assembled into the theorem.
+  Done as lemmas: `rule_none_says` (the fifth part: objects none = true gives some
+  rows with `says`; built from a dummy item, all four rule forms),
+  `judge_rule`, `refuser_rule_hit`, `row_in_part`. Left: the first three
+  conjuncts (`rulesBySee` rfl; `viewOf` rows probably rfl; the four old facts of
+  conjunct 3, old proof in `ADCode.lean` should port) and the last conjunct
+  (`judge ≠ .taken`). For the last: needs `3 ≤ levelAt Table.v3 s now a` for an act
+  that starts a row (`restsOnSilence` false since a lone row start has no owner
+  state; `timerOnShape` false since the content's only start is a row; row level
+  3). A first draft of `level_ge3` hit a heartbeat timeout at `simp [Table.v3,
+  Table.entry]` (use `rfl`/`decide` for `(Table.v3.entry .row).level = .is 3`).
+  Then `refuser = none` contradicts `ruleHit` by `refuser_eq` (in the file).
+
+## Notes for the next file
+Helpers in namespace `Machine.Proofs.Laws.CS`: `refuser_eq` (rfl form of the
+refuser chain, with `ownersBack`, `limitHit`, `ruleHit`), `refuser_global`,
+`judge_global`, `judge_rule`, `refuser_rule_hit`. `split` on `judge`/`refuser`
+picks the wrong `if`; case on named conditions with `by_cases` and `simp only [h,
+↓reduceIte]`, generalizing `outside` and `os`. No core change needed.
