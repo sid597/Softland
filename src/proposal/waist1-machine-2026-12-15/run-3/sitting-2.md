@@ -5,27 +5,30 @@ line is a session's. The page decides nothing: a sort is a session's sort,
 a recommendation is a recommendation, and each is his to turn. Answers go
 into [sitting-2-answers.md](sitting-2-answers.md).
 
+- **Answered, 15 December 2026.** Sid answered every question; his words
+  are in [sitting-2-answers.md](sitting-2-answers.md). Q7 was moved off as
+  not his. Q5, Q6 and Q11 turned after the questions were held against
+  `design-pitfalls`, and Q12 to Q16 came from a second read of every row
+  the first sort had folded away from him ("The second read", below).
 - **Points:** 248, from twelve files of run 2, one row each in the ledger.
-- **His:** 27 rows, and 39 more that repeat them. They make **11
-  questions**.
-- **Not his:** 78 faults go to run 3 (28 more rows repeat them); 20 of
-  the 78 rest on what two or more laws force together, and he can stop
-  any. 10 choices belong to those who use Softland and become data with a
-  default (11 more repeat them). 49 are for later (6 more repeat them),
-  13 of them with nothing left to do.
-- **Time:** about 30 minutes. Q1 to Q4 block run 3: about 12 minutes. Q5
-  to Q7: about 10. Q8 to Q11 are a yes each unless he stops a line.
-- **With 12 minutes only:** Q1 to Q4. Run 3 can start on those.
-- **What to read:** the questions, about 4100 words. The re-sort and the
-  lists at the end are there to check the sort, or to stop a line.
+- **His:** 36 rows, and 43 more that repeat them, in **15 questions**
+  (Q1 to Q6, Q8 to Q16), and one number that comes to him before launch
+  (K044).
+- **Not his:** 79 faults (21 more rows repeat them), 3 of them run 4's
+  and the rest run 3's; 13 rest on what two or more laws force together,
+  and he can stop any. 11 choices belong to those who use Softland and
+  become data with a default (7 more repeat them). 45 are for later
+  (6 more repeat them), 13 of them with nothing left to do.
 
 `R2` is `src/proposal/waist1-machine-2026-12-15/run-2`. A build's report
 is on its branch, e.g. `path2/conformance:R2/builds/G-report.md`.
 
 ## The re-sort
 
-What the tests of `.agents/skills/decision-sitting/SKILL.md` moved. The
-ledger's note on each row has the ground.
+What the tests of `.agents/skills/decision-sitting/SKILL.md` moved in the
+first sort. The ledger's note on each row has the ground. The second read
+moved some of these again: P15 is Q14, P16 is line 1 of Q16, whose count a
+borrower's write goes to is Q12, and P17 (Q7) was moved off.
 
 | What | Ledger | Test | Where it went |
 |---|---|---|---|
@@ -47,13 +50,39 @@ ledger's note on each row has the ground.
 | "The five laws that failed" | K001 to K008 | 11 | Not one item: law 21 is Q4, law 52 is Q3, law 57 is in Q2, laws 55 and 58 are lines of Q8 |
 | P17 | K025 | 5, 10, 12 | Still his (Q7), with the recommendation changed from `PASS-3.md`'s A to C |
 
+## The second read
+
+After the eleven questions were answered, Sid asked whether the sort had
+used his points of view, and then: "It is not only about these 11
+questions. You went through much more than that. And now I'm not sure how
+much confidence I have in the ability of the others that you yourself
+folded." (‹8d302152›). The first sort had held only the questions it wrote
+against the tests of `decision-sitting`, though that page says to run them
+over the whole set, and nobody had run `design-pitfalls`. Four reviewers
+then held the 221 folded rows against both pages, the spectrum questions
+first, each opening a row's source before changing its mark:
+[recheck-1](recheck-1-later-theirs.md) (later and theirs),
+[recheck-2](recheck-2-forced-faults.md) (faults forced by two or more
+laws), [recheck-3](recheck-3-faults.md) (faults against one law),
+[recheck-4](recheck-4-repeats.md) (repeats, and rows with nothing left).
+
+- 42 of the 221 marks changed (19%), and five points were missing from the
+  questions they had been folded into. A second read is not proof: K085 was
+  passed by the slice that held it and caught by the other three.
+- What came to him: Q12 to Q16, and the turns of Q5, Q6 and Q11. The rest
+  moved between fault, data and later and needed no word of his; each
+  changed row's note in the ledger names its slice.
+- The opened session's own run of `design-pitfalls` over the eleven
+  questions found the turns of Q5, Q6 and Q11's row 4.
+
 ## The questions
 
 In the order to take them: first what later questions rest on (Q1, Q2),
 then what blocks the most of run 3 (Q3 to Q6), then Q7, which run 3 can
 leave open, then the doors that open one way (Q9 to Q11). Q8 changes no
 verdict. Names and numbers in a trace are this page's; where
-a trace was run, its file and line are given.
+a trace was run, its file and line are given. Q12 to Q16 came from the
+second read and were answered with the rest.
 
 ### Q1. What an act stands on
 
@@ -143,7 +172,7 @@ at two places.
 in any history). Until then the Lean's two extra places stay, marked.
 **Tests.** 8 (the fixed path would do two jobs), 5, 6; 9: nearly forced
 by 7, 56, 57, and put because law 57's words were his.
-**Ledger.** K005, K020, K034; K012, K048, K078, K082, K084, K181, K199.
+**Ledger.** K005, K020, K034; K012, K048, K078, K082, K084, K114, K181, K199, K215.
 
 ### Q3. Law 52: which owner powers are rules in the code
 
@@ -180,7 +209,8 @@ no law has one today.
 **Waits.** Build C (both built), F's table, the core. Until then both
 readings stay.
 **Tests.** 15 (answer 4), 1, 5 (a road round law 18), 4.
-**Ledger.** K002, K003; K047, K184, K210.
+**Ledger.** K002, K003; K047, K107, K184. K210's laws half is here; its
+table half is a fault.
 
 ### Q4. Law 21: what stops her clock
 
@@ -215,7 +245,8 @@ act. (a) wins if being here should be an act that nothing can refuse.
 both stay.
 **Tests.** 15, 13 (the middle exists for the model's sake); 1: it could
 become a setting of the owner state; what is asked is the default.
-**Ledger.** K001; K007, K011, K070, K178, K188.
+**Ledger.** K001; K011, K070, K178, K188. Section K's line on law 21
+moved to line 2 of Q16.
 
 ### Q5. Whose agent an agent is
 
@@ -252,7 +283,18 @@ an act each.
 **Waits.** Q6, law 24's check in the core, build B's input. Until then
 the base record written by hand stays.
 **Tests.** 15, 5 (a road round the right to give), 14, 6.
-**Ledger.** K037; K099, K167, K171, K245.
+**Turned, after `design-pitfalls` (question 1, one record doing two
+jobs).** As recommended, A's lend in the base said both what scout may do
+for Asha and that scout is Asha's, and laws 24, 43 and 55 read the second.
+The two differ: whose agent an agent is is set once and names one person;
+lends are many, end, and fall with their lender. Case: Mallory lends "make
+lanes for me" to Asha's agent scout in the base; by A's reading scout is
+now hers too, so she lends it see on a part she has no right to give, and
+Asha reads that part through scout. Answered: the base keeps "scout is
+Asha's" as a fact of its own, set only by Asha, apart from what she lends
+it. Until it is kept, a lend to an agent counts as a lend to someone
+else's agent (K171, a fault).
+**Ledger.** K037; K099, K167. A fault rests on it: K171 (K245).
 
 ### Q6. The making act and its lend
 
@@ -294,9 +336,29 @@ exception.
 **Waits.** The core's making act, and the rule that judges its shape,
 which no build wrote. Until then it lends nothing.
 **Tests.** 15, 8 (one act, two jobs), 12, 11.
+**Turned, after `design-pitfalls` (question 5, decided at write where it
+could be drawn at read).** Both options took as given that scout's standing
+in a lane it made has to be written into that lane at making. Answered: the
+making act lends nothing; while the lane is a draft, scout's standing in it
+is read from Asha's lend to it in the base (Q5), which every task's copy
+already holds. When she ends that lend, or takes the draft over, scout's
+standing ends in every draft, with nothing left to revoke. Law 3's list of
+what a verdict reads gains that one lend, read only in a draft the agent
+made.
 **Ledger.** K026; K064, K110.
 
 ### Q7. A release for a write into another lane
+
+**Moved off: forced, not his.** Sid asked: "I'm not sure why Question 7 is
+being asked here. It seems more like a product-related question that we are
+trying to answer here. But why is this the waist1 question? What am I
+missing that would be useful for me to answer your question?" (‹02f40e03›).
+Held again: laws 3, 15, 41 and 45 leave one answer that keeps them all, C
+(test 9); the road it uses, a worker with its own right in lane 2, exists
+already (test 4); nothing kept waits on it (test 6); and P17 came from the
+session whose runner carried the write (test 13). Whether and how Softland
+offers copies across lanes is product, built on that road. He can stop it.
+What follows is the question as it was put.
 
 **Asked.** Stored code read lane 1 and writes into lane 2. Law 45 asks a
 release from a person who may see the source, and lane 2's gate reads
@@ -333,7 +395,8 @@ across lanes must land in the same turn.
 so this one can be left open: run 3 keeps the Lean on B, marked.
 **Tests.** 5, 10, 12 (every option took as given that the runner carries
 the write over), 13.
-**Ledger.** K025; K057, K196, K216.
+**Ledger.** K025, now a fault, forced; K057, K196. K216 is a row of its
+own (later).
 
 ### Q8. Eight lines of LAWS.md that differ from what you were shown
 
@@ -397,7 +460,8 @@ must hold with a margin against attacks nobody can mount today.
 
 **Waits.** Brief A, in run 4; nothing in run 3.
 **Tests.** 6, 9, 14 (a resend through another door).
-**Ledger.** K043, K058; K051, K109, K163.
+**Ledger.** K043, K058; K051, K163. The form of a lane's id moved to
+line 5 of Q16.
 
 ### Q10. The signature (a door that opens one way)
 
@@ -461,79 +525,206 @@ is to be read by the new store.
 
 **Waits.** Briefs A and H, in run 4. In run 3 only K220 needs row 3.
 **Tests.** 6 for each; 2 for rows 3 and 4; 8 for row 1; 15 for row 5.
+**Turned, after `design-pitfalls` and the second read.**
+- Row 4: what a permission covers is one value, a part by default, with one
+  exact act as one value of it, and not a `:place` beside a `:covers
+  [:exact-act …]` (`design-pitfalls`, question 3).
+- Row 5: when an owner narrows a permission, what was lent from it stays,
+  capped to what is left (law 25); the permission keeps its id and its terms
+  change. Ending stays the way to drop every lend. "An end and a new
+  permission" was a session's derivation, and its cost to people had not
+  been shown: if Asha narrows Ben's write from five parts to three, his
+  agents stop mid-run on all five (K166, K174).
+- Row 3: the owner state's form also holds, as values, law 53's three voice
+  defaults and what stops a challenged owner's clock (line 6 of Q16).
+
 **Ledger.** K035, K038, K040, K041, K045, K055; K166, K174, K200.
+
+### Q12. Who answers for an agent
+
+**Asked.** Ben's agent writes using a right Asha lent it. Do its count and
+its refusals go to Ben, whose agent it is, or to Asha, at the root of the
+lend, as law 43 reads now?
+
+**Trace.** The channel was run by neon (`R2/check-neon.md:296`); the rest
+by hand. Asha may write in part 5 but not see it, and lends her write to
+Ben's agent, which writes there. If the count is Asha's, her own next write
+is refused by the limit, and she learns that writes happened in a part she
+cannot see. If it is Ben's, Asha learns nothing, and Ben reads what his own
+agent did.
+
+**Options.**
+
+- **Ben.** Law 43 says "the person whose agents they are" in place of "the
+  person at the root of the lend". A lender learns nothing of a borrower's
+  writes in a part she cannot see.
+- **Asha.** Law 43 as written; a lender's count shows a borrower's writes,
+  against law 40's "no hidden count".
+
+**Recommended.** Ben. Asha wins only where a lender must answer for every
+use of what she lent, and that can be a setting that shows nobody's writes
+but her own.
+
+**Waits.** The core's count (K079, K123) in run 3; law 43's wording in the
+fourth pass of LAWS.md.
+**Tests.** `design-pitfalls` 1 and 2 (one field, `root`, decides both whose
+count and who reads a refusal: `Core.lean:1604`, `:1677`); 1 (a leak hurts
+someone who did not choose).
+**Ledger.** K085; K176. Points from K206 (who reads a refusal) and K123
+(the channel).
+
+### Q13. A voice is used up by the one act it lets through
+
+**Asked.** Is a voice used up by the one act it lets through, whoever sends
+that act? Or may the content it names be sent again for as long as its
+owner state stands?
+
+**Trace.** Read in `Core.lean:926` (`tBacked`), not run. Asha and Ben own
+the base, T 2. They vote a sign-in way in, and later vote it out because it
+was compromised. Their old voices name only content and live while the
+owner state stands, so anyone the gate takes sends the first act again, and
+the way is back.
+
+**Options.**
+
+- **Used up when its act is taken.** Whoever sends the act; the gate ends
+  the voice with it.
+- **The voice names the act's id.** It backs only that act, and only the
+  act's writer can send it (law 54), which settles who may send an act that
+  takes T, left open in section L.
+- **As today.** The same content can be sent again on old voices.
+
+**Recommended.** Used up when taken: it closes the replay and leaves who
+sends open.
+
+**Waits.** The voice's form in brief A (voices are kept for good from the
+first act that takes T), and the core's voice in run 3.
+**Tests.** 6 (kept for good), 14 (a party not trusted), and
+`design-pitfalls`' hostile case.
+**Ledger.** K062; K067. A piece of K138.
+
+### Q14. A person who has lost every key
+
+**Asked.** By default, may the base's owners let a person who holds no key
+add a new first key, by T? Or does losing her last key keep her off every
+signed fixed path?
+
+**Trace.** By hand, not run. Asha has one key and her laptop is stolen. If
+"first" means first ever, no key of hers is left to sign a new one: she can
+no longer voice, answer a challenge or say "I am here" in the base or in any
+signed lane. If she is a signed lane's only owner, nothing there can change
+owners or close.
+
+**Options.**
+
+- **By T.** The base's owners let her add one; a stolen sign-in alone still
+  cannot.
+- **Never.** A backup key set aside in advance is the only way back.
+- **By signing in alone.** Shut by law 32: a stolen sign-in would then
+  replace her key.
+
+**Recommended.** By T. "Never" wins only for a base that wants nobody to
+vouch for anyone, and the base can set that rule as data (law 56). His line
+of 18 November, "and single backup key" (‹116999ad›), stays the way that
+needs nobody.
+
+**Waits.** The core's default under law 56, and law 16's key read as a
+condition at seating (K086).
+**Tests.** 1 (a lock nobody can open), 2, 14, 15.
+**Ledger.** K016, K086; K068, K113, K131, K191.
+
+### Q15. A closed lane's silence timer
+
+**Asked.** In a closed lane, may the owners still switch the silence timer
+on, by T?
+
+**Trace.** By hand, not run. Asha and Ben close a lane with the timer off.
+A year later Ben vanishes, and nobody can reach T to erase Dev's bytes there
+(law 47).
+
+**Options.**
+
+- **Yes.** Removal by silence can be set up after close, by the owners who
+  choose it.
+- **No.** Close freezes the timer's setting, as L23 has it, and the case
+  stays open (section L).
+
+**Recommended.** Yes: it changes no owner, and only those who choose it by
+T are bound.
+
+**Waits.** The core's close (L23).
+**Tests.** 1, 9 (not forced: law 20 does not name the timer), 14, 15 (he
+was told at P6 that this case stays for later, «721f360a»).
+**Ledger.** K021; K182.
+
+### Q16. Six lines for the fourth pass of LAWS.md
+
+**Asked.** Each line is a wording of LAWS.md that the second read found.
+**Yes to all**, or name the numbers to stop.
+
+| # | Where | The line | Ground | Ledger |
+|---|---|---|---|---|
+| 1 | Law 21 | Her time runs out only after the set time plus the two door distances law 58 allows | The mend changes his law; doors whose clocks disagree could remove her early | K017; K190 |
+| 2 | Section K | The line on law 21 follows the answer to Q4 and loses "(stated)" | Nothing like it was stated | K007 |
+| 3 | Law 9 | The base's policy holds its rules and numbers, as data; its list is today's | The sort puts more numbers in the policy: door distances, ceilings, the rule on adding a key | K049, K075 |
+| 4 | L24 | A hand of a piece of the policy is ended by its holder or, by default, any one of the base's owners (law 52's list); law 28 does not reach it | Law 56 | K022; K073 |
+| 5 | Law 55 | A lane's id is made like an act's: one 16-byte hash of its maker and a pick | Q9's answer, and law 55's "made from its maker" | K109 |
+| 6 | Law 53 | The owner state's form holds the three voice defaults, and what stops a challenged owner's clock, as values | Q11's row 3; the defaults "may become settings of the owner state" | K063, K189 |
+
+**Waits.** The fourth pass of LAWS.md, which shows him each changed line
+before it is committed. Run 3 writes no law.
+**Tests.** 15 for lines 1 and 2; `design-pitfalls` 3, 7 and 11 for lines 3
+and 6; 9 for lines 4 and 5.
+**Ledger.** K007, K017, K022, K109; K073, K190. Grounds: K049, K075, K063,
+K189.
+
+### Before launch: the number of Rama tasks
+
+Not asked in this sitting. Rama cannot change the number after launch
+(section L), so launch waits on it: brief H measures it and shows him one
+number before launch, as his answer 9 has it.
+**Ledger.** K044.
 
 ---
 
 ## What does not come to him
 
 Ids only; the ledger's note has the ground. A row in brackets repeats the
-one before it.
+one before it. Rebuilt from the ledger after the second read.
 
 ### Faults, to run 3
 
 **Forced by two or more laws together.** He can stop any.
 
-- K017 (K190): forced by 21, 58, as this session reads "her time has run
-  out". The gate adds the door's two distances to the timer's set time,
-  and a verdict then reads them from the base's policy. It was P16, with
-  three options; the Lean has the law as written.
-- K018 (K201): forced by 7, 21. An act that starts and ends nothing is
-  refused.
+- K018 (K201): forced by 7, 21. An act that starts and ends nothing is refused.
 - K019: forced by 49. Depth and size are checked first.
-- K021 (K182, K220): forced by 20, 21, answer 12. What a closed lane
-  takes.
-- K022 (K073): forced by 22, 24, 25, 28. A hand is a permission on a
-  piece of the policy.
 - K023 (K168, K194): forced by 2, 54. A refused act uses up its id.
-- K028 (K069): forced by 13, 39. What a replacing write supersedes is
-  worked out at read.
-- K030 (K198): forced by 2, 4, 6. A gate that lacks an edition stops and
-  does not refuse.
+- K025 (K057, K196): forced by 3, 15, 41, 45 (Q7, moved off). Stored code run by the core writes only inside its lane; a write into another lane goes as an intent that a worker with a right there performs.
+- K030 (K198): forced by 2, 4, 6. A gate that lacks an edition stops and does not refuse.
 - K032 (K224): forced by 21, 26. A challenge is against one ownership.
-- K033; K155 (K156, K157); K158 (K159, K160): forced by 49. Ceilings on
-  rule slots and seats, numbers in the base's policy.
 - K053 (K164): forced by 23, 54, 55. The maker sends the making act.
-- K066: forced by 17, 32, 33. A making act is signed when the lane is
-  born with signatures on.
-- K083: forced by 13, 39, answer 3. The default on a stale write is a
-  value, not a floor.
-- K086 (K131): forced by 16, 18. No owner without a key where signatures
-  are on.
-- K187: forced by 21. A challenge sent with the timer off: her clock
-  starts at the later of the challenge and the switch-on. The other mend
-  is to refuse a challenge while the timer is off.
-- K205: forced by 36, 40, 43. A writer who cannot see a part learns her
-  own count there.
+- K066: forced by 17, 32, 33. A making act is signed when the lane is born with signatures on.
+- K083: forced by 13, 39, answer 3. The default on a stale write is a value, not a floor.
+- K155 (K156, K157): forced by 49. Ceilings, with numbers in the base's policy.
+- K158 (K159, K160): forced by 49. For the owners of a lane, tallies kept at write, and no cap on seats (K033).
 - K225: forced by 2, 4. One order of checks, so a refusal has one name.
-- K242: forced by 54. The machine's page names a fourth thing, the
-  record of ids.
+- K242: forced by 54. The machine's page names a fourth thing, the record of ids.
 
-**Against one clear law.** K061, K079 (K120, K126), K080 (K119, K127),
-K081 (K071, K118, K128), K087, K088, K090 (K135), K100, K117 (K124),
-K121 (K125), K122 (K123), K129, K130, K132, K133, K134, K136, K137, K138,
-K139, K140, K141, K142, K143, K144, K145, K146, K152 (K154), K172,
-K175, K177, K180, K183, K185, K192, K207, K208, K209, K211, K212, K213,
-K214, K217, K222, K223, K227, K229, K231, K232, K233, K234, K235, K236,
-K237, K238, K239, K240, K247.
+**Against one clear law.** K033, K061, K079 (K120), K080 (K119), K081 (K071, K118, K128), K087, K088, K090 (K135), K100, K117 (K124), K121, K122, K123, K125, K126, K127, K129, K130, K132, K133, K134, K136, K137, K138, K139, K140, K141, K142, K143, K144, K145, K146, K152 (K154), K171 (K245), K172, K175, K177, K183, K185, K192, K197, K207, K208, K209, K210, K211, K212, K213, K214, K217, K220, K222, K223, K227, K229, K231, K232, K233, K234, K236, K237, K238, K240.
 
-**Waiting on a question.** K033 and K152 on Q1. K079 on Q1 and Q5. K134,
-K211 and K233 on Q2. K137 and K146 on Q4. K231 on Q6.
+**Run 4's, not run 3's.** K180, K235, K247.
+
+**Resting on an answer, now given.** K079 and K152 on Q1; K122 on Q1; K134, K211 and K233 on Q2; K137 and K146 on Q4; K061 on Q4 and K189's default; K171 on Q5; K231 on Q6; K220 on Q11; K123 on Q12; K138 on Q13.
 
 ### Choices that became data
 
-K016 (K068, K113, K191), K027 (K065, K215), K063 (K179), K077 (K150,
-K197), K085 (K176), K092 (K203), K189, K204, K218 (K228), K226.
+K027 (K065), K028 (K069), K056, K063 (K108, K179), K077 (K150), K092 (K203), K189, K204, K205, K218 (K228), K226.
 
 ### Left for later
 
-K024 (K039, K193), K029 (K060), K042, K044, K054 (K165), K059, K062,
-K067, K089, K091, K094, K095, K096, K097, K098, K101, K102, K103, K104,
-K105, K106, K107, K108, K111, K115, K149, K151, K169, K170 (K076), K202,
-K219, K230, K241, K243, K244, K248.
+K024 (K039, K193), K029 (K060), K042, K054 (K165), K059, K089, K091, K094, K095, K096, K097, K098, K101, K102, K103, K104, K105, K106, K111, K115, K149, K151, K169, K170 (K076), K202, K216, K219, K230, K241, K243, K244, K248.
 
-Nothing left to do: K014, K046, K056, K072 (K147), K074, K114, K116,
-K148, K161, K173, K186, K195, K246.
+Nothing left to do: K014, K046, K072 (K147), K074, K116, K148, K161, K173, K186, K187, K195, K239, K246.
 
 Four of the later ones are his to do and not to decide: K241 (the six
 branches are not merged), K243 (the secret for deploy), K244 (a fix by
