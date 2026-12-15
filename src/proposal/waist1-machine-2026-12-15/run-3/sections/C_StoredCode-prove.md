@@ -42,3 +42,18 @@ refuser chain, with `ownersBack`, `limitHit`, `ruleHit`), `refuser_global`,
 `judge_global`, `judge_rule`, `refuser_rule_hit`. `split` on `judge`/`refuser`
 picks the wrong `if`; case on named conditions with `by_cases` and `simp only [h,
 ↓reduceIte]`, generalizing `outside` and `os`. No core change needed.
+
+## Second try (opus): `C_StoredCode_Proofs2.lean`, judge clean, no `sorry`, axioms propext/choice/Quot.sound
+- `aRuleReadsItsPartThroughWhatTheSenderMaySee`: proved. Conjuncts 1-2 `rfl`; conjunct 3 ported from
+  `ADCode.lean` plus `rule_none_says`; the last via `level_ge3` (a row start with a row payload: no
+  silence rest since `bySilence` needs one start and `startsState` of a lone row is `none`; no timer-on
+  shape since `contentOf` keeps the row; `(Table.v3.entry .row).level = .is 3` by `rfl`; `maxOf_ge`),
+  then `judge_taken` (refuser `none`) and `refuser_none_noHit` contradict `ruleHit`.
+- `aStoredRuleCanOnlyRefuse`: proved false (`aStoredRuleCanOnlyRefuse_false`). The statement is over
+  every state; one may hold an item `{id 1, given, hangs, src 2}` naming the fresh rule's id 2 before it
+  is started. An act from `.system` in `.part 0` standing on 1, starting and ending nothing: `.refused
+  .live` before (chain of 1 not live), `.refused .code` after storing rule 2 (chain live; empty act).
+  Both by `decide +kernel` (`cx_before`, `cx_after`). For the mender: say it of reached states (as
+  A_Record/E_Permissions were remended), or add that no item of `s.started` has `src`/`replaces` =
+  `it.id`; the positive proof on that form is still the long one (every read of `started` in `judge`
+  unchanged by a fresh rule item outside its slot, except `rulesOf`). No core change needed.
