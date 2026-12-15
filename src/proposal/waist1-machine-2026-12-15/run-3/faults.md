@@ -66,6 +66,7 @@ How to read it. A ledger row that is two kinds of fault is two rows, so one ledg
 | F028 | Q13 | 53 | A voice is used up when the act it lets through is taken, whoever sends that act. | none yet | R3/sitting-2-answers.md:161 | Q13 | answer |
 | F029 | Q14 | 16, 56 | By default the base's owners may let a person who holds no key add a new first key, by T; a backup key set aside in advance stays the way that needs nobody. | none yet | R3/sitting-2-answers.md:167 | Q14 | answer |
 | F030 | Q15 | 20 | In a closed lane the owners may still switch the silence timer on, by T. | none yet | R3/sitting-2-answers.md:175 | Q15 | answer |
+| F122 | K249 | 54, 42 | An act's id names one act: two acts on two lanes never share an id (Q9: one hash of the sender, the lane and her value), so two firings of one stored reaction from two causes get two ids and both are judged. | `stamped_reactions_collide` (checked in Lean) | R3/check-fusion.md §1.3 and its Lean in §3 (`proofs/.lake/scratch/fusion/`) | Q9 | runner, from 0c |
 
 ## Statement, section A
 
