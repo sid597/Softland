@@ -162,4 +162,99 @@ def eraseAndWrite (basedOn : Option Id) (v : List Id) : Act :=
    (viewOf .v3 (run .v3 b5 lane3 hLearn).state blindRow).rules.filter Rule.actOnly)
 #guard (viewOf .v3 (run .v3 b5 lane3 hLearn).state blindRow).rules.length == 3
 
+/-! ### Run 3, stage 2: the guards of the mended statements -/
+
+-- aPartIsServedWholeToThoseWhoMaySeeIt, second half: a later act, taken or
+-- refused, takes no row from D while she may see part 5
+#guard [501, 502, 503].all (fun i =>
+  (((lineOf (hWhole ++ [aRow])).seenBy 4).rows.map (·.id)).contains i)
+#guard ((lineOf (hWhole ++ [dRow])).seenBy 4).rows.map (·.id) == [501, 502, 503]
+
+-- aReadOfAPastPointNeedsSeeNow: the point after the first two acts of
+-- `hWhole` is a beginning of the line now; D, given see after it, reads its two
+-- rows; once her see is ended she reads none of it
+#guard (stateOf (hWhole.take 2)).started.isPrefixOf (stateOf hWhole).started
+#guard ((lineOf hWhole).rowsAt 4 (stateOf (hWhole.take 2)).started.length).map (·.id) ==
+  [501, 502]
+#guard (lineOf hWhole).rowsAt 4 (stateOf (hWhole.take 2)).started.length ==
+  (stateOf (hWhole.take 2)).started.filter (fun it =>
+    it.kind == .row && maySee (stateOf hWhole) (.person 4) it.place)
+#guard (lineOf (hWhole ++ [endOf 320 (me 4) (.part 5) [304]])).rowsAt 4
+  (stateOf (hWhole.take 2)).started.length == []
+
+-- aReadThroughLayersServesOnlyWhatSheMaySee, second half: skipping, the read
+-- is that of the layers she may see; stopping, it is not (the open choice)
+#guard readThrough .inherit [(true, .inherit), (false, .value 1), (true, .value 2)] ==
+  readLayers [.inherit, .value 2]
+#guard readThrough .hide [(true, .inherit), (false, .value 1), (true, .value 2)] !=
+  readLayers [.inherit, .value 2]
+
+-- aVerdictNeverReadsThroughLayers: a row at part 6 is given no row of part 5;
+-- a row at part 5 is given part 5's rows
+#guard (viewOf .v3 (stateOf [r1]) (row 530 (me 1) 6 101 1) []).rows == some []
+#guard ((viewOf .v3 (stateOf [r1]) aRow []).rows.map (·.map (·.id))) == some [501]
+
+/-- A's row with no value slot. -/
+def noValueRow : Act := { aRow with starts := [{ firstStart aRow with payload := .body .none }] }
+/-- A's row that says `hide`. -/
+def hideRow : Act := { aRow with starts := [{ firstStart aRow with payload := .body (.row .hide) }] }
+
+-- aRowHasThreeStates, first half: a row that says `hide` is taken and kept
+-- with it; a row with no value slot is not taken
+#guard judge .v3 b0 lane3 hideRow == T
+#guard (find (stateOf [hideRow]).started 500).map (·.payload) == some (.body (.row .hide))
+#guard judge .v3 b0 lane3 noValueRow != T
+
+-- aStaleWriteIsRefusedByDefault, second half: the part's own rule takes the
+-- default's place, so A's row naming a row that is not the latest is taken;
+-- D, who may write and not see, is still refused
+#guard partVerdicts .never [r1, r2, r3 501] == [T, T, T]
+#guard partVerdicts .notReplaced [r1, r2, r3 501] == [T, T, T]
+#guard verdicts .v3 b0 lane3 [r1, r2, r3 501] == [T, T, R .rule]
+#guard partVerdicts .never [dWrite, r1, row 505 (me 4) 5 372 3 (some 501)] == [T, T, R .backed]
+
+-- withoutReplacesBothWritesAreKept, last part: the conflict of r1 and r2 is
+-- raised to D when she may see part 5, and not when she may not
+#guard (liveRows (((lineOf [g4, r1, r2]).seenBy 4).rows.filter (fun it =>
+  it.place == .part 5 && it.slot == some (1, 1)))).map (·.id) == [501, 502]
+#guard liveRows (((lineOf [r1, r2]).seenBy 4).rows.filter (fun it =>
+  it.place == .part 5 && it.slot == some (1, 1))) == []
+
+/-- A base that says agent 9 is person 4's (law 60). -/
+def bAg : BaseRecord := [{ pol0 with agents := [(9, 4)] }]
+
+-- aReceiptIsReadByItsSenderAndTheOwners and herReceiptCarriesThePointSheWasJudgedAt,
+-- for an agent: the refusal of agent 9's row goes to person 4, whose agent it
+-- is, with its point, and to the owners; not to person 5
+#guard ((run .v3 bAg lane3 [agentRefused]).seenBy 4).receipts.map (·.point) ==
+  [judgingPoint .v3 lane3 agentRefused]
+#guard ((run .v3 bAg lane3 [agentRefused]).seenBy 1).receipts.length == 1
+#guard ((run .v3 bAg lane3 [agentRefused]).seenBy 5).receipts == []
+
+-- whatJudgesAWriterIsHersToLearn, second half: a row more changes nothing she
+-- learns; a limit more does
+#guard (stateOf [aRow]).started.filter (fun it => it.kind != .row) ==
+  lane3.started.filter (fun it => it.kind != .row)
+#guard (run .v3 b5 lane3 (hLearn ++ [aRow])).hersToLearn .v3 (.part 5) ==
+  (run .v3 b5 lane3 hLearn).hersToLearn .v3 (.part 5)
+#guard (run .v3 b5 lane3 hSeen₁).hersToLearn .v3 (.part 5) !=
+  (run .v3 b5 lane3 hLearn).hersToLearn .v3 (.part 5)
+
+-- anActHasOnePlace: a row taken at part 5 moves part 5's clock and not part 6's
+#guard reachedOf (lane3.take aRow { base := 3 } .system) (.part 6) == reachedOf lane3 (.part 6)
+#guard reachedOf (lane3.take aRow { base := 3 } .system) (.part 5) != reachedOf lane3 (.part 5)
+
+-- the hypotheses together: the state before r3 holds them (see, a latest
+-- stale rule of the part's own, a named row of the same cell, a new id); and
+-- the base says whose agent 9 is at the point its act is judged at
+#guard (let s := stateOf [staleRule .never, r1, r2]
+  maySee s (.person 1) (.part 5) &&
+  s.started.any (fun ru => ru.kind == .rule && ru.place == .part 5 && isLatest s.started ru &&
+    ru.payload == .body (.rule (.stale .never))) &&
+  (find s.started 501).any (fun y => y.kind == .row && y.place == .part 5 &&
+    y.slot == some (1, 1)) &&
+  s.started.all (fun x => x.id != 503))
+#guard (bAg.at (judgingPoint .v3 lane3 agentRefused).base).agents.find? (·.1 == 9) ==
+  some (9, 4)
+
 end Machine.LawsPairs
