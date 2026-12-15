@@ -12,9 +12,19 @@ every history of every line that begins well, and of every sender: an agent,
 a run and a stored reaction are senders like any other here, so whatever a set
 of owners lends to is covered. -/
 
+/-- Law 53's three voice defaults, as the line's owner state holds them: a
+voice dies with the owner state it was given under, its holder can take it
+back, and it is not lent. A line with no owner state is at them. -/
+def voicesAtTheirDefaults (s : State) : Bool :=
+  (ownerState s.started).all (fun x =>
+    x.2.voiceDiesWithState && x.2.voiceTakenBack && !x.2.voiceLent)
+
 /-- Laws 17, 21, 22, 24, 32, 52, 53, 56 (**pending step 0: law 52**, **L24**,
-**section L**, "the three defaults of law 53", and **P18**, as
-`anActThatTakesTPassesInOneWay` is). Five parts, each of a taken act.
+**section L** and **P18**, as `anActThatTakesTPassesInOneWay` is). Said where
+the line's owner state holds law 53's three voice defaults
+(`voicesAtTheirDefaults`): with a voice lent, an agent on a lend from her
+ownership gives her voice and answers for her (law 53), and that case is not
+said here. Five parts, each of a taken act.
 
 1. An act that takes T is taken only on voices that their owners sent
    themselves: each voice it cites is live, agrees to this very act, was given
@@ -35,19 +45,21 @@ of owners lends to is covered. -/
    that piece that is live and held by a person: its sender. Handing a piece
    takes T, and is in the first part.
 4. Nobody passes on more than she holds (law 24): a give or a lend that is
-   taken comes from an item its sender holds, and gives no flag and covers
+   taken comes from a live item its sender holds, and gives no flag and covers
    nothing that her right there, as it stands now (narrowed and capped), does
-   not.
+   not; and to another person only if that right carries the right to give.
 5. Nobody puts off a removal by silence: once an owner's time has run out,
    under any setting of the timer and at any point, it has still run out after
-   any act that she did not send herself, and after any act of hers that is
-   refused or is not on the fixed path (Q4: a taken act of hers on the fixed
-   path is what stops her clock). Changing the timer's setting is an owner
-   act, and is in the first part.
+   any act that starts no owner state and that she did not send herself, and
+   after any act of hers that is refused or is not on the fixed path (Q4: a
+   taken act of hers on the fixed path is what stops her clock). An act that
+   starts an owner state (her removal by silence, or by T; a new seat; the
+   timer or `stops` changed) is an owner act, and is in the first part.
 
 Claimed for `Table.v3`. -/
 def nonEscalation : Prop :=
   inEveryLine (fun base l a =>
+    voicesAtTheirDefaults l.state = true →
     l.answer Table.v3 base a = .judged .taken →
       (takesT l.state a = true →
         backedByTheirOwners l (judgingPoint Table.v3 l.state a) a ∧
@@ -64,9 +76,13 @@ def nonEscalation : Prop :=
            stands l.state.started l.state.ended h.id = true ∧ h.holder.isPerson = true) ∧
       (∀ st ∈ a.starts, (st.kind = .given ∨ st.kind = .lent) →
         ∃ it q r, it ∈ l.state.started ∧ st.src = some it.id ∧ it.holder = a.sender.who ∧
+          stands l.state.started l.state.ended it.id = true ∧
           rightNow l.state.started it a.place = some q ∧
-          st.payload = .body (.right r) ∧ r.within q = true)) ∧
+          st.payload = .body (.right r) ∧ r.within q = true ∧
+          (st.holder.isPerson = true → st.holder ≠ a.sender.who → q.give = true))) ∧
   (∀ (base : BaseRecord) (l : Line) (a : Act) (timer : Option Nat) (now : Stamp) (d : Nat),
+    voicesAtTheirDefaults l.state = true →
+    (∀ st ∈ a.starts, st.kind ≠ .ownerState) →
     (a.sender.who ≠ .person d ∨ a.place ≠ .fixed ∨
       l.answer Table.v3 base a ≠ .judged .taken) →
     timedOut Table.v3 l.state.started l.state.sent timer now d = true →

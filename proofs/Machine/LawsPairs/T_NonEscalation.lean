@@ -1,10 +1,11 @@
 import Machine.LawsDefs
+import Machine.Laws.T_NonEscalation
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
 
 namespace Machine.LawsPairs
 
-open Machine.Pairs
+open Machine.Pairs Machine.Laws
 
 /-! ## Non-escalation -/
 
@@ -107,6 +108,31 @@ def gGive : Act := give 304 (me 1) 101 (.person 4) ⟨5, true, false, true⟩
 #guard verdicts .v3 b0 lane3 [gGive, lend 307 (me 4) 304 (.agent 9) ⟨5, true, false, false⟩] ==
   [T, T]
 #guard (verdicts .v3 b0 lane3 [gGive, lend 307 (me 4) 304 (.agent 9) ⟨5, true, true, false⟩]).getLast?
+  != some T
+
+/-! ## After the break -/
+
+-- law 53's defaults are the statement's hypothesis: a lane whose owner state
+-- lends voices is outside it (there agent 9's voice in A's name is taken)
+def lentOn (s : State) : State := { s with started := s.started.map (fun it =>
+  match it.payload with
+  | .body (.owners os) => { it with payload := .body (.owners { os with voiceLent := true }) }
+  | _ => it) }
+#guard voicesAtTheirDefaults lane3 && voicesAtTheirDefaults lane3t && voicesAtTheirDefaults aBase3
+#guard (lentOn lane3).wellBegun && !voicesAtTheirDefaults (lentOn lane3)
+-- part 5 is of acts that start no owner state: the removal by silence starts
+-- one (it is taken, and B, now without a seat, is not "out")
+#guard (removeBC [363] 10).starts.any (·.kind == .ownerState)
+#guard (rowIn 521 (me 2) 5 102 1).starts.all (·.kind != .ownerState)
+-- part 4: D holding see with no right to give passes nothing to C; D holding
+-- see+give passes nothing from a give A has ended
+def gSee : Act := give 304 (me 1) 101 (.person 4) ⟨5, true, false, false⟩
+#guard (verdicts .v3 b0 lane3 [gSee, give 306 (me 4) 304 (.person 3) ⟨5, true, false, false⟩]).getLast?
+  != some T
+#guard (verdicts .v3 b0 lane3 [gSee, lend 307 (me 4) 304 (.person 3) ⟨5, true, false, false⟩]).getLast?
+  != some T
+#guard (verdicts .v3 b0 lane3
+  [gGive, endOf 308 (me 1) (.part 5) [304] [101], give 306 (me 4) 304 (.person 3) ⟨5, true, false, true⟩]).getLast?
   != some T
 
 end Machine.LawsPairs
