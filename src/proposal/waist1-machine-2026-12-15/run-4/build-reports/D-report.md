@@ -56,3 +56,14 @@ Commit: the one after `a41c89ab` on `path2/line-editions`: `editions.clj`, `edit
 - Not done, not asked: the machine's `placed` also lets a lend of a hand or a right to make lanes sit only where it lends from, and an end sit anywhere when its kind sits `.anywhere`. D still differs on these; none shows in sentence 5.
 
 Commit: the one after `df887584` on `path2/line-editions`: `editions.clj`, `editions_proof.clj`, this report.
+
+## Round 4 (harness 5eb0c0ec, not edited)
+
+**Judge before:** PASSED 5, 0 of 60,000 (Round 3). **After:** PASSED 5, 0 of 60,000; 0 on the 2,485 new-kind cases (agents 1496, draft 1305, narrowing 901). D's proof: 16 of 16, 33 of 33 copies red (two new).
+
+The two rules of the machine's `placed` (Core.lean 1298) that Round 3 left, both in `editions.clj`'s `placed?`:
+- **A lend of a hand or of the right to make lanes sits only where what it lends sits** (laws 56, 57; C2). New `lends-only-from-its-source?`: a `:lent` start whose `:holds` is not `[:body [:right _]]`. For it `placed?` asks only that its `:src` sits at the act's place; its kind's place and `:hangs` are not asked, as in the machine's `if`. A lend of a right on a part is as before. This is the step's `e3-readNeon2bRed`, act 1 (p4 lends her hand 660, which sits in the policy, with an act in part 5): D now refuses it `[:refused :place]` before B's `may-start`, where the machine says `code`. Worked out by hand from the code: sentence 8 is the step's, and the step was not run (running it writes `conform-run.txt` in the conformance worktree).
+- **An end sits anywhere when its kind sits `.anywhere`.** New `end-placed?`; `sits-at?` also admits any place for `:anywhere` (the machine's `Sits.admits`). The harness's `kinds-of-table` maps no `anywhere` word, and `Table.v5` has no such kind (`sits_not_anywhere`), so no case of the harness shows it; the proof does.
+- Sentence 12 says both; red copies "a lend of a hand sits where its kind sits" and "an end sits only where the act sits".
+
+Differences left: none in sentence 5. Commit: the one after `a04803cb` on `path2/line-editions`: `editions.clj`, `editions_proof.clj`, this report.

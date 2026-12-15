@@ -194,12 +194,32 @@
   (case sits
     :part             (and (vector? place) (= :part (first place)))
     :a-persons-record (some? (record-of place))
+    :anywhere         true
     (and (some? sits) (= sits place))))
+
+(defn lends-only-from-its-source?
+  "A lend of a hand or of the right to make lanes, which are not rights on a
+  part, sits only where what it lends sits: the base's policy, or her record
+  (laws 56, 57; the machine's C2). A lend of a right on a part sits where its
+  kind sits, or, hung, where it is lent from."
+  [st]
+  (and (= :lent (:kind st))
+       (let [[pk body] (:holds st)]
+         (not (and (= :body pk) (vector? body) (= :right (first body)))))))
+
+(defn end-placed?
+  "What an act ends sits where the act sits, or anywhere when its kind sits
+  `:anywhere` (the machine's `placed`)."
+  [line act kinds id]
+  (let [it (live/item-of line id)]
+    (or (= :anywhere (:sits (get kinds (:kind it))))
+        (= (:place act) (:place it)))))
 
 (defn placed?
   "One act, one place (law 57): what it starts sits where its kind sits, or,
-  for a lend, where what it is lent from sits; and what it ends sits where
-  the act sits. A kind of a person's record sits in its holder's record (the
+  for a lend that hangs, where what it is lent from sits; a lend of a hand
+  or of the right to make lanes only there; and what it ends sits where the
+  act sits, or anywhere when its kind sits `:anywhere`. A kind of a person's record sits in its holder's record (the
   core's C6, no fallback to the sender), or the sender's where its entry
   says `:whose :sender` (\"agent n is hers\"). A narrowing sits where the
   permission it narrows sits (law 57). The place is not the sender's to
@@ -209,14 +229,16 @@
                                 (= (:place act) (:place (live/item-of line (:src st))))))]
     (and (every? (fn [st]
                    (let [{:keys [sits whose]} (get kinds (:kind st))]
-                     (and (or (sits-at? sits (:place act) record-of)
-                              (and (:hangs st) (src-here? st)))
+                     (and (if (lends-only-from-its-source? st)
+                            (src-here? st)
+                            (or (sits-at? sits (:place act) record-of)
+                                (and (:hangs st) (src-here? st))))
                           (or (not= :narrowing (:kind st)) (src-here? st))
                           (or (not= :a-persons-record sits)
                               (= (record-of (:place act))
                                  (if (= :sender whose) (:sender act) (:holder st)))))))
                  (:starts act))
-         (every? #(= (:place act) (:place (live/item-of line %))) (:ends act)))))
+         (every? #(end-placed? line act kinds %) (:ends act)))))
 
 (defn once-per-slot?
   "An act starts at most one item into a slot."

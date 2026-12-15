@@ -421,7 +421,16 @@
                 (= P (w (at [:record :person.b] key)))
                 (= P (w (at :fixed-path key)))
                 (= :taken (w (at [:part 1] {:id 307 :kind :narrowing :src 1})))
-                (= P (w (at [:part 2] {:id 307 :kind :narrowing :src 1}))))))))
+                (= P (w (at [:part 2] {:id 307 :kind :narrowing :src 1})))
+                ;; a lend of a hand sits only where what it lends sits; a
+                ;; lend of a right on a part where its kind sits (C2)
+                (= :taken (w (at [:part 1] {:id 308 :kind :lent :src 1 :holds [:body [:hand 1]]})))
+                (= P (w (at [:part 2] {:id 308 :kind :lent :src 1 :holds [:body [:hand 1]]})))
+                (= P (w (at [:part 2] {:id 308 :kind :lent :src 1 :holds [:body [:lanes]]})))
+                (= :taken (w (at [:part 2] {:id 308 :kind :lent :src 1 :holds [:body [:right {:part 2}]]})))))
+         ;; an end sits anywhere when its kind sits `:anywhere`
+         (let [o (assoc opts :kinds (assoc kinds :row {:sits :anywhere :naming :may}))]
+           (= :taken (second (answer owner-ground (act :person.a 9 :place [:part 2] :ends [1]) o)))))))
 
 ;; ---------------------------------------------------------------- sentence 13
 
@@ -795,7 +804,10 @@
         {#'live/named-latest? (named-latest-copy (fn [line it naming _]
                                                    (or (= :may naming) (live/latest-of-slot? line it))))}]]
    12 [["an act sits where its sender sends it" {#'e/placed? (constantly true)}]
-       ["a record admits only its own word" {#'e/sits-at? (fn [s p _] (= s p))}]]
+       ["a record admits only its own word" {#'e/sits-at? (fn [s p _] (= s p))}]
+       ["a lend of a hand sits where its kind sits" {#'e/lends-only-from-its-source? (constantly false)}]
+       ["an end sits only where the act sits"
+        {#'e/end-placed? (fn [line act _ id] (= (:place act) (:place (live/item-of line id))))}]]
    13 [["an act that does nothing is judged" {#'e/does-nothing? (constantly false)}]]
    14 [["anyone may send an act with a cause" {#'e/cause-sent-by-a-reaction? (constantly true)}]
        ["its id need not come from its cause"
@@ -820,7 +832,7 @@
    [9 "Changing `:based-on` changes no verdict." s9]
    [10 "Each id an act starts is new, each id it ends by name is started and not ended, and each id it stands on stands; an act that breaks one is refused in Live's name." s10]
    [11 "An act adds at most one item to a slot; an owner state that does not name the latest one is refused; a row that names a row which is no longer the latest of its cell is refused in Live's name only when the caller says so." s11]
-   [12 "An owner act, a voice, a challenge and an \"I am here\" are taken only on the fixed path, a row only in a part, and an end only where the thing it ends sits." s12]
+   [12 "An owner act, a voice, a challenge and an \"I am here\" are taken only on the fixed path, a row only in a part, a lend of a hand or of the right to make lanes only where what it lends sits, and an end only where the thing it ends sits unless its kind sits anywhere." s12]
    [13 "An act that starts nothing and ends nothing is refused." s13]
    [14 "A stored reaction's act whose id is not made from its cause, whose chain is longer than the maximum, which sits outside the place of its cause with no release, or whose stamp is not true to an act that the line itself holds, is refused; a person's act that carries a cause is refused; with no maximum set, the maximum is the machine's 8." s14]
    [15 "The histories of `Pairs.lean` for `theStateOnlyGrows`, `anIdStartsOnce`, `theFixedPathIsNotTheSendersChoice`, `anEndSitsWhereWhatItEndsSits`, `anActAddsOneItemToASlot` and `theBaseAtItsOwnPositionDoesNot` give the answers the Lean gives." s15]
