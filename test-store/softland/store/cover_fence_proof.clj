@@ -326,25 +326,35 @@
                      (not-any? row? (tree-seq coll? seq told))
                      (empty? (:rules (cover/told-to-writer (opts-for sees) writer controls judged-at)))))))))
 
+(def agents [:agent.9 :agent.10])
+
 (defn- check-8
-  "A refused act is read by its sender and the lane's owners only."
+  "A refused act is read by its sender, the lane's owners and, for an agent's
+  act, the person whose agent it is; by nobody else (law 40)."
   []
   (let [r (Random. 808)]
     (trials 5000
             (fn []
               (let [owners (set (for [x readers l lanes :when (chance r 0.3)] [x l]))
                     sees (set (for [x readers l lanes p parts :when (chance r 0.5)] [x l p]))
+                    whose (into {} (for [a agents :when (chance r 0.7)] [a (pick r readers)]))
                     refused {:act (rand-below r 1000) :verdict :refused :word :over-limit
                              :lane (pick r lanes) :place (pick r parts)
-                             :judged-at {:base 3 :edition 1} :who (pick r readers)
+                             :judged-at {:base 3 :edition 1} :who (pick r (into readers agents))
                              :position (rand-below r 1000)}
-                    o (opts-for sees :owner? (fn [x l] (contains? owners [x l])))]
-                (every? (fn [x]
-                          (let [read (cover/read-refused o x refused)]
-                            (if (or (= x (:who refused)) (contains? owners [x (:lane refused)]))
-                              (= read (dissoc refused :lane :position))
-                              (nil? read))))
-                        readers))))))
+                    o (opts-for sees :owner? (fn [x l] (contains? owners [x l])) :agent-of whose)]
+                (and (every? (fn [x]
+                               (let [read (cover/read-refused o x refused)]
+                                 (if (or (= x (:who refused)) (contains? owners [x (:lane refused)])
+                                         (= x (whose (:who refused))))
+                                   (= read (dissoc refused :lane :position))
+                                   (nil? read))))
+                             (into readers agents))
+                     ;; without `:agent-of`, sender and owners only
+                     (every? (fn [x]
+                               (= (some? (cover/read-refused (dissoc o :agent-of) x refused))
+                                  (or (= x (:who refused)) (contains? owners [x (:lane refused)]))))
+                             (into readers agents))))))))
 
 ;; A live read of one part, over random runs.
 
@@ -552,7 +562,7 @@
     :copy "she is told every rule of the part"
     :red {#'cover/told-to-writer told-to-writer-with-every-rule}}
    {:n 8 :check check-8
-    :says "A refused act is read by its sender and the lane's owners and by nobody else."
+    :says "A refused act is read by its sender, the lane's owners and, for an agent's act, the person whose agent it is, and by nobody else."
     :copy "the part's readers read it too"
     :red {#'cover/read-refused read-refused-by-the-part-s-readers-too}}
    {:n 9 :check check-9

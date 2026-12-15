@@ -9,8 +9,8 @@
 
   Each function takes `opts`. Two keys have no default: `:may-see?`, a
   function of a reader, a lane and a part, true when she may see the part now;
-  and `:owner?`, a function of a party and a lane. The rest are in
-  `defaults`.")
+  and `:owner?`, a function of a party and a lane. A third, `:agent-of`, is
+  read only by `read-refused` (law 40). The rest are in `defaults`.")
 
 (def defaults
   "The open matters, each an input with its default (brief E). None is decided."
@@ -188,8 +188,17 @@
   [:act :verdict :word :place :judged-at :who])
 
 (defn read-refused
-  "A refused act, for its sender and the lane's owners; nil for anyone else
-  (law 40)."
+  "A refused act, for its sender, the lane's owners and, for an agent's act,
+  the person whose agent it is; nil for anyone else (law 40, law 60).
+
+  Whose agent it is comes from `:agent-of`, a function of a party giving the
+  person whose agent it is (nil for a person): a fact of the base that another
+  build keeps (law 60). Where `opts` has none, no agent's person is known and
+  the receipt goes to the sender and the owners only."
   [opts reader {:keys [lane who] :as refused}]
-  (when (or (= reader who) ((:owner? opts) reader lane))
+  (when (or (= reader who)
+            ((:owner? opts) reader lane)
+            (when-let [agent-of (:agent-of opts)]
+              (let [person (agent-of who)]
+                (and (some? person) (= reader person)))))
     (select-keys refused receipt-keys)))
