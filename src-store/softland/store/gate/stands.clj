@@ -145,6 +145,31 @@
   [r]
   (and (:see r) (nil? (:exact r))))
 
+(defn- writes-part?
+  "Write of the whole part (law 29): a right on one exact act lets only that
+  act through, so it is no write of its part."
+  [r]
+  (and (:write r) (nil? (:exact r))))
+
+(defn- reaches?
+  "The right lets this act through (law 29): a part-wide right any act of
+  the part, one on an exact act only the act whose digest it names."
+  [r digest]
+  (or (nil? (:exact r)) (and (some? digest) (= digest (:exact r)))))
+
+(defn- right-place
+  "The part a permission's right is on. The right says it (`:part` in
+  `:holds`); the place is where the act that started it sat. With no `:part`
+  given the right is on its place, the default of one-place forms."
+  [it]
+  (let [p (when (map? (:holds it)) (:part (:holds it)))]
+    (if (some? p) [:part p] (:place it))))
+
+(defn- right-form?
+  "`:holds` says a right (see, write, give), not a piece such as a hand's."
+  [h]
+  (and (map? h) (boolean (some #(contains? h %) [:see :write :give]))))
+
 (defn- rights-in
   "The rights a permission passes on: passing on the right to give is
   passing on a right too (law 24), so it needs `:give` in the giver's set."
@@ -180,10 +205,16 @@
 
 (defn- act-in
   "The act as a verdict reads it (law 59): its sender and the ids it names
-  as standing on. A bare party is an act that names nothing."
+  as standing on. A bare party is an act that names nothing. When the caller
+  gives them: `:content`, what the act says (a voice of another counts only
+  if it names this), `:digest`, the act's digest (a right on one exact act
+  lets only that act through, law 29), `:src`, the id its write stands on."
   [x]
   (if (map? x)
-    {:who (:who x) :stands (if (coll? (:stands x)) (vec (:stands x)) [])}
+    (cond-> {:who (:who x) :stands (if (coll? (:stands x)) (vec (:stands x)) [])}
+      (contains? x :content) (assoc :content (:content x))
+      (contains? x :digest) (assoc :digest (:digest x))
+      (contains? x :src) (assoc :src (:src x)))
     {:who x :stands []}))
 
 (defn- covers? [ctx holder party] (boolean ((:covered-by? (:o ctx)) holder party)))
@@ -260,7 +291,7 @@
               (cond
                 (nil? x) r
                 (= :ownership (:kind x)) r
-                (and (#{:given :lent} (:kind x)) (= pl (:place x))) (meet-rights r (narrowed ctx x))
+                (and (#{:given :lent} (:kind x)) (= pl (right-place x))) (meet-rights r (narrowed ctx x))
                 :else r)))
           (narrowed ctx it)
           (rest (:ids (climb ctx (:id it))))))
@@ -298,21 +329,64 @@
      (reduce merge-rights no-rights
              (for [it (vals (:idx ctx))
                    :when (or (= :ownership (:kind it))
-                             (and (#{:given :lent} (:kind it)) (= [:part part] (:place it))))
+                             (and (#{:given :lent} (:kind it)) (= [:part part] (right-place it))))
                    :when (holds-it? ctx party it)]
-               ;; as narrowed and capped (laws 25, 26); see on one exact act
-               ;; is no see of the part (law 29)
+               ;; as narrowed and capped (laws 25, 26); see or write on one
+               ;; exact act is no see or write of the part (law 29)
                (let [r (right-now ctx it [:part part])]
-                 (assoc r :see (sees-part? r))))))))
+                 (assoc r :see (sees-part? r) :write (writes-part? r))))))))
+
+(declare names-why stood)
 
 (defn released?
-  "A party holds a standing release from a part (law 45)."
+  "A party holds a standing release from a part (law 45), read as the lend it
+  is (laws 25, 26, 35): the release, as its narrowings leave it, sees the
+  part whole, and so does the permission it hangs on, as narrowed and capped
+  now. Given an act (`{:who :stands}`) instead of a bare party, only the ids
+  it names are read (law 59)."
   ([seen party part] (released? seen party part {}))
   ([seen party part opts]
-   (let [ctx (context seen opts)]
-     (boolean (some #(and (= :release (:kind %)) (= [:part part] (:place %))
-                          (holds-it? ctx party %))
-                    (vals (:idx ctx)))))))
+   (let [ctx (context seen opts)
+         pl [:part part]
+         mine (if (map? party)
+                (stood ctx (act-in party))
+                (filter #(holds-it? ctx party %) (vals (:idx ctx))))]
+     (boolean (some #(and (= :release (:kind %)) (= pl (right-place %))
+                          (stands-in? ctx (:id %))
+                          (sees-part? (narrowed ctx %))
+                          (when-let [x (get (:idx ctx) (:from %))]
+                            (or (= :ownership (:kind x))
+                                (and (#{:given :lent} (:kind x)) (= pl (right-place x))
+                                     (sees-part? (right-now ctx x pl))))))
+                    mine)))))
+
+(defn may-write
+  "Whether the act may write a row in a part (laws 25, 29, 55, 59), judged
+  from the ids it names and nowhere else: what it names can be stood on, and
+  the right its write stands on (`:src` of the act, or with none any right it
+  names) gives write on the part now, and reaches this act (`:digest`) when
+  it covers one exact act. In a draft, an id of the base it stands on
+  (`:outside`) lets its write through (law 55). Gives `{:answer :yes}` or
+  `{:answer :no :why <word>}`."
+  ([seen act part] (may-write seen act part {}))
+  ([seen act part opts]
+   (let [ctx (context seen opts)
+         act (act-in act)
+         pl [:part part]
+         ids (if (contains? act :src) [(:src act)] (:stands act))
+         writes? (fn [i]
+                   (or (and (contains? (:outside (:o ctx)) i) (nil? (get (:idx ctx) i))
+                            (some #{i} (:stands act)))
+                       (some #(and (= i (:id %)) (#{:ownership :given :lent} (:kind %))
+                                   (or (= :ownership (:kind %)) (= pl (right-place %)))
+                                   (let [r (right-now ctx % pl)]
+                                     (and (:write r) (reaches? r (:digest act)))))
+                             (stood ctx act))))]
+     (cond
+       (not (actor? (:who act))) {:answer :no :why :sender-cannot-act}
+       (names-why ctx act) {:answer :no :why (names-why ctx act)}
+       (some writes? ids) {:answer :yes}
+       :else {:answer :no :why :no-write-here}))))
 
 (defn- stood
   "The items the act names that its sender holds (law 59): her standing,
@@ -329,7 +403,7 @@
   that names a right she does not hold\": a release or a lane she does not
   hold too). In a draft lane an id of the base she stands on, which the
   lane has not started, is named too (law 55, `:outside`)."
-  [ctx {:keys [who stands]}]
+  [ctx {:keys [who stands] :as act}]
   (some (fn [i]
           (let [it (get (:idx ctx) i)]
             (cond
@@ -339,6 +413,14 @@
               (nil? it) :names-what-is-not-there
               (= :row (:kind it)) :stands-on-a-row
               (not (stands-in? ctx i)) :names-what-does-not-stand
+              ;; law 59, "the voices it counts": a voice of another is named
+              ;; only when it agrees to this act, when the caller says what
+              ;; the act is (`:content`)
+              (and (= :voice (:kind it)) (not (covers? ctx (:holder it) who))
+                   (contains? act :content)
+                   (not (and (map? (:holds it)) (contains? (:holds it) :names)
+                             (= (:content act) (:names (:holds it))))))
+              :names-what-is-not-there
               (and (not (#{:ownerstate :voice} (:kind it)))
                    (not (covers? ctx (:holder it) who))) :names-what-is-not-there)))
         stands))
@@ -364,6 +446,16 @@
       (reaction? holder)
       (not (and (person? sender) ((:own-agent? (:o ctx)) sender holder)))))
 
+(defn- hand-lend?
+  "(C2) The lend of a hand (laws 22, 24, 60): a lend, from a hand, of the
+  hand's piece and no right. It carries no right to give, so it goes only to
+  one's own agent (`passes-on?`), under law 44's maximum."
+  [f]
+  (and (= :lent (:kind f)) (= :hand (:kind (:src f)))
+       (not (right-form? (:holds (:start f))))
+       (= (when (map? (:holds (:start f))) (:piece (:holds (:start f))))
+          (when (map? (:holds (:src f))) (:piece (:holds (:src f)))))))
+
 (def ^:private start-rules
   "What a start must meet, in order; the first it fails is its answer."
   [[:not-an-item          (fn [f] (map? (:start f)))]
@@ -385,15 +477,21 @@
    [:no-source            (fn [f] (some? (:src f)))]
    ;; law 59: the right she uses is among what the act names
    [:source-not-named     (fn [f] (some #(= (:id (:src f)) (:id %)) (stood (:ctx f) (:act f))))]
-   [:source-not-passed-on (fn [f] (contains? #{:given :lent :ownership} (:kind (:src f))))]
+   [:source-not-passed-on (fn [f] (or (contains? #{:given :lent :ownership} (:kind (:src f)))
+                                      (hand-lend? f)))]
    ;; law 24: a permission comes only from someone who holds it
    [:source-not-hers      (fn [f] (covers? (:ctx f) (:holder (:src f)) (:sender f)))]
    [:source-does-not-stand (fn [f] (stands-in? (:ctx f) (:id (:src f))))]
-   ;; law 29: rights are per part; an ownership reaches every part
+   ;; law 29: rights are per part; an ownership reaches every part. The
+   ;; right passed is on the part the act sits in, and so is its source's.
+   ;; (C2) the lend of a hand sits where its source sits
    [:not-on-its-part      (fn [f] (let [pl (:place (:start f))]
-                                    (and (part-place? pl)
-                                         (or (= :ownership (:kind (:src f)))
-                                             (= pl (:place (:src f)))))))]
+                                    (if (hand-lend? f)
+                                      (= pl (:place (:src f)))
+                                      (and (part-place? pl)
+                                           (= pl (right-place (:start f)))
+                                           (or (= :ownership (:kind (:src f)))
+                                               (= pl (right-place (:src f))))))))]
    ;; laws 24, 25
    [:wider-than-its-source (fn [f] (within? (:new f) (:has f)))]
    ;; laws 25, 26: what is lent hangs, a give does not

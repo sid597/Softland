@@ -35,3 +35,17 @@ The bulk of the mend to `stands.clj` was applied by a Python heredoc from the sh
 ## Commits
 
 See the branch log after this report's commit (one commit: `stands.clj`, `stands_proof.clj`, this report).
+
+## Round 3: B's 24 differences of the step (`R4/harness.md`, "Round 3")
+
+Sentence 3 after: PASSED, 0 of 138,146 questions (0 of 2,284 new-kind cases); B's proof 16 PASSED, "All held". Every mend is in `stands.clj` and follows the frozen core; none goes against a law, so none is left with the law's words. Each was shown on the smallest history's shape with `clojure -M:store -e` in this worktree; the step itself was not run (it judges `builds.edn`'s commits).
+
+- **part-mismatch ×15 and self-lend ×2 (law 29; `rightOn`, `Right.within`).** B's form had one slot for two things: where the act sat and the part its right is on. New `right-place`: the right's part is `:part` in `:holds`; `:place` stays where the act sat; with no `:part` the right is on its place (the default). `:not-on-its-part` now asks that the right passed and its source's are on the part the act sits in; `holds`, `released?` and `right-now` read the right's part. Both self-lends are this cause (a right on part 5 lent in part77), not the lend to herself. Shown: h472's shape refuses `:not-on-its-part`; on part 6, `:yes`.
+- **The lend of a hand (C2; e3-k287Twin and f-aWellMadeStateStaysWellMade, 4 of the 15).** New `hand-lend?`: a lend of a hand's piece from a hand sits where the hand sits, needs no part, and goes only to one's own agent (no right to give). Shown: to the own agent `:yes`, to another `:no-right-to-give`. Needs no harness change.
+- **A right on one exact act (law 29, `Right.reaches`; k307Red ×3, g-f025Red-2).** `holds` gives write of a part only from a part-wide right, as it already did see. New `may-write` (act `{:who :stands :src :digest}`, part): judged from the ids the act names (law 59, harness fix (d) 1), with the `:outside` draft ids (law 55), and an exact right lets only the act whose `:digest` it names through. Shown: k307Red `:no :no-write-here`, its twin `:yes`.
+- **`released?` (laws 25, 35, 45; `released`, f-storedCodeWritesOnlyWhereItsCauseSat).** The release, as narrowed, must see the part whole, and so must its source now, narrowed and capped. Given an act map, it reads only the ids the act names. Shown: source narrowed to no see gives false.
+- **Another's voice (law 59, `judge`'s B6c; readNeon6cRed and -2).** A voice of another is named only when its `:names` is the act's `:content`, else `:names-what-is-not-there` (the machine's `live`). Asked only when the caller gives `:content`. Shown: `:no` for a row naming p1's voice on c1, `:yes` when the act is c1.
+
+**What the harness must pass for these to reach the step (`conform/b.clj`, `join.clj`; not B's to write):** `b-holds` gives `:part` (and `:exact`, the digest, from an exact cover) of a right, `{:names c}` for a voice; `join/standing`'s `:write` branch calls `stands/may-write` with the row's `:src`, the act's digest and `:content`, not `holds`; `:released?` passes the act `{:who :stands}`. Until then 13 part, 4 exact, 1 release and 2 voice differences stay in the step; the 4 hand ones should go now.
+
+Commit: the one after `48c236e5` on `path2/stands` (`stands.clj` and this report).
