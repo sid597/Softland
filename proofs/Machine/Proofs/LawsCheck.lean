@@ -68,11 +68,14 @@ run_cmd do
       some `Machine.Proofs.Laws.nonInterference_false)]
   let statements : Nat := 99
   let env ← getEnv
-  let some idx := env.getModuleIdx? `Machine.Laws | throwError "no Machine.Laws"
+  let mut consts : Array Name := #[]
+  for i in [0:env.header.moduleNames.size] do
+    if Name.isPrefixOf `Machine.Laws env.header.moduleNames[i]! && env.header.moduleNames[i]! != `Machine.Laws then
+      consts := consts ++ env.header.moduleData[i]!.constNames
   let allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
   let mut proved : Nat := 0
   let mut listed : Nat := 0
-  for n in env.header.moduleData[idx.toNat]!.constNames do
+  for n in consts do
     let some (.defnInfo d) := env.find? n | continue
     unless d.type == .sort .zero do continue
     let p := `Machine.Proofs ++ n.replacePrefix `Machine .anonymous

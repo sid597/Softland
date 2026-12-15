@@ -1,0 +1,109 @@
+import Machine.LawsDefs
+import Machine.Pairs
+import Machine.LawsPairs.Fixtures
+
+namespace Machine.LawsPairs
+
+open Machine.Pairs
+
+/-! ## Non-interference -/
+
+/-- A gives D write on part 5 and no see, and sets a limit of 3 there. -/
+def hDark : List Act := [dWrite, control 340 (me 1) 101 5 .limit (.num 3)]
+
+/-- The same, and then A and B write into part 5, and C uploads bytes there:
+writes that D may not see. -/
+def hDark₂ : List Act :=
+  hDark ++ [aRow, rowIn 502 (me 2) 5 102 2, upload 400 401 (me 3) 5 103]
+
+/-- D's row into part 5, on her write. -/
+def dBlind (c : Nat) : Act := rowIn (520 + c) (me 4) 5 372 c
+
+-- nonInterference: the two histories differ only in what others wrote into a
+-- part that D may not see
+#guard lane3.wellMade
+#guard (lineOf hDark₂).verdicts == [T, T, T, T, T]
+#guard Line.alikeFor 4 (lineOf hDark) (lineOf hDark₂)
+#guard (stateOf hDark₂).started.length == (stateOf hDark).started.length + 4
+-- she reads the same
+#guard (lineOf hDark).seenBy 4 == (lineOf hDark₂).seenBy 4
+#guard (lineOf hDark).rightsSeenBy (.person 4) == (lineOf hDark₂).rightsSeenBy (.person 4)
+#guard (lineOf hDark).hersToLearn .v3 (.part 5) == (lineOf hDark₂).hersToLearn .v3 (.part 5)
+-- and her own acts get the same answers: three rows are taken and the fourth
+-- is refused by the limit, which counts her rows and not theirs
+#guard (stateOf hDark).namesNothingHidden 4 (dBlind 1) &&
+  (stateOf hDark₂).namesNothingHidden 4 (dBlind 1)
+#guard [hDark, hDark₂].map (fun h =>
+  (verdicts .v3 b0 lane3 (h ++ [dBlind 1, dBlind 2, dBlind 3, dBlind 4])).drop h.length) ==
+  [[T, T, T, R .limit], [T, T, T, R .limit]]
+-- a rule that reads the part refuses her in both, whatever the part holds
+#guard [hDark, hDark₂].map (fun h =>
+  (verdicts .v3 b0 lane3
+    ([control 341 (me 1) 101 5 .rule (.rule (.rowsAtMost 9))] ++ h ++ [dBlind 1])).getLast?) ==
+  [some (R .rule), some (R .rule)]
+-- after her own rows the two lines are still alike
+#guard Line.alikeFor 4 (lineOf (hDark ++ [dBlind 1, dBlind 2]))
+  (lineOf (hDark₂ ++ [dBlind 1, dBlind 2]))
+
+/-- The same as `hDark`, and then a row of A's that came through a door which
+stamped base point 1. -/
+def hDark₃ : List Act := hDark ++ [rowIn 500 (me 1) 5 101 1 3 { base := 1 }]
+
+/-- A base that holds sign-in way 8 at point 0 and no more from point 1. -/
+def bWay : BaseRecord := [pol0, { pol0 with ways := [7] }]
+
+/-- D's row into part 5, through way 8 and a door that stamped point 0. -/
+def dBlind8 : Act := rowIn 521 (me 4 8) 5 372 1
+
+/-- A gives D write on part 6 as well. -/
+def dWrite6 : Act := give 373 (me 1) 101 (.person 4) ⟨6, false, true, false⟩
+
+-- the one thing let through: the part's clock. The two histories are alike for
+-- D. A's row, which she may not see, moved the part to point 1. Her own row is
+-- then judged at two points, and gets two answers.
+#guard Line.alikeFor 4 (run .v3 bWay lane3 hDark) (run .v3 bWay lane3 hDark₃)
+#guard judgingPoint .v3 (run .v3 bWay lane3 hDark).state dBlind8 == {} &&
+  judgingPoint .v3 (run .v3 bWay lane3 hDark₃).state dBlind8 == { base := 1 }
+#guard answerAfter .v3 bWay lane3 hDark dBlind8 == .judged T
+#guard answerAfter .v3 bWay lane3 hDark₃ dBlind8 == .judged (R .backed)
+-- stamped with point 1 she is judged at one point, and gets one answer
+#guard [hDark, hDark₃].map (fun h =>
+  answerAfter .v3 bWay lane3 h { dBlind8 with stamp := { base := 1 } }) ==
+  [.judged (R .backed), .judged (R .backed)]
+-- the clock of one part is not let through to another: after A's row moved
+-- part 5 to point 1, D's row into part 6 is judged at point 0 in both
+-- histories, and gets one answer
+#guard Line.alikeFor 4 (run .v3 bWay lane3 (hDark ++ [dWrite6]))
+  (run .v3 bWay lane3 (hDark₃ ++ [dWrite6]))
+#guard [hDark ++ [dWrite6], hDark₃ ++ [dWrite6]].map (fun h =>
+  answerAfter .v3 bWay lane3 h (rowIn 532 (me 4 8) 6 373 1)) == [.judged T, .judged T]
+
+-- two histories that differ in what she may see, or in what judges her, are
+-- not alike: a row in a part she sees; a limit; a row of her own
+#guard !Line.alikeFor 4 (lineOf [g1]) (lineOf [g1, aRow])
+#guard !Line.alikeFor 4 (lineOf [dWrite]) (lineOf hDark)
+#guard !Line.alikeFor 4 (lineOf hDark) (lineOf (hDark ++ [dBlind 1]))
+-- an owner sees every part: nothing is hidden from A
+#guard !Line.alikeFor 1 (lineOf hDark) (lineOf hDark₂)
+
+-- Not a statement: what the hypotheses on her act leave out. The ids of items
+-- are plain numbers. D names the id of A's row, in a part she may not see, as
+-- something she stands on, while she writes on part 6: taken where the row is
+-- there, refused where it is not.
+/-- D's row into part 6, which also stands on the id 500. -/
+def probe : Act := { rowIn 530 (me 4) 6 373 1 with standsOn := [373, 500] }
+#guard !(stateOf (hDark ++ [aRow, dWrite6])).namesNothingHidden 4 probe
+#guard Line.alikeFor 4 (lineOf (hDark ++ [dWrite6])) (lineOf (hDark ++ [aRow, dWrite6]))
+#guard verdicts .v3 b0 lane3 (hDark ++ [dWrite6, probe]) == [T, T, T, R .live]
+#guard verdicts .v3 b0 lane3 (hDark ++ [aRow, dWrite6, probe]) == [T, T, T, T, T]
+-- Not a statement: a person's act that carries a cause is refused in two
+-- names: Backed's where the cause is true to the record, the code's where it
+-- is not. So it tells her whether the act she names was taken, and where.
+/-- D's row into part 6, carrying a cause that names A's row. -/
+def probeCause : Act :=
+  { rowIn 531 (me 4) 6 373 1 with
+    id := .caused (.person 4) aRow.id, cause := some ⟨aRow.id, some (.part 5), 1⟩ }
+#guard verdicts .v3 b0 lane3 (hDark ++ [dWrite6, probeCause]) == [T, T, T, R .code]
+#guard (verdicts .v3 b0 lane3 (hDark₂ ++ [dWrite6, probeCause])).getLast? == some (R .backed)
+
+end Machine.LawsPairs
