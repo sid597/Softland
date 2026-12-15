@@ -22,8 +22,16 @@ Pairs added (LawsPairs/I_Beside.lean): the hold names row 400 in part 5; reading
 
 - **The bytes against the digest.** `World.step` keeps `x.2` under the hold whatever the row's digest is: the judge never sees the bytes and the digest is a bare `Nat`. "The bytes match the digest" cannot be said until the digest is a function of the bytes.
 - **The writer of an agent's bytes.** `startBacked`'s `.upload` uses `actRoot a started` with no `agents`, so it takes the first lend stood on, not the lend of the row (neon's `LoopholeActRootHead`). My `aHoldIsMadeOnlyByUploading` says what law 47 asks, so it is likely **false on this core** for an agent standing on two lends from different persons. Whether the root is the lend's or "the person whose agent it is" (law 60) is the K079/K085 question (Q1, Q5). If that answer is law 60's person, the last clause changes to that person.
-- **Ids are not checked fresh** (I found no such check in the judge). If an act can start a hold under an id already in `started`, `find` returns the older item and `readingBytesNeedsSee` fails. Then the core needs fresh ids, not a weaker statement.
+- ~~Ids are not checked fresh~~: withdrawn, `liveWith` (Core.lean:943) checks it (the breaker).
 
 ## For the runner
 
 Names kept, but the bodies changed, so these proofs will break: `Machine/Proofs/LawsCheck.lean`, `Machine/Proofs/Laws/EZFalse.lean` (it proves the old erase statement false; the new one adds `s.wellMade`), `Machine/Proofs/Laws/EZLimits.lean`; `Laws/U_NonInterference.lean` names them too. I did not build these; they are not mine to write.
+
+## After the break (`I_Beside-break.md`)
+
+- `erasingOneHoldRemovesNoOther`: **mended** as the breaker asks; the first half now asks `b.1 ∉ x.1.ends` only when the act is judged taken, so a refused erase that names a hold must keep its bytes.
+- `readingBytesNeedsSee`: **mended**; the conclusion now starts with `(hold, b) ∈ w.bytes`.
+- `aHoldIsMadeOnlyByUploading`: kept as law 47 says, and its docstring now carries **false on the frozen core** (the breaker's agent-on-two-lends case, checked in Lean); waits on Q1, Q5 (K079/K085).
+- Ids: my note was wrong, and it is withdrawn above.
+- No disagreement. Judge clean again.

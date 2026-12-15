@@ -6,7 +6,7 @@ namespace Machine.Laws
 
 /-- Law 46. "Reading the bytes needs see on the fact that names them." In a
 world reached by acts from a line with no bytes beside it, whoever reads bytes
-under an id reads them under a live hold, which names a row of the line that
+under an id reads the bytes kept under that id, under a live hold, which names a row of the line that
 carries a digest, and she may see the part that row sits in. Claimed for
 `Table.v3`, from any line. -/
 def readingBytesNeedsSee : Prop :=
@@ -14,6 +14,7 @@ def readingBytesNeedsSee : Prop :=
     (h : List (Act × List Nat)) (who : Party) (hold : Id) (b : List Nat),
     let w := World.run Table.v3 base fold ⟨l, [], i⟩ h
     w.read who hold = some b →
+    (hold, b) ∈ w.bytes ∧
     ∃ it, find w.line.state.started hold = some it ∧ it.kind = .hold ∧
       hold ∉ w.line.state.ended ∧
       ∃ r row, it.src = some r ∧ find w.line.state.started r = some row ∧
@@ -21,7 +22,9 @@ def readingBytesNeedsSee : Prop :=
         (∃ v d bo, row.payload = .body (.row v (some d) bo)) ∧
         maySee w.line.state who row.place = true
 
-/-- Laws 46, 47. "A hold on bytes is per part and is made only by uploading
+/-- Laws 46, 47 (**false on the frozen core**, checked in Lean by the breaker:
+an agent on two lends; which person "its lend" means waits on Q1 and Q5,
+K079/K085). "A hold on bytes is per part and is made only by uploading
 them: naming a digest gives nothing"; "the writer of bytes that an agent or a
 run uploaded is the person at the root of its lend". In a well-made state, an
 act that is taken and starts a hold starts, in the same act and so in the same
@@ -59,13 +62,14 @@ def bytesAreKeptOnlyForATakenUpload : Prop :=
 
 /-- Law 47. "Erasing one hold never removes another, in another part or in
 another lane", and an erased hold's bytes are gone. The bytes of a hold that
-is not ended, and that an act does not end by name, are still beside the line
+is not ended, and that no taken act ends by name, are still beside the line
 after the act; and after a taken act that ends a hold, no bytes sit under it.
 Claimed for every table; a lane is one world, so another lane is untouched. -/
 def erasingOneHoldRemovesNoOther : Prop :=
   ∀ (ι : Type) (t : Table) (base : BaseRecord) (fold : ι → Judged → ι) (w : World ι)
     (x : Act × List Nat),
-    (∀ b : Id × List Nat, b ∈ w.bytes → b.1 ∉ w.line.state.ended → b.1 ∉ x.1.ends →
+    (∀ b : Id × List Nat, b ∈ w.bytes → b.1 ∉ w.line.state.ended →
+      (w.line.answer t base x.1 = .judged .taken → b.1 ∉ x.1.ends) →
       b ∈ (World.step t base fold w x).bytes) ∧
     (w.line.answer t base x.1 = .judged .taken →
       ∀ e ∈ x.1.ends, ∀ b ∈ (World.step t base fold w x).bytes, b.1 ≠ e)
