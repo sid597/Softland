@@ -81,14 +81,36 @@ def _root_.Machine.Item.hersUnder (agents : List (Nat × Nat)) (p : Nat) (it : I
   | .agent n => agents.contains (n, p)
   | _ => it.root == .person p
 
+/-- A permission that is hidden from `p` by the laws (25, 28; arbiter-1
+ruling 9): a right given, lent or released, in any part, of which she is none
+of the four that law 28 lets see it (its holder, its giver while the right she
+gave it from stands, a lender above it, an owner), and from which no right of
+hers (`Item.hersUnder`) is lent, the one way law 25 lets a right she cannot
+see judge her. The test of the four is `Line.rightsSeenBy`'s, on the state. -/
+def _root_.Machine.State.rightHiddenUnder (agents : List (Nat × Nat)) (s : State) (p : Nat)
+    (it : Item) : Bool :=
+  let who : Party := .person p
+  let owner := s.started.any (fun x =>
+    x.kind == .ownership && x.holder == who && !s.ended.contains x.id)
+  (it.kind == .given || it.kind == .lent || it.kind == .release) &&
+    !(owner || it.holder == who ||
+      (!it.hangs && it.src.any (fun g =>
+        (find s.started g).any (fun x => x.holder == who) && stands s.started s.ended g)) ||
+      (ancestors s.started true (s.started.length + 1) it.id).any (fun j =>
+        (find s.started j).any (fun x => x.holder == who))) &&
+    !s.started.any (fun x => x.hersUnder agents p &&
+      (ancestors s.started true (s.started.length + 1) x.id).contains it.id)
+
 /-- Another's write into a part that `p` may not see now, by the laws (40, 43,
-47, 60): a row that is not hers (`Item.hersUnder`), or a hold on bytes that
-are not hers. -/
+47, 60): in a part she may not see, a row that is not hers (`Item.hersUnder`)
+or a hold on bytes that are not hers; and in any part, a permission hidden
+from her (`State.rightHiddenUnder`). -/
 def _root_.Machine.State.hiddenUnder (agents : List (Nat × Nat)) (s : State) (p : Nat)
     (it : Item) : Bool :=
-  it.place.isPart && !maySee s (.person p) it.place &&
+  s.rightHiddenUnder agents p it ||
+  (it.place.isPart && !maySee s (.person p) it.place &&
     ((it.kind == .row && !it.hersUnder agents p) ||
-      (it.kind == .hold && it.holder != .person p))
+      (it.kind == .hold && it.holder != .person p)))
 
 /-- An act names nothing that is hidden from `p` (`State.hiddenUnder`). -/
 def _root_.Machine.State.namesNothingHiddenUnder (agents : List (Nat × Nat)) (s : State)
@@ -188,8 +210,9 @@ are not hers. Then:
   hypothesis keeps those clocks the same.
 
 What the hypothesis keeps the same is more than she may see: every permission,
-every rule, limit and setting, every right given or lent in a part she may not
-see, and the whole fixed path. A limit and a rule that looks only at the act
+every rule, limit and setting, every permission that she or one of the four
+of law 28 may see or that a right of hers is lent from, and the whole fixed
+path. Others' permissions apart from those are hidden (laws 25, 28). A limit and a rule that looks only at the act
 are hers to learn (law 36); a rule that reads the part refuses a writer who
 may not see it, whatever the part holds. So the statement says
 what the content of a part she may not see cannot do; it does not say that her

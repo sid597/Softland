@@ -194,4 +194,28 @@ def uState : State := (run .v3 uCap2 lane3 [uGive4, uLend9]).state
 #guard !Line.differOnlyInHiddenUnder [(9, 4)] 4
   (run .v3 uCap2 uState []) (run .v3 uCap2 uState [uRunRow])
 
+-- arbiter-1 ruling 9 (laws 25, 28): A gives B write and see on part 5. D is
+-- none of the four for it and holds nothing lent from it: hidden from her, so
+-- the two histories are alike for her, and she reads and gets the same.
+def uGiveB : Act := give 380 (me 1) 101 (.person 2) ⟨5, true, true, false⟩
+#guard (stateOf (hDark ++ [uGiveB])).started.any (fun it =>
+  it.id == 380 && (stateOf (hDark ++ [uGiveB])).rightHiddenUnder [] 4 it)
+#guard Line.differOnlyInHiddenUnder [] 4 (lineOf hDark) (lineOf (hDark ++ [uGiveB]))
+#guard !Line.differOnlyInHiddenFor 4 (lineOf hDark) (lineOf (hDark ++ [uGiveB]))
+#guard (lineOf hDark).seenBy 4 == (lineOf (hDark ++ [uGiveB])).seenBy 4
+#guard (lineOf hDark).rightsSeenBy (.person 4) == (lineOf (hDark ++ [uGiveB])).rightsSeenBy (.person 4)
+#guard [hDark, hDark ++ [uGiveB]].map (fun h => answerAfter .v3 b0 lane3 h (dBlind 1)) ==
+  [.judged T, .judged T]
+-- not hidden: her own right, the right she gave (B's, to E), and one above a
+-- lend of hers: A gives B write and give, B lends write to D
+#guard !(stateOf hLend).started.any (fun it =>
+  (it.id == 374 || it.id == 375) && (stateOf hLend).rightHiddenUnder [] 4 it)
+def uGiveBG : Act := give 381 (me 1) 101 (.person 2) ⟨5, false, true, true⟩
+def uLendBD : Act := lend 382 (me 2) 381 (.person 4) ⟨5, false, true, false⟩
+#guard (lineOf [uGiveBG, uLendBD]).verdicts == [T, T]
+#guard !(stateOf [uGiveBG, uLendBD]).started.any (fun it =>
+  it.id == 381 && (stateOf [uGiveBG, uLendBD]).rightHiddenUnder [] 4 it)
+#guard (stateOf [uGiveBG, uLendBD]).started.any (fun it =>
+  it.id == 381 && (stateOf [uGiveBG, uLendBD]).rightHiddenUnder [] 5 it)
+
 end Machine.LawsPairs
