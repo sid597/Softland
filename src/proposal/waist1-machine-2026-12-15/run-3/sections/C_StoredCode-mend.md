@@ -41,3 +41,9 @@ Pending: none. Laws 14 and 15 have no statement, as in gate 1 §2 C. They cannot
 ## After the prover (`C_StoredCode-prove.md`)
 
 - `aStoredRuleCanOnlyRefuse` is false as it stood. Its counterexample is a state no lane reaches, where an item hangs on the new rule's id before that id is started. Mended with the second road: a hypothesis that no item of `s.started` has `src`, `replaces`, `givenFrom` or `lentFrom` equal to the new id. The name is kept. Pair: `sHangs`, the prover's item added to `lane3`, fails `freshRule`, and the earlier pairs still pass `freshRule`. Judge: clean.
+
+## After neon (`check-neon-2.md`, rows 18-24, section 3 items 12-16)
+
+- 16 `aRuleReadsItsPartThroughWhatTheSenderMaySee` (checked in Lean, `badJudgeCall4`): **3, too weak**. Mended with a fifth conjunct. On `judge Table.v3`, an act refused in a rule's name has a row to which a rule of `rulesOf` or a global rule objects, run as `Table.v3` runs it (`rulesBySee`) on what the sender may see. Statement 6 already caught this mutant; 7 now catches it alone. Pair: `rule10` (`bigRowsAtMost 10 1`). D's blind row of 5 is taken, and call 4 would refuse it. Her row of 11 is `R .rule`. Judge: clean.
+- 12-15, the Interp statements (worked by hand): left as they are; the next edition's, as above.
+- Counts: 1: 0, 2: 0, 3: 1, 4: 0.

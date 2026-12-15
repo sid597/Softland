@@ -201,6 +201,15 @@ def rowOf (v : Nat) : Start := firstStart (rowIn 520 (me 4) 5 372 1 v)
 -- on the machine: D may write on part 5 and may not see it; the judge gives
 -- the refusers no rows for her and the part's rows for A
 #guard Table.v3.code.rulesBySee
+-- neon's `badJudgeCall4`: D may not see part 5; under `bigRowsAtMost 10 1`
+-- her row of 5, on which the rule does not read, is taken (call 4 would refuse
+-- it), and her row of 11, on which it reads, is refused in the rule's name
+def rule10 : Act := control 512 (me 1) 101 5 .rule (.rule (.bigRowsAtMost 10 1))
+#guard verdicts .v3 b0 lane3 [dWrite, rule10, row 522 (me 4) 5 372 5] == [T, T, T]
+#guard verdicts .v3 b0 lane3 [dWrite, rule10, row 523 (me 4) 5 372 11] == [T, T, R .rule]
+#guard !(Rule.bigRowsAtMost 10 1).objects Table.v3.code.rulesBySee (rowOf 5) none &&
+  (Rule.bigRowsAtMost 10 1).objects false (rowOf 5) none &&
+  (Rule.bigRowsAtMost 10 1).objects Table.v3.code.rulesBySee (rowOf 11) none
 -- break 7a: bigRowsAtMost 5 0 on a row of 3 says nothing for any rows, and
 -- she who may not see runs it; on a row of 9 some rows make it refuse
 #guard !(Rule.bigRowsAtMost 5 0).objects true (rowOf 3) none &&
