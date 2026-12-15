@@ -132,10 +132,10 @@
         m (get opts :max-chain 8)]
     (if (nat-int? m) (min m c) c)))
 
-(defn- o-own? [opts seen sender src holder]
-  (let [whose (if (o-person? sender) sender (o-root seen (:id src)))]
-    ;; law 60: with no record of whose an agent is, it is someone else's
-    (boolean (and whose ((or (:own-agent? opts) (constantly false)) whose holder)))))
+(defn- o-own? [opts _seen sender _src holder]
+  ;; law 60: only a person has an agent of her own, as the base's record
+  ;; says; with no record of whose an agent is, it is someone else's
+  (boolean (and (o-person? sender) ((or (:own-agent? opts) (constantly false)) sender holder))))
 
 (defn- o-grounds [seen sender it]
   (cond-> #{}

@@ -44,7 +44,11 @@
    ;; whether an agent or a run is the person's own: law 60 reads it from
    ;; the base's "agent n is person p", which the caller gives; with none
    ;; given, none is hers
-   :own-agent?    (constantly false)})
+   :own-agent?    (constantly false)
+   ;; law 55: in a draft lane, the ids of the base the act stands on, which
+   ;; the lane has not started (the machine's `outside`); the caller gives
+   ;; them, and outside a draft there are none
+   :outside       #{}})
 
 (defn- inputs
   [opts]
@@ -55,7 +59,8 @@
      :one-owner-may (merge (:one-owner-may defaults)
                            (when (map? (:one-owner-may opts)) (:one-owner-may opts)))
      :covered-by?   (pick :covered-by? ifn?)
-     :own-agent?    (pick :own-agent? ifn?)}))
+     :own-agent?    (pick :own-agent? ifn?)
+     :outside       (let [v (get opts :outside)] (if (coll? v) (set v) (:outside defaults)))}))
 
 (defn chain-in-force
   "The longest chain of lends that a start may make: the lower of the
@@ -95,21 +100,50 @@
   {:see true :write true :give #{:see :write :give}})
 
 (defn- rights
+  "The rights an item says. `:exact` in `:holds`, when there, is the one
+  exact act of its part that the right covers (law 29); with none it covers
+  the part."
   [it]
   (if (= :ownership (:kind it))
     all-rights
     (let [h (if (map? (:holds it)) (:holds it) {})
           g (:give h)]
-      {:see   (true? (:see h))
-       :write (true? (:write h))
-       :give  (if (coll? g) (set (filter #{:see :write :give} g)) #{})})))
+      (cond-> {:see   (true? (:see h))
+               :write (true? (:write h))
+               :give  (if (coll? g) (set (filter #{:see :write :give} g)) #{})}
+        (some? (:exact h)) (assoc :exact (:exact h))))))
+
+(defn- covers-within?
+  "What `r` covers lies within what `s` covers (law 29): one exact act lies
+  within its part and within itself; a part lies within no one act."
+  [r s]
+  (or (nil? (:exact s)) (and (some? (:exact r)) (= (:exact r) (:exact s)))))
 
 (defn- within?
-  "`r` is no wider than `s` (laws 24, 25)."
+  "`r` is no wider than `s` (laws 24, 25, 29)."
   [r s]
   (and (or (not (:see r)) (:see s))
        (or (not (:write r)) (:write s))
-       (set/subset? (:give r) (:give s))))
+       (set/subset? (:give r) (:give s))
+       (covers-within? r s)))
+
+(defn- meet-rights
+  "The lower of two rights on one part (laws 25, 26): the narrower cover,
+  and of each right the lower. Where the covers do not meet, nothing is
+  left."
+  [r s]
+  (let [c (cond (covers-within? r s) (:exact r) (covers-within? s r) (:exact s) :else ::none)]
+    (if (= ::none c)
+      (assoc r :see false :write false :give #{})
+      (cond-> {:see (and (:see r) (:see s)) :write (and (:write r) (:write s))
+               :give (set/intersection (:give r) (:give s))}
+        (some? c) (assoc :exact c)))))
+
+(defn- sees-part?
+  "See of the whole part (laws 29, 35): a right on one exact act is no see
+  of its part."
+  [r]
+  (and (:see r) (nil? (:exact r))))
 
 (defn- rights-in
   "The rights a permission passes on: passing on the right to give is
@@ -137,7 +171,8 @@
   [seen opts]
   (let [started (if (sequential? (:started seen)) (filter map? (:started seen)) [])
         ended (:ended seen)]
-    {:idx (reduce (fn [m it] (let [i (:id it)]
+    {:started started
+     :idx (reduce (fn [m it] (let [i (:id it)]
                                (if (or (nil? i) (contains? m i)) m (assoc m i it))))
                   {} started)
      :ended (if (coll? ended) (set ended) #{})
@@ -204,6 +239,32 @@
           (let [first-lender (:given-by (get idx (nth ids (- (count ids) 2))))]
             (when (person? first-lender) first-lender)))))))
 
+(defn- narrowed
+  "A permission as its narrowings leave it (laws 25, 26): each narrowing of
+  it only lowers it, so a later one never lifts an earlier one, and the id
+  stays the same."
+  [ctx it]
+  (reduce (fn [r n] (if (and (= :narrowing (:kind n)) (= (:id it) (:from n)))
+                      (meet-rights r (rights n))
+                      r))
+          (rights it)
+          (:started ctx)))
+
+(defn- right-now
+  "The right an item gives now on the place `pl` (laws 25, 26): its own, as
+  narrowed, and for a lend capped by what is left of each permission above
+  it on that place. An ownership gives every right on every part."
+  [ctx it pl]
+  (reduce (fn [r j]
+            (let [x (get (:idx ctx) j)]
+              (cond
+                (nil? x) r
+                (= :ownership (:kind x)) r
+                (and (#{:given :lent} (:kind x)) (= pl (:place x))) (meet-rights r (narrowed ctx x))
+                :else r)))
+          (narrowed ctx it)
+          (rest (:ids (climb ctx (:id it))))))
+
 (defn stands?
   "The permission at `id` is started, not ended, and so is all it hangs on."
   ([seen id] (stands? seen id {}))
@@ -239,7 +300,10 @@
                    :when (or (= :ownership (:kind it))
                              (and (#{:given :lent} (:kind it)) (= [:part part] (:place it))))
                    :when (holds-it? ctx party it)]
-               (rights it))))))
+               ;; as narrowed and capped (laws 25, 26); see on one exact act
+               ;; is no see of the part (law 29)
+               (let [r (right-now ctx it [:part part])]
+                 (assoc r :see (sees-part? r))))))))
 
 (defn released?
   "A party holds a standing release from a part (law 45)."
@@ -260,17 +324,23 @@
 
 (defn- names-why
   "Why the ids an act names cannot be stood on, or nil (law 59): each is
-  started and stands up its chain, none is a row, and each right among them
-  is hers."
+  started and stands up its chain, none is a row, and each item of the lane
+  among them is hers, an owner state or a voice apart (\"refuses an act
+  that names a right she does not hold\": a release or a lane she does not
+  hold too). In a draft lane an id of the base she stands on, which the
+  lane has not started, is named too (law 55, `:outside`)."
   [ctx {:keys [who stands]}]
   (some (fn [i]
           (let [it (get (:idx ctx) i)]
             (cond
-              (nil? it) :names-what-is-not-started
+              (and (nil? it) (contains? (:outside (:o ctx)) i)) nil
+              ;; law 59: an item that is not hers is refused in the same
+              ;; words as one that is not there
+              (nil? it) :names-what-is-not-there
               (= :row (:kind it)) :stands-on-a-row
               (not (stands-in? ctx i)) :names-what-does-not-stand
-              (and (#{:ownership :given :lent} (:kind it))
-                   (not (covers? ctx (:holder it) who))) :names-what-she-does-not-hold)))
+              (and (not (#{:ownerstate :voice} (:kind it)))
+                   (not (covers? ctx (:holder it) who))) :names-what-is-not-there)))
         stands))
 
 (defn- owner?
@@ -284,14 +354,15 @@
 
 (defn- passes-on?
   "The start hands a right to someone other than her own borrower: to a
-  person, to everyone, or to an agent that is not hers (law 24). Whose
-  agent it is asks the sender, or for a borrower the person at its root."
-  [{:keys [ctx sender holder src]}]
+  person, to everyone, or to an agent that is not hers (law 24). Only a
+  person has an agent of her own, as the base's record says (law 60): a
+  borrower that lends to an agent passes a right on, whoever is at its
+  root."
+  [{:keys [ctx sender holder]}]
   (or (not (borrower? holder))
       ;; law 24 names one's own agent or run; a stored reaction is not
       (reaction? holder)
-      (let [person (if (person? sender) sender (root-in ctx (:id src)))]
-        (not (and (some? person) ((:own-agent? (:o ctx)) person holder))))))
+      (not (and (person? sender) ((:own-agent? (:o ctx)) sender holder)))))
 
 (def ^:private start-rules
   "What a start must meet, in order; the first it fails is its answer."
@@ -361,7 +432,9 @@
             :kind (when (map? start) (:kind start))
             :holder (when (map? start) (:holder start))
             :new (when (map? start) (rights start))
-            :has (some-> src rights)}]
+            ;; what the source gives now: narrowed, and capped by what is
+            ;; above it (laws 25, 26)
+            :has (when src (right-now ctx src (:place start)))}]
      (if-let [why (some (fn [[why ok?]] (when-not (ok? f) why)) start-rules)]
        {:answer :no :why (if (= :names-why why) (names-why ctx act) why)}
        (if (and (passes-on? f) (= :ownership (:kind src))
