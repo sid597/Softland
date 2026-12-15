@@ -4,6 +4,19 @@ import Machine.Laws.U_NonInterference
 /-!
 # `nonInterferenceForNamesNotHidden` is false on the frozen core
 
+`nonInterferenceForNamesNotHidden_false`: the pair `uRunRow` of
+`LawsPairs/U_NonInterference.lean` (neon's break 2, laws 43, 60), as for
+`nonInterference_false` in `U_NonInterference_Proofs.lean`. The statement now
+stands on the laws' hiding (`Line.differOnlyInHiddenUnder`) and compares
+receipts by law 40. Agent 9, which the base `uCap2` keeps for nobody, writes on
+D's lend in part 5, which she may not see; the core counts the row to her, so
+her own row `uDRow`, which names nothing hidden, is taken after `[]` and refused
+`.limit` after `[uRunRow]`.
+
+The second try's witness below still goes through under the new hiding
+(`nonInterferenceForNamesNotHidden_false_bySent`): the new hypothesis does not
+hold `State.sent` equal either.
+
 Second try of stage 2, section U. The break does not go through an id that
 her act names, nor through anything hidden: the judge reads `State.sent`, the
 fold of the taken acts on the fixed path with who sent each (law 21), and
@@ -50,6 +63,19 @@ def u2HB : List Act := u2Pre ++ [close 351 (me 2) none [811, 813]]
 def u2HA : List Act := u2Pre ++ [close 351 (me 1) none [811, 813]]
 
 theorem nonInterferenceForNamesNotHidden_false :
+    ¬ Machine.Laws.nonInterferenceForNamesNotHidden := by
+  intro h
+  have := h uCap2 uState [] [uRunRow] 4 (by decide +kernel) (by decide +kernel)
+  have h4 := this.2.2.2 uDRow rfl (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  have e1 : answerAfter .v3 uCap2 uState [] uDRow = .judged T := by decide +kernel
+  have e2 : answerAfter .v3 uCap2 uState [uRunRow] uDRow = .judged (R .limit) := by
+    decide +kernel
+  rw [e1, e2] at h4
+  cases h4
+
+/-- The second try's witness (the sender of the close, `State.sent`), still a
+counterexample under the laws' hiding. -/
+theorem nonInterferenceForNamesNotHidden_false_bySent :
     ¬ Machine.Laws.nonInterferenceForNamesNotHidden := by
   intro h
   have := h b0 lane3t u2HB u2HA 4 (by decide +kernel) (by decide +kernel)

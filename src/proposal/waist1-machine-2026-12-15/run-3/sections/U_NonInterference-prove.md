@@ -28,3 +28,16 @@ the hypothesis needs `sent` (or the record's senders of fixed-path acts) the
 same, or says the fixed path's senders are let through. No id leak found:
 ids the judge finds outside `a.named` (voice content ends and `under`, lend
 chains, `sent` ends) cannot be hidden items, or give level 0 (row, hold).
+
+## After neon (opus): both redone from `uRunRow`
+Both statements now read `differOnlyInHiddenUnder` (laws' hiding, law-40
+receipts). Judge: `timeout 900 lake build Machine.Proofs.Laws.U_NonInterference_Proofs
+Machine.Proofs.Laws.U_NonInterference_Proofs2` built; axioms `[propext]` only.
+- `nonInterference_false`, `nonInterferenceForNamesNotHidden_false`: base
+  `uCap2`, state `uState`, `h₁ = []`, `h₂ = [uRunRow]`, `p = 4`, act `uDRow`;
+  `.judged T` vs `.judged (R .limit)`, all by `decide +kernel`.
+- Kept, renamed: the old witnesses still go through under the new hiding, so
+  they stay as `nonInterference_false_clash` and
+  `nonInterferenceForNamesNotHidden_false_bySent`. The second means the new
+  hypothesis still does not hold `State.sent` equal: ledger K260's settlement
+  ("the statement's hypothesis holds `sent` equal") is not what the text says.
