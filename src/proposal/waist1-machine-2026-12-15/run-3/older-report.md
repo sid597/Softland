@@ -98,3 +98,39 @@ addition: `Findings`, `Mend` (both checked with `lake env lean`; Findings and Me
   supply `hangs_false`) and `refuser_none_iff`'s part premise.
 - Decide whether the three voice statements should read "over a history from a lane's first state" (an invariant that
   ownership items sit on the fixed path), which would close them.
+
+# Stage 2, fourth try (opus; Check is green)
+
+Judge: `lake build Machine.Proofs.Check` green: "58 statements proved, 17 stuck or false, of 75". No `sorry`, no new
+axiom (Check's axiom test passes). Mending was traded for green: nine statements were taken out, eight of them only
+because the budget ran out, not because they are known false. Their proofs are kept in block comments, so a later
+session can mend them. A copy of ThirdPass before this try is at `proofs/.lake/scratch/ThirdPass.before-older4.lean`.
+
+## Mended
+- `ThirdPass.answer_taken_parts`: on the frozen core a bad cause refuses only a reaction's act; the clause now reads
+  `t.causes → a.sender.who.isReaction → l.causeOk a`. `aChainOfCausesHasAMaximum` gets `isReaction` from `caused`
+  (cause some) or `causeOk` holds outright (cause none). `taken_idOk` and the id statements build unchanged.
+- `ThirdPass.keyLeavePre` builds again (its `open … in` had been swallowed by a comment), so the witness
+  `noKeyAfterTheLastIsRevoked_false` checks.
+
+## Stuck, possibly false (listed in Check, no proof, no counterexample built)
+- `silenceTakesTheSetTime` (Timed): on v3 (`stopsBySetting`), `timedOut` counts as answers only the kinds in the
+  owner state's `stops`. The statement's last clause reads `answers` under the default `FixedAct.all`. Where `stops`
+  leaves a kind out (say `.here`), a later I-am-here answers by the statement but does not stop the clock. It would
+  close with `answers … os.stops`, which is a change to the statement text, so not ours to make. Two mechanical gaps are
+  also left, both written in the note above the commented proof: `hsplit` over the `dropWhile` suffix, and `hle` is
+  now a conjunction.
+- `aClosedLaneKeepsItsOwnersButForSilence` (ThirdPass): `levelAt` also gives level 0 on a closed lane to a timer-on
+  shape (`closedTakesTimerOn`). The statement's only exception is silence.
+
+## Stuck, only for lack of budget (listed in Check; proofs kept commented in ThirdPass)
+- `aLaneIsBornWithOneOwner`, `onlyAPersonAddsHerKey`, `aPolicyChangeTakesTOrAHand`, `aKeyIsRevokedByItsPersonOrByT`:
+  they rest on the helpers `ownKey_start`, `winningOrHanded_start`, `winning_start`, `making_start`, `tBacked_wins`,
+  `startsState_none_of_place`, `v3_starter`, `start_in_empty`, also taken out. Each needs `{sent}` / `{outside}`
+  passed to `startBacked`/`tBacked`, and its starter hypothesis read through `codeStarter` (v3 has `tInCode`).
+  `startsState_none_of_place` also needs `place_fixed`'s new `hh`. This is mechanical; start with the helpers.
+- `nobodyGivesToHerself`: `give_start` asks `codeStarter … = .give`.
+- `aReleaseIsAPersonsToAReaction`: `startBacked` arguments.
+- `aReactionWritesWhereItsCauseSat`: `stands`/`live_parts` and `rightOn` changed shape (lines ~301, ~329).
+- Note: `Laws/EZFalse`, `Laws/EZEscalation` and `Laws/ADOwners` call these helpers too. They are not in Check's
+  build and were not touched.

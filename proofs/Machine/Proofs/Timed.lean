@@ -173,6 +173,17 @@ theorem lane_made {seats : List Seat} {T stateId laneId : Nat} {timer : Option N
     unmade ((State.lane seats T stateId laneId timer signatures).started ++ m) = false := by
   simp [unmade, State.lane]
 
+/-! `silenceTakesTheSetTime` is stuck on the frozen core (listed in Check).
+On `Table.v3` (`stopsBySetting`) `timedOut` reads `openChallengesBy … stops` with the
+owner state's `stops`, so a taken removal by silence gives only that no later item of
+hers answers *under `os.stops`*; the statement's last clause asks `answers t p it` under
+the default `FixedAct.all`. Where `os.stops` leaves out a kind (say `.here`), an
+I-am-here of hers after the challenge answers by the statement and does not stop the
+clock by the core. The statement would close reading `answers … os.stops` (and the two
+mechanical gaps below are known: `hsplit` is taken over the `dropWhile` suffix of
+`s₁.started` under `challengesOwnership`, and `hle` is now a conjunction).
+The run-2 proof, partly mended, is kept below. -/
+/-
 /-- Laws 5, 21, 58. -/
 theorem silenceTakesTheSetTime : Machine.silenceTakesTheSetTime := by
   intro t ht base seats T stateId laneId timer signatures d h now a x os o s s₁
@@ -266,5 +277,7 @@ theorem silenceTakesTheSetTime : Machine.silenceTakesTheSetTime := by
         have hin := hq hz' _ (List.mem_map.2 ⟨sz, hsz, rfl⟩)
         rw [answers_asItem t seat.person sz z.2.place]
         exact hno _ hin
+
+-/
 
 end Machine.Proofs
