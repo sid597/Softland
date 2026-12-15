@@ -25,3 +25,13 @@ Faults F048, F049 and F050 are covered above.
 
 - `Line.rightsSeenBy` and `seesItem` (the lender-above clause) need `stands started ended j`. Without it, `aPermissionIsSeenByTheSameFour` as mended is false: once a lender's own lend has ended, she still sees what was lent below it. `endBacked`'s `.lenderAbove` should get the same check. Today it holds only through `liveWith`.
 - Law 24's lend to one's own agent (law 60, through `si.agents`) has no statement here. Stating it needs the sign-in values at the act's stamp: open for the next pass.
+
+## After the break (E_Permissions-break.md): the breaks checked in Lean
+
+- `aNarrowingKeepsTheIdAndCapsWhatWasLent`: mended. It adds the hypothesis `i ∉ s.ended`, which kills `narrowing_false`. It also now says that the lends below `i` stay not ended, and that after the act no item gives, on any place, a flag it did not give before. **False on the frozen core**, through the later-narrowing widening.
+- `anOwnerHoldsEveryPartOfHerLane`: mended. It adds the hypothesis that no narrowing names `o.id`, which kills `owner_false`; the judge's `payloadOk` keeps reached states so. The other points (the first conjunct is an unfolding, give is read as a right) are not checked in Lean, so they are left.
+- `whoMaySee`: mended to the law. No narrowing of the right took see away (every narrowing, not the latest), and the same holds for each permission above it. **False on the frozen core**: `narrowedTo` reads only the latest narrowing.
+- `aPermissionIsSeenByTheSameFour`: unchanged. It is my own finding, confirmed, and stays false on the core until `stands` is put on the lender-above clause.
+- `passingARightToAPersonNeedsTheRightToGive` (part checked): mended. The source must be named in `standsOn` and must stand, as `aWriteNeedsTheRightToWrite` asks.
+- No disagreement with the checked breaks. The by-hand rows (`agentsRunsAndReactionsOnlyBorrow`: a borrower giving on; `onlyAnOwner…`: lifting a rule; `aPermissionKeeps…`: an ownership's ids) are left for the next pass.
+- For the core's next edition, beyond the items above: `narrowedTo` should take the meet of every narrowing, or `payloadOk` should refuse a narrowing wider than what is left. And a narrowing of an ended permission is taken today (`.mayEnd` does not ask that the id is live).

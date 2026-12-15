@@ -14,7 +14,8 @@ narrowed and capped up its chain (`rightNow`, laws 25, 26). A lend to an agent
 def passingARightToAPersonNeedsTheRightToGive : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     ∀ st ∈ a.starts, (st.kind = .given ∨ st.kind = .lent) → st.holder.isPerson = true →
-      ∃ it q, it ∈ s.started ∧ st.src = some it.id ∧ it.holder = a.sender.who ∧
+      ∃ it q, it ∈ s.started ∧ st.src = some it.id ∧ it.id ∈ a.standsOn ∧
+        it.holder = a.sender.who ∧ stands s.started s.ended it.id = true ∧
         rightNow s.started it a.place = some q ∧ q.give = true
 
 /-- Laws 16, 25. "Agents, runs and stored reactions only borrow." An act that
@@ -35,12 +36,15 @@ sees every permission in it." While her ownership stands, in a well-made
 state, it gives her see, write and the right to give on every part; she may
 see every part; and she sees every permission of the line. That one owner
 alone gives from her ownership is the table's default (law 52):
-`Table.v3.ownerGive = .one`. Claimed for every well-made state. -/
+`Table.v3.ownerGive = .one`. A well-made state may hold a narrowing that names
+an ownership, which no taken act starts (`payloadOk`), so that is ruled out
+here. Claimed for every well-made state. -/
 def anOwnerHoldsEveryPartOfHerLane : Prop :=
   Table.v3.ownerGive = .one ∧
   ∀ (l : Line) (o : Item) (p n : Nat),
     l.state.wellMade = true → o ∈ l.state.started → o.kind = .ownership →
     o.holder = .person p → stands l.state.started l.state.ended o.id = true →
+    (∀ x ∈ l.state.started, x.kind = .narrowing → x.src ≠ some o.id) →
     rightOn o (.part n) = some ⟨n, true, true, true⟩ ∧
     maySee l.state (.person p) (.part n) = true ∧
     ∀ it ∈ l.state.started,
@@ -165,16 +169,27 @@ def aPermissionKeepsWhoGaveItAndWhatFrom : Prop :=
 
 /-- Laws 25, 26 (Q11 row 5). "Narrowing is not ending: a narrowed permission
 keeps its id, and what was lent from it stays, capped to what is left." A taken
-act that narrows a give or a lend `i` once, and does not end it, leaves `i`
-not ended; and `i`, and every lend that hangs on it at any depth, gives now no
-right the narrowing does not leave. Claimed for `Table.v3`. -/
+act that narrows a give or a lend `i` once, which was not ended and which it
+does not end, leaves `i` not ended, and every lend below `i` that was not
+ended and that it does not end stays not ended; `i`, and every lend that hangs
+on it at any depth, gives now no right the narrowing does not leave; and no
+item gives, on any place, a flag it did not give before the act (a narrowing
+never widens). **The last is false on the frozen core**: `narrowedTo` reads
+only the latest narrowing, so a later one widens back (E_Permissions-break.md).
+Claimed for `Table.v3`. -/
 def aNarrowingKeepsTheIdAndCapsWhatWasLent : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (st : Start) (i : Id) (y : Item) (q : Right),
     judge Table.v3 base s a = .taken → st ∈ a.starts → st.kind = .narrowing →
-    st.src = some i → st.payload = .body (.right q) → i ∉ a.ends →
+    st.src = some i → st.payload = .body (.right q) → i ∉ s.ended → i ∉ a.ends →
     find s.started i = some y → (y.kind = .given ∨ y.kind = .lent) →
     (a.starts.filter (fun x => x.kind == .narrowing && x.src == some i)).length = 1 →
     i ∉ (step Table.v3 base s a).1.ended ∧
+    (∀ x ∈ s.started, hangsUnder s.started x.id i = true → x.id ∉ s.ended → x.id ∉ a.ends →
+      x.id ∉ (step Table.v3 base s a).1.ended) ∧
+    (∀ x ∈ s.started, ∀ pl r r', rightNow s.started x pl = some r →
+      rightNow (step Table.v3 base s a).1.started x pl = some r' →
+        (r'.see = true → r.see = true) ∧ (r'.write = true → r.write = true) ∧
+        (r'.give = true → r.give = true)) ∧
     ∀ x ∈ (step Table.v3 base s a).1.started,
       (x.id = i ∨ hangsUnder (step Table.v3 base s a).1.started x.id i = true) →
       ∀ pl r, rightNow (step Table.v3 base s a).1.started x pl = some r →
@@ -183,18 +198,24 @@ def aNarrowingKeepsTheIdAndCapsWhatWasLent : Prop :=
 
 /-- Laws 25, 29, 35. Who may see: a party may see a place exactly when she
 holds a right that carries see on it and that still stands: an ownership or a
-permission of her own, started and not ended, up its chain; whose see is left
-by its latest narrowing (law 26); and capped by what each permission above it
-still gives there (law 25). It is what "may see" means in every statement
-here, so it is said once. Claimed for every state. -/
+permission of her own, started and not ended, up its chain; that no narrowing
+of it took see away ("capped to what is left", law 26: every narrowing, not
+the latest); and capped by what each permission above it, as narrowed, still
+gives there (law 25). It is what "may see" means in every statement here, so
+it is said once. Claimed for every state. **False on the frozen core**:
+`narrowedTo` reads only the latest narrowing (E_Permissions-break.md). -/
 def whoMaySee : Prop :=
   ∀ (s : State) (who : Party) (pl : Place),
     maySee s who pl = true ↔
       ∃ it ∈ s.started, it.holder = who ∧ stands s.started s.ended it.id = true ∧
-        ∃ q, rightOn it pl = some q ∧ (narrowedTo s.started it q).see = true ∧
-          ∀ j ∈ ancestors s.started true (s.started.length + 1) it.id, ∀ x,
-            find s.started j = some x → ∀ xr, rightOn x pl = some xr →
-              (narrowedTo s.started x xr).see = true
+        ∃ q, rightOn it pl = some q ∧ q.see = true ∧
+          (∀ n ∈ s.started, n.kind = .narrowing → n.src = some it.id →
+            ∀ x, n.payload = .body (.right x) → x.see = true) ∧
+          ∀ j ∈ ancestors s.started true (s.started.length + 1) it.id, ∀ y,
+            find s.started j = some y → ∀ yr, rightOn y pl = some yr →
+              yr.see = true ∧
+              ∀ n ∈ s.started, n.kind = .narrowing → n.src = some j →
+                ∀ x, n.payload = .body (.right x) → x.see = true
 
 /-- Law 29 (**pending P18**, for "and stands on"). "See and write are separate
 rights, per part. What a permission covers is
