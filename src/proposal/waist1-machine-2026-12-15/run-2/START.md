@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **done**, committed in `74459f92`: 75 statements (43 stand, 13 restated, 19 new; 1 retired), 459 pair checks, `Table.v3`, MACHINE.md §18 |
 | 2b | reprove | **done**: `lake build Machine` is green, 75 statements proved, 0 stuck or false; the main thread rebuilt it |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile **done**; builds B, C, D, E, F **done**, each on its branch, none merged; **running:** gate 1, the harness G, carbon's fusion through agy (log `agy-carbon.log`); neon's check waits for gate 1; the proof loop waits for gate 1 and the reprove |
+| 4 | the chain | reconcile **done**; builds B, C, D, E, F **done**, each on its branch, none merged; the harness G **done and red** (the builds and the Lean differ; nothing fixed; the store branch stops here); **running:** gate 1, carbon's fusion through agy (log `agy-carbon.log`); neon's check waits for gate 1; the proof loop waits for gate 1 and the reprove |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -149,6 +149,15 @@ Committed so far: `3842678e` (steps 0 and 1).
   stuck list (empty) and prints both counts. Three notes for Sid in
   `reprove-report.md`, section 5, are in `MORNING.md`.
 
+- **The harness G** (opus, max) returned after 82 minutes: branch
+  `path2/conformance`, worktree `/mnt/data/projects/Softland-path2-conformance`,
+  harness in `6beb786e` and `ffa144b5`, report in `8d6fc5b2`
+  (`builds/G-report.md` on that branch). Sentences 1, 2 and 10 pass; 3 to 9
+  fail on real differences between the builds and the Lean. It fixed
+  nothing. As the opener says for a loop that returns with a clash, the
+  store branch stops here and it is all in `MORNING.md`. What no law
+  decides went into `proofs/PASS-3.md` (P18, L32).
+
 ## Still owed by the main thread
 
 - When gate 1 replies: commit its files; start neon's check through agy
@@ -158,7 +167,6 @@ Committed so far: `3842678e` (steps 0 and 1).
 - After each agy run: `git status`, to see that it changed only its files;
   read its report file, not its log; commit the report and, for carbon,
   `proofs/Fusion/`.
-- When the harness G replies: record it. Its work is on its own branch.
 - At the end: bring `NOW.md` up to date, and say in `MORNING.md` what ran
   and what did not.
 

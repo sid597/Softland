@@ -13,8 +13,8 @@ were put to him differently from how they stand here, and the status line says
 how. The text under each status line is as it was written on 14 December.
 
 **Not answered:** the last section, "After the third pass", added on
-15 December by a later session: three choices (P15 to P17) and twelve list
-lines (L20 to L31). None of it has been put to Sid.
+15 December by a later session: four choices (P15 to P18) and thirteen list
+lines (L20 to L32). None of it has been put to Sid.
 
 **Two parts, as in the second pass.** The **choices** are forks: each has a
 trace, the options, what each costs, and this session's recommendation. The
@@ -444,3 +444,42 @@ that it was run.
   would be kept, and a second run under code that holds the edition would
   judge the act and give other tables. One of the builds refuses such an act
   today, and says that the other way may be right.
+
+### Added when the harness returned
+
+The harness ran the five built pieces of the store against the Lean machine
+on the same histories
+([its report](../src/proposal/waist1-machine-2026-12-15/run-2/builds/G-report.md),
+on the branch `path2/conformance`). Where the two differ and no law says
+which is right, it is here. Both were run.
+
+**P18. What an act stands on** [shape] (laws 24 to 28; `MACHINE.md` §4, §5)
+
+- The machine's act names the ids it stands on: a permission, her
+  ownership, the owner state. A verdict reads her standing from those ids
+  and nowhere else, and an act that names a right she does not hold is
+  refused. Two of the builds read her standing from the line instead: what
+  she holds on the part, her seat among the owners. No law says that an act
+  names what it stands on. Today's act names one permission, or none.
+- Run: of 30,000 generated questions, the two sides differed on 172 acts
+  that had the standing and did not name it, and on 85 that named an id
+  that was not hers while holding another that was.
+- A. The act names every id it stands on, and the verdict reads only
+  those. Cost: a sender has to know her ids before she writes, and an act
+  that forgets one is refused though she has the standing. It gives a
+  bounded read for each act, and the line says under which right each act
+  was done, which matters when she holds one right of her own and one lent
+  (laws 25, 43).
+- B. The act names nothing, and the gate finds her standing in the line.
+  Cost: a table of what each party holds on each part, read for every act;
+  and when she holds two rights that cover the act, nothing says which one
+  it was done under, so nothing says whether it falls with a lender or
+  whose count it goes to.
+- Recommended: A, as today's store does with its one permission.
+
+**The list, continued**
+
+- **L32.** Laws 21 and 26: a challenge is against one ownership, by its id.
+  If she is removed and seated again, the new ownership is new (law 26) and
+  an old challenge does not reach it. Law 21 says "an owner", and one of the
+  builds and the Lean read it two ways.

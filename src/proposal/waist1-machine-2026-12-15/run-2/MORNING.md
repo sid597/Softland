@@ -9,9 +9,10 @@ step by step, is in [START.md](START.md).
 1. **[check-laws-v3.md](check-laws-v3.md), its first section.** The laws of
    the third pass held against the record of what was put to you. Five laws
    and five lines of sections K and L fail. They are listed below.
-2. **`proofs/PASS-3.md`, the last section, "After the third pass".** Three
-   choices and twelve list lines that turned up when the machine was held
-   against the third pass, mended, and built from. None was put to you.
+2. **`proofs/PASS-3.md`, the last section, "After the third pass".** Four
+   choices and thirteen list lines that turned up when the machine was held
+   against the third pass, mended, built from and compared. None was put to
+   you.
 3. **[statements.md](../statements.md).** Every statement on the machine,
    held against the third pass. Of the 57: 43 stand, 13 were restated and 1
    was retired. 19 are new, so there are 75. Each new or changed one is
@@ -122,6 +123,14 @@ Added when the mend and the builds returned:
 - **P15 gained a cost, found by running the Lean:** under its option A the
   machine's floor breaks. Revoking her last key, which only takes away,
   turns a refused act into a taken one.
+
+Added when the harness returned:
+
+- **P18.** [shape] What an act stands on: does it name the ids, as the
+  machine has it, or does the gate find her standing in the line, as two of
+  the builds do? The first thing the join of the builds meets.
+- **L32.** A challenge is against one ownership, not against a person who
+  may be seated again.
 
 ## The machine's own test fired
 
@@ -314,6 +323,42 @@ as the machine standing is yours to say.
   - Its report also holds where laws 22, 28, 52 and 56 pull apart in the
     table of kinds, and how the Lean and its brief count differently for a
     limit.
+
+- **The harness G** (opus, max): done, on branch `path2/conformance`
+  (worktree `/mnt/data/projects/Softland-path2-conformance`, harness in
+  `6beb786e` and `ffa144b5`). It ran the five builds against an executable
+  made from the Lean core, function by function and then as one step put
+  together from them. Its report, `run-2/builds/G-report.md` on its branch,
+  holds every difference with its smallest case, the law, and the side the
+  law backs. **It is red, and that is its finding: the builds and the Lean
+  machine do not agree yet. Nothing was fixed.**
+  - **Passed:** the old gate and M0 still agree on the run of 10 and 11
+    December, so the harness itself still works; the 18 copied files match
+    their commits; neither side reads the other's code.
+  - **Failed, on real differences:** each of the five builds against the
+    Lean, and the whole step on the histories of `Pairs.lean` (36 first
+    differences) and on generated ones (546).
+  - **The largest cause is not a bug but a question:** what an act stands
+    on (P18).
+  - **Where the law backs the Lean and a build lacks a rule:** B takes a
+    release to an agent (law 45); D does not check the length of a chain of
+    causes (law 44) and refuses a new lane's first owner state (law 55); F
+    does not check a new lane's first owner (law 55).
+  - **Where the law backs a build and not the Lean:** E withholds an
+    agent's refused act from the person at its root, as law 40's "its
+    sender" says.
+  - **Nobody built:** an upload; the rule that judges the shape of a making
+    act; the sign-in way at the judging point and a key signature, which
+    are brief A's and A was not run.
+  - **Nine differences where the laws do not say which side is right,** in
+    its section "For Sid": what an act stands on; a lend to herself; an
+    empty right passed on; a challenge against a person seated again (L32);
+    the order of the checks, which sets whose name a refusal goes under; the
+    order of a cell's rows; two levels; what a limit counts (open in
+    section L); two "I am here"s in one act.
+  - **The store branch of this run stops here.** The next step is a mend of
+    each build against its list of differences, and of the Lean where the
+    law backs a build. P18 comes first.
 
 **All five builds, B to F, are done, each on its own branch in its own
 worktree, and none is merged.** Each was built while the Lean core was
