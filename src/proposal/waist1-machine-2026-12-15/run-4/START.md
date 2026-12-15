@@ -1,6 +1,6 @@
 # Run 4: state, step by step
 
-Frozen core: (not yet frozen; the commit's id goes on this line at the freeze)
+Frozen core: af839ec6
 
 The runner appends one line at each return. Times are IST, 15 December 2026
 unless a line says otherwise.
@@ -145,3 +145,27 @@ unless a line says otherwise.
   of what the edition leaves out kept in a last section as `#guard !<name>`
   with their `next-edition.md` line, and `Edition3Pairs` imported by
   `Machine.lean`.
+- 21:10 The mend after the read returned (about 22 min, 73 rounds). Of 17
+  checked breaks (fable 3, neon 14; neon's B5 is L1): 13 mended, 1 held wrong
+  (neon's B8c, law 21's "a voice of hers"), 3 left red (fable's B3, neon's
+  B2b, B6c), each held back by a twin or an older guard it would turn; B4b
+  dropped. No new field of `State`, `Item`, `Policy` or `Act`; four new
+  definitions. Runner's judge: `lake build Machine.Core Machine.LawsDefs
+  Machine.Pairs Machine.Edition2Pairs Machine.LawsPairs Machine.Reached
+  Machine.Edition3Pairs`: "Build completed successfully (57 jobs)"; the
+  readers' scratch now: fable `Guards` 1 error, `Guards3` 1, neon
+  `BreakGuards` 6. Committed `b4a4822d`. The same mender resumed once (its
+  second round) for the three, with the opener's leave to change a fixture or
+  an older guard a law turns, named.
+- 21:38 The last round returned: fable's B3 (`mayMake` reads whose agent the
+  maker is; six hand-made bases given the agent fact), neon's B2b (a lend of a
+  hand or of the right to make lanes sits where its source sits; k287Twin's
+  fixture moved to `.policy`), B6c (another's voice the act does not count is
+  refused `.live`, law 59; three older guards named) mended. Fable 3 of 3;
+  neon 12 of 14, B4b dropped, B8c held wrong.
+- 21:40 **Freeze.** Runner's `lake build Machine.Core Machine.LawsDefs
+  Machine.Pairs Machine.Edition2Pairs Machine.LawsPairs Machine.Reached
+  Machine.Edition3Pairs`: "Build completed successfully (57 jobs)";
+  `Edition3Pairs.lean` 126 `#guard` lines. `tools/digest.py` again: 561 lines.
+  Committed `af839ec6`: `Core.lean`, `LawsDefs.lean`, `Reached.lean`,
+  `Edition3Pairs.lean` frozen from here (rule 2).
