@@ -1,0 +1,34 @@
+# D_Owners: the mend of the statements (stage 2)
+
+Judge: `timeout 900 lake build Machine.Laws.D_Owners Machine.LawsPairs.D_Owners`, clean (15 jobs). Frozen core d7a609cc. No proofs. Every name kept; four new statements, two helper predicates.
+
+## One row per statement
+- `aWellMadeStateStaysWellMade`, `everyWeightIsAtLeastOne`, `theOwnerStateSaysWhoOwns`, `theBaseNeverCloses`, `aClosedLaneStaysReadable`, `noSetOfOwnersGainsByAShorterTimer`, `anIAmHereIsTakenWhileSheOwns` (P18 mark dropped, Q1), `aLimitAppliesOnlyToWritesAndGives` (now true of edition 2; note changed): unchanged, neon held them up.
+- `onlyAPersonIsAnOwner`: neon wrong. In its fourth pass, law 16 asks for a key "when she is seated". A lane that turns signatures on later keeps a keyless owner, and the pair already records that reading. F047 (Q14, a new first key by T) is law 56's `keyLeave`, so it belongs to section F.
+- `onlyAnOwnerActChangesTheOwnerState`: mended. The old tautology stays as the first part. A second part (v3, read through `judge`): a taken act that changes the owner state is the making of the lane, or takes T and stands on the state that was current.
+- `anActThatTakesTPassesInOneWay`: mended (F040). It now covers an act that takes T or ends an ownership. Every start has a body, so no voices are smuggled. A cited voice hangs, is held by its seat's person, and names the current state where `voiceDiesWithState` holds. Needs `s.wellMade`. Pending marks dropped: Q3, Q11/Q16, Q1. The `contentOf` piece is Q13, below.
+- `aVoiceIsItsOwnersOwnAct`: mended. The line must have an owner state, and the voice's `under` must name an owner state of the line. A dead voice is kept (law 53), and a pair shows it. The sender is the holder only where `voiceLent = false`, since edition 2 lets a lane lend voices, so the old form was false there. Neon's "an act of its own" (no bundling) is not stated: the core does not enforce it (see below).
+- `onlyItsOwnerTakesAVoiceBack`: mended. Now said where `voiceLent = false`. The liveness half is the new `herVoiceIsTakenBack`.
+- `anOwnerActIsJudgedByTheStateItLeaves`: mended (neon 47). `Backed` is replaced by `anOwnerActAsSaid` (the act's shape plus `seatsAccount`) and `votedAsSaid` (sender, way, signature, live voices for this content under x, held by seats), and the voices win. The question in the old pending mark is answered by the law's own words "the code holds no rule".
+- `aRemovalBySilenceIsTaken`: mended (neon 46). Same two helpers in place of `Backed`, plus `removesBySilence`. L23 mark dropped.
+- `onlyTheMakingOfALaneIsJudgedByThePolicy`: mended (F038). Added: two bases that differ only in cap, global rules and `lanesByRight` give the same verdict on every act on the fixed path that is not a making act. Ways, keys, persons and makers stay equal: the sign-in check and the draft's standing are law 19's and law 55's own.
+- `whatOnlyTakesAwayIsAtLevelZero`: neon wrong. It is about the level by design, and the verdict is `mustTake`'s. A voice for a removal by silence does not only take away. The marks now point at their answers.
+- `aClosedLaneStaysClosed`: mended (neon 32). The tautology stays as part 1. Part 2 (v3): every "open" a closed, well-made lane ever holds is ended.
+- `whatAClosedLaneTakes`: mended (F041). A voice must be for an act that only takes away, for a removal by silence (`silentShape`) or for timer-on (`timerOnShape`). An act that switches the timer on is allowed (Q15). L23 mark dropped.
+- `aRemovalWithoutTheVoicesRestsOnSilence`: unchanged. Neon wrong on both points. The clock is law 21's own function, pinned by `herAnswerStopsHerClock` and `aSecondChallengeChangesNothing`. Checking the voices is `anActThatTakesTPassesInOneWay`'s job.
+- `onlyAnOwnerChallengesAnother`: mended. The liveness half is the new `anOwnerMayChallengeAnother`. L32 is answered in the core (F002).
+- `aSecondChallengeChangesNothing`: unchanged, neon wrong (F039). Under law 21's fourth pass the fixed path's clock moves forward with every taken act, and a removal counts the later of the clock and its own stamp as now. So a second challenge moving the clock is the law. That a challenge cannot change the timer is now in `onlyAnOwnerActChangesTheOwnerState`. L32 mark answered.
+- `herAnswerStopsHerClock`: mended (F042, Q4). Part 1: any taken act of hers on the fixed path stops her clock, where `stops` is the default before and after. Part 2: an act on a part, by anyone, changes nothing of her clock. A doc reference now points to `nonEscalation`'s fifth part, as the runner asked.
+- `systemOwnsNothingAndWritesNoFact`: mended (F037). Added hand, voice, key, maker and vault. The "False of the core" note is dropped.
+- `whoMayMakeALaneIsThePolicys`: mended (neon 72, F044/Q6). It now requires one owner state of one seat and no lend, and the sender must be the owner or one the base holds as making lanes for her. Step 0, Q6 and L28 marks dropped.
+- `aPersonWhoHasSignedInMakesALane`: mended (neon 73). It now covers any owner state of one seat with 1 ≤ T ≤ weight and any settings. With signatures on, she signs with her key. The agent's making is `whoMayMake`'s, and its liveness is not stated.
+- `aLaneIsMadeOnce`: unchanged. Neon is right that law 55's lane id from its maker is not modelled. That belongs to the core (below).
+
+## New statements
+`theOwnerStateIsWhatTheActSays` (F045, Q11 row 3), `aVoiceIsUsedUpByTheActItLetsThrough` (F046, Q13: no act with the same content is taken after it, by anyone), `herVoiceIsTakenBack` (law 53 liveness), `anOwnerMayChallengeAnother` (law 21 liveness). Helpers: `anOwnerActAsSaid`, `votedAsSaid`. Each has pairs in `LawsPairs/D_Owners.lean`, all of which pass. The helpers' hypotheses are Props, so their guards check only the decidable parts (`seatsAccount`, the voters win).
+
+## Not stated / what the core still needs
+- F043 (Q3): there is no statement that no table value lifts the three rules (policy change, handing, revoking another's key). The core keeps them under the `tInCode` flag, and "giving a permission is a default a lane may raise" has no data in a lane (`Power` is in `Table`).
+- Law 53's "a voice is an act of its own": the core takes an act that starts a voice beside other items.
+- Law 55's lane id (hash of maker and her pick): `Store` keys lanes by a raw `Nat` (Q9).
+- Not checked: whether `whoMayMake`'s one-seat shape and the voice-holder clause hold in every reachable state. They are written as the laws ask, not proved.
