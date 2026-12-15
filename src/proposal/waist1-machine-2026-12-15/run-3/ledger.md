@@ -387,6 +387,8 @@ The second read held the 221 rows the first sort folded away from Sid against `.
 | K346 | `run-4/forms.md:49` (D1) | 53, 54 | The core names an act's own items inside a content by index alone (`Id.inAct`); the store's content digest names them by their hash id, made from `:act-id` and so from `:who` and `:pick`, so a content that names its own items (an owner state's seats, a lend from a permission it starts) differs by sender and by pick. `shapes.md` does not say how an own item is written inside the content digest. | fault | The store's form: an own item is named by its index inside the content digest. Forced (9) by law 53 ("used up by the one act it lets through, whoever sends that act") and by K324 (else a refused owner act costs every voice given for it). One-way (6): the bytes of a kept digest. |
 | K347 | `run-4/forms.md:51` (D2) | 43, 53, 54 | The core's content holds each start's holder (`bodyAll`); the store's row has none (it is the sender's), so a voice for a row agrees in the core to holder A, in the store to "a row of whoever sends". Whether the core lets a row's holder differ from its sender was not checked. | fault | Core, to check first: a row's holder is its sender (the store's form; law 43 counts a write to whoever writes it), so the core either refuses another holder for a row or reads it as the sender; if `payloadOk` already asks it, nothing is left. Forced (9). By hand only. |
 | K348 | `run-4/forms.md:51` (D3) | 39, 53, 54 | The core keeps `basedOn` per row, inside the content (`Body.code`); the store keeps `:based-on` once per act, outside the content digest. Two acts that differ only in `basedOn` are one content to the store and two to the core. | fault | Core. Law 39: "`:based-on` is kept on every act … The code does not check it": per act, and a voice or an exact cover that reads it would check it. Two jobs (8): K288's line (another based-on is another act) holds for the act's digest (law 54, "what she sent"), not for the content a voice agrees to (law 53). Forced (9). |
+| K349 | `run-4/arbiter.md`, point 1 (neon's B8c of stage 1, `run-4/core-read-neon.md`; held wrong in `run-4/mend-report.md`) | 21, 43, 53, 60 | The frozen core's `fixedActsOf` and `answers` read a voice's holder where law 21 reads the act's sender: where voices may be lent (`voiceLent`), her agent's voice on her lend is taken and stops her clock (`proofs/.lake/scratch/arbiter/Arbiter.lean`, `(1, 2, true, false)` under `.v3` and `.v5`, from a hand-made state). The arbiter rules the breaker right: "Any taken act of hers on the fixed path stops the clock"; what an agent sends is an agent's act (section K, laws 43, 60). An item keeps no sender today. | fault | Core, next edition (`run-4/next-edition.md`, the arbiter's line, C15). Forced (9) by law 21's head and law 53 ("as a taken act of hers"). Whether a lent voice stops her clock is not the fault: it is theirs, a setting of the owner state with law 21's default (law 17; Q4 and Q16 line 6; K063). The fault is that an item keeps its holder and no sender, so the setting cannot say either answer (8, holder doing the sender's job; 7 and design-pitfalls 6, the finest grain not kept at write; 6, one-way for items kept without it). Not reached from a deploy yet; one person and her agents: not checked. No statement says the cell where voices are lent; one that did would be false of the frozen core. |
+| K350 | `run-4/arbiter.md`, point 2 (from `run-4/sections/E_Permissions-after-neon.md`) | 26 | Law 26: "every permission, an ownership among them, … keeps the name of who gave it". No law says who gives an ownership or what it is given from: the sender of the act that started it, the owners whose voices let it through, or nothing (the words reach its id alone); nor what a lane's and the base's first ownership keeps. The frozen core keeps `giver = none` for an ownership (checked in Lean, same scratch file). | later | The arbiter rules the law silent: a range (2) of three readings, chosen, not forced. Not a stored form to choose now: the ownership's id holds the act that started it (`itemId a.id k = ⟨a.id, k⟩`, `Core.lean:243`; `Laws/B_Judging.lean:179`), and that act keeps its sender and the voices that let it through (laws 53, 54), so the first two readings are drawn at read and the third is the absence (4, 7; design-pitfalls 5, 6); a two-way door (6). Nothing reads the giver (law 28) and no verdict changes (11). His when a read of an ownership's giver is built, as a reading of law 26. Left to keep: where ids are hashes (law 54; `Edition3Pairs.lean:966`), the item must keep its starting act's id. `aPermissionKeepsWhoGaveItAndWhatFrom` pins neither side and stays. |
 
 ## Run 3's rows
 
@@ -464,7 +466,21 @@ Others found after the freeze, not among the ten:
 
 ### The arbiter's rows
 
-*(The runner adds the rows of `run-4/arbiter.md` here, K349 on, after the arbiter has run, with the same tests; a ruling that turns a mark above names the row it turns.)*
+Added by the runner at 23:48 on 15 December from `run-4/arbiter.md`, which
+ruled both points of `run-4/arbiter-page.md` (by kind: core 1, Sid's 1;
+the breaker right 1). No mark above is turned.
+
+- **K349** (fault, the core's, next edition): law 21 reads the act's sender,
+  the frozen core a voice's holder; where voices may be lent, her agent's
+  voice stops her clock. Shown in Lean from a hand-made state
+  (`proofs/.lake/scratch/arbiter/Arbiter.lean`); not yet from a deploy.
+- **K350** (later, after the tests; the runner had marked it his): who gives
+  an ownership and what it is given from (law 26). The law is silent; the
+  ownership's id holds the act that started it, so the giver can be read
+  from that act when something needs it; no verdict of the frozen core
+  reads it.
+
+The tests (`decision-sitting` 1-15, `design-pitfalls` 1-11) were then run over both rows: K349 stays fault, its note now saying the lent-voice choice is theirs (law 17, K063) and the fault is the item's missing sender; K350 turns from his to later (the starting act's id already keeps the giver, so a read draws it; two-way).
 
 ## Tokens of the packet
 

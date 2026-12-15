@@ -520,5 +520,24 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   `lake build`). The runner wrote `arbiter-page.md` (two points: neon's B8c
   of stage 1, held wrong on law 21; law 26 and an ownership's giver, from
   E) and started the arbiter (fable, xhigh).
+- 23:44 (`date`) The ledger returned: K316 to K348 in `R3/ledger.md` (his
+  1, K318, law 47 against section L's "whose bytes"; fault 24; later 5; same
+  as another 3); a place left for the arbiter's rows. Committed `8947c5f0`.
+  The six provers after neon returned (D 2 of 3; E 3 of 3; G 3 of 3; B 2 of
+  2; A 1, H 0, J part 5 only; F 3 of 3). Runner's `lake build Machine`:
+  "Build completed successfully (180 jobs)"; "95 statements of the laws
+  proved, 10 proved false, 16 stuck, of 121"; "53 statements proved, 22 stuck
+  or false, of 75". Committed `5c1892e0` (70 paths). The arbiter still runs.
+  Started: costs (sonnet, high).
+- 23:48 (`date`) The arbiter returned (fable, xhigh; about 7.5 min, 18
+  rounds): neon's B8c, the breaker right (law 21 reads the act's sender; a
+  line for the next edition); law 26 and an ownership's giver, the law
+  silent. Runner's `lake env lean proofs/.lake/scratch/arbiter/Arbiter.lean`:
+  "(1, 2, true, false)" twice. Committed `15e4a956`. The runner added K349
+  and K350 to the ledger; a session then ran the tests over both: K349 stays
+  fault (the lent-voice choice is theirs, law 17; the fault is that an item
+  keeps no sender), K350 his to later (the ownership's id holds the act that
+  started it, so its giver can be read when something needs it). The runner
+  wrote `gate-2.md` from its own commands.
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.
