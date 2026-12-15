@@ -231,6 +231,22 @@ def ask (c : Case) (tag : String) (q : List String) : List String :=
         | none => boolText (releasedHere a s.started)
         | some pl => boolText (released a s.started pl))
     | none => bad
+  -- what the judge's Live reads beside `liveWith` (D's inputs `:names-hers?`
+  -- and `:voice-counts?`, harness round 4): `namesHers` with the draft's
+  -- standing (C5, B6a) and, under `hiddenIsMissing`, each id it ends is one
+  -- she may see (law 59)
+  | ["nameshers", n] => match actOf c n with
+    | some a => one (boolText (namesHers s a (outsideOf c a) &&
+        (!tbl.hiddenIsMissing || a.ends.all (fun e => (find s.started e).all (seesItem s a.sender.who)))))
+    | none => bad
+  -- B6c: the item `i`, if a voice of another, names this act's content
+  | ["voicecounts", n, i] => match actOf c n, parseId i with
+    | some a, some i => one (boolText ((find s.started i).all (fun it =>
+        it.kind != .voice || it.holder == a.sender.who ||
+          (match it.payload with
+           | .names c' _ => c' == contentOf a
+           | _ => false))))
+    | _, _ => bad
   -- brief E
   | ["liverows", pl, sl] => match parsePlace pl, parseSlot sl with
     | some pl, some sl => one (idsText ((liveRows (slotItems s.started .row pl sl)).map (·.id)))

@@ -16,12 +16,18 @@
 
   D's inputs, set to `Table.v3`: `:max-causes` is the code's `maxCauses` (8);
   `:refuse-an-act-that-does-nothing?` is the code's `refuseEmpty` (on);
-  `:a-refused-act-uses-its-id?` is on, as `Line.step` keeps a refused act's id
-  (L25); `:stale-in-live?` is off (`staleInLive` is never under
+  `:stale-in-live?` is off (`staleInLive` is never under
   `staleIsARule`); `:kinds` is each entry's `sits` and `naming` from the
   machine's own table (`machine table`). `:made-by?` has no default in D: here
   it is the machine's `Act.idOk`, its sender's half and its form, and
-  `:made-from-cause?` the second half of it. `:reaction?` is the machine's
+  `:made-from-cause?` the second half of it; `:made-by?` also holds the lane
+  of a picked id against the line's (`Line.answer`, C1, K249: `lane-ok?`).
+  What the judge's Live reads beside `liveWith` is passed as two inputs that
+  D's next round may read (harness round 4; D ignores them at df887584):
+  `:names-hers?`, fn of line, act and outside ids, the machine's `namesHers`
+  and its `hiddenIsMissing` check of ends (law 59, C5, B6a); and
+  `:voice-counts?`, fn of line, act and an id it stands on, false only for a
+  voice of another that does not name this act's content (B6c). `:reaction?` is the machine's
   `Party.reaction`. `:base?` is off: these are lanes.
 
   Two things of D's forms are not the machine's. D keeps no time on a part's
@@ -55,7 +61,7 @@
 (defn sent
   "What was sent: the act without what the door stamps (`Act.sent`)."
   [a]
-  (dissoc a :n :stamp :way :at))
+  (dissoc a :n :stamp :way :at :key))
 
 (defn digest [a] (pr-str (sent a)))
 
@@ -72,6 +78,25 @@
   (let [[k s x] (:id a)]
     (and (= s (:sender a))
          (if-let [c (:cause a)] (and (= :caused k) (= x (:act c))) (= :picked k)))))
+
+(defn id-lane
+  "The lane a picked id holds (`ActId.lane?`); a caused id holds none."
+  [[k _ _ lane]]
+  (when (= :picked k) (or lane 0)))
+
+(defn line-lane
+  "The lane the line's picked ids hold (`Line.laneOf`): that of the first act
+  it took under a picked id of its sender's own."
+  [line]
+  (some (fn [j] (when (and (= :taken (:verdict j)) (vector? (:act j)) (= (second (:act j)) (:who j)))
+                  (id-lane (:act j))))
+        (:record line)))
+
+(defn lane-ok?
+  "K249 (law 54, C1): a picked id holds the line's lane, where the line has one."
+  [line a]
+  (let [x (id-lane (:id a)) y (line-lane line)]
+    (or (nil? x) (nil? y) (= x y))))
 
 (defn made-from-cause? [a]
   (let [[k _ x] (:id a)] (and (= :caused k) (= x (:act (:cause a))))))
@@ -101,16 +126,19 @@
                                  (f "sits"))
                           :naming (keyword (f "naming"))}]))))
 
-(defn opts [lean a & [c]]
+(defn opts [lean a & [c line]]
   (let [n (:n a)
         verdict (t/parse-verdict (get lean (str "xj" n) "taken"))
         ;; law 55 (K309): the draft's standing in the base, the machine's
         ;; `outsideOf` (`draftStanding`); the case holds one policy
         outside (if c (g/draft-standing (first (:policies c)) (:items c) (:who a)) #{})]
     {:outside (fn [_ _ _] outside) :outside-ids outside
-     :made-by? id-ok? :made-from-cause? made-from-cause? :reaction? t/reaction? :max-causes 8
+     :made-by? (fn [da] (and (id-ok? da) (or (nil? line) (lane-ok? line da))))
+     :names-hers? (fn [_ _ _] (not= "false" (get lean (str "xh" n))))
+     :voice-counts? (fn [_ _ id] (not= "false" (get lean (str "xv" n "_" id))))
+     :made-from-cause? made-from-cause? :reaction? t/reaction? :max-causes 8
      :released? (fn [_ _ _] (= "true" (get lean (str "xr" n))))
-     :refuse-an-act-that-does-nothing? true :a-refused-act-uses-its-id? true
+     :refuse-an-act-that-does-nothing? true
      :kinds @kinds-of-table
      :stands? (fn [_ id] (= "true" (get lean (str "xs" id))))
      :stale-in-live? false :base? false
@@ -139,7 +167,7 @@
                 :when (#{"live" "point" "answer"} q)
                 :let [a (act-of c (parse-long (first args)))
                       da (d-act a)
-                      o (opts lean a c)]]
+                      o (opts lean a c line)]]
             [tag
              (case q
                ;; the machine's question is `Live` itself (`Ask.lean`), not
@@ -151,7 +179,8 @@
                           {:answer (case k
                                      :judged (str "judged." (verdict-text line da v))
                                      :again (str "again." (t/verdict-text v))
-                                     :used "used")
+                                     :used "used"
+                                     :stopped (str "stopped." v))
                            :why (case k :judged (if (= :taken v) :taken (second v)) k)}))]))))
 
 (defn lean-view
@@ -195,6 +224,8 @@
                       (for [n [1 2] q ["live" "point" "answer"]] [(str q n) q (str n)])
                       (for [n [1 2]] [(str "xj" n) "judge" (str n)])
                       (for [n [1 2]] [(str "xr" n) "released" (str n)])
+                      (for [n [1 2]] [(str "xh" n) "nameshers" (str n)])
+                      (for [n [1 2] id (distinct (:stands (nth acts (dec n))))] [(str "xv" n "_" id) "voicecounts" (str n) (str id)])
                       (for [id ids] [(str "xs" id) "stands" (str id)])))}))
 
 (defn cases [seed n]

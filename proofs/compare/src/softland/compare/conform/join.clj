@@ -127,6 +127,68 @@
         [:refused :live]
         [:refused (c-word v)]))))
 
+;; ------------------------------------- what the judge's Live reads beside
+;; `liveWith` (harness round 4): what she may see of the items the act names
+;; (`namesHers`, `hiddenIsMissing`) and what a voice counts for (B6c). No
+;; build writes these yet: the step reads B for what she holds and sees, and
+;; passes both to D as `:names-hers?` and `:voice-counts?`.
+
+(defn named-rights
+  "Write and see on `part` from the items among `stands` that `who` holds and
+  that stand (law 59, K221: her standing is read from the ids the act names,
+  as B's `may-start` reads it), as narrowed and capped (B's `right-now`)."
+  [seen who stands part]
+  (let [ctx (#'stands/context seen {})
+        rs (for [i stands :let [it (get (:idx ctx) i)] :when it
+                 :when (or (= :ownership (:kind it)) (and (#{:given :lent} (:kind it)) (= [:part part] (:place it))))
+                 :when (#'stands/holds-it? ctx who it)]
+             (#'stands/right-now ctx it [:part part]))]
+    {:write (boolean (some :write rs)) :see (boolean (some #'stands/sees-part? rs))}))
+
+(defn- hangs? [it] (not (contains? #{nil false 0} (:hangs it))))
+
+(defn sees-item?
+  "The machine's `seesItem`, on B's standing: an owner sees all; a holder her
+  own; a permission as its giver while what she gave from stands, or as a
+  holder above it while she stands; a row or hold where she may see its part;
+  a person's record, that person; a hand, its holder only."
+  [cs seen who it]
+  (let [items (:items cs) ended (set (:ended cs))
+        holds? (fn [j] (let [x (g/by-id items j)] (and x (= who (:holder x)) (stands/stands? seen j {}))))
+        above (fn [it] (take-while some? (rest (iterate #(some->> (:src %) (g/by-id items)) it))))]
+    (boolean
+     (or (some #(and (= :ownership (:kind %)) (= who (:holder %)) (not (ended (:id %)))) items)
+         (= who (:holder it))
+         (if (#{:given :lent :release} (:kind it))
+           (or (and (not (hangs? it)) (some-> (:src it) holds?))
+               (some #(holds? (:id %)) (above it)))
+           (let [pl (:place it)]
+             (cond (part-of pl) (:see (stands/holds seen who (part-of pl) {}))
+                   (and (vector? pl) (= :rec (first pl))) (= who (t/person (second pl)))
+                   :else (not= :hand (:kind it)))))))))
+
+(defn names-hers?
+  "The machine's `namesHers` with the draft's standing `outside`, and its
+  `hiddenIsMissing` check of the ids an act ends (law 59, C5, B6a)."
+  [cs seen a outside]
+  (let [items (:items cs) who (:who a)
+        sees (fn [i] (some->> (g/by-id items i) (sees-item? cs seen who)))
+        see-part (delay (boolean (some-> (part-of (:place a)) (#(:see (named-rights seen who (:stands a) %))))))]
+    (and (every? (fn [st]
+                   (and (every? (fn [i] (or (some #(= i (:id %)) (:starts a)) (contains? (set outside) i) (sees i)))
+                                (keep identity [(:src st)]))
+                        (or (not= :row (:kind st)) (nil? (:replaces st)) @see-part)
+                        (or (= :row (:kind st)) (nil? (:replaces st)) (sees (:replaces st)))))
+                 (:starts a))
+         (every? #(or (nil? (g/by-id items %)) (sees %)) (:ends a)))))
+
+(defn voice-counts?
+  "B6c: the item `id`, if a voice of another, names this act's content."
+  [cs a id]
+  (let [it (g/by-id (:items cs) id)]
+    (or (nil? it) (not= :voice (:kind it)) (= (:who a) (:holder it))
+        (and (= :names (first (:payload it))) (= (g/content-of a) (second (:payload it)))))))
+
 (def ^:private not-built-starts
   {:upload "an upload: a hold on bytes" :the-making "the making of a lane" :the-door "a vault entry"})
 
@@ -158,7 +220,15 @@
                    (and (= :owners-by-T-or-handed sb) cites-hand?) [:not-built "a change of the policy by its hand"]
                    (#{:give :lend} sb) (let [r (stands/may-start seen {:who (:who a) :stands (:stands a)} (b/b-start a st) bo)]
                                          (if (= :yes (:answer r)) :taken [:refused :backed]))
-                   (= :write sb) (if (and (part-of (:place a)) (:write (stands/holds seen (:who a) (part-of (:place a)) bo)))
+                   ;; K221, law 59: from the ids the act names, as `may-start`
+                   ;; reads them; law 55: an id of the draft's standing in the
+                   ;; base stands for the lane it made
+                   ;; B at fc587a88: `may-write`, from the ids the act names,
+                   ;; the row's source, and the draft's base ids (`:outside`)
+                   (= :write sb) (if (and (part-of (:place a))
+                                          (= :yes (:answer (stands/may-write seen (cond-> {:who (:who a) :stands (:stands a)}
+                                                                                     (:src st) (assoc :src (:src st)))
+                                                                             (part-of (:place a)) bo))))
                                    :taken [:refused :backed])
                    ;; law 28 (F's table: a narrowing is started by one who may
                    ;; end the permission it narrows): B's `may-end` on its source
@@ -166,6 +236,11 @@
                    (let [r (stands/may-end seen {:who (:who a) :stands (:stands a)} (:src st) bo)]
                      (if (= :yes (:answer r)) :taken [:refused :backed]))
                    (and (= :one-owner sb) (not= :challenge (:kind st)))
+                   ;; harness round 4: reading her seat only from an ownership
+                   ;; the act names refused 327 histories of sentence 9 that
+                   ;; the machine takes (limit, rule, setting), so the seat is
+                   ;; read from the line again; round 3's two uncited-ownership
+                   ;; histories stay open
                    (if (silence/seat-of-person (:holds (voices/current-owner-state (c/judged cs))) (:who a))
                      :taken [:refused :backed])
                    :else :c))
@@ -179,23 +254,30 @@
                    :else :c)))
         parts (map #(if (= :c %) (if c-act? (c-judge cs a policy) [:refused :backed]) %) parts)
         parts (if (and (empty? (:starts a)) (empty? (:ends a))) [:taken] parts)]
-    ;; the making of a lane: no build wrote its rule (K231), so it is not built,
-    ;; ahead of any refusal a build would give the owner act inside it
-    (or (when (some #{:the-making} starters) [:not-built (not-built-starts :the-making)])
+    ;; the judge asks these with Live, before Backed (Core `judge`): an id she
+    ;; may not see, or a voice of another that does not agree to this act, is
+    ;; answered as one that is not there (law 59). D does not read its inputs
+    ;; for them yet (df887584), so the step asks them here first.
+    (or (when-not (names-hers? cs seen a (:outside bo)) [:refused :live])
+        (when-not (every? #(voice-counts? cs a %) (:stands a)) [:refused :live])
+        ;; the making of a lane: no build wrote its rule (K231), so it is not
+        ;; built, ahead of any refusal a build would give the owner act inside it
+        (when (some #{:the-making} starters) [:not-built (not-built-starts :the-making)])
         (first (filter #(= :refused (first %)) (filter vector? parts)))
         (first (filter #(= :not-built (first %)) (filter vector? parts)))
         (if c-act? (c-judge cs a policy) :taken))))
 
 ;; -------------------------------------------------------- what F is given
 
-(defn- root-of [seen a]
-  (if (t/person? (:who a))
-    (:who a)
-    (or (some (fn [i] (let [it (some #(when (= i (:id %)) %) (:started seen))]
-                        (when (and it (= (:who a) (:holder it)) (#{:given :lent :ownership} (:kind it)))
-                          (stands/root-person seen i))))
-              (:stands a))
-        (:who a))))
+(defn- root-of
+  "Law 43, the frozen core's `actRoot` (F's round 2): a person herself; an
+  agent, the person whose agent it is by the base's record (`agents=`, first
+  claim, law 60), not the root of a lend it uses; else the agent."
+  [policy a]
+  (let [who (:who a)]
+    (if (t/person? who)
+      who
+      (or (some (fn [[n p]] (when (= n (t/agent-key who)) (t/person p))) (:agents policy)) who))))
 
 (defn- latest-of [line kind place]
   (filter #(and (= kind (:kind %)) (= place (:place %)) (live/latest-of-slot? line %)) (:started line)))
@@ -210,7 +292,7 @@
         ctx (voices/context o j (c/c-act a (:items cs)))
         rules (keep #(let [[_ [k r]] (:holds %)] (when (= :rule k) r)) (latest-of line :rule dpl))
         stale (filter #(= :stale (first %)) rules)
-        root (root-of seen a)
+        root (root-of policy a)
         fa (f/f-act a)
         voice-silent? (fn [st] (boolean (#'voices/voice-for-a-removal? ctx (c/c-content (second (:payload st))))))
         silent-of (into {} (keep (fn [[st fst]] (when (= :voice (:kind st)) [(:names fst) (voice-silent? st)]))
@@ -232,7 +314,8 @@
      :global (mapv f/f-rule (:global policy))
      :rows (fn [] (mapv (fn [it] {:id (:id it) :slot (:slot it) :replaces (:replaces it)})
                         (filter #(and (= :row (:kind %)) (= dpl (:place %))) (:started line))))
-     :may-see? (boolean (and (part-of (:place a)) (:see (stands/holds seen (:who a) (part-of (:place a)) {}))))
+     ;; K221 (C4): a rule is given what a see right the act names shows
+     :may-see? (boolean (and (part-of (:place a)) (:see (named-rights seen (:who a) (:stands a) (part-of (:place a))))))
      :root root
      :rests-on-silence? (boolean (and (some #(= :ownerstate (:kind %)) (:starts a)) (voices/removal-by-silence? ctx)))
      :silent-shape? (fn [named] (get silent-of named false))
@@ -263,6 +346,9 @@
         (and (vector? s) (= :not-built (first s)))
         (do (swap! out assoc :not-built (second s)) lean-verdict)
         (vector? s) s
+        ;; K225 (ii): the machine asks the code's own checks before the
+        ;; refusers; D's `code-fault`, as D's `verdict` asks it
+        (editions/code-fault line a @d-kinds true) [:refused (editions/code-fault line a @d-kinds true)]
         :else
         (let [in (f-inputs line policies point)
               fa (f/f-act (:harness a))
@@ -276,7 +362,14 @@
 (defn opts [line policies taken out lean-verdict]
   (let [cs (case-of line policies)
         seen (b/seen cs)]
-    {:made-by? d/id-ok? :made-from-cause? d/made-from-cause? :reaction? t/reaction? :max-causes 8
+    {:made-by? (fn [da] (and (d/id-ok? da) (d/lane-ok? line da)))
+     :made-from-cause? d/made-from-cause? :reaction? t/reaction? :max-causes 8
+     ;; what the judge's Live reads beside `liveWith`, for D's next round:
+     ;; `namesHers` (with `hiddenIsMissing`) and B6c, as the step reads them
+     :names-hers? (fn [line' act outside-ids]
+                    (let [cs' (case-of line' policies)]
+                      (names-hers? cs' (b/seen cs') (:harness act) outside-ids)))
+     :voice-counts? (fn [line' act id] (voice-counts? (case-of line' policies) (:harness act) id))
      ;; law 55 (K309): the draft's standing in the base at the act's judging
      ;; point, the machine's `draftStanding` (`judge`'s `outside`)
      :outside (fn [line' act point]
@@ -284,8 +377,9 @@
                                   (:who (:harness act))))
      :released? (fn [_ act place]
                   (let [parts (if place (keep identity [(part-of place)]) (distinct (keep #(part-of (:place %)) (:items cs))))]
-                    (boolean (some #(stands/released? seen (:sender act) % {}) parts))))
-     :refuse-an-act-that-does-nothing? true :a-refused-act-uses-its-id? true
+                    ;; B at fc587a88: the act, so only the ids it names are read
+                    (boolean (some #(stands/released? seen {:who (:sender act) :stands (:stands-on act)} % {}) parts))))
+     :refuse-an-act-that-does-nothing? true
      :kinds @d-kinds
      :stands? (fn [_ id] (stands/stands? seen id {}))
      :stale-in-live? false :base? false
@@ -298,7 +392,10 @@
   (case k
     :judged (str "judged." (d/verdict-text line da v))
     :again (str "again." (get said (:id da) (t/verdict-text v)))
-    :used "used"))
+    :used "used"
+    ;; D at df887584 stops a line on an edition it does not hold; every
+    ;; edition 0 to 31 is held here, so this is never met
+    :stopped (str "stopped." v)))
 
 (defn digest [line]
   (str "started=" (t/nats-text (map :id (:started line)))
@@ -335,7 +432,7 @@
         taken (atom (vec (for [it (:items hc)
                                :when (and (#{:row :given :lent :release} (:kind it)) (part-of (:place it)))]
                            {:root (or (some-> (:src it) (#(stands/root-person seen0 % {}))) (:holder it))
-                            :place (:place it) :level (if (= :row (:kind it)) 3 2)})))
+                            :place (:place it) :kind (f/fk (:kind it)) :level (if (= :row (:kind it)) 3 2)})))
         said (atom {})]
     (loop [line line0 [a & more] (sort-by :n (:acts hc)) out []]
       (if (nil? a)
@@ -347,13 +444,14 @@
               {line' :line ans :answer} (editions/arrive line da (opts line policies taken note (or lv [:refused :code])))
               text (answer-text line da ans @said)
               _ (when (= :judged (first ans)) (swap! said assoc (:id da) (subs text 7)))
-              ;; K218 (F at ca202874): a limit counts items started, a hold
-              ;; among them, so a taken act adds one entry for each item it starts
+              ;; K218, F at bc07c988: one entry for each item a taken act
+              ;; starts, with its `:kind`, so that F counts the kinds its table
+              ;; counts (law 19, `Kind.counted`); the root by law 43
               _ (when (= [:judged :taken] [(first ans) (second ans)])
-                  (let [e {:root (root-of (b/seen (case-of line policies)) a) :place (:place a)
+                  (let [e {:root (root-of (policy-at policies (:judged-at (last (:record line'))) ) a) :place (:place a)
                            :level (or (:level @note)
                                       (allowed/level (f-inputs line policies {:base 0}) (f/f-act a)))}]
-                    (swap! taken into (repeat (count (:starts a)) e))))]
+                    (swap! taken into (map #(assoc e :kind (f/fk (:kind %))) (:starts a)))))]
           (recur line' more
                  (conj out {:n (:n a) :act a :build text :lean lans
                             :build-digest (digest line') :lean-digest (some-> ldig lean-digest)

@@ -245,7 +245,7 @@
       (when-let [c (:cause a)]
         (when-let [ca (some #(when (= (:act c) (:id %)) %) (:acts hc))]
           (not= (:depth c) (inc (or (some-> ca :cause :depth) 0))))))]
-   [:count "a limit: the machine holds it against the rows, gives and lends that acts of the same root person started in the part (not releases), plus every item the act itself starts; F counts the acts done at levels 2 and 3, releases among them, one for each act"
+   [:count "a limit: the machine holds it against the rows, gives and lends that acts of the same root person started in the part (releases among them: `Kind.counted`), plus every item the act itself starts; F counts the acts done at levels 2 and 3, releases among them, one for each act"
     (fn [{:keys [d]}] (or (str/includes? (:lean d) "limit") (str/includes? (:build d) "limit")))]
    [:order "both refuse, in other words: the machine and the step ask their checks in another order"
     (fn [{:keys [d]}] (and (str/includes? (:lean d) "refused") (str/includes? (:build d) "refused")))]])
