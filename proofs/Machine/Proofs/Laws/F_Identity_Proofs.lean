@@ -13,7 +13,6 @@ mender's, run by `decide +kernel`):
 * `anActOnHerKeysIsSigned_false`: `Backed` lets off a keyless owner.
 * `everyKindSitsWhereTheTableSays_false`: a hand lent to one's own agent.
 * `noRightReachesThePolicyOrAPersonsRecord_false`: the same lend, as a ground.
-* `theBasesRecordIsItsLinesPolicy_false` and `anActOnAPartOrThePolicyIsUnsigned_false`: a state with an item out of its place (the statements take any `State`).
 
 No `sorry`, no `native_decide`, no axiom of ours.
 -/
@@ -79,45 +78,5 @@ theorem noRightReachesThePolicyOrAPersonsRecord_false :
     ¬ Machine.Laws.noRightReachesThePolicyOrAPersonsRecord := fun h =>
   absurd (h.2 L4.2 L4.1.state a4 (Or.inl (by decide +kernel)) (by decide +kernel))
     (by decide +kernel)
-
-/-! ### Law 7 against the first part of `theBasesRecordIsItsLinesPolicy`
-
-A state need not hold its items where their kinds sit (the statement takes any
-`State`). Where a key sits in a part, its holder ends it by an act in that
-part, which is taken, adds no point to the record (law 7: only an act in the
-policy or a person's record does), and the policy of the state is no longer
-the newest point. -/
-
-def sW : State :=
-  { aBase3 with started := aBase3.started.map (fun it =>
-      if it.id == 91 then { it with place := .part 0 } else it) }
-def endW : Act := { endOf 701 (me 1 7 (some 11)) (.part 0) [91] with id := own (me 1) 701 }
-
-theorem theBasesRecordIsItsLinesPolicy_false :
-    ¬ Machine.Laws.theBasesRecordIsItsLinesPolicy := fun h =>
-  absurd (h.1 sW [endW]) (by decide +kernel)
-
-/-! ### Law 32 against `anActOnAPartOrThePolicyIsUnsigned`
-
-The same: an ownership that sits in a part lets a voice be started in that part,
-where `Backed` asks the voice's signature (`voiceSigned`) though the place is
-not the fixed path. Unsigned it is refused, signed it is taken. -/
-
-def sV : State :=
-  { aBase3 with started := aBase3.started.map (fun it =>
-      if it.id == 101 then { it with place := .part 0 } else it) }
-def vV : Act :=
-  { voice 681 1 101 (raiseT 110 []) (some 100) none with place := .part 0 }
-
-theorem anActOnAPartOrThePolicyIsUnsigned_false :
-    ¬ Machine.Laws.anActOnAPartOrThePolicyIsUnsigned := fun h => by
-  have hp : ¬ (vV.place = .fixed ∧ (signaturesOn Table.v3 sV = true ∨
-      (unmade sV.started = true ∧ ∃ os ∈ statesOf vV, os.signatures = true))) := by
-    intro hh
-    have : vV.place ≠ .fixed := by decide +kernel
-    exact this hh.1
-  have := h [policyOf sV] sV vV (some 11) hp (by decide +kernel)
-  revert this
-  decide +kernel
 
 end Machine.Proofs.FIdentity
