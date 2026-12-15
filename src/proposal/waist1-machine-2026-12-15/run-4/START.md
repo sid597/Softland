@@ -337,3 +337,16 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   `may-write`; `released?` as narrowed; another's voice, law 59). 20 of them
   need the harness to pass B more (`b-holds`, `join/standing`'s `:write`,
   `:released?`): sent to the fourth round.
+- 22:00 (`date`) Stage 3's workflow returned: 58 agents, none in error, none
+  empty, 38 min 27 s by its own clock (21:23 to about 22:01). Runner's `lake
+  build Machine`: red only in run 3's proof files (`Proofs/Laws/*`, which do
+  not build on edition 3) and `Edition3Pairs.lean`'s two `#check_failure`
+  lines print as info. Returns kept: `stage3-returns.json`, counted per agent
+  in `stage3-returns.md` (`tools/returns.py`). Fable's breakers marked 31
+  checked breaks: 28 "weak", 3 "core" (T+U 2, B 1). Left after tier 2, by the
+  returns: laws' sections 20 (F 4, D 8 with the stuck, H+I 3, S+J 1, B 1, C
+  1, E 1, G 1), the older 75 6, the contract 3 invariants. Committed
+  `5dfb7fac` (191 paths); `proofs/All.lean`, a two-line stray of G's prover,
+  left uncommitted.
+- 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
+  proof files taken out of what `Machine` builds.
