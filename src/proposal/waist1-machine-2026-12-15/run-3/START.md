@@ -20,3 +20,4 @@ One line for each start and each return, IST.
 - 13:58 0b returned (5 min): `faults.md`, 121 rows: core 30, statements 39, builds 16, harness 7, fusion 4, page 9, not said 15; run 4's apart. The not-said rows go to 1a to sort, one line each. Committed.
 - 13:58 start 1a guards (fable high, 40 min).
 - 14:03 0c returned (9 min): `check-fusion.md`, 24 main theorems, 9 broken (7 checked in Lean), 12 hold, 3 not read; the fusion proper holds. One break is the core's (reaction ids collide across lanes): ledger K249, faults F122, sent to 1a.
+- 14:13 1a returned (15 min): `Edition2Pairs.lean`, 68 guards for 33 core rows; runner's run: 49 errors, all on red guards (20 rows fail by evaluation, 8 by not compiling, with a proposed shape), none on a twin; 5 rows pass today and stay as guards. Not-said rows sorted: core 3, build 9, statement 3. Committed.
