@@ -83,3 +83,25 @@ edited in the working tree by B's session; it built as it stands now).
   still in `voters`: `wins` by membership for weighted, `anOwnerCountsOnce_first`; other
   families and `bySilence` unchecked); `endBacked`, `refuser`, `levelAt`. `contentOf` does not
   read `standsOn`, so the voices' content still matches.
+
+## Fourth try (opus, after neon): judge clean (Proofs..Proofs5, 57 jobs)
+No sorry, no native_decide, axioms propext/Classical.choice/Quot.sound.
+- **`onlyAPersonAddsAKeyForHerself` proved** (edited in place in `F_Identity_Proofs2.lean`):
+  the leave's new "holds no live key" is the core's own guard in `.ownKey` (Core:1515).
+- **`aLendToAnAgentNotHersNeedsTheRightToGive` proved** (in place): `srcItem_spec` gives
+  stands-on and holds; `give` is read from `rightNow` directly (`rightNow_give` no longer used).
+- **`anOwnerCountsOnce_false`** (new `F_Identity_Proofs5.lean`, `decide +kernel`): the later
+  voice does a second job. `sX` = `aBase3` + voices 555, 556 of person 1 (ownership 101) +
+  a permission 557 of person 2 in part 0 *given from 556*. Her act ending 557 standing on
+  [555, 556] is taken by `.giverById` (Core:1393: stands on the source, holds it); drop
+  556 and it is refused `.backed`. `sX` is sound and placed, so `sX_reached`: asking a
+  reached state does not mend it (`placedStart` checks places, not sources).
+  What else reads `standsOn` was checked: `tBacked`/`bySilence`/`levelAt` by membership
+  of voters (weighted, `Family.silence`); `liveWith`, `Backed`'s holder check and the
+  length cap by sublist; `stood` loses only a voice, which gives no right, no hand, no
+  ownership; the head is kept (index). Left: `endBacked` `.giverById`/`.lenderAbove`
+  (an item whose source or ancestor is v'), and `actRoot`'s `stood.head?` for a sender
+  that is not a person (via `countFor`) when v is not hers. Mend for the next edition:
+  ask that no item of `s.started` hang on or be given from v' (or that a.ends name none),
+  or of a reached state whose start has no item sourced from a voice. Not proved for such
+  a mend in this budget.

@@ -239,7 +239,9 @@ theorem onlyAPersonAddsAKeyForHerself : Machine.Laws.onlyAPersonAddsAKeyForHerse
       · refine .inr (.inl ?_)
         rintro ⟨it, hit, hkk, hh'⟩
         exact hn it hit ⟨⟨hkk, hh'⟩, .inl rfl⟩
-      · exact .inr (.inr hl)
+      · refine .inr (.inr ⟨?_, hl⟩)
+        rintro ⟨it, hit, hkk, hh', he⟩
+        exact hn2 it hit ⟨⟨hkk, hh'⟩, by simpa using he⟩
   | _ => rw [hh] at h; simp at h
 
 
@@ -352,7 +354,7 @@ theorem aLendToAnAgentNotHersNeedsTheRightToGive :
       simp only [hh, Bool.and_eq_true, Bool.or_eq_true] at h5
       obtain ⟨⟨-, hg⟩, -⟩ := h5
       rcases hg with hg | hg
-      · exact rightNow_give hq hg
+      · exact ⟨h3, h4, q, hq, hg⟩
       · exfalso
         cases hw : a.sender.who with
         | person p =>
