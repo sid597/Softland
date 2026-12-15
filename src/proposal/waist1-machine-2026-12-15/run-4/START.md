@@ -200,3 +200,10 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   and the runner moved them (`Table.v3` to `Table.v5` throughout E's
   statements). Runner's `lake build Machine.NextAct Machine.Laws.E_Permissions
   Machine.LawsPairs.E_Permissions`: "Build completed successfully (19 jobs)".
+  Committed `1f30751c`.
+- 21:23 Stage 3's workflow started (`stage3-workflow.js`, run
+  `wf_470aa77f-5ce`): ten pipelines, E's mend from the pilot; the contract
+  first, no prover before it; 58 agents at the worst case. The mend's note
+  and the contract's: statements of `Table.v5` or a table as parameter;
+  `nextActAt` from `NextAct.lean`; no v5 ⇒ v3 lemma. The harness to the frozen
+  core still runs (stage 5).
