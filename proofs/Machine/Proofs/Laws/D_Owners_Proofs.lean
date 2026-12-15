@@ -10,7 +10,7 @@ Proofs against the frozen core d7a609cc. Proved: `onlyAPersonIsAnOwner`,
 `everyWeightIsAtLeastOne`, `theOwnerStateIsWhatTheActSays`,
 `onlyAnOwnerActChangesTheOwnerState`, `onlyItsOwnerTakesAVoiceBack`.
 Proved false (`_false`): `aWellMadeStateStaysWellMade`,
-`aLimitAppliesOnlyToWritesAndGives`, `aVoiceIsItsOwnersOwnAct`,
+`aLimitAppliesOnlyToWritesAndGives`,
 `aVoiceIsUsedUpByTheActItLetsThrough`. The concrete facts are by
 `decide +kernel`. No `sorry`, no `native_decide`, no axiom of ours.
 -/
@@ -187,12 +187,8 @@ def oddItem : Item :=
     slot := some (0, 0), place := .fixed }
 def sOdd : State := { lane3 with started := lane3.started ++ [oddItem] }
 
-theorem aVoiceIsItsOwnersOwnAct_false : ¬ Machine.Laws.aVoiceIsItsOwnersOwnAct := fun h => by
-  obtain ⟨x, os, ho, -⟩ := h b0 sOdd (voice 351 1 101 (cl []) (some 100)) (by decide +kernel)
-    _ (List.Mem.head _) rfl
-  have : ownerState sOdd.started = none := by decide +kernel
-  rw [this] at ho
-  cases ho
+-- `aVoiceIsItsOwnersOwnAct_false` (of the old form, said of any state) is taken out:
+-- the statement is now said of a `reachedLane`, and `sOdd` is not one.
 
 
 theorem aVoiceIsUsedUpByTheActItLetsThrough_false :
