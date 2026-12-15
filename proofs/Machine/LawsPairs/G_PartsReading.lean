@@ -302,4 +302,34 @@ def givesExactRight (it : Item) : Bool :=
 #guard judge .v3 b0 (stateOf [g1, row 530 (me 1) 6 101 3]) brkD == judge .v3 b0 (stateOf [g1]) brkD
 #guard judge .v3 b0 (stateOf [g1, row 520 (me 1) 6 101 3]) brkD == R .live
 
+/-! ### After the prover -/
+
+/-- A base that says agent 9 is D's (law 60). -/
+def prvBase : BaseRecord := [{ pol0 with agents := [(9, 4)] }]
+/-- D gives C a right, C lends it to agent 9; part 5's limit is 3; D and the
+agent each write a row. -/
+def prvH : List Act := [g1, control 340 (me 1) 101 5 .limit (.num 3),
+  give 317 (me 4) 301 (.person 3) ⟨5, true, true, true⟩,
+  lend 318 (me 3) 317 (.agent 9) ⟨5, true, true, false⟩,
+  rowIn 520 (me 4) 5 301 1, rowIn 521 (agent 9) 5 318 2]
+def prvNext : Act := rowIn 522 (agent 9) 5 318 3
+
+-- aWriteThatNamesNoRowIsTaken, aStaleWriteIsRefusedByDefault: the limit is held
+-- against the count with the base's agents. Where the base says agent 9 is
+-- D's, its next row is counted to D (3) and refused; the count with no agents
+-- (1) would leave room. Where the base says nothing, it is taken.
+#guard verdicts .v3 prvBase lane3 (prvH ++ [prvNext]) == [T, T, T, T, T, T, R .limit]
+#guard (let s := (run .v3 prvBase lane3 prvH).state
+  countFor .v3 s prvNext (policyFor prvBase s prvNext).agents == 3 &&
+  countFor .v3 s prvNext == 1)
+#guard (verdicts .v3 b0 lane3 (prvH ++ [prvNext])).getLast? == some T
+
+-- aVerdictNeverReadsThroughLayers, its proviso: a reached state holds it; a
+-- lend that hangs on itself does not
+def prvCycle : Item :=
+  { id := 77, kind := .lent, holder := .person 4, payload := .body (.right ⟨5, true, false, false⟩),
+    src := some 77, hangs := true, place := .part 5 }
+#guard hangsOnEarlier (stateOf [g1, r1]).started [] && decide ((stateOf [g1, r1]).started.map (·.id)).Nodup
+#guard !hangsOnEarlier (lane3.started ++ [prvCycle]) []
+
 end Machine.LawsPairs

@@ -65,9 +65,13 @@ those of the act's own place. Proviso: the added rows have no id the act names
 and none that an item of the state comes from; the core's ids are plain numbers,
 so a fresh id of the act would otherwise be refused for a row of a part its
 sender may not see (`State.namesNothingHidden`; ids per part are the next
-edition's). Claimed for `Table.v3`. -/
+edition's). Second proviso: no lend hangs in a cycle (`hangsOnEarlier`, ids
+distinct), as in every state a history reaches: the core's chain of lends is
+fuelled by `started.length`, so on a cyclic state added rows would change it.
+Claimed for `Table.v3`. -/
 def aVerdictNeverReadsThroughLayers : Prop :=
   (∀ (base : BaseRecord) (s : State) (a : Act) (extra : List Item),
+    hangsOnEarlier s.started [] = true → (s.started.map (·.id)).Nodup →
     (∀ x ∈ extra, x.kind = .row ∧ x.place ≠ a.place ∧ x.id ∉ a.named ∧
       ∀ it ∈ s.started, it.src ≠ some x.id) →
     judge Table.v3 base { s with started := s.started ++ extra } a = judge Table.v3 base s a) ∧
@@ -105,7 +109,10 @@ def aRowHasThreeStates : Prop :=
 see." A row that is taken and names a row names a row of its own cell, and its
 sender may see the part. So a sender who may not see learns nothing of a cell
 by naming a row in it: she is refused whatever it holds. Claimed for
-`Table.v3`. -/
+`Table.v3`. **False on the frozen core** (prover, stage 2): an agent in a draft
+lane (law 55) is backed by `seeOk`'s `!outside.isEmpty` and its replacing row
+is taken without `maySee`. Kept as the law says; the core is the next
+edition's. -/
 def replacesNamesARowOfItsCellAndNeedsSee : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     ∀ st ∈ a.starts, st.kind = .row → ∀ x, st.replaces = some x →
@@ -148,8 +155,10 @@ def aStaleWriteIsRefusedByDefault : Prop :=
     (∀ x ∈ s.started, x.id ≠ st.id) →
     (∃ ru ∈ s.started, ru.kind = .rule ∧ ru.place = a.place ∧ isLatest s.started ru = true ∧
       ru.payload = .body (.rule (.stale m))) →
-    (∀ c, (policyFor base s a).cap = some c → countFor Table.v3 s a + 1 ≤ c) →
-    (∀ m, s.limitOf a.place = some m → countFor Table.v3 s a + 1 ≤ m) →
+    (∀ c, (policyFor base s a).cap = some c →
+      countFor Table.v3 s a (policyFor base s a).agents + 1 ≤ c) →
+    (∀ m, s.limitOf a.place = some m →
+      countFor Table.v3 s a (policyFor base s a).agents + 1 ≤ m) →
     (∀ x ∈ s.started, ∀ r, x.kind = .rule → x.place = a.place →
       isLatest s.started x = true → x.payload = .body (.rule r) →
       r.objects true st (s.rowsFor a.sender.who a.place) = false) →
@@ -182,8 +191,10 @@ def aWriteThatNamesNoRowIsTaken : Prop :=
     st.kind = .row → st.payload = .body (.row v d b) → st.slot.isSome = true →
     st.src = some it.id → st.hangs = false → st.replaces = none →
     (∀ x ∈ s.started, x.id ≠ st.id) →
-    (∀ c, (policyFor base s a).cap = some c → countFor Table.v3 s a + 1 ≤ c) →
-    (∀ m, s.limitOf a.place = some m → countFor Table.v3 s a + 1 ≤ m) →
+    (∀ c, (policyFor base s a).cap = some c →
+      countFor Table.v3 s a (policyFor base s a).agents + 1 ≤ c) →
+    (∀ m, s.limitOf a.place = some m →
+      countFor Table.v3 s a (policyFor base s a).agents + 1 ≤ m) →
     (∀ x ∈ s.started, ∀ r, x.kind = .rule → x.place = a.place →
       isLatest s.started x = true → x.payload = .body (.rule r) →
       r.objects true st (s.rowsFor a.sender.who a.place) = false) →

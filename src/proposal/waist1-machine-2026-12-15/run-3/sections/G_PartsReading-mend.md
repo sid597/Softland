@@ -47,3 +47,10 @@ Each statement has a guard pair (shown/not shown, taken/refused); the stale-live
 - `aVerdictNeverReadsThroughLayers` (break 4): mended to the stronger sentence. The verdict (v3) is the same when only rows of other parts are added. Proviso: their ids are not named by the act and no item of the state comes from them (the id channel, `State.namesNothingHidden`; ids per part are the next edition's). The `viewOf` half is kept. Guards: a row at part 6 under id 530 changes nothing; under 520 it gives `.refused .live`.
 - The by-hand breaks are not mended in this round: past point, read through layers, hers to learn, one place. Their causes are core needs already listed above, except "one place". The core refuses a lane act at the policy or at a person's keys (`.refused .code`), and no statement says so yet.
 - Judge: clean.
+
+## After the prover (`G_PartsReading-prove.md`)
+
+- `aWriteThatNamesNoRowIsTaken` and the second half of `aStaleWriteIsRefusedByDefault`: the limit and the cap are now held against `countFor Table.v3 s a (policyFor base s a).agents`, as the judge does (law 60). Pair: agent 9, the base's for D, on C's lend from D. Its next row counts 3 against limit 3 and is refused. The old count (1) would have left room. With no agents in the base it is taken.
+- `aVerdictNeverReadsThroughLayers`, first conjunct: new proviso. No lend hangs in a cycle (`hangsOnEarlier s.started []`), and ids are distinct, as in every reached state. Guards: a reached state holds it, and a self-hanging lend does not. For the next edition: the chain fuel reads `started.length`.
+- `replacesNamesARowOfItsCellAndNeedsSee`: kept as the law says, now marked **false on the frozen core** in its doc. An agent in a draft lane is backed by `seeOk`'s `!outside.isEmpty`. No pair yet for the prover's history (agent's draft lane).
+- Judge: clean.
