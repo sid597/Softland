@@ -34,25 +34,63 @@ at another point, the clock of another part among it, would break it.
 `theWriterWhoCannotSee` and `herReceiptTellsThePartsClock` are the histories
 in which the two points differ. -/
 
+/-- Another's write into a part that `p` may not see now, by the record's own
+count (laws 40, 43; Q12): a row that the record did not count to her, or a hold
+on bytes that are not hers. A row that a borrower wrote on a right that she
+lent is counted to the borrower (an agent's, to the person whose agent it is),
+so it is hidden from her. `State.hides` in `LawsDefs.lean` reads instead the
+root of the right a row came from, and so keeps the borrower's rows the same:
+a weaker hypothesis, kept there for the edition-1 count. -/
+def _root_.Machine.State.hiddenFrom (s : State) (p : Nat) (it : Item) : Bool :=
+  it.place.isPart && !maySee s (.person p) it.place &&
+    ((it.kind == .row && it.root != .person p) ||
+      (it.kind == .hold && it.holder != .person p))
+
+/-- An act names nothing that the state hides from `p` (`State.hiddenFrom`). -/
+def _root_.Machine.State.namesNothingHiddenFrom (s : State) (p : Nat) (a : Act) : Bool :=
+  a.named.all (fun i => !s.started.any (fun it => it.id == i && s.hiddenFrom p it))
+
+/-- Two lines differ only in what others wrote into parts that `p` may not
+see (`State.hiddenFrom`), and in the clocks of those parts. They hold the same
+things but for those writes, in the same order; the same ends but for the ends
+of those writes; the same clock for every place but a part she may not see;
+and she reads the same receipts, which carry the one thing let through. -/
+def _root_.Machine.Line.differOnlyInHiddenFor (p : Nat) (l₁ l₂ : Line) : Bool :=
+  l₁.state.started.filter (fun it => !l₁.state.hiddenFrom p it) ==
+    l₂.state.started.filter (fun it => !l₂.state.hiddenFrom p it) &&
+  l₁.state.ended.filter (fun i =>
+      !l₁.state.started.any (fun it => it.id == i && l₁.state.hiddenFrom p it)) ==
+    l₂.state.ended.filter (fun i =>
+      !l₂.state.started.any (fun it => it.id == i && l₂.state.hiddenFrom p it)) &&
+  (l₁.state.reached ++ l₂.state.reached).all (fun r =>
+    (r.1.isPart && !maySee l₁.state (.person p) r.1) ||
+      reachedOf l₁.state r.1 == reachedOf l₂.state r.1) &&
+  (l₁.seenBy p).receipts == (l₂.seenBy p).receipts
+
 /-- Laws 7, 13, 35, 36, 39, 40, 43, 45, 46 (**pending P18**: the ids that her
 act names are what it stands on, among others; **section L**, "finer counts",
 for which rows are counted to her). Take two histories of one line
 from a well-made state. Let them differ only in what others wrote into parts
 that the person `p` may not see, and in the clocks of those parts
-(`Line.alikeFor`): rows that are not counted to her, and holds on bytes that
+(`Line.differOnlyInHiddenFor`): rows that the record did not count to her (a
+borrower's rows on her lend among them, laws 40, 43), and holds on bytes that
 are not hers. Then:
 
 - she reads the same: the same rows and the same receipts, the same
   permissions, and for every part the same limit and the same rules that look
   only at the act;
-- any act of her own, which carries no cause and names nothing that is hidden
-  from her, gets the same answer from both lines, if the later of its own
+- any act of her own, with a cause or without (law 45: a person's act with a
+  cause is refused in one name, whatever the line holds), which names nothing
+  that is hidden from her, gets the same answer from both lines, if the later of its own
   stamp and the clock of its own place is the same in both. For an act on a
   place she may see, on the fixed path among them, that always holds: the
   hypothesis keeps those clocks the same.
 
 What the hypothesis keeps the same is more than she may see: every permission,
-every rule, limit and setting, and the whole fixed path. So the statement says
+every rule, limit and setting, every right given or lent in a part she may not
+see, and the whole fixed path. A limit and a rule that looks only at the act
+are hers to learn (law 36); a rule that reads the part refuses a writer who
+may not see it, whatever the part holds. So the statement says
 what the content of a part she may not see cannot do; it does not say that her
 verdict depends only on what she may see. The judge reads, for her act, the
 rules of the part that read the part, her count there, and the chain of lends
@@ -61,15 +99,15 @@ above her permission, and no law says that she may learn them. Claimed for
 def nonInterference : Prop :=
   ∀ (base : BaseRecord) (s : State) (h₁ h₂ : List Act) (p : Nat),
     s.wellMade = true →
-    Line.alikeFor p (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
+    Line.differOnlyInHiddenFor p (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
     (run Table.v3 base s h₁).seenBy p = (run Table.v3 base s h₂).seenBy p ∧
     (run Table.v3 base s h₁).rightsSeenBy (.person p) =
       (run Table.v3 base s h₂).rightsSeenBy (.person p) ∧
     (∀ pl, (run Table.v3 base s h₁).hersToLearn Table.v3 pl =
       (run Table.v3 base s h₂).hersToLearn Table.v3 pl) ∧
-    ∀ a : Act, a.sender.who = .person p → a.cause = none →
-      (run Table.v3 base s h₁).state.namesNothingHidden p a = true →
-      (run Table.v3 base s h₂).state.namesNothingHidden p a = true →
+    ∀ a : Act, a.sender.who = .person p →
+      (run Table.v3 base s h₁).state.namesNothingHiddenFrom p a = true →
+      (run Table.v3 base s h₂).state.namesNothingHiddenFrom p a = true →
       a.stamp.later (reachedOf (run Table.v3 base s h₁).state a.place) =
         a.stamp.later (reachedOf (run Table.v3 base s h₂).state a.place) →
       answerAfter Table.v3 base s h₁ a = answerAfter Table.v3 base s h₂ a

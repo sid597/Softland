@@ -1,6 +1,7 @@
 import Machine.LawsDefs
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
+import Machine.Laws.U_NonInterference
 
 namespace Machine.LawsPairs
 
@@ -23,7 +24,7 @@ def dBlind (c : Nat) : Act := rowIn (520 + c) (me 4) 5 372 c
 -- part that D may not see
 #guard lane3.wellMade
 #guard (lineOf hDark₂).verdicts == [T, T, T, T, T]
-#guard Line.alikeFor 4 (lineOf hDark) (lineOf hDark₂)
+#guard Line.differOnlyInHiddenFor 4 (lineOf hDark) (lineOf hDark₂)
 #guard (stateOf hDark₂).started.length == (stateOf hDark).started.length + 4
 -- she reads the same
 #guard (lineOf hDark).seenBy 4 == (lineOf hDark₂).seenBy 4
@@ -31,8 +32,8 @@ def dBlind (c : Nat) : Act := rowIn (520 + c) (me 4) 5 372 c
 #guard (lineOf hDark).hersToLearn .v3 (.part 5) == (lineOf hDark₂).hersToLearn .v3 (.part 5)
 -- and her own acts get the same answers: three rows are taken and the fourth
 -- is refused by the limit, which counts her rows and not theirs
-#guard (stateOf hDark).namesNothingHidden 4 (dBlind 1) &&
-  (stateOf hDark₂).namesNothingHidden 4 (dBlind 1)
+#guard (stateOf hDark).namesNothingHiddenFrom 4 (dBlind 1) &&
+  (stateOf hDark₂).namesNothingHiddenFrom 4 (dBlind 1)
 #guard [hDark, hDark₂].map (fun h =>
   (verdicts .v3 b0 lane3 (h ++ [dBlind 1, dBlind 2, dBlind 3, dBlind 4])).drop h.length) ==
   [[T, T, T, R .limit], [T, T, T, R .limit]]
@@ -42,7 +43,7 @@ def dBlind (c : Nat) : Act := rowIn (520 + c) (me 4) 5 372 c
     ([control 341 (me 1) 101 5 .rule (.rule (.rowsAtMost 9))] ++ h ++ [dBlind 1])).getLast?) ==
   [some (R .rule), some (R .rule)]
 -- after her own rows the two lines are still alike
-#guard Line.alikeFor 4 (lineOf (hDark ++ [dBlind 1, dBlind 2]))
+#guard Line.differOnlyInHiddenFor 4 (lineOf (hDark ++ [dBlind 1, dBlind 2]))
   (lineOf (hDark₂ ++ [dBlind 1, dBlind 2]))
 
 /-- The same as `hDark`, and then a row of A's that came through a door which
@@ -61,7 +62,7 @@ def dWrite6 : Act := give 373 (me 1) 101 (.person 4) ⟨6, false, true, false⟩
 -- the one thing let through: the part's clock. The two histories are alike for
 -- D. A's row, which she may not see, moved the part to point 1. Her own row is
 -- then judged at two points, and gets two answers.
-#guard Line.alikeFor 4 (run .v3 bWay lane3 hDark) (run .v3 bWay lane3 hDark₃)
+#guard Line.differOnlyInHiddenFor 4 (run .v3 bWay lane3 hDark) (run .v3 bWay lane3 hDark₃)
 #guard judgingPoint .v3 (run .v3 bWay lane3 hDark).state dBlind8 == {} &&
   judgingPoint .v3 (run .v3 bWay lane3 hDark₃).state dBlind8 == { base := 1 }
 #guard answerAfter .v3 bWay lane3 hDark dBlind8 == .judged T
@@ -73,18 +74,18 @@ def dWrite6 : Act := give 373 (me 1) 101 (.person 4) ⟨6, false, true, false⟩
 -- the clock of one part is not let through to another: after A's row moved
 -- part 5 to point 1, D's row into part 6 is judged at point 0 in both
 -- histories, and gets one answer
-#guard Line.alikeFor 4 (run .v3 bWay lane3 (hDark ++ [dWrite6]))
+#guard Line.differOnlyInHiddenFor 4 (run .v3 bWay lane3 (hDark ++ [dWrite6]))
   (run .v3 bWay lane3 (hDark₃ ++ [dWrite6]))
 #guard [hDark ++ [dWrite6], hDark₃ ++ [dWrite6]].map (fun h =>
   answerAfter .v3 bWay lane3 h (rowIn 532 (me 4 8) 6 373 1)) == [.judged T, .judged T]
 
 -- two histories that differ in what she may see, or in what judges her, are
 -- not alike: a row in a part she sees; a limit; a row of her own
-#guard !Line.alikeFor 4 (lineOf [g1]) (lineOf [g1, aRow])
-#guard !Line.alikeFor 4 (lineOf [dWrite]) (lineOf hDark)
-#guard !Line.alikeFor 4 (lineOf hDark) (lineOf (hDark ++ [dBlind 1]))
+#guard !Line.differOnlyInHiddenFor 4 (lineOf [g1]) (lineOf [g1, aRow])
+#guard !Line.differOnlyInHiddenFor 4 (lineOf [dWrite]) (lineOf hDark)
+#guard !Line.differOnlyInHiddenFor 4 (lineOf hDark) (lineOf (hDark ++ [dBlind 1]))
 -- an owner sees every part: nothing is hidden from A
-#guard !Line.alikeFor 1 (lineOf hDark) (lineOf hDark₂)
+#guard !Line.differOnlyInHiddenFor 1 (lineOf hDark) (lineOf hDark₂)
 
 -- Not a statement: what the hypotheses on her act leave out. The ids of items
 -- are plain numbers. D names the id of A's row, in a part she may not see, as
@@ -92,8 +93,8 @@ def dWrite6 : Act := give 373 (me 1) 101 (.person 4) ⟨6, false, true, false⟩
 -- there, refused where it is not.
 /-- D's row into part 6, which also stands on the id 500. -/
 def probe : Act := { rowIn 530 (me 4) 6 373 1 with standsOn := [373, 500] }
-#guard !(stateOf (hDark ++ [aRow, dWrite6])).namesNothingHidden 4 probe
-#guard Line.alikeFor 4 (lineOf (hDark ++ [dWrite6])) (lineOf (hDark ++ [aRow, dWrite6]))
+#guard !(stateOf (hDark ++ [aRow, dWrite6])).namesNothingHiddenFrom 4 probe
+#guard Line.differOnlyInHiddenFor 4 (lineOf (hDark ++ [dWrite6])) (lineOf (hDark ++ [aRow, dWrite6]))
 #guard verdicts .v3 b0 lane3 (hDark ++ [dWrite6, probe]) == [T, T, T, R .live]
 -- (fourth pass, law 59: a row is never something an act stands on)
 #guard verdicts .v3 b0 lane3 (hDark ++ [aRow, dWrite6, probe]) == [T, T, T, T, R .live]
@@ -107,5 +108,39 @@ def probeCause : Act :=
 -- (fourth pass, laws 36, 42: now refused in one name, Backed's)
 #guard verdicts .v3 b0 lane3 (hDark ++ [dWrite6, probeCause]) == [T, T, T, R .backed]
 #guard (verdicts .v3 b0 lane3 (hDark₂ ++ [dWrite6, probeCause])).getLast? == some (R .backed)
+
+-- a borrower's rows are hidden from her lender (laws 40, 43; Q12): A gives D
+-- write and give on part 5 and no see, with a limit of 3; D lends write to E,
+-- who writes there. The record counts E's row to E, so the two histories
+-- differ only in what is hidden from D, though `Line.alikeFor` (which reads
+-- the root of the right a row came from) says they do not. D's own rows are
+-- counted to her alone, with her lend: two taken, then refused, in both.
+/-- A gives D write and give on part 5, sets a limit of 3, and D lends write to E. -/
+def hLend : List Act :=
+  [give 374 (me 1) 101 (.person 4) ⟨5, false, true, true⟩,
+   control 342 (me 1) 101 5 .limit (.num 3),
+   lend 375 (me 4) 374 (.person 5) ⟨5, false, true, false⟩]
+/-- The same, and E writes a row on D's lend. -/
+def hLend₂ : List Act := hLend ++ [rowIn 540 (me 5) 5 375 2]
+/-- D's row into part 5, on her own right. -/
+def dLender (c : Nat) : Act := rowIn (550 + c) (me 4) 5 374 c
+#guard (lineOf hLend₂).verdicts == [T, T, T, T]
+#guard Line.differOnlyInHiddenFor 4 (lineOf hLend) (lineOf hLend₂)
+#guard !Line.alikeFor 4 (lineOf hLend) (lineOf hLend₂)
+#guard (lineOf hLend).seenBy 4 == (lineOf hLend₂).seenBy 4
+#guard (lineOf hLend).rightsSeenBy (.person 4) == (lineOf hLend₂).rightsSeenBy (.person 4)
+#guard [hLend, hLend₂].map (fun h =>
+  (verdicts .v3 b0 lane3 (h ++ [dLender 1, dLender 2, dLender 3, dLender 4])).drop h.length) ==
+  [[T, T, R .limit, R .limit], [T, T, R .limit, R .limit]]
+-- E is held at E's own count, not D's: after D's two rows E writes again
+#guard (verdicts .v3 b0 lane3 (hLend₂ ++ [dLender 1, dLender 3, rowIn 541 (me 5) 5 375 4])).getLast?
+  == some T
+
+-- her act with a cause (law 45): it names nothing hidden, and gets one answer,
+-- Backed's refusal, in both histories
+#guard (stateOf (hDark ++ [dWrite6])).namesNothingHiddenFrom 4 probeCause &&
+  (stateOf (hDark₂ ++ [dWrite6])).namesNothingHiddenFrom 4 probeCause
+#guard [hDark ++ [dWrite6], hDark₂ ++ [dWrite6]].map (fun h => answerAfter .v3 b0 lane3 h probeCause)
+  == [.judged (R .backed), .judged (R .backed)]
 
 end Machine.LawsPairs
