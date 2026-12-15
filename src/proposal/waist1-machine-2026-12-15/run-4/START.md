@@ -500,5 +500,25 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   laws proved, 10 proved false, 17 stuck, of 121"; "53 statements proved, 22
   stuck or false, of 75". Committed `583b9de0`. Neon still checking (its log:
   `Break_E_F.lean` in Lean).
+- 23:35 (`date`) Neon's check returned (agy, exit 0; started 22:24, about 70
+  min). `agy usage` after: Gemini's week 6% (6% before). By its report: 109
+  statements read (113 names, 2 helpers, 2 repeated); 20 "the statement is
+  weak", all checked in Lean; 0 "the core is wrong" unsettled; 15 settled by
+  the map, `next-edition.md` or LawsCheck. Runner's `lake env lean` of
+  neon's four scratch files (`proofs/.lake/scratch/neon-3/Break_*.lean`):
+  each exit 0, 0 errors, no `sorry`; 35 theorems and 94 `#guard`s in all.
+  Committed `414b8a96`. Started: the return after neon, one fresh mender per
+  section (D 3, F 3, E 3, G 3, B 2, T+U 3, and A, H, J one each in one
+  session); each section's prover after its mender. Started too: the
+  ledger's new rows (opus, high), with a place left for the arbiter's.
+- 23:36 to 23:41 (`date`) The seven menders after neon returned, each in 3
+  to 4.5 min, each judge "Build completed successfully" by its report: all
+  20 breaks taken as "the statement is weak" (settled 0, core wrong 0, neon
+  wrong 0), all 20 mended. Provers started after each (D; F; G; A+H+J; B;
+  E). T and U need none: their three statements stay proved false of the
+  core (the `_false` theorems still build on the new text, by the mender's
+  `lake build`). The runner wrote `arbiter-page.md` (two points: neon's B8c
+  of stage 1, held wrong on law 21; law 26 and an ownership's giver, from
+  E) and started the arbiter (fable, xhigh).
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.
