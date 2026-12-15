@@ -23,10 +23,12 @@ import Machine.Proofs.Ed3.G_PartsReading_Proofs2
 import Machine.Proofs.Ed3.H_Reactions_Proofs
 import Machine.Proofs.Ed3.H_Reactions_Proofs2
 import Machine.Proofs.Ed3.I_Beside_Proofs
+import Machine.Proofs.Ed3.Invariants
 import Machine.Proofs.Ed3.J_Limits_Proofs
 import Machine.Proofs.Ed3.J_Limits_Proofs2
 import Machine.Proofs.Ed3.Reached_Proofs
 import Machine.Proofs.Ed3.S_DualSilence_Proofs
+import Machine.Proofs.Ed3.Stuck_Proofs
 import Machine.Proofs.Ed3.T_NonEscalation_Proofs
 import Machine.Proofs.Ed3.T_NonEscalation_Proofs2
 import Machine.Proofs.Ed3.U_NonInterference_Proofs
@@ -117,14 +119,8 @@ run_cmd do
     (`Machine.Laws.theOwnerStateSaysWhoOwns,
       "not closed: the invariant ownersAsSaid by reached_of_step; statesHoldOwners_reached is its first part, a taken act that starts or ends an ownership and the new owner state being last of its kind is left (D stuck 2)",
       none),
-    (`Machine.Laws.whoMayMakeALaneIsThePolicys,
-      "not closed: the sender clause needs the invariant that every party of makers in a reached base is a person or an agent; the lane-start part is closed in scratch only (D part 3 prove 1)",
-      none),
     (`Machine.Laws.anIAmHereIsTakenWhileSheOwns,
       "not begun: a full positive verdict (liveWith, Backed, refuser none at level 0) (D part 3 prove 2)",
-      none),
-    (`Machine.Laws.systemOwnsNothingAndWritesNoFact,
-      "not begun: needs that no ownership or voice item of a reached state is held by :system, and an invariant on the src chain of a lend (writerOf through rootHolder) (D part 3 prove 1)",
       none),
     (`Machine.Laws.aNarrowingKeepsTheIdAndCapsWhatWasLent,
       "not written: clauses 3 and 4 need three invariants (distinct ids, a hanging item's src found earlier, a lend's right on its source's part); no counterexample seen (E prove 2)",

@@ -468,5 +468,19 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   (the store keeps its digest; the core reads it for `Act.level`, law 20).
   Laws: 54 stated, 5 not (8, 14, 15, 31, 41). Scratch copies written under
   the session's `/tmp` scratchpad (rule 11).
+- 22:37 (`date`) The seventh harness round returned (about 9 min, 45 rounds
+  of 40): `8302e449`, `builds.edn` at D `b980d645`, F `e62193d3`. By its
+  report: 1 to 6, 10, 11 pass; 7 the table alone; 8: 3; 9: 235 of 906 and 52
+  of 255; every one of the 290 left is the sign-in (core 0, builds 0,
+  harness 0); not checked whether a history of a sign-in group hides another
+  cause after its first difference. Page committed `b037ebca`. Runner's own
+  run started (`proofs/.lake/scratch/runner-conform-r7.txt`).
+- 22:41 (`date`) Runner's `proofs/compare/run conform 20261215` at `8302e449`
+  (`proofs/.lake/scratch/runner-conform-r7.txt`): PASSED 1, 2, 3, 4, 5, 6,
+  10, 11; FAILED 7 (F's table, K217), 8 (run 3's 2 of 222, guards 0 of 99,
+  `_false` 0 of 40, edition 3 1 of 96, `.v5` 0 of 6), 9 (235 of 906; new
+  kinds 52 of 255). Every group of the step's differences is headed
+  "sign-in" (grep of the group lines: 2 + 1 + 235 + 52 = 290); no other
+  cause names a group.
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.
