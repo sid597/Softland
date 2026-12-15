@@ -1,6 +1,6 @@
 # Run 3: the runner's log
 
-**Frozen core:** not yet (stage 1 ends in it).
+**Frozen core:** `d7a609cc` (15 December, 15:24). Every later session reads `proofs/Machine/Core.lean` at this commit.
 
 Started 15 December 2026, 13:52 IST, by an opus session at high effort in
 auto mode, from `OPENER.md`. Gemini week at the start: 8% left (until 17
@@ -28,3 +28,8 @@ One line for each start and each return, IST.
 - 14:27 start 1c mend of the core (opus high, 60 min).
 - 14:41 1c returned (14 min): core mended for 25 laws behind six table flags (on in `Table.v3`); Core, LawsDefs, Pairs, LawsPairs, Laws build clean; every guard passes but f020Red (laws 17, 21) and f025Red (laws 26, 29). Runner's run agrees. Committed, not frozen.
 - 15:10 the runner saw 1c's return 29 min late: it was writing the stage-2 briefs in one long call. An empty slot with work ready, counted in the costs.
+- 15:11 start 1d the two items (fable xhigh, 30 min).
+- 15:13 Sid saw approval questions. Cause found: the runner's own shell call that wrote five briefs in one heredoc (holding `<commit>` and `<B|C|D|E|F>`) waited about 40 min for his approval (14:30 to 15:10); 1a's sixteen edits at 14:23 waited 1-2 min each. No worker call is waiting now. From here the runner writes files with its Write tool, not heredocs.
+- 15:21 On Sid's word, for this run only: `.claude/settings.local.json` gained `permissions.denyInsteadOfPrompting: true` and the six worktrees as `additionalDirectories` (the opener's launch settings). The worktrees showed up live. To be reverted at the end: the copy from before is `/tmp/claude-1000/s/879998947177/scratchpad/settings.local.json.before-run3`; the revert removes the two added lines.
+- 15:23 1d returned (12 min): both items closed, judge clean, runner's run agrees. Freeze: `d7a609cc`. Stage 1 took 1 h 32 min from the start.
+- 15:24 start stage 2, first wave: pilot E mend (opus high, 20 min), older statements tier 1 (sonnet high, 25 min), harness refresh (opus high, 40 min), pages (opus medium, 30 min); the runner builds Fusion to count what broke. Five at once, under the cap of six.
