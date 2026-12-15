@@ -187,7 +187,7 @@
   drawn from; a difference that fits none is `:other`. Where both sides
   refuse, the difference is one of order (`cause-of`) unless the step refuses
   in Backed what the machine lets through Backed, or the other way round."
-  [[:sign-in "the sender signed in through a way the base does not hold at the judging point: the machine refuses it in Backed (laws 16 and 30); no build of B to F checks a sign-in (brief A's door stamps its outcome, and A is not run in run 2)"
+  [[:sign-in "the sender signed in through a way the base does not hold at the act's own base point: the machine refuses it in Backed (laws 30 and 31); no build of B to F checks a sign-in, and since run 4 night N2 the step checks it itself (`join/signed-in?`, at the judging point), so a difference that fits this is one where the two read the policy at another point, or one asked before the sign-in"
     (fn [{:keys [a policies]}]
       (let [policy (nth policies (min (get-in a [:stamp :base] 0) (dec (count policies))))]
         (and (not (t/reaction? (:who a))) (not= :system (:who a))
@@ -269,9 +269,10 @@
         order? (and (= :answer (:what d)) (refused? (:lean d)) (refused? (:build d))
                     (not (and (= "backed" sw) (later lw)))
                     (not (and (= "backed" lw) (later sw))))]
-    ;; K225: "order" is two sides asking the same checks in another order. A
-    ;; sign-in is a check the step never asks, so it is named before order.
-    (or (some (fn [[k _ f]] (when (and (#{:making :persons-record :sign-in :draft-live} k) (f x)) k)) causes)
+    ;; K225: "order" is two sides asking the same checks in another order.
+    ;; Run 4 night N2: the step now asks the sign-in (`join/signed-in?`), so it
+    ;; is no longer named before order.
+    (or (some (fn [[k _ f]] (when (and (#{:making :persons-record :draft-live} k) (f x)) k)) causes)
         (when order? :order)
         (some (fn [[k _ f]] (when (f x) k)) causes)
         :other)))
