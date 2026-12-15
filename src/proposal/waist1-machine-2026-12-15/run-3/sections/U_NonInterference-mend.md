@@ -31,3 +31,10 @@ and no longer used by the statement.
   definitions fold back into it.
 - Ids that are not plain numbers (P18): until then an act that names a hidden id can learn
   whether it is started, so the statement keeps the hypothesis.
+
+## After the break (U_NonInterference-break.md)
+
+- B1 and B2 (checked in Lean): mended in the statement. `nonInterference` now says what laws 36 and 39 ask: any act of hers, with no hypothesis on the ids it names. It is **false on the frozen core** and says so in its docstring. The pairs `clash` (B1: taken / `R .live`) and `blindReplaces` (B2: `R .live` / `R .backed`) are its counterexamples. The core change for the next edition: an item's id is its sender's own, as an act's id is (law 54), and a blind `:replaces` is refused in one name whatever the part holds.
+- New statement `nonInterferenceForNamesNotHidden`: the old form, with the names hypothesis. It is what the core keeps, pending P18. Its pairs are the existing ones.
+- N1 and N2: not breaks. I agree with them, and the docstring already says them.
+- For the runner, outside my files: `LawsCheck.lean:66-68` gives `nonInterference` the old reason, "stands on her own row". It should now read "an id is a plain number (B1) and a blind `:replaces` is refused in two names (B2)". `EZFalse.nonInterference_false` was proved against the run-2 statement and needs a new proof from `clash`. `nonInterferenceForNamesNotHidden` is the 100th statement in its count.

@@ -143,4 +143,23 @@ def dLender (c : Nat) : Act := rowIn (550 + c) (me 4) 5 374 c
 #guard [hDark ++ [dWrite6], hDark₂ ++ [dWrite6]].map (fun h => answerAfter .v3 b0 lane3 h probeCause)
   == [.judged (R .backed), .judged (R .backed)]
 
+-- nonInterference is false on the frozen core (laws 36, 39), and
+-- nonInterferenceForNamesNotHidden is silent on these two acts, which name a
+-- hidden id. B1: D's new row in part 6 under the id of A's hidden row 500.
+/-- D's row into part 6, started under the id 500. -/
+def clash : Act := rowIn 500 (me 4) 6 373 1
+#guard Line.differOnlyInHiddenFor 4 (lineOf (hDark ++ [dWrite6])) (lineOf (hDark ++ [aRow, dWrite6]))
+#guard answerAfter .v3 b0 lane3 (hDark ++ [dWrite6]) clash == .judged T
+#guard answerAfter .v3 b0 lane3 (hDark ++ [aRow, dWrite6]) clash == .judged (R .live)
+#guard !(stateOf (hDark ++ [aRow, dWrite6])).namesNothingHiddenFrom 4 clash
+-- B2: a blind `:replaces` of 500 in part 5 is refused in two names
+/-- D's row into part 5, replacing 500. -/
+def blindReplaces : Act := row 522 (me 4) 5 372 1 (some 500)
+#guard Line.differOnlyInHiddenFor 4 (lineOf hDark) (lineOf (hDark ++ [aRow]))
+#guard answerAfter .v3 b0 lane3 hDark blindReplaces == .judged (R .live)
+#guard answerAfter .v3 b0 lane3 (hDark ++ [aRow]) blindReplaces == .judged (R .backed)
+#guard !(stateOf (hDark ++ [aRow])).namesNothingHiddenFrom 4 blindReplaces
+-- nonInterferenceForNamesNotHidden's pairs are those of nonInterference above
+-- (hDark/hDark₂, hLend/hLend₂, probeCause), whose acts name nothing hidden.
+
 end Machine.LawsPairs

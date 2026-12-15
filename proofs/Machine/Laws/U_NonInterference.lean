@@ -28,7 +28,9 @@ move that clock. Her receipt carries the point (law 40), and law 36 says that
 the point she was judged at is hers to learn. That is the one thing let
 through, and it is named in the statement: her verdict is the same *where the
 later of her own stamp and the clock of her act's own place is the same*,
-which by law 7 is the point she is judged at. The statement says it with the
+which by law 7 is the point she is judged at. Where her act names an id of
+another's hidden item, the frozen core lets more through (`nonInterference`
+is false on it); `nonInterferenceForNamesNotHidden` is what it keeps. The statement says it with the
 law's words and not with the core's `judgingPoint`, so a core that judged her
 at another point, the clock of another part among it, would break it.
 `theWriterWhoCannotSee` and `herReceiptTellsThePartsClock` are the histories
@@ -67,7 +69,42 @@ def _root_.Machine.Line.differOnlyInHiddenFor (p : Nat) (l₁ l₂ : Line) : Boo
       reachedOf l₁.state r.1 == reachedOf l₂.state r.1) &&
   (l₁.seenBy p).receipts == (l₂.seenBy p).receipts
 
-/-- Laws 7, 13, 35, 36, 39, 40, 43, 45, 46 (**pending P18**: the ids that her
+/-- Laws 7, 13, 35, 36, 39, 40, 43, 45, 46, as the laws ask (**pending section
+L**, "finer counts", for which rows are counted to her). Take two histories of
+one line from a well-made state that differ only in what others wrote into
+parts that `p` may not see, and in the clocks of those parts
+(`Line.differOnlyInHiddenFor`). Then she reads the same rows, receipts,
+permissions, limits and act-only rules, and **any** act of her own gets the
+same answer from both lines where the later of its stamp and the clock of its
+place is the same. Nothing is asked of the ids her act names: an id is a
+lane-wide number and must not tell her of a part she may not see (law 36), and
+`:replaces` needs see (law 39).
+
+**False on the frozen core** (breaks B1, B2 of the stage-2 break; the pairs
+`clash` and `blindReplaces`): the core's item ids are plain numbers, so her new
+row under the id of another's hidden row is refused `.live` where that row is
+and taken where it is not (B1); and a `:replaces` into a part she may not see
+is refused `.backed` where the replaced row is and `.live` where it is not
+(B2). The next edition: an item's id is its sender's own, as an act's id is
+(law 54); a blind `:replaces` is refused in one name whatever the part holds.
+What the core keeps is `nonInterferenceForNamesNotHidden`. Claimed for
+`Table.v3`. -/
+def nonInterference : Prop :=
+  ∀ (base : BaseRecord) (s : State) (h₁ h₂ : List Act) (p : Nat),
+    s.wellMade = true →
+    Line.differOnlyInHiddenFor p (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
+    (run Table.v3 base s h₁).seenBy p = (run Table.v3 base s h₂).seenBy p ∧
+    (run Table.v3 base s h₁).rightsSeenBy (.person p) =
+      (run Table.v3 base s h₂).rightsSeenBy (.person p) ∧
+    (∀ pl, (run Table.v3 base s h₁).hersToLearn Table.v3 pl =
+      (run Table.v3 base s h₂).hersToLearn Table.v3 pl) ∧
+    ∀ a : Act, a.sender.who = .person p →
+      a.stamp.later (reachedOf (run Table.v3 base s h₁).state a.place) =
+        a.stamp.later (reachedOf (run Table.v3 base s h₂).state a.place) →
+      answerAfter Table.v3 base s h₁ a = answerAfter Table.v3 base s h₂ a
+
+/-- The part of `nonInterference` that the frozen core keeps: the same, for an
+act that names nothing hidden from her. Laws 7, 13, 35, 36, 39, 40, 43, 45, 46 (**pending P18**: the ids that her
 act names are what it stands on, among others; **section L**, "finer counts",
 for which rows are counted to her). Take two histories of one line
 from a well-made state. Let them differ only in what others wrote into parts
@@ -96,7 +133,7 @@ verdict depends only on what she may see. The judge reads, for her act, the
 rules of the part that read the part, her count there, and the chain of lends
 above her permission, and no law says that she may learn them. Claimed for
 `Table.v3`. -/
-def nonInterference : Prop :=
+def nonInterferenceForNamesNotHidden : Prop :=
   ∀ (base : BaseRecord) (s : State) (h₁ h₂ : List Act) (p : Nat),
     s.wellMade = true →
     Line.differOnlyInHiddenFor p (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
