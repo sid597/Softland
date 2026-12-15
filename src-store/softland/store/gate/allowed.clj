@@ -217,9 +217,11 @@
   of permissions (law 19). A limit counts items started, the finest grain
   (laws 43, 44, 50; the code's default until what a limit counts is the
   lane's, as data). `:count` is what the party the count goes to has started
-  in the part (`count-for`): the person whose agent the sender is, by the
-  base's record, else the sender itself as a party, never the root of a lend
-  (laws 43, 60; K176, K255); releases count, being items started (K273); the act is refused when that count
+  in the part (`count-for`) by the party the act is counted to
+  (`count-root`, law 43): a person herself; an agent, the person whose agent
+  it is by the base's record, not the root of a lend it uses (law 60; K176,
+  K255); a run or a stored reaction, the person at the root of its lend;
+  releases count, being items started (K273); the act is refused when that count
   and every item the act itself starts, a hold among them, are over the
   limit in force."
   [_in given act]
@@ -229,6 +231,19 @@
     (when (and (<= 2 (:level given)) (part? (:place act))
                n (< n (+ had starting)))
       {:limit n :count had :starting starting})))
+
+(defn count-root
+  "The party an act is counted to (law 43; Core.lean's `actRoot`, C12):
+  \"For an agent she is the person whose agent it is (law 60), not the person
+  at the root of a lend it uses; for a run or a stored reaction, the person at
+  the root of its lend.\" Takes the sender, `:person?` and `:agent?` of a
+  party, `:person-of` (an agent's person by the base's record, or nil) and
+  `:lend-root` (the holder at the root of the first right the act stands on
+  that the sender holds, or nil). A sender with neither is counted to itself."
+  [sender {:keys [person? agent? person-of lend-root]}]
+  (cond (person? sender) sender
+        (agent? sender) (or (person-of sender) sender)
+        :else (or lend-root sender)))
 
 (defn count-for
   "Takes the items started on a line, one entry for each item (an act that

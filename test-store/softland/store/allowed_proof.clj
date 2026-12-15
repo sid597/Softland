@@ -264,6 +264,16 @@
          (= 5 (allowed/limit-in-force nil 5))
          (= 7 (allowed/limit-in-force 7 nil))
          (nil? (allowed/limit-in-force nil nil))
+         ;; the party counted to (law 43, `actRoot`): a reaction on ann's lend
+         ;; counts to ann, her agent to her by the record, not a lend's root
+         (let [w {:person? #(.startsWith (name %) "person.") :agent? #(.startsWith (name %) "agent.")
+                  :person-of {ada ann} :lend-root dee}]
+           (and (= ann (allowed/count-root :reaction.r7 (assoc w :lend-root ann)))
+                (= :reaction.r7 (allowed/count-root :reaction.r7 (dissoc w :lend-root)))
+                (= ann (allowed/count-root ada w))
+                (= ben (allowed/count-root ben w))
+                (= 2 (count-for [{:root ann :place notes :kind :lent} {:root ann :place notes :kind :row}]
+                                (allowed/count-root :reaction.r7 (assoc w :lend-root ann)) notes))))
          ;; a setting above the cap is not refused
          (nil? (refused-by impl (control ann :limit 10) :limit 2 :cap 3 :count 9))
          ;; the setting is kept: the cap refuses while it is lower
@@ -710,7 +720,7 @@
              check-2 {:level level-without-ends})
   (sentence! 3 "A limit refuses only an ordinary write into a part or the giving of a permission, a stored rule only an ordinary write into its own part, and neither refuses anything on the fixed path, an act that only takes away, or the setting or lifting of a rule, a limit or a setting."
              check-3 {:refuser (with-step :limit limit-at-every-level)})
-  (sentence! 4 "The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the items the party it goes to (the person whose agent the sender is by the base's record, else the sender) started in that part, and the act's own items, a hold among them, count with it."
+  (sentence! 4 "The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the items the party it goes to (a person herself; for an agent the person whose agent it is by the base's record, else the agent; for a run or a stored reaction the person at the root of its lend) started in that part, and the act's own items, a hold among them, count with it."
              check-4 {:refuser (with-step :limit limit-without-cap)})
   (sentence! 5 "Ending a permission frees no room under a limit: the count is of items started and not of things held."
              check-5 {:count-for count-held})
