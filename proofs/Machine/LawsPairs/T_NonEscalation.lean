@@ -135,4 +135,37 @@ def gSee : Act := give 304 (me 1) 101 (.person 4) ⟨5, true, false, false⟩
   [gGive, endOf 308 (me 1) (.part 5) [304] [101], give 306 (me 4) 304 (.person 3) ⟨5, true, false, true⟩]).getLast?
   != some T
 
+/-! ## After neon -/
+
+-- a lent hand (law 22), on a line beside the base `b3Ag` (agent 9 is D's):
+-- the owners hand D the global rules; D lends the hand
+-- to her own agent 9, which changes a rule on it with no voice. Taken, and it
+-- takes no T as `takesTHere` reads it (it does as LawsDefs' `takesT` reads
+-- it). Once D has ended her hand, the lend falls with it and the agent's
+-- change is refused.
+def b3Ag : BaseRecord := [{ policyOf aBase3 with agents := [(9, 4)] }]
+def handTo4 (vs : List Id) : Act :=
+  { id := own (me 1) 660, sender := me 1 7 (some 11), place := .policy,
+    starts := [{ id := 660, kind := .hand, holder := .person 4, payload := .body (.piece .globalRule) }],
+    standsOn := vs }
+def hHand : List Act :=
+  [voice 811 1 101 (handTo4 []) (some 100) (some 11),
+   voice 812 2 102 (handTo4 []) (some 100) (some 12), handTo4 [811, 812]]
+def lendHand : Act :=
+  { id := own (me 4) 662, sender := me 4, place := .policy,
+    starts := [{ id := 662, kind := .lent, holder := .agent 9,
+                 payload := .body (.piece .globalRule), src := some 660, hangs := true }],
+    standsOn := [660] }
+def agSetGlobalRule : Act :=
+  { id := own (agent 9) 663, sender := agent 9, place := .policy,
+    starts := [{ id := 663, kind := .globalRule, holder := .agent 9,
+                 payload := .body (.rule (.valueAtMost 5)), slot := some (0, 0) }],
+    standsOn := [662] }
+#guard verdicts .v3 b3Ag aBase3 (hHand ++ [lendHand, agSetGlobalRule]) == [T, T, T, T, T]
+#guard (let l := run .v3 b3Ag aBase3 (hHand ++ [lendHand])
+  takesT l.state agSetGlobalRule && !takesTHere l.state agSetGlobalRule &&
+    standsOnPieceOf l.state agSetGlobalRule .globalRule)
+#guard (verdicts .v3 b3Ag aBase3
+  (hHand ++ [lendHand, endOf 664 (me 4) .policy [660], agSetGlobalRule])).getLast? != some T
+
 end Machine.LawsPairs

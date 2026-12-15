@@ -41,3 +41,11 @@ Judge clean again (15 jobs). The breaker's `breaks.lean` no longer checks agains
 - By hand, part 4: **taken**. The source must stand, and passing to another person needs `q.give`. Pairs: D holding see with no give passes nothing; D passes nothing from a give A has ended.
 - By hand, part 4 `release`/`maker`: left out. A release's right is on its source part, not `a.place`, so it would need a clause of its own. E covers `maker`.
 - By hand, `keyLeave` and an ownership ended with no owner state: not taken here. Neither is in `takesT` (LawsDefs). The core refuses the bare ownership end. Starting a `keyLeave` is `.winning` in the table and belongs to section F/D's law 56 statement.
+
+## After neon (`check-neon-2.md` row 115, section 3 item 77; judge clean, 15 jobs)
+
+- Break 1, `not_nonEscalation_part4_lendHand` (checked): **3, mended**. It has the same cause as the prover's `nonEscalation_false`, but the fault is in the statement, not the core: law 22 lets a hand be lent to one's own agent. Part 4 now covers gives and lends of a right only. Part 3 now covers a lent hand: it hangs on a live hand that its sender holds.
+- Break 2, `not_nonEscalation_part1_lentHandPolicy` (checked): **3, mended**. LawsDefs' `takesT` reads only `.hand`, so an agent's change made on a lent hand counted as taking T. Part 1 now uses `takesTHere`, which counts a lent hand as the hand it comes from. Part 3 asks that the lend and its hand both stand. Pairs: neon's history is taken, `takesT` is true and `takesTHere` is false; once D ends her hand, the agent's change is refused. Noted in `next-edition.md`.
+- Break 3, `not_nonEscalation_part5_partVoice` (checked): **3, mended**. The case is an unreached state (an ownership at `.part 0`). Part 5 is now said inside `inEveryLine` (lines reached from a well-begun state, at the voice defaults), not of every `l`.
+- By hand, left: the T act's own signature, `keyLeave` in `takesT`, part 3's hand provenance in the begun state, narrowing-widening (already in next-edition, E), and the second key's signature (F).
+- Neon's three theorems no longer elaborate against the new shape. That shows the shape changed, not that the statement now holds.
