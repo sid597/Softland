@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **done**, committed in `74459f92`: 75 statements (43 stand, 13 restated, 19 new; 1 retired), 459 pair checks, `Table.v3`, MACHINE.md §18 |
 | 2b | reprove | **done**: `lake build Machine` is green, 75 statements proved, 0 stuck or false; the main thread rebuilt it |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **done** (99 statements, 446 checks; three statements false of the core); **running:** carbon's fusion (agy), neon's check (agy), the proof loop in two halves |
+| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **done** (99 statements, 446 checks; three statements false of the core); carbon's fusion **done** (green, committed); **running:** neon's check (agy), the proof loop in two halves |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -183,6 +183,13 @@ Committed so far: `3842678e` (steps 0 and 1).
   `/mnt/data/projects/research/softland/waist1-gate-1-2026-12-15/`.
   Four sessions run now: carbon, neon, and the two halves of the proof
   loop.
+
+- **Carbon's fusion** exited at 10:16 after 5 h 50 min, exit code 0.
+  `git status` showed only its own files changed (`proofs/Fusion.lean`,
+  `proofs/Fusion/`, `fusion-report.md`, its log). The main thread ran
+  `lake build Fusion` (green) and `#print axioms` on seven main theorems
+  (Lean's three only), then committed. No open goals. Its findings are in
+  `MORNING.md`; the one for the laws page is L33 of `proofs/PASS-3.md`.
 
 ## Still owed by the main thread
 

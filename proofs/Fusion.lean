@@ -1,3 +1,12 @@
+import Fusion.Query
+import Fusion.Tables
+import Fusion.FoldSpec
+import Fusion.Invariants
+import Fusion.Updates
+import Fusion.Proofs
+import Fusion.Bounds
+import Fusion.Replay
+
 /-!
 # Fusion
 

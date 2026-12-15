@@ -10,7 +10,7 @@ step by step, is in [START.md](START.md).
    the third pass held against the record of what was put to you. Five laws
    and five lines of sections K and L fail. They are listed below.
 2. **`proofs/PASS-3.md`, the last section, "After the third pass".** Four
-   choices and thirteen list lines that turned up when the machine was held
+   choices and fourteen list lines that turned up when the machine was held
    against the third pass, mended, built from and compared. None was put to
    you.
 3. **[statements.md](../statements.md).** Its last section is gate 1's:
@@ -134,6 +134,8 @@ Added when the harness returned:
   the builds do? The first thing the join of the builds meets.
 - **L32.** A challenge is against one ownership, not against a person who
   may be seated again.
+- **L33.** Three things an act reads have no ceiling: the rules of a part,
+  the owners of a lane, and dead lends. From carbon's fusion, below.
 
 ## The machine's own test fired
 
@@ -179,6 +181,35 @@ as the machine standing is yours to say.
     - The two 8s in the table (the longest chain of lends, the longest
       chain of causes) are a session's numbers. Nothing is claimed for
       them.
+- **Carbon's fusion** (gemini-4-carbon-high, through agy; 5 h 50 min).
+  `proofs/Fusion/`, eight files and 16,340 lines of Lean, a library of its
+  own (`lake build Fusion`), and `fusion-report.md`. It changed only its
+  own files. The main session built it (green) and printed the axioms
+  under the seven main theorems: Lean's three and no other. **Nobody but
+  carbon has read these statements against what they are meant to say.**
+  - **Fusion, proved for every history:** a store of point-keyed tables (27
+    kinds of row for a line, 2 for the base by base point) gives the same
+    verdicts, the same replies and the same tables as the fold machine
+    (`fusion_verdicts`, `fusion_replies`, `fusion_tables`,
+    `fusion_runBase`), for any table that passes a stated well-formedness
+    check, `Table.v3` and `Table.page` among them.
+  - **Replay, proved:** two interleavings of lanes, the base and the
+    runner that keep each line's own order give the same base record, the
+    same record for every lane and the same tables
+    (`replay_interleaving_confluence`), and both match the fold machine.
+    What is assumed of the base points is its report's section 6.
+  - **Footprints and one frame lemma:** two steps whose rows do not meet
+    can be swapped.
+  - **Where the machine cannot be met with bounded work, each a checked
+    theorem** (its report, section 7). Two are fixed by its tables: open
+    challenges (one row holds the earliest), and the walk up a chain of
+    lends (bounded by the table's 8, which is a session's number). Three
+    are not, on `Table.v3`: dead lends that a party still holds on a part;
+    the rules of one part, each in its own slot; the owners of one lane.
+    For these no store of point reads can do bounded work for each act.
+    That is L33, and the first is one more ground for P18's option A.
+  - A theorem here is about these two models. It does not say that the
+    store on `main` is that table store.
 - **Gate 1** (fable, max): 99 new statements in
   `proofs/Machine/Laws.lean`, a test pair for each in `LawsPairs.lean` (446
   checks, all passing), and its report, `gate-1-report.md`, with a row for

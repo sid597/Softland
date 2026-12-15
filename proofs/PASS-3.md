@@ -13,8 +13,8 @@ were put to him differently from how they stand here, and the status line says
 how. The text under each status line is as it was written on 14 December.
 
 **Not answered:** the last section, "After the third pass", added on
-15 December by a later session: four choices (P15 to P18) and thirteen list
-lines (L20 to L32). None of it has been put to Sid.
+15 December by a later session: four choices (P15 to P18) and fourteen list
+lines (L20 to L33). None of it has been put to Sid.
 
 **Two parts, as in the second pass.** The **choices** are forks: each has a
 trace, the options, what each costs, and this session's recommendation. The
@@ -483,3 +483,20 @@ which is right, it is here. Both were run.
   If she is removed and seated again, the new ownership is new (law 26) and
   an old challenge does not reach it. Law 21 says "an owner", and one of the
   builds and the Lean read it two ways.
+
+### Added when the fusion returned
+
+A second model proved in Lean that the fold machine equals a store of
+point-keyed tables, and where it cannot be met with bounded work
+([its report](../src/proposal/waist1-machine-2026-12-15/run-2/fusion-report.md),
+section 7). Each of these is a checked theorem about the machine, not about
+the store on `main`.
+
+- **L33.** Law 49: the code's ceilings are on one act and one turn. Three
+  things that an act of the smallest size has to read have no ceiling, so
+  the work for one act grows without bound: the stored rules of one part
+  (each in a slot of its own), the owners of one lane, and the dead lends a
+  party still holds on a part after their source was ended. The first two
+  need a ceiling in the code, or a number in the base's policy under one.
+  The third goes away under P18's option A, if an act names the see it
+  stands on as it names the write.
