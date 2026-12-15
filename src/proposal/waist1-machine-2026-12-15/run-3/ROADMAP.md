@@ -193,7 +193,7 @@ parent.
 |---|---|---|---|
 | Run 4: the core's third edition | [run-4/OPENER.md](../run-4/OPENER.md) | `run-4/launch` (opus, high) | nothing |
 | S1: the stored forms, brief A again | [S1](../run-4/track-s/S1-shapes-and-brief-A.md) | `run-4/track-s/launch S1` (opus, high) | nothing |
-| S2: brief A built | [S2](../run-4/track-s/S2-build-A.md) | `run-4/track-s/launch S2` (opus, xhigh; makes its worktree) | S1 and S4: the launcher starts nothing until their pages are on `main` |
+| S2: brief A built | [S2](../run-4/track-s/S2-build-A.md) | `run-4/track-s/launch S2 --wait` (opus, xhigh; makes its worktree) | S1 and S4: with `--wait` it can be started now, and waits in its terminal, with no session open, until their pages are on `main` |
 | S3: brief H's design, probes, number of tasks | [S3](../run-4/track-s/S3-brief-H-design.md) | `run-4/track-s/launch S3` (fable, xhigh; makes its worktree) | nothing |
 | S4: two branches reviewed | [S4](../run-4/track-s/S4-review-fix-branches.md) | `run-4/track-s/launch S4` (opus, xhigh) | nothing |
 

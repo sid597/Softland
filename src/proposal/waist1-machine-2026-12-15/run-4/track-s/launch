@@ -7,9 +7,14 @@
 #
 #   launch S1|S2|S3|S4            start the session
 #   launch S1|S2|S3|S4 --print    show what would run, and start nothing
+#   launch S2 --wait [hours]      wait here until S2 can start, then start it
+#                                 (checks every minute; gives up after 12
+#                                 hours, or the hours given)
 #
 # S2 waits on S1 and S4: it starts only once run-4/shapes.md,
 # run-4/builds/A.md and run-4/review-fix-branches.md are committed on main.
+# With --wait the waiting is done in this terminal, by git, with no session
+# open: nothing is spent until the three pages are there.
 # S2's and S3's worktrees are made here, before the session starts, so that
 # they are among its working directories from its first turn.
 set -euo pipefail
@@ -23,10 +28,15 @@ STORE_FIX=/mnt/data/projects/Softland-fix-store-confirmed-bugs
 AUTH_FIX=/mnt/data/projects/Softland-fix-auth-before-first-act
 BASE=fix/store-confirmed-bugs
 
-usage() { echo "usage: launch S1|S2|S3|S4 [--print]" >&2; exit 2; }
+usage() { echo "usage: launch S1|S2|S3|S4 [--print]   or   launch S2 --wait [hours]" >&2; exit 2; }
 S="${1:-}"
 MODE="${2:-}"
-case "$MODE" in ""|--print) ;; *) usage ;; esac
+HOURS="${3:-12}"
+case "$MODE" in
+  ""|--print) [ $# -le 2 ] || usage ;;
+  --wait) [ "$S" = S2 ] && [[ "$HOURS" =~ ^[0-9]+$ ]] || usage ;;
+  *) usage ;;
+esac
 case "$S" in
   S1) MODEL=opus;  EFFORT=high;  PROMPT=S1-shapes-and-brief-A.md;  DIRS=() ;;
   S2) MODEL=opus;  EFFORT=xhigh; PROMPT=S2-build-A.md;             DIRS=("$ACT_DOOR") ;;
@@ -38,12 +48,14 @@ LINE="Read and execute $R4/track-s/$PROMPT"
 cd "$ROOT"
 
 # S2 waits on S1's two pages and on S4's page, each committed on main.
-WAITING=()
-if [ "$S" = S2 ]; then
+pending() {
+  WAITING=()
+  [ "$S" = S2 ] || return 0
   for f in "$R4/shapes.md" "$R4/builds/A.md" "$R4/review-fix-branches.md"; do
     git cat-file -e "main:$f" 2>/dev/null || WAITING+=("$f")
   done
-fi
+}
+pending
 
 SETTINGS=$(python3 -c '
 import json, sys
@@ -75,8 +87,27 @@ if [ "$MODE" = --print ]; then
   exit 0
 fi
 
+if [ "$MODE" = --wait ]; then
+  deadline=$(( $(date +%s) + HOURS * 3600 ))
+  last=""
+  while [ ${#WAITING[@]} -gt 0 ]; do
+    if [ "${WAITING[*]}" != "$last" ]; then
+      echo "$(date +%H:%M) S2 waits on S1 and S4. Not yet on main: ${WAITING[*]##*/}"
+      last="${WAITING[*]}"
+    fi
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "$(date +%H:%M) gave up after $HOURS h; S2 not started" >&2
+      exit 1
+    fi
+    sleep 60
+    pending
+  done
+  printf '\a%s the three pages are on main; starting S2\n' "$(date +%H:%M)"
+fi
+
 if [ ${#WAITING[@]} -gt 0 ]; then
   echo "S2 waits on S1 and S4. Not yet committed on main: ${WAITING[*]}" >&2
+  echo "To start it now and let it wait: launch S2 --wait" >&2
   exit 1
 fi
 
