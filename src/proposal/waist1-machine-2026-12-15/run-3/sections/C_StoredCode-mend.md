@@ -1,0 +1,32 @@
+# Section C (stored code): the mend of stage 2
+
+Against the frozen core `d7a609cc`. Judge: `lake build Machine.Laws.C_StoredCode
+Machine.LawsPairs.C_StoredCode`, clean. No names changed. The proofs in
+`Machine/Proofs/Laws/ADCode.lean` of the three mended statements no longer
+match them and go to the prover.
+
+## The statements
+
+| statement | laws | what was done |
+|---|---|---|
+| `aRunWithinItsBudgetEnds` | 11, 12 | unchanged. Neon is right that it is off the core, and the core holds no interpreter (its rules are four closed forms), so law 11 cannot be said of the core. It stays a claim about any set of operations in `LawsDefs.Interp`. The core's need is below. |
+| `aRunCostsNoMoreThanItsBudget` | 11, 12 | unchanged, for the same reason. "Bytes" are the declared cost of an operation. `Interp` has no measure of `σ`, so the bytes really held cannot be stated. That is a need of the core, not something to mend in the statement. |
+| `aRunGivesTheSameValueEveryTime` | 4, 11 | unchanged. Neon is partly right: "no I/O" holds by the type of `Ops.run`, as the docstring already says. The statement says what can be said, that a run which has ended is fixed. |
+| `aLaterEditionRunsOldCodeTheSame` | 6, 11 | unchanged. Neon is right that `judge` never reads `Stamp.edition`. Law 6 has nothing in the core to be said of. This is a core need, not a statement fault. |
+| `aStoredRuleCanOnlyRefuse` | 13 (K083, F109) | mended. It is now said on `judge Table.v3`, not on `Allowed` with `r :: v.rules`. Storing one more rule item in a fresh slot leaves every verdict the same or turns it into `.refused .rule`. The new item has a fresh id, is not ended, and is not named by the act. One more global rule in every base point does the same. A rule on a stale write counts only beside a stored one: the part's first such rule changes the setting (K083: the default is the first value of the setting) and is not claimed. This catches neon's mutants, a `rulesOf` that drops older rules and a rule that overrides Backed/Live. |
+| `aRuleRefusesOnlyARowOfItsOwnPart` | 13, 19, 36, 39 (F036) | mended as neon asked. The part rule must be `isLatest` in its slot, so a lifted rule no longer satisfies it. The stale default counts only where the part stores no latest stale rule. It now reads `Table.v3.stale`, not a hard-coded `.latest`. Added: the act's place is a part (`∃ n, a.place = .part n`), which is the law's "into its own part". This conjunct is not checked on the core. If `Backed` lets a row outside a part reach level 3, the prover will find it. |
+| `aRuleReadsItsPartThroughWhatTheSenderMaySee` | 13 | mended. It now states `Table.v3.code.rulesBySee = true`. It states what `viewOf Table.v3` gives the refusers: the part's rows if `maySee`, otherwise `none`. The `Rule.objects` facts are now said under the table's own flag, not a hard-coded `true`. A `viewOf` that leaks rows, or `rulesBySee := false`, now breaks it. The whole-verdict claim that the rows don't matter stays in U's `nonInterference`. |
+
+Pending: none. Laws 14 and 15 have no statement, as in gate 1 §2 C. They cannot be stated on this core, or lie outside a judge.
+
+## New pairs (`LawsPairs/C_StoredCode.lean`)
+
+- Stored rule. A rule in fresh slot (0,7) turns A's taken row into `R .rule`: added to the state by hand, and run on the machine as `ruleIn 900 7`. `freshRule` checks that the hypotheses can hold together. A global rule refuses the same row. Storing the first stale `never` lets `r3 501` through; `storesStale` is false there, so the statement does not cover that case. Beside a stored `never`, adding `stale .latest` refuses it.
+- Own part. `[at5, row10]` gives `[T, R .rule]`, with the latest rule 560 objecting. `[at5, at100, row10]` gives `[T, T, T]`, with 560 no longer the latest. The stale default refuses only in `sStale`, where no stale rule is stored, and not in `sNever`.
+- Sender may see. D's view after `[dWrite, bigRule]` has rows `none`; A's has rows. `rulesBySee` is guarded.
+
+## What the core still needs (next edition)
+
+- Law 11/12: rules, folds, verifiers and reactions as programs of one interpreter, with a cost in steps and in bytes actually held. Also what a rule run over its budget does, which no law says yet.
+- Law 6: a verdict that reads the edition of the act's code (`Stamp.edition`). Then "old code runs the same" can be said of `judge`.
+- Law 14: a fold that can fail, a stale mark, and one index for each part.

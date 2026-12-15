@@ -45,3 +45,5 @@ One line for each start and each return, IST.
 - 15:32 I_Beside mend returned: all five mended (F062-F066, laws 46, 47; two gain wellMade); law 52's pending mark dropped (Q3). Runner's judge clean. Committed.
 - 15:32 H_Reactions mend returned: oneCountAppliesToEveryParty mended on neon's three points, one new statement for F061/Q7, two held up; one statement false on the frozen core (countFor counts no release). Runner's judge clean. Committed.
 - 15:32 S_DualSilence mend returned: all five unchanged (neon held them up, no faults); pairs added for blockers, a veto kept after removal by silence, two owners removed in one act. An empty stray file LawsPairs/S_DualSilence.lean.new left uncommitted. Runner's judge clean. Committed.
+- 15:32 start breakers (fable high, 15 min): U, J, I, H at 15:37; S now. Running: mends A B C D F G T, breakers E U J I H S, harness, older tier 2, fusion (16).
+- 15:33 C_StoredCode mend returned: three mended onto judge Table.v3 (F036 among them), four Interp ones unchanged (the core holds no interpreter). Runner's judge clean. Committed.

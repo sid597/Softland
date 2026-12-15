@@ -79,19 +79,97 @@ def opsDear : Interp.Ops Nat Nat := { ops2 with cost := fun _ => ⟨3, 3⟩ }
 /-- What the refusers are given of part 5 for A's row, with the rules `rs`. -/
 def viewWith (rs : List Rule) : View := { viewOf .v3 lane3 aRow with rules := rs }
 
--- aStoredRuleCanOnlyRefuse: A's row of 3 is allowed; one more rule refuses
--- it; no further rule lets it through again
+/-- A rule of part 5 in its own slot `(0, c)`, sent by owner A. -/
+def ruleIn (id : Id) (c : Nat) (r : Rule) : Act :=
+  { control id (me 1) 101 5 .rule (.rule r) with
+    starts := [{ id := id, kind := .rule, holder := .person 1, payload := .body (.rule r),
+                 slot := some (0, c) }] }
+
+/-- The item that rule is, once stored. -/
+def ruleItem (id : Id) (c : Nat) (r : Rule) : Item :=
+  { id := id, kind := .rule, holder := .person 1, payload := .body (.rule r),
+    slot := some (0, c), place := .part 5 }
+
+/-- `s` with one more item. -/
+def withItem (s : State) (it : Item) : State := { s with started := s.started ++ [it] }
+
+/-- The act names no item `i`. -/
+def namesNot (a : Act) (i : Id) : Bool :=
+  !a.ends.contains i && !a.standsOn.contains i &&
+    a.starts.all (fun st => st.id != i && st.replaces != some i && st.src != some i)
+
+/-- The hypotheses of the first half of `aStoredRuleCanOnlyRefuse`, without
+the one on a stale rule. -/
+def freshRule (s : State) (a : Act) (it : Item) : Bool :=
+  it.kind == .rule && !(s.started.map (·.id)).contains it.id && !s.ended.contains it.id &&
+    slotItems s.started .rule it.place it.slot == [] && namesNot a it.id
+
+/-- The part stores a rule on a stale write of its own, still the latest. -/
+def storesStale (s : State) (pl : Place) : Bool :=
+  s.started.any (fun x => x.kind == .rule && x.place == pl && isLatest s.started x &&
+    (ruleOf x).any Rule.isStale)
+
+-- aStoredRuleCanOnlyRefuse, on the refusers: A's row of 3 is allowed; one
+-- more rule refuses it; no further rule lets it through again
 #guard Allowed aRow (viewWith []) .open pol0 3 Table.v3.code
 #guard !Allowed aRow (viewWith [.valueAtMost 1]) .open pol0 3 Table.v3.code
 #guard !Allowed aRow (viewWith [.valueAtMost 9, .valueAtMost 1]) .open pol0 3 Table.v3.code
 #guard !Allowed aRow (viewWith []) .open { pol0 with globalRules := [.valueAtMost 1] } 3
   Table.v3.code
 
+-- aStoredRuleCanOnlyRefuse, on the machine: storing a rule in a fresh slot
+-- turns A's taken row into a refusal in a rule's name, and the hypotheses
+-- hold together
+#guard freshRule lane3 aRow (ruleItem 900 7 (.valueAtMost 1))
+#guard judge .v3 b0 lane3 aRow == T
+#guard judge .v3 b0 (withItem lane3 (ruleItem 900 7 (.valueAtMost 1))) aRow == R .rule
+#guard judge .v3 b0 (withItem lane3 (ruleItem 900 7 (.valueAtMost 9))) aRow == T
+-- and the machine stores such a rule
+#guard verdicts .v3 b0 lane3 [ruleIn 900 7 (.valueAtMost 1), aRow] == [T, R .rule]
+#guard verdicts .v3 b0 lane3 [ruleIn 900 7 (.valueAtMost 9), aRow] == [T, T]
+-- a global rule: taken without it, refused with it
+#guard judge .v3 (b0.map (fun p => { p with globalRules := Rule.valueAtMost 1 :: p.globalRules }))
+  lane3 aRow == R .rule
+-- the part's first rule on a stale write is a setting (K083): it lets r3
+-- through, and the statement does not say it, since the part stored none
+def sStale : State := (run .v3 b0 lane3 [r1, r2]).state
+#guard freshRule sStale (r3 501) (ruleItem 900 7 (.stale .never)) && !storesStale sStale (.part 5)
+#guard judge .v3 b0 sStale (r3 501) == R .rule
+#guard judge .v3 b0 (withItem sStale (ruleItem 900 7 (.stale .never))) (r3 501) == T
+-- beside a stored one, a further rule on a stale write only refuses
+def sNever : State := (run .v3 b0 lane3 [staleRule .never, r1, r2]).state
+#guard freshRule sNever (r3 501) (ruleItem 900 7 (.stale .latest)) && storesStale sNever (.part 5)
+#guard judge .v3 b0 sNever (r3 501) == T
+#guard judge .v3 b0 (withItem sNever (ruleItem 900 7 (.stale .latest))) (r3 501) == R .rule
+
 -- aRuleRefusesOnlyARowOfItsOwnPart: a rule of part 6 refuses a row of part 6,
 -- no row of part 5, and no give
 #guard verdicts .v3 b0 lane3
   [control 341 (me 1) 101 6 .rule (.rule (.rowsAtMost 0)), aRow, rowIn 506 (me 1) 6 101 1,
    give 307 (me 1) 101 (.person 4) ⟨6, true, false, false⟩] == [T, T, R .rule, T]
+-- a rule lifted by a later one in its slot refuses nothing: refused under 5,
+-- taken once 5 is lifted to 100, and the old rule is no longer the latest
+def at5 : Act := control 560 (me 1) 101 5 .rule (.rule (.valueAtMost 5))
+def at100 : Act := control 561 (me 1) 101 5 .rule (.rule (.valueAtMost 100))
+def row10 : Act := rowIn 530 (me 1) 5 101 1 10
+#guard verdicts .v3 b0 lane3 [at5, row10] == [T, R .rule]
+#guard verdicts .v3 b0 lane3 [at5, at100, row10] == [T, T, T]
+#guard let s := (run .v3 b0 lane3 [at5]).state
+  (find s.started 560).any (isLatest s.started) &&
+    (Rule.valueAtMost 5).objects true (firstStart row10) (s.rowsFor (.person 1) (.part 5))
+#guard let s := (run .v3 b0 lane3 [at5, at100]).state
+  (find s.started 560).any (fun it => !isLatest s.started it) &&
+    (Rule.valueAtMost 5).objects true (firstStart row10) (s.rowsFor (.person 1) (.part 5))
+-- the code's default on a stale write refuses only where the part stores no
+-- rule on a stale write: refused without one, taken under its own `never`
+#guard verdicts .v3 b0 lane3 [r1, r2, r3 501] == [T, T, R .rule]
+#guard partVerdicts .never [r1, r2, r3 501] == [T, T, T]
+#guard !storesStale sStale (.part 5) &&
+  (Rule.stale Table.v3.stale).objects true (firstStart (r3 501))
+    (sStale.rowsFor (.person 1) (.part 5))
+#guard storesStale sNever (.part 5) &&
+  (Rule.stale Table.v3.stale).objects true (firstStart (r3 501))
+    (sNever.rowsFor (.person 1) (.part 5))
 
 /-- A row of value `v` as an act starts it. -/
 def rowOf (v : Nat) : Start := firstStart (rowIn 520 (me 4) 5 372 1 v)
@@ -109,7 +187,12 @@ def rowOf (v : Nat) : Start := firstStart (rowIn 520 (me 4) 5 372 1 v)
 #guard !(Rule.valueAtMost 5).objects true (rowOf 3) none
 -- call 4, before the third pass: she is refused on every row
 #guard (Rule.bigRowsAtMost 5 0).objects false (rowOf 3) none
--- on the machine: D may write on part 5 and may not see it
+-- on the machine: D may write on part 5 and may not see it; the judge gives
+-- the refusers no rows for her and the part's rows for A
+#guard Table.v3.code.rulesBySee
 #guard verdicts .v3 b0 lane3 ([dWrite, bigRule] ++ dRows) == [T, T, T, R .rule]
+#guard let s := (run .v3 b0 lane3 [dWrite, bigRule]).state
+  (viewOf .v3 s (row 521 (me 4) 5 372 9)).rows == none &&
+    (viewOf .v3 s aRow).rows.isSome
 
 end Machine.LawsPairs
