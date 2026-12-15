@@ -25,7 +25,7 @@ reaction, an agent of whom the base says nothing: **pending section L**) the
 top of the chain of the lend it writes under, the `src` of the first counted
 thing it starts. Not the core's `actRoot`, which takes the first thing the
 sender stands on, a lend on another part included. -/
-def lawRoot (a : Act) (started : List Item) (agents : List (Nat × Nat)) : Party :=
+def lawRoot (a : Act) (started : List Item) (agents : List (AgentId × Nat)) : Party :=
   match a.sender.who, agents.find? (fun x => a.sender.who == .agent x.1) with
   | .person p, _ => .person p
   | .agent _, some (_, p) => .person p

@@ -75,7 +75,7 @@ of agent and person); a stored reaction's row is hers where the root of its
 lend is her, as the record counts it. An agent that the base keeps for nobody
 is someone else's agent (law 60), so a row it writes on her lend is not hers.
 The core has no party for a run, so law 43's runs are not told apart here. -/
-def _root_.Machine.Item.hersUnder (agents : List (Nat × Nat)) (p : Nat) (it : Item) : Bool :=
+def _root_.Machine.Item.hersUnder (agents : List (AgentId × Nat)) (p : Nat) (it : Item) : Bool :=
   match it.holder with
   | .person q => q == p
   | .agent n => agents.contains (n, p)
@@ -87,7 +87,7 @@ of the four that law 28 lets see it (its holder, its giver while the right she
 gave it from stands, a lender above it, an owner), and from which no right of
 hers (`Item.hersUnder`) is lent, the one way law 25 lets a right she cannot
 see judge her. The test of the four is `Line.rightsSeenBy`'s, on the state. -/
-def _root_.Machine.State.rightHiddenUnder (agents : List (Nat × Nat)) (s : State) (p : Nat)
+def _root_.Machine.State.rightHiddenUnder (agents : List (AgentId × Nat)) (s : State) (p : Nat)
     (it : Item) : Bool :=
   let who : Party := .person p
   let owner := s.started.any (fun x =>
@@ -105,7 +105,7 @@ def _root_.Machine.State.rightHiddenUnder (agents : List (Nat × Nat)) (s : Stat
 47, 60): in a part she may not see, a row that is not hers (`Item.hersUnder`)
 or a hold on bytes that are not hers; and in any part, a permission hidden
 from her (`State.rightHiddenUnder`). -/
-def _root_.Machine.State.hiddenUnder (agents : List (Nat × Nat)) (s : State) (p : Nat)
+def _root_.Machine.State.hiddenUnder (agents : List (AgentId × Nat)) (s : State) (p : Nat)
     (it : Item) : Bool :=
   s.rightHiddenUnder agents p it ||
   (it.place.isPart && !maySee s (.person p) it.place &&
@@ -113,7 +113,7 @@ def _root_.Machine.State.hiddenUnder (agents : List (Nat × Nat)) (s : State) (p
       (it.kind == .hold && it.holder != .person p)))
 
 /-- An act names nothing that is hidden from `p` (`State.hiddenUnder`). -/
-def _root_.Machine.State.namesNothingHiddenUnder (agents : List (Nat × Nat)) (s : State)
+def _root_.Machine.State.namesNothingHiddenUnder (agents : List (AgentId × Nat)) (s : State)
     (p : Nat) (a : Act) : Bool :=
   a.named.all (fun i => !s.started.any (fun it => it.id == i && s.hiddenUnder agents p it))
 
@@ -121,7 +121,7 @@ def _root_.Machine.State.namesNothingHiddenUnder (agents : List (Nat × Nat)) (s
 acts, and as an owner every one. Not the core's `seenBy`, which reads the
 record's root, so that a core which hands her a receipt of a borrower's act
 is caught by the conclusion. -/
-def _root_.Machine.Line.receiptsHersUnder (agents : List (Nat × Nat)) (l : Line) (p : Nat) :
+def _root_.Machine.Line.receiptsHersUnder (agents : List (AgentId × Nat)) (l : Line) (p : Nat) :
     List Judged :=
   let owner := l.state.started.any (fun it =>
     it.kind == .ownership && it.holder == .person p && !l.state.ended.contains it.id)
@@ -135,7 +135,7 @@ def _root_.Machine.Line.receiptsHersUnder (agents : List (Nat × Nat)) (l : Line
 see (`State.hiddenUnder`) and in the clocks of those parts, and she holds the
 same receipts by law 40. As `Line.differOnlyInHiddenFor`, which the core's
 count decides; this one the laws decide. -/
-def _root_.Machine.Line.differOnlyInHiddenUnder (agents : List (Nat × Nat)) (p : Nat)
+def _root_.Machine.Line.differOnlyInHiddenUnder (agents : List (AgentId × Nat)) (p : Nat)
     (l₁ l₂ : Line) : Bool :=
   l₁.state.started.filter (fun it => !l₁.state.hiddenUnder agents p it) ==
     l₂.state.started.filter (fun it => !l₂.state.hiddenUnder agents p it) &&

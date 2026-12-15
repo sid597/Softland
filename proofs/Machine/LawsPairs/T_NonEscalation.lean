@@ -69,7 +69,7 @@ open Machine.Pairs Machine.Laws
 def smuggled : Act :=
   { cl [351, 352] with
     starts := (cl [351, 352]).starts ++ (voice 353 1 101 (cl []) (some 100)).starts }
-#guard contentOf smuggled == contentOf (cl [351, 352])
+#guard contentOf smuggled != contentOf (cl [351, 352])  -- edition 3: law 53 (C16, a voice start is content), was ==
 #guard (cl [351, 352]).starts.all (fun st => (bodyOf st).isSome) &&
   !smuggled.starts.all (fun st => (bodyOf st).isSome)
 #guard (lineOf (hClosed.take 5)).answer .v3 b0 smuggled != .judged T
@@ -163,7 +163,8 @@ def agSetGlobalRule : Act :=
     standsOn := [662] }
 #guard verdicts .v3 b3Ag aBase3 (hHand ++ [lendHand, agSetGlobalRule]) == [T, T, T, T, T]
 #guard (let l := run .v3 b3Ag aBase3 (hHand ++ [lendHand])
-  takesT l.state agSetGlobalRule && !takesTHere l.state agSetGlobalRule &&
+  -- edition 3: law 22 with K259 (C2, K311): `takesT` reads a lent hand as its hand (was `takesT`)
+  !takesT l.state agSetGlobalRule && !takesTHere l.state agSetGlobalRule &&
     standsOnPieceOf l.state agSetGlobalRule .globalRule)
 #guard (verdicts .v3 b3Ag aBase3
   (hHand ++ [lendHand, endOf 664 (me 4) .policy [660], agSetGlobalRule])).getLast? != some T

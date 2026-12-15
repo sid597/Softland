@@ -33,7 +33,7 @@ open Machine.Pairs
 -- nothing, refused
 #guard verdicts .v3 b0 lane3 [{ rowIn 550 ⟨.system, 999, 0, none⟩ 5 101 1 with standsOn := [] },
   { rowIn 551 ⟨.system, 999, 0, none⟩ 5 101 2 with id := .picked .system 0 551 }] ==
-  [R .backed, R .backed]
+  [R .backed, R .live]  -- edition 3: law 59 (C4: A's ownership is not hers), was R .backed
 
 -- aTakenRowMeetsEveryRule: a rule of the part, and a global rule of the base
 #guard verdicts .v3 b0 lane3 [ruleAt5, rowIn 520 (me 1) 5 101 1 9, rowIn 521 (me 1) 5 101 2 3] ==
@@ -67,7 +67,9 @@ open Machine.Pairs
   let a := rowIn 562 (agent 9) 5 302 2
   Laws.countedTo (policyFor bCap l.state a) l.state.started a == .person 4 &&
   Laws.writesCountedTo bCap l (.part 5) (.person 4) == 1 &&
-  l.answer .v3 bCap a == .judged (R .limit)
+  -- edition 3: laws 43, 60 (C12, K255): kept for nobody, agent 9 is counted to
+  -- itself, not to D (was R .limit); the statement's `countedTo` is stage 3's
+  l.answer .v3 bCap a == .judged T
 -- a run on a chain of lends is counted to the top of the chain: agent 10 on
 -- agent 9's lend, on D's lend, on A's give to D, counts to D, who holds the
 -- give at the chain's top
@@ -130,7 +132,7 @@ open Machine.Pairs
 -- anActStandsOnlyOnRightsSheHolds: A on her ownership is taken; B naming A's
 -- ownership is refused; an act that also names a row is refused
 #guard verdicts .v3 b0 lane3 [rowIn 530 (me 1) 5 101 1, rowIn 531 (me 2) 5 101 2,
-  { rowIn 532 (me 1) 5 101 3 with standsOn := [101, 530] }] == [T, R .backed, R .live]
+  { rowIn 532 (me 1) 5 101 3 with standsOn := [101, 530] }] == [T, R .live, R .live]  -- edition 3: law 59, was R .backed
 -- D's row on her right 301, taken; once 301 is ended, refused
 #guard verdicts .v3 b0 lane3 [g1, rowIn 544 (me 4) 5 301 1,
   endOf 545 (me 1) (.part 5) [301] [101], rowIn 546 (me 4) 5 301 2] == [T, T, T, R .live]
@@ -165,6 +167,6 @@ def seeOfD : Item :=
 -- rows of A in one line, their ids made for lanes 3 and 7, are both taken
 #guard verdicts .v3 b0 lane3
   [{ rowIn 530 (me 1) 5 101 1 with id := .picked (.person 1) 3 530 },
-   { rowIn 531 (me 1) 5 101 2 with id := .picked (.person 1) 7 531 }] == [T, T]
+   { rowIn 531 (me 1) 5 101 2 with id := .picked (.person 1) 7 531 }] == [T, R .code]  -- edition 3: law 54 (C1, the lane), was [T, T]
 
 end Machine.LawsPairs

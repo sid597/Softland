@@ -38,7 +38,7 @@ def up2 : Act :=
 -- the agent's row is written under lend 302, whose top holder is D
 #guard rootHolder (stateOf [g1, g2]).started 10 302 == some (.person 4)
 #guard (stateOf [g1, g2]).wellMade == true
-#guard verdicts .v3 b0 lane3 [g1, { up with starts := up.starts.drop 1 }] == [T, R .backed]
+#guard verdicts .v3 b0 lane3 [g1, { up with starts := up.starts.drop 1 }] == [T, R .live]  -- edition 3: law 59 (C5), was R .backed
 #guard verdicts .v3 b0 lane3
   [g1, { up with starts := (rowIn 400 (me 4) 5 301 1).starts ++ up.starts.drop 1 }] ==
   [T, R .backed]

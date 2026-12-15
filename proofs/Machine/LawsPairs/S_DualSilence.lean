@@ -73,8 +73,9 @@ def W311 : Family := Family.weighted [(101, 3), (102, 1), (103, 1)] 4
 #guard [F3, F311, F2221, W311].all monotoneOn
 #guard decide (4 ≤ weightOf [(1, 3), (2, 1), (3, 1)] [1, 2, 3]) &&
   decide (6 ≤ weightOf [(1, 2), (2, 2), (3, 2), (4, 1)] [1, 2, 3, 4])
+-- edition 3: an owner state's family is by person (law 18); seat 10n is person n
 #guard (subsets [101, 102, 103]).all (fun S =>
-    (ownerState lane311.started).any (fun x => x.2.family.wins S == W311.wins S))
+    (ownerState lane311.started).any (fun x => x.2.family.wins (S.map (· - 100)) == W311.wins S))
 
 /-- An owner act that only switches the timer off, sent by A with the voices
 `v`. -/
@@ -83,8 +84,8 @@ def timerOff (v : List Id) : Act :=
 
 /-- The voices of the seats `S` for `timerOff`, then the act. -/
 def offVia (S : List Nat) : List Act :=
-  (S.map (fun sid => voice (sid + 280) (sid - 100) sid (timerOff []) (some 100))) ++
-    [timerOff (S.map (· + 280))]
+  (S.map (fun sid => voice (Id.ofNat (sid + 280)) (sid - 100) (Id.ofNat sid) (timerOff []) (some 100))) ++
+    [timerOff (S.map (fun sid => Id.ofNat (sid + 280)))]
 
 def lastVerdict (h : List Act) : Option Verdict := (verdicts .v3 b0 lane311 h).getLast?
 
@@ -124,9 +125,9 @@ def hVeto : List Act :=
 -- in the state it leaves A still blocks alone, and the blockers are those of
 -- the family the removal was judged against
 #guard (ownerState (run .v3 b0 lane3111 (hVeto ++ [removeVeto [363, 364] 10])).state.started).any
-  (fun x => x.2.family.blockers.wins [101] &&
+  (fun x => x.2.family.blockers.wins [1] &&
     (subsets [101, 102, 103, 104]).all (fun B =>
-      x.2.family.blockers.wins B == (W3111.silence [103, 104]).blockers.wins B))
+      x.2.family.blockers.wins (B.map (· - 100)) == (W3111.silence [103, 104]).blockers.wins B))
 
 /-- A lane of four with weights 2, 2, 2, 1, T = 6 and the timer at 10; A
 challenges C and D at time 0, A and B give their voices to their removal. -/
@@ -147,9 +148,9 @@ def hTwo : List Act :=
 #guard verdicts .v3 b0 lane2221 (hTwo ++ [removeCD [363, 364] 10]) == [T, T, T, T, T]
 #guard verdictAfter .v3 b0 lane2221 hTwo (removeCD [363, 364] 9) == R .backed
 #guard (ownerState (run .v3 b0 lane2221 (hTwo ++ [removeCD [363, 364] 10])).state.started).any
-  (fun x => x.2.family.owners == ((W2221.silence [103]).silence [104]).owners &&
+  (fun x => x.2.family.owners == ((W2221.silence [103]).silence [104]).owners.map (· - 100) &&
     (subsets [101, 102, 103, 104]).all (fun S =>
-      x.2.family.wins S == ((W2221.silence [103]).silence [104]).wins S &&
-      x.2.family.wins S == ((W2221.silence [104]).silence [103]).wins S))
+      x.2.family.wins (S.map (· - 100)) == ((W2221.silence [103]).silence [104]).wins S &&
+      x.2.family.wins (S.map (· - 100)) == ((W2221.silence [104]).silence [103]).wins S))
 
 end Machine.LawsPairs

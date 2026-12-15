@@ -18,7 +18,7 @@ def hDark₂ : List Act :=
   hDark ++ [aRow, rowIn 502 (me 2) 5 102 2, upload 400 401 (me 3) 5 103]
 
 /-- D's row into part 5, on her write. -/
-def dBlind (c : Nat) : Act := rowIn (520 + c) (me 4) 5 372 c
+def dBlind (c : Nat) : Act := rowIn (Id.ofNat (520 + c)) (me 4) 5 372 c
 
 -- nonInterference: the two histories differ only in what others wrote into a
 -- part that D may not see
@@ -123,10 +123,10 @@ def hLend : List Act :=
 /-- The same, and E writes a row on D's lend. -/
 def hLend₂ : List Act := hLend ++ [rowIn 540 (me 5) 5 375 2]
 /-- D's row into part 5, on her own right. -/
-def dLender (c : Nat) : Act := rowIn (550 + c) (me 4) 5 374 c
+def dLender (c : Nat) : Act := rowIn (Id.ofNat (550 + c)) (me 4) 5 374 c
 #guard (lineOf hLend₂).verdicts == [T, T, T, T]
 #guard Line.differOnlyInHiddenFor 4 (lineOf hLend) (lineOf hLend₂)
-#guard !Line.alikeFor 4 (lineOf hLend) (lineOf hLend₂)
+#guard Line.alikeFor 4 (lineOf hLend) (lineOf hLend₂)  -- edition 3: laws 40, 43 (K268, C12), was !
 #guard (lineOf hLend).seenBy 4 == (lineOf hLend₂).seenBy 4
 #guard (lineOf hLend).rightsSeenBy (.person 4) == (lineOf hLend₂).rightsSeenBy (.person 4)
 #guard [hLend, hLend₂].map (fun h =>
@@ -157,7 +157,7 @@ def clash : Act := rowIn 500 (me 4) 6 373 1
 def blindReplaces : Act := row 522 (me 4) 5 372 1 (some 500)
 #guard Line.differOnlyInHiddenFor 4 (lineOf hDark) (lineOf (hDark ++ [aRow]))
 #guard answerAfter .v3 b0 lane3 hDark blindReplaces == .judged (R .live)
-#guard answerAfter .v3 b0 lane3 (hDark ++ [aRow]) blindReplaces == .judged (R .backed)
+#guard answerAfter .v3 b0 lane3 (hDark ++ [aRow]) blindReplaces == .judged (R .live)  -- edition 3: laws 39, 59, was R .backed
 #guard !(stateOf (hDark ++ [aRow])).namesNothingHiddenFrom 4 blindReplaces
 -- nonInterferenceForNamesNotHidden's pairs are those of nonInterference above
 -- (hDark/hDark₂, hLend/hLend₂, probeCause), whose acts name nothing hidden.
@@ -186,10 +186,13 @@ def uState : State := (run .v3 uCap2 lane3 [uGive4, uLend9]).state
 #guard (run .v3 uCap2 lane3 [uGive4, uLend9, uRunRow]).verdicts == [T, T, T]
 #guard Line.differOnlyInHiddenUnder (uCap2.flatMap (·.agents)) 4
   (run .v3 uCap2 uState []) (run .v3 uCap2 uState [uRunRow])
-#guard !Line.differOnlyInHiddenFor 4 (run .v3 uCap2 uState []) (run .v3 uCap2 uState [uRunRow])
+-- edition 3: laws 40, 43, 60 (C12, K255, K310): agent 9, kept for nobody, is
+-- someone else's agent; its row is not D's count and D reads no receipt of it
+-- (the three guards below held `!`, `R .limit` and `!=`)
+#guard Line.differOnlyInHiddenFor 4 (run .v3 uCap2 uState []) (run .v3 uCap2 uState [uRunRow])
 #guard answerAfter .v3 uCap2 uState [] uDRow == .judged T
-#guard answerAfter .v3 uCap2 uState [uRunRow] uDRow == .judged (R .limit)
-#guard (run .v3 uCap2 uState [uRunRow]).seenBy 4 != (run .v3 uCap2 uState []).seenBy 4
+#guard answerAfter .v3 uCap2 uState [uRunRow] uDRow == .judged T
+#guard (run .v3 uCap2 uState [uRunRow]).seenBy 4 == (run .v3 uCap2 uState []).seenBy 4
 -- where the base keeps agent 9 as D's own, its row is hers and not hidden
 #guard !Line.differOnlyInHiddenUnder [(9, 4)] 4
   (run .v3 uCap2 uState []) (run .v3 uCap2 uState [uRunRow])

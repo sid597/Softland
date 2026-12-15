@@ -128,7 +128,7 @@ what a rule tells a sender who may not see is a function of the rule and of
 her act, never of the rows. -/
 def aRuleReadsItsPartThroughWhatTheSenderMaySee : Prop :=
   Table.v3.code.rulesBySee = true ∧
-  (∀ (s : State) (a : Act) (ag : List (Nat × Nat)),
+  (∀ (s : State) (a : Act) (ag : List (AgentId × Nat)),
     (viewOf Table.v3 s a ag).rows =
       if maySee s a.sender.who a.place then
         some (s.started.filter (fun it => it.kind == .row && it.place == a.place))

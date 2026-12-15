@@ -30,7 +30,7 @@ def giveW : Act := give 320 (me 1) 101 (.person 4) ⟨5, false, true, false⟩
 def lendW : Act := lend 320 (me 1) 101 (.person 4) ⟨5, false, true, false⟩
 
 /-- D's rows into four cells of part 5, standing on 320. -/
-def dFour : List Act := [1, 2, 3, 4].map (fun c => rowIn (500 + c) (me 4) 5 320 c)
+def dFour : List Act := [1, 2, 3, 4].map (fun c => rowIn (Id.ofNat (500 + c)) (me 4) 5 320 c)
 
 -- oneCountAppliesToEveryParty: D writes on a right that A gave her. Her third
 -- row is refused, and the count held against her is what her acts started.
@@ -67,11 +67,11 @@ def hDrain : List Act :=
    { rowIn 502 (agent 9) 5 321 2 with standsOn := [320, 321] },
    rowIn 503 (me 2) 5 102 3,
    rowIn 504 (me 1) 5 101 4]
-#guard verdicts .v3 b0 lane3 hDrain == [T, T, T, T, T, R .limit, T]
+#guard verdicts .v3 b0 lane3 hDrain == [T, T, T, T, T, T, T]  -- edition 3: laws 43, 60 (C12), was R .limit for B's row
 #guard Laws.lawRoot { rowIn 501 (agent 9) 5 321 1 with standsOn := [320, 321] }
   (stateOf (hDrain.take 3)).started [] == .person 1
 #guard ((run .v3 b0 lane3 hDrain).record.map (·.root)).drop 3 ==
-  [.person 2, .person 2, .person 2, .person 1]
+  [.agent 9, .agent 9, .person 2, .person 1]  -- edition 3: laws 43, 60 (C12), was .person 2 twice
 -- (neon, run 3) a limit is per part: with the cap at 0, D's lend of a hand to
 -- her agent sits at the policy and is taken; the statement asks nothing of it
 def bCap0Ag : BaseRecord :=
@@ -98,12 +98,12 @@ def lendHandToAg9 : Act :=
 -- and her release to reaction 7, her second lend is still taken, where a third
 -- counted thing would be refused
 #guard verdicts .v3 b0 lane3
-  [limit2, install 330 7 5, release 332 (me 1) 101 7 5, install 331 8 5] == [T, T, T, T]
+  [limit2, install 330 7 5, release 332 (me 1) 101 7 5, install 331 8 5] == [T, T, T, R .limit]  -- edition 3: law 43 with K218 (C13), was T
 -- an agent that borrows from D is held against D's count: D's lend and the
 -- agent's first row fill it
 #guard verdicts .v3 b0 lane3
   [limit2, g1, g2, rowIn 502 (agent 9) 5 302 2, rowIn 503 (agent 9) 5 302 3] ==
-  [T, T, T, T, R .limit]
+  [T, T, T, T, T]  -- edition 3: laws 43, 60 (C12), was R .limit
 -- (fourth pass, the break mended, laws 43, 44): D writes on a right that A
 -- lent her. Her rows are counted to her, by the judge as by the record: her
 -- third is refused, and A's own row is then taken.
@@ -119,8 +119,8 @@ def lendHandToAg9 : Act :=
   ([limit2, lend 320 (me 1) 101 (.agent 9) ⟨5, false, true, false⟩,
     lend 321 (me 2) 102 (.agent 9) ⟨5, false, true, false⟩] ++
    [1, 2, 3, 4].map (fun c =>
-     { rowIn (500 + c) (agent 9) 5 321 c with standsOn := [320, 321] })) ==
-  [T, T, T, T, R .limit, R .limit, R .limit]
+     { rowIn (Id.ofNat (500 + c)) (agent 9) 5 321 c with standsOn := [320, 321] })) ==
+  [T, T, T, T, T, R .limit, R .limit]  -- edition 3: laws 43, 60 (C12): counted to agent 9, was R .limit third
 
 -- aChainOfLendsHasAMaximum: with the ceiling at 1, and with the number in the
 -- base's policy at 1, the second lend in a chain is refused
@@ -178,7 +178,7 @@ def exfilAct : Act :=
                  payload := .body (.row (.value 42)), slot := some (1, 1), src := some 303 }],
     standsOn := [302, 303],
     cause := some { act := (rowIn 500 (me 1) 0 101 1 42).id, place := some (.part 0), depth := 1 } }
-#guard (lineOf hExfil).answer .v3 b0 exfilAct == .judged T
+#guard (lineOf hExfil).answer .v3 b0 exfilAct == .judged (R .backed)  -- edition 3: law 45 (C10), was .judged T
 #guard maySee (stateOf hExfil) (.person 4) (.part 0) == false
 -- before the narrowing her see stands, and the giver may see the source
 #guard maySee (stateOf (hExfil.take 3)) (.person 4) (.part 0) == true

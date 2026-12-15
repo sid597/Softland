@@ -70,7 +70,7 @@ def hWhole : List Act := [r1, r2, r3 502, g4]
 -- D, who may write and may not see, is refused whatever she names; a row of
 -- another cell is not one to name
 #guard verdicts .v3 b0 lane3 [r1, r3 501] == [T, T]
-#guard verdicts .v3 b0 lane3 [dWrite, r1, row 505 (me 4) 5 372 3 (some 501)] == [T, T, R .backed]
+#guard verdicts .v3 b0 lane3 [dWrite, r1, row 505 (me 4) 5 372 3 (some 501)] == [T, T, R .live]  -- edition 3: laws 39, 59, was R .backed
 #guard verdicts .v3 b0 lane3 [dWrite, row 505 (me 4) 5 372 3 (some 501)] == [T, R .live]
 #guard verdicts .v3 b0 lane3 [r1, otherCell, r3 507] == [T, T, R .live]
 
@@ -142,7 +142,7 @@ def eraseAndWrite (basedOn : Option Id) (v : List Id) : Act :=
 
 -- aReceiptIsReadByItsSenderAndTheOwners: D reads the receipt of her refused
 -- row; an owner reads it; person 5 does not
-#guard ((lineOf [dRow]).seenBy 4).receipts.map (·.verdict) == [R .backed]
+#guard ((lineOf [dRow]).seenBy 4).receipts.map (·.verdict) == [R .live]  -- edition 3: law 59, was R .backed
 #guard ((lineOf [dRow]).seenBy 1).receipts.length == 1
 #guard ((lineOf [dRow]).seenBy 5).receipts == []
 
@@ -211,7 +211,7 @@ def hideRow : Act := { aRow with starts := [{ firstStart aRow with payload := .b
 #guard partVerdicts .never [r1, r2, r3 501] == [T, T, T]
 #guard partVerdicts .notReplaced [r1, r2, r3 501] == [T, T, T]
 #guard verdicts .v3 b0 lane3 [r1, r2, r3 501] == [T, T, R .rule]
-#guard partVerdicts .never [dWrite, r1, row 505 (me 4) 5 372 3 (some 501)] == [T, T, R .backed]
+#guard partVerdicts .never [dWrite, r1, row 505 (me 4) 5 372 3 (some 501)] == [T, T, R .live]  -- edition 3: laws 39, 59, was R .backed
 
 -- withoutReplacesBothWritesAreKept, last part: the conflict of r1 and r2 is
 -- raised to D when she may see part 5, and not when she may not
@@ -321,7 +321,7 @@ def prvNext : Act := rowIn 522 (agent 9) 5 318 3
 #guard verdicts .v3 prvBase lane3 (prvH ++ [prvNext]) == [T, T, T, T, T, T, R .limit]
 #guard (let s := (run .v3 prvBase lane3 prvH).state
   countFor .v3 s prvNext (policyFor prvBase s prvNext).agents == 3 &&
-  countFor .v3 s prvNext == 1)
+  countFor .v3 s prvNext == 0)  -- edition 3: laws 43, 60 (C12): with no record, agent 9's own count, was 1
 #guard (verdicts .v3 b0 lane3 (prvH ++ [prvNext])).getLast? == some T
 
 -- aVerdictNeverReadsThroughLayers, its proviso: a reached state holds it; a
@@ -339,7 +339,7 @@ def prvCycle : Item :=
 -- refused although she may see the part; on a right with both it is taken.
 #guard partVerdicts .never [give 301 (me 1) 101 (.person 4) ⟨5, false, true, false⟩,
   give 302 (me 1) 101 (.person 4) ⟨5, true, false, false⟩, r1,
-  row 505 (me 4) 5 301 3 (some 501)] == [T, T, T, R .backed]
+  row 505 (me 4) 5 301 3 (some 501)] == [T, T, T, R .live]  -- edition 3: laws 39, 59 (C5), was R .backed
 #guard maySee (stateOf [staleRule .never, give 301 (me 1) 101 (.person 4) ⟨5, false, true, false⟩,
   give 302 (me 1) 101 (.person 4) ⟨5, true, false, false⟩, r1]) (.person 4) (.part 5)
 #guard partVerdicts .never [g1, r1, row 505 (me 4) 5 301 3 (some 501)] == [T, T, T]

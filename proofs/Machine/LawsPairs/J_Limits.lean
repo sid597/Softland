@@ -57,16 +57,16 @@ def capC (c : Nat) : BaseRecord := [{ pol0 with cap := some c }]
 
 -- theCodeHoldsNoLifetimeTotal: with no limit and no cap, twenty rows of one
 -- person into one part are all taken; with a limit of 2 the third is refused
-#guard (verdicts .v3 b0 lane3 ((List.range 20).map (fun c => rowIn (500 + c) (me 1) 5 101 c))).all
+#guard (verdicts .v3 b0 lane3 ((List.range 20).map (fun c => rowIn (Id.ofNat (500 + c)) (me 1) 5 101 c))).all
   (· == T)
 #guard verdicts .v3 b0 lane3 (limit2 :: (List.range 3).map (fun c =>
-  rowIn (500 + c) (me 1) 5 101 c)) == [T, T, T, R .limit]
+  rowIn (Id.ofNat (500 + c)) (me 1) 5 101 c)) == [T, T, T, R .limit]
 -- the lower of the two is in force: a limit of 2 under a cap of 9 refuses the
 -- third row; a limit of 9 under a cap of 1 refuses the second
 #guard verdicts .v3 [{ pol0 with cap := some 9 }] lane3 (limit2 :: (List.range 3).map (fun c =>
-  rowIn (500 + c) (me 1) 5 101 c)) == [T, T, T, R .limit]
+  rowIn (Id.ofNat (500 + c)) (me 1) 5 101 c)) == [T, T, T, R .limit]
 #guard verdicts .v3 bCap lane3 (bigLimit :: (List.range 2).map (fun c =>
-  rowIn (500 + c) (me 1) 5 101 c)) == [T, T, R .limit]
+  rowIn (Id.ofNat (500 + c)) (me 1) 5 101 c)) == [T, T, R .limit]
 -- the limit is the one that was set last in the act's own place: a limit of 0
 -- on part 6 refuses nothing in part 5, and a second limit on part 5 takes the
 -- place of the first
@@ -86,7 +86,7 @@ def emptyView : View := { rows := none, rules := [], limit := none, count := 0 }
 
 -- theCodeHoldsNoLifetimeTotal, no total by the judge: the witness for n is
 -- n rows of person 1 into part 5 of lane3 under b0; run for 0, 3 and 40
-def rowsN (n : Nat) : List Act := (List.range n).map (fun c => rowIn (500 + c) (me 1) 5 101 c)
+def rowsN (n : Nat) : List Act := (List.range n).map (fun c => rowIn (Id.ofNat (500 + c)) (me 1) 5 101 c)
 #guard lane3.limitOf (.part 5) == none && b0.all (·.cap == none)
 #guard [0, 3, 40].all (fun n => verdicts .v3 b0 lane3 (rowsN n) == List.replicate n T)
 -- the number in force is passed by what was started in the part: with a

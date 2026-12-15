@@ -74,12 +74,8 @@ def Kind.inAPersonsRecord : Kind → Bool
   | .key | .maker | .vault => true
   | _ => false
 
-/-- The things whose ending only takes away (law 19): a permission, a release,
-a hold on bytes, a voice, a key, a hand of the policy, a right to make lanes,
-a vault entry. -/
-def Kind.endsFreely : Kind → Bool
-  | .given | .lent | .release | .hold | .voice | .key | .hand | .maker | .vault => true
-  | _ => false
+/- `Kind.endsFreely` (the things whose ending only takes away, law 19) moved
+into `Core.lean` in edition 3 (C14), where `endLevel` reads it. -/
 
 /-! ## A well-made state
 
@@ -96,16 +92,9 @@ def Item.shaped (it : Item) : Bool :=
   | .untilReplaced => !it.hangs && it.slot.isSome
   | _ => !it.hangs && it.slot.isNone
 
-/-- Every item that hangs names an item that was started before it, and that
-item is an ownership or a permission: a voice hangs on an ownership, and what
-is lent on what it was lent from. -/
-def hangsOnEarlier : List Item → List (Id × Kind) → Bool
-  | [], _ => true
-  | it :: rest, seen =>
-    (!it.hangs ||
-      it.src.any (fun j => seen.any (fun x =>
-        x.1 == j && (x.2 == .ownership || x.2 == .given || x.2 == .lent)))) &&
-    hangsOnEarlier rest ((it.id, it.kind) :: seen)
+/- `hangsOnEarlier` moved into `Core.lean` in edition 3 (C23: `State.sound`
+asks it), with C2's clause (a hand lent to one's own agent hangs on its hand)
+and C3's (a right to make lanes lent to one's own agent hangs on that right). -/
 
 /-- The owner state says who owns (law 17): its seats are the live ownerships,
 each held by the seat's person. A line with no owner state has no ownership. -/
@@ -117,9 +106,12 @@ def State.ownersAsSaid (s : State) : Bool :=
     own.all (fun it => os.seats.any (fun x => x.id == it.id && it.holder == .person x.person)) &&
     os.seats.all (fun x => own.any (fun it => it.id == x.id && it.holder == .person x.person))
 
+/-- **Edition 3 (C17).** Law 18: "a person holds one ownership in a lane at a
+time", asked of the begun state's owner state too. -/
 def State.wellMade (s : State) : Bool :=
   s.sound && s.started.all Item.shaped && hangsOnEarlier s.started [] && oneOwnerSlot s &&
-    s.ownersAsSaid
+    s.ownersAsSaid &&
+    (ownerState s.started).all (fun x => distinct (x.2.seats.map (·.person)))
 
 /-- A well-made state in which no voice has been given yet. -/
 def State.wellBegun (s : State) : Bool :=
@@ -130,7 +122,8 @@ def State.wellBegun (s : State) : Bool :=
 /-- The sender stands on a hand of the piece `k` of the base's policy, which
 she holds (law 22). -/
 def standsOnHandOf (s : State) (a : Act) (k : Kind) : Bool :=
-  (stood a s.started).any (fun it => it.kind == .hand && it.payload == .body (.piece k))
+  -- edition 3 (C2): a hand lent to her own agent is read as its hand (`handOf`)
+  (stood a s.started).any (fun it => handOf it == some k)
 
 /-- The acts that take T under the third pass. In the code (laws 17, 52): the
 owner act and the close. By law 52's default list: the erasing of another's
@@ -141,8 +134,10 @@ that makes a lane says its first owner state and is not an owner act
 (law 55). -/
 def takesT (s : State) (a : Act) : Bool :=
   (a.starts.any (fun st => st.kind == .ownerState) && !makes .v3 a s.started) ||
+  -- edition 3 (C24): the owners' leave for a new first key (law 56)
   a.starts.any (fun st =>
-    st.kind == .hand || (isPiece .v3 st.kind && !standsOnHandOf s a st.kind)) ||
+    st.kind == .hand || st.kind == .keyLeave ||
+      (isPiece .v3 st.kind && !standsOnHandOf s a st.kind)) ||
   a.ends.any (fun e => (find s.started e).any (fun it =>
     it.kind == .lane ||
     ((it.kind == .hold || it.kind == .vault || it.kind == .key) && it.holder != a.sender.who) ||
@@ -166,7 +161,7 @@ def removesBySilence (started : List Item) (sent : List Sent) (now : Stamp) (a :
     seats := os.seats.filter (fun seat => !a.ends.contains seat.id),
     T := min os.T (((os.seats.filter (fun seat => !a.ends.contains seat.id)).map
       (·.weight)).foldl (· + ·) 0) } ∧
-  (os.family.silence a.ends).wins (votersOf a started) = true
+  (os.family.silence (os.personsOf a.ends)).wins (votersOf a started) = true
 
 /-- The act is a removal by silence in the state `s`, at the point `now`. -/
 def isRemovalBySilence (s : State) (now : Stamp) (a : Act) : Prop :=
@@ -241,7 +236,9 @@ def Policy.sameFor (ps : List Nat) (x y : Policy) : Prop :=
   ∀ p ∈ ps,
     x.signedIn.contains p = y.signedIn.contains p ∧
     x.keys.filter (fun k => k.1 == p) = y.keys.filter (fun k => k.1 == p) ∧
-    x.makers.filter (fun m => m.2.2 == p) = y.makers.filter (fun m => m.2.2 == p)
+    x.makers.filter (fun m => m.2.2 == p) = y.makers.filter (fun m => m.2.2 == p) ∧
+    -- edition 3 (C19): law 3's list, whose agent an agent is (law 60)
+    x.agents.filter (fun m => m.2 == p) = y.agents.filter (fun m => m.2 == p)
 
 /-! ## The base and the lanes together (law 4)
 
@@ -353,8 +350,8 @@ def Act.named (a : Act) : List Id :=
 counted to her (law 43), or a hold on bytes that are not hers (law 47). -/
 def State.hides (s : State) (p : Nat) (it : Item) : Bool :=
   it.place.isPart && !maySee s (.person p) it.place &&
-    ((it.kind == .row &&
-        it.src.bind (rootHolder s.started (s.started.length + 1)) != some (.person p)) ||
+    -- edition 3 (C12, K268): the party the record counted the row to
+    ((it.kind == .row && it.root != .person p) ||
       (it.kind == .hold && it.holder != .person p))
 
 /-- An act names nothing that the state hides from `p`. The core's ids of
@@ -384,8 +381,8 @@ def Line.alikeFor (p : Nat) (l₁ l₂ : Line) : Bool :=
 `pl`: rows, and rights given or lent (laws 19, 43). -/
 def Line.countedTo (l : Line) (root : Party) (pl : Place) : Nat :=
   ((l.record.filter (fun j => j.verdict == .taken && j.root == root && j.act.place == pl)).map
-    (fun j => (j.act.starts.filter (fun st =>
-      st.kind == .row || st.kind == .given || st.kind == .lent)).length)).foldl (· + ·) 0
+    -- edition 3 (C13): one list of what a limit counts, a release among it
+    (fun j => (j.act.starts.filter (fun st => st.kind.counted)).length)).foldl (· + ·) 0
 
 /-- The same act, with the `:based-on` of each row it starts set by `f`
 (law 39). -/

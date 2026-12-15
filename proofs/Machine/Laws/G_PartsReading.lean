@@ -75,7 +75,7 @@ def aVerdictNeverReadsThroughLayers : Prop :=
     (∀ x ∈ extra, x.kind = .row ∧ x.place ≠ a.place ∧ x.id ∉ a.named ∧
       ∀ it ∈ s.started, it.src ≠ some x.id) →
     judge Table.v3 base { s with started := s.started ++ extra } a = judge Table.v3 base s a) ∧
-  (∀ (t : Table) (s : State) (a : Act) (agents : List (Nat × Nat)) (rs : List Item),
+  (∀ (t : Table) (s : State) (a : Act) (agents : List (AgentId × Nat)) (rs : List Item),
     (viewOf t s a agents).rows = some rs →
     rs = s.started.filter (fun it => it.kind == .row && it.place == a.place))
 

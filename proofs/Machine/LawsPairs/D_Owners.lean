@@ -102,7 +102,7 @@ def optIn (v : List Id) : Act := ownerAct 910 (me 1) 900 (osPlus 4 true) v
 #guard verdicts .v3 b0 lane3
   [{ voice 354 1 101 (cl []) (some 100) with
      starts := (voice 354 2 101 (cl []) (some 100)).starts }] == [R .backed]
-#guard verdicts .v3 b0 lane3 [voice 354 1 102 (cl []) (some 100)] == [R .backed]
+#guard verdicts .v3 b0 lane3 [voice 354 1 102 (cl []) (some 100)] == [R .live]  -- edition 3: law 59, was R .backed
 #guard verdicts .v3 b0 lane3
   [{ voice 354 1 101 (cl []) (some 100) with
      starts := (voice 354 1 102 (cl []) (some 100)).starts }] == [R .backed]
@@ -347,10 +347,12 @@ def sysRow : Act :=
 def makeTimed (id : Id) (s : Sender) (owner : Nat) (timer : Option Nat) : Act :=
   { id := own s id, sender := s, place := .fixed,
     starts := [{ id := id, kind := .lane, holder := .person owner, payload := .body .none },
-               { id := id + 1, kind := .ownership, holder := .person owner,
+               { id := Id.ofNat ((match id.act with | .picked _ _ v => v | _ => 0) + 1),
+                 kind := .ownership, holder := .person owner,
                  payload := .body .none },
-               { id := id + 2, kind := .ownerState, holder := .person owner,
-                 payload := .body (.owners { seats := [⟨id + 1, owner, 1⟩], T := 1, timer := timer, signatures := false }),
+               { id := Id.ofNat ((match id.act with | .picked _ _ v => v | _ => 0) + 2),
+                 kind := .ownerState, holder := .person owner,
+                 payload := .body (.owners { seats := [⟨Id.ofNat ((match id.act with | .picked _ _ v => v | _ => 0) + 1), owner, 1⟩], T := 1, timer := timer, signatures := false }),
                  slot := some (0, 0) }] }
 
 -- aPersonWhoHasSignedInMakesALane: with the timer off or on; not through a

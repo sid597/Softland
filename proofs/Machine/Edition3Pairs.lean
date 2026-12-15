@@ -52,7 +52,7 @@ def xAfter (t : Table) (base : BaseRecord) (s : State) (h : List Act) (a : Act) 
 
 /-- Person `p` says that agent `n` is hers (law 60), sent by `s`, in the
 record of `at_` (copied from `LawsPairs/F_Identity.lean`). -/
-def agentIsHers (id : Id) (p n : Nat) (s : Sender := me p) (at_ : Nat := p) : Act :=
+def agentIsHers (id : Id) (p : Nat) (n : AgentId) (s : Sender := me p) (at_ : Nat := p) : Act :=
   { id := own s id, sender := s, place := .person at_,
     starts := [{ id := id, kind := .agentOf, holder := .agent n, payload := .body .none }] }
 
@@ -157,7 +157,7 @@ def Content.digest (c : Content) : Digest := ⟨…an injective encoding of `c`�
 -- Red (fails by not compiling on edition 2): the digest is a hash, and two
 -- contents that differ have two digests.
 def k263Red : Bool :=
-  (contentOf aRow).digest.hash != (contentOf dRow).digest.hash
+  (contentOf aRow).digest.code != (contentOf dRow).digest.code
 #guard k263Red
 
 -- Twin: one content, one digest; two contents, two digests.
@@ -260,7 +260,7 @@ def k270Red : Bool := ({} : Code).turnMax > 0
 
 -- Twin: no lifetime total: twenty rows of A, one per turn, are all taken.
 def k270Twin : Bool :=
-  allTaken (verdicts .v3 b0 lane3 ((List.range 20).map fun i => rowIn (600 + i) (me 1) 5 101 (i + 2)))
+  allTaken (verdicts .v3 b0 lane3 ((List.range 20).map fun i => rowIn (Id.ofNat (600 + i)) (me 1) 5 101 (i + 2)))
 #guard k270Twin
 
 /-! ## K271. Laws 46, 54
@@ -768,8 +768,8 @@ def k307bTwin : Bool := judge .v3 x305Base x305S (x307Write [777]) == .taken
 Law 56 (Q14): the owners' leave for a new first key is by T, by default. -/
 
 def xKey (p id : Nat) : Act :=
-  { id := own (me p) id, sender := me p, place := .person p,
-    starts := [{ id := id, kind := .key, holder := .person p, payload := .body (.num 44) }] }
+  { id := own (me p) (Id.ofNat id), sender := me p, place := .person p,
+    starts := [{ id := Id.ofNat id, kind := .key, holder := .person p, payload := .body (.num 44) }] }
 
 -- Red: D's first key takes T.
 def k308Red : Bool := takesT aBase3 (xKey 4 690)
@@ -876,17 +876,21 @@ def k312Twin : Bool :=
 
 Law 60: an agent is one person's agent. -/
 
-def xTwoClaims : List Act := [agentIsHers 670 1 9, agentIsHers 672 2 9 (me 2) 2]
+/-- Edition 3: agent 9 is person 1's (its id made from her, law 60); the
+guards on ids run under `Table.v5`, the table of the fifth pass. -/
+def x9 : AgentId := ⟨1, 9⟩
+def base5 (h : List Act) : List Verdict := (runBase .v5 aBase3 h).1.verdicts
+def xTwoClaims : List Act := [agentIsHers 670 1 x9, agentIsHers 672 2 x9 (me 2) 2]
 
 -- Red: the base's policy never holds two persons for agent 9.
 def k313Red : Bool :=
-  ((runBase .v3 aBase3 xTwoClaims).2.getLast?.map (fun p => (p.agents.filter (·.1 == 9)).length)).getD 0 ≤ 1
+  ((runBase .v5 aBase3 xTwoClaims).2.getLast?.map (fun p => (p.agents.filter (·.1 == x9)).length)).getD 0 ≤ 1
 #guard k313Red
 
 -- Twin: one person keeps two agents of hers.
 def k313Twin : Bool :=
-  base3 [agentIsHers 670 1 9, agentIsHers 671 1 10] == [T, T] &&
-  ((runBase .v3 aBase3 [agentIsHers 670 1 9, agentIsHers 671 1 10]).2.getLast?.map (·.agents.length)) == some 2
+  base5 [agentIsHers 670 1 x9, agentIsHers 671 1 ⟨1, 10⟩] == [T, T] &&
+  ((runBase .v5 aBase3 [agentIsHers 670 1 x9, agentIsHers 671 1 ⟨1, 10⟩]).2.getLast?.map (·.agents.length)) == some 2
 #guard k313Twin
 
 /-! ## ne32 (next-edition line 32, no row). Law 21; Q4 (b)
@@ -928,11 +932,11 @@ def ne32Twin : Bool := x32Out [] && verdicts .v3 x32Base x32S [x32Here] == [T] &
 record under an id not made from its sender is refused. -/
 
 -- Red: a second person's record of agent 9 is refused.
-def law60Red : Bool := endsRefused (base3 xTwoClaims)
+def law60Red : Bool := endsRefused (base5 xTwoClaims)
 #guard law60Red
 
 -- Twin: two persons each record an agent of her own.
-def law60Twin : Bool := base3 [agentIsHers 670 1 9, agentIsHers 672 2 10 (me 2) 2] == [T, T]
+def law60Twin : Bool := base5 [agentIsHers 670 1 x9, agentIsHers 672 2 ⟨2, 10⟩ (me 2) 2] == [T, T]
 #guard law60Twin
 
 /-! ## Fifth pass, law 54
@@ -945,10 +949,11 @@ gives the same ids. -/
 def x54B : Act := rowIn 500 (me 2) 5 102 2 3
 
 -- Red: both rows are taken, and no two items of the line share an id.
+def stateOf5 (h : List Act) : State := (run .v5 b0 lane3 h).state
 def law54Red : Bool :=
-  verdicts .v3 b0 lane3 [aRow, x54B] == [T, T] &&
-  ((stateOf [aRow, x54B]).started.map (·.id)).eraseDups.length ==
-    ((stateOf [aRow, x54B]).started.map (·.id)).length
+  verdicts .v5 b0 lane3 [aRow, x54B] == [T, T] &&
+  ((stateOf5 [aRow, x54B]).started.map (·.id)).eraseDups.length ==
+    ((stateOf5 [aRow, x54B]).started.map (·.id)).length
 #guard law54Red
 
 /- proposed shape:
@@ -958,16 +963,16 @@ def itemId (a : ActId) (i : Nat) : Id    -- the hash of an act's id and an index
 -- id made from its act's id and index 0; B's has another; `aRow` sent again
 -- starts nothing new.
 def law54bRed : Bool :=
-  (stateOf [aRow]).started.any (·.id == itemId aRow.id 0) &&
+  (stateOf5 [aRow]).started.any (·.id == itemId aRow.id 0) &&
   itemId aRow.id 0 != itemId x54B.id 0 &&
-  stateOf [aRow, aRow] == stateOf [aRow]
+  stateOf5 [aRow, aRow] == stateOf5 [aRow]
 #guard law54bRed
 
 -- Twin: the same act sent again is answered and changes nothing; two acts that
 -- pick two ids are taken.
 def law54Twin : Bool :=
-  (lineOf [aRow]).answer .v3 b0 aRow == .again T && stateOf [aRow, aRow] == stateOf [aRow] &&
-  verdicts .v3 b0 lane3 [aRow, rowIn 600 (me 2) 5 102 2 3] == [T, T]
+  (run .v5 b0 lane3 [aRow]).answer .v5 b0 aRow == .again T && stateOf5 [aRow, aRow] == stateOf5 [aRow] &&
+  verdicts .v5 b0 lane3 [aRow, rowIn 600 (me 2) 5 102 2 3] == [T, T]
 #guard law54Twin
 
 /-! ## Fifth pass, law 59

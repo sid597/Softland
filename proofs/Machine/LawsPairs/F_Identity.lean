@@ -129,7 +129,7 @@ def bTwoKeys : BaseRecord := [{ pol0 with keys := pol0.keys ++ [(1, 19)] }]
 
 /-- Person `p` says that agent `n` is hers (law 60), sent by `s`, in the
 record of `at`. -/
-def agentIsHers (id : Id) (p n : Nat) (s : Sender := me p) (at_ : Nat := p) : Act :=
+def agentIsHers (id : Id) (p : Nat) (n : AgentId) (s : Sender := me p) (at_ : Nat := p) : Act :=
   { id := own s id, sender := s, place := .person at_,
     starts := [{ id := id, kind := .agentOf, holder := .agent n, payload := .body .none }] }
 

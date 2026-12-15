@@ -72,7 +72,10 @@ def hGiven : List Act := [g1, g5]
   ((lineOf [g1, g2, g3]).rightsSeenBy (.person 4)).map (·.id) == [301, 302, 303]
 -- once C's ownership is ended she sees what she holds and what she lent, and
 -- no more what others hold, the give she made from that ownership among it
-#guard ((lineOf (h27 ++ hGiven)).rightsSeenBy (.person 3)).map (·.id) == [320, 322]
+-- edition 3: laws 25, 28 (C11): a lender above sees what is lent below her only
+-- while she stands; C's ownership 103 is ended, so 320 is no more hers to see
+-- (was [320, 322])
+#guard ((lineOf (h27 ++ hGiven)).rightsSeenBy (.person 3)).map (·.id) == [322]
 
 -- anOwnershipIsEndedOnlyByAnOwnerAct: C does not end her own ownership by
 -- naming it; an owner act that leaves her out does

@@ -158,7 +158,7 @@ def theBasesRecordIsItsLinesPolicy : Prop :=
     w ∈ (policyOf s).ways ↔
       ∃ it ∈ s.started, it.kind = .signInWay ∧ it.payload = .body (.num w) ∧
         it.id ∉ s.ended) ∧
-  (∀ (s : State) (n p : Nat),
+  (∀ (s : State) (n : AgentId) (p : Nat),
     (n, p) ∈ (policyOf s).agents ↔
       ∃ it ∈ s.started, it.kind = .agentOf ∧ it.holder = .agent n ∧
         it.place = .person p ∧ it.id ∉ s.ended)
@@ -260,8 +260,8 @@ gets, the laws do not say, and this pins neither: Sid's, for the next pass.
 keep that agent 9 is theirs, both acts are taken, and the policy holds
 `(9, 1)` and `(9, 2)`. Claimed for `Table.v3`. -/
 def anAgentIsOnePersonsAgent : Prop :=
-  ∀ (s : State) (h : List Act) (n p q : Nat), s.sound = true →
-    (∀ (m x y : Nat), (m, x) ∈ (policyOf s).agents → (m, y) ∈ (policyOf s).agents → x = y) →
+  ∀ (s : State) (h : List Act) (n : AgentId) (p q : Nat), s.sound = true →
+    (∀ (m : AgentId) (x y : Nat), (m, x) ∈ (policyOf s).agents → (m, y) ∈ (policyOf s).agents → x = y) →
     (n, p) ∈ (policyOf (runBase Table.v3 s h).1.state).agents →
     (n, q) ∈ (policyOf (runBase Table.v3 s h).1.state).agents → p = q
 
@@ -273,7 +273,7 @@ source that she holds and that gives the right to give on its part, as it
 stands now (after narrowing and the lends above it). **After neon:** stands
 on, holds, and `rightNow` in place of `rightOn`. Claimed for `Table.v3`. -/
 def aLendToAnAgentNotHersNeedsTheRightToGive : Prop :=
-  ∀ (base : BaseRecord) (s : State) (a : Act) (st : Start) (n : Nat),
+  ∀ (base : BaseRecord) (s : State) (a : Act) (st : Start) (n : AgentId),
     judge Table.v3 base s a = .taken → st ∈ a.starts → st.kind = .lent →
     st.holder = .agent n →
     (∀ p, a.sender.who = .person p → (n, p) ∉ (policyFor base s a).agents) →

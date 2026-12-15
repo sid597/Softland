@@ -49,14 +49,17 @@ def lane3s : State := aLane (signatures := true)
 def me (p : Nat) (way : Nat := 7) (key : Option Nat := none) : Sender :=
   { who := .person p, verifier := way, key := key }
 
-def agent (n : Nat) : Sender := { who := .agent n, verifier := 7 }
+def agent (n : AgentId) : Sender := { who := .agent n, verifier := 7 }
 
 /-- A stored reaction. The core's runner sends for it; it signs in through no
 way. -/
 def reaction (n : Nat) : Sender := { who := .reaction n }
 
 /-- An act id of the sender's own: herself, and a value she picks (law 54). -/
-def own (s : Sender) (n : Nat) : ActId := .picked s.who 0 n
+def own (s : Sender) (n : Id) : ActId :=
+  .picked s.who 0 (match n.act with
+                   | .picked _ _ v => v
+                   | _ => 0)
 
 /-- A row into cell (1, 1) of a part, standing on the right `src`. -/
 def row (id : Id) (s : Sender) (part : Nat) (src : Id) (v : Nat)
@@ -178,12 +181,12 @@ def dRow := row 501 (me 4) 5 101 3
 -- theStateOnlyGrows, and the three components under a refusal
 #guard (step .v3 b0 lane3 aRow).2 == T
 #guard (step .v3 b0 lane3 aRow).1.started.length == lane3.started.length + 1
-#guard (step .v3 b0 lane3 dRow).2 == R .backed
+#guard (step .v3 b0 lane3 dRow).2 == R .live  -- edition 3: law 59 (fifth pass), was R .backed
 #guard (step .v3 b0 lane3 dRow).1 == lane3
 
 -- refusedChangesNothing, theRecordOnlyGrows: on the line a refused act changes
 -- one thing, the record (L25); sent again it changes nothing at all
-#guard (lineOf [dRow]).state == lane3 && (lineOf [dRow]).record.map (·.verdict) == [R .backed]
+#guard (lineOf [dRow]).state == lane3 && (lineOf [dRow]).record.map (·.verdict) == [R .live]  -- edition 3: law 59, was R .backed
 #guard lineOf [dRow, dRow] == lineOf [dRow]
 #guard (lineOf [aRow, dRow]).record.map (·.act) == [aRow, dRow]
 
@@ -234,7 +237,7 @@ def store : Store := [(1, ⟨lane3, []⟩), (2, ⟨lane3, []⟩)]
 #guard (Store.run .v3 b0 store [(1, aRow), (2, dRow), (2, aRow), (1, dRow)]).line 1 ==
   some (lineOf [aRow, dRow])
 #guard ((Store.run .v3 b0 store [(1, aRow), (2, dRow), (2, aRow), (1, dRow)]).line 2).map
-  (·.verdicts) == some [R .backed, T]
+  (·.verdicts) == some [R .live, T]  -- edition 3: law 59, was R .backed
 
 -- oneOwnerActPerOwnerState: an owner act that raises T to 3, sent twice
 def os3 (t : Nat) : OwnerState := { seats := threeOwners, T := t, timer := none, signatures := false }
@@ -601,7 +604,7 @@ def hDrop : List Act :=
 -- the page's table, as the record)
 def revoke : Act := endOf 700 (me 1) (.part 0) [89] [101]
 #guard (runBase .page aBase [revoke]).1.verdicts == [T]
-#guard Act.level .page aBase.started revoke == 0
+#guard Act.level .page aBase.started revoke == 1  -- edition 3: laws 19, 20 (C14), was 0
 #guard (runBase .page aBase []).2.map (·.ways) == [[7, 8]] &&
   (runBase .page aBase [revoke]).2.map (·.ways) == [[7, 8], [7]]
 
@@ -658,8 +661,10 @@ def hLearn : List Act :=
 -- who is neither its root nor an owner reads none.
 def agentRefused : Act := row 390 (agent 9) 6 302 1
 #guard verdicts .v3 b0 lane3 [g1, g2, agentRefused] == [T, T, R .backed]
+-- edition 3: laws 43, 60 (C12): agent 9, kept for nobody in `b0`, is someone
+-- else's agent; D reads no receipt of it (was `[own (me 4) 302, own (agent 9) 390]`)
 #guard ((lineOf [g1, g2, agentRefused]).seenBy 4).receipts.map (·.act.id) ==
-  [own (me 4) 302, own (agent 9) 390]
+  [own (me 4) 302]
 #guard ((lineOf [g1, g2, agentRefused]).seenBy 5).receipts == []
 #guard ((lineOf [g1, g2, agentRefused]).seenBy 2).receipts.length == 3
 
@@ -966,7 +971,7 @@ def otherCell : Act :=
 #guard partVerdicts .never [r1, row 504 (me 1) 6 101 3 (some 501)] == [T, R .live]
 -- and it needs see, in the code: D may write on part 5 and cannot see it
 def dWrite : Act := give 372 (me 1) 101 (.person 4) ⟨5, false, true, false⟩
-#guard partVerdicts .never [dWrite, r1, row 505 (me 4) 5 372 3 (some 501)] == [T, T, R .backed]
+#guard partVerdicts .never [dWrite, r1, row 505 (me 4) 5 372 3 (some 501)] == [T, T, R .live]  -- edition 3: laws 39, 59, was R .backed
 #guard partVerdicts .never [dWrite, r1, row 505 (me 4) 5 372 3] == [T, T, T]
 -- once taken, a replacing write supersedes every earlier row of its cell
 #guard (liveRows ((stateOf [r1, r2, r3 502]).started.filter (fun it => it.kind == .row))).map
@@ -1089,7 +1094,7 @@ def hZero : List Act := passTwo (twoStates (os3 0)) ++ [close 820 (me 4) (some 8
 -- everyOwnerStateMeetsLaw18: the second state gives A a weight that reaches T
 def osA : OwnerState := { seats := [⟨101, 1, 2⟩, ⟨102, 2, 1⟩, ⟨103, 3, 1⟩], T := 2, timer := none, signatures := false }
 #guard verdicts old b0 lane3 (passTwo (twoStates osA)) == [T, T, T]
-#guard (stateAfter old (passTwo (twoStates osA))).map (fun os => os.family.wins [101]) == some true
+#guard (stateAfter old (passTwo (twoStates osA))).map (fun os => os.family.wins [1]) == some true  -- edition 3: the family is by person (seat 101 is person 1)
 #guard verdicts .v3 b0 lane3 (passTwo (twoStates osA)) == [T, T, R .code]
 -- said alone, the same state was refused before the mend too
 #guard verdicts old b0 lane3 (passTwo (fun v => ownerAct 800 (me 1) 100 osA v)) == [T, T, R .code]
@@ -1191,7 +1196,7 @@ def aRow' : Act := { row 600 (me 1) 5 101 4 with id := own (me 1) 500 }
 -- aRepeatIsAnsweredNotJudged: the same act again is answered with the verdict
 -- that was kept, taken or refused, and is not judged again
 #guard replies .v3 b0 lane3 [aRow, aRow, dRow, dRow] ==
-  [.judged T, .again T, .judged (R .backed), .again (R .backed)]
+  [.judged T, .again T, .judged (R .live), .again (R .live)]  -- edition 3: law 59, was R .backed
 #guard (lineOf [aRow, aRow, dRow, dRow]).record.length == 2
 -- the same act through another door: the stamp and the sign-in outcome are the
 -- door's, and are not part of what was sent
@@ -1204,7 +1209,7 @@ def aRow' : Act := { row 600 (me 1) 5 101 4 with id := own (me 1) 500 }
 -- a refused act uses up its id (L25): D's row is refused; with a right she
 -- sends another row under the same id, and gets the word
 #guard replies .v3 b0 lane3 [dRow, g1, { row 502 (me 4) 5 301 3 with id := own (me 4) 501 }] ==
-  [.judged (R .backed), .judged T, .used]
+  [.judged (R .live), .judged T, .used]  -- edition 3: law 59, was R .backed
 -- anActIdIsUsedOnce: before the third pass the line kept no act ids, and two
 -- taken acts carried one
 #guard replies .page b0 lane3 [aRow, aRow'] == [.judged T, .judged T]
@@ -1249,7 +1254,10 @@ def react (id : Id) (r : Nat) (cause : Act) (part : Nat) (src : Id) (depth : Nat
     (stands : List Id := []) : Act :=
   { id := .caused (.reaction r) cause.id, sender := reaction r, place := .part part,
     starts := [{ id := id, kind := .row, holder := .reaction r,
-                 payload := .body (.row (.value 1)), slot := some (2, id), src := some src }],
+                 payload := .body (.row (.value 1)),
+                 slot := some (2, (match id.act with
+                                   | .picked _ _ v => v
+                                   | _ => 0)), src := some src }],
     standsOn := src :: stands,
     cause := some ⟨cause.id, some cause.place, depth⟩ }
 
@@ -1306,7 +1314,7 @@ def second : Act := react 542 8 fired 5 331 2
 #guard verdicts .v3 b0 lane3
   (hReact ++ [{ fired with cause := some ⟨aRow.id, some (.part 6), 1⟩ }]) == [T, T, R .code]
 #guard verdicts .v3 b0 lane3 ([install 330 7 5, dRow, react 540 7 dRow 5 330]) ==
-  [T, R .backed, R .code]
+  [T, R .live, R .code]  -- edition 3: law 59, was R .backed
 #guard verdicts .v3 b0 lane3 [install 330 7 5, fired] == [T, R .code]
 -- a cause in another lane: the stamp says so and is believed, as a door's is
 -- (law 3). If the line does hold the cause, saying so is refused.
@@ -1474,12 +1482,15 @@ def hBefore (act : List Id → Act) : List Act :=
 /-- The act that makes a lane: its "open", its one ownership, and its first
 owner state. The lane's id is the id of this act. -/
 def make (id : Id) (s : Sender) (owner : Nat) (signatures : Bool := false) : Act :=
+  let n := (match id.act with
+            | .picked _ _ v => v
+            | _ => 0)
   { id := own s id, sender := s, place := .fixed,
     starts := [{ id := id, kind := .lane, holder := .person owner, payload := .body .none },
-               { id := id + 1, kind := .ownership, holder := .person owner,
+               { id := Id.ofNat (n + 1), kind := .ownership, holder := .person owner,
                  payload := .body .none },
-               { id := id + 2, kind := .ownerState, holder := s.who,
-                 payload := .body (.owners { seats := [⟨id + 1, owner, 1⟩], T := 1, timer := none, signatures := signatures }),
+               { id := Id.ofNat (n + 2), kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨Id.ofNat (n + 1), owner, 1⟩], T := 1, timer := none, signatures := signatures }),
                  slot := some (0, 0) }] }
 
 /-- The owners of a line that began with nothing in it. -/
@@ -1755,8 +1766,8 @@ def dRows : List Act := [row 520 (me 4) 5 372 3, row 521 (me 4) 5 372 9]
 -- part that may hold one big row takes A's first and refuses her second
 /-- A's row of 9 into cell (1, c) of part 5. -/
 def bigRow (id c : Nat) : Act :=
-  { id := own (me 1) id, sender := me 1, place := .part 5,
-    starts := [{ id := id, kind := .row, holder := .person 1, payload := .body (.row (.value 9)),
+  { id := own (me 1) (Id.ofNat id), sender := me 1, place := .part 5,
+    starts := [{ id := Id.ofNat id, kind := .row, holder := .person 1, payload := .body (.row (.value 9)),
                  slot := some (1, c), src := some 101 }],
     standsOn := [101] }
 #guard verdicts .v3 b0 lane3

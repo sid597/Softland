@@ -20,7 +20,7 @@ def agentsC : BaseRecord := [{ pol0 with agents := [(9, 3)] }]
 -- everyJudgedActIsKept: a refused act is kept with its refusal, the point it
 -- was judged at and its root person; a taken act likewise; an act that is only
 -- answered adds nothing
-#guard (lineOf [dRow]).record == [⟨dRow, R .backed, {}, .person 4⟩]
+#guard (lineOf [dRow]).record == [⟨dRow, R .live, {}, .person 4⟩]  -- edition 3: law 59, was R .backed
 #guard (lineOf [aRow]).record == [⟨aRow, T, {}, .person 1⟩]
 #guard (lineOf [dRow, dRow]).record.length == 1
 -- the point that is kept is the point the act was judged at, not its stamp
@@ -93,7 +93,7 @@ def setAt1 : Act := control 373 (me 1) 101 5 .setting (.num 1) { base := 1 }
   reachedOf (stateOf [here 366 1 101, setAt1]) .fixed == {}
 -- a refused act moves no clock
 #guard reachedOf (stateOf [{ dRow with stamp := { base := 3 } }]) (.part 5) == {}
-#guard (step .v3 b0 lane3 { dRow with stamp := { base := 3 } }) == (lane3, R .backed)
+#guard (step .v3 b0 lane3 { dRow with stamp := { base := 3 } }) == (lane3, R .live)  -- edition 3: law 59, was R .backed
 -- what a taken act ends sits at its own place: G's end is taken on part 5
 #guard (step .v3 b0 (stateOf [g1, g2, g3]) endG).2 == T &&
   endG.ends.all (fun e => ((find (stateOf [g1, g2, g3]).started e).map (·.place)).all
@@ -214,7 +214,7 @@ def order₃ : List Arrival :=
 #guard w0.pointsExist .v3 order₁ && w0.pointsExist .v3 order₂
 #guard w0.run .v3 order₁ == w0.run .v3 order₂
 #guard ((w0.run .v3 order₁).lanes.line 1).map (·.verdicts) == some [T, R .backed]
-#guard ((w0.run .v3 order₁).lanes.line 2).map (·.verdicts) == some [T, R .backed, T]
+#guard ((w0.run .v3 order₁).lanes.line 2).map (·.verdicts) == some [T, R .live, T]  -- edition 3: law 59, was R .backed
 -- (fourth pass, law 7: the voices make no point; `lateHere` is stamped with
 -- point 1, where it was 3)
 #guard (w0.run .v3 order₁).base.2.map (·.ways) == [[7, 8], [7]]
@@ -231,7 +231,7 @@ def order₃ : List Arrival :=
 -- through a door that stamped it anew it is answered with the kept verdict;
 -- another thing under the same id gets a word; neither changes the line
 #guard (lineOf [g1, dRow, aRow]).answer .v3 b0 { dRow with stamp := { base := 3 } } ==
-  .again (R .backed)
+  .again (R .live)  -- edition 3: law 59, was R .backed
 #guard aRow'.id == aRow.id && aRow'.idOk &&
   (lineOf [g1, dRow, aRow]).answer .v3 b0 aRow' == .used &&
   run .v3 b0 lane3 [g1, dRow, aRow, aRow'] == run .v3 b0 lane3 [g1, dRow, aRow] &&
@@ -242,7 +242,7 @@ def order₃ : List Arrival :=
 -- (the statement is false on the frozen core: next-edition.md)
 #guard Machine.Laws.Act.signedDigest hereA == Machine.Laws.Act.signedDigest { hereA with sender := { hereA.sender with key := some 99 } } &&
   (run .v3 [pol0] lane3s [hereA]).answer .v3 [pol0]
-    { hereA with sender := { hereA.sender with key := some 99 } } == .used
+    { hereA with sender := { hereA.sender with key := some 99 } } == .again T  -- edition 3: laws 32, 54 (C16), was .used
 -- an act under an id that is not its sender's own uses no id, and is judged
 -- again each time; and where the line reads no record, a resend is judged again
 #guard !dAsA.idOk && (run .v3 b0 lane3 [dAsA, dAsA]).record.length == 2
