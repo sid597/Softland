@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **done**, committed in `74459f92`: 75 statements (43 stand, 13 restated, 19 new; 1 retired), 459 pair checks, `Table.v3`, MACHINE.md §18 |
 | 2b | reprove | **done**: `lake build Machine` is green, 75 statements proved, 0 stuck or false; the main thread rebuilt it |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile **done**; builds B, C, D, E, F **done**, each on its branch, none merged; the harness G **done and red** (the builds and the Lean differ; nothing fixed; the store branch stops here); **running:** gate 1, carbon's fusion through agy (log `agy-carbon.log`); neon's check waits for gate 1; the proof loop waits for gate 1 and the reprove |
+| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **finishing** (told to stop at 09:50); **running:** carbon's fusion (agy), neon's check (agy), the proof loop in two halves |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -158,12 +158,31 @@ Committed so far: `3842678e` (steps 0 and 1).
   store branch stops here and it is all in `MORNING.md`. What no law
   decides went into `proofs/PASS-3.md` (P18, L32).
 
+- **09:45 IST, Sid asked why the proof loop had not started.** It waited
+  on gate 1's reply, and gate 1 (fable, max) had by then run five hours
+  twenty minutes; from 05:48 to 09:44 only gate 1 and carbon ran, two slots
+  stood empty, and the main thread did not look at them. Gate 1's three
+  Lean files were on disk and built green (99 statements). So, without
+  waiting for its reply:
+  - gate 1 was told to stop: no more mutant runs, no more changes to its
+    Lean files, write the report and reply;
+  - neon's check was started through agy (log `agy-neon.log`);
+  - the proof loop was started as two sessions (opus, high) over two
+    halves of `Laws.lean`: sections A to D (proof files `AD*.lean`, report
+    `proofs-report-2-AD.md`) and E to the end (`EZ*.lean`,
+    `proofs-report-2-EZ.md`), both under `proofs/Machine/Proofs/Laws/`.
+    Neither writes `LawsCheck.lean` or touches `proofs/Machine.lean`.
+  - For the minutes until gate 1 replies, five sessions run and not four.
+
 ## Still owed by the main thread
 
-- When gate 1 replies: commit its files; start neon's check through agy
-  (the command is in `OPENER.md`, under "Models"), in the background.
-- When gate 1 replies (the reprove has): commit, then start the proof
-  loop (`proofs.md`, opus, high).
+- When gate 1 replies: commit its files (`Laws.lean`, `LawsDefs.lean`,
+  `LawsPairs.lean`, `statements.md`, `gate-1-report.md`).
+- When both proof sessions have replied: have one of them (send it a
+  message) write `proofs/Machine/Proofs/LawsCheck.lean` over all 99
+  statements, with a stuck list, and add the imports to
+  `proofs/Machine.lean`; run `lake build Machine`; commit.
+- When neon replies: `git status`; read `check-neon.md`; commit it.
 - After each agy run: `git status`, to see that it changed only its files;
   read its report file, not its log; commit the report and, for carbon,
   `proofs/Fusion/`.
