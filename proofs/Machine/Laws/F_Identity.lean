@@ -33,7 +33,9 @@ act on the fixed path that is taken is sent by a person and carries a key that
 the base holds for her at the point the act is judged at. **Mended (run 3):**
 no sender is let off. The law exempts only the door's own acts, and the door
 starts nothing on the fixed path (its one kind, a vault entry, sits in a
-person's record), so `:system` signs as anyone does. Claimed for `Table.v3`. -/
+person's record), so `:system` signs as anyone does. **False on the frozen
+core** (proved; `mustSign`, Core:1233, still lets `:system` off): kept as the
+law's sentence. Claimed for `Table.v3`. -/
 def everyActOnTheFixedPathIsSigned : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     a.place = .fixed →
@@ -91,7 +93,10 @@ def severalKeysAreOneVoice : Prop :=
 owner counts once: whether a set of owners wins depends only on who is in it,
 not on how often, nor in what order. **Mended (run 3)**, on the judge: an act
 that is taken citing two voices on one ownership (signed with any keys) is
-taken citing one of them; so two voices of one owner weigh what one does.
+taken citing the first of them, the later one dropped; so two voices of one
+owner weigh what one does. **After neon:** the later one, since the head of
+what an act stands on also names whom it is counted to (law 43), which is not
+law 33's matter.
 Of a sound state (after the second prover: two items under one id broke it).
 Claimed for every weighted family, and for `Table.v3`. -/
 def anOwnerCountsOnce : Prop :=
@@ -101,6 +106,7 @@ def anOwnerCountsOnce : Prop :=
   (∀ (base : BaseRecord) (s : State) (a : Act) (v v' : Id) (it it' : Item),
     s.sound = true → judge Table.v3 base s a = .taken →
     v ∈ a.standsOn → v' ∈ a.standsOn → v ≠ v' →
+    a.standsOn.idxOf v < a.standsOn.idxOf v' →
     it ∈ s.started → it' ∈ s.started → it.id = v → it'.id = v' →
     it.kind = .voice → it'.kind = .voice → it.src.isSome → it'.src = it.src →
     judge Table.v3 base s { a with standsOn := a.standsOn.filter (· ≠ v') } = .taken)
@@ -172,7 +178,10 @@ or in a person's record is started only in the base. **False on the frozen
 core** (breaker, checked in Lean): a hand lent to one's own agent is a `lent`
 that sits in the policy and is taken. The sentence is kept as the law's,
 **pending** the question put to Sid whether that lend is to be taken, and
-where it sits. Claimed for `Table.v3`. -/
+where it sits. **Also false on the frozen core** (neon, checked in Lean): an
+owner starts a right to make lanes held by an agent in the base, so the right
+is not in the record of a person who holds it; the core's change is in
+`next-edition.md` (`payloadOk .maker`, law 22). Claimed for `Table.v3`. -/
 def everyKindSitsWhereTheTableSays : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
     ∀ st ∈ a.starts,
@@ -211,7 +220,8 @@ signed by a key she already has. A person who holds no key may add a new
 first key once the base's owners allow it, by T." A key that a taken act
 starts is the sender's own, in her own record, and either the act is signed by
 a key the base holds for her, or she holds no live key and has never held one,
-or she holds the owners' leave, not yet used (`leaveFor`). Claimed for
+or she holds no live key and the owners' leave, not yet used (`leaveFor`).
+**After neon:** "who holds no key" added to the leave. Claimed for
 `Table.v3`. -/
 def onlyAPersonAddsAKeyForHerself : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
@@ -219,7 +229,8 @@ def onlyAPersonAddsAKeyForHerself : Prop :=
       ∃ p, st.holder = .person p ∧ a.sender.who = .person p ∧ a.place = .person p ∧
         ((∃ k, a.sender.key = some k ∧ (p, k) ∈ (policyFor base s a).keys) ∨
           ((¬ ∃ it ∈ s.started, it.kind = .key ∧ it.holder = .person p) ∨
-            leaveFor s.started s.ended p = true))
+            ((¬ ∃ it ∈ s.started, it.kind = .key ∧ it.holder = .person p ∧ it.id ∉ s.ended) ∧
+              leaveFor s.started s.ended p = true)))
 
 /-- Law 60 (Q5). "Whose agent an agent is is a fact of the base that only that
 person sets, as only she adds a key for herself." A taken act that starts such
@@ -239,14 +250,17 @@ def onlyAPersonSaysWhoseAgentIsHers : Prop :=
 it is kept for an agent, a lend to that agent is a lend to someone else's
 agent." A taken lend to agent `n` by a person whom the base, at the point it is
 judged at, does not hold `n` to be the agent of, lends a right and stands on a
-source that gives the right to give on its part. Claimed for `Table.v3`. -/
+source that she holds and that gives the right to give on its part, as it
+stands now (after narrowing and the lends above it). **After neon:** stands
+on, holds, and `rightNow` in place of `rightOn`. Claimed for `Table.v3`. -/
 def aLendToAnAgentNotHersNeedsTheRightToGive : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (st : Start) (n : Nat),
     judge Table.v3 base s a = .taken → st ∈ a.starts → st.kind = .lent →
     st.holder = .agent n →
     (∀ p, a.sender.who = .person p → (n, p) ∉ (policyFor base s a).agents) →
     ∃ r, st.payload = .body (.right r) ∧
-      ∃ it ∈ s.started, st.src = some it.id ∧
-        ∃ g, rightOn it a.place = some g ∧ g.give = true
+      ∃ it ∈ s.started, st.src = some it.id ∧ it.id ∈ a.standsOn ∧
+        it.holder = a.sender.who ∧
+        ∃ g, rightNow s.started it a.place = some g ∧ g.give = true
 
 end Machine.Laws

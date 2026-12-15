@@ -155,6 +155,16 @@ def agentIsHers (id : Id) (p n : Nat) (s : Sender := me p) (at_ : Nat := p) : Ac
 #guard (runBase .v3 aBase3 [agentIsHers 670 1 9]).1.state.sound
 -- (after the prover) the hypotheses hold: the base's first state is placed,
 -- and a lane made from its empty line is reached
+-- (after neon) anOwnerCountsOnce: the close citing A's voice first and B's
+-- after is taken; citing only the first of A's two voices is refused, as
+-- citing both is
+#guard verdicts .v3 b0 lane3
+  [voice 811 1 101 (cl []) (some 100), voice 812 2 102 (cl []) (some 100), cl [811, 812]] ==
+  verdicts .v3 b0 lane3
+  [voice 811 1 101 (cl []) (some 100), voice 812 2 102 (cl []) (some 100), cl [811, 812, 811]]
+-- (after neon) onlyAPersonAddsAKeyForHerself: A, who holds key 11, adds a
+-- further key only signed; the leave is for one who holds none
+#guard base3 [addKey 651 1 55] == [R .backed]
 #guard Machine.Laws.placedStart aBase3 && aBase3.sound
 -- (after the second prover) the lane of the anOwnerCountsOnce pairs is sound
 -- before and after the close
@@ -187,6 +197,10 @@ def lendTo9 := lend 302 (me 4) 301 (.agent 9) ⟨5, true, true, false⟩
 #guard verdicts .v3 [{ pol0 with agents := [(9, 1)] }] lane3 [gNoGive, lendTo9] == [T, R .backed]
 #guard verdicts .v3 [{ pol0 with agents := [(9, 4)] }] lane3 [gNoGive, lendTo9] == [T, T]
 #guard verdicts .v3 b0 lane3 [g1, lendTo9] == [T, T]
+-- (after neon) the lend stands on 301, which D holds; standing on nothing it
+-- is refused even with the right to give
+#guard lendTo9.standsOn == [301]
+#guard verdicts .v3 b0 lane3 [g1, { lendTo9 with standsOn := [] }] != [T, T]
 
 -- onlyAPersonAddsAKeyForHerself: A cannot add a key for D; D's first key is
 -- hers to add; once B has revoked her only key she cannot add one alone
