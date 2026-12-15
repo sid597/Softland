@@ -313,7 +313,7 @@ Run on the branch at `917033f4`:
 |---|---|
 | `pure-proof`, `read-path-pure-proof`, `permission-proof` (`-M:store`) | Compile: `record/rows.clj:219`, no such var `declaration/permission-value`. |
 | `mends-proof` (`-M:store`) | Compile: `gate/first_act.clj:102`, the same var. |
-| `module-proof`, `read-path-proof`, `run-again-proof` (`-M:store-module`) | Compile, at `rows.clj:219`. Shown by loading each namespace with Rama on the path, which starts no cluster; a run behind the cluster lock was queued behind other sessions and stopped by me before it got the lock. |
+| `module-proof`, `read-path-proof`, `run-again-proof` (`-M:store-module`) | Compile, at `rows.clj:219`. `read-path-proof` and `run-again-proof` ran behind the cluster lock and failed there before starting a cluster. `module-proof`'s run waited behind other sessions' runs on the lock and I stopped it; loading its namespace with Rama on the path, which starts no cluster, fails at the same line. |
 
 Why: the gates, the record and the read path read the list of fields before
 (`:permission`, `[lane uuid]` act ids, the store-key table, the lane's limits,
