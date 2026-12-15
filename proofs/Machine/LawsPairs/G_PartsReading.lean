@@ -138,7 +138,7 @@ def eraseAndWrite (basedOn : Option Id) (v : List Id) : Act :=
 #guard verdicts .v3 b0 lane3
   [g1, up, voice 421 1 101 (eraseAndWrite none []) (some 100),
    voice 422 2 102 (eraseAndWrite none []) (some 100), eraseAndWrite (some 9) [421, 422]] ==
-  [T, T, T, T, R .backed]
+  [T, T, T, T, R .live]  -- run 4, last round: law 59, a voice it does not count is answered as not there; was R .backed
 
 -- aReceiptIsReadByItsSenderAndTheOwners: D reads the receipt of her refused
 -- row; an owner reads it; person 5 does not

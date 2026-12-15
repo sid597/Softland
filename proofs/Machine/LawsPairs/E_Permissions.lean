@@ -236,7 +236,10 @@ def eGiveExactSee : Act :=
 #guard verdicts .v3 b0 lane3 [eGiveExactSee] == [T]
 
 /-- A base whose maker 777 is agent 1, for person 1 (a draft lane, law 55). -/
-def eDraftBase : BaseRecord := [{ ways := [7], signedIn := [1], makers := [(777, .agent 1, 1)] }]
+-- run 4, last round (laws 55, 60): the base also keeps agent 1 as person 1's,
+-- as a base that reached this maker row does
+def eDraftBase : BaseRecord :=
+  [{ ways := [7], signedIn := [1], makers := [(777, .agent 1, 1)], agents := [(1, 1)] }]
 def eAgentMakes : Act :=
   { id := .picked (.agent 1) 0 1, sender := { who := .agent 1, verifier := 7 }, place := .fixed,
     starts := [{ id := 1, kind := .lane, holder := .system, payload := .body .none },

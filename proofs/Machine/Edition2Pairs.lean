@@ -171,7 +171,9 @@ Law 17: "The fixed path is these two acts, … the making of the lane (law 55)
 in lanes that opt in". Law 33: "Keys belong to a person". -/
 
 /-- A base in which agent 9 may make a lane for A, who holds key 11. -/
-def f004Base : BaseRecord := [{ pol0 with makers := [(0, .agent 9, 1)] }]
+-- run 4, last round (laws 55, 60): the base also keeps agent 9 as A's, as a
+-- base that reached this maker row does
+def f004Base : BaseRecord := [{ pol0 with makers := [(0, .agent 9, 1)], agents := [(9, 1)] }]
 
 -- Passes today. In run 2 it was a session's reading ("a making act is signed
 -- when the lane is born with signatures on"); the fourth pass says it. The
@@ -688,7 +690,9 @@ over." -/
 --                               -- the id of the right or lend in the base, its
 --                               -- holder, the person at its root
 /-- A base in which agent 9 holds the lend 77 of D's right to make lanes. -/
-def f021Base : BaseRecord := [{ pol0 with makers := [(77, .agent 9, 4)] }]
+-- run 4, last round (laws 55, 60): the base also keeps agent 9 as D's, as a
+-- base that reached this maker row does
+def f021Base : BaseRecord := [{ pol0 with makers := [(77, .agent 9, 4)], agents := [(9, 4)] }]
 /-- A row that agent `who` sends into part 5 of the lane, standing on
 `stands`, stamped with a base point. -/
 def f021Row (who : AgentId) (stands : List Id) (base : Nat) : Act :=

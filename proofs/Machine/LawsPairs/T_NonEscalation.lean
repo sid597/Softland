@@ -34,7 +34,7 @@ open Machine.Pairs Machine.Laws
 -- nor with B's voice for another act, nor by a removal before B's and C's
 -- time has run out
 #guard verdicts .v3 b0 lane3 [voice 351 1 101 (cl []) (some 100), v202, cl [351, 202]] ==
-  [T, T, R .backed]
+  [T, T, R .live]  -- run 4, last round: law 59, a voice it does not count is answered as not there; was R .backed
 #guard !backed (lineOf [voice 351 1 101 (cl []) (some 100), v202]) {} (cl [351, 202])
 #guard verdicts .v3 b0 lane3t (hCapture 9) == [T, T, T, R .backed]
 #guard !backed (run .v3 b0 lane3t ((hCapture 9).take 3)) { time := 9 } (removeBC [363] 9)

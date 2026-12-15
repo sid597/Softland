@@ -85,7 +85,7 @@ def optIn (v : List Id) : Act := ownerAct 910 (me 1) 900 (osPlus 4 true) v
 #guard verdicts .v3 b0 lane3 [voice 351 1 101 (cl []) (some 100),
   voice 352 2 102 (cl []) (some 100), cl [351, 352]] == [T, T, T]
 #guard verdicts .v3 b0 lane3 [voice 351 1 101 (cl []) (some 100), cl [351]] == [T, R .backed]
-#guard verdicts .v3 b0 lane3 [v201, v202, cl [201, 202]] == [T, T, R .backed]
+#guard verdicts .v3 b0 lane3 [v201, v202, cl [201, 202]] == [T, T, R .live]  -- run 4, last round: law 59, a voice it does not count is answered as not there; was R .backed
 #guard verdicts .v3 b0 lane3 [voice 351 1 101 (cl []) (some 100),
   voice 352 2 102 (cl []) (some 100), takeBack, cl [351, 352]] == [T, T, T, R .live]
 #guard verdicts .v3 b0 lane3 (hSurvives true) == [T, T, T, T, T, R .backed]

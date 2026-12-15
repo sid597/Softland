@@ -1544,7 +1544,9 @@ def bNarrow : BaseRecord := [{ pol0 with lanesByRight := true, makers := [(0, .p
 #guard verdicts .v3 bNarrow {} [make 10 (me 3) 3] == [T]
 -- an agent makes a lane for the person at the root of its lend, as the base
 -- holds it, and that person is its owner (step 0: law 55)
-def bAgent : BaseRecord := [{ pol0 with makers := [(0, .agent 9, 4)] }]
+-- run 4, last round (laws 55, 60): the base also keeps agent 9 as person 4's,
+-- as a base that reached this maker row does
+def bAgent : BaseRecord := [{ pol0 with makers := [(0, .agent 9, 4)], agents := [(9, 4)] }]
 #guard verdicts .v3 bAgent {} [make 10 (agent 9) 4] == [T]
 #guard ownersOf bAgent [make 10 (agent 9) 4] == some [4]
 #guard verdicts .v3 b0 {} [make 10 (agent 9) 4] == [R .policy]

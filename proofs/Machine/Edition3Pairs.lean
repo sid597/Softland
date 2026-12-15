@@ -460,8 +460,10 @@ def x287Hand : Item :=
   { id := 650, kind := .hand, holder := .person 1, payload := .body (.piece .cap),
     place := .policy, giver := some (.person 1) }
 def x287S : State := { lane3 with started := lane3.started ++ [x287Hand] }
+-- Run 4, last round (neon's B2b, laws 56, 57): the lend of a hand sits where
+-- the hand sits, in the base's policy; the fixture placed it on `.part 5`.
 def x287L : Act :=
-  { id := own (me 1) 700, sender := me 1, place := .part 5,
+  { id := own (me 1) 700, sender := me 1, place := .policy,
     starts := [{ id := 700, kind := .lent, holder := .agent 9, payload := .body (.piece .cap),
                  src := some 650, hangs := true }],
     standsOn := [650] }
@@ -593,7 +595,9 @@ Law 25: a lend "falls when a lender ends". -/
 
 /-- Agent 9 makes D's lane under the maker 77 (a draft lane); D lends it full
 on part 5 as 77... -/
-def x294Base : BaseRecord := [{ pol0 with makers := [(77, .agent 9, 4)] }]
+-- Run 4, last round (fable's B3, laws 55, 60): the base also keeps agent 9 as
+-- person 4's, as a base that reached this maker row does.
+def x294Base : BaseRecord := [{ pol0 with makers := [(77, .agent 9, 4)], agents := [(9, 4)] }]
 def x294H : List Act :=
   [make 10 (agent 9) 4, lend 77 (me 4) 11 (.agent 9) full,
    lend 78 (agent 9) 77 (.person 3) full, endOf 79 (me 4) (.part 5) [77] [11]]
@@ -653,7 +657,10 @@ def k296Twin : Bool := contentOf (cl []) == contentOf (cl [351, 352])
 Law 47: "the writer of bytes that an agent or a run uploaded is the person at
 the root of its lend". -/
 
-def x305Base : BaseRecord := [{ ways := [7], signedIn := [1], makers := [(777, .agent 1, 1)] }]
+-- Run 4, last round (fable's B3, laws 55, 60): the base also keeps agent 1 as
+-- person 1's, as a base that reached this maker row does.
+def x305Base : BaseRecord :=
+  [{ ways := [7], signedIn := [1], makers := [(777, .agent 1, 1)], agents := [(1, 1)] }]
 def x305Make : Act :=
   { id := .picked (.agent 1) 0 1, sender := { who := .agent 1, verifier := 7 }, place := .fixed,
     starts := [{ id := 1, kind := .lane, holder := .system, payload := .body .none },
@@ -1075,7 +1082,7 @@ def readFable2Twin : Bool :=
   rBv ([rDrop] ++ rAc rLeave ++ [addKey 655 2 22]) == [T, T, T, T, T]
 #guard readFable2Twin
 
-/-! ### read-fable-3 (left open: its red guard is in the last section). Laws 55, 60 -/
+/-! ### read-fable-3. Laws 55, 60: an agent makes a lane for the person the base keeps it for -/
 
 def rMk4 : Act :=
   { id := own (me 1) 641, sender := me 1, place := .person 4,
@@ -1097,13 +1104,22 @@ def rMake9 (n : Nat) : Act :=
                  payload := .body (.owners { seats := [⟨2, 4, 1⟩], T := 1 }),
                  slot := some (0, 0) }] }
 
+-- Red: once person 4 has ended "agent 9 is hers", agent 9 makes no lane for
+-- her.
+def readFable3Red : Bool :=
+  rUnkept.1.verdicts == [T, T, T, T] &&
+  (rUnkept.2.getLast?.map (·.agents)) == some [] &&
+  verdicts .v3 rUnkept.2 {} [rMake9 (rUnkept.2.length - 1)] != [T]
+#guard readFable3Red
+
 -- Twin: while the base keeps agent 9 as hers, it makes her lane.
 def readFable3Twin : Bool := verdicts .v3 rKept.2 {} [rMake9 (rKept.2.length - 1)] == [T]
 #guard readFable3Twin
 
 /-! ### read-neon-2. Laws 7, 55, 57: a lend of a right to make lanes, or of a hand
 
-(a) is mended; (b) is left open, its red guard in the last section. -/
+Both are mended: (a) by the base point, (b) in the last round by where the
+lend sits. -/
 
 def rLendMakerPart5 : Act :=
   { id := own (me 4) 700, sender := me 4, place := .part 5,
@@ -1111,8 +1127,11 @@ def rLendMakerPart5 : Act :=
                  src := some 641, hangs := true }],
     standsOn := [641] }
 def rRevokeMakerPart5 : Act := endOf 701 (me 4) (.part 5) [700] [641]
+/-- Her lend in her record, where the right it lends sits (laws 56, 57). Neon's
+history placed it on `.part 5`, which the last round refuses. -/
 def rB2Kept : Line × BaseRecord :=
-  runBase .v3 aBase3 [rMk4, agentIsHers 670 4 9, rLendMakerPart5, agentIsHers 675 1 10]
+  runBase .v3 aBase3 [rMk4, agentIsHers 670 4 9, { rLendMakerPart5 with place := .person 4 },
+    agentIsHers 675 1 10]
 def rB2Run : Line × BaseRecord :=
   runBase .v3 aBase3 [rMk4, agentIsHers 670 4 9, rLendMakerPart5, agentIsHers 675 1 10,
     rRevokeMakerPart5]
@@ -1143,6 +1162,12 @@ def rB2bState : State := (runBase .v3 aBase3 (x293Hand ++ [agentIsHers 670 4 9])
 -- Twin (b): D lends her hand to her agent in the base's policy.
 def readNeon2bTwin : Bool := judge .v3 [policyOf rB2bState] rB2bState x311Lend == .taken
 #guard readNeon2bTwin
+
+-- Red (b): D's lend of her hand (which sits in the base's policy) does not
+-- sit on part 5.
+def readNeon2bRed : Bool :=
+  judge .v3 [policyOf rB2bState] rB2bState { x311Lend with place := .part 5 } != .taken
+#guard readNeon2bRed
 
 /-! ### read-neon-3. Laws 53, 29 under `.v5`: a voice and an exact cover do not read the act's id -/
 
@@ -1236,7 +1261,13 @@ def readNeon6bRed : Bool :=
     rHandBase.1.answer .v3 rHandBase.2 (rEndHand 999 5)
 #guard readNeon6bRed
 
--- Red (c): left open; its guard is in the last section.
+-- Red (c): D's row that names A's voice, which it does not count, is refused,
+-- in the words of an id that is not there.
+def readNeon6cRed : Bool :=
+  (verdicts .v3 b0 lane3 [g1, rVoiceA, rRowOnVoice [301, 811]]).getLast? != some T &&
+  xAfter .v3 b0 lane3 [g1, rVoiceA] (rRowOnVoice [811]) ==
+    xAfter .v3 b0 lane3 [g1, rVoiceA] (rRowOnVoice [999])
+#guard readNeon6cRed
 
 -- Twin: the outsider's refusal for the rule is not taken; D ends her own
 -- hand; D's row on her right alone is taken.
@@ -1469,33 +1500,5 @@ def k309bRed : Bool :=
   judge .v3 b0 { x309Voices with started := x309Voices.started ++ [x309Own] } (x309Timer [831, 832]) ==
     judge .v3 b0 x309Voices (x309Timer [831, 832])
 #guard !k309bRed
-
-/-! ### read-fable-3. next-edition.md: "`mayMake` reads the base's makers and never whose agent the maker is" -/
-
--- Red: once person 4 has ended "agent 9 is hers", agent 9 makes no lane for
--- her.
-def readFable3Red : Bool :=
-  rUnkept.1.verdicts == [T, T, T, T] &&
-  (rUnkept.2.getLast?.map (·.agents)) == some [] &&
-  verdicts .v3 rUnkept.2 {} [rMake9 (rUnkept.2.length - 1)] != [T]
-#guard !readFable3Red
-
-/-! ### read-neon-2b. next-edition.md: "a lend of a hand, or of a right to make lanes, sits on a part" -/
-
--- Red (b): D's lend of her hand (which sits in the base's policy) does not
--- sit on part 5.
-def readNeon2bRed : Bool :=
-  judge .v3 [policyOf rB2bState] rB2bState { x311Lend with place := .part 5 } != .taken
-#guard !readNeon2bRed
-
-/-! ### read-neon-6c. next-edition.md: "a row that names another's voice, which it does not count, is taken" -/
-
--- Red (c): D's row that names A's voice, which it does not count, is refused,
--- in the words of an id that is not there.
-def readNeon6cRed : Bool :=
-  (verdicts .v3 b0 lane3 [g1, rVoiceA, rRowOnVoice [301, 811]]).getLast? != some T &&
-  xAfter .v3 b0 lane3 [g1, rVoiceA] (rRowOnVoice [811]) ==
-    xAfter .v3 b0 lane3 [g1, rVoiceA] (rRowOnVoice [999])
-#guard !readNeon6cRed
 
 end Machine.Edition3Pairs

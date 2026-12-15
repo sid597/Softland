@@ -1297,9 +1297,15 @@ sender's to choose. **(C2)** A lend or a release sits where what it is lent
 from sits; no other start that hangs. -/
 def placed (t : Table) (a : Act) (started : List Item) : Bool :=
   a.starts.all (fun st =>
-    ((t.entry st.kind).sits.admits a.place ||
+    -- **(last round, neon's B2b)** a lend of a hand or of a right to make
+    -- lanes, which are not rights on a part, sits only where what it lends
+    -- sits: the base's policy, or her record (laws 56, 57)
+    (if st.kind == .lent && (match st.payload with | .body (.right _) => false | _ => true) then
+       st.src.any (fun j => (find started j).any (·.place == a.place))
+     else
+      ((t.entry st.kind).sits.admits a.place ||
         ((st.kind == .lent || st.kind == .release) && st.hangs &&
-          st.src.any (fun j => (find started j).any (·.place == a.place)))) &&
+          st.src.any (fun j => (find started j).any (·.place == a.place))))) &&
       -- **(after the read, B13)** a narrowing sits where the permission it
       -- narrows sits (law 57)
       (st.kind != .narrowing || st.src.any (fun j => (find started j).any (·.place == a.place))) &&
@@ -2053,7 +2059,13 @@ read. -/
 def mayMake (pol : Policy) (a : Act) : Bool :=
   (statesOf a).all (fun os => os.seats.all (fun s =>
     (a.sender.who == .person s.person ||
-        (pol.makers.map (·.2)).contains (a.sender.who, s.person)) &&
+        ((pol.makers.map (·.2)).contains (a.sender.who, s.person) &&
+          -- **(last round, fable's B3)** an agent makes a lane for the person
+          -- the base keeps it for (laws 55, 60: "the person whose agent made
+          -- it" reads that fact)
+          (match a.sender.who with
+           | .agent n => pol.agents.contains (n, s.person)
+           | _ => true))) &&
       pol.signedIn.contains s.person &&
       (!pol.lanesByRight || (pol.makers.map (·.2)).contains (.person s.person, s.person))))
 
@@ -2264,6 +2276,14 @@ def judge (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : Verdict :=
   let roots := if t.lanesAreMade then draftPairs pol s a else []
   let outside := roots.map (·.1)
   if !liveWith t.staleInLive a s.started s.ended outside || !namesHers s a outside ||
+      -- **(last round, neon's B6c)** a voice of another that it names is one
+      -- it counts: one that agrees to this act (law 59: "the voices it
+      -- counts"); any other is answered as an id that is not there
+      !a.standsOn.all (fun i => (find s.started i).all (fun it =>
+        it.kind != .voice || it.holder == a.sender.who ||
+          (match it.payload with
+           | .names c _ => c == contentOf a
+           | _ => false))) ||
       (t.hiddenIsMissing &&
         !a.ends.all (fun e => (find s.started e).all (seesItem s a.sender.who))) then
     .refused .live
