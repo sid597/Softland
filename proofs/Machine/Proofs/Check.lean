@@ -36,6 +36,15 @@ run_cmd do
       none),
     (``Machine.theLevelZeroLemma,
       "stuck: sent, holdsKey under signFixed, and hiddenBad now differ between the states before and after e; the run-2 proof is kept commented in Floor.lean",
+      none),
+    (``Machine.aVoiceNeedsAKeyHeldAtTheJudgingPoint,
+      "stuck: a voice lasts whileSource, so it hangs, and placed now lets a hanging start sit where its source sits; for an arbitrary state the ownership it hangs on may sit in a part, where mustSign is false. May be false; no counterexample built",
+      none),
+    (``Machine.theFixedPathIsNotTheSendersChoice,
+      "stuck: same cause as aVoiceNeedsAKeyHeldAtTheJudgingPoint (a voice is on the fixed path and hangs)",
+      none),
+    (``Machine.anIAmHereClosesTheKeyWindow,
+      "stuck: its proof rests on aVoiceNeedsAKeyHeldAtTheJudgingPoint; kept commented in Mend.lean",
       none)]
   let statements : Nat := 75
   let env ← getEnv

@@ -84,21 +84,20 @@ theorem theBaseAtItsOwnPositionDoesNot : Machine.theBaseAtItsOwnPositionDoesNot 
   change (runBase t aBase [e, a]).1.verdicts = _ at h
   rw [hrun, List.cons.injEq, List.cons.injEq] at h
   obtain ⟨h1, h2, -⟩ := h
-  obtain ⟨r, hs1⟩ : ∃ r, s1 = ⟨aBase.started, [89], r⟩ := by
-    refine ⟨(aBase.take e' (judgingPoint t aBase e')).reached, ?_⟩
+  obtain ⟨r, sn, hs1⟩ : ∃ r sn, s1 = ⟨aBase.started, [89], r, sn⟩ := by
+    refine ⟨?r, ?sn, ?_⟩
     show (step t r1 aBase e').1 = _
     rw [step_taken h1]
-    show State.mk (aBase.started ++ e.starts.map _) ([] ++ e.ends) _ = _
+    show State.mk (aBase.started ++ e.starts.map _) ([] ++ e.ends) _ _ = _
     rw [hes, hee]
     rw [List.map_nil, List.append_nil, List.nil_append]
-    rfl
   obtain ⟨hb, -, -⟩ := backed_parts (judge_taken h2).2.1
   rcases hb with hb | ⟨hb, -⟩ | hb
   · exact hw hb
   · cases hb
   · have hsi : (signInsFor t (r1 ++ [policyOf s1]) s1 a').ways = (policyOf s1).ways := rfl
     rw [hsi, hs1] at hb
-    have hways : ∀ r, (policyOf ⟨aBase.started, [89], r⟩).ways = [7] := fun r => rfl
+    have hways : ∀ r sn, (policyOf ⟨aBase.started, [89], r, sn⟩).ways = [7] := fun r sn => rfl
     rw [hways] at hb
     change a.sender.verifier ∈ [7] at hb
     rw [hv] at hb
@@ -109,8 +108,16 @@ theorem aRevokedKeyStillSigns : Machine.aRevokedKeyStillSigns := by
   refine ⟨bKey, signedVoice, 2, 12, ?_⟩
   decide +kernel
 
-/-- Law 32. A voice sits on the fixed path, and there every act is signed
-where signatures are on. -/
+/- Law 32, `aVoiceNeedsAKeyHeldAtTheJudgingPoint`: stuck on edition 2, listed in
+`Check.lean`. The run-2 proof read "a voice sits on the fixed path" from
+`placed`. `placed` now also admits a start that hangs where its source sits
+(a lend sits with what it is lent from), and a voice lasts `whileSource`, so it
+hangs: its source is an ownership item, and for an arbitrary state nothing
+the judge reads puts that item on the fixed path. A voice in a part has
+`mustSign = false`, so the key is not asked. The run-2 proof, kept: -/
+/-
+-- Law 32. A voice sits on the fixed path, and there every act is signed
+-- where signatures are on.
 theorem aVoiceNeedsAKeyHeldAtTheJudgingPoint : Machine.aVoiceNeedsAKeyHeldAtTheJudgingPoint := by
   rintro base s v p k hw hk hsig ⟨st, hst, hkind⟩ hno hj
   obtain ⟨hpl, -, hsign, -, -, -⟩ := backed_all (judge_taken hj).2.1
@@ -146,6 +153,8 @@ theorem aVoiceNeedsAKeyHeldAtTheJudgingPoint : Machine.aVoiceNeedsAKeyHeldAtTheJ
       (base.at (judgingPoint Table.v3 s v).base).toSignIns := rfl
   rw [hsi] at h
   simpa [signed, hw, hk] using h
+
+-/
 
 /-- Laws 5, 21. -/
 theorem captureByATimeStampAhead : Machine.captureByATimeStampAhead := by

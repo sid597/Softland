@@ -67,3 +67,34 @@ ThirdPass (ThirdPass edited, not yet compiled). No `sorry`, no new axiom; Check'
 
 ## Next
 Findings (State literals take `sent := []`; line 117), then Mend, Timed, ThirdPass, against the changed `refuser_none_iff`.
+
+# Stage 2, third try (opus; budget spent, Check is NOT green)
+
+Judge: `lake build Machine.Proofs.Check` fails in `Timed` (3 errors, all in `silenceTakesTheSetTime`). Clean now, in
+addition: `Findings`, `Mend` (both checked with `lake env lean`; Findings and Mend built by `lake build`). Not reached:
+`ThirdPass` (edited by the second try, never compiled). No `sorry`, no new axiom. Check's `stuck` list now has 8 entries.
+
+## Mended
+- `Findings`: `State.mk` literals take `sent` (witnesses as metavariables, closed by `rw`); `hways` ranges over `sent`.
+- `Mend`: `place_fixed` asks `st.hangs = false` (new `hangs_false`: a start of a kind not lasting `whileSource` does not
+  hang, from `startBacked_parts`); `newItems_kind`; `ownerState_take` generalized over the root; `owner_act_stands` reads
+  `tBacked … s.sent …` and simplifies `codeStarter` for owner states (law 52: `.winning`); law 18 reads `seatsAccount`'s
+  new last conjunct (`h4.1.2`); `everyOwnerActHasItsOwnState` carries the root in `take`.
+- `Timed` (partial): `stepRoot` (the root `step` counts an act to) threaded through `lineStep_taken`, `runL_started_mid`,
+  `trace`; `openChallenges_spec` generalized to `openChallengesBy … stops` (answers now read the stops).
+
+## Stuck (new, listed in Check, no proof)
+- `aVoiceNeedsAKeyHeldAtTheJudgingPoint` (Findings): `placed` now admits a start that hangs where its source sits
+  (lends sit with what they are lent from), and a voice lasts `whileSource`, so it hangs; for an arbitrary state the
+  ownership item it hangs on may sit in a part, and there `mustSign` is false. Likely false over arbitrary states, true
+  over reachable ones if an ownership never sits in a part; no counterexample built. Run-2 proof kept in a comment.
+- `theFixedPathIsNotTheSendersChoice` (Mend): same cause (a voice is on the fixed path and hangs).
+- `anIAmHereClosesTheKeyWindow` (Mend): its proof rests on the first; kept in a comment.
+
+## Next
+- `Timed.silenceTakesTheSetTime` (lines ~207–270): `timedOut` now reads `openChallengesBy` with the owner state's
+  `stops` (when `stopsBySetting`) over a list filtered by `challengesOwnership`; `hsplit`/`hno` must be taken over that
+  list, not `s₁.started`, and `answers … stops`. Then `ThirdPass` against `place_fixed`'s new `hh` (line ~503, kind?
+  supply `hangs_false`) and `refuser_none_iff`'s part premise.
+- Decide whether the three voice statements should read "over a history from a lane's first state" (an invariant that
+  ownership items sit on the fixed path), which would close them.

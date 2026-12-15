@@ -22,11 +22,26 @@ theorem entry_fixed {t : Table} (ht : t ∈ Two) {k : Kind}
   rcases ht with rfl | rfl <;> revert hk <;> cases k <;> decide
 
 theorem place_fixed {t : Table} {a : Act} {started : List Item} (hp : placed t a started = true)
-    {st : Start} (hst : st ∈ a.starts) (hk : (t.entry st.kind).sits = .fixed) :
+    {st : Start} (hst : st ∈ a.starts) (hk : (t.entry st.kind).sits = .fixed) (hh : st.hangs = false) :
     a.place = .fixed := by
   have h := ((placed_parts hp).1 st hst).1
-  rw [hk] at h
-  cases hp : a.place <;> rw [hp] at h <;> first | rfl | cases h
+  rcases h with h | h
+  · rw [hk] at h
+    cases hp : a.place <;> rw [hp] at h <;> first | rfl | cases h
+  · rw [hh] at h
+    simp at h
+
+/-- A start of a kind that does not last while its source does, does not hang. -/
+theorem hangs_false {t : Table} {a : Act} {started : List Item} {ended : List Id}
+    {sent : List Sent} {outside : List Id} {now : Stamp} {si : SignIns} {st : Start}
+    (h : startBacked t a started sent ended now si st outside = true)
+    (hl : (t.entry st.kind).lasts ≠ .whileSource) : st.hangs = false := by
+  have h1 := (startBacked_parts h).1
+  split at h1 <;> simp_all
+
+theorem newItems_kind {a : Act} {st : Start} (hst : st ∈ a.starts) (now : Stamp) (root : Party) :
+    ∃ it ∈ newItems a now root, it.kind = st.kind :=
+  ⟨_, List.mem_map.2 ⟨st, hst, rfl⟩, rfl⟩
 
 theorem entry_somewhere {t : Table} (ht : t ∈ Two) (k : Kind) :
     (t.entry k).sits ≠ .anywhere := by
@@ -43,11 +58,11 @@ theorem judgingPoint_fixed {t : Table} {s : State} {a : Act} (h : a.place = .fix
     judgingPoint t s a = a.stamp.later (reachedOf s .fixed) := by
   simp [judgingPoint, h]
 
-/-- Laws 7, 17, 21. -/
-theorem theFixedPathIsNotTheSendersChoice : Machine.theFixedPathIsNotTheSendersChoice := by
-  rintro t ht base s a hj ⟨st, hst, hk⟩
-  have hp := place_fixed (backed_placed (judge_taken hj).2.1) hst (entry_fixed ht hk)
-  exact ⟨hp, judgingPoint_fixed hp⟩
+/- Laws 7, 17, 21, `theFixedPathIsNotTheSendersChoice`: stuck on edition 2, listed
+in `Check.lean`. A voice is on the fixed path and lasts `whileSource`, so it
+hangs, and `placed` now lets a hanging start sit where its source sits; for an
+arbitrary state its source (an ownership item) may sit in a part. The run-2
+proof read `place_fixed`, which now asks that the start does not hang. -/
 
 /-- Law 7. -/
 theorem anEndSitsWhereWhatItEndsSits : Machine.anEndSitsWhereWhatItEndsSits := by
@@ -85,7 +100,10 @@ theorem run_snoc_taken {t : Table} {base : BaseRecord} {s : State} {h : List Act
   rw [run_snoc, lineStep_state]
   simp [ha]
 
-/-- Laws 7, 17, 32, 54. -/
+/- `anIAmHereClosesTheKeyWindow`: stuck on edition 2, listed in `Check.lean`. Its
+run-2 proof rests on `aVoiceNeedsAKeyHeldAtTheJudgingPoint` (Findings), now
+stuck for the same cause as `theFixedPathIsNotTheSendersChoice`. Kept:
+/ -- Laws 7, 17, 32, 54. - /
 theorem anIAmHereClosesTheKeyWindow : Machine.anIAmHereClosesTheKeyWindow := by
   rintro base s h₁ h₂ c v p k n hno ⟨st, hst, hk⟩ hn hc hw hkey hv hsig hj
   have hc' : judge Table.v3 base (run Table.v3 base s h₁).state c = .taken := answer_taken hc
@@ -112,6 +130,8 @@ theorem anIAmHereClosesTheKeyWindow : Machine.anIAmHereClosesTheKeyWindow := by
     (hno _ ?_) hj
   rw [hjv, hrun]
   exact Nat.le_trans (Nat.le_trans h1 h2) (Nat.le_max_right _ _)
+
+-/
 
 /-! ## One item to a slot -/
 
@@ -152,18 +172,18 @@ theorem ownerState_eq (l : List Item) :
 
 /-- After a taken act the current owner state is one that the act started, or
 it started none and the state is the one there was. -/
-theorem ownerState_take {s : State} {a : Act} {now : Stamp} {x : Id} {os : OwnerState}
-    (h : ownerState (s.take a now).started = some (x, os)) :
+theorem ownerState_take {s : State} {a : Act} {now : Stamp} {root : Party} {x : Id} {os : OwnerState}
+    (h : ownerState (s.take a now root).started = some (x, os)) :
     (∃ st ∈ a.starts, st.kind = .ownerState ∧ st.id = x ∧ st.payload = .body (.owners os)) ∨
       ((∀ st ∈ a.starts, st.kind ≠ .ownerState) ∧ ownerState s.started = some (x, os)) := by
   rw [ownerState_eq, take_started, List.filter_append, List.getLast?_append] at h
-  cases hl : ((newItems a now).filter (fun it => it.kind == .ownerState)).getLast? with
+  cases hl : ((newItems a now root).filter (fun it => it.kind == .ownerState)).getLast? with
   | none =>
     rw [hl] at h
     refine .inr ⟨fun st hst hk => ?_, by rw [ownerState_eq]; simpa using h⟩
-    have : ({ st with place := a.place, stamp := now } : Item) ∈
-        (newItems a now).filter (fun it => it.kind == .ownerState) :=
-      List.mem_filter.2 ⟨List.mem_map.2 ⟨st, hst, rfl⟩, by simp [hk]⟩
+    obtain ⟨it, hit, hik⟩ := newItems_kind hst now root
+    have : it ∈ (newItems a now root).filter (fun it => it.kind == .ownerState) :=
+      List.mem_filter.2 ⟨hit, by simp [hik, hk]⟩
     rw [List.getLast?_eq_none_iff.1 hl] at this
     cases this
   | some it =>
@@ -315,7 +335,7 @@ theorem everyOwnerStateMeetsLaw18 : Machine.everyOwnerStateMeetsLaw18 := by
     refine family_lawful (start_lawful ht hj hst hk hp) ?_
     have h4 := (startBacked_parts ((backed_parts (judge_taken hj).2.1).2.1 st hst)).2
     simp only [payloadOk, hk, hp, seatsAccount, Bool.and_eq_true] at h4
-    exact h4.2
+    exact h4.1.2
   · intro s hs
     refine everyOwnerState_of_starts (fun base s a hj st hst hk os hp => ?_) hs
     have h := start_lawful v3_mem hj hst hk hp
@@ -352,10 +372,11 @@ theorem owner_act_stands {t : Table} (ht : t ∈ Two) {base : BaseRecord}
     {s : State} {a : Act} (hj : judge t base s a = .taken)
     (hs : (startsState a).isSome = true) (hm : makes t a s.started = false) :
     ∃ x os, ownerState s.started = some (x, os) ∧ x ∈ a.standsOn ∧
-      tBacked t a s.started (judgingPoint t s a) = true := by
+      tBacked t a s.started s.sent (judgingPoint t s a) = true := by
   obtain ⟨st, hst, hk⟩ := startsState_some hs
   have h := (backed_parts (judge_taken hj).2.1).2.1 st hst
-  simp only [startBacked, hk, (entry_each ht).2.2, hm, Bool.false_and, Bool.or_false,
+  simp only [startBacked, hk, (entry_each ht).2.2, codeStarter, beq_self_eq_true, Bool.true_or,
+    ↓reduceIte, ite_true, ite_self, hm, Bool.false_and, Bool.or_false,
     Bool.and_eq_true] at h
   have hb := h.2
   have hb' := hb
@@ -384,6 +405,9 @@ theorem owner_start_names {t : Table} (ht : t ∈ Two) {base : BaseRecord}
   rw [oneOwnerSlot_iff] at hone
   have hfix : a.place = .fixed :=
     place_fixed (backed_placed (judge_taken hj).2.1) hst (entry_fixed ht (by rw [hk]; rfl))
+      (hangs_false ((backed_parts (judge_taken hj).2.1).2.1 st hst) (by
+        rw [hk]; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+        rcases ht with rfl | rfl <;> decide))
   have h := (backed_parts (judge_taken hj).2.1).2.1 st hst
   simp only [startBacked, hk, (entry_each ht).2.1, Bool.and_eq_true] at h
   have hname := h.1.1.2
@@ -465,27 +489,29 @@ theorem everyOwnerActHasItsOwnState : Machine.everyOwnerActHasItsOwnState := by
     unfold answerAfter at hja
     generalize hL : run t base s h₁ = L at hja hja'
     have hmid : run t base s (h₁ ++ [a] ++ h₂) =
-        runL t base ⟨L.state.take a (judgingPoint t L.state a), (L.step t base a).record⟩ h₂ := by
+        runL t base ⟨L.state.take a (judgingPoint t L.state a) (actRoot a L.state.started (base.at (judgingPoint t L.state a).base).agents), (L.step t base a).record⟩ h₂ := by
       rw [List.append_assoc, run_append, List.singleton_append, runL_cons, hL]
       congr 1
-      have hs : (L.step t base a).state = L.state.take a (judgingPoint t L.state a) := by
+      have hs : (L.step t base a).state = L.state.take a (judgingPoint t L.state a) (actRoot a L.state.started (base.at (judgingPoint t L.state a).base).agents) := by
         rw [lineStep_state, step_taken hja']
         simp [hja]
       rw [← hs]
     unfold verdictAfter at hjb
     rw [hmid] at hjb ⊢
-    generalize hS : runL t base ⟨L.state.take a (judgingPoint t L.state a),
+    generalize hS : runL t base ⟨L.state.take a (judgingPoint t L.state a) (actRoot a L.state.started (base.at (judgingPoint t L.state a).base).agents),
       (L.step t base a).record⟩ h₂ = S at hjb ⊢
     -- what `a` started is in `S`
     obtain ⟨st, hst, hk⟩ := startsState_some ha
     have hin : ∃ it ∈ S.state.started, it.kind = .ownerState := by
       obtain ⟨m, hm⟩ := runL_started t base
-        ⟨L.state.take a (judgingPoint t L.state a), (L.step t base a).record⟩ h₂
+        ⟨L.state.take a (judgingPoint t L.state a) (actRoot a L.state.started (base.at (judgingPoint t L.state a).base).agents), (L.step t base a).record⟩ h₂
       rw [hS] at hm
-      refine ⟨{ st with place := a.place, stamp := judgingPoint t L.state a }, ?_, hk⟩
+      obtain ⟨it, hit, hik⟩ := newItems_kind hst (judgingPoint t L.state a)
+        (actRoot a L.state.started (base.at (judgingPoint t L.state a).base).agents)
+      refine ⟨it, ?_, hik ▸ hk⟩
       rw [hm, take_started]
       simp only [List.mem_append]
-      exact .inl (.inr (List.mem_map.2 ⟨st, hst, rfl⟩))
+      exact .inl (.inr hit)
     -- so `b` does not make a lane, and it stands on an owner state
     have hmb : makes t b S.state.started = false := by
       cases hmk : makes t b S.state.started with
@@ -504,7 +530,7 @@ theorem everyOwnerActHasItsOwnState : Machine.everyOwnerActHasItsOwnState := by
       have key := runL_induct (t := t) (base := base)
         (P := fun s' => (∀ i ∈ L.state.started.map (·.id), i ∈ s'.started.map (·.id)) ∧
           ∀ y os, ownerState s'.started = some (y, os) → y ∉ L.state.started.map (·.id))
-        ?_ h₂ ⟨L.state.take a (judgingPoint t L.state a), (L.step t base a).record⟩ ⟨?_, ?_⟩
+        ?_ h₂ ⟨L.state.take a (judgingPoint t L.state a) (actRoot a L.state.started (base.at (judgingPoint t L.state a).base).agents), (L.step t base a).record⟩ ⟨?_, ?_⟩
       · rw [hS] at key
         exact key.2 y os' h2
       · rintro s' c ⟨hs1, hs2⟩
@@ -520,7 +546,7 @@ theorem everyOwnerActHasItsOwnState : Machine.everyOwnerActHasItsOwnState := by
         · rw [step_refused hj]
           exact ⟨hs1, hs2⟩
       · intro i hi
-        show i ∈ (L.state.take a _).started.map (·.id)
+        show i ∈ (L.state.take a _ _).started.map (·.id)
         rw [take_started, List.map_append]
         exact List.mem_append_left _ hi
       · intro y os hy
