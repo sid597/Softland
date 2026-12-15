@@ -33,11 +33,12 @@
   the step reaches its standing, because the lane's first owner state names
   no state it replaces, and that refusal is compared as D's.
 
-  No build checks a sign-in (law 31) or a key signature (law 32): both are
-  brief A's. The step reads a sender's key against the keys of the base's
-  policy, as the act's `:signed?` that C takes as given, and asks nothing of
-  her sign-in way: an act through a way that the base does not hold is a
-  difference of its own kind."
+  No build checks a sign-in (laws 30, 31) or a key signature (law 32). The
+  step reads a sender's key against the keys of the base's policy, as the
+  act's `:signed?` that C takes as given. It checks her sign-in way itself
+  (`signed-in?`, run 4 night N2), as a stand-in for the store's gate: the way
+  the act came through is one the base's policy holds at the act's judging
+  point, as the frozen core's `Backed` asks."
   (:require [clojure.string :as str]
             [softland.compare.conform.b :as b]
             [softland.compare.conform.c :as c]
@@ -89,6 +90,19 @@
             [hk {:sits (:sits e) :naming (:naming e)}]))))
 
 ;; ------------------------------------------------------------- standing
+
+(defn signed-in?
+  "Laws 30, 31: the sender came through a sign-in way that is live at the
+  judging point, the frozen core's `Backed` (Core.lean at af839ec6, `:1910`):
+  `(t.causes && a.sender.who.isReaction) || si.ways.contains
+  a.sender.verifier`. `policy` is the base's policy at the act's judging point
+  (`policy-at`; `Table.v3` has `signInAtJudging` on, and `BaseRecord.at` reads
+  the newest point for a later one); the act's `:way` is its verifier (0 when
+  the text names none). `Table.v3` has `causes` on, so a stored reaction's act
+  needs no way. Nobody else is let through: not `:system`, not an agent."
+  [policy a]
+  (boolean (or (t/reaction? (:who a))
+               (some #{(or (:way a) 0)} (:ways policy)))))
 
 (defn- signed? [policy a]
   (boolean (and (:key a) (t/person? (:who a))
@@ -296,6 +310,11 @@
     ;; for them yet (df887584), so the step asks them here first.
     (or (when-not (names-hers? cs seen a (:outside bo)) [:refused :live])
         (when-not (every? #(voice-counts? cs a %) (:stands a)) [:refused :live])
+        ;; run 4 night N2: the sign-in (laws 30, 31), the first of Backed's
+        ;; checks after where the act sits (D's `placed?`, asked before this
+        ;; edition), so ahead of every refusal of standing and of the code's
+        ;; checks and refusers after it; a refusal here is Backed's
+        (when-not (signed-in? policy a) [:refused :backed])
         ;; the making of a lane: no build wrote its rule (K231), so it is not
         ;; built, ahead of any refusal a build would give the owner act inside it
         (when (some #{:the-making} starters) [:not-built (not-built-starts :the-making)])
