@@ -16,3 +16,5 @@ at any session at one and a half times its budget.
 One line for each start and each return, IST.
 
 - 13:53 start 0a make-ready (sonnet high, 25 min), 0b faults (sonnet high, 25 min), 0c check-fusion (opus high, 45 min). Briefs under `briefs/`.
+- 13:56 0a returned (3 min): split 13+13 and fixtures, digest 233 entries, 99 statements; LawsCheck read only the module `Machine.Laws`, mended by the runner from 0a's scratch copy to read every module under it; `lake build Machine` green (93 proved, 6 stuck or false). Committed `e53ec541`.
+- 13:58 0b returned (5 min): `faults.md`, 121 rows: core 30, statements 39, builds 16, harness 7, fusion 4, page 9, not said 15; run 4's apart. The not-said rows go to 1a to sort, one line each. Committed.

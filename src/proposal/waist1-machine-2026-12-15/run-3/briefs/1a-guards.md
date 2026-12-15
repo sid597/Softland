@@ -12,8 +12,13 @@ lets a fault through for good, so each must bite.
 
 ## What exists
 
-- `R3/faults.md`, the heading "core": your rows, each with its law, what
-  the law asks, and where its smallest case is. Only these rows.
+- `R3/faults.md`, the heading "Core" (lines 35-69): your rows, each with
+  its law, what the law asks, and where its smallest case is. Also the
+  heading "Not said" (lines 256-275): rows whose owner no source names.
+  For each of those, decide whose it is (the core's when what the law asks
+  is decided by the machine's own behaviour; else a statement's, a build's,
+  the harness's or a page's) and say so in your report, one line each with
+  the ground. Those you take as the core's get guards like the rest.
 - `proofs/LAWS.md` at its fourth pass: the authority. Read each row's law
   by number (laws are `N.` items under lettered sections; laws 59 and 60
   are new). Its last section, "The fourth pass, 15 December" (line 772 on),
@@ -61,8 +66,9 @@ the file to `Machine.lean`: the runner does that at the freeze.
 
 ## Done
 
-Every core row has a red guard and a twin, or a line in the report saying
-why it cannot have one. `R3/guards-report.md` (at most 60 lines): one row
+Every core row (and every "Not said" row you take as the core's) has a red
+guard and a twin, or a line in the report saying why it cannot have one.
+Every "Not said" row has its owner in the report. `R3/guards-report.md` (at most 60 lines): one row
 per guard: fault id, law, guard's Lean name or line, seen to fail by
 evaluation / fails by not compiling (proposed shape) / passes today (and
 why that is still right), twin seen to pass.

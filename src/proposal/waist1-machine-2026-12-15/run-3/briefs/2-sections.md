@@ -27,8 +27,10 @@ For every section:
 - neon's rows: `R2/check-neon.md` section 2a (lines 137-240) and section 3
   (lines 287-651), the rows whose statement is in `Laws/X.lean` (grep by
   name);
-- the faults: `R3/faults.md`, the rows under "statement" with this
-  section's letter;
+- the faults: `R3/faults.md`, the rows under "Statement" with this
+  section's letter (the rows under "Statement, section not said" are law
+  59's, which go to B, and law 60's, which go to F), and the rows of
+  "Not said" that `R3/guards-report.md` gives to your section;
 - the core: frozen at the commit named at the top of `R3/START.md`.
   `R3/core-digest.md` gives every definition of `Core.lean` and
   `LawsDefs.lean` with its line; read `Core.lean` only in the window you
