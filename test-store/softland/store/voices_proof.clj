@@ -574,11 +574,14 @@
 (defn- add-key
   ([id who holder signed-by t] (add-key id who holder signed-by t true))
   ([id who holder signed-by t signed?]
-   (assoc (an-act id who :signing-keys t
+   (assoc (an-act id who (signing-keys/keys-place holder) t
                   [{:id id :kind :signing-key :holder holder :holds {:signed-by signed-by}}] [])
           :signed? signed?)))
 
-(defn- revoke [id who key t] (an-act id who :signing-keys t [] [key]))
+(defn- revoke
+  "`who` revokes `key`, a key of `holder`, at `holder`'s keys' place."
+  [id who holder key t]
+  (an-act id who (signing-keys/keys-place holder) t [] [key]))
 
 (def ^:private the-base
   {:started [{:id :b0 :kind :owner-state :place :fixed-path :replaces nil :holds h3 :judged-at (at 0)}]
@@ -592,9 +595,22 @@
   (let [B the-base
         o base-opts
         k1 (add-key :k1 ana ana nil 1)
-        r-by-ben (revoke :rv ben :k1 5)
+        kb (add-key :kb ben ben nil 1)
+        r-by-ben (revoke :rv ben ana :k1 5)
         cases [;; a first key: only from its person, only by signing in, only once
                [o [k1] [:taken]]
+               ;; every act on keys sits at her keys' place (K181)
+               [o [(assoc k1 :place (signing-keys/keys-place ben))] [:not-at-her-keys]]
+               [o [(assoc k1 :place :fixed-path)] [:not-at-her-keys]]
+               [o [k1 (revoke :rv ana ben :k1 2)] [:taken :not-at-her-keys]]
+               [o [k1 kb (an-act :rv ana (signing-keys/keys-place ana) 2 [] [:k1 :kb])]
+                [:taken :taken :not-at-her-keys]]
+               ;; every act on keys is signed by a key its sender holds, her
+               ;; first key apart (law 32, K290)
+               [o [k1 (assoc (revoke :rv ana ana :k1 2) :signed? false)] [:taken :not-signed-by-a-key-of-hers]]
+               [o (let [r (revoke :rv ana ben :kb 5)]
+                    (concat [k1 kb (revoke :ra ana ana :k1 2)] (voices :rv [ben cy] :b0 r 4) [r]))
+                [:taken :taken :taken :taken :taken :not-signed-by-a-key-of-hers]]
                [o [(add-key :kx ben ana nil 1)] [:not-her-key]]
                [o [(add-key :kx bot bot nil 1)] [:not-a-person]]
                [o [(add-key :kx dee dee nil 1)] [:not-signed-in]]
@@ -603,15 +619,20 @@
                [o [k1 (add-key :k2 ana ana :k1 2)] [:taken :taken]]
                [o [k1 (add-key :k2 ana ana :k1 2 false)] [:taken :not-signed-by-her-key]]
                [o [k1 (add-key :kb ben ben nil 1) (add-key :k2 ana ana :kb 2)] [:taken :taken :not-signed-by-her-key]]
-               [o [k1 (revoke :rv ana :k1 2) (add-key :k2 ana ana :k1 3)] [:taken :taken :not-signed-by-her-key]]
-               ;; revoked by its person, or by the base's owners by T
-               [o [k1 (revoke :rv ana :k1 2)] [:taken :taken]]
-               [o [k1 r-by-ben] [:taken :not-backed]]
-               [o (concat [k1] (voices :rv [ben cy] :b0 r-by-ben 4) [r-by-ben]) [:taken :taken :taken :taken]]
+               [o [k1 (revoke :rv ana ana :k1 2) (add-key :k2 ana ana :k1 3)] [:taken :taken :not-signed-by-her-key]]
+               ;; revoked by its person, or by the base's owners by T, signed
+               ;; by a key its sender holds
+               [o [k1 (revoke :rv ana ana :k1 2)] [:taken :taken]]
+               [o [k1 r-by-ben] [:taken :not-signed-by-a-key-of-hers]]
+               [o [k1 kb r-by-ben] [:taken :taken :not-backed]]
+               [o (concat [k1 kb] (voices :rv [ben cy] :b0 r-by-ben 4) [r-by-ben])
+                [:taken :taken :taken :taken :taken]]
+               [o (concat [k1] (voices :rv [ben cy] :b0 r-by-ben 4) [r-by-ben])
+                [:taken :taken :taken :not-signed-by-a-key-of-hers]]
                ;; a person who holds no key
-               [o [k1 (revoke :rv ana :k1 2) (add-key :k2 ana ana nil 3)] [:taken :taken :not-a-first-key]]
+               [o [k1 (revoke :rv ana ana :k1 2) (add-key :k2 ana ana nil 3)] [:taken :taken :not-a-first-key]]
                [(assoc o :first-key-means :whenever-she-holds-none)
-                [k1 (revoke :rv ana :k1 2) (add-key :k2 ana ana nil 3)] [:taken :taken :taken]]
+                [k1 (revoke :rv ana ana :k1 2) (add-key :k2 ana ana nil 3)] [:taken :taken :taken]]
                [(assoc o :first-key-means :whenever-she-holds-none)
                 [k1 (add-key :k2 ana ana nil 3)] [:taken :not-a-first-key]]]]
     (every? (fn [[opts acts expected]] (= expected (verdicts opts B acts))) cases)))
@@ -699,11 +720,14 @@
              ["the switching on of the timer" {#'v/switches-the-timer-on? (constantly false)}]
              ["an end only takes away by its kind"
               {#'v/only-takes-away? (fn [_ a] (and (empty? (:starts a)) (boolean (seq (:ends a)))))}]])
-  (sentence 13 "A first key is taken only from its person by signing in, a further key only when signed by a key she holds, and a key is revoked only by its person or by the base's owners by T; with the other value of the input, a person who holds no key gets a first key again."
+  (sentence 13 "A first key is taken only from its person by signing in, a further key only when signed by a key she holds, and a key is revoked only by its person or by the base's owners by T; every act on a person's keys sits at her keys' place, and every revoke, whoever sends it, is signed by a key its sender holds; with the other value of the input, a person who holds no key gets a first key again."
             check-13
             [["only her own key" (dropping #'signing-keys/adding-checks :not-her-key)]
              ["only a first key by signing in" (dropping #'signing-keys/adding-checks :not-a-first-key)]
              ["a further key signed by one she holds" (dropping #'signing-keys/adding-checks :not-signed-by-her-key)]
+             ["a key added at her keys' place" (dropping #'signing-keys/adding-checks :not-at-her-keys)]
+             ["a key revoked at her keys' place" (dropping #'signing-keys/revoking-checks :not-at-her-keys)]
+             ["a revoke signed by a key its sender holds" (dropping #'signing-keys/revoking-checks :not-signed-by-a-key-of-hers)]
              ["another's key revoked only by T" (dropping #'v/last-checks :not-backed)]])
   (sentence 14 "With the margin set, no owner is removed without enough voices before the set time and the margin have passed on the stamps; with the margin at 0 the rule is the law as written."
             check-14

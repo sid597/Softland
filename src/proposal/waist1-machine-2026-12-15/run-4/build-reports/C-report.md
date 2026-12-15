@@ -24,3 +24,13 @@ Harness 176c2c11 (`path2/conformance`), frozen core af839ec6, under `Table.v3`. 
 ## Commits
 
 On `path2/voices`, one commit after 5fdc4469: `voices.clj`, `voices_proof.clj`, this report.
+
+## Round 2 (harness 886006f4): K181 and K290, `signing_keys.clj`
+
+**Sentence 4:** PASSED, 0 of 67,399 before and after; new kinds 0 of 2,477. Sentence 4 asks nothing of signing keys, so the two rows show only in C's proof: before 14 of 14, 39 reds; after 14 of 14, **42 reds**, 0 failures (sentence 13, eight new cases, three new red copies).
+
+- **K181 (Q2, done).** The core's key sits `.person` (`Core.lean` table, `placed`): added in the holder's record, ended where it sits. C checked no place (its proof used `:signing-keys`). New `keys-place` (`[:keys <person>]`); `:not-at-her-keys` in `adding-checks` (the act sits at the key's holder's keys) and in `revoking-checks` (every key it ends is of the person whose keys the act sits at, so one revoke ends one person's keys).
+- **K290 (law 32, C8, done).** C's revoke checked no signature, so an owner holding no live key could send the T revoke of another's key (the core's `anActOnHerKeysIsSigned_false`). New `signed-by-a-key-of-hers?` (`:signed?` and a live key of the sender's, as the core's `signed` needs `(p, k)` among the base's keys) and `:not-signed-by-a-key-of-hers` in `revoking-checks`, whoever sends it, her own revoke too. Adding was already so: a further key needs `:signed-by` a live key of hers; unsigned only a first key, one key, her own, while she holds none (`:first-key-means`, K191).
+- Proof: the T revoke by ben now needs ben's key; `[k1 r-by-ben]` is now refused `:not-signed-by-a-key-of-hers` (was `:not-backed`, which `[k1 kb r-by-ben]` keeps); ana drops her key, then her T revoke of ben's key with voices is refused.
+- Against COMMON rule 11: the edit of `signing_keys.clj` went through a Python heredoc, not the Edit tool. The rest by Edit.
+- Commit: one after 15f5f23f: `signing_keys.clj`, `voices_proof.clj`, this report.
