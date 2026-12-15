@@ -29,3 +29,17 @@ Said for every table whose kinds last, sit and are started as in `.v3`, so for `
 - Invariant now had, proof not written (read, judged too long for the budget): `aSecondChallengeChangesNothing` (`fixedStamped_reached`; `timedOut` over an appended challenge is left), `aHoldIsMadeOnlyByUploading` (`rootHolder_person_reached`; the draft's roots against `makers` are left), `aNarrowingKeepsTheIdAndCapsWhatWasLent` (two of its three invariants are in `sound_parts`).
 - Not looked at: `everyKindSitsWhereTheTableSays`, `storedCodeWritesOnlyWhereItsCauseSat`, `bytesAndAVaultEntryAreErasedByTheirPersonOrByT`; `aTakenWriteIsWithinTheLimitInForce` (false by `#eval` only, no `_false` tried).
 - **Not checked.** No other target than `Machine.Proofs.LawsCheck` was built; `R4/lawscheck-report.md` is not brought up to the new count (not my file). Budget: about 33 of 45 minutes, about 38 of 60 tool rounds.
+
+## Last tier (opus, high, fresh): the three whose invariant is had
+
+**Judge.** From `proofs/`, `timeout 1800 lake build Machine.Proofs.LawsCheck`: "info: Machine/Proofs/LawsCheck.lean:69:0: 94 statements of the laws proved, 10 proved false, 17 stuck, of 121", "Build completed successfully (131 jobs)" (LawsCheck checks each proof's axioms: only Lean's three). `grep -nE "sorry|native_decide|axiom"` on the new file: only the docstring's "No `sorry` …" line. No statement and no frozen file changed.
+
+**Files.** New: `proofs/Machine/Proofs/Ed3/Stuck_Proofs2.lean` (namespace `Machine.Proofs.Ed3.Stuck2`; imports `Invariants`, `D_Owners_Part3_Proofs`, `D_Owners_Part3_Proofs2`). Changed: `LawsCheck.lean` (one import; the row of `aSecondChallengeChangesNothing` taken out). Nothing staged or committed.
+
+**Closed (1; contract: yes).** `aSecondChallengeChangesNothing` (`Stuck2.aSecondChallengeChangesNothing_holds`). Refused: the state is unchanged. Taken: the challenge sits on the fixed path (`Backed_placed`), its holder is its sender (`payloadOk`'s challenge case), so it answers none of hers and its `sent` entry names no act of hers; her clock gains one disjunct, the new challenge, which the open one of the hypothesis covers because every earlier challenge is stamped at or before the judging point (`fixedStamped_reached`, `le_later_right`). One more invariant, proved here by `reached_of_step`: `chal_reached`, every challenge of a reached `.v5` state sits on the fixed path or is a deploy's (stamped at zero). Contract: `judge_taken_backed`, `Backed_placed`, `Backed_starts`, `startBacked_payloadOk`, `step_of_taken`, `step_of_refused`, `take_started`, `mem_take_started`, `Line.step_state`, `idsOf_place`, `idsOf_sender`, `idsOf_ends`; Part 3 tier 2's `openChallengesBy`/`stoppedBySent` lemmas.
+
+**Left (2), not written in the budget.**
+- `aHoldIsMadeOnlyByUploading`: `rootHolder_person_reached` is not enough. `writerOf` falls back to the sender (an agent) when `rootHolder … (length+1)` gives `none`, so `st.holder.isPerson` still needs the fuel bound (every lend chain ends within the line's length), and the draft branch needs `rootsOf`'s pairs to be the base's `makers` at the judging point. Worked by hand from `Core.lean` `writerOf` (:978) and `Invariants.hold_holder`; not checked in Lean.
+- `aNarrowingKeepsTheIdAndCapsWhatWasLent`: not begun (clauses 3 and 4, `rightNow` over chains after a narrowing).
+
+Rule 2: no line added to `next-edition.md`. Rule 4: nothing proved false. Rule 5: the one proof goes through the contract. Budget: about 20 of 25 minutes, about 28 of 35 tool rounds.

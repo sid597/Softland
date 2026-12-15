@@ -482,5 +482,16 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   kinds 52 of 255). Every group of the step's differences is headed
   "sign-in" (grep of the group lines: 2 + 1 + 235 + 52 = 290); no other
   cause names a group.
+- 22:55 (`date`) The fable tier on the stuck returned (about 32 min):
+  `Invariants.lean` (1,206 lines: a taken act keeps `State.sound`;
+  theBaseStaysPlacedAndSound for `.v3` and `.v5`; items stamped at or before
+  their place's point; makers persons or agents; the top of a lend chain a
+  person's; an unmade line holds no ownership), `Stuck_Proofs.lean`.
+  Runner's `lake build Machine`: "Build completed successfully (172 jobs)";
+  "93 statements of the laws proved, 10 proved false, 18 stuck, of 121";
+  "53 statements proved, 22 stuck or false, of 75". No invariant false.
+  Not proved: aPersonHoldsOneOwnership, everyReachedStateIsWellMade (they wait
+  on the owner state's invariants). Committed `6ecbb211`. Started: a short
+  opus tier for the three stuck whose invariant is now in.
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.

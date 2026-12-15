@@ -29,6 +29,7 @@ import Machine.Proofs.Ed3.J_Limits_Proofs2
 import Machine.Proofs.Ed3.Reached_Proofs
 import Machine.Proofs.Ed3.S_DualSilence_Proofs
 import Machine.Proofs.Ed3.Stuck_Proofs
+import Machine.Proofs.Ed3.Stuck_Proofs2
 import Machine.Proofs.Ed3.T_NonEscalation_Proofs
 import Machine.Proofs.Ed3.T_NonEscalation_Proofs2
 import Machine.Proofs.Ed3.U_NonInterference_Proofs
@@ -106,9 +107,6 @@ run_cmd do
       none),
     (`Machine.Laws.anOwnerActIsJudgedByTheStateItLeaves,
       "not closed, no counterexample looked for: a full positive Backed is left (startBacked of the owner state by .winning, endBacked of each ended ownership, ownership starts by .ownerAct) (D stuck 2)",
-      none),
-    (`Machine.Laws.aSecondChallengeChangesNothing,
-      "not written: needs the invariant that every item on the fixed path is stamped at or before the line's reached point there (D part 3 prove 2)",
       none),
     (`Machine.Laws.aWellMadeStateStaysWellMade,
       "not begun: needs ownersAsSaid of every reached state and what a taken act keeps of State.sound; everyReachedStateIsWellMade is not proved (D part 1 prove 2)",
