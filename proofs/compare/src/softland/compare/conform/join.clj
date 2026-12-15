@@ -109,25 +109,43 @@
         j (c/judged cs)
         ca (assoc (c/c-act a (:items cs)) :signed? (signed? policy a))
         ca (update ca :starts (fn [sts] (mapv (fn [st] (if (= :voice (:kind st)) (assoc-in st [:holds :signed?] (:signed? ca)) st)) sts)))
-        v (voices/judge o j ca)
         ;; K225: one order of checks, the machine's. The machine asks Backed and
         ;; the code before the close (`judge`, then `refuser`); C asks the close
         ;; first. So C is asked again with the lane open, and a refusal there
         ;; carries its own name ahead of the close.
         close? #{:closed :timer-changes-after-close}
         lanes (set (keep #(when (= :lane (:kind %)) (:id %)) (:items cs)))
-        v (if (close? v)
-            (let [v2 (voices/judge o (update j :ended #(reduce disj % lanes)) ca)]
-              (if (or (= :taken v2) (close? v2)) v v2))
-            v)
+        ;; harness round 7: the re-ask with one owner state below goes
+        ;; through the same order (h316: one state alone is `:closed` first)
+        ask (fn [ca]
+              (let [v (voices/judge o j ca)]
+                (if (close? v)
+                  (let [v2 (voices/judge o (update j :ended #(reduce disj % lanes)) ca)]
+                    (if (or (= :taken v2) (close? v2)) v v2))
+                  v)))
+        v (ask ca)
         ;; harness round 6 (K225): the machine asks Backed (T among it)
         ;; before the code's one-owner-state check; C asks the form first. So
         ;; C is asked again with the first owner state alone, and a refusal
         ;; there in Backed's or Live's name comes first (h316, n497)
+        ;; harness round 7: C's act names the kind `:owner-state` (`c/c-act`),
+        ;; not the case's `:ownerstate`, so round 6's re-ask kept both states
         v (if (= :not-one-owner-state v)
-            (let [os? #(= :ownerstate (:kind %))
+            (let [os? #(= :owner-state (:kind %))
                   one (fn [sts] (vec (concat (take 1 (filter os? sts)) (remove os? sts))))
-                  v2 (voices/judge o j (update ca :starts one))]
+                  ca1 (update ca :starts one)
+                  ;; the machine asks Backed on the whole act: a voice that
+                  ;; agrees to the whole act agrees to it with one state (C's
+                  ;; `content` reads the starts; pairs/hZero, pairs/no-key)
+                  [full one-c] [(voices/content ca) (voices/content ca1)]
+                  j (update j :started (fn [its] (mapv #(if (and (= :voice (:kind %)) (= full (get-in % [:holds :agrees-to])))
+                                                          (assoc-in % [:holds :agrees-to] one-c) %)
+                                                       its)))
+                  v2 (let [v (voices/judge o j ca1)]
+                       (if (close? v)
+                         (let [v3 (voices/judge o (update j :ended #(reduce disj % lanes)) ca1)]
+                           (if (or (= :taken v3) (close? v3)) v v3))
+                         v))]
               (if (and (not= :taken v2) (#{:backed :live} (c-word v2))) v2 v))
             v)]
     (if (= :taken v)
@@ -252,12 +270,14 @@
                    (let [r (stands/may-end seen {:who (:who a) :stands (:stands a)} (:src st) bo)]
                      (if (= :yes (:answer r)) :taken [:refused :backed]))
                    (and (= :one-owner sb) (not= :challenge (:kind st)))
-                   ;; harness round 4: reading her seat only from an ownership
-                   ;; the act names refused 327 histories of sentence 9 that
-                   ;; the machine takes (limit, rule, setting), so the seat is
-                   ;; read from the line again; round 3's two uncited-ownership
-                   ;; histories stay open
-                   (if (silence/seat-of-person (:holds (voices/current-owner-state (c/judged cs))) (:who a))
+                   ;; harness round 7, the machine's `ownsNow` (Core): an id
+                   ;; the act stands on that is an ownership she holds. No
+                   ;; seat of the owner state is read (round 4 read the seat
+                   ;; and refused 327 the machine takes; the line's seat took
+                   ;; the uncited ones, h402, h658)
+                   (if (some #(let [it (g/by-id items %)]
+                                (and (= :ownership (:kind it)) (= (:who a) (:holder it))))
+                             (:stands a))
                      :taken [:refused :backed])
                    :else :c))
                (for [it ended :let [eb (:ended-by (entry (:kind it)))]]
@@ -285,15 +305,35 @@
 
 ;; -------------------------------------------------------- what F is given
 
+(defn- root-holder
+  "The machine's `rootHolder`: the holder at the root of the chain of lends at
+  `id` (an item that hangs goes to its source), nil when there is none."
+  [items id]
+  (loop [fuel (inc (count items)) id id]
+    (when (pos? fuel)
+      (when-let [it (g/by-id items id)]
+        (if (:hangs it)
+          (when (:src it) (recur (dec fuel) (:src it)))
+          (:holder it))))))
+
 (defn- root-of
-  "Law 43, the frozen core's `actRoot` (F's round 2): a person herself; an
-  agent, the person whose agent it is by the base's record (`agents=`, first
-  claim, law 60), not the root of a lend it uses; else the agent."
-  [policy a]
+  "Law 43, the frozen core's `actRoot`, by F's `allowed/count-root` (F's round
+  3, e62193d3): a person herself; an agent, the person whose agent it is by the
+  base's record (`agents=`, first claim, law 60), not the root of a lend it
+  uses, else the agent; a run or a stored reaction, the person at the root of
+  its lend (`:lend-root`: `rootHolder` of the first id of `:stands` the sender
+  holds, the machine's `stood`), else itself."
+  [policy items a]
   (let [who (:who a)]
-    (if (t/person? who)
-      who
-      (or (some (fn [[n p]] (when (= n (t/agent-key who)) (t/person p))) (:agents policy)) who))))
+    (allowed/count-root
+     who
+     {:person? t/person?
+      :agent? #(and (keyword? %) (str/starts-with? (name %) "agent."))
+      :person-of (fn [ag] (some (fn [[n p]] (when (= n (t/agent-key ag)) (t/person p))) (:agents policy)))
+      :lend-root (some->> (:stands a)
+                          (filter #(= who (:holder (g/by-id items %))))
+                          first
+                          (root-holder items))})))
 
 (defn- latest-of [line kind place]
   (filter #(and (= kind (:kind %)) (= place (:place %)) (live/latest-of-slot? line %)) (:started line)))
@@ -308,7 +348,7 @@
         ctx (voices/context o j (c/c-act a (:items cs)))
         rules (keep #(let [[_ [k r]] (:holds %)] (when (= :rule k) r)) (latest-of line :rule dpl))
         stale (filter #(= :stale (first %)) rules)
-        root (root-of policy a)
+        root (root-of policy (:items cs) a)
         fa (f/f-act a)
         voice-silent? (fn [st] (boolean (#'voices/voice-for-a-removal? ctx (c/c-content (second (:payload st))))))
         silent-of (into {} (keep (fn [[st fst]] (when (= :voice (:kind st)) [(:names fst) (voice-silent? st)]))
@@ -445,14 +485,16 @@
   the machine's, whether the act was not built, and the step's own notes."
   [hc lean]
   (let [policies (:policies hc)
+        ;; harness round 5: a right on one exact act carries that act's content;
+        ;; round 7: before `line0` is built, so a first-state narrowing
+        ;; `<part>@<k>` reaches B with its `:exact-content`
+        hc (b/with-exact hc)
         line0 {:record [] :ids {} :started (mapv d/d-item (:items hc)) :ended (set (:ended hc))
                :reached (into {} (map (fn [[pl st]] (let [p (d/d-place pl)] [p (d/d-clock p st)]))) (:reached hc))}
         ;; F counts acts done. The first state was reached by acts that are not
         ;; in the history: one act is taken to have started each of its rows and
         ;; rights in a part, counted to the person at the root of its source.
         seen0 (b/seen hc)
-        ;; harness round 5: a right on one exact act carries that act's content
-        hc (b/with-exact hc)
         taken (atom (vec (for [it (:items hc)
                                :when (and (#{:row :given :lent :release} (:kind it)) (part-of (:place it)))]
                            {:root (or (some-> (:src it) (#(stands/root-person seen0 % {}))) (:holder it))
@@ -472,7 +514,7 @@
               ;; starts, with its `:kind`, so that F counts the kinds its table
               ;; counts (law 19, `Kind.counted`); the root by law 43
               _ (when (= [:judged :taken] [(first ans) (second ans)])
-                  (let [e {:root (root-of (policy-at policies (:judged-at (last (:record line'))) ) a) :place (:place a)
+                  (let [e {:root (root-of (policy-at policies (:judged-at (last (:record line'))) ) (:items (case-of line policies)) a) :place (:place a)
                            :level (or (:level @note)
                                       (allowed/level (f-inputs line policies {:base 0}) (f/f-act a)))}]
                     (swap! taken into (map #(assoc e :kind (f/fk (:kind %))) (:starts a)))))]
