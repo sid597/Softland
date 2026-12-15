@@ -52,6 +52,9 @@ theorem noVoiceInAClosedLane : Machine.noVoiceInAClosedLane := by
   rintro base s a ho ⟨st, hst, hk⟩ hj
   have ho' : openFor Table.page s = .closed := ho
   have h0 := (refuser_none_iff.1 (judge_taken hj).2.2).2.2.2.2.2.2.1 ho'
+  -- the judge reads `t.idsOf a`; the page's table makes no ids, so it is `a`
+  have hid : Table.page.idsOf a = a := Contract.idsOf_of_not_madeIds rfl a
+  rw [hid] at h0
   have h1 : 1 ≤ a.level Table.page s.started :=
     start_level hst (by rw [hk]; rfl)
   have h2 : levelAt Table.page s (judgingPoint Table.page s a) a = a.level Table.page s.started :=
@@ -161,10 +164,14 @@ theorem captureByATimeStampAhead : Machine.captureByATimeStampAhead := by
   refine ⟨hCapture 10, ?_⟩
   decide +kernel
 
+/- taken out (run 4, last round): the kernel times out on this `decide +kernel`
+(the history is run four times over in one term) and the module passes 16 GB;
+`removalBelowTByARevokedSignInWay` is listed as stuck in `Check.lean`.
 /-- Laws 21, 30. -/
 theorem removalBelowTByARevokedSignInWay : Machine.removalBelowTByARevokedSignInWay := by
   refine ⟨passBase endWay, hRevoked ++ [removeBC [363] 10], ?_⟩
   decide +kernel
+-/
 
 /-! ## 8. Stale -/
 

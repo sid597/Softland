@@ -65,3 +65,54 @@ Judge not reached: `lake build Machine.Proofs.Check` was not run; `Grounding` bl
   Nothing appended to `next-edition.md`.
 - Rule 11: one `sed -i` edited `Basic.lean` (a name in a line I had just written), one `sed -i` the scratch file, and
   `Grounding.lean` was written by `cp` from the scratch file `lake env lean` had checked, not with Write/Edit.
+
+# Last round (opus; budget spent, the chain is NOT back, no count line)
+
+Each module built alone with `timeout 900 lake build Machine.Proofs.<X>` under a watcher that kills a lean
+process past 16 GB (scratchpad `wb.sh`; peak per build printed). Imports in `proofs/Machine.lean` NOT restored.
+- `Grounding`: green (peak 0.3 GB). The 44 GB was `pieceLend_taken`'s `decide +kernel` (the history run twice in
+  one term); it and `noStartExceedsItsSource_false` are taken out in a comment, so `noStartExceedsItsSource` must be
+  listed in `Check` as stuck (not yet written there; Check still names the `_false` theorem). Two small mends: `rfl`
+  for `hs` after `cases hs : st.src` (260); the `hpk` case split written per branch (385).
+- `Findings`: green (peak 0.4 GB; the first try passed 16 GB in 56 s and was killed). `noVoiceInAClosedLane`: the
+  judge reads `t.idsOf a`, `Contract.idsOf_of_not_madeIds rfl` makes it `a` on `Table.page`. Taken out in a comment:
+  `removalBelowTByARevokedSignInWay` (kernel timeout; the history is run four times in one `decide +kernel`) - to list.
+- `Mend`: green. Taken out in comments (do not build on edition 3, all from `t.idsOf a` or `lawfulState`):
+  `place_fixed`, `anEndSitsWhereWhatItEndsSits`, `anActAddsOneItemToASlot`, `everyOwnerState_of_starts`,
+  `start_lawful`, `tIsAtLeastOneInEveryOwnerState`, `family_lawful`, `everyOwnerStateMeetsLaw18`, `owner_act_stands`
+  to `oneOwnerSlot_step`, `everyOwnerActHasItsOwnState`. Five statements to list as stuck.
+- `Timed`: green. `lineStep_taken` reads `t.idsOf a`; `lane_no_challenge`/`lane_made` take ids as `Id`; the helpers
+  of the commented `silenceTakesTheSetTime` (`runL_started_mid` to `openChallenges_spec`) taken out.
+- `ThirdPass`: about 30 errors (`t.idsOf a` rewrites, `startBacked`'s new arguments, `place_fixed` gone, whnf
+  timeouts at 698-783 in the `aPolicyChangeTakesTOrAHand_false` history). Not mended. `CleanEnd`, `Check`: not reached.
+- Left: ThirdPass (mend or take out per statement), CleanEnd (build), Check's stuck list (+ the 7 named above, and
+  ThirdPass's), then the seven imports and `lake build Machine`. Older count: none printed.
+- No `sorry`, `native_decide` or `axiom` added; no statement touched; nothing under `Ed3/` or `LawsCheck.lean`.
+
+# Last round, second session (opus; the chain is back)
+
+Count line, from `timeout 1800 lake build Machine` in proofs/ (exit 0, 168 jobs, under a 16 GB watcher, scratchpad
+`wbm.sh`): `53 statements proved, 22 stuck or false, of 75`; beside it LawsCheck printed `91 … proved, 10 proved
+false, 20 stuck, of 121`. Each module was first built alone (`wb.sh`): ThirdPass, CleanEnd, Check, each under 0.5 GB.
+- `ThirdPass`: mended where the table makes no ids or the lemma is the line's own: four helpers (`tp_idsOf_idOk`,
+  `tp_idsOf_cause`, `tp_v3_idsOf`, `tp_vmc_idsOf`, each `split <;> rfl` or `Contract.idsOf_of_not_madeIds rfl`) close
+  `anActIdIsUsedOnce` (`ownIds_step`), `nobodyElseUsesHerIds`, `onlyAReactionCarriesACause`, `aCauseFiresAReactionOnce`
+  (`taken_idOk`), `aChainOfCausesHasAMaximum`, `onlyAPersonAddsHerKey`. Taken out in comments, each with its reason:
+  `aRepeatIsAnsweredNotJudged` (the answer compares `(t.idsOf ·).sent`; on a `madeIds` table its `.used` half likely
+  fails, no counterexample built), `aReactionWritesWhereItsCauseSat` (`Contract.outsideOf`'s draft standing; a release
+  now also asks the cause's place and that it is seen), `rightNow_part`/`aReleaseIsAPersonsToAReaction` (`narrowedTo`,
+  `release_start`'s arguments), `tBacked_wins` to `aLaneIsBornWithOneOwner` (`place_fixed` gone, `startBacked`'s and
+  `tBacked`'s new shape), and `keyLeavePre` to `aKeyIsRevokedByItsPersonOrByT`: the two histories behind
+  `noKeyAfterTheLastIsRevoked_false` and `aPolicyChangeTakesTOrAHand_false` hit the 200000-heartbeat `whnf` limit; not
+  written again (no time); `aKeyIsRevoked…` rests on the taken-out `tBacked_wins`.
+- `CleanEnd`: green. `t ∈ [v3, page]` makes no ids, so `hid0 : t.idsOf a = a` rewrites the two `step_taken`s and the
+  start's membership; `sound_parts`'s fourth part is now a pair (`hsl.1`).
+- `Check`: 22 listed, each with its reason. Run 3's 11 stay; three of them (`noStartExceedsItsSource`,
+  `noKeyAfterTheLastIsRevoked`, `aPolicyChangeTakesTOrAHand`) are still false on edition 2 but now name no checked
+  theorem (`none`): their histories are taken out. New: Findings' `removalBelowTByARevokedSignInWay`; Mend's five
+  (`anEndSitsWhereWhatItEndsSits`, `anActAddsOneItemToASlot`, `tIsAtLeastOneInEveryOwnerState`,
+  `everyOwnerStateMeetsLaw18`, `everyOwnerActHasItsOwnState`); ThirdPass's five above. The 22 were read from the
+  compiled files (scratch `proofs/.lake/scratch/missing.lean`, `lake env lean`), not by hand.
+- `proofs/Machine.lean`: the seven imports back. Next: write the three `_false` histories again cheaply (the history
+  evaluated once, a lemma per step) to give those rows their theorems; the 11 new stuck rows are mends on edition 3,
+  none shown false. Nothing under `Ed3/`, `LawsCheck.lean` or `Statements.lean` touched; no `next-edition.md` line.

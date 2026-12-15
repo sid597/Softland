@@ -257,7 +257,7 @@ theorem voice_src_fits {t : Table} {a : Act} {started : List Item} {ended : List
     | none => simp [hs, hf] at h2
     | some x =>
       simp only [hs, hf, Option.bind_some, Option.any_some, Bool.and_eq_true, beq_iff_eq] at h2
-      exact ⟨j, x, hs, hf, .inl h2.1.1⟩
+      exact ⟨j, x, rfl, hf, .inl h2.1.1⟩
 
 theorem start_src_fits {t : Table} (ht : t ∈ Two) {a : Act}
     {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp}
@@ -381,8 +381,12 @@ theorem soundIsKept : Machine.soundIsKept := by
         List.mem_append_left _ (List.mem_map.2 ⟨x, List.mem_reverse.2 (find_mem hfx), rfl⟩),
         ?_⟩
       have hxj := find_id hfx
-      rcases hk with hk | hk | hk | ⟨hk, k, hpk⟩ | ⟨hk, hpk⟩ <;>
-        simp [fitsB, hxj, hp', hk, hpk]
+      rcases hk with hk | hk | hk | ⟨hk, k, hpk⟩ | ⟨hk, hpk⟩
+      · simp [fitsB, hxj, hp', hk]
+      · simp [fitsB, hxj, hp', hk]
+      · simp [fitsB, hxj, hp', hk]
+      · simp [fitsB, hxj, hp', hk, hpk]
+      · simp [fitsB, hxj, hp', hk, hpk]
   · rw [step_refused hj]
     exact hsound
 
@@ -390,6 +394,9 @@ theorem isRight_cases {k : Kind} (h : k.isRight = true) :
     k = .given ∨ k = .lent ∨ k = .release := by
   cases k <;> simp_all [Kind.isRight]
 
+/- taken out (run 4, last round): `pieceLend_taken`'s `decide +kernel` runs the
+whole history twice in the kernel and the module was killed at 44 GB (exit 137);
+`noStartExceedsItsSource` is listed as stuck in `Check.lean` with that reason.
 /- The history against `noStartExceedsItsSource`: the guard `f008RedBorrow`
 of `Edition2Pairs` (laws 22, 24, 60). D lends her hand of the cap to her agent
 9; the lend is taken on `Table.v3`, and what it starts is a lent piece, not a
@@ -412,6 +419,7 @@ theorem noStartExceedsItsSource_false : ¬ Machine.noStartExceedsItsSource := by
   obtain ⟨it, r, q, -, -, -, -, hp, -⟩ := h Table.v3 (by simp) _ _ f008LendHand
     pieceLend_taken _ (List.mem_singleton_self _) rfl
   cases hp
+-/
 
 /-- Laws 25, 26, 45. A given right comes from a source that does not hang; a
 lent right or a release is a lend, and hangs. -/

@@ -419,5 +419,35 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   invariants of a reached state they wait on, then the stuck they unblock;
   the place where a proof failed twice); the older 75's chain made to build
   again (opus, high, fresh).
+- 22:24 (`date`) The sixth harness round returned (about 7 min): `5eb0c0ec`.
+  By its report: voices-cited 24 to 0 by the generator fix (no new draw);
+  sentence 8 5, sentence 9 241 of 906 and 57 of 255; of the 303 left, core
+  0, builds 2 (F's count of a reaction, K270; D's `placed?` for a lent hand,
+  e3-readNeon2bRed), the sign-in not built 289, a key's signature 0, the
+  harness's 12 (two owner states in one act 7, cause not found; an exact cover
+  on the act itself 2, `line0` before `with-exact`, read not run;
+  uncited-ownership 3). Page committed `eedb0a9c`. Runner's own run started
+  (`proofs/.lake/scratch/runner-conform-r6.txt`). Started: D's fourth round
+  and F's third, on those two; the harness's last 12 after them.
+- 22:26 (`date`) Runner's `proofs/compare/run conform 20261215` at `5eb0c0ec`
+  (`proofs/.lake/scratch/runner-conform-r6.txt`): PASSED 1 to 6, 10, 11;
+  FAILED 7 (the table), 8 (3, 0, 0; edition 3 2; 0 under `.v5`), 9 (241 of
+  906; new kinds 57). As the worker said.
+- 22:27 (`date`) D's fourth round returned (about 2 min): `b980d645` on
+  `path2/line-editions`, clean. Runner's `proofs/compare/run build D`:
+  PASSED 5. `placed?` now has the machine's two rules (a lend of a hand or of
+  the right to make lanes sits only where its source sits; an end of an
+  `:anywhere` kind anywhere); e3-readNeon2bRed to be seen in the step's run.
+- 22:28 (`date`) F's third round returned (about 3.5 min): `e62193d3`, clean.
+  Runner's `proofs/compare/run build F`: "0 answered otherwise". K270's step
+  difference is the harness's `root-of` (law 43: a stored reaction counts to
+  the person at the root of its lend), checked in Lean by its report; F now
+  has `count-root` as `actRoot` does. The older chain's first session
+  returned: Grounding (44 GB from one `decide +kernel` running a history
+  twice), Findings, Mend, Timed build; 7 statements taken out in comments,
+  not yet listed in `Check`; ThirdPass (about 30 errors), CleanEnd and Check
+  left. Started: the harness's seventh round (its 12, F's `root-of`,
+  `builds.edn` at D `b980d645`, F `e62193d3`); the older chain's second
+  session (fresh).
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.
