@@ -3,9 +3,20 @@
 #   proofs/compare/run replay proofs/compare/histories/h2-agent-ends-its-owner.txt
 #   proofs/compare/run sweep full 1 [START-HISTORY]
 #   proofs/compare/run fixture
-# It builds M0 first (lake build in proofs/), then runs from the repository's root.
+#   proofs/compare/run conform [SEED]     brief G of run 2: the builds B to F against the machine
+#   proofs/compare/run copy               writes the copies of the builds that builds.edn names
+# It builds M0 (and, for conform, the program machine) first (lake build in
+# proofs/), then runs from the repository's root.
 set -e
 root=$(cd "$(dirname "$0")/../.." && pwd)
+case "$1" in
+  conform|copy)
+    (cd "$root/proofs" && lake build m0 machine >/dev/null)
+    cd "$root"
+    b=proofs/compare/out/builds
+    exec clojure -Sdeps "{:aliases {:cmp {:extra-paths [\"proofs/compare/src\" \"$b/B/src-store\" \"$b/C/src-store\" \"$b/D/src-store\" \"$b/E/src-store\" \"$b/F/src-store\"]}}}" -M:store:cmp -m softland.compare.conform.main "$@"
+    ;;
+esac
 (cd "$root/proofs" && lake build m0 >/dev/null)
 cd "$root"
 exec clojure -Sdeps '{:aliases {:cmp {:extra-paths ["proofs/compare/src"]}}}' -M:store:cmp -m softland.compare.main "$@"

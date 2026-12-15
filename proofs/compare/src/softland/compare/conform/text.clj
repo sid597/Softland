@@ -1,0 +1,337 @@
+(ns softland.compare.conform.text
+  "The text of a case: the one thing the store's builds and the machine
+  (`proofs/Conform/Text.lean`) share. A case is written here, read by the
+  program `machine`, and its answers are read back here. Nothing of the Lean
+  is read but those answers.
+
+  The harness keeps a case as data shaped like the machine's own values, and
+  each build's namespace turns that data into the build's forms:
+
+    party    :person.N :agent.N :reaction.N :system          text pN aN rN sys
+    place    [:part N] :fixed :policy [:rec N]                text partN fixed policy recN
+    stamp    {:base b :edition e :time t}                     text b.e.t
+    act id   [:picked party n] [:caused party act-id]         text P.party.n C.party.<id>
+    right    {:part p :see :write :give}
+    row val  [:value n] :hide :inherit
+    rule     [:vmax n] [:rmax n] [:big over n] [:stale m]
+    owners   {:seats [{:id :person :weight}] :T :timer :signatures}
+    body     [:none] [:right r] [:row val digest based-on] [:owners os]
+             [:rule r] [:num n] [:person n] [:piece kind]
+    payload  [:body body] or [:names content under], content {:place :starts :ends}
+    start    {:id :kind :holder :payload :slot :src :hangs :replaces}
+    item     a start with :place and :stamp
+    act      {:n :id :who :way :at :key :place :stamp :stands :ends :cause :starts}
+    policy   {:ways :keys :maxlends :signedin :cap :global :lanesbyright :makers}
+    judged   {:act n :verdict :taken|[:refused why] :point stamp :root party}
+
+  The format, line by line, is in `proofs/Conform/Text.lean`."
+  (:refer-clojure :exclude [agent])
+  (:require [clojure.string :as str]))
+
+;; ------------------------------------------------------------------ words
+
+(defn party-text [p]
+  (if (= :system p)
+    "sys"
+    (let [[_ kind n] (re-matches #"(person|agent|reaction)\.(\d+)" (name p))]
+      (str ({"person" "p" "agent" "a" "reaction" "r"} kind) n))))
+
+(defn parse-party [s]
+  (if (= "sys" s)
+    :system
+    (let [[_ k n] (re-matches #"([par])(\d+)" s)]
+      (when k (keyword (str ({"p" "person" "a" "agent" "r" "reaction"} k) "." n))))))
+
+(defn party-n [p] (some->> (name p) (re-find #"\d+$") parse-long))
+
+(defn person [n] (keyword (str "person." n)))
+(defn agent [n] (keyword (str "agent." n)))
+(defn reaction [n] (keyword (str "reaction." n)))
+
+(defn person? [p] (and (keyword? p) (str/starts-with? (name p) "person.")))
+(defn reaction? [p] (and (keyword? p) (str/starts-with? (name p) "reaction.")))
+
+(defn place-text [pl]
+  (cond (= :fixed pl) "fixed"
+        (= :policy pl) "policy"
+        (= :part (first pl)) (str "part" (second pl))
+        (= :rec (first pl)) (str "rec" (second pl))))
+
+(defn parse-place [s]
+  (cond (= "fixed" s) :fixed
+        (= "policy" s) :policy
+        (str/starts-with? s "part") [:part (parse-long (subs s 4))]
+        (str/starts-with? s "rec") [:rec (parse-long (subs s 3))]))
+
+(defn stamp-text [{:keys [base edition time]}] (str base "." edition "." time))
+
+(defn parse-stamp [s]
+  (let [[b e t] (map parse-long (str/split s #"\."))] {:base b :edition e :time t}))
+
+(def stamp0 {:base 0 :edition 0 :time 0})
+
+(defn act-id-text [[k p x]]
+  (case k
+    :picked (str "P." (party-text p) "." x)
+    :caused (str "C." (party-text p) "." (act-id-text x))))
+
+(defn- parse-act-id-parts [[k p & more]]
+  (case k
+    "P" [:picked (parse-party p) (parse-long (first more))]
+    "C" [:caused (parse-party p) (parse-act-id-parts more)]))
+
+(defn parse-act-id [s] (parse-act-id-parts (str/split s #"\.")))
+
+(defn nats-text [xs] (if (empty? xs) "-" (str/join "," xs)))
+(defn parse-nats [s] (if (= "-" s) [] (mapv parse-long (str/split s #","))))
+(defn opt-text [x] (if (nil? x) "-" (str x)))
+(defn parse-opt [s] (when-not (= "-" s) (parse-long s)))
+(defn bit [b] (if b "1" "0"))
+
+(defn right-text [{:keys [part see write give]}]
+  (str "right/" part "/" (if see "s" "-") (if write "w" "-") (if give "g" "-")))
+
+(defn row-val-text [v]
+  (cond (= :hide v) "hide" (= :inherit v) "inherit" :else (str "v" (second v))))
+
+(defn parse-row-val [s]
+  (cond (= "hide" s) :hide (= "inherit" s) :inherit :else [:value (parse-long (subs s 1))]))
+
+(defn rule-text [[k a b]]
+  (case k
+    :vmax (str "vmax." a)
+    :rmax (str "rmax." a)
+    :big (str "big." a "." b)
+    :stale (str "stale." (name a))))
+
+(defn parse-rule [s]
+  (let [[k a b] (str/split s #"\.")]
+    (case k
+      "vmax" [:vmax (parse-long a)]
+      "rmax" [:rmax (parse-long a)]
+      "big" [:big (parse-long a) (parse-long b)]
+      "stale" [:stale (keyword a)])))
+
+(defn rules-text [rs] (if (empty? rs) "-" (str/join ";" (map rule-text rs))))
+(defn parse-rules [s] (if (= "-" s) [] (mapv parse-rule (str/split s #";"))))
+
+(defn owners-text [{:keys [seats T timer signatures]}]
+  (str "owners/" T "/" (opt-text timer) "/" (bit signatures) "/"
+       (if (empty? seats) "-" (str/join "," (map #(str (:id %) ":" (:person %) ":" (:weight %)) seats)))))
+
+(defn parse-owners [[t timer sig seats]]
+  {:T (parse-long t) :timer (parse-opt timer) :signatures (= "1" sig)
+   :seats (if (= "-" seats) []
+              (mapv (fn [x] (let [[i p w] (map parse-long (str/split x #":"))]
+                              {:id i :person p :weight w}))
+                    (str/split seats #",")))})
+
+(defn body-text [[k a b c]]
+  (case k
+    :none "none"
+    :right (right-text a)
+    :row (str "row/" (row-val-text a) "/" (opt-text b) "/" (opt-text c))
+    :owners (owners-text a)
+    :rule (str "rule/" (rule-text a))
+    :num (str "num/" a)
+    :person (str "person/" a)
+    :piece (str "piece/" (name a))))
+
+(defn parse-body [s]
+  (let [[k & xs] (str/split s #"/" -1)]
+    (case k
+      "none" [:none]
+      "right" (let [[p f] xs]
+                [:right {:part (parse-long p) :see (= \s (nth f 0)) :write (= \w (nth f 1))
+                         :give (= \g (nth f 2))}])
+      "row" (let [[v d b] xs] [:row (parse-row-val v) (parse-opt d) (parse-opt b)])
+      "owners" [:owners (parse-owners xs)]
+      "rule" [:rule (parse-rule (first xs))]
+      "num" [:num (parse-long (first xs))]
+      "person" [:person (parse-long (first xs))]
+      "piece" [:piece (keyword (first xs))])))
+
+(defn slot-text [sl] (if sl (str (first sl) "." (second sl)) "-"))
+(defn parse-slot [s] (when-not (= "-" s) (mapv parse-long (str/split s #"\."))))
+
+(defn- start-fields [pay st]
+  (str "id=" (:id st) " kind=" (name (:kind st)) " holder=" (party-text (:holder st))
+       " pay=" (pay (:payload st)) " slot=" (slot-text (:slot st)) " src=" (opt-text (:src st))
+       " hangs=" (bit (:hangs st)) " replaces=" (opt-text (:replaces st))))
+
+(defn verdict-text [v] (if (= :taken v) "taken" (str "refused." (name (second v)))))
+
+(defn parse-verdict [s]
+  (if (= "taken" s) :taken [:refused (keyword (second (str/split s #"\.")))]))
+
+;; ----------------------------------------------------------- writing a case
+
+(defn- contents-of
+  "The contents that the voices of a case name, each with a name, in the order
+  they are met."
+  [c]
+  (let [pays (concat (map :payload (:items c)) (mapcat #(map :payload (:starts %)) (:acts c)))]
+    (reduce (fn [m p]
+              (if (and (= :names (first p)) (not (contains? m (second p))))
+                (assoc m (second p) (str "c" (inc (count m))))
+                m))
+            (array-map) pays)))
+
+(defn- payload-text [names p]
+  (if (= :names (first p))
+    (str "names/" (get names (second p)) "/" (opt-text (nth p 2)))
+    (body-text (second p))))
+
+(defn- cause-text [cause]
+  (if (nil? cause)
+    "-"
+    (str (:depth cause) "@" (if (:place cause) (place-text (:place cause)) "-") "@"
+         (act-id-text (:act cause)))))
+
+(defn policy-text [p]
+  (str "policy ways=" (nats-text (:ways p))
+       " keys=" (if (empty? (:keys p)) "-" (str/join "," (map (fn [[a b]] (str a ":" b)) (:keys p))))
+       " maxlends=" (opt-text (:maxlends p)) " signedin=" (nats-text (:signedin p))
+       " cap=" (opt-text (:cap p)) " global=" (rules-text (:global p))
+       " lanesbyright=" (bit (:lanesbyright p))
+       " makers=" (if (empty? (:makers p)) "-"
+                      (str/join "," (map (fn [[w n]] (str (party-text w) ":" n)) (:makers p))))))
+
+(defn case-lines
+  "The lines of a case, `case` to `end`."
+  [c]
+  (let [names (contents-of c)
+        pay (partial payload-text names)]
+    (concat
+     [(str "case " (:name c))]
+     (mapcat (fn [[content n]]
+               (cons (str "content " n " place=" (place-text (:place content))
+                          " ends=" (nats-text (:ends content)))
+                     (map #(str "cstart " n " " (start-fields body-text %)) (:starts content))))
+             names)
+     (map #(str "item " (start-fields pay %) " place=" (place-text (:place %))
+                " stamp=" (stamp-text (or (:stamp %) stamp0)))
+          (:items c))
+     (map #(str "ended " %) (:ended c))
+     (map (fn [[pl st]] (str "reached " (place-text pl) " " (stamp-text st))) (:reached c))
+     (map policy-text (:policies c))
+     (mapcat (fn [a]
+               (cons (str "act " (:n a) " id=" (act-id-text (:id a)) " who=" (party-text (:who a))
+                          " way=" (or (:way a) 0) " at=" (or (:at a) 0) " key=" (opt-text (:key a))
+                          " place=" (place-text (:place a)) " stamp=" (stamp-text (or (:stamp a) stamp0))
+                          " stands=" (nats-text (:stands a)) " ends=" (nats-text (:ends a))
+                          " cause=" (cause-text (:cause a)))
+                     (map #(str "astart " (:n a) " " (start-fields pay %)) (:starts a))))
+             (:acts c))
+     (map (fn [{:keys [act verdict point root]}]
+            (str "judged " act " " (verdict-text verdict) " " (stamp-text point) " " (party-text root)))
+          (:record c))
+     (map (fn [[tag & ws]] (str "q " tag " " (str/join " " ws))) (:questions c))
+     ["end"])))
+
+(defn cases-text [cases]
+  (let [sb (StringBuilder.)]
+    (doseq [c cases l (case-lines c)] (.append sb ^String l) (.append sb "\n"))
+    (str sb)))
+
+;; ------------------------------------------------------------ reading a case
+
+(defn- fields [ws]
+  (into {} (keep (fn [w] (let [i (str/index-of w "=")] (when i [(subs w 0 i) (subs w (inc i))])))) ws))
+
+(defn- parse-start [pay fs]
+  {:id (parse-long (fs "id")) :kind (keyword (fs "kind")) :holder (parse-party (fs "holder"))
+   :payload (pay (fs "pay")) :slot (parse-slot (get fs "slot" "-")) :src (parse-opt (get fs "src" "-"))
+   :hangs (= "1" (get fs "hangs" "0")) :replaces (parse-opt (get fs "replaces" "-"))})
+
+(defn- parse-cause [s]
+  (when-not (= "-" s)
+    (let [[d pl a] (str/split s #"@")]
+      {:depth (parse-long d) :place (when-not (= "-" pl) (parse-place pl)) :act (parse-act-id a)})))
+
+(defn parse-policy [fs]
+  {:ways (parse-nats (get fs "ways" "-"))
+   :keys (if (= "-" (get fs "keys" "-")) []
+             (mapv #(mapv parse-long (str/split % #":")) (str/split (fs "keys") #",")))
+   :maxlends (parse-opt (get fs "maxlends" "-")) :signedin (parse-nats (get fs "signedin" "-"))
+   :cap (parse-opt (get fs "cap" "-")) :global (parse-rules (get fs "global" "-"))
+   :lanesbyright (= "1" (get fs "lanesbyright" "0"))
+   :makers (if (= "-" (get fs "makers" "-")) []
+               (mapv (fn [m] (let [[w n] (str/split m #":")] [(parse-party w) (parse-long n)]))
+                     (str/split (fs "makers") #",")))})
+
+(defn parse-case
+  "A case from its lines between `case` and `end`."
+  [nm lines]
+  (let [ws (map #(str/split % #" +") lines)
+        contents (reduce (fn [m [k n & rest]]
+                           (case k
+                             "content" (let [fs (fields rest)]
+                                         (assoc m n {:place (parse-place (fs "place"))
+                                                     :starts [] :ends (parse-nats (get fs "ends" "-"))}))
+                             "cstart" (update-in m [n :starts] conj
+                                                 (update (parse-start parse-body (fields rest)) :payload identity))
+                             m))
+                         {} ws)
+        pay (fn [s] (if (str/starts-with? s "names/")
+                      (let [[_ c u] (str/split s #"/")] [:names (contents c) (parse-opt u)])
+                      [:body (parse-body s)]))]
+    (reduce
+     (fn [c [k & rest :as w]]
+       (case k
+         "item" (let [fs (fields rest)]
+                  (update c :items conj (assoc (parse-start pay fs)
+                                               :place (parse-place (fs "place"))
+                                               :stamp (parse-stamp (get fs "stamp" "0.0.0")))))
+         "ended" (update c :ended conj (parse-long (first rest)))
+         "reached" (update c :reached conj [(parse-place (first rest)) (parse-stamp (second rest))])
+         "policy" (update c :policies conj (parse-policy (fields rest)))
+         "act" (let [fs (fields (next rest))]
+                 (update c :acts conj
+                         {:n (parse-long (first rest)) :id (parse-act-id (fs "id")) :who (parse-party (fs "who"))
+                          :way (parse-long (get fs "way" "0")) :at (parse-long (get fs "at" "0"))
+                          :key (parse-opt (get fs "key" "-")) :place (parse-place (fs "place"))
+                          :stamp (parse-stamp (get fs "stamp" "0.0.0")) :stands (parse-nats (get fs "stands" "-"))
+                          :ends (parse-nats (get fs "ends" "-")) :cause (parse-cause (get fs "cause" "-"))
+                          :starts []}))
+         "astart" (let [n (parse-long (first rest))]
+                    (update c :acts (fn [as] (mapv #(if (= n (:n %)) (update % :starts conj (parse-start pay (fields (next rest)))) %) as))))
+         "judged" (let [[n v p r] rest]
+                    (update c :record conj {:act (parse-long n) :verdict (parse-verdict v)
+                                            :point (parse-stamp p) :root (parse-party r)}))
+         "q" (update c :questions conj (vec (next w)))
+         c))
+     {:name nm :items [] :ended [] :reached [] :policies [] :acts [] :record [] :questions []}
+     ws)))
+
+(defn parse-cases
+  "Every case of a text, in order."
+  [text]
+  (loop [[l & more] (str/split-lines text) cur nil out (transient [])]
+    (if (nil? l)
+      (persistent! out)
+      (let [l (str/trim l)]
+        (cond
+          (str/starts-with? l "case ") (recur more [(subs l 5) []] out)
+          (and (= "end" l) cur) (recur more nil (conj! out (parse-case (first cur) (second cur))))
+          (and cur (seq l) (not (str/starts-with? l "#"))) (recur more [(first cur) (conj (second cur) l)] out)
+          :else (recur more cur out))))))
+
+;; ---------------------------------------------------------------- answers
+
+(defn parse-answers
+  "The machine's answers: a map from a case's name to a map from a question's
+  tag to its answer text. A case the machine could not read has `:error`."
+  [text]
+  (loop [[l & more] (str/split-lines text) cur nil out (transient {})]
+    (if (nil? l)
+      (persistent! out)
+      (cond
+        (str/starts-with? l "case ") (recur more [(subs l 5) {}] out)
+        (and (= "end" l) cur) (recur more nil (assoc! out (first cur) (second cur)))
+        (and cur (str/starts-with? l "a "))
+        (let [[_ tag ans] (re-matches #"a (\S+) ?(.*)" l)]
+          (recur more [(first cur) (assoc (second cur) tag ans)] out))
+        (and cur (str/starts-with? l "error "))
+        (recur more [(first cur) (assoc (second cur) :error (subs l 6))] out)
+        :else (recur more cur out)))))

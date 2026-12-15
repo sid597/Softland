@@ -1,0 +1,243 @@
+import Conform.Text
+
+/-!
+# Conform: the questions a case asks of the machine
+
+Each question names a definition of `Machine/Core.lean` and is asked on
+`Table.v3`, with the case's line (its state and its record) and the base as the
+case gives it. A few questions are made of several definitions, as the judge
+itself makes them; each says which. Nothing of the machine is changed here.
+-/
+
+namespace Conform
+
+open Machine
+
+def tbl : Table := Table.v3
+
+def boolText (b : Bool) : String := if b then "true" else "false"
+
+def actOf (c : Case) (n : String) : Option Act := do
+  let n ← n.toNat?
+  (c.acts.find? (·.1 == n)).map (·.2)
+
+def lineOfCase (c : Case) : Line := ⟨c.state, c.record⟩
+
+/-- `Backed`'s line "she holds each right she stands on". -/
+def holdsWhatSheStandsOn (a : Act) (started : List Item) : Bool :=
+  (a.standsOn.filterMap (find started)).all (fun it =>
+    !(it.kind == .ownership || it.kind == .given || it.kind == .lent) ||
+      it.holder == a.sender.who)
+
+/-- Brief B's "may this sender start this": `Live`, the line of `Backed` that
+she holds what she stands on, `placed`, and `startBacked` for each start. The
+sign-in, the signature and the cause are other briefs'. -/
+def mayStart (c : Case) (a : Act) : Bool :=
+  let s := c.state
+  let now := judgingPoint tbl s a
+  let si := (c.base.at now.base).toSignIns
+  liveWith tbl.staleInLive a s.started s.ended && holdsWhatSheStandsOn a s.started &&
+    placed tbl a s.started && a.starts.all (startBacked tbl a s.started s.ended now si)
+
+/-- Brief B's "may this sender end this": `Live`, she holds what she stands
+on, `placed`, and `endBacked` for each end. -/
+def mayEnd (c : Case) (a : Act) : Bool :=
+  let s := c.state
+  let now := judgingPoint tbl s a
+  liveWith tbl.staleInLive a s.started s.ended && holdsWhatSheStandsOn a s.started &&
+    placed tbl a s.started && a.ends.all (endBacked tbl a s.started s.ended now)
+
+/-- Brief C's "is this act that takes T backed": `tBacked` at the judging
+point, with every voice the act cites standing, as `Live` asks of every id it
+stands on. -/
+def tBackedLive (c : Case) (a : Act) : Bool :=
+  let s := c.state
+  let now := judgingPoint tbl s a
+  let voices := (a.standsOn.filterMap (find s.started)).filter (fun it => it.kind == .voice)
+  voices.all (fun v => stands s.started s.ended v.id) && tBacked tbl a s.started now
+
+def ownerOf (s : State) (p : Nat) : Bool :=
+  s.started.any (fun it =>
+    it.kind == .ownership && it.holder == .person p && !s.ended.contains it.id)
+
+def openText : Open → String
+  | .base => "base"
+  | .open => "open"
+  | .closed => "closed"
+  | .unmade => "unmade"
+
+/-- What the refusers are given for an act, and what only `Backed` knows,
+for brief F's inputs: the view, the policy at the judging point, the lane's
+"open", the level the refusers are given, the root person, whether an owner
+act rests on silence, and for each voice it starts whether what it names has
+the shape of a removal by silence. -/
+def viewText (c : Case) (a : Act) : String :=
+  let s := c.state
+  let now := judgingPoint tbl s a
+  let pol := c.base.at now.base
+  let v := viewOf tbl s a
+  let silent := a.starts.map (fun st => match st.payload with
+    | .names cn _ => bit (silentShape s.started cn)
+    | _ => "-")
+  s!"count={v.count} limit={optText v.limit} maysee={bit v.rows.isSome} rules={rulesText v.rules} " ++
+    s!"open={openText (openFor tbl s)} root={partyText (actRoot a s.started)} " ++
+    s!"rests={bit (restsOnSilence tbl a s.started now)} levelat={levelAt tbl s now a} " ++
+    s!"cap={optText pol.cap} global={rulesText pol.globalRules} " ++
+    s!"lanesbyright={bit pol.lanesByRight} makers=" ++
+    (if pol.makers.isEmpty then "-"
+     else ",".intercalate (pol.makers.map (fun m => s!"{partyText m.1}:{m.2}"))) ++
+    s!" signedin={natsText pol.signedIn} silent=" ++
+    (if silent.isEmpty then "-" else ",".intercalate silent)
+
+/-- Which of the code's own checks in `refuser` turns an act away: the same
+five, in the same order (`Machine/Core.lean`, `refuser`). The harness needs it
+because only the first, the ceiling, is brief F's: an empty act and two items
+in a slot are brief D's, an owner state that breaks laws 17 and 18 and an
+owner who has not signed in or has no key are brief C's. -/
+def codeWhy (a : Act) (o : Open) (pol : Policy) (c : Code) : String :=
+  let os := if c.eachStart then statesOf a else (startsState a).toList
+  if c.maxAct < a.starts.length + a.ends.length + a.standsOn.length then "ceiling"
+  else if c.refuseEmpty && a.starts.isEmpty && a.ends.isEmpty then "empty"
+  else if c.eachStart && !oncePerSlot a then "slot"
+  else if !os.all (lawfulState c) then "lawful"
+  else if !a.starts.all (fun st =>
+      st.kind != .ownership ||
+        (match st.holder with
+         | .person p =>
+           pol.signedIn.contains p &&
+             (!(o == .base || os.any (·.signatures)) || pol.keys.any (fun k => k.1 == p))
+         | _ => false)) then "owner"
+  else "?"
+
+/-- `refuser`, asked only of an act that `Live` and `Backed` take, as the judge
+asks it. A refusal in the code's name says which of its checks. -/
+def allowedText (c : Case) (a : Act) : String :=
+  let s := c.state
+  let now := judgingPoint tbl s a
+  let si := (c.base.at (if tbl.signInAtJudging then now.base else a.stamp.base)).toSignIns
+  if !liveWith tbl.staleInLive a s.started s.ended then "skip.live"
+  else if !Backed a s.started s.ended now si tbl then "skip.backed"
+  else
+    let pol := c.base.at now.base
+    match refuser a (viewOf tbl s a) (openFor tbl s) pol (levelAt tbl s now a) tbl.code with
+    | none => "none"
+    | some .code => "code." ++ codeWhy a (openFor tbl s) pol tbl.code
+    | some w => whyText w
+
+def stateDigest (s : State) : String :=
+  s!"started={natsText (s.started.map (·.id))} ended={natsText s.ended} reached=" ++
+    (let rs := sortStrings (s.reached.map (fun r => s!"{placeText r.1}@{stampText r.2}"))
+     if rs.isEmpty then "-" else ";".intercalate rs)
+
+/-- One question: its answer lines. -/
+def ask (c : Case) (tag : String) (q : List String) : List String :=
+  let s := c.state
+  let one := fun (x : String) => [s!"a {tag} {x}"]
+  let bad := one s!"?{" ".intercalate q}"
+  match q with
+  -- brief B
+  | ["stands", i] => match i.toNat? with
+    | some i => one (boolText (stands s.started s.ended i))
+    | none => bad
+  | ["chain", i] => match i.toNat? with
+    | some i => one (toString (chainLength s.started i))
+    | none => bad
+  | ["root", i] => match i.toNat? with
+    | some i => one (((rootHolder s.started (s.started.length + 1) i).map partyText).getD "-")
+    | none => bad
+  | ["hangs", i, x] => match i.toNat?, x.toNat? with
+    | some i, some x => one (boolText (hangsUnder s.started i x))
+    | _, _ => bad
+  | ["start", n] => match actOf c n with
+    | some a => one (if mayStart c a then "yes" else "no")
+    | none => bad
+  | ["end", n] => match actOf c n with
+    | some a => one (if mayEnd c a then "yes" else "no")
+    | none => bad
+  -- brief C
+  | ["lawful", os] => match parseOwnersWord os with
+    | some os => one (boolText (lawfulState tbl.code os))
+    | none => bad
+  | ["wins", os, S] => match parseOwnersWord os, natList S with
+    | some os, some S => one (boolText (os.family.wins S))
+    | _, _ => bad
+  | ["silence", os, out, S] => match parseOwnersWord os, natList out, natList S with
+    | some os, some out, some S => one (boolText ((os.family.silence out).wins S))
+    | _, _, _ => bad
+  | ["page", os, out, S] => match parseOwnersWord os, natList out, natList S with
+    | some os, some out, some S =>
+      one (boolText ((Family.pageRule (os.seats.map (fun x => (x.id, x.weight))) os.T out).wins S))
+    | _, _, _ => bad
+  | ["timedout", o, now] => match o.toNat?, parseStamp now with
+    | some o, some now =>
+      one (boolText (match ownerState s.started with
+        | some (_, os) => match os.seats.find? (·.id == o) with
+          | some seat => timedOut tbl s.started os.timer now seat.person
+          | none => false
+        | none => false))
+    | _, _ => bad
+  | ["tbacked", n] => match actOf c n with
+    | some a => one (boolText (tBackedLive c a))
+    | none => bad
+  -- brief D
+  | ["live", n] => match actOf c n with
+    | some a => one (boolText (Live a s.started s.ended))
+    | none => bad
+  | ["point", n] => match actOf c n with
+    | some a => one (stampText (judgingPoint tbl s a))
+    | none => bad
+  | ["answer", n] => match actOf c n with
+    | some a => one (answerText ((lineOfCase c).answer tbl c.base a))
+    | none => bad
+  | ["judge", n] => match actOf c n with
+    | some a => one (verdictText (judge tbl c.base s a))
+    | none => bad
+  | ["released", n] => match actOf c n with
+    | some a => one (match a.cause with
+      | none => "-"
+      | some k => match k.place with
+        | none => boolText (releasedHere a s.started)
+        | some pl => boolText (released a s.started pl))
+    | none => bad
+  -- brief E
+  | ["liverows", pl, sl] => match parsePlace pl, parseSlot sl with
+    | some pl, some sl => one (natsText ((liveRows (slotItems s.started .row pl sl)).map (·.id)))
+    | _, _ => bad
+  | ["seen", p] => match p.toNat? with
+    | some p =>
+      let x := (lineOfCase c).seenBy p
+      one (s!"rows={natsText (x.rows.map (·.id))} receipts=" ++
+        (if x.receipts.isEmpty then "-"
+         else ";".intercalate (x.receipts.map (fun j => actIdText j.act.id ++ "~" ++
+           verdictText j.verdict))))
+    | none => bad
+  | ["maysee", w, pl] => match parseParty w, parsePlace pl with
+    | some w, some pl => one (boolText (maySee s w pl))
+    | _, _ => bad
+  | ["owner", p] => match p.toNat? with
+    | some p => one (boolText (ownerOf s p))
+    | none => bad
+  -- brief F
+  | ["level", n] => match actOf c n with
+    | some a => one (toString (a.level tbl s.started))
+    | none => bad
+  | ["allowed", n] => match actOf c n with
+    | some a => one (allowedText c a)
+    | none => bad
+  | ["view", n] => match actOf c n with
+    | some a => one (viewText c a)
+    | none => bad
+  -- the whole run (level 2): every act of the case in the order of its number
+  | ["run"] =>
+    let acts := c.acts.map (·.2)
+    let go := fun (x : Line × List String × Nat) (a : Act) =>
+      let ans := x.1.answer tbl c.base a
+      let l := x.1.step tbl c.base a
+      (l, x.2.1 ++ [s!"a {tag}.{x.2.2 + 1} {answerText ans} | {stateDigest l.state}"], x.2.2 + 1)
+    (acts.foldl go (lineOfCase c, [], 0)).2.1
+  | _ => bad
+
+def answerCase (c : Case) : List String :=
+  [s!"case {c.name}"] ++ c.questions.flatMap (fun (tag, q) => ask c tag q) ++ ["end"]
+
+end Conform

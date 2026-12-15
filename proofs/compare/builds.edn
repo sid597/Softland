@@ -1,0 +1,63 @@
+;; The five builds of run 2 that brief G compares with the machine, each as its
+;; report names it: the branch, the commit that holds its code (`:commit`), the
+;; commit of its report (`:report`), and each file the report names, with the
+;; SHA-256 of that file at `:commit`. `proofs/compare/run conform` prints this
+;; first, writes a missing copy to `proofs/compare/out/builds/<X>/<path>` from
+;; `git show <commit>:<path>`, and checks every copy, byte for byte, against it.
+{
+ :B {:branch "path2/stands"
+     :commit "9c46e7d4f60643695982c5a54a169ec04db82b8c"
+     :report "d7480be7f98f74dadb17106b97dd30ea398e5d63"
+     :files {
+             "src-store/softland/store/gate/stands.clj"
+             "d445e238813355d99323e9d184c36cc42cea3b179882c2a569499620a0d18c7f"
+             "test-store/softland/store/stands_proof.clj"
+             "7a70ba0c5f470926b01b352a412f71d861d55f55c061dec813f2b4fb3bb1ca3c"}}
+ :C {:branch "path2/voices"
+     :commit "56bede8d4958667a4d4d60186fc7470befb40fb3"
+     :report "097a5609c0478b00a1d81d11c74e37c14fc60fe8"
+     :files {
+             "src-store/softland/store/gate/voices.clj"
+             "80598cf0a9a8cef425c679cf017748f618c1de4846c45a26d549f361a555eb3f"
+             "src-store/softland/store/gate/silence.clj"
+             "dbf4d43671fcd9295f579422c3ba5cc8320bbe6143047eaa65e39330802b9eb9"
+             "src-store/softland/store/gate/signing_keys.clj"
+             "1456e96e8cd5e327816a538b3a69a3ff1f0894a6190a33aee8d8818ff417417e"
+             "test-store/softland/store/voices_proof.clj"
+             "dc75becc6e06d954ad619a60298359cb3df68099c613d307137084e0952e15bd"}}
+ :D {:branch "path2/line-editions"
+     :commit "7e4859cbbff90f8c1ddbdfd4780587d4d89e4d20"
+     :report "02951cc2fb81f362433f7c2c7e1472ff9a5e6b9a"
+     :files {
+             "src-store/softland/store/record/judged.clj"
+             "43e035f00543bb2cff7f733a4435edd2954d2dc9e8c3d2a8d3cad3c3b62b1bd9"
+             "src-store/softland/store/gate/editions.clj"
+             "b50f61b51a9d53d0a4bbb43462034c9b5bf9684df828d5864c513f01195a711e"
+             "src-store/softland/store/gate/live.clj"
+             "9a52a6e1dcbb7444052eb3ff52330de902f1ae54fdbf00f677ad0885a27d94f7"
+             "test-store/softland/store/editions_proof.clj"
+             "0881d93470dee91f10601fb316cd2f044e79f1f6b1ee2896a84e23e75dc1b5f3"}}
+ :E {:branch "path2/read-cover-fence"
+     :commit "0663b086d93edc3df6fee2986517a57c9934e6e8"
+     :report "d640bed7b63a7f9e261ac17a02a0c8724d02a96a"
+     :files {
+             "src-store/softland/store/read_path/cover.clj"
+             "0a78cf47db4d0f813786bbb1431a0ccf2b0056ec702ec199a5bbdb73fed2af1c"
+             "src-store/softland/store/read_path/fence.clj"
+             "a9789d4524b25c2ef9e5a420de8faab2d32f0055e60285f30c7962f229eb4d16"
+             "test-store/softland/store/cover_fence_proof.clj"
+             "8bc1f0b16964568e917ae69b2f5b1267c3c68aa5e5068011b7f26e0410914b45"}}
+ :F {:branch "path2/allowed-intents"
+     :commit "7937ab0834f1c31587ca0da743437edbb62d74a2"
+     :report "f0103f1f44b0f1ebc3e710da328e6033d49c744d"
+     :files {
+             "src-store/softland/store/gate/kinds.clj"
+             "abeb546ce7ad4d89b85a76e20828460dc0f3ba8457f23ce3a23b6437db618d61"
+             "src-store/softland/store/gate/allowed.clj"
+             "ebeea6a509f4ad8d026b12ed1936e8cb5bd7fc20eca0aec27c037c5092ecc57e"
+             "src-store/softland/store/intents.clj"
+             "9e13e96c35e6da16db7dbfd1fab848880020fa61f94e5eac0faf5c0b56015801"
+             "test-store/softland/store/allowed_proof.clj"
+             "94ec911190381938afc4ff75235190155a116325156130fc30de8f3d7da55618"
+             "test-store/softland/store/intents_proof.clj"
+             "f170deb104dcbb0a0996a4baeda0b06ef6739adb6b0886f0e1fd67fd8117fd11"}}}
