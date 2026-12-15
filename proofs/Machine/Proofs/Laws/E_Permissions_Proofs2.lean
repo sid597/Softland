@@ -5,9 +5,11 @@ import Machine.Proofs.Laws.E_Permissions_Proofs
 
 Takes the seven that `E_Permissions_Proofs.lean` left. Reuses its helpers.
 
-Proved: `whoMayEndAPermissionMaySeeIt`, `aWriteNeedsTheRightToWrite`,
+Proved: `whoMayEndAPermissionMaySeeIt`,
 `anOwnerHoldsEveryPartOfHerLane`, `aPermissionIsOnOnePartAndGivesWhatItSays`.
-Proved false: `passingARightToAPersonNeedsTheRightToGive`,
+Proved false: `aWriteNeedsTheRightToWrite` (as restated after neon's second
+check: a draft write must name its standing; the frozen core takes one that
+names nothing), `passingARightToAPersonNeedsTheRightToGive`,
 `aPermissionIsEndedByOneOfFour` (both on a history of a draft lane: `liveWith`
 lets the agent stand on its lend in the lane after the lend has ended, because
 the lend's id is also the id the base lists for its right to make lanes).
@@ -83,45 +85,18 @@ theorem whoMayEndAPermissionMaySeeIt : Machine.Laws.whoMayEndAPermissionMaySeeIt
   simp only [Bool.or_assoc] at h1 ⊢
   exact h1
 
-theorem aWriteNeedsTheRightToWrite : Machine.Laws.aWriteNeedsTheRightToWrite := by
-  intro base s a hj st hst hk
-  obtain ⟨hlive, -, si, hb⟩ := judge_v3 hj
-  generalize hout : draftStanding (base.at (judgingPoint Table.v3 s a).base) s a = outside at hlive hb
-  have hsb := backed_starts hb st hst
-  unfold startBacked at hsb
-  have hc : codeStarter Table.v3 st.kind (Table.v3.entry st.kind).startedBy = .write := by
-    rw [hk]; decide
-  simp only [hc, Bool.and_eq_true] at hsb
-  have hw := hsb.2.1
-  rw [Bool.or_eq_true] at hw
-  rcases hw with hw | hw
-  · obtain ⟨q, hq, hqw⟩ := (Option.any_eq_true _ _).1 hw
-    obtain ⟨it, hit, hrn⟩ := bind_some' hq
-    obtain ⟨i, hi, hfi⟩ := bind_some' hit
-    have hmine := List.mem_of_find?_eq_some hfi
-    have hidi : it.id = i := by simpa using List.find?_some hfi
-    unfold stood at hmine
-    obtain ⟨hmine, hhold⟩ := List.mem_filter.1 hmine
-    obtain ⟨j, hj, hfj⟩ := List.mem_filterMap.1 hmine
-    have hidj : it.id = j := id_of_find hfj
-    have hj' : it.id ∈ a.standsOn := hidj ▸ hj
-    simp only [Bool.and_eq_true] at hqw
-    by_cases ho : outside.contains it.id = true
-    · right
-      exact ⟨it.id, by rw [hidi]; exact hi, List.contains_iff_mem.1 ho⟩
-    · left
-      unfold liveWith at hlive
-      simp only [Bool.and_eq_true, List.all_eq_true] at hlive
-      have := hlive.1.2 it.id hj'
-      rw [Bool.or_eq_true] at this
-      rcases this with h | h
-      · exact absurd h ho
-      · simp only [Bool.and_eq_true] at h
-        exact ⟨it, q, mem_of_find hfj, by rw [hidi]; exact hi, hj', by simpa using hhold, h.1,
-          hrn, hqw.1, hqw.2⟩
-  · obtain ⟨i, hi, hc⟩ := (Option.any_eq_true _ _).1 hw
-    right
-    exact ⟨i, hi, List.contains_iff_mem.1 hc⟩
+/-- The pairs' refused half of `aWriteNeedsTheRightToWrite`: in the draft lane
+`eDraft`, agent 1 writes a row from its standing 777 while naming nothing it
+stands on, and the frozen core takes it (`startBacked` reads `outside` without
+`standsOn`). Both disjuncts ask the id to be named, so neither holds. -/
+def stW : Start :=
+  { id := 990, kind := .row, holder := .agent 1,
+    payload := .body (.row (.value 1)), slot := some (1, 1), src := some 777 }
+
+theorem aWriteNeedsTheRightToWrite_false : ¬ Machine.Laws.aWriteNeedsTheRightToWrite := by
+  intro h
+  rcases h eDraftBase eDraft (eDraftWrite []) (by decide +kernel) stW (by decide +kernel) rfl with
+    ⟨_, _, _, _, hin, _⟩ | ⟨_, _, hin, _⟩ <;> simp [eDraftWrite] at hin
 
 theorem ownership_shape {s : State} (hw : s.wellMade = true) {o : Item} (ho : o ∈ s.started)
     (hk : o.kind = .ownership) : o.hangs = false ∧ o.slot = none := by
@@ -397,7 +372,7 @@ theorem aPermissionIsOnOnePartAndGivesWhatItSays :
 
 #print axioms whoMayEndAPermissionMaySeeIt
 #print axioms aPermissionIsOnOnePartAndGivesWhatItSays
-#print axioms aWriteNeedsTheRightToWrite
+#print axioms aWriteNeedsTheRightToWrite_false
 #print axioms anOwnerHoldsEveryPartOfHerLane
 #print axioms passingARightToAPersonNeedsTheRightToGive_false
 #print axioms aPermissionIsEndedByOneOfFour_false

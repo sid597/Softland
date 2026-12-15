@@ -61,17 +61,22 @@ def sWide : State := stateOf hWide
 def n350 : Item := (sWide.started.filter (fun it => it.id == 350)).headD (Item.ownership ⟨101, 1, 1⟩)
 
 
+/-- A gives D see on the one exact act `eActA` (the pairs' refused half of
+`whoMaySee`): the frozen core lets her see the whole part 5, though no right of
+hers covers the whole part. The run's first counterexample (`hWide`, a later
+narrowing widening back) is kept above. -/
+def sExact : State := stateOf [eGiveExactSee]
+
 theorem whoMaySee_false : ¬ Machine.Laws.whoMaySee := by
   intro h
-  have h1 := (h sWide (.person 4) (.part 5)).1 (by decide +kernel)
-  obtain ⟨it, hit, hh, _, q, hq, _, hnar, _⟩ := h1
-  have hid : it.id = 301 := by
-    have : ∀ it ∈ sWide.started, it.holder = .person 4 → rightOn it (.part 5) ≠ none → it.id = 301 := by
-      decide +kernel
-    exact this it hit hh (by rw [hq]; simp)
-  have := hnar n350 (by decide +kernel) (by decide +kernel) (by rw [hid]; decide +kernel) wOnly
-    (by decide +kernel)
-  exact absurd this (by decide +kernel)
+  have h1 := (h sExact (.person 4) (.part 5)).1 (by decide +kernel)
+  obtain ⟨it, hit, hh, _, q, hq, _, hcov, _⟩ := h1
+  have hall : ∀ it ∈ sExact.started, it.holder = .person 4 →
+      (rightOn it (.part 5)).all (fun q => decide (q.covers = .part q.part) = false) = true := by
+    decide +kernel
+  have := hall it hit hh
+  rw [hq] at this
+  simp [hcov] at this
 
 /-- A gives D full; A narrows to see only; D narrows back to full (taken: the latest wins). -/
 def hN : List Act := [g1, narrowTo 350 (me 1) 301 (.person 4) seeOnly [101]]
@@ -82,15 +87,28 @@ def stN : Start :=
 def i301' : Item := (sN.started.filter (fun it => it.id == 301)).headD (Item.ownership ⟨101, 1, 1⟩)
 
 
+/-- A narrows D's full 301 on part 5 to the one exact act `eActA` (the pairs'
+refused half of `aNarrowingKeepsTheIdAndCapsWhatWasLent`): taken, and 301 then
+still covers the whole part, because `Right.meet` keeps the first cover. The
+run's first counterexample (`hN`, `aN`: a later narrowing widening back) is kept
+above. -/
+def qA : Right := ⟨Covers.act (contentOf eActA), true, true, false⟩
+def sA : State := stateOf [g1]
+def stA : Start :=
+  { id := 380, kind := .narrowing, holder := .person 4, payload := .body (.right qA), src := some 301 }
+def yA : Item := (sA.started.filter (fun it => it.id == 301)).headD (Item.ownership ⟨101, 1, 1⟩)
+def xA : Item := ((step Table.v3 b0 sA eNarrowToA).1.started.filter (fun it => it.id == 301)).headD
+  (Item.ownership ⟨101, 1, 1⟩)
+def rA : Right := (rightNow (step Table.v3 b0 sA eNarrowToA).1.started xA (.part 5)).getD full5
+
 theorem aNarrowingKeepsTheIdAndCapsWhatWasLent_false :
     ¬ Machine.Laws.aNarrowingKeepsTheIdAndCapsWhatWasLent := by
   intro h
-  have h3 := (h b0 sN aN stN 301 i301' full5 (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)).2.2.1
-    i301' (by decide +kernel) (.part 5) seeOnly full5 (by decide +kernel) (by decide +kernel)
-  exact absurd h3.2.1 (by decide +kernel)
-
+  have h4 := (h b0 sA eNarrowToA stA 301 yA qA (by decide +kernel) (List.mem_singleton.2 rfl)
+    (by decide +kernel) rfl rfl (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)).2.2.2
+    xA (by decide +kernel) (Or.inl (by decide +kernel)) (.part 5) rA (by decide +kernel)
+  exact absurd h4.2.2.2 (by decide +kernel)
 
 def agentMaker1 : Act :=
   { id := own (me 1) 641, sender := me 1, place := .person 1,
@@ -289,6 +307,7 @@ theorem aPermissionKeepsWhoGaveItAndWhatFrom : Machine.Laws.aPermissionKeepsWhoG
 
 #print axioms aPermissionKeepsWhoGaveItAndWhatFrom
 #print axioms whoMaySee_false
+#print axioms aNarrowingKeepsTheIdAndCapsWhatWasLent_false
 #print axioms eachOfTheFourCanEndAPermission
 
 end Machine.Proofs.E
