@@ -5,6 +5,36 @@
 ;; first, writes a missing copy to `proofs/compare/out/builds/<X>/<path>` from
 ;; `git show <commit>:<path>`, and checks every copy, byte for byte, against it.
 {
+ ;; brief A of run 4, the act door (the store track's): sentence 11 only
+ ;; (softland.compare.conform.a), in a process of its own with these copies
+ :A {:branch "path2/act-door"
+     :commit "945f0dda083ddb6f11eb11c90fe2a509246a3709"
+     :report "945f0dda083ddb6f11eb11c90fe2a509246a3709"
+     :files {
+             "src-store/softland/store/act.clj"
+             "d70c3b8ab0a6d00f7d9e8e99087747aab607dd8993557d1f70d8e18cbc7f2109"
+             "src-store/softland/store/door/additions.clj"
+             "15ccc0c6c7f9bf39c8b6618983b5250467c96ad490459b01a5f4d698988d276b"
+             "src-store/softland/store/door/ceilings.clj"
+             "46a0f9f9e8d77d6a23c573ace75f6f4b1b6f947772a9bb2b374bce6bb54ffac1"
+             "src-store/softland/store/door/declaration.clj"
+             "528e92de4494abb9ed6e95aa1f129a6e4ebb5b6f9cd7a0e695693bca95438e77"
+             "src-store/softland/store/door/digest.clj"
+             "5f9076fd51f756ec21bd45b6b2acbd5b2d7d5321d42a3fa2ed20b02208918472"
+             "src-store/softland/store/door/ids.clj"
+             "485b9aeee68e0428ea14ad786cc46ebae9ee9d93e9d887676c0746f651b7aae9"
+             "src-store/softland/store/door/pacing.clj"
+             "8bc225da41ab210293c513b5dc11627471fe39bf7e86b0b13ebf0cbfa4893f6b"
+             "src-store/softland/store/door/signature.clj"
+             "4a0a5ba1fa8dee537d3f1b907e64394107e51bc8a9b74d3ee47cd94fc09f74af"
+             "src-store/softland/store/door/text.clj"
+             "35412ed5d9513de4a833df541924f917aa9df7477d755353a45dacfacc35b296"
+             "src-store/softland/store/door/wait.clj"
+             "0120d74afa4dc7af9b20f6225632aa5faaa04bfed5057c286d9ae834ff984dc8"
+             "src-store/softland/store/door/weight.clj"
+             "0fc8a752f0d36d123bfb6ed2f1aa7b7fc00935b9d006ba1c96b8765541b41dda"
+             "src-store/softland/store/door/words.clj"
+             "0c6f97d57fd4e2405ca70890accb9a2737df2e46a0e10b51762797bb6e8574f7"}}
  :B {:branch "path2/stands"
      :commit "fc587a887c472d8365f26a22d22c4ea4e2ad9665"
      :report "fc587a887c472d8365f26a22d22c4ea4e2ad9665"
@@ -26,17 +56,17 @@
              "test-store/softland/store/voices_proof.clj"
              "bf9cbc84cc17e29fdefd101af724b537bc24eeb61490aef15b72120a25e72850"}}
  :D {:branch "path2/line-editions"
-     :commit "df887584380b271e5e2fa71509e741f3d7a391a9"
-     :report "df887584380b271e5e2fa71509e741f3d7a391a9"
+     :commit "a04803cb"
+     :report "a04803cb"
      :files {
              "src-store/softland/store/record/judged.clj"
              "da729a388974a3ba7e99e155ec0ecb0566b6e0aaa5549ea0548cf7fcf09623f5"
              "src-store/softland/store/gate/editions.clj"
-             "a2883848d700e4d4752bdb21be9a5442865f1896f2c1c8d66f99b90a7c00cc8d"
+             "29acefbfa460e830b0077e4c8ad9c6c7014a8bcd0db91fb2c2efaf2749c371b5"
              "src-store/softland/store/gate/live.clj"
              "c8d11066a79938f97df12d70b872553affb48c6429e5f3b8efab191d938850ef"
              "test-store/softland/store/editions_proof.clj"
-             "04d7299e06db82d893944299ee5cbf5a1f2076b0c40761b9545bcf577e9a92bf"}}
+             "411ffdb8aeaae541ca855fa51204c99cb289413dbf4da4ea33da1f366bdb5538"}}
  :E {:branch "path2/read-cover-fence"
      :commit "94b0777c8890708cff0e1e0e359cb0dc0fd87789"
      :report "94b0777c8890708cff0e1e0e359cb0dc0fd87789"
