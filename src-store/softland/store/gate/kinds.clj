@@ -18,11 +18,12 @@
   {:sits       #{:part :fixed-path :the-policy :a-persons-record}
    :started-by #{:write :give :lend :upload :one-owner :owners-by-T
                  :owners-by-T-or-handed :owner-act :herself :her-own-key
-                 :the-making :the-door}
+                 :the-making :the-door :her-own-record :one-who-may-end}
    :level      #{0 1 2 3 :of-the-act-it-names}
    :lasts      #{:once :while-its-source :until-replaced :a-mark}
    :naming     #{:must :may :never}
-   :ended-by   #{:holder :giver :lender-above :one-owner :owners-by-T :handed :owner-act}
+   :ended-by   #{:holder :giver :lender-above :one-owner :owners-by-T :handed :owner-act
+                :the-record-owner}
    :end-level  #{0 1}})
 
 (def base-only
@@ -32,7 +33,8 @@
 (def table
   "The table of the third pass. A kind with an empty `:ended-by` is never
   ended by name: a slot item is replaced (§7), a mark stays, and a challenge
-  is answered (§9)."
+  is answered (§9). Its end level is 0, as in `Table.v3`: an end of it is
+  refused in Backed before any level is asked (F086)."
   {;; a fact row; a write that names another with `:replaces` supersedes the
    ;; cell's earlier rows (law 39)
    :row         {:sits :part :started-by :write :level 3 :lasts :until-replaced
@@ -52,17 +54,17 @@
                  :naming :never :ended-by #{:holder :owners-by-T} :end-level 0}
    ;; controls of a part: a new value replaces the old (laws 13, 50, 52)
    :rule        {:sits :part :started-by :one-owner :level 1 :lasts :until-replaced
-                 :naming :never :ended-by #{} :end-level 1}
+                 :naming :never :ended-by #{} :end-level 0}
    :limit       {:sits :part :started-by :one-owner :level 1 :lasts :until-replaced
-                 :naming :never :ended-by #{} :end-level 1}
+                 :naming :never :ended-by #{} :end-level 0}
    :setting     {:sits :part :started-by :one-owner :level 1 :lasts :until-replaced
-                 :naming :never :ended-by #{} :end-level 1}
+                 :naming :never :ended-by #{} :end-level 0}
    ;; the fixed path (law 17)
    :ownership   {:sits :fixed-path :started-by :owner-act :level 1 :lasts :once
                  :naming :never :ended-by #{:owner-act} :end-level 1}
    ;; the owner act: it must name the owner state it replaces
    :owner-state {:sits :fixed-path :started-by :owners-by-T :level 1 :lasts :until-replaced
-                 :naming :must :ended-by #{} :end-level 1}
+                 :naming :must :ended-by #{} :end-level 0}
    ;; the lane's "open": started by the making (law 55), ended by the close
    ;; (law 20); the base has none
    :lane        {:sits :fixed-path :started-by :the-making :level 1 :lasts :once
@@ -77,15 +79,15 @@
                  :naming :never :ended-by #{} :end-level 0}
    ;; the base's policy (laws 9, 22, 44, 55, 56)
    :global-rule {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
-                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 1}
+                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 0}
    :sign-in-way {:sits :the-policy :started-by :owners-by-T-or-handed :level 1 :lasts :once
                  :naming :never :ended-by #{:owners-by-T :handed} :end-level 1}
    :cap         {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
-                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 1}
+                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 0}
    :lend-max    {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
-                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 1}
+                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 0}
    :lanes-by    {:sits :the-policy :started-by :owners-by-T-or-handed :level 1
-                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 1}
+                 :lasts :until-replaced :naming :never :ended-by #{} :end-level 0}
    ;; a hand of a piece of the policy (law 22; L24 not answered)
    :hand        {:sits :the-policy :started-by :owners-by-T :level 1 :lasts :once
                  :naming :never :ended-by #{:holder :one-owner} :end-level 0}
@@ -98,7 +100,18 @@
                  :naming :never :ended-by #{:holder :one-owner} :end-level 0}
    ;; the email vault, beside the lines (law 48)
    :vault       {:sits :a-persons-record :started-by :the-door :level 0 :lasts :once
-                 :naming :never :ended-by #{:holder :owners-by-T} :end-level 0}})
+                 :naming :never :ended-by #{:holder :owners-by-T} :end-level 0}
+   ;; "agent n is hers", in her own record (law 60); its holder is the agent.
+   ;; The names are `Table.v3`'s as the harness reads them
+   :agentof     {:sits :a-persons-record :started-by :her-own-record :level 1 :lasts :once
+                 :naming :never :ended-by #{:the-record-owner} :end-level 0}
+   ;; the owners' leave for one person to add a new first key (law 56)
+   :keyleave    {:sits :a-persons-record :started-by :owners-by-T :level 1 :lasts :once
+                 :naming :never :ended-by #{:owners-by-T} :end-level 0}
+   ;; names a permission by its source and says the right left of it (law 26);
+   ;; started by one who may end that permission (law 28)
+   :narrowing   {:sits :part :started-by :one-who-may-end :level 2 :lasts :once
+                 :naming :never :ended-by #{} :end-level 0}})
 
 (defn problems
   "Takes a table. Gives what is wrong with it, empty when nothing is: a field

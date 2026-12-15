@@ -39,13 +39,20 @@
    :ceilings            ceilings
    ;; L23: what a closed lane takes so that removal by silence works
    :close-takes         #{:challenge :here :voice-for-removal-by-silence
-                          :voice-for-taking-away :removal-by-silence}
+                          :voice-for-taking-away :removal-by-silence
+                          ;; law 20, `closedTakesTimerOn`: the owner act that
+                          ;; only switches the silence timer on
+                          :timer-on}
    ;; law 39: :latest, :not-replaced, :all-live, or :never (Core.lean's
    ;; fourth). A part's own value comes in `given`
    :stale               :latest
    ;; law 55: :anyone-signed-in or :holders-of-the-right
    :who-may-make-a-lane :anyone-signed-in
    :holds-the-right?    (constantly false)
+   ;; law 16: whether a person has signed in, for the one owner of a new lane
+   :signed-in?          (constantly true)
+   ;; the party of a seat's person
+   :person-of           (fn [n] (keyword (str "person." n)))
    :kind-of             (constantly nil)})
 
 (defn inputs
@@ -60,22 +67,31 @@
 
 (defn level
   "The level of an act: the highest level of what it starts and ends, 0 for
-  an act that does neither. A voice has the level of the act it names. The
-  level of an end is the end level of the kind it ends. A kind the table
-  does not hold starts at 3 and ends at 0, as in Core.lean; Live refuses an
-  end of an id it does not know."
-  [{:keys [table kind-of]} act]
-  (letfn [(of [act]
-            (reduce max 0
-                    (concat
-                     (for [st (:starts act)
-                           :let [l (get-in table [(:kind st) :level] 3)]]
-                       (if (= :of-the-act-it-names l)
-                         (if-let [named (:names st)] (of named) 1)
-                         l))
-                     (for [id (:ends act)]
-                       (get-in table [(kind-of id) :end-level] 0)))))]
-    (of act)))
+  an act that does neither. A voice has the level of the act it names, and
+  0 when that act has the shape of a removal by silence or of switching the
+  silence timer on (law 20, `Table.v3`'s `contentLevel`): the shapes read
+  the owner state, so they come in `given` as `:silent-shape?` and
+  `:timer-on-shape?`, functions of the named act. The level of an end is
+  the end level of the kind it ends. A kind the table does not hold starts
+  at 3 and ends at 0, as in Core.lean; Live refuses an end of an id it does
+  not know."
+  ([in act] (level in {} act))
+  ([{:keys [table kind-of]} given act]
+   (let [silent? (get given :silent-shape? (constantly false))
+         timer-on? (get given :timer-on-shape? (constantly false))]
+     (letfn [(of [act]
+               (reduce max 0
+                       (concat
+                        (for [st (:starts act)
+                              :let [l (get-in table [(:kind st) :level] 3)]]
+                          (if (= :of-the-act-it-names l)
+                            (if-let [named (:names st)]
+                              (if (or (silent? named) (timer-on? named)) 0 (of named))
+                              1)
+                            l))
+                        (for [id (:ends act)]
+                          (get-in table [(kind-of id) :end-level] 0)))))]
+       (of act)))))
 
 (defn only-takes-away?
   "An act that starts nothing and ends ids, at level 0 (law 19)."
@@ -114,21 +130,44 @@
   [in _given act]
   (when-let [c (over-a-ceiling (:ceilings in) act)] {:over c}))
 
+(defn seat-persons
+  "The persons of the seats of each owner state the act starts, as parties
+  (`:person-of`)."
+  [in act]
+  (for [st (:starts act)
+        :when (= :owner-state (:kind st))
+        :let [[k os] (:holds st)]
+        :when (= :owners k)
+        s (:seats os)]
+    ((:person-of in) (:person s))))
+
 (defn policy-objects
   "The base's policy judges the making of a lane, and nothing else on a
-  fixed path (laws 19, 55). Whether the sender has signed in is Backed's.
-  The person judged is `:root` of `given`, the person at the root of the
-  sender, or the sender."
+  fixed path (laws 19, 55). The lane is born with one owner: its maker, or
+  the person at the root of the agent that made it (`:root` of `given`); she
+  has signed in (law 16); where the base's owners narrowed the making, she
+  holds the right. An act that starts no owner state is judged on `:root`,
+  or the sender."
   [in given act]
-  (when (and (some #(= :lane (:kind %)) (:starts act))
-             (= :holders-of-the-right (:who-may-make-a-lane in))
-             (not ((:holds-the-right? in) (get given :root (:sender act)))))
-    {:who-may-make-a-lane :holders-of-the-right}))
+  (when (some #(= :lane (:kind %)) (:starts act))
+    (let [root (get given :root (:sender act))
+          seats (seat-persons in act)]
+      (or (some (fn [p]
+                  (cond
+                    (not (or (= p (:sender act)) (= p root))) {:one-owner p :not-the-maker true}
+                    (not ((:signed-in? in) p)) {:one-owner p :signed-in false}))
+                seats)
+          (some (fn [p]
+                  (when (and (= :holders-of-the-right (:who-may-make-a-lane in))
+                             (not ((:holds-the-right? in) p)))
+                    {:who-may-make-a-lane :holders-of-the-right}))
+                (or (seq seats) [root]))))))
 
 (defn close-word
   "Which of the things a closed lane may take the act is, or nil (law 20,
   L23). Whether an owner act rests on silence is known only in Backed, so it
-  comes in `given` as `:rests-on-silence?`; whether an act a voice names is
+  comes in `given` as `:rests-on-silence?`, and whether it only switches the
+  silence timer on as `:timer-on?`; whether an act a voice names is
   a removal by silence, by its shape, comes as `:silent-shape?`, a function
   of that act."
   [in given act]
@@ -137,6 +176,7 @@
         silent? (get given :silent-shape? (constantly false))]
     (cond
       (:rests-on-silence? given) :removal-by-silence
+      (:timer-on? given) :timer-on
       (only :challenge) :challenge
       (only :here) :here
       (and (only :voice) (every? #(some-> (:names %) silent?) sts))

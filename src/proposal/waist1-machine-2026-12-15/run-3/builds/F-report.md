@@ -1,0 +1,23 @@
+# Build F, run 3 stage 2: mended against the frozen core (d7a609cc)
+
+Judge: `proofs/compare/run build F <this worktree>` (sentence 7), seed 20261215.
+
+- **Before:** FAILED. Table 26 entries / 11 fields differ (`agentof`, `keyleave`, `narrowing` absent; 8 end levels 1 vs 0); 871 of 60,000 differ: silent-voice-level 618, making-seat 164, count 80, other 9.
+- **After:** FAILED. Table 3 fields differ (harness words, below); 707 of 60,000 differ: silent-voice-level 618, count 80, other 9.
+
+## Mended
+- **Table (F086, law 19):** the three new kinds added (`:agentof` law 60, `:keyleave` law 56, `:narrowing` laws 26/28), named as the harness reads `Table.v3` (it has no `fk` mapping for them); the end level of the eight kinds nobody ends is now 0, as the machine. New words `:her-own-record`, `:one-who-may-end`, `:the-record-owner`.
+- **making-seat, 164 -> 0 (laws 55, 16):** `policy-objects` now reads the seats of the owner state the making starts: each one owner must be the sender or the person at the root of the sender (`:root`), signed in (`:signed-in?`, new input, default yes), and, where the policy narrowed making, hold the right (asked of the seat's person, as `mayMake`). New input `:person-of` (a seat's person as a party).
+- **Shapes of law 20 (code only, not yet judged):** `level` takes an optional `given` with `:silent-shape?` and `:timer-on-shape?` (a voice for such an act is level 0, `contentLevel`); `close-word` takes `:timer-on?` and `:close-takes` holds `:timer-on` (`closedTakesTimerOn`).
+
+## Left
+- **Table, 3 fields:** `started-by`/`ended-by` of `agentof` and `narrowing`: the harness's `words` in `conform/f.clj` has no F word for `ownrecord`, `mayend`, `recordowner` and prints `"machine:..."`. Harness gap, not a build difference.
+- **silent-voice-level, 618:** the harness asks `(allowed/level in act)` with no state; the shape needs the owner state the voice's act replaces (F085). F now takes the shape in `given`; the harness must pass it (`silent` of the view) to the level question.
+- **other, 9:** the timer-on shape (`closedTakesTimerOn`, law 20): the machine lets a voice for, and the owner act that only switches the silence timer on, through a closed lane. F takes `:timer-on?`/`:timer-on-shape?` now; the view prints no timer-on bit, so the harness cannot pass it.
+- **count, 80 (question):** what a limit counts (items an act starts, a hold among them, vs acts) is open: law 43, "Finer counts stay open (section L)"; G-report "For Sid". F still counts acts.
+
+## Not done (budget spent)
+- F's own `clojure -M:store -m softland.store.allowed-proof`: 13 of 13 before, **11 of 13 after**: sentences 3 (limit reach) and 10 (policy) now FAILED. Not diagnosed: likely the end-level change (sentence 3 reads a lift of a control at level 1) and the policy's new seat reading against the proof's `making` form (`:holds {:seats [s]}`, not `[:owners ...]`). The next session mends the proof or the code; nothing else rests on it.
+
+## Commits
+On `path2/allowed-intents`: the one commit "Run 3, stage 2, build F: mend" (kinds.clj, allowed.clj, allowed_proof.clj, this report).

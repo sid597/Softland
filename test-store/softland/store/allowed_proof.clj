@@ -123,7 +123,10 @@
    ["A hand of a piece of the policy" [:hand]]
    ["Signing key" [:key]]
    ["A right to make lanes" [:maker]]
-   ["Vault entry" [:vault]]])
+   ["Vault entry" [:vault]]
+   ["Whose agent an agent is (law 60)" [:agentof]]
+   ["The owners' leave for a new first key (law 56)" [:keyleave]]
+   ["A narrowing of a permission (law 26)" [:narrowing]]])
 
 (defn- print-table []
   (println "   the table of kinds:")
