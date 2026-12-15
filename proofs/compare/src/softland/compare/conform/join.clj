@@ -161,7 +161,10 @@
                    :else :c)))
         parts (map #(if (= :c %) (if c-act? (c-judge cs a policy) [:refused :backed]) %) parts)
         parts (if (and (empty? (:starts a)) (empty? (:ends a))) [:taken] parts)]
-    (or (first (filter #(= :refused (first %)) (filter vector? parts)))
+    ;; the making of a lane: no build wrote its rule (K231), so it is not built,
+    ;; ahead of any refusal a build would give the owner act inside it
+    (or (when (some #{:the-making} starters) [:not-built (not-built-starts :the-making)])
+        (first (filter #(= :refused (first %)) (filter vector? parts)))
         (first (filter #(= :not-built (first %)) (filter vector? parts)))
         (if c-act? (c-judge cs a policy) :taken))))
 

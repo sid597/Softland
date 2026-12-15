@@ -104,7 +104,9 @@ def viewText (c : Case) (a : Act) : String :=
      else ",".intercalate (pol.makers.map (fun m => s!"{m.1}:{partyText m.2.1}:{m.2.2}"))) ++
     s!" signedin={natsText pol.signedIn} silent=" ++
     (if silent.isEmpty then "-" else ",".intercalate silent) ++
-    " timeron=" ++ (if timerOn.isEmpty then "-" else ",".intercalate timerOn)
+    " timeron=" ++ (if timerOn.isEmpty then "-" else ",".intercalate timerOn) ++
+    -- law 20: the act itself only switches the silence timer on (what `levelAt` reads)
+    s!" timeronact={bit (timerOnShape s.started (contentOf a))}"
 
 /-- Which of the code's own checks in `refuser` turns an act away: the same
 five, in the same order (`Machine/Core.lean`, `refuser`). The harness needs it

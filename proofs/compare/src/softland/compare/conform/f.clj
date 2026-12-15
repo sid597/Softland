@@ -170,7 +170,9 @@
      :rests-on-silence? (= "1" (v "rests"))
      :silent-shape? (fn [named] (get silent-of named false))
      ;; law 20 (F085): the shape of switching the timer on, which reads the owner state
-     :timer-on-shape? (fn [named] (get timer-on-of named false))}))
+     :timer-on-shape? (fn [named] (get timer-on-of named false))
+     ;; law 20: the act itself only switches the timer on (the machine's `timerOnShape` of the act)
+     :timer-on? (= "1" (v "timeronact"))}))
 
 (defn- level-given
   "What `level` is given of the owner state the act's voices name against (law
