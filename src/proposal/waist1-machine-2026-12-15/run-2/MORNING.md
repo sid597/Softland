@@ -19,9 +19,25 @@ and gives the file it ran for each; the other 52, and its 43 verdicts of
 "holds up", it worked by hand and does not mark certain. The main session
 has not checked neon's claims one by one.
 
-So "45 of 48 proved" below counts sentences, not laws. The next piece of
+So "93 of 99 proved" below counts sentences, not laws. The next piece of
 work is a mend of the statements and of the core against neon's list, and
 then the proofs again.
+
+**Where the run ended, in four lines.**
+
+- **The Lean:** `lake build Machine` is green. The 75 statements of the
+  first run, held against the third pass, are all proved. Of gate 1's 99
+  statements for the laws, 93 are proved and 6 are shown false, each with a
+  checked history; none is stuck. `lake build Fusion` is green.
+- **The six false ones:** the machine breaks laws 19, 23 and 43/44, and
+  leaks across a part (non-interference); two more are the sentence's
+  fault (a second run; erasing bytes). Neon and the proof loop found the
+  same six, apart from each other.
+- **The store:** five pieces built on five branches and a harness on a
+  sixth, none merged. The harness is red: the pieces and the Lean machine
+  do not agree yet, first of all on what an act stands on (P18).
+- **For you:** five laws that say more or less than you were asked; four
+  choices and fourteen list lines in `PASS-3.md`; `shapes.md`, section 16.
 
 ## What to read, in this order
 
@@ -231,6 +247,27 @@ as the machine standing is yours to say.
     machine does not use.
   - **`statements.md`:** 68 of 175 rows differ from their Lean, 38 in the
     older table and 30 in gate 1's.
+- **The proof loop, laws 24 to 51, 56 and 58, the dual game,
+  non-escalation and non-interference** (opus, high; section E to the end
+  of `Laws.lean`): of 51 statements, **48 are proved, none is stuck and 3
+  are false**. Report: `proofs-report-2-EZ.md`.
+  - **Non-escalation is proved**, as gate 1 stated it. Neon holds that
+    statement too weak (it says nothing of ordinary permissions or of key
+    signatures, and a hand is not covered).
+  - **Non-interference is false of the machine**, by the same history neon
+    found, and found apart from it: a writer who cannot see stands on her
+    own row, and whether it is still the latest of its cell tells her of
+    another's write.
+  - **Erasing bytes below T:** false as stated, on a state that is not well
+    made. With "the hold is not on the fixed path" added the sentence is
+    proved, under another name.
+  - The count of laws 43 and 44: false of the machine, as gate 1 said.
+- **One check over all 99** (`proofs/Machine/Proofs/LawsCheck.lean`,
+  written by the main session after the pattern of `Check.lean`): the build
+  fails unless each statement of `Laws.lean` has a theorem of exactly its
+  type on Lean's three axioms, or is in its list with the theorem that
+  shows it false. It prints "93 statements of the laws proved, 6 stuck or
+  false, of 99".
 - **The proof loop, laws 1 to 23 and 52 to 55** (opus, high; sections A
   to D of `Laws.lean`): of 48 statements, **45 are proved, none is stuck
   and 3 are false**, each false one with a checked theorem that holds the

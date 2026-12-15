@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **done**, committed in `74459f92`: 75 statements (43 stand, 13 restated, 19 new; 1 retired), 459 pair checks, `Table.v3`, MACHINE.md §18 |
 | 2b | reprove | **done**: `lake build Machine` is green, 75 statements proved, 0 stuck or false; the main thread rebuilt it |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **done** (99 statements, 446 checks; three statements false of the core); carbon's fusion **done** (green, committed); the proof loop's half A to D **done** (45 proved, 3 false, 0 stuck); neon's check **done** (95 of 138 statements broken, 6 of them false of the core); **running:** the proof loop's half E to the end |
+| 4 | the chain | **ended.** Reconcile, builds B to F, the harness G (red), gate 1, carbon's fusion, neon's check and the proof loop are all done. Nothing is running |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -208,17 +208,54 @@ Committed so far: `3842678e` (steps 0 and 1).
   E to the end was told of the two in its half. The main thread did not
   check neon's claims one by one. In `MORNING.md`, at the top.
 
-## Still owed by the main thread
+- **The proof loop, section E to the end** (opus, high) replied after 31
+  minutes: 51 statements, 48 proved, 0 stuck, 3 false. Thirteen files
+  `EZ*.lean`; report `proofs-report-2-EZ.md`. It found both of neon's new
+  breaks in its half before it was told, and proved neither statement.
+- **The check over both halves** was written by the main thread, not by a
+  proof session: `proofs/Machine/Proofs/LawsCheck.lean`, the pattern of
+  `Check.lean` with the six false statements listed, and three import lines
+  in `proofs/Machine.lean`. Resuming a session for fifty lines would have
+  cost its whole context again. `lake build Machine`: green, "75
+  statements proved, 0 stuck or false, of 75" and "93 statements of the
+  laws proved, 6 stuck or false, of 99".
 
-- When both proof sessions have replied: have one of them (send it a
-  message) write `proofs/Machine/Proofs/LawsCheck.lean` over all 99
-  statements, with a stuck list, and add the imports to
-  `proofs/Machine.lean`; run `lake build Machine`; commit.
-- After each agy run: `git status`, to see that it changed only its files;
-  read its report file, not its log; commit the report and, for carbon,
-  `proofs/Fusion/`.
-- At the end: bring `NOW.md` up to date, and say in `MORNING.md` what ran
-  and what did not.
+## How the run ended (15 December, about 10:35 IST)
+
+Nothing is running. Everything is committed on `main`, files by name, and
+nothing is pushed or merged.
+
+- **Ran:** every brief in the table above but `builds/A.md` and
+  `builds/H.md`, which wait for Sid.
+- **Ran through agy:** carbon's fusion (5 h 50 min) and neon's check (30
+  min), both in agy's default mode, since `--mode auto` is not available on
+  this machine. Each changed only its own files.
+- **Stopped by its own result:** the store branch, at the harness, which is
+  red.
+- **What cost time:** gate 1 ran five and a half hours. About three and a
+  half of them were three shell commands in a scratch folder outside the
+  repository, each waiting on an approval; and from 05:48 to 09:44 the main
+  thread did not look at it while two slots stood empty. A brief should not
+  send a session outside the repository, and a long session needs a time
+  after which the main thread looks.
+- **Branches and worktrees this run made, all local:** `path2/stands`,
+  `path2/voices`, `path2/line-editions`, `path2/read-cover-fence`,
+  `path2/allowed-intents`, `path2/conformance`, each at
+  `/mnt/data/projects/Softland-path2-<last word>`.
+- **Scratch outside the repository:**
+  `/mnt/data/projects/research/softland/waist1-gate-1-2026-12-15/` (gate
+  1's checker and broken copies) and `/tmp/check-neon/` (neon's files; lost
+  at a restart, and copied whole into `check-neon.md`, section 5).
+
+## What comes next, none of it started
+
+1. Sid reads `MORNING.md`.
+2. A mend of the core for the laws it breaks (19, 23, 43/44, the leak
+   across a part) and of the statements against `check-neon.md`, then the
+   proofs again.
+3. P18 (what an act stands on), then a mend of builds B to F against the
+   harness's list.
+4. Briefs A and H, after `shapes.md`.
 
 ## Choices of this session that the opener did not make
 
