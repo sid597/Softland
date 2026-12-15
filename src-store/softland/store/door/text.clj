@@ -2,11 +2,10 @@
   "The one text of a thing: one function from anything to a string, the same
   in every process. Pure code.
 
-  The digest of a thing is taken over this text
-  (`softland.store.door.digest`), so that the door and a gate get one digest
-  for one thing. A fact's row holds the text of its value, of who wrote it
-  and of the permission that its act named, and the order by value is kept
-  by the digest of the UTF-8 bytes of this text.
+  The digests of an act are taken over this text
+  (`softland.store.door.digest`), so that the door, a gate and a maker get
+  one digest for one thing. A row holds the text of its value, and the
+  order by value is kept by the digest of the UTF-8 bytes of this text.
 
   Two properties. The same thing has the same text everywhere: nothing in
   the text follows the order of a hash map, the identity of an object or the
@@ -26,7 +25,10 @@
   and the text of a decimal leaves out its trailing zeros, whatever its
   digits hold. #number-too-long is a big whole number or a decimal over
   `softland.store.act/max-number-bits`: no check takes one, so two of them
-  have one text, and neither its digits nor its zeros are read. `feed`
+  have one text, and neither its digits nor its zeros are read. Two things
+  that differ only in such a number would have one digest, so the door and
+  the declaration turn such a thing away before any digest is taken
+  (`softland.store.door.ceilings`, `:number-bits`). `feed`
   hands each such part, with its text, to a third function, so that one walk
   that feeds a digest can also weigh the thing
   (`softland.store.door.digest/weighed`); `text` hands them to none.
@@ -56,9 +58,11 @@
 (def max-depth
   "A part inside more collections is written as #too-deep. A value of the
   form is inside `softland.store.act/max-depth` collections at most, and it
-  sits in a fact, in the facts, in the act; so each thing that a check
-  accepts is written out whole."
-  (+ act/max-depth 3))
+  sits in four at most: a kind's payload, an entry, the act's `:facts`, the
+  act. So each thing that a check accepts is written out whole, and so is
+  each thing within the door's ceiling on depth
+  (`softland.store.door.ceilings`)."
+  (+ act/max-depth 4))
 
 (def ^:private hex-digits
   "0123456789abcdef")

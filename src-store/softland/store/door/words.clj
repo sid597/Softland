@@ -1,6 +1,6 @@
 (ns softland.store.door.words
   "Everything that the door says to a maker, declared as data: the door's own
-  seven words, the four answers, and the two acks. Pure code.
+  ten words, the four answers, and the two acks. Pure code.
 
   A word says what the door could not do. It is no judgment of the act: a
   gate judges an act, and a gate's refusal is in the record. A word is kept
@@ -10,30 +10,22 @@
   and no `:reason`, so it can never be read as a gate's refusal, and it
   carries no word of a gate: a maker learns a gate's reason from the answer
   of her act, and from nothing else. No word of this namespace is a gate's
-  reason word or the word of a stray, and the pure proof holds that.")
+  reason word or the word of a stray, and the door's proof holds that
+  (`softland.store.door-proof`).")
 
 (def words
-  "The door's own seven words. Each reads after \"the door could not\".
+  "The door's own ten words. Each reads after \"the door could not\".
   `:appended` is said of the maker's own act: nothing was appended for it,
   or the door does not know whether the depot holds it.
 
-  Why seven. One word names one thing that the door could not do. With
+  Why ten. One word names one thing that the door could not do. With
   fewer words a maker would have to read a second word inside the first to
   learn what to do next. Where in the maker's thing the door stopped is no
-  word of its own: it is carried as data, under `:at`."
+  word of its own: it is carried as data, under `:at`, and which ceiling
+  under `:ceiling`."
   {:find-the-module
    {:from     #{:open}
     :says     "the cluster gave no depot or no query of the module under that name; no door is opened"
-    :appended :nothing}
-
-   :make-an-act-id
-   {:from     #{:act-id-for :act-ids-for :send-act :send-acts}
-    :says     "no act-id can be made for this lane, or the act-id given is not one of this lane, or the count of a series is no fixed-width integer of 1 or more"
-    :appended :nothing}
-
-   :read-the-lanes-depot
-   {:from     #{:send-act :send-acts}
-    :says     "the read of the lane's depot threw; a read that failed has not said that the lane is not made"
     :appended :nothing}
 
    :read-the-act
@@ -43,29 +35,55 @@
 
    :add-its-parts
    {:from     #{:send-act :send-acts}
-    :says     "the thing already holds a part that the door adds, :act-id or :door-time on the act; the door writes over nothing"
+    :says     "the thing already holds a part that the door stamps, :act-id, :door-time, :rules-edition, :base-point or :signed-in; the door writes over nothing"
+    :appended :nothing}
+
+   :fit-the-ceilings
+   {:from     #{:send-act :send-acts}
+    :says     "the thing is over a ceiling of the code, which `:ceiling` names (softland.store.door.ceilings); it is turned away, no digest of it is taken, and it is not an act (law 49)"
+    :appended :nothing}
+
+   :make-an-act-id
+   {:from     #{:send-act :send-acts}
+    :says     "no act id can be made from the thing: its :who is no id within the ceiling, or its :lane or its :pick is no UUID; `:at` names the part"
+    :appended :nothing}
+
+   :stamp-the-sign-in
+   {:from     #{:send-act :send-acts}
+    :says     "the sign-in outcome that the caller gave is not one: who signed in, the id of the sign-in way, and a base point"
+    :appended :nothing}
+
+   :stamp-the-base-point
+   {:from     #{:send-act :send-acts}
+    :says     "the door was opened with no function for the base point, or it threw, or it gave no whole number not below zero, for the act's lane"
+    :appended :nothing}
+
+   :read-the-lanes-depot
+   {:from     #{:send-act :send-acts}
+    :says     "the read of the lane's depot threw; a read that failed has not said that the lane is not made"
     :appended :nothing}
 
    :append-cleanly
    {:from     #{:send-act :send-acts}
-    :says     "the append of the act threw; the door does not know whether the depot holds the thing; the maker reads the record with the act-id and the digest that the word carries"
+    :says     "the append of the act threw; the door does not know whether the depot holds the thing; the maker reads the record with the lane, the act id and the digest that the word carries"
     :appended :not-known}
 
    :read-the-answer
    {:from     #{:answer-of}
-    :says     "the read by act-id threw; none of the four answers is true"
+    :says     "the read by act id threw; none of the four answers is true"
     :appended :nothing}})
 
 (def carried
   "What a word can carry, by name. A word carries no run of bytes, no thing
   that was sent, and nothing that the door read of the record."
-  {:at     "the place in the maker's thing where the door stopped, by the thing's own part names: a part of the act, or :count for the count of a series"
-   :module "the name of the module that the door was to be opened on"
-   :lane  "the lane whose depot the door could not read"
-   :act-id "the act-id of the maker's act, or of the read"
-   :digest "the digest of the thing whose append threw, as hex text"
-   :threw  "the name of the class of what Rama's client threw"
-   :said   "the message of what Rama's client threw"})
+  {:at      "the place in the maker's thing where the door stopped, by the thing's own part names"
+   :ceiling "the ceiling that the thing is over, by its name in softland.store.door.ceilings"
+   :module  "the name of the module that the door was to be opened on"
+   :lane    "the lane whose depot the door could not read, or of the act whose append threw"
+   :act-id  "the act id of the maker's act, or of the read"
+   :digest  "law 54's digest of the thing whose append threw, as hex text"
+   :threw   "the name of the class of what Rama's client threw"
+   :said    "the message of what Rama's client threw"})
 
 (defn word
   "An `:answer` or a `:reason` among what is carried is left out, and
@@ -87,7 +105,7 @@
    :not-mine    "the record holds an answer under the act-id whose digest is not the digest given; it says nothing more"})
 
 (defn answer
-  "`read` is what the read by act-id gave: nil, or
+  "`read` is what the read by act id gave: nil, or
   {:verdict :reason :stamp :time :digest}. `digest` is the hex text that
   the door gave the maker when it sent.
 

@@ -1,112 +1,147 @@
 (ns softland.store.door.additions
-  "What the door makes of one act: the tests of its own two additions, and
-  the thing to append. Pure code. It reads no clock: the door hands it the
-  time.
+  "What the door does to one thing before the depot, as a pure function of
+  the thing and what the door is given: the ceilings, the act id, the five
+  stamps, and law 54's digest (laws 5, 49, 54; Q8). Pure code. It reads no
+  clock and no record: the door hands it the time, the sign-in outcome and
+  the function that gives the base point.
 
-  The door checks nothing of the act's form: a gate does. What is tested
-  here is only what the door's own additions need, so that the thing is no
-  stray on its lane's depot and a gate answers it. A thing
-  that failed would get no answer, ever, and its maker could not tell it
-  from an act that is on its way.
+  The door checks nothing of the act's form, and nothing of standing: an
+  act from a sender who may not act is appended and refused by a gate (12
+  October, entry 7). What it checks is what its own stamps need and the
+  code's ceilings (law 49), which come before anything else that reads the
+  thing. A thing that fails gets a word of the door's, and nothing is
+  appended for it.
 
-  The door reads one part of the thing, `:lane`. Everything that the maker
-  gave is appended as she gave it, and a depot keeps it for good. The time
-  is added as the door read it and is not tested here: a gate holds it to
-  the declaration's range.
+  The order. The reading (a plain map); the parts the door stamps, of which
+  it holds none; the ceilings, before any walk whose cost grows with the
+  thing; the act id, from her `:who`, `:lane` and `:pick`; the sign-in
+  outcome's form; law 54's digest, which reads the thing to its end; and
+  last the base point, the one step that can ask the cluster. So a thing
+  over a ceiling has no digest taken, and a thing that ends in a word costs
+  no round trip.
+
+  What the door adds is the five stamps and nothing else, and what she sent
+  is on the record unchanged: her pick and her signature with it.
 
   No function throws for what a maker gave: a thing that throws while it is
   read ends in a word."
-  (:require [softland.store.door.declaration :as declaration]
+  (:require [softland.store.act :as act]
+            [softland.store.door.ceilings :as ceilings]
+            [softland.store.door.declaration :as declaration]
+            [softland.store.door.digest :as digest]
+            [softland.store.door.ids :as ids]
             [softland.store.door.words :as words]))
 
+(def rules-edition
+  "The edition of the rules that the door stamps: the one that this code
+  holds, which every gate of a deployment of it holds (K030). Brief H keeps
+  the editions; until it adds one this is the only one."
+  1)
+
 (defn- plain-map?
-  "The test that the declaration makes of a thing; it is private there, so
-  the door writes the line once more. The pure proof holds it against
-  `softland.store.door.declaration/stray-reason`."
   [x]
   (and (map? x) (not (record? x))))
-
-(defn series-word
-  "nil for a fixed-width integer of 1 or more; the word for anything else, a
-  big integer and a number with a fraction among them."
-  [n]
-  (when-not (and (int? n) (<= 1 n))
-    (words/word :make-an-act-id {:at :count})))
-
-;; ------------------------------------------------------------- the reading
-
-(def ^:private parts-read
-  "The door reads `:lane` alone: an act-id of the door's making holds it,
-  and it names the lane whose depot the door reads."
-  [:lane])
-
-(defn- read-parts
-  "The word `:read-the-act` at the part whose read threw. A sorted map whose
-  keys cannot be compared with a keyword throws there."
-  [thing]
-  (reduce (fn [got part]
-            (let [read (try [(get thing part)] (catch Throwable _ nil))]
-              (if read
-                (assoc got part (first read))
-                (reduced (words/word :read-the-act {:at part})))))
-          {}
-          parts-read))
-
-(def ^:private parts-added
-  "In the order in which `own-parts-word` tests them."
-  [:act-id declaration/time-part])
 
 (defn- own-parts-word
   "A part that is there with nil counts: the door writes over nothing."
   [thing]
-  (when-let [part (some (fn [part] (when (contains? thing part) part)) parts-added)]
+  (when-let [part (some (fn [part] (when (contains? thing part) part)) declaration/stamp-parts)]
     (words/word :add-its-parts {:at part})))
 
-(defn- act-id-word
-  "The two tests are the declaration's, the ones that a read's head makes."
-  [lane act-id]
-  (cond
-    (not (declaration/usable-id? lane))
-    (words/word :make-an-act-id {:at :lane})
+(defn- ceilings-word
+  [thing]
+  (when-let [over (ceilings/over thing)]
+    (if (= :unreadable over)
+      (words/word :read-the-act nil)
+      (words/word :fit-the-ceilings {:ceiling over}))))
 
-    (and (some? act-id) (not (declaration/act-id-in-lane? lane act-id)))
-    (words/word :make-an-act-id {:at :act-id})))
+(defn- act-id-of
+  "[:ok act-id lane] or a word. Her `:who` is an id within the ceiling, her
+  `:lane` and `:pick` are UUIDs: else no act id is made."
+  [thing]
+  (let [{:keys [who lane pick]} thing]
+    (cond
+      (not (declaration/usable-id? who)) (words/word :make-an-act-id {:at :who})
+      (not (uuid? lane)) (words/word :make-an-act-id {:at :lane})
+      (not (uuid? pick)) (words/word :make-an-act-id {:at :pick})
+      :else [:ok (ids/act-id who lane pick) lane])))
 
-(defn- reading*
-  [thing act-id]
+(defn- sign-in-of
+  [signed-in]
+  (let [[verdict one-form] (try (act/as-shape declaration/shapes :signed-in signed-in)
+                                (catch Throwable _ [:no nil]))]
+    (if (= :ok verdict)
+      [:ok one-form]
+      (words/word :stamp-the-sign-in nil))))
+
+(defn- base-point-of
+  "The base point as the function gave it, for the act's lane: a whole
+  number not below zero, which the door stamps as it is, so it is never
+  ahead of what the function gave."
+  [base-point lane]
+  (let [p (try (when (fn? base-point) (base-point lane))
+               (catch Throwable _ nil))]
+    (if (and (int? p) (<= 0 (long p)))
+      [:ok (long p)]
+      (words/word :stamp-the-base-point {:lane lane}))))
+
+(defn- prepared*
+  [thing {:keys [signed-in door-time base-point]}]
   (if-not (plain-map? thing)
     (words/word :read-the-act nil)
-    (let [parts (read-parts thing)]
-      (or (when (:could-not parts) parts)
-          (own-parts-word thing)
-          (act-id-word (:lane parts) act-id)
-          {:thing thing
-           :lane (:lane parts)}))))
+    (or (own-parts-word thing)
+        (ceilings-word thing)
+        (let [made (act-id-of thing)]
+          (if (:could-not made)
+            made
+            (let [[_ act-id lane] made
+                  sign-in (sign-in-of signed-in)]
+              (if (:could-not sign-in)
+                sign-in
+                (let [hex (digest/readable-hex-of thing)]
+                  (if (nil? hex)
+                    (words/word :read-the-act nil)
+                    (let [point (base-point-of base-point lane)]
+                      (if (:could-not point)
+                        point
+                        {:thing (assoc thing
+                                       :act-id act-id
+                                       declaration/time-part door-time
+                                       :rules-edition rules-edition
+                                       :base-point (second point)
+                                       :signed-in (second sign-in))
+                         :lane lane
+                         :act-id act-id
+                         :digest hex})))))))))))
 
-(defn reading
-  "Reads a maker's thing, with no round trip. Gives {:thing :lane}, or one
-  of the door's own words; with a word, nothing is appended. The first test
-  that fails gives the word: `:read-the-act`, then `:add-its-parts`, then
-  `:make-an-act-id`.
+(defn prepared
+  "The thing that the door appends, or one of its words. `given` holds
+  `:signed-in`, the outcome of her sign-in as the runtime and Auth give it
+  (`{:who :verifier :at}`); `:door-time`, the door's clock in milliseconds
+  since 1970, as the door read it; and `:base-point`, a function from a
+  lane to the base point that the lane's own task holds.
 
-  It reads no fact, no who and no permission, so it comes back for a thing
-  that has no end in one of those. It never throws."
-  [thing act-id]
-  (try (reading* thing act-id)
+  Gives {:thing :lane :act-id :digest}: the thing to append, which is her
+  thing with the five stamps added; its lane; its act id; law 54's digest
+  as hex. Or a word, with nothing to append. The first test that fails
+  gives the word, in the order of this namespace's docstring.
+
+  It never throws."
+  [thing given]
+  (try (prepared* thing given)
        (catch Throwable _ (words/word :read-the-act nil))))
 
-;; ------------------------------------------------------ the thing to append
+(defn depot-at-making
+  "The depot that a lane starts with, from its id alone: the base on the
+  microbatch depot, every other lane on the streaming depot (7 October,
+  entry 4). The base's id is `softland.store.door.ids/base-lane`."
+  [lane]
+  (if (= ids/base-lane lane) :microbatch :streaming))
 
-(defn thing-to-append
-  "`act-id` is one that the reading's tests passed, or that the door made
-  for the reading's lane. `door-time` is in milliseconds since 1970; it is
-  added as given and not tested. Each other part is the maker's own object.
-
-  It never throws: a thing that throws while the two parts are added ends
-  in the word `:read-the-act`."
-  [reading act-id door-time]
-  (try
-    {:thing (assoc (:thing reading)
-                   :act-id act-id
-                   declaration/time-part door-time)}
-    (catch Throwable _ (words/word :read-the-act nil))))
+(defn depot-as-said
+  "The depot that a lane is on: `said`, the value of the lane's own depot
+  setting as a read gave it, when it is a depot's word, or else the depot
+  that it starts with. In this build no act changes a lane's depot; asking
+  is what leaves room for a lane whose depot can change."
+  [lane said]
+  (if (contains? #{:streaming :microbatch} said) said (depot-at-making lane)))

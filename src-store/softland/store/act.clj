@@ -1,28 +1,35 @@
 (ns softland.store.act
-  "The act: its one form, declared as data in `shapes` and `rules`, and
-  `parse`, the check of that form. Pure code.
+  "The act: its one form, edition 1 made again, declared as data in
+  `shapes`, `kinds` and `rules`, and `parse`, the check of that form. Pure
+  code.
 
-  The form is the maker's act: what a maker gives, with plain values, before
-  the door adds an act-id and a time. A gate accepts the whole act or
-  refuses the whole act.
+  The form is what she sends: nine fields, and nothing else (laws 5, 34,
+  38, 39, 42, 54, 57, 59; `R4/shapes.md` §1). Her signature rides beside
+  it where signatures are on, and the door stamps five things on it; both
+  are the door's declaration (`softland.store.door.declaration`). A gate
+  accepts the whole act or refuses the whole act.
 
   The shape is code and not a fact in the store. Each shape that a tool
   gives enters the store as a fact, inside an act, so the shape of the act
   is the floor: it must hold when each fact is wrong. It is declared as data
-  so that it can be read in one place, printed and shown.
+  so that it can be read in one place, printed and shown. What is kept from
+  the first kept act on is kept for good: a kind that this edition refuses
+  is added later by a new list of fields, with this one still read (law 6).
 
   Who acts is a party, and a party's id says what it is: `:person.<id>`,
-  `:agent.<id>`, `:run.<id>`, or `:system`. A run acts as itself: it is
-  the act's who, and what it may do is what was given to it. A permission
-  is held by a party or by everyone: `:anyone`, which is anyone at all,
-  and `:anyone-signed-in`. Those two hold and never act: an act needs an
-  author.
+  `:agent.<id>`, `:run.<id>`, or `:system`. A person's id is the runtime's,
+  opaque (9 October). An agent's and a run's id is a hash of its person and
+  her pick (law 60, R1; `softland.store.door.ids`), written in its 36
+  characters. A permission is held by a party or by everyone: `:anyone`,
+  which is anyone at all, and `:anyone-signed-in`. Those two hold and never
+  act: an act needs an author.
 
-  An act names the permission that it acts under by that permission's id, a
-  UUID that its giver made. It names none when it makes its lane, and when
-  all it does is end permissions that its author holds. What a permission
-  says is a fact's value, and the door's declaration holds its shape
-  (`softland.store.door.declaration`, `:permission-value`)."
+  What an act stands on is a list of item ids, `:stands-on` (law 59, Q1);
+  whether each is hers is the gate's. What it starts is one list, `:facts`:
+  rows, and items of the store's own kinds. What it ends is a list of item
+  ids, `:ends`. An item's id is a hash of the act's id and its index in
+  `:facts` (R2), made and never sent."
+  (:require [softland.store.door.ids :as ids])
   (:import [clojure.lang BigInt]
            [java.math BigDecimal BigInteger]
            [java.util ArrayList]))
@@ -30,8 +37,25 @@
 ;; ------------------------------------------------- the words and the limits
 
 (def version
-  "The edition of the list of parts. This code knows this one version only."
+  "The number of the list of fields: 1, made again (law 5, Q11 row 6). The
+  list that carried this number before 15 December 2026 is not read: an
+  act in it is refused `:old-list-of-fields`."
   1)
+
+(def old-list
+  "The six fields of the list that carried the number 1 before it was made
+  again. An act whose fields are all among them, and that carries none of
+  the fields that only the new list has, is in the old list."
+  #{:version :who :lane :permission :based-on :facts})
+
+(def ^:private only-in-the-new-list
+  #{:pick :place :stands-on :ends})
+
+(def store-namespace
+  "The store owns the whole of it: an entry of `:facts` under a key with this
+  namespace is an item of one of `kinds`, or it is refused. A row's key is
+  never in it (28 November, entry 1)."
+  "softland.store")
 
 (def max-depth
   "How many collections a value can be inside. The store's own walks of a
@@ -56,102 +80,12 @@
   each update of a module.
 
   The wire's printer and reader run in the runtime's process, whose own
-  options set its stack: they ran whole to 759 and 2,218 collections."
+  options set its stack: they ran whole to 759 and 2,218 collections.
+
+  A value sits four collections deep in a thing at most (the thing, its
+  `:facts`, an entry, a kind's payload), so the door's ceiling on how deep a
+  thing goes is this and four (`softland.store.door.ceilings`)."
   256)
-
-;; ------------------------------------------------------- the declared shape
-
-(def shapes
-  "The shape of an act, and of each thing that an act holds. Plain data. A
-  shape is a leaf that code checks (`leaves`), another name of this map, or
-  a form that `conform` reads.
-
-  The order of the parts is the order of the checks: when a thing has two
-  faults, the part that is declared first gives the reason. Before any
-  part is read, a thing that holds a part that the list does not name is
-  refused `:unknown-part`; but the part marked `:edition`, which says which
-  list of parts the thing was made by, is read before that word is said. A
-  thing of another edition is then refused with the edition's reason: the
-  list of another edition can name the part.
-
-  An `:optional` part can be absent or nil; the one form then holds nil for
-  it, or its `:default`. A part with no `:reason` is refused `:malformed`.
-  The engine also knows `:never` in place of a shape, for a part that the
-  thing does not carry at all, not even as nil, and `:left-out`, for an
-  absent part that is absent from the one form too. No shape of this
-  declaration uses those two."
-  {:act
-   [:parts
-    [:version      [:enum version]                    {:reason :unknown-version :edition true}]
-    [:who          :author-party                      {:reason :who-not-a-party}]
-    [:lane        :id]
-    [:permission   :uuid                              {:optional true :reason :permission-not-an-id}]
-    [:based-on     [:map-of :fact-id :carried-stamp]  {:optional true :default {}}]
-    [:facts        [:seq-of :fact]                    {:empty :empty-act}]]
-
-   ;; A fact with no value is a retract. Its key is an id, as its entity
-   ;; is: a keyword (`id-keyword?`), or a UUID, for a key that is a thing
-   ;; of its maker's with a name of its own.
-   :fact
-   [:parts
-    [:e        :id]
-    [:k        :id]
-    [:v        :value   {:optional true}]
-    [:replaces :fact-id {:optional true}]]
-
-   ;; [lane uuid]. The door makes it. The lane is there so that the act can
-   ;; be routed and the door can find its answer on the lane's task. Which
-   ;; depot a lane is on is the lane's to say, in a fact of its own
-   ;; (`:softland.store/depot`), and no id holds it.
-   :act-id
-   [:tuple :id :uuid]
-
-   ;; [act-id index]: one fact of one act.
-   :fact-id
-   [:tuple :act-id [:int {:min 0}]]
-
-   ;; The stamp of a fact that the act is based on, as its maker saw it. A
-   ;; label: no gate reads it, and the act's own stamp is not raised above
-   ;; it (`softland.store.gate.stamp`). So it has no bound but its form.
-   :carried-stamp
-   [:int {:min 0}]})
-
-(def ^:private nesting
-  "For a named shape, how many times it can be around one place, the place's
-  own counted. A name that is not here has the number 1, so no shape goes
-  round. No shape of this declaration is inside itself."
-  {})
-
-(def rules
-  "What a shape cannot say: a rule relates two places of the act. Each entry
-  is a rule and its reason, in the order of the checks; `rule-checks` holds
-  the code. The maker's act has none: the permission that it names is an id,
-  and what that id holds is a gate's question."
-  [])
-
-;; ------------------------------------------ what the declaration says, as sets
-
-(defn- parts-of
-  [shape-name]
-  (into #{} (map first) (rest (get shapes shape-name))))
-
-(def act-parts
-  "`parse` refuses a part that is not one of them: a tool adds facts, never
-  a part."
-  (parts-of :act))
-
-(def fact-parts
-  (parts-of :fact))
-
-(def reasons
-  "Every word with which `parse` refuses."
-  (into #{:malformed :unknown-part :number-or-keyword-too-long}
-        (concat (map second rules)
-                (for [shape (vals shapes)
-                      :when (= :parts (first shape))
-                      [_ _ opts] (rest shape)
-                      word (keep #(get opts %) [:reason :absent :empty])]
-                  word))))
 
 ;; ---------------------------------------------------------------- the leaves
 
@@ -428,6 +362,7 @@
                 (do (.add ^ArrayList (aget ^objects (.get stack (dec (.size stack))) 2) made)
                     (recur))))))))))
 
+
 (def everyone
   "The two holders that are everyone: anyone at all, and anyone signed in.
   They hold a permission and never act or ask."
@@ -442,14 +377,20 @@
   "What a party is, read from its id: `:person`, `:agent`, `:run`,
   `:system`, or `:everyone` for one of `everyone`; nil for anything else.
   The kind is in the id so that a gate tells a person from an agent or a
-  run with no read. It never throws."
+  run with no read. An agent's and a run's id is a hash (law 60, R1), so
+  after its dot it holds a UUID in its 36 characters
+  (`softland.store.door.ids/party`); a person's id is the runtime's. It
+  never throws."
   [x]
   (cond
     (= :system x) :system
     (contains? everyone x) :everyone
     (and (id-keyword? x) (nil? (namespace x)))
     (when-let [[_ kind] (re-matches party-pattern (name x))]
-      (keyword kind))
+      (let [kind (keyword kind)]
+        (if (= :person kind)
+          kind
+          (when (ids/party-uuid x) kind))))
     :else nil))
 
 (defn author-party?
@@ -468,6 +409,278 @@
   [x]
   (contains? #{:agent :run} (party-kind x)))
 
+(defn store-key?
+  "True for a keyword of the store's namespace, taken exactly: a keyword with
+  no namespace is not in it, and `softland.store.x` is another."
+  [k]
+  (and (keyword? k) (= store-namespace (namespace k))))
+
+;; ------------------------------------------------------- the declared shape
+
+(def setting-values
+  "The settings of edition 1, by name, each with the shape of its value. A
+  setting is a slot by name (law 36); the store keys of the list before it
+  was made again become these four (`R4/shapes.md` §6). Who may read a
+  lane's acts whole is carried only as a setting, which law 40 bounds and
+  the gate holds there. The two counts are the store's ceilings of the list
+  before (1,024 lanes and 512 keys)."
+  {:depot             [:enum :streaming :microbatch]
+   :builds-on         [:seq-of :uuid {:max 1024}]
+   :marked-keys       [:set-of :plain-key {:max 512}]
+   :who-may-read-acts [:enum :members :everyone]})
+
+(def piece-values
+  "The pieces of the base's policy in edition 1, by name, each with the
+  shape of its value (laws 9, 22, 30, 44, 50, 55, 58; `R4/shapes.md` §6).
+  A cap is a limit's form: what it counts, and at most how many. The pace
+  of making lanes is at most so many in a window of so many milliseconds.
+  The door's distances are law 58's three. A sign-in way names a way that
+  the runtime holds, until ways are stored code (law 30). Each shape is a
+  session's, Sid's to stop."
+  {:cap                    :limit
+   :longest-chain-of-lends [:int {:min 1}]
+   :who-may-make-a-lane    [:enum :anyone-signed-in :holders-of-a-right]
+   :pace-of-making-lanes   [:parts
+                            [:at-most [:int {:min 0}]]
+                            [:per-ms  [:int {:min 1}]]]
+   :door-distances         [:parts
+                            [:time-behind-ms     [:int {:min 0}]]
+                            [:time-ahead-ms      [:int {:min 0}]]
+                            [:base-points-behind [:int {:min 0}]]]
+   :sign-in-way            :word})
+
+(def kinds
+  "The kinds that an act starts in edition 1, besides a row: each is an
+  entry of `:facts` under one of these store keys, whose value is its
+  payload, a name of `shapes`. `:sits` is where the core's `Table.v3` puts
+  it, for the reader: the gate holds it (law 57), and this check does not.
+  What starts and ends each is the gate's too."
+  {:softland.store/given               {:payload :permission          :sits :part}
+   :softland.store/lent                {:payload :permission          :sits :part}
+   :softland.store/narrowing           {:payload :narrowing           :sits :part}
+   :softland.store/ownership           {:payload :ownership           :sits :fixed-path}
+   :softland.store/owner-state         {:payload :owner-state         :sits :fixed-path}
+   :softland.store/open                {:payload :open                :sits :fixed-path}
+   :softland.store/voice               {:payload :voice               :sits :fixed-path}
+   :softland.store/challenge           {:payload :challenge           :sits :fixed-path}
+   :softland.store/i-am-here           {:payload :i-am-here           :sits :fixed-path}
+   :softland.store/setting             {:payload :setting             :sits #{:part :fixed-path}}
+   :softland.store/limit               {:payload :limit               :sits :part}
+   :softland.store/piece               {:payload :piece               :sits :policy}
+   :softland.store/hand                {:payload :hand                :sits :policy}
+   :softland.store/key                 {:payload :key                 :sits :person}
+   :softland.store/leave               {:payload :leave               :sits :person}
+   :softland.store/whose-agent         {:payload :whose-agent         :sits :person}
+   :softland.store/right-to-make-lanes {:payload :right-to-make-lanes :sits :person}})
+
+(def waiting-kinds
+  "Kinds that wait for a later edition (`R4/shapes.md`, \"Forms that wait
+  by their nature\"): a stored rule and a global rule (laws 9, 13), a
+  release (law 45), a hold on bytes (law 46). An entry under one of them
+  is refused `:waits-for-a-later-edition`; so are a row that names bytes
+  and an act that carries a cause (law 42)."
+  #{:softland.store/rule :softland.store/global-rule
+    :softland.store/release :softland.store/hold})
+
+(def ^:private rights
+  "A permission's three rights, each true or false, false when left out."
+  [[:see   [:enum true false] {:optional true :default false}]
+   [:write [:enum true false] {:optional true :default false}]
+   [:give  [:enum true false] {:optional true :default false}]])
+
+(def shapes
+  "The shape of an act, and of each thing that an act holds. Plain data. A
+  shape is a leaf that code checks (`leaves`), another name of this map, or
+  a form that `conform` reads.
+
+  The order of the parts is the order of the checks: when a thing has two
+  faults, the part that is declared first gives the reason. Before any
+  part is read, a thing that holds a part that the list does not name is
+  refused `:unknown-part`; but the part marked `:edition`, which says which
+  list of fields the thing was made by, is read before that word is said. A
+  thing of another edition is then refused with the edition's reason: the
+  list of another edition can name the part.
+
+  An `:optional` part can be absent or nil; the one form then holds nil for
+  it, or its `:default`, or, when it is `:left-out`, nothing. A part with
+  no `:reason` is refused `:malformed`. `:never` in place of a shape is a
+  part that the thing does not carry at all: its reason says why.
+
+  `[:entry kinds waits row]` is an entry of `:facts`: a map of one entry
+  under a store key is an item of that kind, its value conformed to the
+  kind's payload; under a key of `waits` it is refused
+  `:waits-for-a-later-edition`; under another store key
+  `:store-key-not-known`. Any other map is a row."
+  {:act
+   [:parts
+    [:version    [:enum version]                    {:reason :unknown-version :edition true}]
+    [:who        :author-party                      {:reason :who-not-a-party}]
+    [:lane       :uuid                              {:reason :lane-not-16-bytes}]
+    [:pick       :uuid                              {:reason :pick-not-16-bytes}]
+    [:place      :place                             {:reason :place-not-one-of-four}]
+    [:stands-on  [:seq-of :uuid]                    {:reason :stands-on-not-a-list-of-ids}]
+    [:based-on   :value                             {:optional true :default {}}]
+    [:facts      [:seq-of :start]]
+    [:ends       [:seq-of :uuid]                    {:optional true :default [] :reason :ends-not-a-list-of-ids}]
+    [:cause      :never                             {:reason :waits-for-a-later-edition}]
+    [:because-of :never                             {:reason :waits-for-a-later-edition}]]
+
+   ;; One place of four kinds (law 57, Q2). A part's id is an id as an
+   ;; entity's is. The policy and a person's record are places of the base
+   ;; alone (the rule `:place-in-its-lane`).
+   :place
+   [:or [:tuple [:enum :part] :id]
+        [:tuple [:enum :fixed-path]]
+        [:tuple [:enum :policy]]
+        [:tuple [:enum :person] :person-party]]
+
+   :start
+   [:entry kinds waiting-kinds :row]
+
+   ;; A row's three states (law 38, Q11 row 1): a value, or the slot `:is`,
+   ;; never both and never neither (the rules). `:replaces` names a row by
+   ;; its 16-byte id (law 39). A nil `:v` is no value.
+   :row
+   [:parts
+    [:e        :id]
+    [:k        :plain-key                {:reason :row-key-in-the-stores-namespace}]
+    [:v        :value                    {:optional true :left-out true}]
+    [:is       [:enum :hide :inherit]    {:optional true :left-out true :reason :row-slot-not-hide-or-inherit}]
+    [:replaces :uuid                     {:optional true :left-out true :reason :replaces-not-16-bytes}]
+    [:digest   :never                    {:reason :waits-for-a-later-edition}]]
+
+   ;; A cover is one value (law 29, Q11 row 4): a part by default, or one
+   ;; exact act of a part, by its content digest.
+   :covers
+   [:or [:tuple [:enum :part] :id]
+        [:tuple [:enum :exact] :id :digest-hex]]
+
+   ;; Given or lent is the kind. `:from` is the permission it is given or
+   ;; lent from; the gate writes who gave it.
+   :permission
+   (into [:parts [:holder :holder] [:covers :covers]] (conj rights [:from :uuid]))
+
+   ;; The right left (law 26, Q11 row 5); the permission keeps its id.
+   :narrowing
+   [:parts [:of :uuid] [:to :right]]
+
+   :right
+   (into [:parts [:covers :covers]] rights)
+
+   :ownership
+   [:parts [:person :person-party]]
+
+   ;; The owner state (laws 17, 21, 53; Q11 row 3, Q4, Q16 line 6). The
+   ;; state it was written against is named in `:stands-on` (law 59).
+   :owner-state
+   [:parts
+    [:seats       [:seq-of :seat]                               {:empty :payload-not-of-its-kind}]
+    [:T           [:int {:min 1}]]
+    [:counting    [:enum :weights]]
+    [:timer       [:int {:min 1}]                               {:optional true}]
+    [:signatures  [:enum true false]]
+    [:voice       :voice-defaults]
+    [:stops-clock [:enum :any-taken-act-on-the-fixed-path]]]
+
+   :seat
+   [:parts [:ownership :uuid] [:person :person-party] [:weight [:int {:min 1}]]]
+
+   :voice-defaults
+   [:parts
+    [:dies-with-state [:enum true false]]
+    [:taken-back      [:enum true false]]
+    [:lent            [:enum true false]]]
+
+   :open        [:parts]
+   :voice       [:parts [:agrees-to :digest-hex] [:under :uuid]]
+   :challenge   [:parts [:against :uuid]]
+   :i-am-here   [:parts]
+
+   :setting
+   [:parts [:name (into [:enum] (keys setting-values)) {:reason :setting-not-known}] [:value :value]]
+
+   ;; By default a limit counts the items started (K218).
+   :limit
+   [:parts [:counts [:enum :items-started] {:optional true :default :items-started}] [:at-most [:int {:min 0}]]]
+
+   :piece
+   [:parts [:piece :piece-name {:reason :piece-not-known}] [:value :value]]
+
+   :hand
+   [:parts [:holder :holder] [:piece :piece-name {:reason :piece-not-known}]]
+
+   :piece-name
+   (into [:enum] (keys piece-values))
+
+   ;; The scheme is read first: it says what the public key's bytes are.
+   :key
+   [:parts [:scheme [:enum :ed25519] {:reason :scheme-not-known}] [:public :key-hex]]
+
+   :leave       [:parts]
+   :whose-agent [:parts [:agent :borrower-party] [:pick :uuid]]
+
+   :right-to-make-lanes
+   [:parts [:holder :holder] [:from :uuid {:optional true :left-out true}]]})
+
+(def ^:private nesting
+  "For a named shape, how many times it can be around one place, the place's
+  own counted. A name that is not here has the number 1, so no shape goes
+  round. No shape of this declaration is inside itself."
+  {})
+
+(def rules
+  "What a shape cannot say: a rule relates two places of the act. Each entry
+  is a rule and its reason, in the order of the checks; `rule-checks` holds
+  the code."
+  [[:place-in-its-lane             :place-only-in-the-base]
+   [:stands-on-names-each-once     :stands-on-names-an-id-twice]
+   [:ends-names-each-once          :ends-names-an-id-twice]
+   [:does-something                :empty-act]
+   [:each-row-says-a-state         :row-says-no-state]
+   [:each-row-says-one-state       :row-says-two-states]
+   [:one-row-for-a-cell            :cell-named-twice]
+   [:no-row-replaces-its-own-act   :replaces-own-item]
+   [:each-setting-fits-its-name    :setting-not-of-its-name]
+   [:each-piece-fits-its-name      :piece-not-of-its-name]])
+
+;; ------------------------------------------ what the declaration says, as sets
+
+(defn- parts-of
+  "The parts that a thing of the shape can carry: not those it never does."
+  [shape-name]
+  (into #{} (comp (remove (fn [[_ shape]] (= :never shape))) (map first)) (rest (get shapes shape-name))))
+
+(def act-parts
+  "`parse` refuses a part that is not one of them: a tool adds facts, never
+  a part."
+  (parts-of :act))
+
+(def row-parts
+  (parts-of :row))
+
+(def content-parts
+  "What an act does: the parts that its content digest covers (laws 29, 53;
+  `R4/shapes.md` §5, lines 4 and 5). Not its sender, her pick, its lane,
+  what it stands on or what she had seen."
+  [:version :place :facts :ends])
+
+(def ^:private entry-words
+  #{:store-key-not-known :waits-for-a-later-edition :payload-not-of-its-kind})
+
+(def reasons
+  "Every word with which `parse` refuses."
+  (into (into #{:malformed :unknown-part :number-or-keyword-too-long :old-list-of-fields} entry-words)
+        (concat (map second rules)
+                (for [shape (vals shapes)
+                      :when (and (vector? shape) (= :parts (first shape)))
+                      [_ _ opts] (rest shape)
+                      word (keep #(get opts %) [:reason :absent :empty])]
+                  word))))
+
+;; ---------------------------------------------------------------- the leaves
+
+(def ^:private hex-pattern #"(?:[0-9a-f]{2})+")
+
 (def ^:private leaves
   "The shapes that code checks, by name: the only places where the check of
   a shape is code and not data. Each takes a thing and gives [:ok, its
@@ -475,12 +688,23 @@
   {:id    (fn [x] (when (or (id-keyword? x) (uuid? x)) [:ok x]))
    :uuid  (fn [x] (when (uuid? x) [:ok x]))
    :int   (fn [x] (when (int? x) [:ok (long x)]))
+   :word  (fn [x] (when (id-keyword? x) [:ok x]))
    :value (fn [x] (let [fault (value-fault x)]
                     (cond (nil? fault) [:ok (normal-value x)]
                           (not= :malformed fault) [:no fault])))
-   :author-party (fn [x] (when (author-party? x) [:ok x]))
-   :holder-party (fn [x] (when (holder-party? x) [:ok x]))
-   :digest-hex (fn [x] (when (and (string? x) (re-matches #"[0-9a-f]{64}" x)) [:ok x]))})
+   :plain-key      (fn [x] (when (and (or (id-keyword? x) (uuid? x)) (not (store-key? x))) [:ok x]))
+   :author-party   (fn [x] (when (author-party? x) [:ok x]))
+   :holder-party   (fn [x] (when (holder-party? x) [:ok x]))
+   ;; `:system` holds nothing (law 23).
+   :holder         (fn [x] (when (contains? #{:person :agent :run :everyone} (party-kind x)) [:ok x]))
+   :person-party   (fn [x] (when (= :person (party-kind x)) [:ok x]))
+   :borrower-party (fn [x] (when (borrower? x) [:ok x]))
+   ;; 32 bytes as 64 lower-case hex digits: a content digest.
+   :digest-hex (fn [x] (when (and (string? x) (= 64 (count x)) (re-matches hex-pattern x)) [:ok x]))
+   ;; An Ed25519 public key: 32 bytes, 64 hex digits (RFC 8032).
+   :key-hex    (fn [x] (when (and (string? x) (= 64 (count x)) (re-matches hex-pattern x)) [:ok x]))
+   ;; A run of bytes of any scheme, up to 512 of them: a signature.
+   :hex        (fn [x] (when (and (string? x) (<= 2 (count x) 1024) (re-matches hex-pattern x)) [:ok x]))})
 
 ;; ---------------------------------------------------------------- the engine
 
@@ -493,6 +717,10 @@
               (if (= :ok verdict) [:ok (conj out normal)] (reduced got))))
           [:ok []]
           pairs))
+
+(defn- plain-map?
+  [x]
+  (and (map? x) (not (record? x))))
 
 (defn- conform-parts
   [declared entries x seen]
@@ -521,7 +749,7 @@
            [:ok {}]
            entries))]
     (cond
-      (not (and (map? x) (not (record? x)))) [:no :malformed]
+      (not (plain-map? x)) [:no :malformed]
 
       ;; A key that is no keyword is no part, and is not looked up: the
       ;; lookup would hash it, and Clojure's hash of a decimal strips its
@@ -532,6 +760,25 @@
         (if (= :no (first edition)) edition [:no :unknown-part]))
 
       :else (in-order entries))))
+
+(defn- conform-entry
+  "An entry of `:facts`. A payload that is wrong with no word of its own is
+  `:payload-not-of-its-kind`."
+  [declared kinds waits row x seen]
+  (if-not (plain-map? x)
+    [:no :malformed]
+    (let [k (when (= 1 (count x)) (key (first x)))]
+      (if (store-key? k)
+        (cond
+          (contains? kinds k)
+          (let [[verdict normal] (conform declared (get-in kinds [k :payload]) (val (first x)) seen)]
+            (if (= :ok verdict)
+              [:ok {k normal}]
+              [:no (if (contains? #{nil :malformed} normal) :payload-not-of-its-kind normal)]))
+
+          (contains? waits k) [:no :waits-for-a-later-edition]
+          :else [:no :store-key-not-known])
+        (conform declared row x seen)))))
 
 (defn- conform
   "The engine. `seen` is the count of each named shape that is around this
@@ -570,9 +817,11 @@
           [:no nil])
 
         :seq-of
-        (if (sequential? x)
-          (conform-all declared (map (fn [v] [(first args) v]) x) seen)
-          [:no nil])
+        (let [[of opts] args
+              most (:max opts)]
+          (if (and (sequential? x) (or (nil? most) (<= (bounded-count (inc most) x) most)))
+            (conform-all declared (map (fn [v] [of v]) x) seen)
+            [:no nil]))
 
         :set-of
         (let [[of opts] args
@@ -584,7 +833,7 @@
 
         :map-of
         (let [[ks vs] args]
-          (if (and (map? x) (not (record? x)))
+          (if (plain-map? x)
             (let [[verdict normal :as got] (conform-all declared (mapcat (fn [[k v]] [[ks k] [vs v]]) x) seen)]
               (if (= :ok verdict) [:ok (into {} (map vec) (partition 2 normal))] got))
             [:no nil]))
@@ -598,6 +847,10 @@
 
         :parts
         (conform-parts declared args x seen)
+
+        :entry
+        (let [[kinds waits row] args]
+          (conform-entry declared kinds waits row x seen))
 
         [:no nil]))))
 
@@ -623,19 +876,104 @@
 
 ;; ---------------------------------------------------------------- the check
 
+(defn row?
+  "True for an entry of `:facts` in its one form that is a row: an item of
+  a kind is a map of one entry under a store key."
+  [entry]
+  (contains? entry :e))
+
+(defn kind-of
+  "The store key of an entry that is an item of a kind, or nil for a row."
+  [entry]
+  (when-not (row? entry) (key (first entry))))
+
+(defn- each-once?
+  [xs]
+  (= (count xs) (count (set xs))))
+
+(defn- of-kind
+  [k act]
+  (keep #(get % k) (:facts act)))
+
+(defn- value-fits?
+  [shape v]
+  (= :ok (first (conform shapes shape v {}))))
+
 (def ^:private rule-checks
   "The code of each rule of `rules`. Each takes an act in its one form, which
   has the shape."
-  {})
+  {:place-in-its-lane
+   (fn [act] (or (contains? #{:part :fixed-path} (first (:place act)))
+                 (= ids/base-lane (:lane act))))
+
+   :stands-on-names-each-once (fn [act] (each-once? (:stands-on act)))
+   :ends-names-each-once      (fn [act] (each-once? (:ends act)))
+
+   ;; An act starts something or ends something: one that only takes away
+   ;; starts nothing.
+   :does-something
+   (fn [act] (or (seq (:facts act)) (seq (:ends act))))
+
+   :each-row-says-a-state
+   (fn [act] (every? (fn [r] (or (contains? r :v) (contains? r :is))) (filter row? (:facts act))))
+
+   :each-row-says-one-state
+   (fn [act] (not-any? (fn [r] (and (contains? r :v) (contains? r :is))) (filter row? (:facts act))))
+
+   ;; One cell, one row, in one act.
+   :one-row-for-a-cell
+   (fn [act] (each-once? (map (juxt :e :k) (filter row? (:facts act)))))
+
+   ;; An act's own items have ids that its sender knows before she sends
+   ;; (`R4/shapes.md` §4), so a row of hers could name one; it replaces
+   ;; nothing that stood before the act.
+   :no-row-replaces-its-own-act
+   (fn [act]
+     (let [replaced (keep :replaces (filter row? (:facts act)))]
+       (or (empty? replaced)
+           (let [own (set (ids/item-ids (ids/act-id (:who act) (:lane act) (:pick act)) (count (:facts act))))]
+             (not-any? own replaced)))))
+
+   :each-setting-fits-its-name
+   (fn [act] (every? (fn [{:keys [name value]}] (value-fits? (get setting-values name) value))
+                     (of-kind :softland.store/setting act)))
+
+   :each-piece-fits-its-name
+   (fn [act] (every? (fn [{:keys [piece value]}] (value-fits? (get piece-values piece) value))
+                     (of-kind :softland.store/piece act)))})
+
+(defn old-list?
+  "True for a thing in the list of fields that carried the number 1 before
+  it was made again (`old-list`): its version is 1, each of its fields is
+  one of the old six, and it carries none that only the new list has. It
+  looks up no key that is no keyword. It never throws."
+  [x]
+  (try
+    (boolean
+     (and (plain-map? x)
+          (every? #(and (keyword? %) (contains? old-list %)) (keys x))
+          (not-any? #(contains? x %) only-in-the-new-list)
+          (= version (get x :version))))
+    (catch Throwable _ false)))
+
+(defn rules-fault
+  "The reason of the first rule of `rules` that an act in its one form
+  breaks, or nil. It reads the act's own parts alone, so the door's
+  declaration holds an arrived thing to the same rules. What must hold: the
+  act has the shape."
+  [act]
+  (some (fn [[rule reason]] (when-not ((get rule-checks rule) act) reason)) rules))
 
 (defn- parse*
   [x]
-  (let [[verdict got] (conform shapes :act x {})]
-    (if (= :no verdict)
-      {:refuse (or got :malformed)}
-      (if-let [reason (some (fn [[rule reason]] (when-not ((get rule-checks rule) got) reason)) rules)]
-        {:refuse reason}
-        {:ok got}))))
+  (if (old-list? x)
+    {:refuse :old-list-of-fields}
+    (let [[verdict got] (conform shapes :act x {})]
+      (if (= :no verdict)
+        {:refuse (or got :malformed)}
+        (if-let [reason (rules-fault got)]
+          {:refuse reason}
+          {:ok got})))))
 
 (defn parse
   "The check of the form: {:ok act}, with the act in its one form, or
@@ -643,23 +981,44 @@
   a throw in a gate would stop the worker (a finding of the rig on Rama).
   Each throw is `:malformed`.
 
-  The shape first, then the rules. The first part or rule that is wrong, in
-  the declared order, gives the reason. An act with a part that the form
-  does not name is refused `:unknown-part` before any part is read, unless
-  its version is another: then `:unknown-version`.
+  An act in the old list of fields is refused `:old-list-of-fields` before
+  anything else is read but its version. Then the shape, then the rules.
+  The first part or rule that is wrong, in the declared order, gives the
+  reason. An act with a part that the form does not name is refused
+  `:unknown-part` before any part is read, unless its version is another:
+  then `:unknown-version`.
 
-  The one form. Each part of the declaration is there. Each vector, map and
-  set is plain, and each fixed-width integer is a long. A part that the act
-  left out holds nil, or the default that the declaration gives. A fact
-  that gave no `:v`, or a nil one, holds `:v nil` and is a retract. To parse
-  the :ok of a parse gives the same :ok.
+  The one form. Each part of the declaration is there: `:based-on` is `{}`
+  and `:ends` is `[]` when she left them out. Each vector, map and set is
+  plain, and each fixed-width integer is a long. A row holds `:v` or `:is`,
+  and `:replaces` only when she gave one. An item holds its payload in its
+  one form, each right of a permission true or false. To parse the :ok of
+  a parse gives the same :ok.
 
-  An act that carries an act-id or a time is refused `:unknown-part`: those
-  two are the door's.
+  An act that carries its signature, an act-id or a stamp is refused
+  `:unknown-part`: the first is beside the act, the rest are the door's.
 
-  Limits. It reads no clock. Of the permission that the act names it
-  examines that it is an id, and nothing of what that id holds.
-  Facts that are a sequence with no end do not come back from it."
+  Limits. It reads no clock and no record. Of what the act stands on and
+  ends it examines that each is an id, once; whether each is hers is the
+  gate's. Of `:based-on` it examines that it is a value, and nothing more:
+  no gate reads it (law 39). Facts that are a sequence with no end do not
+  come back from it: the door's ceilings come first
+  (`softland.store.door.ceilings`)."
   [x]
   (try (parse* x)
        (catch Throwable _ {:refuse :malformed})))
+
+(defn content
+  "What an act does, in its one form: its version, its place, what it
+  starts and what it ends (`content-parts`), as `parse` gives them; nil
+  when those four are no act's. The other parts of x are not read, so the
+  content of an act can be made before its sender, her pick or its lane is
+  known: a voice agrees to it whoever sends it (law 53, Q13). It holds no
+  rule that reads another part. It never throws."
+  [x]
+  (try
+    (when (plain-map? x)
+      (let [parts (into [:parts] (filter (fn [[part]] (some #{part} content-parts))) (rest (get shapes :act)))
+            [verdict got] (conform (assoc shapes ::content parts) ::content (select-keys x content-parts) {})]
+        (when (= :ok verdict) got)))
+    (catch Throwable _ nil)))
