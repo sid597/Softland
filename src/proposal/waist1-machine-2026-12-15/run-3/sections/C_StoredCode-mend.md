@@ -30,3 +30,10 @@ Pending: none. Laws 14 and 15 have no statement, as in gate 1 §2 C. They cannot
 - Law 11/12: rules, folds, verifiers and reactions as programs of one interpreter, with a cost in steps and in bytes actually held. Also what a rule run over its budget does, which no law says yet.
 - Law 6: a verdict that reads the edition of the act's code (`Stamp.edition`). Then "old code runs the same" can be said of `judge`.
 - Law 14: a fold that can fail, a stale mark, and one index for each part.
+
+## After the break (`C_StoredCode-break.md`)
+
+- Breaks on statements 1-4 (`Interp`, no core constant): left as they are. They are the next edition's (above).
+- 7a, mended: the third part now ends with `objects … none = true → ∃ rs', says … rs' = true`. Without rows she is refused only on a row the rule refuses for some rows. I checked by hand, form by form, that this holds of the core. Guards: `bigRowsAtMost 5 0` on rows of 3 and 9.
+- 7b, mended: added the breaker's sentence. An act that starts a row to which a latest part rule or a global rule objects is not taken by `judge Table.v3`. It is unproved; the prover checks the level-below-3 case (`levelAt`). Guard: D's row of 9 after `[dWrite, bigRule]` is `R .rule`, and her row of 3 is `T`.
+- Judge: clean.

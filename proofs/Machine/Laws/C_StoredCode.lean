@@ -114,8 +114,12 @@ not; and for a row and a rule, run as `Table.v3` runs it: a sender who is
 given the rows gets what the rule says of them; a sender who is given none is
 refused if the rule reads the part on this row; if it does not, the rule gives
 her what it gives a sender who sees; and a rule that looks only at the act
-reads the part on no row. So what a rule tells a sender who may not see is a
-function of the rule and of her act, never of the rows. -/
+reads the part on no row; and a sender given no rows is refused only on a row
+that the rule refuses for some rows of the part (break 7a: "reads" is what the
+rule really reads). Last, on the judge: an act that starts a row to which a
+latest rule of its part, or a global rule, objects is not taken (break 7b). So
+what a rule tells a sender who may not see is a function of the rule and of
+her act, never of the rows. -/
 def aRuleReadsItsPartThroughWhatTheSenderMaySee : Prop :=
   Table.v3.code.rulesBySee = true ∧
   (∀ (s : State) (a : Act) (ag : List (Nat × Nat)),
@@ -123,13 +127,20 @@ def aRuleReadsItsPartThroughWhatTheSenderMaySee : Prop :=
       if maySee s a.sender.who a.place then
         some (s.started.filter (fun it => it.kind == .row && it.place == a.place))
       else none) ∧
-  ∀ (r : Rule) (st : Start) (v : RowVal) (d : Option Nat) (b : Option Id) (rs : List Item),
+  (∀ (r : Rule) (st : Start) (v : RowVal) (d : Option Nat) (b : Option Id) (rs : List Item),
     st.payload = .body (.row v d b) →
     r.objects Table.v3.code.rulesBySee st (some rs) = r.says st v rs ∧
     (r.reads st = true → r.objects Table.v3.code.rulesBySee st none = true) ∧
     (r.reads st = false →
       r.objects Table.v3.code.rulesBySee st none =
         r.objects Table.v3.code.rulesBySee st (some rs)) ∧
-    (r.actOnly = true → r.reads st = false)
+    (r.actOnly = true → r.reads st = false) ∧
+    (r.objects Table.v3.code.rulesBySee st none = true → ∃ rs', r.says st v rs' = true)) ∧
+  ∀ (base : BaseRecord) (s : State) (a : Act) (st : Start), st ∈ a.starts → st.kind = .row →
+    ((∃ it ∈ s.started, ∃ r, it.kind = .rule ∧ it.place = a.place ∧
+        isLatest s.started it = true ∧ it.payload = .body (.rule r) ∧
+        r.objects true st (s.rowsFor a.sender.who a.place) = true) ∨
+      (∃ r ∈ (policyFor base s a).globalRules, r.objects true st none = true)) →
+    judge Table.v3 base s a ≠ .taken
 
 end Machine.Laws

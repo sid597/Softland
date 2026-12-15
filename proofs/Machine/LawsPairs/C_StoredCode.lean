@@ -190,6 +190,19 @@ def rowOf (v : Nat) : Start := firstStart (rowIn 520 (me 4) 5 372 1 v)
 -- on the machine: D may write on part 5 and may not see it; the judge gives
 -- the refusers no rows for her and the part's rows for A
 #guard Table.v3.code.rulesBySee
+-- break 7a: bigRowsAtMost 5 0 on a row of 3 says nothing for any rows, and
+-- she who may not see runs it; on a row of 9 some rows make it refuse
+#guard !(Rule.bigRowsAtMost 5 0).objects true (rowOf 3) none &&
+  !(Rule.bigRowsAtMost 5 0).says (rowOf 3) (.value 3) []
+#guard (Rule.bigRowsAtMost 5 0).objects true (rowOf 9) none &&
+  (Rule.bigRowsAtMost 5 0).says (rowOf 9) (.value 9) []
+-- break 7b: D's row of 9, to which the part's latest rule objects, is not
+-- taken; her row of 3, to which no rule objects, is
+#guard let s := (run .v3 b0 lane3 [dWrite, bigRule]).state
+  (find s.started 511).any (isLatest s.started) &&
+    (Rule.bigRowsAtMost 5 0).objects true (rowOf 9) (s.rowsFor (.person 4) (.part 5)) &&
+    judge .v3 b0 s (row 521 (me 4) 5 372 9) == R .rule &&
+    judge .v3 b0 s (row 520 (me 4) 5 372 3) == T
 #guard verdicts .v3 b0 lane3 ([dWrite, bigRule] ++ dRows) == [T, T, T, R .rule]
 #guard let s := (run .v3 b0 lane3 [dWrite, bigRule]).state
   (viewOf .v3 s (row 521 (me 4) 5 372 9)).rows == none &&
