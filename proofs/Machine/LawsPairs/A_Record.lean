@@ -8,6 +8,14 @@ open Machine.Pairs
 
 /-! ## A. The record -/
 
+/-- A gives D see and write on part 5, without the right to give; D lends
+agent 9 write on part 5 from it (law 60, as `Edition2Pairs.f014`). -/
+def agGive : Act := give 372 (me 1) 101 (.person 4) ⟨5, true, true, false⟩
+def agLend : Act := lend 302 (me 4) 372 (.agent 9) ⟨5, false, true, false⟩
+/-- The base where agent 9 is D's, and where it is C's. -/
+def agentsD : BaseRecord := [{ pol0 with agents := [(9, 4)] }]
+def agentsC : BaseRecord := [{ pol0 with agents := [(9, 3)] }]
+
 -- everyJudgedActIsKept: a refused act is kept with its refusal, the point it
 -- was judged at and its root person; a taken act likewise; an act that is only
 -- answered adds nothing
@@ -17,10 +25,21 @@ open Machine.Pairs
 -- the point that is kept is the point the act was judged at, not its stamp
 #guard ((run .v3 b5 lane3 (hSeen₂ ++ [blindRow])).record.getLast?.map
   (fun j => (j.verdict, j.act.stamp, j.point))) == some (R .limit, {}, { base := 1 })
+-- judged by the state before it: the line's own answer is the gate's verdict
+-- on its state, for a new id, its own, whose cause is true; and v3 keeps ids
+#guard Table.v3.idsOnce && aRow.idOk && (lineOf [g1]).held aRow.id == none &&
+  (lineOf [g1]).causeOk aRow
+#guard (lineOf [g1]).answer .v3 b0 aRow == .judged (judge .v3 b0 (lineOf [g1]).state aRow)
+-- once: a held id is not judged again, the same act or another thing
+#guard (lineOf [g1, aRow]).step .v3 b0 aRow == lineOf [g1, aRow] &&
+  (lineOf [g1, aRow]).step .v3 b0 aRow' == lineOf [g1, aRow]
+-- the twin: where the table keeps no ids, the second is judged and kept
+#guard (run .page b0 lane3 [aRow, aRow]).record.length == 2
 
 /-- The state that the record alone gives: the fold of its taken acts. -/
 def refold (s : State) (l : Line) : State :=
-  (l.record.filter (fun j => j.verdict == .taken)).foldl (fun st j => st.take j.act j.point) s
+  (l.record.filter (fun j => j.verdict == .taken)).foldl
+    (fun st j => st.take j.act j.point j.root) s
 
 -- theStateIsAFoldOfTheTakenActs: the record gives the state back, with the
 -- clocks; the fold of every act, the refused among them, does not
@@ -33,6 +52,16 @@ def refold (s : State) (l : Line) : State :=
 -- also where a refused act came through a door that stamped a later point
 #guard refold lane3 (lineOf [g1, { dRow with stamp := { base := 3 } }]) ==
   stateOf [g1, { dRow with stamp := { base := 3 } }]
+-- with an agent counted through the base's agents, the kept root is needed
+#guard refold lane3 (run .v3 agentsD lane3 [agGive, agLend]) ==
+  (run .v3 agentsD lane3 [agGive, agLend]).state
+-- the gate run again over the record's acts gives the same line; a history
+-- with repeats and an act under another's id gives its record back
+#guard [[g1, dRow, aRow, dRow, aRow'], [dAsA, aRow, dAsA], [g1, dRow, g2, g3, endG, aRow]].all
+  (fun h => run .v3 b0 lane3 ((run .v3 b0 lane3 h).record.map (·.act)) == run .v3 b0 lane3 h)
+-- the twin: the taken acts alone, run again, do not give the record back
+#guard run .v3 b0 lane3 (((run .v3 b0 lane3 [g1, dRow, aRow]).record.filter
+  (·.verdict == .taken)).map (·.act)) != run .v3 b0 lane3 [g1, dRow, aRow]
 
 /-- A's setting on part 5, through a door that stamped base point 1. -/
 def setAt1 : Act := control 373 (me 1) 101 5 .setting (.num 1) { base := 1 }
@@ -49,6 +78,11 @@ def setAt1 : Act := control 373 (me 1) 101 5 .setting (.num 1) { base := 1 }
   reachedOf (stateOf [here 366 1 101, setAt1]) .fixed == {}
 -- a refused act moves no clock
 #guard reachedOf (stateOf [{ dRow with stamp := { base := 3 } }]) (.part 5) == {}
+#guard (step .v3 b0 lane3 { dRow with stamp := { base := 3 } }) == (lane3, R .backed)
+-- what a taken act ends sits at its own place: G's end is taken on part 5
+#guard (step .v3 b0 (stateOf [g1, g2, g3]) endG).2 == T &&
+  endG.ends.all (fun e => ((find (stateOf [g1, g2, g3]).started e).map (·.place)).all
+    (· == endG.place))
 
 -- anActIsJudgedAtTheLaterOfItsStampAndItsPlace: part 5 has reached point 1.
 -- A row into part 5 that is stamped 0 is judged at 1, and one stamped 2 at 2.
@@ -58,6 +92,13 @@ def setAt1 : Act := control 373 (me 1) 101 5 .setting (.num 1) { base := 1 }
   judgingPoint .v3 (stateOf [setAt1]) { aRow with stamp := { base := 2 } } == { base := 2 }
 #guard judgingPoint .v3 (stateOf [setAt1]) (rowIn 506 (me 1) 6 101 1) == {} &&
   judgingPoint .v3 (stateOf [setAt1]) (here 366 1 101) == {}
+-- the verdict reads the stamp only through that point: aRow stamped 0 or 1
+-- on part 5 at point 1 gets one verdict; and v3 reads sign-ins at that point
+#guard Table.v3.signInAtJudging &&
+  judgingPoint .v3 (stateOf [setAt1]) { aRow with stamp := { base := 1 } } ==
+    judgingPoint .v3 (stateOf [setAt1]) aRow &&
+  judge .v3 b0 (stateOf [setAt1]) { aRow with stamp := { base := 1 } } ==
+    judge .v3 b0 (stateOf [setAt1]) aRow
 #guard verdicts .v3 [pol0, { pol0 with ways := [7] }] lane3
   [setAt1, rowIn 506 (me 1 8) 6 101 1, rowIn 507 (me 1 8) 5 101 1] == [T, T, R .backed]
 -- a table that judges a writer who may not see at her own stamp is another
@@ -93,6 +134,16 @@ def sAt1 : State := (run .v3 b5 lane3 hSeen₂).state
   (addOwner 4 false [811, 812]) == T
 #guard verdictAfter .v3 [{ pol0 with signedIn := [1, 2, 3] }] lane3
   ((passTwo (addOwner 4 false)).take 2) (addOwner 4 false [811, 812]) == R .code
+
+
+-- the act on a part reads the base's record of agents: D's lend is taken
+-- where agent 9 is hers and refused where it is C's, with all else the same.
+-- So the statement asks the agents to agree (edition 2, law 60)
+#guard agLend.place.isPart && agentsD.length == agentsC.length &&
+  verdicts .v3 agentsD lane3 [agGive, agLend] == [T, T] &&
+  verdicts .v3 agentsC lane3 [agGive, agLend] != [T, T]
+#guard (agentsD.head?.map (fun p => p.makers.filter (·.2.1 == agLend.sender.who))) ==
+  (agentsC.head?.map (fun p => p.makers.filter (·.2.1 == agLend.sender.who)))
 
 /-- The base and two lanes: the lane of three with its timer on, and the lane
 of three. -/
@@ -130,6 +181,7 @@ def order₃ : List Arrival :=
 
 -- aSecondRunGivesTheSameTables: two orders that keep each line's own order
 -- give every line the same record and state
+#guard decide ((w0.lanes.map (·.1)).Nodup)
 #guard order₁.filterMap Arrival.baseAct? == order₂.filterMap Arrival.baseAct?
 #guard [1, 2].all (fun n =>
   order₁.filterMap (Arrival.laneAct? n) == order₂.filterMap (Arrival.laneAct? n))
@@ -150,6 +202,15 @@ def order₃ : List Arrival :=
 -- change nothing
 #guard run .v3 b0 lane3 ([g1, dRow, aRow] ++ [dRow]) == run .v3 b0 lane3 [g1, dRow, aRow]
 #guard run .v3 b0 lane3 ([g1, dRow, aRow] ++ [aRow]) == run .v3 b0 lane3 [g1, dRow, aRow]
+-- through a door that stamped it anew it is answered with the kept verdict;
+-- another thing under the same id gets a word; neither changes the line
+#guard (lineOf [g1, dRow, aRow]).answer .v3 b0 { dRow with stamp := { base := 3 } } ==
+  .again (R .backed)
+#guard aRow'.id == aRow.id && aRow'.idOk &&
+  (lineOf [g1, dRow, aRow]).answer .v3 b0 aRow' == .used &&
+  run .v3 b0 lane3 [g1, dRow, aRow, aRow'] == run .v3 b0 lane3 [g1, dRow, aRow] &&
+  run .v3 b0 lane3 [g1, dRow, aRow, { dRow with stamp := { base := 3 } }] ==
+    run .v3 b0 lane3 [g1, dRow, aRow]
 -- an act under an id that is not its sender's own uses no id, and is judged
 -- again each time; and where the line reads no record, a resend is judged again
 #guard !dAsA.idOk && (run .v3 b0 lane3 [dAsA, dAsA]).record.length == 2

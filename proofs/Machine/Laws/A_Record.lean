@@ -7,23 +7,38 @@ namespace Machine.Laws
 /-- Laws 2, 54. "Every act is judged once, by the state before it, and is kept
 whether taken or refused." An act that the line judges is added to the record,
 taken or refused, with its verdict, the point it was judged at and the root
-person it is counted to. `refusedChangesNothing` lets a refused act leave the
-record as it was; this does not. Claimed for every table. -/
+person it is counted to (through the base's record of agents at that point,
+law 60). "Judged by the state before it": an act whose id is new to the line,
+its own and whose cause is true to the record is judged by the three
+functions on the line's state as it stands, and on nothing else; where the
+table keeps no ids, every act is. "Once": an act under an id of its sender's
+own that the line holds is not judged again and changes nothing.
+`refusedChangesNothing` lets a refused act leave the record as it was; this
+does not. Claimed for every table. -/
 def everyJudgedActIsKept : Prop :=
-  ∀ (t : Table) (base : BaseRecord) (l : Line) (a : Act) (v : Verdict),
-    l.answer t base a = .judged v →
-    (l.step t base a).record =
-      l.record ++ [⟨a, v, judgingPoint t l.state a, actRoot a l.state.started⟩]
+  ∀ (t : Table) (base : BaseRecord) (l : Line) (a : Act),
+    (∀ v : Verdict, l.answer t base a = .judged v →
+      (l.step t base a).record =
+        l.record ++ [⟨a, v, judgingPoint t l.state a,
+          actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩]) ∧
+    ((t.idsOnce = false ∨ (a.idOk = true ∧ l.held a.id = none ∧ l.causeOk a = true)) →
+      l.answer t base a = .judged (judge t base l.state a)) ∧
+    (t.idsOnce = true → a.idOk = true → l.held a.id ≠ none → l.step t base a = l)
 
 /-- Laws 1, 2, 4. "A second run of the gates over the depots gives the same
 tables." What the three functions read is a fold of the acts that the record
-holds as taken, each at the point the record kept for it: the record alone
-gives the tables back. Claimed for every table. -/
+holds as taken, each at the point and counted to the root person the record
+kept for it: the record alone gives the state back. And the gate run again
+over the acts the record holds, in its order, gives the same line, record and
+state: the verdicts and points kept are the gate's own, not trusted. Claimed
+for every table, for a lane; the base's own line is not claimed here (a
+repeat it answers still adds a base point where `pointsOnChange` is off). -/
 def theStateIsAFoldOfTheTakenActs : Prop :=
   ∀ (t : Table) (base : BaseRecord) (s : State) (h : List Act),
     (run t base s h).state =
       ((run t base s h).record.filter (fun j => j.verdict == .taken)).foldl
-        (fun st j => st.take j.act j.point) s
+        (fun st j => st.take j.act j.point j.root) s ∧
+    run t base s ((run t base s h).record.map (·.act)) = run t base s h
 
 /-- Laws 7, 57 (**pending step 0: law 57**; the law's "or the fixed path" was
 not put to Sid; and **L27**, which would let the making act start one lend on
@@ -32,28 +47,39 @@ point and rules edition it has judged by"; "the fixed path keeps its own";
 law 21, "a challenge starts at the later of that clock and its own door
 stamp". A taken act starts its items at its own place, each with the point the
 act was judged at. Its place's clock becomes that point, and no other place's
-clock moves. Claimed for every table that judges at the later of the stamp and
-the place's clock. -/
+clock moves; claimed for every table that judges at the later of the stamp and
+the place's clock. What it ends sits at its own place, and nothing else is
+ended; claimed for `Table.v3` and `Table.page` (a table whose kinds sit
+anywhere is another machine). A refused act moves no clock and writes
+nothing; claimed for every table. -/
 def aTakenActWritesOnlyAtItsOnePlace : Prop :=
   ∀ (t : Table) (base : BaseRecord) (s : State) (a : Act),
-    t.blindAtOwnStamp = false → (step t base s a).2 = .taken →
-    (step t base s a).1.started =
-      s.started ++
-        a.starts.map (fun st => { st with place := a.place, stamp := judgingPoint t s a }) ∧
-    reachedOf (step t base s a).1 a.place = judgingPoint t s a ∧
-    ∀ pl, pl ≠ a.place → reachedOf (step t base s a).1 pl = reachedOf s pl
+    ((t.blindAtOwnStamp = false → (step t base s a).2 = .taken →
+      (step t base s a).1.started =
+        s.started ++
+          a.starts.map (fun st => { st with place := a.place, stamp := judgingPoint t s a }) ∧
+      reachedOf (step t base s a).1 a.place = judgingPoint t s a ∧
+      ∀ pl, pl ≠ a.place → reachedOf (step t base s a).1 pl = reachedOf s pl) ∧
+    ((t = Table.v3 ∨ t = Table.page) → (step t base s a).2 = .taken →
+      (step t base s a).1.ended = s.ended ++ a.ends ∧
+      ∀ e ∈ a.ends, ∀ it : Item, find s.started e = some it → it.place = a.place) ∧
+    ((step t base s a).2 ≠ .taken → (step t base s a).1 = s))
 
 /-- Law 7 (**pending L22**, for the base's policy and a person's record, which
 are places of a session's). "And never judges below them: an act is judged at
 the later of its own stamps and what its part has reached. The fixed path
 keeps its own." In every state, the point an act is judged at is the later of
 its own stamp and the clock of its own place. No other place's clock moves it,
-and nothing else of the state does: not what its sender may see.
-`theFixedPathIsNotTheSendersChoice` says it of a taken act of the fixed path.
-Claimed for `Table.v3`. -/
+and nothing else of the state does: not what its sender may see. And the
+verdict reads the act's stamp only through that point: the same act under
+another stamp that gives the same point gets the same verdict, whatever the
+base. `theFixedPathIsNotTheSendersChoice` says it of a taken act of the fixed
+path. Claimed for `Table.v3`. -/
 def anActIsJudgedAtTheLaterOfItsStampAndItsPlace : Prop :=
-  ∀ (s : State) (a : Act),
-    judgingPoint Table.v3 s a = a.stamp.later (reachedOf s a.place)
+  ∀ (base : BaseRecord) (s : State) (a : Act) (st : Stamp),
+    judgingPoint Table.v3 s a = a.stamp.later (reachedOf s a.place) ∧
+    (judgingPoint Table.v3 s { a with stamp := st } = judgingPoint Table.v3 s a →
+      judge Table.v3 base s { a with stamp := st } = judge Table.v3 base s a)
 
 /-- Laws 3, 7, 30, 32. "A verdict reads only its own lane's past, the base's
 policy at the point the act is judged at"; "never judges below them". Of the
@@ -70,11 +96,16 @@ sign-in standing, her keys and any right to make lanes, as the base holds them
 at that point." Of the base's record of persons a verdict reads nothing for an
 act on a part. For any other act it reads only the persons the act names: its
 sender, each person it starts an ownership for, and each person who holds a
-seat of an owner state it says. Claimed for `Table.v3`. -/
+seat of an owner state it says. Of the base's record of agents (law 60) it
+may read all, and of the rights to make lanes, those its sender holds (law
+55, an agent in its draft). Claimed for `Table.v3`. -/
 def aVerdictReadsOnlyThePersonsItNames : Prop :=
   ∀ (base base' : BaseRecord) (s : State) (a : Act),
     Policy.sameFor (if a.place.isPart then [] else a.persons)
       (policyFor base s a) (policyFor base' s a) →
+    (policyFor base s a).agents = (policyFor base' s a).agents →
+    (policyFor base s a).makers.filter (fun m => m.2.1 == a.sender.who) =
+      (policyFor base' s a).makers.filter (fun m => m.2.1 == a.sender.who) →
     judge Table.v3 base s a = judge Table.v3 base' s a
 
 /-- Laws 3, 4, 5. "Lanes have no order between them"; "a second run of the
@@ -84,9 +115,11 @@ each line's own order. An act that the core's runner sends is an act of the
 lane it lands in. If in both orders every act that arrives at a lane finds the
 base point it is judged at, both orders give every line the same record and
 the same state. `lanesDoNotReadEachOther` says this with the base standing
-still; here the base moves. Claimed for every table. -/
+still; here the base moves. Each lane has its own number. Claimed for every
+table. -/
 def aSecondRunGivesTheSameTables : Prop :=
   ∀ (t : Table) (w : Whole) (h₁ h₂ : List Arrival),
+    (w.lanes.map (·.1)).Nodup →
     h₁.filterMap Arrival.baseAct? = h₂.filterMap Arrival.baseAct? →
     (∀ n, h₁.filterMap (Arrival.laneAct? n) = h₂.filterMap (Arrival.laneAct? n)) →
     w.pointsExist t h₁ = true → w.pointsExist t h₂ = true →
@@ -94,13 +127,18 @@ def aSecondRunGivesTheSameTables : Prop :=
 
 /-- Laws 4, 42, 54 (**pending L25**, for a refused act: that it uses up its
 id). "So a second run does not fire it twice." On a second run
-the core's runner sends again what it sent before. An act that arrives again,
-at any later point, under an id of its sender's own that the line has met,
-changes nothing: neither the record nor the state. Claimed for every table
-that reads its record first. -/
+the core's runner sends again what it sent before. Whatever arrives later
+under an id of its sender's own that the line has met, through a door that
+stamped it anew or with other content, changes nothing: neither the record
+nor the state. The same act is answered with the verdict that was kept;
+another thing under that id gets a word. Claimed for every table that reads
+its record first. -/
 def aResendChangesNothing : Prop :=
-  ∀ (t : Table) (base : BaseRecord) (s : State) (h : List Act) (a : Act),
-    t.idsOnce = true → a.idOk = true → a ∈ h →
-    run t base s (h ++ [a]) = run t base s h
+  ∀ (t : Table) (base : BaseRecord) (s : State) (h : List Act) (a a' : Act),
+    t.idsOnce = true → a.idOk = true → a ∈ h → a'.id = a.id → a'.idOk = true →
+    run t base s (h ++ [a']) = run t base s h ∧
+    ∃ j, (run t base s h).held a.id = some j ∧
+      (run t base s h).answer t base a' =
+        (if j.act.sent == a'.sent then .again j.verdict else .used)
 
 end Machine.Laws
