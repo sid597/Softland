@@ -73,7 +73,10 @@ All paths are from `/mnt/data/projects/Softland`. `R3` is
 - `R3/briefs/`: the briefs of run 3, `COMMON.md` first. Run 4's briefs are
   made from them (stage 0), not from nothing.
 - `R3/tools/`: `usage.py` (tokens, turns and waits of a session from its
-  transcript), `digest.py` (the core's digest), `ret.py`.
+  transcript), `digest.py` (the core's digest), `ret.py`. `ret.py` is run
+  3's return routine as it was: it holds run 3's paths and commits with a
+  bare `git commit`. This run's routine is the runner's own (rule 14); it
+  may start from `ret.py`, not use it as it is.
 - The harness: branch `path2/conformance`, worktree
   `/mnt/data/projects/Softland-path2-conformance`; `R3/harness.md` says how
   it is run and what its last run gave. The five builds, each on its
@@ -165,8 +168,13 @@ what the run records.
 14. **Every Claude worker is a subagent in Claude Code; agy is for neon
     only. A worktree for each build worker, and `git status` after every
     return.** As run 3's rules 11 and 12. Other sessions commit on `main`
-    while this run goes (the store's track): read `git log --oneline -3`
-    before each commit, and commit files by name.
+    while this run goes (the store's track). Before each commit, read
+    `git log --oneline -3`, and put the paths in the commit itself:
+    `git add -- <paths> && git commit -m "…" -- <paths>`. A bare
+    `git commit` after `git add` takes whatever another session staged a
+    moment before; the paths after `--` keep it out. In `git status`, a
+    path of the store's track (the list under "What not to touch") is
+    theirs: it is not a worker's breach, and it is never staged.
 
 ## The stages
 
@@ -179,7 +187,8 @@ what the run records.
   (no such file). If the command is refused, the setting is on. If it is
   asked, or runs, the launch is wrong: the runner says so and stops.
 - *The tree* (sonnet). `git status` is clean apart from
-  `proofs/Softland/M1/Scratch.lean`; `lake build Machine` is green with
+  `proofs/Softland/M1/Scratch.lean` and the store track's paths (rule 14),
+  which other sessions may be writing; `lake build Machine` is green with
   run 3's counts. `R4/core-digest.md`, by `R3/tools/digest.py`.
 - *The briefs* (opus, high; one session). `R4/briefs/`, one file each,
   made from `R3/briefs/` and this page: `COMMON.md` with rules 6, 7, 11 and
@@ -263,8 +272,12 @@ with the frozen core, from its diff.
 **Stage 3. The statements, as one workflow** (at most 60 agents; at most
 16 run at a time). The runner loads the `workflow-authoring` skill and
 writes the script. Ten pipelines: the small sections go in pairs (S with J,
-H with I, T with U). One section runs first as the pilot, started alone,
-and the budgets of the rest are set from it.
+H with I, T with U). The pilot is the first step (the mend) of one
+section, started alone, as in run 3 (E's mend, 5 minutes); the budgets of
+the rest are set from it. Before the workflow starts, the runner counts
+its agents at the worst case: every step of every pipeline, the contract
+and D's parts. If that passes 60, D's six stuck statements and the older
+75 run as subagents beside the workflow, not in it.
 
 - *The contract* (opus, high; 60 minutes; started when the workflow
   starts). `proofs/Machine/Contract.lean` (rule 5), and the proofs of the
@@ -360,10 +373,16 @@ worktree; beside stages 1 to 3 where a step does not need the frozen core).
   another session has made either, it is not made again.
 - *Now:* every guard of `Edition2Pairs.lean`, and after the freeze of
   `Edition3Pairs.lean`, and the history of each `_false` theorem, become
-  histories of the harness's sentence 8. The cases that the builds
-  generate carry no record of agents in the base today (`R3/harness.md`);
-  where a build's generator can, it gains agents, draft lanes and
-  narrowings.
+  histories of the harness's sentence 8.
+- *Now, and required:* the generated cases gain the base's record of whose
+  agent an agent is (law 60), draft lanes and narrowings. Today the
+  generator's policy (`pol0` in `proofs/compare/src/softland/compare/conform/gen.clj`,
+  conformance worktree) holds no such record, no draft lane is ever made,
+  and an agent appears only as a bare name (`:agent.9`, `:agent.10`); yet
+  14 of the 37 lines of `R3/next-edition.md` name an agent or a draft
+  lane. Both sides of the harness take the change: the case, and the
+  machine's reading of it. Each build's sentence draws such cases, and
+  their count is reported on its own.
 - *After the freeze:* the harness is refreshed to the frozen core (by
   `git archive`, as in run 3), and each of B to F mends to it from its list
   (`R4/builds-lists.md`), done when its own sentence is green, which it
@@ -371,13 +390,22 @@ worktree; beside stages 1 to 3 where a step does not need the frozen core).
 - If the branch `path2/act-door` holds brief A's build when this stage
   starts, the harness gains a sentence for it (the id's check, what was
   sent, a resend). If not, the page says that A's sentence is still to
-  come. Nothing on that branch is changed.
+  come. Nothing on that branch is changed. Its worktree is not among this
+  run's working directories: read the branch from the main tree, with
+  `git show path2/act-door:<path>`.
 
 **Stage 6. Gate 2, and the page for Sid** (the runner; sonnet at high for
 the page; 20 minutes).
 
 - The runner runs `lake build Machine` and the harness, and reads the
   counts.
+- *The forms, across the two tracks* (opus, high; read-only on the store
+  track's page). Every field of `Act` that the frozen core reads, the new
+  ones as `R4/mend-report.md` lists them, is held against the act form in
+  `R4/shapes.md`. A field the stored act does not keep is a gap in gate
+  line 3: by law 4 a second run of the gates judges from what the depot
+  holds. If `R4/shapes.md` is not on `main` yet, the page says that this
+  check waits for it.
 - `R4/costs.md`, by `R3/tools/usage.py`, beside run 3's figures and the
   targets below.
 - New points go into `R3/ledger.md` under "Run 4's rows", each with a
@@ -396,12 +424,14 @@ lines, each from a command the runner ran itself.
    `Edition3Pairs.lean` passes. No statement is proved false of the core.
    Each stuck statement has its reason.
 2. **The harness.** B to F: no difference from the machine, on the
-   generated cases and on the histories of stage 5. The whole step differs
+   generated cases (those with agents, draft lanes or narrowings counted
+   on their own) and on the histories of stage 5. The whole step differs
    only where a check is not built yet (the sign-in, a key's signature,
    the making of a lane), and those are counted.
 3. **The forms.** A list, law by law: stated on the forms the core holds,
-   or not statable, with the field that is missing. Sid's yes on the forms
-   reads this list.
+   or not statable, with the field that is missing; and every field of
+   `Act` that the frozen core reads and the act form in `R4/shapes.md` does
+   not keep (stage 6). Sid's yes on the forms reads this list.
 
 Reported beside the gate, and not a line of it:
 
@@ -442,8 +472,8 @@ reason, and is not a reason to cut a check.
 - A brief is a file under `R4/briefs/`, and a session is started with one
   sentence that names it.
 - At a return it does five things and no more: reads `git status` as
-  rule 14 says, runs the judge itself, commits the files by name, appends
-  a line to `R4/START.md`, starts whatever can now start.
+  rule 14 says, runs the judge itself, commits the files by name as rule
+  14 says, appends a line to `R4/START.md`, starts whatever can now start.
 - When a slot is free and something could start on what is on disk, it
   starts it.
 - A session that has run one and a half times its budget is looked at; if
@@ -464,18 +494,19 @@ his, by ledger id.
 - `proofs/LAWS.md` and `proofs/PASS-3.md`. This run writes no law and
   answers no question.
 - `proofs/Fusion/`.
-- Anything under `src-store/` on `main`; briefs A and H; the branch
-  `path2/act-door` and its worktree; the files under `R4/track-s/`,
-  `R4/shapes.md`, `R4/builds/`, `R4/H-design.md` and
-  `R4/review-fix-branches.md`. Other sessions write these while this run
-  goes.
+- Anything under `src-store/` on `main`; briefs A and H; the branches
+  `path2/act-door` and `path2/module-probes` and their worktrees; the
+  files under `R4/track-s/`, `R4/shapes.md`, `R4/builds/`,
+  `R4/H-design.md` and `R4/review-fix-branches.md`. Other sessions write
+  these while this run goes.
 - The branches `fix/auth-before-first-act`, `fix/auth-and-deploy-readiness`
   and `fix/store-confirmed-bugs`.
 - The older trees under `proofs/` that this page does not name.
 - No merge into `main`, no `git merge` between build branches, no push. A
   worker in the main tree neither stages nor commits; the runner commits,
-  files by name, never `git add -A` and never `git add proofs/`. A builder
-  commits only in its own worktree. No attribution line in a commit.
+  files by name with the paths in the commit (rule 14), never `git add -A`
+  and never `git add proofs/`. A builder commits only in its own worktree.
+  No attribution line in a commit.
 - Never read `src/app/server/env.clj` or a `.env` file. The shell is zsh.
 
 ## The judge

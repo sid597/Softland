@@ -1,4 +1,4 @@
-Model opus, effort high. Open with `claude --model opus --effort high` in `/mnt/data/projects/Softland`, then type `Read and execute src/proposal/waist1-machine-2026-12-15/run-4/track-s/S1-shapes-and-brief-A.md`. It waits on nothing. It runs beside run 4 and beside S3 and S4.
+Model opus, effort high. Start it with its launcher: `/mnt/data/projects/Softland/src/proposal/waist1-machine-2026-12-15/run-4/track-s/launch S1` (`launch S1 --print` shows the command and starts nothing). The launcher starts Claude Code in auto mode, with settings for this session alone that refuse a question nobody answers (`denyInsteadOfPrompting`), and sends the line `Read and execute src/proposal/waist1-machine-2026-12-15/run-4/track-s/S1-shapes-and-brief-A.md`. It waits on nothing. It runs beside run 4 and beside S3 and S4. S2 waits on it.
 
 # S1 · The stored forms as fixed, and brief A written again
 
@@ -49,6 +49,9 @@ builds only what he answered.
   what an act stands on; the fifth stamp of the door (law 5).
 - `src/proposal/waist1-machine-2026-12-15/audit-act-door.md`: what
   `act.clj` and the door do today.
+- `proofs/Machine/Core.lean`, edition 2, frozen at `d7a609cc`: the core's
+  `Act` and its ids, for the table of fields below. Read it; change
+  nothing under `proofs/`.
 - `R3/next-edition.md`: the lines that bear on a form (the digest's type;
   what the digest covers, `:based-on` among it; a resend signed with
   another key; the lane inside a picked id). They are the core's to mend;
@@ -63,10 +66,11 @@ builds only what he answered.
 - the law or laws that hold it;
 - the answer that fixed it, by its id (answer n, Q n, R n), not retold;
 - which brief builds it (A or H);
+- for the act: which field of the core's `Act` each stored field carries;
 - every law that speaks of the form, and whether that law can be stated on
   the form as written. A law that cannot is a finding, listed at the top.
 
-At the top, three short lists:
+At the top, four short lists:
 
 - **Forms with no answer that the first kept act needs.** None is
   expected. If there is one, stop after this page and bring it to Sid with
@@ -79,6 +83,11 @@ At the top, three short lists:
   the hash of an id takes the kind of id as an input, so that an id of one
   kind is never an id of another (a lane's and an agent's take the same
   two inputs).
+- **Fields the judge reads that the stored act does not keep:** each field
+  of the core's `Act` (edition 2) that no stored field carries. None is
+  expected. Run 4 holds edition 3's new fields against the same table (its
+  stage 6): by law 4 a second run of the gates judges from what the depot
+  holds.
 
 Leave `R2/shapes.md` as it is but for one line at its top that points to
 the new page.
@@ -104,8 +113,9 @@ touch. Changes to carry:
 - `R4/shapes.md` and `R4/builds/A.md` exist and are committed on `main`,
   each by its path, with the one line added to `R2/shapes.md`.
 - Your last reply: whether any form on the road to act 1 has no answer;
-  the laws that cannot be stated on a form, if any; what changed in brief
-  A against run 2's.
+  the laws that cannot be stated on a form, if any; the fields of the
+  core's `Act` that the stored act does not keep, if any; what changed in
+  brief A against run 2's.
 
 ## What not to touch
 
@@ -114,7 +124,14 @@ touch. Changes to carry:
   carries your result.
 - The files of run 4's runner under `R4/` (`START.md`, `briefs/`,
   `sections/`, `cause-map.md` and the like).
-- Other sessions commit on `main` while you work: read
-  `git log --oneline -3` and `git status --short` before each commit, and
-  stage your own paths by name. No push, no merge, no attribution line.
+- Other sessions commit on `main` while you work. Before each commit read
+  `git log --oneline -3` and `git status --short`, and put your paths in
+  the commit itself: `git add -- <paths> && git commit -m "…" -- <paths>`.
+  A bare `git commit` after `git add` takes whatever another session
+  staged a moment before. No push, no merge, no attribution line.
+- No `rm`, `rmdir`, `unlink`, `git checkout`, `git restore`, `git reset`,
+  `git clean`, `git branch -d` or `-D`, `git stash drop` or `clear`. Sid's
+  settings ask about each, and this session refuses what they would ask,
+  so such a command stops your step. A scratch file is left or written
+  over.
 - Never read `src/app/server/env.clj` or a `.env` file.

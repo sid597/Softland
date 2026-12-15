@@ -1,4 +1,4 @@
-Model fable, effort xhigh. Open with `claude --model fable --effort xhigh` in `/mnt/data/projects/Softland`, then type `Read and execute src/proposal/waist1-machine-2026-12-15/run-4/track-s/S3-brief-H-design.md`. It waits on nothing. It runs beside run 4 and beside S1 and S4. It ends by bringing Sid one page and the questions that are his.
+Model fable, effort xhigh. Start it with its launcher: `/mnt/data/projects/Softland/src/proposal/waist1-machine-2026-12-15/run-4/track-s/launch S3` (`launch S3 --print` shows the command and starts nothing). The launcher makes this session's worktree, `/mnt/data/projects/Softland-path2-module-probes`, on a new branch `path2/module-probes` from `fix/store-confirmed-bugs`, and the folder for kept output, `/mnt/data/projects/research/softland/path2-module/`; it starts Claude Code in auto mode with both among its working directories and with settings for this session alone that refuse a question nobody answers (`denyInsteadOfPrompting`), and sends the line `Read and execute src/proposal/waist1-machine-2026-12-15/run-4/track-s/S3-brief-H-design.md`. It waits on nothing. It runs beside run 4 and beside S1 and S4. It ends by bringing Sid one page and the questions that are his.
 
 # S3 · Brief H's design, its probes and the number of tasks
 
@@ -86,7 +86,15 @@ assumed.
   verdict and its writes, with the pure parts behind it, so that an
   edition of the judge is changed without a change to the topology. What a
   change of edition does to acts already judged (the rules-edition stamp,
-  laws 5 and 7).
+  laws 5 and 7). Law 6 is the seam's hardest requirement: an old act keeps
+  its answer when the code changes, and every shipped rules edition stays
+  runnable. With law 4, the module keeps every shipped edition of the
+  judge and picks one by the act's stamp, on a second run of the gates
+  too.
+- Where a read that the judge needs is costly on Rama, the page says so,
+  with the cost measured or reasoned, as a row for the ledger. The design
+  does not change what the judge decides: the machine is the judge's
+  reference, and a difference between the two is settled in the ledger.
 - One act, one event, on its lane's task; a second run of the gates gives
   the same tables (law 4); an act that arrives again (law 54).
 - What a gate does with a stamp ahead of its task's copy of the base.
@@ -102,9 +110,11 @@ into the page. Run `design-pitfalls` over it before it reaches Sid.
 
 **2. The probes and the number of tasks.** Brief H's step 1: four probes
 on the in-process cluster with a stand-in gate, the fourth with 32 tasks
-and with 64. Work in a worktree of its own:
-
-    git worktree add -b path2/module-probes /mnt/data/projects/Softland-path2-module-probes fix/store-confirmed-bugs
+and with 64. Work in the worktree the launcher made,
+`/mnt/data/projects/Softland-path2-module-probes` (branch
+`path2/module-probes`, from `fix/store-confirmed-bugs`). If it is not
+there, stop and say so: a worktree made after the start is not among your
+working directories, and this session refuses what it would ask.
 
 Cluster runs go behind the one lock, with `flock`:
 `src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock`.
@@ -148,9 +158,16 @@ pick: it gets a default that is data.
 - No code of the module itself: brief H's steps 2 to 7 are run 5's.
 - `NOW.md` and `R3/ROADMAP.md`, and the files of run 4's runner under
   `R4/`.
-- Other sessions commit on `main` while you work: read
-  `git log --oneline -3` and `git status --short` before each commit, and
-  stage your own paths by name. No push, no merge, no attribution line.
+- Other sessions commit on `main` while you work. Before each commit read
+  `git log --oneline -3` and `git status --short`, and put your paths in
+  the commit itself: `git add -- <paths> && git commit -m "…" -- <paths>`.
+  A bare `git commit` after `git add` takes whatever another session
+  staged a moment before. No push, no merge, no attribution line.
+- No `rm`, `rmdir`, `unlink`, `git checkout`, `git restore`, `git reset`,
+  `git clean`, `git branch -d` or `-D`, `git stash drop` or `clear`. Sid's
+  settings ask about each, and this session refuses what they would ask,
+  so such a command stops your step. A scratch file is left or written
+  over.
 - The shell is zsh. Never open a file under a `runs/` folder whose name
   begins `raw-`. Never read `src/app/server/env.clj` or a `.env` file;
   name an environment symbol, never its value.

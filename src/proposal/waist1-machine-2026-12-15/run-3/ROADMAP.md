@@ -128,8 +128,8 @@ later, and in the store that runs nothing has changed since 9 December.
 ╠══════════════════════════════════════════╣  ╠════════════════════════════════════════════╣
 ║ [NEXT] cause map: the 39 false and the   ║  ║ [NEXT] S1 shapes.md with your answers,     ║
 ║        34 faults, by cause fable xhigh   ║  ║        brief A written again opus high     ║
-║ [NEXT] core, edition 3, mended by        ║  ║ [NEXT] S2 brief A built: act + door, on    ║
-║        cause               opus max      ║  ║        its branch (after S1) opus xhigh    ║
+║ [NEXT] core, edition 3, mended by        ║  ║ [NEXT] S2 brief A (act + door) built,      ║
+║        cause               opus max      ║  ║        after S1 and S4       opus xhigh    ║
 ║ [NEXT] read before the freeze            ║  ║ [NEXT] S3 brief H: the design page, the    ║
 ║                            fable, neon   ║  ║        four probes, the number of tasks    ║
 ║ [NEXT] one Reached; the judge's          ║  ║        measured             fable xhigh    ║
@@ -141,7 +141,8 @@ later, and in the store that runs nothing has changed since 9 December.
 ║        break what changed  fable high    ║  ║        A9, B3a               opus xhigh    ║
 ║ [NEXT] neon once; arbiter  fable xhigh   ║  ║ [YOU]  you merge or turn each branch       ║
 ║ [NEXT] harness: counterexamples as       ║  ║                                            ║
-║        histories; E, F to defaults       ║  ║                                            ║
+║        histories; E, F to defaults;      ║  ║                                            ║
+║        agents, draft lanes in the cases  ║  ║                                            ║
 ╚══════════════════════════════════════════╝  ╚════════════════════════════════════════════╝
                     |                                              |
                     +------------------------+---------------------+
@@ -160,7 +161,9 @@ later, and in the store that runs nothing has changed since 9 December.
 === GATE 2: the line before act 1 is KEPT ==================================================
    machine   no statement proved false of the core; every stuck one has its reason
    harness   A to F and the module: no difference, on the counterexample histories too
-   forms     every law can be stated on the stored forms as built        [YOU] your yes
+             and on generated cases with agents, draft lanes and narrowings
+   forms     every law can be stated on the stored forms as built, and the
+             stored act keeps every field the judge reads of it          [YOU] your yes
 ============================================================================================
                                              |
                                              v
@@ -178,32 +181,40 @@ later, and in the store that runs nothing has changed since 9 December.
 ============================================================================================
 ```
 
-**What to start, and how.** Each prompt is a file; its first line says the
-model and the effort. Run 4, S1, S3 and S4 wait on nothing and can run at
-once. Paths are from this folder's parent.
+**What to start, and how.** Each session has a launcher, which starts it
+with settings for it alone and sends its first line; `--print` shows the
+command and starts nothing. The settings refuse a question nobody answers
+(`denyInsteadOfPrompting`) and add the folders the session works in: run 3
+lost about 40 minutes to one approval that nobody saw. Run 4, S1, S3 and
+S4 wait on nothing and can run at once. Paths are from this folder's
+parent.
 
 | What | Prompt | Start | Waits on |
 |---|---|---|---|
-| Run 4: the core's third edition | [run-4/OPENER.md](../run-4/OPENER.md) | `run-4/launch` (opus, high; it sends the first line) | nothing |
-| S1: the stored forms, brief A again | [S1](../run-4/track-s/S1-shapes-and-brief-A.md) | `claude --model opus --effort high` | nothing |
-| S2: brief A built | [S2](../run-4/track-s/S2-build-A.md) | `claude --model opus --effort xhigh` | S1 |
-| S3: brief H's design, probes, number of tasks | [S3](../run-4/track-s/S3-brief-H-design.md) | `claude --model fable --effort xhigh` | nothing |
-| S4: two branches reviewed | [S4](../run-4/track-s/S4-review-fix-branches.md) | `claude --model opus --effort xhigh` | nothing |
+| Run 4: the core's third edition | [run-4/OPENER.md](../run-4/OPENER.md) | `run-4/launch` (opus, high) | nothing |
+| S1: the stored forms, brief A again | [S1](../run-4/track-s/S1-shapes-and-brief-A.md) | `run-4/track-s/launch S1` (opus, high) | nothing |
+| S2: brief A built | [S2](../run-4/track-s/S2-build-A.md) | `run-4/track-s/launch S2` (opus, xhigh; makes its worktree) | S1 and S4: the launcher starts nothing until their pages are on `main` |
+| S3: brief H's design, probes, number of tasks | [S3](../run-4/track-s/S3-brief-H-design.md) | `run-4/track-s/launch S3` (fable, xhigh; makes its worktree) | nothing |
+| S4: two branches reviewed | [S4](../run-4/track-s/S4-review-fix-branches.md) | `run-4/track-s/launch S4` (opus, xhigh) | nothing |
 
-For S1 to S4 the line to type is `Read and execute` and the prompt's path
-from the repository's root. The launcher was run only with `--print`; no
-session has been started with it, and run 4's first step checks its own
-launch and stops if it is wrong.
+The launchers were run only with `--print`; no session has been started
+with one. Run 4's first step checks its own launch and stops if it is
+wrong.
 
 **What each next step is.**
 
 - **Run 4** mends the core by cause, reads it before the freeze, proves
   the statements through one definition of a reached state and one set of
   lemmas on the judge, and counts the breaks in two kinds. Its opener holds
-  what run 3's costs asked for.
-- **S1, then S2.** Brief A builds on `fix/store-confirmed-bugs`, which
-  changes four of A's files and is not merged; `main` has no commit under
-  the store since that branch left it.
+  what run 3's costs asked for. Its generated cases gain agents, draft
+  lanes and narrowings, and its last stage holds every field the frozen
+  core reads of an act against the act form of S1's page (gate 2's forms
+  line).
+- **S1 and S4, then S2.** Brief A builds on `fix/store-confirmed-bugs`,
+  which changes four of A's files and is not merged; `main` has no commit
+  under the store since that branch left it. S4 reviews that branch, so S2
+  waits for its verdict: a break in a file A changes is fixed, on his word,
+  before A builds on it.
 - **S3** does brief H's steps 0 and 1 and writes brief H again. Its build
   is run 5.
 - **S4** breaks the two branches that stand before act 1, so that he can
@@ -225,6 +236,15 @@ launch and stops if it is wrong.
 run 5. Here it stands below it, before the pre-launch: it is the line
 before act 1 is kept (his answer 1), and run 5 builds the store, which no
 longer waits on the gate.
+
+**Changed after a review of the prompts** (15 December, on his word,
+before any was started). Each store-track session starts from a launcher
+with settings for it alone. Commits on `main` name their paths in the
+commit itself. S2 waits on S4's verdict as well as on S1. Run 4's
+generated cases gain agents, draft lanes and narrowings, and its last
+stage holds the core's act fields against S1's act form. S3 holds law 6 at
+the seam. Run 4's pilot is one step of one section, and its workflow's
+agents are counted before it starts.
 
 **Where the counts are from** (all in this folder but the last two).
 

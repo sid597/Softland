@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Starts one session of the store's track (S1 to S4) with settings for that
+# session alone: a question nobody answers is refused (denyInsteadOfPrompting),
+# and the folders it works in are among its working directories. Sid's own
+# settings are not changed. Run 3 lost about 40 minutes to one approval that
+# nobody saw.
+#
+#   launch S1|S2|S3|S4            start the session
+#   launch S1|S2|S3|S4 --print    show what would run, and start nothing
+#
+# S2 waits on S1 and S4: it starts only once run-4/shapes.md,
+# run-4/builds/A.md and run-4/review-fix-branches.md are committed on main.
+# S2's and S3's worktrees are made here, before the session starts, so that
+# they are among its working directories from its first turn.
+set -euo pipefail
+
+ROOT=/mnt/data/projects/Softland
+R4=src/proposal/waist1-machine-2026-12-15/run-4
+ACT_DOOR=/mnt/data/projects/Softland-path2-act-door
+PROBES=/mnt/data/projects/Softland-path2-module-probes
+KEPT=/mnt/data/projects/research/softland/path2-module
+STORE_FIX=/mnt/data/projects/Softland-fix-store-confirmed-bugs
+AUTH_FIX=/mnt/data/projects/Softland-fix-auth-before-first-act
+BASE=fix/store-confirmed-bugs
+
+usage() { echo "usage: launch S1|S2|S3|S4 [--print]" >&2; exit 2; }
+S="${1:-}"
+MODE="${2:-}"
+case "$MODE" in ""|--print) ;; *) usage ;; esac
+case "$S" in
+  S1) MODEL=opus;  EFFORT=high;  PROMPT=S1-shapes-and-brief-A.md;  DIRS=() ;;
+  S2) MODEL=opus;  EFFORT=xhigh; PROMPT=S2-build-A.md;             DIRS=("$ACT_DOOR") ;;
+  S3) MODEL=fable; EFFORT=xhigh; PROMPT=S3-brief-H-design.md;      DIRS=("$PROBES" "$KEPT") ;;
+  S4) MODEL=opus;  EFFORT=xhigh; PROMPT=S4-review-fix-branches.md; DIRS=("$STORE_FIX" "$AUTH_FIX") ;;
+  *) usage ;;
+esac
+LINE="Read and execute $R4/track-s/$PROMPT"
+cd "$ROOT"
+
+# S2 waits on S1's two pages and on S4's page, each committed on main.
+WAITING=()
+if [ "$S" = S2 ]; then
+  for f in "$R4/shapes.md" "$R4/builds/A.md" "$R4/review-fix-branches.md"; do
+    git cat-file -e "main:$f" 2>/dev/null || WAITING+=("$f")
+  done
+fi
+
+SETTINGS=$(python3 -c '
+import json, sys
+print(json.dumps({"permissions": {"defaultMode": "auto",
+                                  "denyInsteadOfPrompting": True,
+                                  "additionalDirectories": sys.argv[1:]}}))
+' ${DIRS[@]+"${DIRS[@]}"})
+
+# --add-dir takes several folders, so it comes first: the next option ends it.
+CMD=(claude)
+if [ ${#DIRS[@]} -gt 0 ]; then CMD+=(--add-dir "${DIRS[@]}"); fi
+CMD+=(--model "$MODEL" --effort "$EFFORT" --permission-mode auto -n "$S" --settings "$SETTINGS" "$LINE")
+
+if [ "$MODE" = --print ]; then
+  printf 'cd %s\n' "$ROOT"
+  case "$S" in
+    S2) printf 'git worktree add -b path2/act-door %s %s   (only if missing)\n' "$ACT_DOOR" "$BASE" ;;
+    S3) printf 'git worktree add -b path2/module-probes %s %s   (only if missing)\n' "$PROBES" "$BASE"
+        printf 'mkdir -p %s\n' "$KEPT" ;;
+  esac
+  printf 'claude'
+  for a in "${CMD[@]:1}"; do
+    case "$a" in -*) printf ' %s' "$a" ;; *) printf " '%s'" "$a" ;; esac
+  done
+  printf '\n'
+  if [ ${#WAITING[@]} -gt 0 ]; then
+    printf '\nS2 would not start now. Not yet committed on main: %s\n' "${WAITING[*]}"
+  fi
+  exit 0
+fi
+
+if [ ${#WAITING[@]} -gt 0 ]; then
+  echo "S2 waits on S1 and S4. Not yet committed on main: ${WAITING[*]}" >&2
+  exit 1
+fi
+
+# A worktree the session works in is made before it starts.
+make_worktree() {  # folder branch
+  local dir=$1 branch=$2 on
+  if [ -d "$dir" ]; then
+    on=$(git -C "$dir" rev-parse --abbrev-ref HEAD)
+    [ "$on" = "$branch" ] || { echo "$dir is on $on, not $branch" >&2; exit 1; }
+  elif git show-ref --verify --quiet "refs/heads/$branch"; then
+    git worktree add "$dir" "$branch"
+  else
+    git worktree add -b "$branch" "$dir" "$BASE"
+  fi
+}
+case "$S" in
+  S2) make_worktree "$ACT_DOOR" path2/act-door ;;
+  S3) make_worktree "$PROBES" path2/module-probes; mkdir -p "$KEPT" ;;
+esac
+for d in ${DIRS[@]+"${DIRS[@]}"}; do
+  [ -d "$d" ] || { echo "missing folder: $d" >&2; exit 1; }
+done
+
+exec "${CMD[@]}"

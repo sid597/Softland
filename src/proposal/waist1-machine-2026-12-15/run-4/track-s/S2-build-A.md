@@ -1,4 +1,4 @@
-Model opus, effort xhigh. Open with `claude --model opus --effort xhigh` in `/mnt/data/projects/Softland`, then type `Read and execute src/proposal/waist1-machine-2026-12-15/run-4/track-s/S2-build-A.md`. It waits on S1: `run-4/shapes.md` and `run-4/builds/A.md` must be on `main`.
+Model opus, effort xhigh. Start it with its launcher: `/mnt/data/projects/Softland/src/proposal/waist1-machine-2026-12-15/run-4/track-s/launch S2` (`launch S2 --print` shows the command and starts nothing). It waits on S1 and on S4: the launcher starts nothing until `run-4/shapes.md`, `run-4/builds/A.md` and `run-4/review-fix-branches.md` are committed on `main`. It then makes this session's worktree, `/mnt/data/projects/Softland-path2-act-door`, on a new branch `path2/act-door` from `fix/store-confirmed-bugs`, starts Claude Code in auto mode with that worktree among its working directories and with settings for this session alone that refuse a question nobody answers (`denyInsteadOfPrompting`), and sends the line `Read and execute src/proposal/waist1-machine-2026-12-15/run-4/track-s/S2-build-A.md`.
 
 # S2 · Build brief A: the act and its door
 
@@ -24,10 +24,17 @@ answers and nothing he has not answered.
    `R3/replies-after-run-3.md`). If the brief builds a form he did not
    answer, or differs from an answer, stop and send one short message that
    names it.
-4. Make the worktree, from the branch that brief A builds on:
-
-       git worktree add -b path2/act-door /mnt/data/projects/Softland-path2-act-door fix/store-confirmed-bugs
-
+4. Read `R4/review-fix-branches.md` (S4's page), its verdict on
+   `fix/store-confirmed-bugs`, the branch brief A builds on. If a break it
+   names sits in a file that brief A changes, and the branch holds no
+   commit since the one S4 read that mends it, stop before any commit and
+   say so: the fix goes in first, on Sid's word, and the worktree is made
+   again from the mended branch.
+5. Your worktree is `/mnt/data/projects/Softland-path2-act-door`, on the
+   branch `path2/act-door` made from `fix/store-confirmed-bugs`; the
+   launcher made it and added it to your working directories. If it is not
+   there, stop and say so: a worktree made after the start is not among
+   your working directories, and this session refuses what it would ask.
    Work only there. Read the laws, the pages and the brief in the main
    tree.
 
@@ -65,3 +72,8 @@ Brief A lists it. Beside that:
 - `proofs/`, `NOW.md`, `R3/ROADMAP.md`, the files of run 4's runner.
 - No merge, no push, no attribution line. Never read
   `src/app/server/env.clj` or a `.env` file.
+- No `rm`, `rmdir`, `unlink`, `git checkout`, `git restore`, `git reset`,
+  `git clean`, `git branch -d` or `-D`, `git stash drop` or `clear`. Sid's
+  settings ask about each, and this session refuses what they would ask,
+  so such a command stops your step. A scratch file is left or written
+  over.

@@ -1,4 +1,4 @@
-Model opus, effort xhigh. Open with `claude --model opus --effort xhigh` in `/mnt/data/projects/Softland`, then type `Read and execute src/proposal/waist1-machine-2026-12-15/run-4/track-s/S4-review-fix-branches.md`. It waits on nothing. It runs beside run 4 and beside S1 and S3.
+Model opus, effort xhigh. Start it with its launcher: `/mnt/data/projects/Softland/src/proposal/waist1-machine-2026-12-15/run-4/track-s/launch S4` (`launch S4 --print` shows the command and starts nothing). The launcher starts Claude Code in auto mode, with the two branches' worktrees among its working directories and with settings for this session alone that refuse a question nobody answers (`denyInsteadOfPrompting`), and sends the line `Read and execute src/proposal/waist1-machine-2026-12-15/run-4/track-s/S4-review-fix-branches.md`. It waits on nothing. It runs beside run 4 and beside S1 and S3. S2 waits on its page.
 
 # S4 · Review two branches that stand before the first kept act
 
@@ -28,7 +28,9 @@ since.
 
 Why it matters now: brief A (the act and its door) is built on top of this
 branch, because the branch changes four of A's source files and both of
-its proofs. Brief H rewrites three more of the files it changes.
+its proofs, and S2 starts only once your page is on `main`: a break you
+find in a file that A changes is fixed, on Sid's word, before A builds on
+it. Brief H rewrites three more of the files it changes.
 
 **2. `fix/auth-before-first-act`** (`e3f9f98e`; two commits, 31 files;
 worktree `/mnt/data/projects/Softland-fix-auth-before-first-act`). The two
@@ -90,9 +92,16 @@ For each branch, from its diff against the commit it left `main` at:
   commit on them.
 - `proofs/`, `NOW.md`, `R3/ROADMAP.md`, the files of run 4's runner under
   `R4/`, and the other files under `R4/track-s/`.
-- Other sessions commit on `main` while you work: read
-  `git log --oneline -3` and `git status --short` before your commit, and
-  stage your own path by name. No push, no merge, no attribution line.
+- Other sessions commit on `main` while you work. Before your commit read
+  `git log --oneline -3` and `git status --short`, and put your path in
+  the commit itself: `git add -- <path> && git commit -m "…" -- <path>`.
+  A bare `git commit` after `git add` takes whatever another session
+  staged a moment before. No push, no merge, no attribution line.
+- No `rm`, `rmdir`, `unlink`, `git checkout`, `git restore`, `git reset`,
+  `git clean`, `git branch -d` or `-D`, `git stash drop` or `clear`. Sid's
+  settings ask about each, and this session refuses what they would ask,
+  so such a command stops your step. A scratch file is left or written
+  over.
 - The shell is zsh. Never open a file under a `runs/` folder whose name
   begins `raw-`. Never read `src/app/server/env.clj` or a `.env` file;
   name an environment symbol, never its value.
