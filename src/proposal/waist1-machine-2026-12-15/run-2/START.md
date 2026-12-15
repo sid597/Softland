@@ -247,6 +247,9 @@ nothing is pushed or merged.
   1's checker and broken copies) and `/tmp/check-neon/` (neon's files; lost
   at a restart, and copied whole into `check-neon.md`, section 5).
 
+How the run was run, with each session's tokens and what to change, is
+[workflow.md](workflow.md), written at Sid's word after it ended.
+
 ## What comes next, none of it started
 
 1. Sid reads `MORNING.md`.
