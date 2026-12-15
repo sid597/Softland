@@ -21,3 +21,5 @@ One line for each start and each return, IST.
 - 13:58 start 1a guards (fable high, 40 min).
 - 14:03 0c returned (9 min): `check-fusion.md`, 24 main theorems, 9 broken (7 checked in Lean), 12 hold, 3 not read; the fusion proper holds. One break is the core's (reaction ids collide across lanes): ledger K249, faults F122, sent to 1a.
 - 14:13 1a returned (15 min): `Edition2Pairs.lean`, 68 guards for 33 core rows; runner's run: 49 errors, all on red guards (20 rows fail by evaluation, 8 by not compiling, with a proposed shape), none on a twin; 5 rows pass today and stay as guards. Not-said rows sorted: core 3, build 9, statement 3. Committed.
+- 14:13 start 1b guard-break (opus high, 20 min).
+- 14:20 1b returned (16 min): of 35 guard pairs 14 broken, 4 off, 17 hold; 4 mutant cores in Lean pass guards while breaking their laws; f018Red and f029 cannot both pass. Back to the writer once. Committed.
