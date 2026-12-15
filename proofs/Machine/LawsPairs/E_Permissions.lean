@@ -1,4 +1,5 @@
 import Machine.LawsDefs
+import Machine.Laws.E_Permissions
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
 
@@ -216,9 +217,9 @@ def eNarrowToA : Act :=
                  src := some 301 }],
     standsOn := [101] }
 -- aNarrowingKeepsTheIdAndCapsWhatWasLent: narrowed to one exact act, that act
--- is taken. The other half, that `eActB` is refused, is false on the frozen
--- core (`Right.meet` drops the narrowing's cover), so it is not a guard here:
---   verdicts .v3 b0 lane3 [g1, eNarrowToA, eActB] == [T, T, R .backed]
+-- is taken, and another act of the part is not (run 4: C9 mended, so the
+-- refused half is a guard; it was a comment on edition 2)
+#guard verdicts .v3 b0 lane3 [g1, eNarrowToA, eActB] == [T, T, R .backed]
 #guard verdicts .v3 b0 lane3 [g1, eNarrowToA, eActA] == [T, T, T]
 
 /-- A gives D see on the one exact act `eActA`. -/
@@ -229,9 +230,9 @@ def eGiveExactSee : Act :=
                  src := some 101 }],
     standsOn := [101] }
 -- whoMaySee: see on the whole part lets D see it. See on one exact act is
--- taken as a give; that it lets her see the whole part is the frozen core's
--- fault, so the refused half is not a guard:
---   !maySee (stateOf [eGiveExactSee]) (.person 4) (.part 5)
+-- taken as a give, and does not let her see the whole part (run 4: C9 mended,
+-- so the refused half is a guard)
+#guard !maySee (stateOf [eGiveExactSee]) (.person 4) (.part 5)
 #guard maySee (stateOf [g4]) (.person 4) (.part 5)
 #guard verdicts .v3 b0 lane3 [eGiveExactSee] == [T]
 
@@ -254,9 +255,225 @@ def eDraftWrite (on : List Id) : Act :=
                  payload := .body (.row (.value 1)), slot := some (1, 1), src := some 777 }],
     standsOn := on }
 -- aWriteNeedsTheRightToWrite: in the draft lane the agent writes standing on
--- its standing 777, which it names. Naming nothing it should be refused (law
--- 59); the frozen core takes it, so that half is not a guard:
---   judge Table.v3 eDraftBase eDraft (eDraftWrite []) != .taken
+-- its standing 777, which it names. Naming nothing it is refused (law 59;
+-- run 4: C3 mended, so this half is a guard)
+#guard judge Table.v3 eDraftBase eDraft (eDraftWrite []) != .taken
 #guard judge Table.v3 eDraftBase eDraft (eDraftWrite [777]) == .taken
 
 end Machine.LawsPairs
+
+/-! ## Run 4: pairs on reached lines (rule 4, K262)
+
+Every history below starts where a deploy leaves the machine (`eD`, which is
+`Deploy.ok`) and runs at lane 5, each act finding its base point
+(`Whole.pointsExist`): so each line it reaches is a `ReachedLane`, and
+`ok t h` is the Bool half of `ReachedWhole`. Ids are written as `Table.v5`
+makes them (`⟨act id, index⟩`), so one history serves both tables; each pair
+runs under `Table.v3` and `Table.v5`. Person 1 makes the lane and owns it
+(seat `S`); persons 4 and 5 have signed in; agent ⟨4, 9⟩ is person 4's. -/
+
+namespace Machine.LawsPairs.E4
+
+open Machine
+
+def pers (n : Nat) : Sender := { who := .person n, verifier := 7 }
+def ag9 : Sender := { who := .agent ⟨4, 9⟩, verifier := 7 }
+
+def eD : Deploy :=
+  { seats := [⟨101, 1, 1⟩], T := 1, stateId := 100, ways := [(90, 7)],
+    keys := [(91, 1, 11)], persons := [(94, 1), (97, 4), (98, 5)] }
+
+def aid (s : Sender) (v : Nat) : ActId := .picked s.who 0 v
+def mid (s : Sender) (v : Nat) (i : Nat := 0) : Id := ⟨aid s v, i⟩
+
+/-- The making of a lane, with one ownership for `owner` (law 55). -/
+def mk (s : Sender) (v owner : Nat) : Act :=
+  let i := aid s v
+  { id := i, sender := s, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+
+/-- Person 1's ownership of lane 5. -/
+def S : Id := mid (pers 1) 10 1
+
+/-- A give; `wid` is an id the act writes for it, other than the made one. -/
+def eGive (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) (wid : Option Id := none) :
+    Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := wid.getD (mid s v), kind := .given, holder := to, payload := .body (.right r),
+                 src := some src }], standsOn := [src] }
+def eLend (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := mid s v, kind := .lent, holder := to, payload := .body (.right r),
+                 src := some src, hangs := true }], standsOn := [src] }
+def eEnd (s : Sender) (v : Nat) (pl : Place) (ends standsOn : List Id) : Act :=
+  { id := aid s v, sender := s, place := pl, ends := ends, standsOn := standsOn }
+def eRow (s : Sender) (v part : Nat) (src : Id) : Act :=
+  { id := aid s v, sender := s, place := .part part,
+    starts := [{ id := mid s v, kind := .row, holder := s.who, payload := .body (.row (.value 1)),
+                 slot := some (1, 1), src := some src }], standsOn := [src] }
+def eControl (s : Sender) (v : Nat) (seat : Id) (part : Nat) (k : Kind) (b : Body) : Act :=
+  { id := aid s v, sender := s, place := .part part,
+    starts := [{ id := mid s v, kind := k, holder := s.who, payload := .body b, slot := some (0, 0) }],
+    standsOn := [seat] }
+def eNarrow (s : Sender) (v : Nat) (src : Id) (holder : Party) (r : Right) (on : List Id) : Act :=
+  { id := aid s v, sender := s, place := .part 5,
+    starts := [{ id := mid s v, kind := .narrowing, holder := holder, payload := .body (.right r),
+                 src := some src }], standsOn := on }
+
+def wOf (t : Table) (h : List Act) : Whole :=
+  Whole.run t (Whole.begin eD [5]) (h.map (.lane 5))
+def ok (t : Table) (h : List Act) : Bool :=
+  eD.ok && Whole.pointsExist t (Whole.begin eD [5]) (h.map (.lane 5))
+def lineOf (t : Table) (h : List Act) : Line := ((wOf t h).lanes.line 5).getD ⟨{}, []⟩
+def vs (t : Table) (h : List Act) : List Verdict := (lineOf t h).verdicts
+def tables : List Table := [Table.v3, Table.v5]
+
+def full : Right := ⟨5, true, true, true⟩
+def see : Right := ⟨5, true, false, false⟩
+def wr : Right := ⟨5, false, true, false⟩
+def h0 : List Act := [mk (pers 1) 10 1]
+/-- Person 1 gives person 4 every right on part 5 (`G`), or see alone (`G2`). -/
+def gFull := eGive (pers 1) 20 S (.person 4) full
+def gSee := eGive (pers 1) 21 S (.person 4) see
+def G := mid (pers 1) 20
+def G2 := mid (pers 1) 21
+/-- Person 4 gives person 5 see on part 5 from `G` (`G5`). -/
+def g45 := eGive (pers 4) 30 G (.person 5) see
+def G5 := mid (pers 4) 30
+def hG : List Act := h0 ++ [gFull, g45]
+
+#guard eD.ok
+#guard tables.all fun t => ok t hG && vs t hG == [.taken, .taken, .taken]
+
+-- passingARightToAPersonNeedsTheRightToGive: from G2 (see, no give) person 4
+-- neither gives nor lends to person 5; from G (give) she does
+#guard tables.all fun t =>
+  let h := h0 ++ [gSee, eGive (pers 4) 30 G2 (.person 5) see, eLend (pers 4) 31 G2 (.person 5) see]
+  ok t h && vs t h == [.taken, .taken, .refused .backed, .refused .backed]
+#guard tables.all fun t =>
+  let h := h0 ++ [gFull, g45, eLend (pers 4) 31 G (.person 5) see]
+  ok t h && vs t h == [.taken, .taken, .taken, .taken]
+
+-- agentsRunsAndReactionsOnlyBorrow: a give to her agent is refused; a lend to
+-- it is taken, and it hangs on G
+#guard tables.all fun t =>
+  let h := h0 ++ [gFull, eGive (pers 4) 31 G (.agent ⟨4, 9⟩) see,
+    eLend (pers 4) 32 G (.agent ⟨4, 9⟩) see]
+  ok t h && vs t h == [.taken, .taken, .refused .backed, .taken] &&
+    (find (lineOf t h).state.started (mid (pers 4) 32)).any (fun it => it.hangs && it.src == some G)
+
+-- anOwnerHoldsEveryPartOfHerLane: the owner may see a part nobody named, and
+-- sees every permission; person 4 may not see that part
+#guard tables.all fun t =>
+  maySee (lineOf t h0).state (.person 1) (.part 77) &&
+    !maySee (lineOf t h0).state (.person 4) (.part 77) &&
+    ((lineOf t hG).rightsSeenBy (.person 1)).map (·.id) == [G, G5]
+
+-- aPermissionIsEndedByOneOfFour: G5's holder, its giver standing on G, and the
+-- owner standing on S each end it; agent 9, standing on nothing, does not;
+-- person 5 does not end G, which is not hers (law 59: refused as not there);
+-- and the giver ends nothing once G is ended
+#guard tables.all fun t =>
+  [eEnd (pers 5) 40 (.part 5) [G5] [], eEnd (pers 4) 40 (.part 5) [G5] [G],
+   eEnd (pers 1) 40 (.part 5) [G5] [S]].all (fun a => ok t (hG ++ [a]) && vs t (hG ++ [a]) ==
+     [.taken, .taken, .taken, .taken])
+#guard tables.all fun t =>
+  vs t (hG ++ [eEnd ag9 40 (.part 5) [G5] []]) == [.taken, .taken, .taken, .refused .live] &&
+  vs t (hG ++ [eEnd (pers 5) 40 (.part 5) [G] []]) == [.taken, .taken, .taken, .refused .live] &&
+  vs t (hG ++ [eEnd (pers 1) 41 (.part 5) [G] [S], eEnd (pers 4) 40 (.part 5) [G5] [G]]) ==
+    [.taken, .taken, .taken, .taken, .refused .live]
+
+-- eachOfTheFourCanEndAPermission: in the reached state of hG, the three ends
+-- are backed and agent 9's is not
+#guard tables.all fun t =>
+  let s := (lineOf t hG).state
+  [eEnd (pers 5) 40 (.part 5) [G5] [], eEnd (pers 4) 40 (.part 5) [G5] [G],
+   eEnd (pers 1) 40 (.part 5) [G5] [S], eEnd ag9 40 (.part 5) [G5] []].map
+    (fun a => endBacked Table.v3 a s.started [] s.ended {} G5) == [true, true, true, false]
+
+-- whoMayEndAPermissionMaySeeIt, aPermissionIsSeenByTheSameFour: the owner, the
+-- giver and the holder see G5, agent 9 does not; once G is ended its giver
+-- sees G5 no more
+#guard tables.all fun t =>
+  [Party.person 1, .person 4, .person 5, .agent ⟨4, 9⟩].map
+    (fun w => ((lineOf t hG).rightsSeenBy w).any (·.id == G5)) == [true, true, true, false] &&
+  !((lineOf t (hG ++ [eEnd (pers 1) 41 (.part 5) [G] [S]])).rightsSeenBy (.person 4)).any
+    (·.id == G5)
+
+-- anOwnershipIsEndedOnlyByAnOwnerAct: the owner naming her own ownership in an
+-- end does not end it
+#guard tables.all fun t =>
+  ok t (h0 ++ [eEnd (pers 1) 41 .fixed [S] [S]]) &&
+    vs t (h0 ++ [eEnd (pers 1) 41 .fixed [S] [S]]) == [.taken, .refused .backed]
+
+-- aPermissionIsOnOnePartAndGivesWhatItSays: what the reached line keeps sits on
+-- the part its right is on; G gives on part 5 and nothing on part 6
+#guard tables.all fun t =>
+  (lineOf t hG).state.started.all (fun it =>
+    !(it.kind == .given || it.kind == .lent) ||
+      match it.payload with | .body (.right q) => it.place == .part q.part | _ => true) &&
+  ((find (lineOf t hG).state.started G).map (fun it => (rightOn it (.part 5), rightOn it (.part 6))))
+    == some (some full, none)
+-- K266: a cover of one exact act reaches that act as each table reads it
+#guard tables.all fun t =>
+  (Right.reaches ⟨Covers.act (contentOf (t.idsOf (eRow (pers 4) 60 5 G))), true, false, false⟩
+    (t.idsOf (eRow (pers 4) 60 5 G))) &&
+  !(Right.reaches ⟨Covers.act (contentOf (t.idsOf (eRow (pers 4) 60 5 G))), true, false, false⟩
+    (t.idsOf (eRow (pers 4) 61 5 G2)))
+
+-- aPermissionKeepsWhoGaveItAndWhatFrom (Table.v5, laws 26, 54): a give that
+-- writes id 999 is kept under the id made from its act, with its giver and
+-- what it was given from; under Table.v3 the written id stays. A refused give
+-- is not kept.
+#guard ok Table.v5 (h0 ++ [eGive (pers 1) 22 S (.person 4) see (some 999)]) &&
+  (let s := (lineOf Table.v5 (h0 ++ [eGive (pers 1) 22 S (.person 4) see (some 999)])).state
+   (find s.started 999).isNone &&
+   (find s.started (mid (pers 1) 22)).map (fun it => (it.giver, it.givenFrom, it.lentFrom)) ==
+     some (some (.person 1), some S, none))
+#guard (find (lineOf Table.v3 (h0 ++ [eGive (pers 1) 22 S (.person 4) see (some 999)])).state.started
+  999).isSome
+#guard (find (lineOf Table.v5 (h0 ++ [gFull, eLend (pers 4) 32 G (.agent ⟨4, 9⟩) see])).state.started
+  (mid (pers 4) 32)).map (fun it => (it.giver, it.lentFrom)) == some (some (.person 4), some G)
+#guard tables.all fun t =>
+  (find (lineOf t (h0 ++ [gSee, eGive (pers 4) 30 G2 (.person 5) see])).state.started G5).isNone
+
+-- aNarrowingKeepsTheIdAndCapsWhatWasLent (Table.v5): the owner narrows G to
+-- see; G and agent 9's lend from it stand and give see alone; person 5's
+-- narrowing, standing on nothing, is refused
+def hN : List Act :=
+  h0 ++ [gFull, eLend (pers 4) 32 G (.agent ⟨4, 9⟩) full, eNarrow (pers 1) 50 G (.person 4) see [S]]
+#guard tables.all fun t =>
+  ok t hN && vs t hN == [.taken, .taken, .taken, .taken] &&
+  (let s := (lineOf t hN).state
+   [G, mid (pers 4) 32].all (fun i => stands s.started s.ended i &&
+     ((find s.started i).bind (fun it => rightNow s.started it (.part 5))) == some see))
+#guard tables.all fun t =>
+  vs t (h0 ++ [gFull, eNarrow (pers 5) 51 G (.person 4) see []]) ==
+    [.taken, .taken, .refused .live]
+
+-- whoMaySee: see on part 5 lets person 4 see it; write alone does not; nor
+-- does a give once it is ended
+#guard tables.all fun t =>
+  maySee (lineOf t (h0 ++ [gSee])).state (.person 4) (.part 5) &&
+  !maySee (lineOf t (h0 ++ [eGive (pers 1) 21 S (.person 4) wr])).state (.person 4) (.part 5) &&
+  !maySee (lineOf t (h0 ++ [gSee, eEnd (pers 1) 41 (.part 5) [G2] [S]])).state (.person 4) (.part 5)
+
+-- aWriteNeedsTheRightToWrite: G2 (see alone) backs no row; G does on part 5
+-- and not on part 6
+#guard tables.all fun t =>
+  let h := h0 ++ [gSee, eRow (pers 4) 60 5 G2, gFull, eRow (pers 4) 61 5 G, eRow (pers 4) 62 6 G]
+  ok t h && vs t h == [.taken, .taken, .refused .backed, .taken, .taken, .refused .backed]
+
+-- onlyAnOwnerSetsARuleALimitOrASetting: person 4, holding every right on part
+-- 5, sets no limit; the owner, standing on S, does
+#guard tables.all fun t =>
+  let h := h0 ++ [gFull, eControl (pers 4) 70 G 5 .limit (.num 1),
+    eControl (pers 1) 71 S 5 .limit (.num 1)]
+  ok t h && vs t h == [.taken, .taken, .refused .backed, .taken]
+
+end Machine.LawsPairs.E4
+

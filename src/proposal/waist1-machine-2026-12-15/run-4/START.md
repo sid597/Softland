@@ -178,3 +178,25 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   workflow's start line with the note on `.v5`); stage 2, the pages (opus,
   medium); stage 5, the harness to the frozen core (opus, high, conformance
   worktree; asked which table it compares under).
+- 21:19 Stage 2 returned (about 4 min): `MACHINE.md` edition-3 paragraph and
+  passages, seven rows of `statements.md` marked [edition 3],
+  `pages-report.md`. No Lean changed. Three facts taken from the mend report,
+  not read in the Lean (`Policy.sameFor`, `draftPairs`, v5 ⇒ v3 false). Committed
+  `223345fd` with this file (the runner's python append of 21:15 broke rule 9
+  once more).
+- 21:22 The pilot returned (E's mend; 6 min 31 s, 27 tool rounds; its
+  budget was 25 min and 35 rounds). Runner's `lake build
+  Machine.Laws.E_Permissions Machine.LawsPairs.E_Permissions`: "Build
+  completed successfully (17 jobs)". All 14 statements changed, none new; 7 of
+  the 39 in E, all on causes of the core, keep their words. Left: `whoMaySee`'s
+  K266 half (the core has no read of one exact act). Under half of the budget:
+  the workflow's budgets stay the briefs'. **Runner's two changes, his to
+  turn:** (1) the pilot defined the next act at a reached line in E's file;
+  so that it is defined once (rule 4), the runner moved it unchanged to
+  `proofs/Machine/NextAct.lean` (not frozen), imported by E, and every mender
+  is told to use it; (2) every statement is said of `Table.v5` (or of the
+  table as a parameter), not only those whose law turns on ids, since `.v5` is
+  not a restriction of `.v3`; E's file had all 14 on `.v3` but law 26's two,
+  and the runner moved them (`Table.v3` to `Table.v5` throughout E's
+  statements). Runner's `lake build Machine.NextAct Machine.Laws.E_Permissions
+  Machine.LawsPairs.E_Permissions`: "Build completed successfully (19 jobs)".
