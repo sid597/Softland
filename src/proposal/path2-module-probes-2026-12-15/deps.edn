@@ -1,0 +1,23 @@
+;; Probes of 15 December 2026 for brief H's design (run 4, track S, S3): a
+;; lanes' gate (stream) that reads, as of a base point, a copy of the base
+;; that the base's gate (microbatch) writes on every task. Rama 1.6.0,
+;; in-process cluster. They require nothing of the store's tree. A probe is
+;; not a design.
+;;
+;; Run from this folder, one at a time, each behind the lock that the store's
+;; proofs wait on. The log of a run goes under
+;; /mnt/data/projects/research/softland/path2-module/logs/ :
+;;   flock /mnt/data/projects/Softland/src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock \
+;;     clojure -M:p1 > /mnt/data/projects/research/softland/path2-module/logs/p1-stdout.txt 2>&1
+{:paths ["src"]
+ :mvn/repos {"nexus-releases" {:url "https://nexus.redplanetlabs.com/repository/maven-public-releases"}}
+ :deps {org.clojure/clojure {:mvn/version "1.12.4"}
+        com.rpl/rama        {:mvn/version "1.6.0"}}
+ :aliases {;; Probe 1: a read as of a point, by the lanes' gate, of the base gate's table
+           :p1 {:jvm-opts ["-Xss16m" "-Xmx6g"] :main-opts ["-m" "probe.p1-as-of"]}
+           ;; Probe 2: the door's read and its append, with base changes arriving
+           :p2 {:jvm-opts ["-Xss16m" "-Xmx6g"] :main-opts ["-m" "probe.p2-door"]}
+           ;; Probe 3: a second module over mirrors: the base's gate first; together; with no guard
+           :p3 {:jvm-opts ["-Xss16m" "-Xmx6g"] :main-opts ["-m" "probe.p3-again"]}
+           ;; Probe 4: one launch with a number of tasks, threads and idle tables (its arguments)
+           :p4 {:jvm-opts ["-Xss16m" "-Xmx12g" "-XX:NativeMemoryTracking=summary"] :main-opts ["-m" "probe.p4-tasks"]}}}
