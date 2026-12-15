@@ -6,39 +6,69 @@ namespace Machine.Laws
 
 No set of owners whose voices do not win, with any agents, runs or reactions
 they lend to, gets an act that takes T taken, changes another person's key, or
-puts off a removal by silence. It is said of every history of every line that
-begins well, and of every sender: an agent, a run and a stored reaction are
-senders like any other here, so whatever a set of owners lends to is
-covered. -/
+puts off a removal by silence; and nobody passes on a right wider than the one
+she holds now, or uses a hand of the policy that has ended. It is said of
+every history of every line that begins well, and of every sender: an agent,
+a run and a stored reaction are senders like any other here, so whatever a set
+of owners lends to is covered. -/
 
 /-- Laws 17, 21, 22, 24, 32, 52, 53, 56 (**pending step 0: law 52**, **L24**,
 **section L**, "the three defaults of law 53", and **P18**, as
-`anActThatTakesTPassesInOneWay` is). Three parts.
+`anActThatTakesTPassesInOneWay` is). Five parts, each of a taken act.
 
 1. An act that takes T is taken only on voices that their owners sent
    themselves: each voice it cites is live, agrees to this very act, was given
    under the owner state that is current, and is held by the person of a seat
    of that state, and the record holds a taken act that this person sent and
    that started it. And those owners win, or the act is a removal by silence
-   and they reach the lower number. So a set of owners that does not win gets
-   no such act taken, whoever sends for them.
+   and they reach the lower number. The act carries nothing its content leaves
+   out (a start that names a content, which no voice agreed to). Where the
+   line asks a signature (law 32), the act that gave each voice it cites was
+   signed with a key the base held for its sender at that act's point. So a
+   set of owners that does not win gets no such act taken, whoever sends for
+   them, and nobody gives a voice in an owner's name.
 2. Nobody adds a key for another person: an act that is taken and starts a key
-   starts it for its own sender. Revoking another's key takes T, and is in the
-   first part.
-3. Nobody puts off a removal by silence: once an owner's time has run out,
+   starts it for its own sender, who is a person. Revoking another's key takes
+   T, and is in the first part.
+3. A hand of a piece of the policy (law 22) goes to a person, and an act that
+   stands on one, and so changes that piece without T, stands on a hand of
+   that piece that is live and held by a person: its sender. Handing a piece
+   takes T, and is in the first part.
+4. Nobody passes on more than she holds (law 24): a give or a lend that is
+   taken comes from an item its sender holds, and gives no flag and covers
+   nothing that her right there, as it stands now (narrowed and capped), does
+   not.
+5. Nobody puts off a removal by silence: once an owner's time has run out,
    under any setting of the timer and at any point, it has still run out after
-   any act that she did not send herself. Changing the timer's setting is an
-   owner act, and is in the first part.
+   any act that she did not send herself, and after any act of hers that is
+   refused or is not on the fixed path (Q4: a taken act of hers on the fixed
+   path is what stops her clock). Changing the timer's setting is an owner
+   act, and is in the first part.
 
 Claimed for `Table.v3`. -/
 def nonEscalation : Prop :=
   inEveryLine (fun base l a =>
     l.answer Table.v3 base a = .judged .taken →
       (takesT l.state a = true →
-        backedByTheirOwners l (judgingPoint Table.v3 l.state a) a) ∧
-      (∀ st ∈ a.starts, st.kind = .key → st.holder = a.sender.who)) ∧
+        backedByTheirOwners l (judgingPoint Table.v3 l.state a) a ∧
+        a.starts.all (fun st => (bodyOf st).isSome) = true ∧
+        (∀ v ∈ citedVoices a l.state.started, ∀ j ∈ l.record, j.verdict = .taken →
+          (∃ st ∈ j.act.starts, st.kind = .voice ∧ st.id = v.id) →
+          mustSign Table.v3 j.act l.state.started = true →
+          signed j.act (base.at j.point.base).toSignIns = true)) ∧
+      (∀ st ∈ a.starts, st.kind = .key →
+        st.holder = a.sender.who ∧ st.holder.isPerson = true) ∧
+      ((∀ st ∈ a.starts, st.kind = .hand → st.holder.isPerson = true) ∧
+       ∀ k, standsOnHandOf l.state a k = true →
+         ∃ h ∈ stood a l.state.started, h.kind = .hand ∧ h.payload = .body (.piece k) ∧
+           stands l.state.started l.state.ended h.id = true ∧ h.holder.isPerson = true) ∧
+      (∀ st ∈ a.starts, (st.kind = .given ∨ st.kind = .lent) →
+        ∃ it q r, it ∈ l.state.started ∧ st.src = some it.id ∧ it.holder = a.sender.who ∧
+          rightNow l.state.started it a.place = some q ∧
+          st.payload = .body (.right r) ∧ r.within q = true)) ∧
   (∀ (base : BaseRecord) (l : Line) (a : Act) (timer : Option Nat) (now : Stamp) (d : Nat),
-    a.sender.who ≠ .person d →
+    (a.sender.who ≠ .person d ∨ a.place ≠ .fixed ∨
+      l.answer Table.v3 base a ≠ .judged .taken) →
     timedOut Table.v3 l.state.started l.state.sent timer now d = true →
     timedOut Table.v3 (l.step Table.v3 base a).state.started (l.step Table.v3 base a).state.sent timer now d = true)
 

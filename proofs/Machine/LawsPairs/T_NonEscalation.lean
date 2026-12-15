@@ -54,5 +54,59 @@ open Machine.Pairs
       (some 100),
     ownerAct 110 (me 1) 100 (os3 3 |> fun os => { os with timer := some 10 }) [811, 812]]) 10
 #guard !bIsOut [challenge 361 1 101 2, here 365 2 102] 10
+-- ... nor after an act of hers that is not on the fixed path (a row she
+-- writes in a part, taken) or that is refused (a close with no voices)
+#guard verdicts .v3 b0 lane3t [challenge 361 1 101 2, rowIn 521 (me 2) 5 102 1] == [T, T]
+#guard bIsOut [challenge 361 1 101 2, rowIn 521 (me 2) 5 102 1] 10
+#guard (verdicts .v3 b0 lane3t
+  [challenge 361 1 101 2, { cl [] with id := own (me 2) 370, sender := me 2 }]).getLast? != some T
+#guard bIsOut [challenge 361 1 101 2, { cl [] with id := own (me 2) 370, sender := me 2 }] 10
+
+-- the first part, its content: a close on A's and B's voices is taken; the
+-- same close carrying one more start that names a content (a voice that
+-- nobody gave) has the same content, and is refused
+def smuggled : Act :=
+  { cl [351, 352] with
+    starts := (cl [351, 352]).starts ++ (voice 353 1 101 (cl []) (some 100)).starts }
+#guard contentOf smuggled == contentOf (cl [351, 352])
+#guard (cl [351, 352]).starts.all (fun st => (bodyOf st).isSome) &&
+  !smuggled.starts.all (fun st => (bodyOf st).isSome)
+#guard (lineOf (hClosed.take 5)).answer .v3 b0 smuggled != .judged T
+
+-- the first part, its signatures: in the base and in a lane with signatures
+-- on, a voice is taken signed and refused unsigned
+#guard verdicts .v3 bKey lane3s [signedVoice] == [T]
+#guard verdicts .v3 bKey lane3s
+  [voice 710 2 102 (close 711 (me 1) (some 100)) (some 100)] == [R .backed]
+#guard (base3 [voice 681 1 101 (setRule 602 (me 1) []) (some 100)]).getLast? != some T
+
+-- the second part: an agent adds no key for itself
+def agentsKey : Act :=
+  { addKey 650 4 44 with
+    sender := agent 9, id := own (agent 9) 650,
+    starts := (addKey 650 4 44).starts.map (fun st => { st with holder := (agent 9).who }) }
+#guard (base3 [agentsKey]).getLast? != some T
+
+-- the third part: the owners hand the global rules to D, who changes one
+-- alone while the hand stands, and not once she has ended it; a hand to an
+-- agent is refused
+#guard base3 (passBase (handTo 660 (.person 4) .globalRule) ++ [setRule 661 (me 4) [660]]) ==
+  [T, T, T, T]
+#guard base3 (passBase (handTo 660 (.person 4) .globalRule) ++
+  [endOf 662 (me 4) .policy [660], setRule 661 (me 4) [660]]) == [T, T, T, T, R .live]
+#guard (base3 (passBase (handTo 660 (.agent 9) .globalRule))).getLast? != some T
+
+-- the fourth part: A gives D see and the right to give on part 5, and no
+-- write. D passes on see and give, to C or as a lend to an agent; she does
+-- not pass on write
+def gGive : Act := give 304 (me 1) 101 (.person 4) ⟨5, true, false, true⟩
+#guard verdicts .v3 b0 lane3 [gGive, give 306 (me 4) 304 (.person 3) ⟨5, true, false, true⟩] ==
+  [T, T]
+#guard (verdicts .v3 b0 lane3 [gGive, give 306 (me 4) 304 (.person 3) ⟨5, true, true, true⟩]).getLast?
+  != some T
+#guard verdicts .v3 b0 lane3 [gGive, lend 307 (me 4) 304 (.agent 9) ⟨5, true, false, false⟩] ==
+  [T, T]
+#guard (verdicts .v3 b0 lane3 [gGive, lend 307 (me 4) 304 (.agent 9) ⟨5, true, true, false⟩]).getLast?
+  != some T
 
 end Machine.LawsPairs

@@ -48,3 +48,4 @@ One line for each start and each return, IST.
 - 15:32 start breakers (fable high, 15 min): U, J, I, H at 15:37; S now. Running: mends A B C D F G T, breakers E U J I H S, harness, older tier 2, fusion (16).
 - 15:33 C_StoredCode mend returned: three mended onto judge Table.v3 (F036 among them), four Interp ones unchanged (the core holds no interpreter). Runner's judge clean. Committed.
 - 15:33 A_Record mend returned: six of eight mended (neon's breaks, F031; three were false on edition 2 for want of the base's agent record); one unchanged; pending marks kept. Runner's judge clean. Committed.
+- 15:33 T_NonEscalation mend returned: nonEscalation grows from three parts to five (F069: smuggled starts, signed voices, keys for their own person, hands only to persons, gives within her right, Q4 (b)); pending marks kept. Runner's judge clean. Committed.
