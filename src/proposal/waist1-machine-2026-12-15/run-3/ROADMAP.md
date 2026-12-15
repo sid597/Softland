@@ -122,27 +122,27 @@ later, and in the store that runs nothing has changed since 9 December.
                     |                                              |
                     v                                              v
 ╔══════════════════════════════════════════╗  ╔════════════════════════════════════════════╗
-║ TRACK M  the machine: RUN 4              ║  ║ TRACK S  the store: starts now             ║
+║ TRACK M  the machine: RUN 4, RAN         ║  ║ TRACK S  the store: starts now             ║
 ║ prompt: run-4/OPENER.md                  ║  ║ prompts: run-4/track-s/                    ║
-║ start:  run-4/launch      (opus, high)   ║  ║                                            ║
+║ page:   run-4/MORNING.md                 ║  ║                                            ║
 ╠══════════════════════════════════════════╣  ╠════════════════════════════════════════════╣
-║ [NEXT] cause map: the 39 false and the   ║  ║ [NEXT] S1 shapes.md with your answers,     ║
-║        34 faults, by cause fable xhigh   ║  ║        brief A written again opus high     ║
-║ [NEXT] core, edition 3, mended by        ║  ║ [NEXT] S2 brief A (act + door) built,      ║
-║        cause               opus max      ║  ║        after S1 and S4       opus xhigh    ║
-║ [NEXT] read before the freeze            ║  ║ [NEXT] S3 brief H: the design page, the    ║
-║                            fable, neon   ║  ║        four probes, the number of tasks    ║
-║ [NEXT] one Reached; the judge's          ║  ║        measured             fable xhigh    ║
-║        contract lemmas     opus high     ║  ║ [YOU]  S3 ends with one page: you          ║
-║        ===== FREEZE: one commit =====    ║  ║        approve the design and give the     ║
-║ [NEXT] statements, as a workflow:        ║  ║        number of tasks                     ║
-║        mend                opus high     ║  ║ [NEXT] S4 two branches reviewed: store     ║
-║        prove        sonnet, then opus    ║  ║        mends (A builds on it) and auth     ║
-║        break what changed  fable high    ║  ║        A9, B3a               opus xhigh    ║
-║ [NEXT] neon once; arbiter  fable xhigh   ║  ║ [YOU]  you merge or turn each branch       ║
-║ [NEXT] harness: counterexamples as       ║  ║                                            ║
-║        histories; E, F to defaults;      ║  ║                                            ║
-║        agents, draft lanes in the cases  ║  ║                                            ║
+║ [DONE] cause map: 24 causes, 22 mended   ║  ║ [NEXT] S1 shapes.md with your answers,     ║
+║ [DONE] core, edition 3: FROZEN af839ec6  ║  ║        brief A written again opus high     ║
+║ [DONE] read before the freeze: 19 breaks ║  ║ [NEXT] S2 brief A (act + door) built,      ║
+║        (fable 4, neon 15); B8c right     ║  ║        after S1 and S4       opus xhigh    ║
+║ [DONE] one Reached; the judge's lemmas   ║  ║ [NEXT] S3 brief H: the design page, the    ║
+║        ===== FREEZE: one commit =====    ║  ║        four probes, the number of tasks    ║
+║ [RED]  statements, 121: 95 proved,       ║  ║        measured             fable xhigh    ║
+║        10 PROVED FALSE, 16 stuck         ║  ║ [YOU]  S3 ends with one page: you          ║
+║ [DONE] neon: 20/109 weak (18%), mended   ║  ║        approve the design and give the     ║
+║ [DONE] arbiter: B8c ruled, K349 (core)   ║  ║        number of tasks                     ║
+║ [RED]  harness: B to E pass; F fails on  ║  ║ [NEXT] S4 two branches reviewed: store     ║
+║        its table alone (K217)            ║  ║        mends (A builds on it) and auth     ║
+║ [DONE] forms: the list, for your yes     ║  ║        A9, B3a               opus xhigh    ║
+║ [NEXT] edition 4: 27 lines of changes    ║  ║ [YOU]  you merge or turn each branch       ║
+║ [YOU]  K318; do the faults hold act 1?   ║  ║                                            ║
+║                                          ║  ║                                            ║
+║                                          ║  ║                                            ║
 ╚══════════════════════════════════════════╝  ╚════════════════════════════════════════════╝
                     |                                              |
                     +------------------------+---------------------+
@@ -165,6 +165,8 @@ later, and in the store that runs nothing has changed since 9 December.
    forms     every law can be stated on the stored forms as built, and the
              stored act keeps every field the judge reads of it          [YOU] your yes
 ============================================================================================
+   after run 4 (23:48): machine NOT MET (10 false, 16 stuck) | harness NOT MET (F's table,
+   0 of 60,000 differ) | forms: a list for your yes (5 laws and 5 fields not on the forms)
                                              |
                                              v
 +------------------------------------------------------------------------------------------+
@@ -203,7 +205,14 @@ wrong.
 
 **What each next step is.**
 
-- **Run 4** mends the core by cause, reads it before the freeze, proves
+- **Run 4 ran to its end on 15 December (19:07 to 23:48); its page is
+  [run-4/MORNING.md](../run-4/MORNING.md).** Edition 3 is frozen at
+  `af839ec6`; gate 2 is not met (the machine: 95 of 121 statements proved,
+  10 false, 16 stuck; the harness: F fails on its table alone, K217); the
+  forms line is a list for his yes. Next on the machine's track are
+  `run-4/next-edition.md` (27 lines) and the stuck statements. As the run
+  was written:
+  **Run 4** mends the core by cause, reads it before the freeze, proves
   the statements through one definition of a reached state and one set of
   lemmas on the judge, and counts the breaks in two kinds. Its opener holds
   what run 3's costs asked for. Its generated cases gain agents, draft
@@ -227,8 +236,10 @@ wrong.
 
 - A fault of the core that a breaker finds after the freeze: does it hold
   act 1? By gate 2's first line it does, since its statement is then
-  proved false. Run 4's page lists each such fault with whether one person
-  and her agents can reach it, for him to say.
+  proved false. Run 4's page ([MORNING.md](../run-4/MORNING.md), section 4)
+  lists each such fault with whether one person and her agents can reach
+  it, for him to say. Also his, from run 4: K318 (whose bytes an agent's
+  upload on a lend erases).
 - The three session rules of `fix/store-confirmed-bugs`. S4 brings them.
 - The number of tasks. S3 brings it.
 
