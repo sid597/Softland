@@ -54,7 +54,14 @@ open Machine.Pairs
   let a := rowIn 561 (me 4) 5 301 2
   Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5) (.person 1) == 1 &&
   Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5)
-    (Laws.countedTo (policyFor bCap l.state a) a.sender.who) == 1 &&
+    (Laws.countedTo (policyFor bCap l.state a) l.state.started a) == 1 &&
+  l.answer .v3 bCap a == .judged (R .limit)
+-- agent 9 writes on D's lend: it is counted to D, the root of its lend, and
+-- refused under the cap of 1, which D's lend has used
+#guard let l := run .v3 bCap lane3 [g1, g2]
+  let a := rowIn 562 (agent 9) 5 302 2
+  Laws.countedTo (policyFor bCap l.state a) l.state.started a == .person 4 &&
+  Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5) (.person 4) == 1 &&
   l.answer .v3 bCap a == .judged (R .limit)
 -- the hypotheses hold together: D's first row, taken, within the cap
 #guard let l := run .v3 bCap lane3 [g1]
@@ -99,6 +106,9 @@ open Machine.Pairs
 -- ownership is refused; an act that also names a row is refused
 #guard verdicts .v3 b0 lane3 [rowIn 530 (me 1) 5 101 1, rowIn 531 (me 2) 5 101 2,
   { rowIn 532 (me 1) 5 101 3 with standsOn := [101, 530] }] == [T, R .backed, R .live]
+-- D's row on her right 301, taken; once 301 is ended, refused
+#guard verdicts .v3 b0 lane3 [g1, rowIn 544 (me 4) 5 301 1,
+  endOf 545 (me 1) (.part 5) [301] [101], rowIn 546 (me 4) 5 301 2] == [T, T, T, R .live]
 
 -- aVerdictReadsHerStandingOnlyFromTheIdsItNames: D holds 301 and 304; naming
 -- 301 she is taken, naming nothing she is refused, though she holds both

@@ -29,3 +29,13 @@ Law 13 runs a part's rule on what the sender may see, and law 36 hides from her 
 - `countFor` leaves out `.release`, and it reads the root that the gate stamps. The new statement counts releases. If the core keeps leaving them out, the statement is false (law 19: is a release a give?).
 - `Backed` lets `:system` through with no sign-in check, whatever it starts. The mended sign-in statement holds only if `:system` cannot stand on anything. `systemOwnsNothingAndWritesNoFact` (D) is known false: a lend to `:system` is taken.
 - Law 54 / Q9: `ActId.picked` carries the lane inside the id, and the model has no hash. The 16-byte opaque id, "the lane is not inside it" and a lane's own id cannot be stated until the core models the id as a digest with the pick riding beside it.
+
+## After the break (`B_Judging-break.md`, all marks checked in Lean)
+
+- K1, mended: `aTakenWriteIsWithinTheLimitInForce` is now said of `run Table.v3 base s h`, a line that a history reaches.
+- K2, mended: `countedTo` now takes the act. A run or stored reaction (and an agent the policy does not list) is counted to the person at the root of its lend, found by walking `src` up from the first right it stands on and holds (`rootOfLend`). New pair: agent 9 is counted to D and refused `.limit` under the cap of 1.
+- K5, mended: every act that is not a reaction carries a way the base holds, `:system` included. `:system`'s act starts only vault entries and ends nothing. **False on the frozen core**: its `Backed` asks no way of `:system`, so the core needs that check.
+- K3, disagreement, kept: a `Line` does not know its lane's number, so "the lane inside the id" cannot be stated over a line. It is a core finding: nothing ties the picked id's lane to the lane the act arrives in. Stating it needs the store's step, or the hashed id of Q9.
+- K4, mended: each id stood on must `stands` (still stands, up its chain), not merely be started. New pair: D's row on 301 is taken, and refused `.live` once 301 is ended.
+- K6, mended: ownership is added to the kinds. The statement stays **false on the frozen core** (the unnamed see right or ownership moves a `.rule` refusal to taken) and stays pending on the question above. Not mended: the by-hand point that an unnamed right of hers being ended is also "nowhere else" (not checked in Lean).
+- Judge after the mend: `lake build Machine.Laws.B_Judging Machine.LawsPairs.B_Judging` clean.
