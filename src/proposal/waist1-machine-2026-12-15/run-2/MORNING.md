@@ -4,6 +4,23 @@ Written by the main session of run 2, 15 December 2026, and brought up to
 date as each part returns. Every line is a session's. Where things stand,
 step by step, is in [START.md](START.md).
 
+## The one thing to know first
+
+**The proofs are of the sentences as they were written, and the check by a
+second model says that most of the sentences are not good enough yet.**
+Neon tried all 138 new or changed statements three ways and reports 95 of
+them broken: 6 false of the machine, 19 that let a real hole in the machine
+through, 20 that are empty or a toy, and the rest too weak or off their law.
+It also reports that 68 of the 175 rows of `statements.md` say more or less
+in plain words than their Lean says. Its report is
+[check-neon.md](check-neon.md); the first section lists all 95, worst
+first. The main session has not checked neon's claims one by one. Those it
+marks "checked in Lean" come with the file it ran.
+
+So "45 of 48 proved" below counts sentences, not laws. The next piece of
+work is a mend of the statements and of the core against neon's list, and
+then the proofs again.
+
 ## What to read, in this order
 
 1. **[check-laws-v3.md](check-laws-v3.md), its first section.** The laws of
@@ -181,6 +198,37 @@ as the machine standing is yours to say.
     - The two 8s in the table (the longest chain of lends, the longest
       chain of causes) are a session's numbers. Nothing is claimed for
       them.
+- **Neon's check** (gemini-4-neon-xhigh, through agy; 30 minutes).
+  `check-neon.md`, 1,890 lines, and nothing else changed. It tried the 99
+  statements of gate 1 and the 39 new or restated ones of the mend.
+  - **Six statements are false of the machine, each with Lean that
+    checks.** Three were known (laws 19, 23, 43/44). Three are new:
+    - *Non-interference.* A real leak in the machine, on a state that can
+      be reached: a writer who cannot see a part names her own row there
+      as something her act stands on. A row stands while it is the latest
+      of its cell, so her verdict tells her whether someone else wrote to
+      that cell.
+    - *A second run gives the same tables* (laws 3, 4, 5). The same fault
+      the proof loop found: two lanes under one number.
+    - *Bytes and a vault entry are erased by their person or by T* (laws
+      47, 48, 52). A hold placed on the fixed path, with the id of a
+      timed-out seat, is erased below T through removal by silence.
+  - **Holes in the machine that the statements let through,** checked in
+    Lean: `:system` sends an unsigned owner act on the base's fixed path;
+    `:system` and an agent hold a hand over the base's policy that does not
+    hang; a lane that turns signatures on keeps owners with no key; a
+    second challenge is taken, moves the fixed path's clock, and turns a
+    refused removal into a taken one; a lender whose own lend has ended
+    still ends a lend below it and moves the part's clock.
+  - **Three statements that say "there is a history" are proved by a
+    history that does not show what they name,** for example a removal
+    "below T by a revoked sign-in way" that neon proves with an unrelated
+    verifier and an ordinary vote.
+  - **Seventeen are a toy or true by definition:** the interpreter's and
+    the bytes' statements are about small models of their own that the
+    machine does not use.
+  - **`statements.md`:** 68 of 175 rows differ from their Lean, 38 in the
+    older table and 30 in gate 1's.
 - **The proof loop, laws 1 to 23 and 52 to 55** (opus, high; sections A
   to D of `Laws.lean`): of 48 statements, **45 are proved, none is stuck
   and 3 are false**, each false one with a checked theorem that holds the

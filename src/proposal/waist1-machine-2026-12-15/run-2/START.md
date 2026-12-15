@@ -50,7 +50,7 @@ At most four run at a time.
 | 2a | mend-core | **done**, committed in `74459f92`: 75 statements (43 stand, 13 restated, 19 new; 1 retired), 459 pair checks, `Table.v3`, MACHINE.md §18 |
 | 2b | reprove | **done**: `lake build Machine` is green, 75 statements proved, 0 stuck or false; the main thread rebuilt it |
 | 3 | the briefs: reconcile, gate-1, proofs, check, fusion; the seeds page | briefs **written** and committed (`f1e68273`); the seeds page **done** |
-| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **done** (99 statements, 446 checks; three statements false of the core); carbon's fusion **done** (green, committed); the proof loop's half A to D **done** (45 proved, 3 false, 0 stuck); **running:** neon's check (agy), the proof loop's half E to the end |
+| 4 | the chain | reconcile, builds B to F and the harness G **done** (the harness is red; the store branch stopped there); gate 1 **done** (99 statements, 446 checks; three statements false of the core); carbon's fusion **done** (green, committed); the proof loop's half A to D **done** (45 proved, 3 false, 0 stuck); neon's check **done** (95 of 138 statements broken, 6 of them false of the core); **running:** the proof loop's half E to the end |
 
 Committed so far: `3842678e` (steps 0 and 1).
 
@@ -200,13 +200,20 @@ Committed so far: `3842678e` (steps 0 and 1).
   the prover holds the statement at fault and not the law. Committed; the
   check over both halves comes when the other half replies.
 
+- **Neon's check** exited at 10:20 after 30 minutes, exit code 0.
+  `git status` showed only `check-neon.md` and its log. 138 statements
+  tried, 95 reported broken; six false of the core with Lean that checks,
+  three of them new (`nonInterference`, `aSecondRunGivesTheSameTables`,
+  `bytesAndAVaultEntryAreErasedByTheirPersonOrByT`). The proof session on
+  E to the end was told of the two in its half. The main thread did not
+  check neon's claims one by one. In `MORNING.md`, at the top.
+
 ## Still owed by the main thread
 
 - When both proof sessions have replied: have one of them (send it a
   message) write `proofs/Machine/Proofs/LawsCheck.lean` over all 99
   statements, with a stuck list, and add the imports to
   `proofs/Machine.lean`; run `lake build Machine`; commit.
-- When neon replies: `git status`; read `check-neon.md`; commit it.
 - After each agy run: `git status`, to see that it changed only its files;
   read its report file, not its log; commit the report and, for carbon,
   `proofs/Fusion/`.
