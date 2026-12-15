@@ -73,29 +73,27 @@ made true. Every line is a session's.
                                              |
                                              v
 +------------------------------------------------------------------------------------------+
-| [NEXT] SITTING PACKET (one session, about 30 min; prompt: run-3/sitting-packet.md)       |
-|        Every "for Sid" list of run 2 (about 120 points in 12 files) becomes one page:    |
-|        each question once, in the order to take them. Faults go to the mend, not to you. |
+| [DONE] SITTING PACKET: 248 points of run 2 in one ledger, sorted into one page           |
+|        (run-3/sitting-2.md). A second read of every folded row changed 42 marks.         |
 |                                                                                          |
-| [YOU]  SITTING #2  <<< YOU ARE HERE. A real sitting, not coffee.                         |
-|    1. The 5 laws that failed: turn or keep each                                          |
-|    2. P18: what an act stands on          (blocks the core and builds B and C)           |
-|    3. P15 keys, P16 the timer's margin, P17 a release across lanes                       |
-|    4. Where two laws clash   (36/56/57/32;  52 against 22/56;  55 against 57;  3/45)     |
-|    5. Stored shapes: 11 open forms. One-way: the bytes of an act id, the task count      |
+| [DONE] SITTING #2: fifteen questions answered (run-3/sitting-2-answers.md).              |
+|        P18 answered: an act names what it stands on (law 59).                            |
+|        LAWS.md at its fourth pass: laws 59 and 60 added, 26 laws changed.                |
 +------------------------------------------------------------------------------------------+
                                              |
                                              v
 ╔══════════════════════════════════════════════════════════════════════════════════════════╗
 ║ RUN 3  >>  MEND TO GREEN  (unattended; prompt: run-3/OPENER.md)                          ║
 ╠══════════════════════════════════════════════════════════════════════════════════════════╣
-║ [NEXT] [10] Core, edition 2: the four broken laws, neon's checked holes, your answers.   ║
-║             A red pair first, then the mend. Then FROZEN: one commit.                    ║
-║ [NEXT] [11] Statements, section by section: mend -> break -> mend -> prove.              ║
-║             Break BEFORE prove: opus breaks each section, neon-xhigh once at the end.    ║
+║ [NEXT] [10] Core, edition 2: your answers, the four broken laws, neon's checked holes.   ║
+║             Fable writes the red guards from the laws; opus breaks them; opus mends.     ║
+║             Then FROZEN: one commit.                                                     ║
+║ [NEXT] [11] Statements, section by section: opus writes -> fable breaks -> mend ->       ║
+║             prove. Neon-xhigh once at the end, if Gemini's limit allows.                 ║
 ║ [NEXT] [12] Builds B-F mended against the harness, which each builder runs itself        ║
 ║ [NEXT] [13] Fusion read by a second session; proved again only if little broke.          ║
 ║             NO CARBON: Gemini's week is at 8% until 17 Dec, 15:01 IST.                   ║
+║             Every Claude worker is a subagent in Claude Code; agy only for neon.         ║
 ╚══════════════════════════════════════════════════════════════════════════════════════════╝
                                              |
                                              v
@@ -125,11 +123,11 @@ made true. Every line is a session's.
 
 **What each next step is.**
 
-- **The sitting packet** is a session of its own, to run now:
-  [sitting-packet.md](sitting-packet.md).
-- **Sitting #2** is Sid's, with the packet in front of him.
-- **Run 3** is [OPENER.md](OPENER.md). It can start before the sitting: then
-  it mends only what a clear law decides and leaves the rest marked. It
-  costs less after the sitting, because the core is then mended once and
-  not twice.
+- **The sitting packet** ran on 15 December: [sitting-2.md](sitting-2.md),
+  with [the ledger](ledger.md) and four files of a second read.
+- **Sitting #2** is done: [sitting-2-answers.md](sitting-2-answers.md), and
+  `proofs/LAWS.md` at its fourth pass.
+- **Run 3** is [OPENER.md](OPENER.md), to run now. Open it in a Claude Code
+  session on opus at high effort (not max), in auto mode, with "Read and
+  execute src/proposal/waist1-machine-2026-12-15/run-3/OPENER.md".
 - **Run 4** has no prompt yet. It needs the shapes frozen and gate 2 green.

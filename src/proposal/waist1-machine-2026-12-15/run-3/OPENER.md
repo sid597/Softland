@@ -1,4 +1,4 @@
-Open this in a session on opus, not fable. The opened session only starts, checks, commits and records. If Sid's own message that starts the run asks for a workflow, the session loads the `workflow-authoring` skill and runs the stages below as one Workflow script; if not, it runs them itself by the rules under "The runner".
+Open this in a Claude Code session on opus at high effort: not max and not fable (rule 8). Open it in auto mode, so that no command waits for an approval nobody gives; run 2 lost three and a half hours that way. Start it with: `Read and execute src/proposal/waist1-machine-2026-12-15/run-3/OPENER.md`. The opened session only starts, checks, commits and records. If Sid's own message that starts the run asks for a workflow, the session loads the `workflow-authoring` skill and runs the stages below as one Workflow script; if not, it runs them itself by the rules under "The runner".
 
 # RUN 3 of the Waist 1 work: mend to green
 
@@ -26,7 +26,10 @@ All paths are from `/mnt/data/projects/Softland`. `R2` is
 - `R2/workflow.md`: how run 2 was run, each session's tokens, what went
   wrong and what to change. Read sections 5, 8 and 9 before anything else.
 - `R2/START.md`, section "How the run ended": what is on disk.
-- `proofs/LAWS.md`: the laws, the authority. It changes only on Sid's word.
+- `proofs/LAWS.md`: the laws, the authority, at their fourth pass (15
+  December, from Sid's answers at the second sitting). Laws 59 and 60 are
+  new; its last section maps each answer to its laws and lists the lines
+  that are forced. It changes only on Sid's word.
 - `proofs/Machine/`: the machine. `Core.lean` (edition 1 of the third
   pass), `Statements.lean` (75, all proved), `Laws.lean` with `LawsDefs.lean`
   and `LawsPairs.lean` (99: 93 proved, 6 false), `Proofs/`, and two build
@@ -50,9 +53,11 @@ All paths are from `/mnt/data/projects/Softland`. `R2` is
 - The five builds, each on its branch in its worktree
   `/mnt/data/projects/Softland-path2-<name>`: `stands` (B), `voices` (C),
   `line-editions` (D), `read-cover-fence` (E), `allowed-intents` (F).
-- `R3/ledger.md` and `R3/sitting-2-answers.md`, if the sitting packet has
-  been made and Sid has sat: every point of run 2 with a mark, and his
-  answers. **Neither may exist.** Stage 0 says what to do then.
+- `R3/ledger.md` and `R3/sitting-2-answers.md`: every point of run 2 with a
+  mark, after a second read of every folded row (`R3/recheck-1-*.md` to
+  `R3/recheck-4-*.md`), and Sid's answers to all fifteen questions of
+  `R3/sitting-2.md`. Both exist. Three fault rows are run 4's (K180, K235,
+  K247); their notes say so.
 - `R3/tools/usage.py`: prints each session's tokens, turns, tool calls and
   long waits from its transcript.
 - Other models, through the `agy` command line, run from the repository's
@@ -69,7 +74,8 @@ All paths are from `/mnt/data/projects/Softland`. `R2` is
   - **Claude through agy: the whole week is left.** `claude-opus-5-5-high`
     and `claude-sonnet-5-5-high` (also medium and low) run under a limit of
     their own, apart from the one Claude Code draws on. A smoke test of
-    sonnet through agy answered.
+    sonnet through agy answered. This run does not use that route
+    (rule 11).
 
 ## The rules of this run
 
@@ -87,13 +93,13 @@ Each is a change from run 2, and each has a number the run records.
    many items closed at each tier.*
 3. **Break before prove, in two layers.** No proof is tried on a statement
    until a session whose only job is to break has tried it once after its
-   mend. That breaker is opus at high, another session than the writer,
-   inside each section's pipeline. Neon is the second layer and is scarce:
+   mend. That breaker is fable at high, a model other than the opus
+   writer, inside each section's pipeline. Neon is the second layer and is scarce:
    **one run, at xhigh, over every statement that came through,** before
    gate 2 is called. If `agy usage` shows under 3% of the Gemini week left,
    that run waits for the limit to return and gate 2 says so. *Recorded:
-   the share the opus breaker broke; then how many more neon broke that
-   opus had passed. Run 2's first round by neon was 69%. The second number
+   the share the fable breaker broke; then how many more neon broke that
+   fable had passed. Run 2's first round by neon was 69%. The second number
    says what a breaker from another vendor is worth.*
 4. **Pipelines, not phases.** The statements are thirteen sections. Each
    flows mend, break, mend, prove on its own, and no section waits for
@@ -105,9 +111,12 @@ Each is a change from run 2, and each has a number the run records.
    - Proofs: sonnet at high, then opus at high, then listed as stuck.
    - Mends of the core and of a build: opus at high, then fable at xhigh
      for the items that failed twice, given only those items.
-   - Statements: opus at high writes; another opus session breaks; where
-     writer and breaker disagree in writing, fable at xhigh settles it from
-     one page.
+   - The guards of stage 1, which decide what "mended" means for the whole
+     run: fable at high writes them from the laws; opus at high breaks them
+     before the mend.
+   - Statements: opus at high writes; fable at high breaks; where writer
+     and breaker disagree in writing, a fresh fable session at xhigh
+     settles it from one page.
    *Recorded: the share closed at tier 1.*
 6. **Small contexts and few turns.** A session's cost is its turns times
    its context. Each brief names files with their sections or line ranges
@@ -123,7 +132,10 @@ Each is a change from run 2, and each has a number the run records.
    taken as blocked: the session says so and goes on with something else.
 8. **No fable in the runner, and no max anywhere.**
 9. **One page for Sid, written once.** A return is one line in
-   `R3/START.md`. New points go into `R3/ledger.md` with a mark. `R3/MORNING.md`
+   `R3/START.md`. New points go into `R3/ledger.md` with a mark, set only after
+   `decision-sitting`'s tests and `design-pitfalls`' questions are run over
+   the row, the spectrum ones first (`.agents/skills/decision-sitting/SKILL.md`,
+   "Every row, before the sort"). `R3/MORNING.md`
    is written at the end from the ledger, by one session, in at most 100
    lines.
 10. **A pilot before the fan-out.** Stage 2 runs one section end to end
@@ -131,29 +143,23 @@ Each is a change from run 2, and each has a number the run records.
     the budgets of the other twelve from it. If tier 1 closed under half of
     that section's proofs, tier 1 is dropped for the rest.
 
-11. **Workers off the Claude Code limit where a judge stands behind
-    them.** Proofs, the breaking by opus, the builds and the refresh of the
-    harness are started through agy (`claude-sonnet-5-5-high`,
-    `claude-opus-5-5-high`), each from its brief, in the background. The
-    runner reads `agy usage` before and after each batch and writes it into
-    `R3/costs.md`; when the Claude week through agy falls under 25%, the
-    rest run as subagents in Claude Code. The mends of the core and of the
-    statements, and the arbiter, are subagents in Claude Code. Sid kept
-    this route on 15 December, with the two conditions of rule 12. It
-    spends his agy allowance to spare his Claude Code one, and
-    `R3/tools/usage.py` cannot read an agy run's tokens, only `agy usage`
-    its share of the limit.
+11. **Every Claude worker is a subagent in Claude Code; agy is for neon
+    only.** Sid, 15 December: "we have claude code and i can use that there
+    is pleenty of opus and sonnet tokens to be used in my claude code
+    subscription" (‹12295bff›), and his yes to this change the same day. A
+    subagent runs in Claude Code's sandbox, and `R3/tools/usage.py` reads its
+    tokens; an agy run has neither. Neon, the one breaker from another
+    vendor, still runs through agy (rule 3), and the runner reads
+    `agy usage` before and after it into `R3/costs.md`.
 12. **A worktree for each build worker, and `git status` after every
-    run.** agy runs with no sandbox here, so the fence is where a worker
-    starts and what the runner reads when it ends.
-    - A build worker (each of B to F, and the refresh of the harness) is
-      started inside its own worktree and nowhere else:
-      `cd /mnt/data/projects/Softland-path2-<name> && agy -p "Read and
-      execute <its brief, by full path>" --model claude-opus-5-5-high
-      --add-dir /mnt/data/projects/Softland > <log> 2>&1`. The main tree is
-      added so that it can read the laws, the frozen core and its brief
-      there; its brief says that it writes only in its worktree. One worker
-      to a worktree at a time, and no two builds share one.
+    run.** The fence is where a worker works and what the runner reads
+    when it ends.
+    - A build worker (each of B to F, and the refresh of the harness) works
+      only in its own worktree, `/mnt/data/projects/Softland-path2-<name>`:
+      its brief gives that path, each of its commands starts with `cd` to
+      it, and it writes nowhere else. It reads the laws, the frozen core and
+      its brief in the main tree. One worker to a worktree at a time, and no
+      two builds share one.
     - A worker in the main tree (a proof session, a breaker) has in its
       brief the exact files it may write.
     - After every run, through agy or not, the runner reads `git status` in
@@ -183,25 +189,36 @@ At most six workers at a time, however they are started.
   name changes. `lake build Machine` is green after it, with the same 99
   statements.
 - The list of faults, `R3/faults.md`, one row each with an id, the law, the
-  check that shows it and where its smallest case is. If `R3/ledger.md`
-  exists, the rows are those it marks **fault**. If not, they are taken
-  from the sections named under "What exists", and each row that rests on a
-  question nobody has answered is marked **waits** with the question.
-- If `R3/sitting-2-answers.md` holds an answer under a heading, the answer
-  becomes rows of `R3/faults.md`. A question with no answer is not guessed.
+  check that shows it and where its smallest case is: the rows that
+  `R3/ledger.md` marks **fault**, apart from the three whose note says they
+  are run 4's (K180, K235, K247), which go under a heading of their own and
+  are not mended in this run. A row whose note says it rests on an answer
+  names that answer.
+- Each answer in `R3/sitting-2-answers.md` that changes what the core, a
+  statement or a build must do becomes rows of `R3/faults.md`, against the
+  law of the fourth pass that holds it (the last section of
+  `proofs/LAWS.md` maps each answer to its laws).
 - Start a reading of the fusion now, since it waits for nothing: an opus
-  session at high, through agy, breaks carbon's statements three ways (too
+  session at high, a subagent, breaks carbon's statements three ways (too
   weak, empty, off target), with `R2/check.md` as the pattern. Report
   `R3/check-fusion.md`. Neon reads it only if Gemini's week is above 3%
   after neon's one run over the statements.
 
 **Stage 1. The core, edition 2.**
 
-- *Red first* (opus, medium; 30 minutes). `proofs/Machine/Edition2Pairs.lean`:
+- *Red first* (fable, high; 40 minutes). `proofs/Machine/Edition2Pairs.lean`:
   for each row of `R3/faults.md` that is the core's, a `#guard` that says
-  what the law asks and fails on the core as it stands. The histories exist
-  already, in `R2/check-neon.md` section 5 and in `LawsPairs.lean` under
-  "the break". The reply lists each guard and that it was seen to fail.
+  what the law asks, read from `proofs/LAWS.md` at its fourth pass and from
+  `R3/sitting-2-answers.md`, and fails on the core as it stands. The
+  histories exist already, in `R2/check-neon.md` section 5 and in
+  `LawsPairs.lean` under "the break". The reply lists each guard and that
+  it was seen to fail. These guards decide what "mended" means for the
+  whole run, since the core is frozen once they pass.
+- *Break the guards* (opus, high; 20 minutes; not the session that wrote
+  them). For each guard: does it say what its law asks, could a core that
+  breaks the law still pass it, is it off its law. A guard it breaks goes
+  back to the writer once; a disagreement in writing goes to the arbiter
+  (rule 5).
 - *The mend* (opus, high; 60 minutes). `Core.lean` is changed until every
   guard of `Edition2Pairs.lean` passes. The guards of `Pairs.lean` and
   `LawsPairs.lean` still pass, or a guard that the law now turns is changed
@@ -230,8 +247,8 @@ side as slots allow.
      one line why neon is wrong. Each has a pair, and a `#guard` that its
      hypotheses can hold together. A statement that rests on an unanswered
      question keeps its pending mark.
-  2. *Break* (opus at high, through agy; 15 minutes; not the session that
-     wrote). The section's file only. A claim is marked as checked in Lean
+  2. *Break* (fable at high, a subagent; 15 minutes). The section's file
+     only. A claim is marked as checked in Lean
      or as worked by hand.
   3. *Mend once more* (the same opus session, sent a message; 10 minutes),
      only for breaks checked in Lean. A disagreement goes to the arbiter.
@@ -250,13 +267,16 @@ side as slots allow.
      the run of run 2 is made again. It also writes one command by which a
      builder runs the harness's sentence for its own build from its own
      worktree, and puts it in `R3/harness.md`. No `git merge`.
-  2. *Each of B to F* (opus, high; 20 minutes; started inside its own
-     worktree, on its own branch, as rule 12 says). Given: its section of `G-report.md`, the command, the frozen
-     commit. It mends each difference where the law backs the machine, and
-     is done when its own sentence of the harness is green, which it runs
-     itself. A difference that waits on a question (the causes named under
-     "What an act stands on" in `G-report.md`, until P18 is answered) is
-     left, and the harness reports it apart.
+  2. *Each of B to F* (opus, high; 20 minutes; working only in its own
+     worktree, on its own branch, as rule 12 says). Given: its section of
+     `G-report.md`, the command, the frozen commit, and the laws of the
+     fourth pass. It mends each difference where the law backs the machine,
+     and is done when its own sentence of the harness is green, which it
+     runs itself. P18 is answered (Q1 of the second sitting, law 59): an
+     act names the ids it stands on, and a verdict reads only those, so B
+     and C mend the differences of that cause to it. A difference that
+     waits on a question no answer has reached is left, and the harness
+     reports it apart.
   3. *The whole step* (the harness's sentences 8 and 9), run by the runner
      when the five are in.
 - *The fusion, without carbon.* After the freeze the runner runs
@@ -283,8 +303,8 @@ Gate 2 has four parts, and the page for Sid says of each whether it holds:
 
 1. `lake build Machine` is green, with both checks, on the frozen core, and
    every guard of `Edition2Pairs.lean` passes.
-2. No statement has a break that neon checked in Lean and that is not
-   mended. The share neon broke in the second round is on the page.
+2. No statement has a break that fable or neon checked in Lean and that
+   is not mended. The share each broke is on the page.
 3. The harness is green function by function for B to F, apart from the
    differences that wait on a question, which are counted.
 4. The fusion has been read by a second session (`check-fusion.md`), and
@@ -295,7 +315,7 @@ And the run is measured against these, in `R3/costs.md`:
 
 | | Run 2 | Target for run 3 |
 |---|---:|---:|
-| Fable output | 1,722,877 | under 200,000 |
+| Fable output | 1,722,877 | under 300,000 (the guards, the breakers, the arbiter) |
 | Opus output | 1,636,565 | under 2,000,000 |
 | Cache read, all Claude sessions | 373 million | under 250 million |
 | Longest single session | 5 h 31 min | under 60 min |
@@ -309,6 +329,8 @@ missed is reported with the reason, and is not a reason to cut a check.
 
 ## The runner
 
+- It starts every Claude worker as a subagent, with the model and effort
+  its stage names (rule 11); neon alone goes through agy.
 - It starts a session with one sentence that names its brief, and writes
   each brief as a file under `R3/briefs/` before it starts the session.
   Every brief has the same parts: the goal; what exists, with paths and
@@ -349,6 +371,6 @@ and the points that are his, by ledger id.
 ## The judge
 
 Lean, for the core, the statements and the fusion. The harness, for the
-builds. The breakers, opus and then neon, for whether a statement says what
-its law says, and only where a claim is checked in Lean. `proofs/LAWS.md`,
+builds. The breakers (opus for the guards; fable and then neon for the
+statements), for whether a guard or a statement says what its law says, and only where a claim is checked in Lean. `proofs/LAWS.md`,
 for what a law says.
