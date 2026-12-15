@@ -13,6 +13,8 @@ Branch `path2/line-editions`. Judge: `proofs/compare/run build D /mnt/data/proje
 - **13 found on the second run (law 57, the core's `placed`):** a lend sits where what it is lent from sits; `placed?` admits a start that hangs on a source in the act's place.
 - Proof mended to the same laws: sentence 10 (standing on a row is refused in Live's name), sentence 14 (cross-lane cause with a release refused; a chain not one longer refused; the maximum shown with a chain of 1; "no maximum, no length refused" asked of `cause-chain-short-enough?` itself, since a long chain now needs a long held chain).
 
+- **Level 2, making (22 of sentence 8), law 55:** D's `naming-kept?` refused a lane's first owner state for naming nothing. It now admits, in the act that makes the lane (it starts a `:lane`), an owner state into an empty slot that names none (the core's `birth`). Traced on `pairs/make-and-write` with this worktree first on the classpath: D's frame takes the act (Live, place, cause, naming all pass). The 22 still show in level 2: the `refused.code` now comes from the edition's function the join builds (B's, C's and F's run 2 copies of standing and the refusers), not from D's frame. Not traced further in this budget.
+
 ## Left, and why
 
 - **F080 (laws 4, 6):** an edition the gate does not hold is still refused (`:no-edition`), not a stop of the line. The harness gives every edition 0 to 31, so the judge does not see it; the step has no "stopped" answer yet. A build's mend, not done in this budget.
@@ -24,4 +26,4 @@ Branch `path2/line-editions`. Judge: `proofs/compare/run build D /mnt/data/proje
 ## Commits
 
 - `c66a7443` the mend (judged.clj, editions.clj, live.clj, editions_proof.clj).
-- this report, the next commit on the branch.
+- `53193f4d` this report; the making mend and this paragraph in the next commit.

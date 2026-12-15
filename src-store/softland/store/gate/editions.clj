@@ -179,13 +179,27 @@
   (let [slots (keep #(when (some? (:slot %)) [(:kind %) (:slot %)]) (:starts act))]
     (= (count slots) (count (set slots)))))
 
+(defn makes-a-lane?
+  "The act makes a lane: it starts the lane (an item of kind `:lane`)."
+  [act]
+  (boolean (some #(= :lane (:kind %)) (:starts act))))
+
+(defn slot-empty?
+  "The line holds no item of this kind in this slot of the act's place."
+  [line act {:keys [kind slot]}]
+  (not (some #(and (= kind (:kind %)) (= slot (:slot %)) (= (:place act) (:place %)))
+             (:started line))))
+
 (defn naming-kept?
   "An owner state names the state it replaces; a rule, a limit or a setting
-  names none (`MACHINE.md` §7)."
-  [act kinds]
-  (every? (fn [{:keys [kind replaces]}]
+  names none (`MACHINE.md` §7). A lane is born with its first owner state
+  (law 55): in the act that makes the lane, an owner state into an empty
+  slot names none, since there is none to replace."
+  [line act kinds]
+  (every? (fn [{:keys [kind replaces] :as st}]
             (case (get-in kinds [kind :naming])
-              :must  (some? replaces)
+              :must  (or (some? replaces)
+                         (and (makes-a-lane? act) (slot-empty? line act st)))
               :never (nil? replaces)
               true))
           (:starts act)))
@@ -193,11 +207,11 @@
 (defn code-fault
   "The code's own checks of the act's form, asked of every act whatever its
   edition (`MACHINE.md` §6: the code is the first refuser at every level)."
-  [act kinds refuse-an-act-that-does-nothing?]
+  [line act kinds refuse-an-act-that-does-nothing?]
   (cond
     (and refuse-an-act-that-does-nothing? (does-nothing? act)) :does-nothing
-    (not (once-per-slot? act))     :slot
-    (not (naming-kept? act kinds)) :slot))
+    (not (once-per-slot? act))          :slot
+    (not (naming-kept? line act kinds)) :slot))
 
 ;; ---------------------------------------------------------------- the verdict and the step
 
@@ -225,7 +239,7 @@
                 ;; deployed after the door. Refused, so that the gate stays
                 ;; total; a gate that holds the edition would judge it.
                 [:refused :no-edition])]
-        (if-let [w (and (taken? v) (code-fault act kinds refuse-an-act-that-does-nothing?))]
+        (if-let [w (and (taken? v) (code-fault line act kinds refuse-an-act-that-does-nothing?))]
           [:refused w]
           v)))))
 
