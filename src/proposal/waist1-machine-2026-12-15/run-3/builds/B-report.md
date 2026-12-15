@@ -29,4 +29,4 @@ Judge: `proofs/compare/run build B /mnt/data/projects/Softland-path2-stands` (ha
 
 ## Commits
 
-On path2/stands: see `git log` (one commit, the two files and this report).
+On path2/stands: fd7c1249 (stands.clj, stands_proof.clj, this report); this line in a second commit.
