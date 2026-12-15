@@ -1,7 +1,7 @@
 import Lean
 import Machine.Laws
 import Machine.Proofs.Ed3.A_Record_Proofs
-import Machine.Proofs.Ed3.A_Record_Proofs2
+import Machine.Proofs.Ed3.A_Record_Proofs3
 import Machine.Proofs.Ed3.B_Judging_Proofs
 import Machine.Proofs.Ed3.B_Judging_Proofs2
 import Machine.Proofs.Ed3.C_StoredCode_Proofs
@@ -14,10 +14,12 @@ import Machine.Proofs.Ed3.D_Owners_Part3_Proofs
 import Machine.Proofs.Ed3.D_Owners_Part3_Proofs2
 import Machine.Proofs.Ed3.D_Owners_Stuck
 import Machine.Proofs.Ed3.D_Owners_Stuck2
+import Machine.Proofs.Ed3.D_Owners_Proofs3
 import Machine.Proofs.Ed3.E_Permissions_Proofs
 import Machine.Proofs.Ed3.E_Permissions_Proofs2
 import Machine.Proofs.Ed3.F_Identity_Proofs
 import Machine.Proofs.Ed3.F_Identity_Proofs2
+import Machine.Proofs.Ed3.F_Identity_Proofs3
 import Machine.Proofs.Ed3.G_PartsReading_Proofs
 import Machine.Proofs.Ed3.G_PartsReading_Proofs2
 import Machine.Proofs.Ed3.H_Reactions_Proofs
@@ -26,6 +28,7 @@ import Machine.Proofs.Ed3.I_Beside_Proofs
 import Machine.Proofs.Ed3.Invariants
 import Machine.Proofs.Ed3.J_Limits_Proofs
 import Machine.Proofs.Ed3.J_Limits_Proofs2
+import Machine.Proofs.Ed3.J_Limits_Proofs3
 import Machine.Proofs.Ed3.Reached_Proofs
 import Machine.Proofs.Ed3.S_DualSilence_Proofs
 import Machine.Proofs.Ed3.Stuck_Proofs
@@ -106,7 +109,7 @@ run_cmd do
       "first half not closed (second half proved as `_global`): needs the invariant that every lend chain ends within the line's length, then a congruence of judge over started ++ [rule]; no counterexample in 90576 cases (C prove 2)",
       none),
     (`Machine.Laws.anOwnerActIsJudgedByTheStateItLeaves,
-      "not closed, no counterexample looked for: a full positive Backed is left (startBacked of the owner state by .winning, endBacked of each ended ownership, ownership starts by .ownerAct) (D stuck 2)",
+      "first half (after neon's break 1: a taken act leaves only states meeting laws 17 and 18) proved as `D_Owners3.anOwnerActIsJudgedByTheStateItLeaves_taken`; second half not closed, no counterexample looked for: a full positive Backed is left (startBacked of the owner state by .winning, endBacked of each ended ownership, ownership starts by .ownerAct) (D stuck 2; D prove after neon)",
       none),
     (`Machine.Laws.aWellMadeStateStaysWellMade,
       "not begun: needs ownersAsSaid of every reached state and what a taken act keeps of State.sound; everyReachedStateIsWellMade is not proved (D part 1 prove 2)",
@@ -123,9 +126,6 @@ run_cmd do
     (`Machine.Laws.aNarrowingKeepsTheIdAndCapsWhatWasLent,
       "not written: clauses 3 and 4 need three invariants (distinct ids, a hanging item's src found earlier, a lend's right on its source's part); no counterexample seen (E prove 2)",
       none),
-    (`Machine.Laws.everyKindSitsWhereTheTableSays,
-      "not begun: per-kind placed cases; the lend-of-a-right and release clauses need rightNow at a non-part place to give none, and that a release's source sits on a part (F prove 2)",
-      none),
     (`Machine.Laws.anOwnerCountsOnce,
       "not written: first half (weighted by membership) and a congruence of the judge under dropping one voice id from standsOn for the second (F prove 2)",
       none),
@@ -139,7 +139,7 @@ run_cmd do
       "first conjunct not closed (second proved as `_2`): needs the congruence of judge over started ++ extra and that no lend hangs in a cycle at a reached state (fuel); no break found in 19440 rows (G prove 2)",
       none),
     (`Machine.Laws.storedCodeWritesOnlyWhereItsCauseSat,
-      "not begun: needs an invariant over every release of a reached state (hangs, a person gave it, its source is held by the giver and stands, its see survives narrowedTo); no counterexample sought (H prove 2)",
+      "not begun after neon's mend (seesPart): released gives the release, its narrowed seesPart and the source x with rightNow seesPart; left is a reached-state invariant (a release hangs, its giver is a person p, find of its src is an item p holds and of no slot: lend_source, srcItem_mem at the start, find stable under append), chainLive monotone in fuel (the release stands, so x stands: maySee p), and causeOk for the held cause; no counterexample sought (H prove 2, after neon)",
       none),
     (`Machine.Laws.aHoldIsMadeOnlyByUploading,
       "not closed: needs the invariant that the top of every lend chain is a person's item and a draft's roots are the agent's makers; no counterexample found (I prove 1, 2)",
@@ -148,7 +148,7 @@ run_cmd do
       "not begun, looks true (one probe at law 53's third default does not break it): needs five facts about voices, seats, bySilence and votersOf (I prove 2)",
       none),
     (`Machine.Laws.aSettingAboveTheCapIsKept,
-      "points 1, 2, 4 and 5 proved as named pieces; point 3 (numbers are not read) needs the judge carried through an act whose starts differ only in .num payloads; believed true (J prove 2)",
+      "points 1, 2 and 4 proved as named pieces (J prove 1), point 5 as mended after neon (a lane of two owners asking two) as J_Limits3.aSettingAboveTheCapIsKept_point5; point 3 (numbers are not read) needs the judge carried through an act whose starts differ only in .num payloads; believed true (J prove 2, after neon)",
       none)
   ]
   let statements : Nat := 121

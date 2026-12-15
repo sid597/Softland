@@ -148,25 +148,36 @@ theorem anActOnHerKeysIsSigned : Machine.Laws.anActOnHerKeysIsSigned := by
   have hB := (Backed_iff.mp (judge_taken_backed hj)).2.2.2.2.1
   rw [onKeys_idsOf, signed_idsOf, siOf_v5] at hB
   have hsf : Table.v5.signFixed = true := rfl
+  -- after neon: the hypothesis is "not her first key", `firstKey` read as a Prop
   have hne : firstKey (Table.v5.idsOf a) l.state.started l.state.ended = false := by
-    unfold firstKey
-    rw [idsOf_ends, idsOf_sender, idsOf_place]
-    rcases hkey with ⟨it, hit, hk1, hk2, hk3⟩ | ⟨it, hit, hk1, hk2⟩
-    · cases hw : a.sender.who with
-      | person p =>
-        have hk2' : it.holder = .person p := hk2.trans hw
-        have : holdsKey (.person p) l.state.started l.state.ended = true := by
+    cases hf : firstKey (Table.v5.idsOf a) l.state.started l.state.ended with
+    | false => rfl
+    | true =>
+      exfalso
+      apply hkey
+      unfold firstKey at hf
+      rw [idsOf_ends, idsOf_sender, idsOf_place] at hf
+      have hs : (Table.v5.idsOf a).starts = madeStarts a.id 0 a.starts := rfl
+      rw [hs, madeStarts_length] at hf
+      simp only [Bool.and_eq_true, beq_iff_eq, List.isEmpty_iff, Bool.not_eq_true'] at hf
+      obtain ⟨⟨⟨⟨he, hl⟩, hall⟩, ho⟩, hh⟩ := hf
+      obtain ⟨p, hp⟩ : ∃ p, a.sender.who = .person p := by
+        cases hpl : a.place <;> rw [hpl] at ho <;> simp [Place.owner?] at ho
+        exact ⟨_, ho.symm⟩
+      refine ⟨he, ?_, ho, ?_⟩
+      · obtain ⟨st, hst⟩ := List.length_eq_one_iff.mp hl
+        rw [hst] at hall
+        have h1 := List.all_eq_true.mp hall _ (List.mem_singleton_self _)
+        simp only [madeStarts, Bool.and_eq_true, beq_iff_eq] at h1
+        exact ⟨st, hst, h1.1, h1.2⟩
+      · rintro ⟨it, hit, hk1, hk2, hk3⟩
+        have : holdsKey a.sender.who l.state.started l.state.ended = true := by
           unfold holdsKey
           rw [List.any_eq_true]
           refine ⟨it, hit, ?_⟩
-          simp [hk1, hk2', hk3, Party.isPerson]
-        simp [this]
-      | _ => cases a.place <;> simp [Place.owner?]
-    · have : a.ends.isEmpty = false := by
-        cases hh : a.ends with
-        | nil => rw [hh] at hk1; simp at hk1
-        | cons _ _ => rfl
-      simp [this]
+          simp [hk1, hk2, hk3, hp, Party.isPerson]
+        rw [this] at hh
+        exact Bool.noConfusion hh
   rw [hsf, hk] at hB
   simp only [Bool.true_and, Bool.not_true, Bool.false_or, hne, Bool.or_false] at hB
   exact keys_of_signed hB

@@ -50,6 +50,15 @@ theorem owner_person {pl : Place} {p : Nat} (h : pl.owner? = some (.person p)) :
 
 /-! ## Law 56: only a person adds a key for herself -/
 
+theorem madeStarts_filter_length (p : Start → Bool) (hf : ∀ st (i : Id), p { st with id := i } = p st)
+    (x : ActId) (n : Nat) (l : List Start) :
+    ((madeStarts x n l).filter p).length = (l.filter p).length := by
+  induction l generalizing n with
+  | nil => rfl
+  | cons st rest ih =>
+    simp only [madeStarts, List.filter_cons, hf]
+    split <;> simp [ih]
+
 theorem onlyAPersonAddsAKeyForHerself : Machine.Laws.onlyAPersonAddsAKeyForHerself := by
   intro b l a _ hj st hst hk
   obtain ⟨i, hi, hsb⟩ := taken_start hj hst
@@ -81,6 +90,11 @@ theorem onlyAPersonAddsAKeyForHerself : Machine.Laws.onlyAPersonAddsAKeyForHerse
     · right
       simp only [Bool.and_eq_true, Bool.true_or, Bool.or_eq_true, Bool.not_eq_true',
         List.any_eq_false, beq_iff_eq, not_and] at hsg
+      -- after neon: the one-key count of `.ownKey`'s unsigned roads
+      refine ⟨?_, ?_⟩
+      · have h0 := hsg.1
+        rw [idsOf_v5_starts, madeStarts_filter_length _ (fun _ _ => rfl)] at h0
+        exact h0
       rcases hsg.2 with h1 | ⟨h1, h2⟩
       · left
         rintro ⟨it, hit, hk1, hh1⟩

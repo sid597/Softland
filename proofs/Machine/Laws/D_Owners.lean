@@ -143,7 +143,10 @@ def aVoiceIsUsedUpByTheActItLetsThrough : Prop :=
 "A voice is an act of its own, by one owner … A voice is kept with the owner
 state it was given under … it cannot be lent" (the last a default,
 `voiceLent`). The next act at a reached line that is taken and starts a voice
-does so in a line with an owner state; the voice hangs on a live ownership and
+is an act of its own: the voice is all it starts, and it ends nothing (run 4,
+after neon's break 8: without this a core that took a voice and an "I am
+here" in one act kept the statement). It does so in a line with an owner
+state; the voice hangs on a live ownership and
 is held by that ownership's holder; it names the owner state it is given
 under, which is an owner state of the line; and where the owner state says a
 voice cannot be lent (the default), its sender is its holder and stands on
@@ -152,6 +155,7 @@ def aVoiceIsItsOwnersOwnAct : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
     ∀ st ∈ a.starts, st.kind = .voice →
+      a.starts = [st] ∧ a.ends = [] ∧
       ∃ x os, ownerState l.state.started = some (x, os) ∧ st.hangs = true ∧
       (∃ o ∈ l.state.started, st.src = some o.id ∧ o.kind = .ownership ∧ st.holder = o.holder ∧
         stands l.state.started l.state.ended o.id = true ∧
@@ -235,9 +239,18 @@ reached line that is not closed, an owner act as law 17 says it
 (`anOwnerActAsSaid`), within the ceiling, whose voices are as law 53 says
 them (`votedAsSaid`) and win under the current owner state, is taken whenever
 the state it leaves meets laws 17 and 18 and each owner it adds meets law 16.
-The code refuses it for nothing else. Laws 17 and 18 are said without the
-core's own check (`OwnerState.meetsLaws17And18`). -/
+The code refuses it for nothing else. And the other way (run 4, after neon's
+break 1): the next act at a reached line that is taken leaves only such
+states, so every owner state it starts has T of at least 1 (law 17), every
+weight at least 1, owners who can reach T, and, with two or more owners, none
+who reaches T alone (law 18), each person counted once. Without this half a
+core that took an owner state of T 1 over two owners, or of T 99, kept the
+statement. Laws 17 and 18 are said without the core's own check
+(`lawfulState`), by `OwnerState.meetsLaws17And18` of `LawsDefs`. -/
 def anOwnerActIsJudgedByTheStateItLeaves : Prop :=
+  (∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    judge Table.v5 b l.state a = .taken →
+    ∀ os' ∈ statesOf a, os'.meetsLaws17And18 = true) ∧
   ∀ (b : BaseRecord) (l : Line) (a : Act) (x : Id) (os os' : OwnerState),
     nextActAt Table.v5 b l a →
     ownerState l.state.started = some (x, os) → openOf l.state ≠ .closed →
@@ -524,7 +537,10 @@ The making act … lends nothing." The next act at a reached line with nothing
 in it, beside a base record the base's line reached, if taken, makes a lane
 with one owner state with one seat and no lend; the owner has signed in, as
 the base holds it at the point the act is judged at; she sent the act, or it
-was sent by an agent the base holds as making lanes for her; and where the
+was sent by an agent the base holds as making lanes for her and keeps as hers
+(law 60: "the person whose agent made it" reads that fact; run 4, after
+neon's break 4: without it the core before fable's B3 kept the statement);
+and where the
 base's policy says so, she holds the right to make lanes there. Run 3 broke
 it with a base record no base reaches (a row of `makers` held by `:system`:
 the map, "the statement"); `nextActAt` gives a reached one. -/
@@ -537,7 +553,8 @@ def whoMayMakeALaneIsThePolicys : Prop :=
       seat.person ∈ (policyFor b l.state a).signedIn ∧
       (a.sender.who = .person seat.person ∨
         ∃ n, a.sender.who = .agent n ∧
-          (Party.agent n, seat.person) ∈ ((policyFor b l.state a).makers.map (·.2))) ∧
+          (Party.agent n, seat.person) ∈ ((policyFor b l.state a).makers.map (·.2)) ∧
+          (n, seat.person) ∈ (policyFor b l.state a).agents) ∧
       ((policyFor b l.state a).lanesByRight = true →
         (Party.person seat.person, seat.person) ∈ ((policyFor b l.state a).makers.map (·.2)))
 

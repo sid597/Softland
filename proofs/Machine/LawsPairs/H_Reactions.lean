@@ -375,3 +375,73 @@ def lR : Line := (wR.lanes.line 5).getD ⟨{}, []⟩
 #guard (!uncaused.sender.who.isReaction || uncaused.cause.isSome) == false
 
 end Machine.LawsPairs.H4b
+
+/-! After neon (break 5, checked in Lean). storedCodeWritesOnlyWhereItsCauseSat:
+owner 1 gives reaction 7 a release on part 5 and lends it write on part 6,
+narrows the release to one exact act of part 5, and writes a row on part 5
+(the cause). Reaction 7's row into part 6, caused by that row, stands on the
+narrowed release. The core refuses it (`released` asks `seesPart`). The
+release clause as it now reads is false of it (the narrowed release does not
+see part 5 whole), so an answer that takes it (neon's `answerM_H_B7`) breaks
+the statement; under the old words (`.see` alone) it held. -/
+namespace Machine.LawsPairs.HAfterNeon
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def s1G : Id := seatOf (pers 1) 10
+def rel7Id : Id := ⟨.picked (.person 1) 0 40, 0⟩
+def lend7P6Id : Id := ⟨.picked (.person 1) 0 41, 0⟩
+def causeRowAct : Act :=
+  let i : ActId := .picked (.person 1) 0 43
+  { id := i, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 77) none none), slot := some (1, 1), src := some s1G }],
+    standsOn := [s1G] }
+def giveRel7 : Act :=
+  { id := .picked (.person 1) 0 40, sender := pers 1, place := .part 5,
+    starts := [{ id := rel7Id, kind := .release, holder := .reaction 7,
+                 payload := .body (.right ⟨.part 5, true, false, false⟩),
+                 src := some s1G, hangs := true }],
+    standsOn := [s1G] }
+def lend7P6 : Act :=
+  { id := .picked (.person 1) 0 41, sender := pers 1, place := .part 6,
+    starts := [{ id := lend7P6Id, kind := .lent, holder := .reaction 7,
+                 payload := .body (.right ⟨.part 6, false, true, false⟩),
+                 src := some s1G, hangs := true }],
+    standsOn := [s1G] }
+def narRel7Exact : Act :=
+  let i : ActId := .picked (.person 1) 0 42
+  { id := i, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .narrowing, holder := .reaction 7,
+                 payload := .body (.right ⟨.exact 5 ⟨[999]⟩, true, false, false⟩),
+                 src := some rel7Id }],
+    standsOn := [s1G] }
+def hRelB7 : List Arrival :=
+  [.lane 5 (mk (pers 1) 10 1), .lane 5 giveRel7, .lane 5 lend7P6, .lane 5 narRel7Exact,
+   .lane 5 causeRowAct]
+def bRelB7 : BaseRecord := (wOf Table.v5 hRelB7).base.2
+def lRelB7 : Line := laneOf Table.v5 hRelB7
+def exfilAct : Act :=
+  let i : ActId := .caused (.reaction 7) causeRowAct.id
+  { id := i, sender := { who := .reaction 7, verifier := 0 }, place := .part 6,
+    cause := some { act := causeRowAct.id, place := some (.part 5), depth := 1 },
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .reaction 7,
+                 payload := .body (.row (.value 77) none none), slot := some (1, 1),
+                 src := some lend7P6Id }],
+    standsOn := [lend7P6Id, rel7Id] }
+
+#guard ok Table.v5 hRelB7 && allTaken lRelB7
+#guard lRelB7.answer Table.v5 bRelB7 exfilAct == .judged (.refused .backed)
+-- the release it stands on, as its narrowing leaves it: `see` still true (the
+-- old words held), but it no longer sees part 5 whole (the new words fail)
+#guard ((find lRelB7.state.started rel7Id).map (fun it =>
+  match it.payload with
+  | .body (.right r) =>
+    ((narrowedTo lRelB7.state.started it r).see, seesPart (narrowedTo lRelB7.state.started it r))
+  | _ => (false, false))) == some (true, false)
+-- and it is the only release the act stands on; the act is not in its cause's place
+#guard (lRelB7.state.started.filter (fun it => exfilAct.standsOn.contains it.id &&
+  it.kind == .release)).map (·.id) == [rel7Id]
+#guard exfilAct.place != .part 5
+
+end Machine.LawsPairs.HAfterNeon

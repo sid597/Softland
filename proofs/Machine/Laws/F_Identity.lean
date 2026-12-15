@@ -35,16 +35,25 @@ def everyActOnTheFixedPathIsSigned : Prop :=
 /-- Law 32 (Q2). "A key signature … is required … for every act on a person's
 keys, her first key apart." An act in a person's record that starts or ends a
 key, and is taken at a reached line, carries a key that the base holds for its
-sender at the point it is judged at; unless it is her first key: the act ends
-no key, and its sender holds no live key. Run 3 found it false through a
-keyless sender's revoking; the core is mended (C8, `firstKey`). Claimed for
-`Table.v5`. -/
+sender at the point it is judged at; unless it is her first key: the act
+ends nothing and starts one thing, a key of its sender's, in her own record,
+and she holds no live key. Run 3 found it false through a keyless sender's
+revoking; the core is mended (C8, `firstKey`). **After neon** (check-neon-3,
+break 2, checked in Lean: `Neon3EF.anActOnHerKeysIsSigned_mutant`, a judge
+without stage 1's B2 takes person 4's unsigned act that starts two keys, and
+one that starts a key and ends her record's entry 97): the exception was read
+as "she holds no live key and ends no key", which lets a second key or another
+end ride unsigned beside a first key; it is now her first key alone. Claimed
+for `Table.v5`. -/
 def anActOnHerKeysIsSigned : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
     onKeys a l.state.started = true →
-    ((∃ it ∈ l.state.started, it.kind = .key ∧ it.holder = a.sender.who ∧ it.id ∉ l.state.ended) ∨
-      (∃ it ∈ l.state.started, it.id ∈ a.ends ∧ it.kind = .key)) →
+    ¬ (a.ends = [] ∧
+        (∃ st, a.starts = [st] ∧ st.kind = .key ∧ st.holder = a.sender.who) ∧
+        a.place.owner? = some a.sender.who ∧
+        ¬ ∃ it ∈ l.state.started, it.kind = .key ∧ it.holder = a.sender.who ∧
+          it.id ∉ l.state.ended) →
     ∃ p k, a.sender.who = .person p ∧ a.sender.key = some k ∧
       (p, k) ∈ (policyFor b l.state a).keys
 
@@ -168,7 +177,13 @@ and dropped. **Second mend** (the break, checked in Lean:
 `R4F.everyKindSitsWhereTheTableSays_false`, person 1's right on part 5 lent
 from her ownership to agent ⟨1, 9⟩): "where its source sits" was said of every
 lend, so it is now said only of a lend that carries no right; a lend of a
-right is on a part. Claimed for `Table.v5`. -/
+right is on a part. **After neon** (check-neon-3, break 14, checked in Lean:
+`Neon3EF.everyKindSitsWhereTheTableSays_mutant`, a judge without stage 1's B13
+takes owner 1's narrowing of person 4's give on part 5 in an act placed on
+part 6): a narrowing was asked only to sit on some part; law 57 ("each is
+judged at its own place") puts it where the permission it narrows sits. And
+the owners' leave for a new first key sits in the record of the person it is
+for, as a key does (law 56). Claimed for `Table.v5`. -/
 def everyKindSitsWhereTheTableSays : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
@@ -178,10 +193,13 @@ def everyKindSitsWhereTheTableSays : Prop :=
         ∃ n, a.place = .part n) ∧
       (st.kind = .lent → (∀ r, st.payload ≠ .body (.right r)) →
         ∃ it ∈ l.state.started, st.src = some it.id ∧ it.place = a.place) ∧
+      (st.kind = .narrowing →
+        ∃ it ∈ l.state.started, st.src = some it.id ∧ it.place = a.place) ∧
       (st.kind.onFixedPath = true → a.place = .fixed) ∧
       (st.kind.inThePolicy = true → a.place = .policy) ∧
       (st.kind.inAPersonsRecord = true → ∃ p, a.place = .person p ∧ st.holder = .person p) ∧
-      ((st.kind = .agentOf ∨ st.kind = .keyLeave) → ∃ p, a.place = .person p) ∧
+      (st.kind = .agentOf → ∃ p, a.place = .person p) ∧
+      (st.kind = .keyLeave → ∃ p, a.place = .person p ∧ st.holder = .person p) ∧
       ((st.kind.inThePolicy = true ∨ st.kind.inAPersonsRecord = true ∨
           st.kind = .agentOf ∨ st.kind = .keyLeave) → inBase Table.v5 l.state.started = true) ∧
       (st.kind = .row → st.slot.isSome = true)
@@ -221,19 +239,26 @@ run, the code's default is: her first key by signing in, and any further key
 signed by a key she already has. A person who holds no key may add a new
 first key once the base's owners allow it, by T." A key that a taken act
 starts at a reached line is the sender's own, in her own record, and either
-the act is signed by a key the base holds for her, or she holds no live key
-and has never held one, or she holds no live key and the owners' leave, not
-yet used (`leaveFor`). Claimed for `Table.v5`. -/
+the act is signed by a key the base holds for her, or the act starts one key
+and she holds no live key and has never held one, or the act starts one key
+and she holds no live key and the owners' leave, not yet used (`leaveFor`).
+**After neon** (check-neon-3, break 3, checked in Lean:
+`Neon3EF.onlyAPersonAddsAKeyForHerself_mutant`, a judge without stage 1's B2
+takes person 4's unsigned act that starts two keys while she holds none): each
+key was checked against the state before the act, so two first keys in one act
+passed; law 56's "her first key" is one key, and a second is a further key,
+signed. Claimed for `Table.v5`. -/
 def onlyAPersonAddsAKeyForHerself : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
     ∀ st ∈ a.starts, st.kind = .key →
       ∃ p, st.holder = .person p ∧ a.sender.who = .person p ∧ a.place = .person p ∧
         ((∃ k, a.sender.key = some k ∧ (p, k) ∈ (policyFor b l.state a).keys) ∨
-          ((¬ ∃ it ∈ l.state.started, it.kind = .key ∧ it.holder = .person p) ∨
-            ((¬ ∃ it ∈ l.state.started, it.kind = .key ∧ it.holder = .person p ∧
-                it.id ∉ l.state.ended) ∧
-              leaveFor l.state.started l.state.ended p = true)))
+          ((a.starts.filter (fun x => x.kind == .key)).length = 1 ∧
+            ((¬ ∃ it ∈ l.state.started, it.kind = .key ∧ it.holder = .person p) ∨
+              ((¬ ∃ it ∈ l.state.started, it.kind = .key ∧ it.holder = .person p ∧
+                  it.id ∉ l.state.ended) ∧
+                leaveFor l.state.started l.state.ended p = true))))
 
 /-- Law 60 (Q5; R1). "Whose agent an agent is is a fact of the base that only
 that person sets, as only she adds a key for herself"; "An agent's id is made

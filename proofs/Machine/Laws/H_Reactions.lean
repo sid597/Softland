@@ -139,6 +139,11 @@ into the part it read, and an act with no cause read none), and the release it
 stands on still sees as its own narrowings leave it (laws 25, 26). Run 4's
 second mend: both were missing (the break of stage 3, checked in Lean: an
 answer taking a stored reaction's act with no cause left the statement true).
+After neon (break 5, checked in Lean: `answerM_H_B7`, an answer that reads
+the release's narrowed `see` alone takes a reaction's write into part 6 on a
+release narrowed to one exact act of part 5): the release and its source
+right must see the part whole (`seesPart`, laws 26, 35; B7), as the core's
+`released` asks; a see of one exact act releases nothing of the part.
 
 The core holds no record of what a reaction read: the part of its cause is
 the part it read. Proved false at the end of run 3 (C10 of `R4/cause-map.md`:
@@ -158,8 +163,8 @@ def storedCodeWritesOnlyWhereItsCauseSat : Prop :=
           stands l.state.started l.state.ended it.id = true ∧
           (∃ p, it.giver = some (.person p) ∧ maySee l.state (.person p) pl = true) ∧
           (∃ j x r', it.src = some j ∧ find l.state.started j = some x ∧
-            rightNow l.state.started x pl = some r' ∧ r'.see = true) ∧
+            rightNow l.state.started x pl = some r' ∧ seesPart r' = true) ∧
           ∃ r : Right, it.payload = .body (.right r) ∧ r.see = true ∧ pl = .part r.part ∧
-            (narrowedTo l.state.started it r).see = true)
+            seesPart (narrowedTo l.state.started it r) = true)
 
 end Machine.Laws

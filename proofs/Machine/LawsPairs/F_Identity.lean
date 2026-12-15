@@ -445,4 +445,76 @@ def lend9 (bp : Nat := 0) : Act := lendR (pers 4) 21 (mid (pers 1) 20) (.agent A
   let h := [.lane 5 (mk (pers 1) 10 1), .lane 5 gGive, .lane 5 (lend9)]
   ok v5 h && lv v5 h == [.taken, .taken, .taken]
 
+/-! ### After neon (check-neon-3, breaks 2, 3 and 14) -/
+
+/-- Person `p` starts two keys, 41 and 42, in one act in her own record. -/
+def twoKeys (s : Sender) (p v : Nat) : Act :=
+  { id := aid s v, sender := s, place := .person p,
+    starts := [{ id := mid s v, kind := .key, holder := .person p, payload := .body (.num 41) },
+               { id := mid s v 1, kind := .key, holder := .person p, payload := .body (.num 42) }] }
+/-- The entry the deploy keeps in person 4's record (`fD.persons`, 97). -/
+def rec4 : Id := ⟨.picked .system 0 97, 0⟩
+/-- Person 4 starts key 41 and, in the same act, ends her record's entry 97. -/
+def keyAndEnd (s : Sender) (v : Nat) : Act :=
+  { addKey s 4 v 41 with ends := [rec4] }
+
+-- anActOnHerKeysIsSigned and onlyAPersonAddsAKeyForHerself, neon's history
+-- (breaks 2 and 3): person 4 holds no key. Her first key alone is taken
+-- unsigned; two keys in one act, unsigned, are refused, the second being a
+-- further key; and a first key that ends her entry 97 beside it is refused
+-- unsigned, though the same act without the end is taken
+#guard (baseOf v5 []).1.state.started.any (·.id == rec4) &&
+  !(baseOf v5 []).1.state.started.any (fun it => it.kind == .key && it.holder == .person 4)
+#guard ok v5 [.base (addKey (pers 4) 4 640 41)] && bv v5 [.base (addKey (pers 4) 4 640 41)] == [.taken]
+#guard ok v5 [.base (twoKeys (pers 4) 4 640)] &&
+  bv v5 [.base (twoKeys (pers 4) 4 640)] == [.refused .backed]
+#guard ok v5 [.base (keyAndEnd (pers 4) 645)] &&
+  bv v5 [.base (keyAndEnd (pers 4) 645)] == [.refused .backed]
+-- person 1, who holds key 11, starts two keys signed with it: taken
+#guard ok v5 [.base (twoKeys (sgn 1 11) 1 640)] && bv v5 [.base (twoKeys (sgn 1 11) 1 640)] == [.taken]
+
+/-- Owner 1 narrows person 4's right on part 5 (`gGive`) to see alone, in an
+act placed on part `n`. -/
+def narrowAt (n : Nat) : Act :=
+  { id := aid (pers 1) 25, sender := pers 1, place := .part n,
+    starts := [{ id := mid (pers 1) 25, kind := .narrowing, holder := .person 4,
+                 payload := .body (.right ⟨.part 5, true, false, false⟩),
+                 src := some (mid (pers 1) 20) }],
+    standsOn := [S] }
+
+-- everyKindSitsWhereTheTableSays, neon's history (break 14): the narrowing of
+-- a give on part 5 is refused in the code's name on part 6, and taken on
+-- part 5, where the give sits
+#guard
+  let h := [.lane 5 (mk (pers 1) 10 1), .lane 5 gGive]
+  ok v5 h && lv v5 h == [.taken, .taken] &&
+    (find (laneOf v5 h).state.started (mid (pers 1) 20)).any (·.place == .part 5)
+#guard lv v5 [.lane 5 (mk (pers 1) 10 1), .lane 5 gGive, .lane 5 (narrowAt 6)] ==
+  [.taken, .taken, .refused .code]
+#guard ok v5 [.lane 5 (mk (pers 1) 10 1), .lane 5 gGive, .lane 5 (narrowAt 5)] &&
+  lv v5 [.lane 5 (mk (pers 1) 10 1), .lane 5 gGive, .lane 5 (narrowAt 5)] ==
+  [.taken, .taken, .taken]
+
+/-- The base's owners (person 1 alone, T 1) give person `p` leave to add a
+new first key, in the record of `at_`, by T: on the base's owner state 100 and
+person 1's voice for it. -/
+def leaveIn (p at_ : Nat) : Act :=
+  { id := aid (pers 1) 660, sender := sgn 1 11, place := .person at_,
+    starts := [{ id := mid (pers 1) 660, kind := .keyLeave, holder := .person p,
+                 payload := .body .none }],
+    standsOn := [100, mid (pers 1) 659] }
+/-- Person 1's voice, on seat 101, for `target`. -/
+def voiceB (target : Act) : Act :=
+  { id := aid (pers 1) 659, sender := sgn 1 11, place := .fixed,
+    starts := [{ id := mid (pers 1) 659, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (Table.v5.idsOf target)) (some 100), src := some 101,
+                 hangs := true }], standsOn := [101] }
+
+-- the owners' leave for person 4 sits in her record: on her voice, in person
+-- 2's record it is refused in the code's name, in hers it is taken
+#guard ok v5 [.base (voiceB (leaveIn 4 2)), .base (leaveIn 4 2)] &&
+  bv v5 [.base (voiceB (leaveIn 4 2)), .base (leaveIn 4 2)] == [.taken, .refused .code]
+#guard ok v5 [.base (voiceB (leaveIn 4 4)), .base (leaveIn 4 4)] &&
+  bv v5 [.base (voiceB (leaveIn 4 4)), .base (leaveIn 4 4)] == [.taken, .taken]
+
 end Machine.LawsPairs.F4

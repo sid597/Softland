@@ -534,3 +534,104 @@ def covW : Right := ⟨Covers.act (contentOf (Table.v5.idsOf rowW)), false, true
 
 end Machine.LawsPairs.E4
 
+/-! ### Run 4, after neon (breaks 7, 16, 17, checked in Lean)
+
+Each history below is neon's (`proofs/.lake/scratch/neon-3/Break_E_F.lean`),
+on the reached examples of `Machine/Reached.lean`, under `Table.v5`; each
+guard shows what the mended statement reads of it, and so what a core that
+neon's mutant stands for would break. -/
+
+namespace Machine.LawsPairs.E4N
+
+open Machine Machine.ReachedExamples
+
+-- aWriteNeedsTheRightToWrite (break 7): in agent 9's draft lane, person 4
+-- reuses the pick of her base lend to agent 9 (C1's half in `next-edition.md`:
+-- a picked id's lane is not held to the lane), so a lane item carries the
+-- base lend's id, and she ends it. Agent 9's row standing on that id names an
+-- id of its draft standing that the lane has started; the core refuses it, and
+-- the mended statement's draft half (`find … = none`) asks it not to be taken.
+def draftSeat4 : Id := seatOf ag9 10
+def lendMkId : Id := ⟨.picked (.person 4) 0 672, 0⟩
+def clashGive : Act :=
+  let i : ActId := .picked (.person 4) 0 672
+  { id := i, sender := pers 4, place := .part 5, stamp := { base := 3 },
+    starts := [{ id := ⟨i, 0⟩, kind := .lent, holder := .agent ⟨4, 9⟩,
+                 payload := .body (.right ⟨.part 5, false, true, false⟩), src := some draftSeat4,
+                 hangs := true }],
+    standsOn := [draftSeat4] }
+def clashEnd : Act :=
+  let i : ActId := .picked (.person 4) 0 673
+  { id := i, sender := pers 4, place := .part 5, stamp := { base := 3 },
+    ends := [lendMkId], standsOn := [draftSeat4] }
+def hDraftClash : List Arrival := hDraft ++ [.lane 5 clashGive, .lane 5 clashEnd]
+def bDC : BaseRecord := (wOf Table.v5 hDraftClash).base.2
+def lDC : Line := laneOf Table.v5 hDraftClash
+def draftWriteEnded : Act :=
+  { id := .picked (.agent ⟨4, 9⟩) 0 681, sender := ag9, place := .part 5,
+    stamp := { base := 3 },
+    starts := [{ id := ⟨.picked (.agent ⟨4, 9⟩) 0 681, 0⟩, kind := .row,
+                 holder := .agent ⟨4, 9⟩, payload := .body (.row (.value 7) none none),
+                 slot := some (1, 1), src := some lendMkId }],
+    standsOn := [lendMkId] }
+#guard ok Table.v5 hDraftClash && allTaken lDC
+#guard (draftStanding (bDC.at (judgingPoint Table.v5 lDC.state draftWriteEnded).base) lDC.state
+  draftWriteEnded).contains lendMkId &&
+  (find lDC.state.started lendMkId).isSome &&
+  !stands lDC.state.started lDC.state.ended lendMkId
+#guard judge Table.v5 bDC lDC.state draftWriteEnded == .refused .live
+
+-- eachOfTheFourCanEndAPermission (break 16): person 4 gave person 5 a right
+-- from the right person 1 gave her. She is not its holder and holds no
+-- ownership, so she sees it by the giver's line of `seesItem` alone; her end
+-- is backed, seen, and taken.
+def s1E : Id := seatOf (pers 1) 10
+def g1to4Id : Id := ⟨.picked (.person 1) 0 20, 0⟩
+def g4to5Id : Id := ⟨.picked (.person 4) 0 21, 0⟩
+def g1to4 : Act :=
+  { id := .picked (.person 1) 0 20, sender := pers 1, place := .part 5,
+    starts := [{ id := g1to4Id, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨.part 5, true, true, true⟩), src := some s1E }],
+    standsOn := [s1E] }
+def g4to5 : Act :=
+  { id := .picked (.person 4) 0 21, sender := pers 4, place := .part 5,
+    starts := [{ id := g4to5Id, kind := .given, holder := .person 5,
+                 payload := .body (.right ⟨.part 5, true, false, false⟩), src := some g1to4Id }],
+    standsOn := [g1to4Id] }
+def giverEnds : Act :=
+  { id := .picked (.person 4) 0 22, sender := pers 4, place := .part 5,
+    ends := [g4to5Id], standsOn := [g1to4Id] }
+def hGiver : List Arrival := [.lane 5 (mk (pers 1) 10 1), .lane 5 g1to4, .lane 5 g4to5]
+def bG : BaseRecord := (wOf Table.v5 hGiver).base.2
+def lG : Line := laneOf Table.v5 hGiver
+#guard ok Table.v5 hGiver && allTaken lG
+#guard (find lG.state.started g4to5Id).all (fun it =>
+  seesItem lG.state (.person 4) it && it.holder != .person 4 && !it.hangs &&
+    it.src == some g1to4Id &&
+    !lG.state.started.any (fun o => o.kind == .ownership && o.holder == .person 4))
+#guard endBacked Table.v5 giverEnds lG.state.started lG.state.sent lG.state.ended
+  (judgingPoint Table.v5 lG.state giverEnds) g4to5Id
+#guard judge Table.v5 bG lG.state giverEnds == .taken
+
+-- aPermissionKeepsWhoGaveItAndWhatFrom (break 17): owner 1 lends a stored
+-- reaction see on part 5 from her ownership (a release). It is kept under the
+-- id made from her act, with her as giver and her ownership as what it is
+-- lent from; a step that kept no giver and no source breaks the mended
+-- statement.
+def relAct : Act :=
+  { id := .picked (.person 1) 0 30, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨.picked (.person 1) 0 30, 0⟩, kind := .release, holder := .reaction 7,
+                 payload := .body (.right ⟨.part 5, true, false, false⟩),
+                 src := some s1E, hangs := true }],
+    standsOn := [s1E] }
+def hRelBase : List Arrival := [.lane 5 (mk (pers 1) 10 1)]
+def bRel : BaseRecord := (wOf Table.v5 hRelBase).base.2
+def lRel : Line := laneOf Table.v5 hRelBase
+#guard ok Table.v5 hRelBase && allTaken lRel
+#guard lRel.answer Table.v5 bRel relAct == .judged .taken
+#guard (find (lRel.step Table.v5 bRel relAct).state.started (itemId relAct.id 0)).map
+  (fun x => (x.kind, x.giver, x.givenFrom, x.lentFrom)) ==
+    some (.release, some (.person 1), none, some s1E)
+
+end Machine.LawsPairs.E4N
+

@@ -65,7 +65,11 @@ ruling 9): a right given, lent or released, in any part, of which she is none
 of the four that law 28 lets see it (its holder, its giver while the right she
 gave it from stands, a lender above it, an owner), and from which no right of
 hers (`Item.hersUnder`) is lent, the one way law 25 lets a right she cannot
-see judge her. The test of the four is `Line.rightsSeenBy`'s, on the state. -/
+see judge her. The test of the four is `Line.rightsSeenBy`'s, on the state.
+A lender above it is one whose lend above it stands (C11; law 25: what is lent
+falls when a lender ends). Run 4, stage 4, after neon (breaks 19, 20): the
+test read any holder of an id above, ended or not, so a permission under a
+lender who has ended was never hidden from her. -/
 def _root_.Machine.State.rightHiddenUnder (agents : List (AgentId × Nat)) (s : State) (p : Nat)
     (it : Item) : Bool :=
   let who : Party := .person p
@@ -76,7 +80,7 @@ def _root_.Machine.State.rightHiddenUnder (agents : List (AgentId × Nat)) (s : 
       (!it.hangs && it.src.any (fun g =>
         (find s.started g).any (fun x => x.holder == who) && stands s.started s.ended g)) ||
       (ancestors s.started true (s.started.length + 1) it.id).any (fun j =>
-        (find s.started j).any (fun x => x.holder == who))) &&
+        (find s.started j).any (fun x => x.holder == who) && stands s.started s.ended j)) &&
     !s.started.any (fun x => x.hersUnder agents p &&
       (ancestors s.started true (s.started.length + 1) x.id).contains it.id)
 

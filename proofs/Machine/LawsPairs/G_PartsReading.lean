@@ -797,3 +797,140 @@ def hA2 : List Act := hA ++ [lend (pers 4) 32 G (.agent ⟨4, 9⟩) full]
   !got (.person 5) && !got (.agent ⟨5, 9⟩) && !got (.agent ⟨4, 8⟩)
 
 end Machine.LawsPairs.G4R
+
+/-! ## Run 4, stage 4: neon's histories, caught
+
+Each of neon's three breaks of G (`R4/check-neon-3.md`, breaks 10, 11, 18;
+its Lean: `proofs/.lake/scratch/neon-3/Break_G_H_I_J_T_U.lean`), on neon's own
+reached history: what the statement had let through, and what the mended one
+says there. -/
+
+namespace Machine.LawsPairs.G4N
+
+open Machine Machine.ReachedExamples
+
+def nS1 : Id := seatOf (pers 1) 10
+
+-- Break 10: owner 1 gives person 4 a write-only give and a see-only give on
+-- part 5 and writes row r0; person 4's row replacing r0 stands only on the
+-- write-only give. She may see the part (the old conjunct held), but no right
+-- she names sees it, so the mended conjunct does not hold, and the core
+-- refuses the act (`.live`); a mutant judge that took it passed the old words.
+def nWr : Id := ⟨.picked (.person 1) 0 11, 0⟩
+def nSee : Id := ⟨.picked (.person 1) 0 12, 0⟩
+def nR0 : Id := ⟨.picked (.person 1) 0 13, 0⟩
+def nGive (v : Nat) (r : Right) : Act :=
+  { id := .picked (.person 1) 0 v, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨.picked (.person 1) 0 v, 0⟩, kind := .given, holder := .person 4,
+                 payload := .body (.right r), src := some nS1 }],
+    standsOn := [nS1] }
+def nWriteR0 : Act :=
+  { id := .picked (.person 1) 0 13, sender := pers 1, place := .part 5,
+    starts := [{ id := nR0, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 1) none none), slot := some (1, 1),
+                 src := some nS1 }],
+    standsOn := [nS1] }
+def nRuleNever : Act :=
+  { id := .picked (.person 1) 0 15, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨.picked (.person 1) 0 15, 0⟩, kind := .rule, holder := .person 1,
+                 payload := .body (.rule (.stale .never)), slot := some (0, 0) }],
+    standsOn := [nS1] }
+def nRep (on : List Id) : Act :=
+  { id := .picked (.person 4) 0 14, sender := pers 4, place := .part 5,
+    starts := [{ id := ⟨.picked (.person 4) 0 14, 0⟩, kind := .row, holder := .person 4,
+                 payload := .body (.row (.value 2) none none), slot := some (1, 1),
+                 src := some nWr, replaces := some nR0 }],
+    standsOn := on }
+def hRep : List Arrival :=
+  [.lane 5 (mk (pers 1) 10 1), .lane 5 nRuleNever, .lane 5 (nGive 11 ⟨.part 5, false, true, false⟩),
+   .lane 5 (nGive 12 ⟨.part 5, true, false, false⟩), .lane 5 nWriteR0]
+def lRep : Line := laneOf Table.v5 hRep
+def bRep : BaseRecord := (wOf Table.v5 hRep).base.2
+
+/-- The mended conjunct: a right the act names, hers, sees the part now. -/
+def namedSee (s : State) (a : Act) : Bool :=
+  a.standsOn.any (fun i => (find s.started i).any (fun it =>
+    it.holder == a.sender.who && (rightNow s.started it a.place).any seesPart))
+
+#guard ok Table.v5 hRep && allTaken lRep &&
+  (judgingPoint Table.v5 lRep.state (nRep [nWr])).base < bRep.length &&
+  maySee lRep.state (.person 4) (.part 5) &&
+  !namedSee lRep.state (nRep [nWr]) &&
+  judge Table.v5 bRep lRep.state (nRep [nWr]) == .refused .live
+-- naming the see-only give beside it, the conjunct holds
+#guard namedSee lRep.state (nRep [nWr, nSee])
+
+-- Break 11: person 4, not an owner, lends part 5 to agent ⟨4, 9⟩, which the
+-- base keeps for nobody; the agent's row is refused. The old words held
+-- nothing of it (no person is the agent's); the mended conjunct says the
+-- receipt is read by the agent and the owners only. The core gives it to the
+-- agent and to owner 1, and not to person 4; a pre-C12 step that gave it to
+-- person 4 passed the old words.
+def nG4 : Id := ⟨.picked (.person 1) 0 20, 0⟩
+def nL9 : Id := ⟨.picked (.person 4) 0 21, 0⟩
+def nLend : Act :=
+  { id := .picked (.person 4) 0 21, sender := pers 4, place := .part 5,
+    starts := [{ id := nL9, kind := .lent, holder := .agent ⟨4, 9⟩,
+                 payload := .body (.right ⟨.part 5, true, false, false⟩),
+                 src := some nG4, hangs := true }],
+    standsOn := [nG4] }
+def nAgRow : Act :=
+  { id := .picked (.agent ⟨4, 9⟩) 0 22, sender := ag9, place := .part 5,
+    starts := [{ id := ⟨.picked (.agent ⟨4, 9⟩) 0 22, 0⟩, kind := .row,
+                 holder := .agent ⟨4, 9⟩, payload := .body (.row (.value 9) none none),
+                 slot := some (1, 1), src := some nL9 }],
+    standsOn := [nL9] }
+def hUnrec : List Arrival :=
+  [.lane 5 (mk (pers 1) 10 1), .lane 5 (nGive 20 ⟨.part 5, true, true, true⟩), .lane 5 nLend]
+def lUn : Line := laneOf Table.v5 hUnrec
+def bUn : BaseRecord := (wOf Table.v5 hUnrec).base.2
+def jUn : Judged :=
+  ⟨Table.v5.idsOf nAgRow, .refused .backed, judgingPoint Table.v5 lUn.state nAgRow, .agent ⟨4, 9⟩⟩
+
+#guard ok Table.v5 hUnrec && allTaken lUn &&
+  (judgingPoint Table.v5 lUn.state nAgRow).base < bUn.length &&
+  (bUn.at (judgingPoint Table.v5 lUn.state nAgRow).base).agents.find? (·.1 == ⟨4, 9⟩) == none &&
+  lUn.answer Table.v5 bUn nAgRow == .judged (.refused .backed) &&
+  !((lUn.step Table.v5 bUn nAgRow).seenBy 4).receipts.contains jUn &&
+  ((lUn.step Table.v5 bUn nAgRow).seenBy 1).receipts.contains jUn &&
+  ((lUn.step Table.v5 bUn nAgRow).seenByParty (.agent ⟨4, 9⟩)).receipts.contains jUn &&
+  !((lUn.step Table.v5 bUn nAgRow).seenByParty (.person 4)).receipts.contains jUn
+
+-- Break 18: the base sets cap 3 and the global rule valueAtMost 10, then
+-- lane 5 is made. The old words read `Line.hersToLearn` only, which gives
+-- neither; the mended conjunct holds the read `Line.hersToLearnAt` to the cap
+-- and global rules of the policy that judges an act at the newest base
+-- point, so a read that gave no cap and no global rules is caught.
+def nS1B : Id := 101
+def nOsB : Id := 100
+def nSetCap : Act :=
+  { id := .picked (.person 1) 0 30, sender := { pers 1 with key := some 11 }, place := .policy,
+    stamp := { base := 1 },
+    starts := [{ id := ⟨.picked (.person 1) 0 30, 0⟩, kind := .cap, holder := .person 1,
+                 payload := .body (.num 3), slot := some (0, 0) },
+               { id := ⟨.picked (.person 1) 0 30, 1⟩, kind := .globalRule, holder := .person 1,
+                 payload := .body (.rule (.valueAtMost 10)), slot := some (1, 0) }] }
+def nVote : Act :=
+  { id := .picked (.person 1) 0 29, sender := { pers 1 with key := some 11 }, place := .fixed,
+    stamp := { base := 1 },
+    starts := [{ id := ⟨.picked (.person 1) 0 29, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (Table.v5.idsOf nSetCap)) (some nOsB),
+                 src := some nS1B, hangs := true }],
+    standsOn := [nS1B] }
+def hCap : List Arrival :=
+  [.base nVote, .base { nSetCap with standsOn := [⟨.picked (.person 1) 0 29, 0⟩] },
+   .lane 5 (mk (pers 1) 10 1 (base := 1))]
+def lCap : Line := laneOf Table.v5 hCap
+def bCap : BaseRecord := (wOf Table.v5 hCap).base.2
+def nRow : Act := { nWriteR0 with stamp := { base := bCap.length - 1 } }
+
+#guard ok Table.v5 hCap && allTaken lCap &&
+  (judgingPoint Table.v5 lCap.state nRow).base < bCap.length &&
+  bCap.length ≤ (judgingPoint Table.v5 lCap.state nRow).base + 1 &&
+  lCap.hersToLearn Table.v5 (.part 5) == (none, []) &&
+  lCap.hersToLearnAt Table.v5 bCap nRow.place ==
+    { limit := none, rules := [], cap := some 3, globalRules := [.valueAtMost 10] } &&
+  (bCap.at (judgingPoint Table.v5 lCap.state nRow).base).cap == some 3 &&
+  (bCap.at (judgingPoint Table.v5 lCap.state nRow).base).globalRules == [.valueAtMost 10]
+
+end Machine.LawsPairs.G4N

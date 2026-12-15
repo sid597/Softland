@@ -99,8 +99,14 @@ permission she gave it from still stands, by a lender above it and, if it is an
 ordinary one, by any one owner." The other half of
 `aPermissionIsEndedByOneOfFour`: in a reached state, an end of a give or a
 lend sent by any of the four, standing on what makes her one of them, is
-backed. What else the judge asks of the act (live, the refusers) is not this
-law's. Claimed for `Table.v5`. -/
+backed, and she sees it as the judge reads it ("the same four can see it"):
+`judge` answers an end of an item its sender does not see (`seesItem`) as an
+id that is not there (`hiddenIsMissing`, law 59), so a giver who could not see
+what she gave could not end it. What else the judge asks of the act (the rest
+of live, the refusers) is not this law's. Run 4, after neon (break 16, checked
+in Lean): it ended at `endBacked`, and a judge whose `seesItem` dropped the
+giver's line refused every giver's end while the statement stood. Claimed for
+`Table.v5`. -/
 def eachOfTheFourCanEndAPermission : Prop :=
   ∀ (s : State) (a : Act) (sent : List Sent) (now : Stamp) (e : Id) (it : Item),
     Reached Table.v5 s → find s.started e = some it → (it.kind = .given ∨ it.kind = .lent) →
@@ -112,7 +118,8 @@ def eachOfTheFourCanEndAPermission : Prop :=
         stands s.started s.ended j = true ∧
         ∃ x, find s.started j = some x ∧ x.holder = a.sender.who) ∨
       ownsLive s a) →
-    endBacked Table.v5 a s.started sent s.ended now e = true
+    endBacked Table.v5 a s.started sent s.ended now e = true ∧
+      seesItem s a.sender.who it = true
 
 /-- Law 28. "The same four can see it." Whoever ends a permission could see
 it: at a reached line, the permission that a taken act ends is among those its
@@ -190,22 +197,29 @@ def aPermissionIsOnOnePartAndGivesWhatItSays : Prop :=
 as law 54 says), and keeps the name of who gave it and the id of the
 permission it was given from and, when it is lent, the id of the permission
 it is lent from." At a reached line, where an act is answered as taken, the
-`k`-th thing it starts, a give or a lend, is kept under the id made from the
-act's id and `k` (`itemId`), whatever id the act wrote; no item of the line
-held that id before; and it is kept with its sender as giver, a give with the
-id it was given from and no lent from, a lend with the id it is lent from
-(what a lend keeps as given from is not said: Q11 row 4). The act is the
-line's answer, not the judge's alone, since the line reads its record first
-(law 54). Claimed for `Table.v5`. -/
+`k`-th thing it starts, a permission (a give, a lend, a release to a stored
+reaction, a hand), is kept under the id made from the act's id and `k`
+(`itemId`), whatever id the act wrote; no item of the line held that id
+before; and it is kept with its sender as giver, a give or a hand with the id
+it was given from and no lent from, a lend or a release (each lent: it hangs)
+with the id it is lent from (what a lend keeps as given from is not said: Q11
+row 4). The act is the line's answer, not the judge's alone, since the line
+reads its record first (law 54). Run 4, after neon (break 17, checked in
+Lean): it said a give and a lend only, and a step that kept a release or a
+hand with no giver and nothing it came from stood. An ownership (law 26: "an
+ownership among them") is not said here: the core keeps none as given by
+anyone, and who gives an ownership (the maker, or T of the owners) is a
+reading left to the arbiter. Claimed for `Table.v5`. -/
 def aPermissionKeepsWhoGaveItAndWhatFrom : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     l.answer Table.v5 b a = .judged .taken →
-    ∀ (k : Nat) (st : Start), a.starts[k]? = some st → (st.kind = .given ∨ st.kind = .lent) →
+    ∀ (k : Nat) (st : Start), a.starts[k]? = some st →
+      (st.kind = .given ∨ st.kind = .lent ∨ st.kind = .release ∨ st.kind = .hand) →
       (∀ x ∈ l.state.started, x.id ≠ itemId a.id k) ∧
       ∃ it ∈ (l.step Table.v5 b a).state.started, it.id = itemId a.id k ∧
         it.kind = st.kind ∧ it.giver = some a.sender.who ∧
-        (st.kind = .given → it.givenFrom = st.src ∧ it.lentFrom = none) ∧
-        (st.kind = .lent → it.lentFrom = st.src)
+        ((st.kind = .given ∨ st.kind = .hand) → it.givenFrom = st.src ∧ it.lentFrom = none) ∧
+        ((st.kind = .lent ∨ st.kind = .release) → it.lentFrom = st.src)
 
 /-- Laws 25, 26 (Q11 row 5). "Narrowing is not ending: a narrowed permission
 keeps its id, and what was lent from it stays, capped to what is left." A taken
@@ -290,7 +304,10 @@ law 59. See does not back a write, and a right on another part backs nothing
 here. That a writer with no see reads nothing of the part is
 `aPartIsServedWholeToThoseWhoMaySeeIt`. Run 4, after the break (fable,
 checked in Lean): "covers this act" is the act as the gate reads it
-(`Table.v5.idsOf a`, law 54), not as sent with ids of its own. Claimed for
+(`Table.v5.idsOf a`, law 54), not as sent with ids of its own. Run 4, after
+neon (break 7, checked in Lean): the draft's standing is an id of the base
+"which the lane has not started" (C3); without it a core that let an ended
+lane item through under a base id that shares its number passed. Claimed for
 `Table.v5`. -/
 def aWriteNeedsTheRightToWrite : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
@@ -300,7 +317,7 @@ def aWriteNeedsTheRightToWrite : Prop :=
         it.holder = a.sender.who ∧ stands l.state.started l.state.ended it.id = true ∧
         rightNow l.state.started it a.place = some q ∧ q.write = true ∧
         q.reaches (Table.v5.idsOf a) = true) ∨
-      (∃ i, st.src = some i ∧ i ∈ a.standsOn ∧
+      (∃ i, st.src = some i ∧ i ∈ a.standsOn ∧ find l.state.started i = none ∧
         i ∈ draftStanding (b.at (judgingPoint Table.v5 l.state a).base) l.state a)
 
 /-- Laws 50, 52. "Any one owner sets the lane's limits"; "by default one owner

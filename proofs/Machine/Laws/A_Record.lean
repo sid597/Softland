@@ -200,21 +200,34 @@ def Act.agentsNamed (a : Act) : List AgentId :=
     | .agent n => some n
     | _ => none)
 
-/-- Two policies agree on what law 3 lets a verdict on `a` read of the base:
-the policy itself (the sign-in ways, the longest chain of lends, the cap, the
-global rules, who may make a lane); for each person the act names, unless it
-is on a part, her sign-in standing, her keys and the rights to make lanes
-that end at her; for each agent the act names, whose agent it is; and the
-rights to make lanes its sender holds, only where law 3 names them: a person
-off a part ("signs or is named on the fixed path"), or an agent (law 55, "an
-agent in a lane it made while the lane is a draft": its lend; asked of an
-agent at any place, since this relation does not see the lane). Stage 3
-remend (break checked in Lean: `stmt5_mutant`, a judge refusing a person's
-act on a part for a right to make lanes she holds): run 4's first mend asked
-the sender's rights for every act.
-`Policy.sameFor` (frozen) asks the whole record of agents to agree; law 3 asks
-only the agents the act names. -/
-def Policy.sameByLaw3 (a : Act) (x y : Policy) : Prop :=
+/-- Where law 3 lets a verdict on `a` in the state `s` read the rights to make
+lanes its sender holds: off a part ("signs or is named on the fixed path"),
+and for a sender who is not a person, only in a lane it made while the lane
+is a draft (law 55: "an agent in a lane it made while the lane is a draft …
+its lend in the base"), that is, a lane whose first owner state is the
+sender's own, or a lane not yet made (its making act, law 55). -/
+def Act.readsItsMakers (s : State) (a : Act) : Bool :=
+  !a.place.isPart ||
+    (!a.sender.who.isPerson &&
+      (s.started.filter (fun it => it.kind == .ownerState)).head?.all
+        (fun it => it.holder == a.sender.who))
+
+/-- Two policies agree on what law 3 lets a verdict on `a` in the state `s`
+read of the base: the policy itself (the sign-in ways, the longest chain of
+lends, the cap, the global rules, who may make a lane); for each person the
+act names, unless it is on a part, her sign-in standing, her keys and the
+rights to make lanes that end at her; for each agent the act names, whose
+agent it is; and the rights to make lanes its sender holds, only where law 3
+names them (`Act.readsItsMakers`). Stage 3 remend (break checked in Lean:
+`stmt5_mutant`, a judge refusing a person's act on a part for a right to
+make lanes she holds): run 4's first mend asked the sender's rights for
+every act. After neon (break 12, checked in Lean: `judgeM_A`, a judge
+refusing an agent's row on a part of a lane a person made, for a right to
+make lanes the agent holds in the base): the stage 3 remend asked an agent's
+rights at any place, since the relation did not see the lane; it now reads
+the state. `Policy.sameFor` (frozen) asks the whole record of agents to
+agree; law 3 asks only the agents the act names. -/
+def Policy.sameByLaw3 (s : State) (a : Act) (x y : Policy) : Prop :=
   x.ways = y.ways ∧ x.maxLends = y.maxLends ∧ x.cap = y.cap ∧ x.globalRules = y.globalRules ∧
   x.lanesByRight = y.lanesByRight ∧
   (∀ p ∈ (if a.place.isPart then [] else a.persons),
@@ -222,7 +235,7 @@ def Policy.sameByLaw3 (a : Act) (x y : Policy) : Prop :=
     x.keys.filter (fun k => k.1 == p) = y.keys.filter (fun k => k.1 == p) ∧
     x.makers.filter (fun m => m.2.2 == p) = y.makers.filter (fun m => m.2.2 == p)) ∧
   (∀ n ∈ Act.agentsNamed a, x.agents.filter (fun m => m.1 == n) = y.agents.filter (fun m => m.1 == n)) ∧
-  ((a.place.isPart = false ∨ a.sender.who.isPerson = false) →
+  (Act.readsItsMakers s a = true →
     x.makers.filter (fun m => m.2.1 == a.sender.who) = y.makers.filter (fun m => m.2.1 == a.sender.who))
 
 /-- Law 3 (fifth pass, K250). "… and, for a person who signs or is named on
@@ -243,7 +256,7 @@ ownership at a part) breaks it. Claimed for `Table.v5`. -/
 def aVerdictReadsOnlyThePersonsItNames : Prop :=
   ∀ (b₀ base base' : BaseRecord) (l : Line) (a : Act),
     ReachedLane Table.v5 b₀ l →
-    Policy.sameByLaw3 a (policyFor base l.state a) (policyFor base' l.state a) →
+    Policy.sameByLaw3 l.state a (policyFor base l.state a) (policyFor base' l.state a) →
     judge Table.v5 base l.state a = judge Table.v5 base' l.state a
 
 /-- Laws 3, 4, 5. "Lanes have no order between them"; "a second run of the

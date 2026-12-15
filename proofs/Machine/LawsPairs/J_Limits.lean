@@ -324,3 +324,60 @@ def judgeM (N : Nat) (t : Table) (base : BaseRecord) (s : State) (a : Act) : Ver
     judgeM 2 t (W t (lane (h0 ++ giveEnd 2))).base.2 l.state (jGive 204) == .refused .code
 
 end Machine.LawsPairs.J4
+
+/-! After neon (break 15, checked in Lean). aSettingAboveTheCapIsKept, part 5:
+person 1 makes lane 5, and with her voice adds person 4 as an owner (two
+seats, T = 2); she writes a row on part 5, then sets part 5's limit alone,
+standing on her seat and naming no voice. The core takes it. This is the
+lane part 5 now asks for; neon's `judgeM_J` (T asked for a limit in a lane of
+two owners or more) refused this act `.backed` in neon's checked run, so it
+can no longer give part 5's witness. -/
+namespace Machine.LawsPairs.JAfterNeon
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def s1G : Id := seatOf (pers 1) 10
+def os1G : Id := ⟨.picked (.person 1) 0 10, 2⟩
+def addOwner4 : Act :=
+  let i : ActId := .picked (.person 1) 0 61
+  { id := i, sender := pers 1, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .ownership, holder := .person 4, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨s1G, 1, 1⟩, ⟨⟨i, 0⟩, 4, 1⟩], T := 2 }),
+                 slot := some (0, 0), replaces := some os1G }],
+    standsOn := [os1G, ⟨.picked (.person 1) 0 60, 0⟩] }
+def voteAddOwner4 : Act :=
+  let i : ActId := .picked (.person 1) 0 60
+  { id := i, sender := pers 1, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (Table.v5.idsOf addOwner4)) (some os1G),
+                 src := some s1G, hangs := true }],
+    standsOn := [s1G] }
+def rowP5 : Act :=
+  let i : ActId := .picked (.person 1) 0 63
+  { id := i, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 1) none none), slot := some (1, 1), src := some s1G }],
+    standsOn := [s1G] }
+def oneOwnerSetsLim : Act :=
+  let i : ActId := .picked (.person 1) 0 62
+  { id := i, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .limit, holder := .person 1,
+                 payload := .body (.num 5), slot := some (0, 0) }],
+    standsOn := [s1G] }
+def hTwoOwn : List Arrival :=
+  [.lane 5 (mk (pers 1) 10 1), .lane 5 voteAddOwner4, .lane 5 addOwner4, .lane 5 rowP5]
+def bTwoOwn : BaseRecord := (wOf Table.v5 hTwoOwn).base.2
+def lTwoOwn : Line := laneOf Table.v5 hTwoOwn
+
+#guard ok Table.v5 hTwoOwn && allTaken lTwoOwn
+-- two seats, T = 2: one owner alone is not T
+#guard (ownerState lTwoOwn.state.started).map (fun x => (x.2.seats.length, x.2.T)) == some (2, 2)
+-- the part holds a row; the act names no voice and only sets a limit
+#guard lTwoOwn.state.started.any (fun r => r.kind == .row && r.place == .part 5)
+#guard oneOwnerSetsLim.standsOn.all (fun i =>
+  lTwoOwn.state.started.all (fun it => it.id != i || it.kind != .voice))
+-- the core takes it
+#guard judge Table.v5 bTwoOwn lTwoOwn.state oneOwnerSetsLim == .taken
+
+end Machine.LawsPairs.JAfterNeon

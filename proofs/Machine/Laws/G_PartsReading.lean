@@ -145,16 +145,24 @@ def aRowHasThreeStates : Prop :=
 see." When the next act at a reached line is taken and a row it starts names
 a row, that row is a row of its own cell, and the sender may see the part. So
 a sender who may not see learns nothing of a cell by naming a row in it: she
-is refused whatever it holds. Run 3 found it false where a draft lane's
-standing was let through whole (cause C3 of `R4/cause-map.md`, row 31); the
-core was mended, and the words are kept. Claimed for `Table.v5`. -/
+is refused whatever it holds. And the see is read from a right the act stands
+on (law 59: "a verdict reads her standing from those ids and nowhere else";
+K261): one of `a.standsOn` is hers and its right on the part now sees the
+part (`seesPart`, C9); see on a right she holds and does not name is not
+enough (neon, run 4, break 10: a row standing only on a write-only give, her
+see on another give). Run 3 found it false where a draft lane's standing was
+let through whole (cause C3 of `R4/cause-map.md`, row 31); the core was
+mended, and the words are kept. Claimed for `Table.v5`. -/
 def replacesNamesARowOfItsCellAndNeedsSee : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
     ∀ st ∈ a.starts, st.kind = .row → ∀ x, st.replaces = some x →
       (∃ it, find l.state.started x = some it ∧ it.kind = .row ∧ it.place = a.place ∧
         it.slot = st.slot) ∧
-      maySee l.state a.sender.who a.place = true
+      maySee l.state a.sender.who a.place = true ∧
+      (∃ i ∈ a.standsOn, ∃ it q, find l.state.started i = some it ∧
+        it.holder = a.sender.who ∧
+        rightNow l.state.started it a.place = some q ∧ seesPart q = true)
 
 /-- Law 39. "Whether a write with it is refused as stale is a rule of its
 part, as data. The default: it is refused unless the row it names is the
@@ -321,17 +329,22 @@ the next act at a reached line is judged, sent by a person, or by an agent
 that the base, at the point the act is judged at, says is a person's (law
 60), that person reads its receipt, every owner of the line reads it, and
 nobody else does. Taken or refused alike. The receipt keeps the act as the
-line kept it: with its made ids (law 54). Not said here: an act of an agent
-the base gives to nobody and an act of a stored reaction, which the core gives
-to the person at the root of its lend, wider than the law's word; and "her
-receipt shows no hidden count" and "she can raise it", for which the core has
-no shape beyond `Judged`. "Nobody else" speaks of every party, agents among
+line kept it: with its made ids (law 54). An act of an agent that the base,
+at the point the act is judged at, keeps for nobody is counted to the agent
+itself (C12): there is no person whose agent it is, so its receipt is read by
+the agent and the line's owners, and by nobody else; the person who lent to
+the agent, not an owner, does not read it (neon, run 4, break 11: a lend of a
+non-owner to an agent the base keeps for nobody). Not said here: an act of a
+stored reaction, which the core gives to the person at the root of its lend,
+wider than the law's word (`R4/next-edition.md`, L22); and "her receipt shows
+no hidden count" and "she can raise it", for which the core has no shape
+beyond `Judged`. "Nobody else" speaks of every party, agents among
 them: by any party's read (`Line.seenByParty`, C20), the receipt is read by
 its sender (the agent itself, for an agent's act), the person whose agent it
 is, the line's owners, and nobody else (break B4); by a person's own read
 (`Line.seenBy`), by she and the owners. Claimed for `Table.v5`. -/
 def aReceiptIsReadByItsSenderAndTheOwners : Prop :=
-  ∀ (b : BaseRecord) (l : Line) (a : Act) (v : Verdict) (q : Nat),
+  (∀ (b : BaseRecord) (l : Line) (a : Act) (v : Verdict) (q : Nat),
     nextActAt Table.v5 b l a →
     l.answer Table.v5 b a = .judged v →
     (a.sender.who = .person q ∨ ∃ n, a.sender.who = .agent n ∧
@@ -345,7 +358,22 @@ def aReceiptIsReadByItsSenderAndTheOwners : Prop :=
       (⟨Table.v5.idsOf a, v, judgingPoint Table.v5 l.state a, .person q⟩ : Judged) ∈
           ((l.step Table.v5 b a).seenByParty w).receipts ↔
         (w = a.sender.who ∨ w = .person q ∨ ∃ o ∈ (l.step Table.v5 b a).state.started,
-          o.kind = .ownership ∧ o.holder = w ∧ o.id ∉ (l.step Table.v5 b a).state.ended))
+          o.kind = .ownership ∧ o.holder = w ∧ o.id ∉ (l.step Table.v5 b a).state.ended))) ∧
+  (∀ (b : BaseRecord) (l : Line) (a : Act) (v : Verdict) (n : AgentId),
+    nextActAt Table.v5 b l a →
+    l.answer Table.v5 b a = .judged v →
+    a.sender.who = .agent n →
+    (b.at (judgingPoint Table.v5 l.state a).base).agents.find? (·.1 == n) = none →
+    (∀ p : Nat,
+      (⟨Table.v5.idsOf a, v, judgingPoint Table.v5 l.state a, .agent n⟩ : Judged) ∈
+          ((l.step Table.v5 b a).seenBy p).receipts ↔
+        ∃ o ∈ (l.step Table.v5 b a).state.started,
+          o.kind = .ownership ∧ o.holder = .person p ∧ o.id ∉ (l.step Table.v5 b a).state.ended) ∧
+    (∀ w : Party,
+      (⟨Table.v5.idsOf a, v, judgingPoint Table.v5 l.state a, .agent n⟩ : Judged) ∈
+          ((l.step Table.v5 b a).seenByParty w).receipts ↔
+        (w = .agent n ∨ ∃ o ∈ (l.step Table.v5 b a).state.started,
+          o.kind = .ownership ∧ o.holder = w ∧ o.id ∉ (l.step Table.v5 b a).state.ended)))
 
 /-- Laws 36, 40. "What judges a writer is hers to learn, whether she sees the
 part or not: … the point she was judged at." When the line judges the next
@@ -367,9 +395,16 @@ or not: its limits, its rules that look only at the act." At a reached line,
 what the read `Line.hersToLearn` gives of a part is what the refusers are
 given of it for an act there: its limit, and those of its rules that look only
 at the act. It gives her no rule that reads the part, no row and no count: two
-reached lines that hold the same things but rows give her the same. Not said
-here: the base's cap and global rules, which judge her too and are not in
-`Line.hersToLearn`. Claimed for `Table.v5`. -/
+reached lines that hold the same things but rows give her the same. And "the
+base's cap, the global rules": the read `Line.hersToLearnAt` (C20) gives the
+part's limit and act-only rules as above, and the base's cap and global rules
+at its newest point; for the next act at a reached line judged at the base's
+newest point, those are the cap and global rules of the policy the judge reads
+(`b.at` of the judging point's base), so the read gives her everything that
+judges her there (neon, run 4, break 18: a read that gave no cap and no global
+rules passed the statement untouched). Rows change none of it. An act judged
+at an older base point is judged by that point's policy, which this read, of
+the newest point, does not give. Claimed for `Table.v5`. -/
 def whatJudgesAWriterIsHersToLearn : Prop :=
   (∀ (b : BaseRecord) (l : Line) (a : Act),
     (ReachedBase Table.v5 b l ∨ ReachedLane Table.v5 b l) →
@@ -381,7 +416,21 @@ def whatJudgesAWriterIsHersToLearn : Prop :=
     (ReachedBase Table.v5 b' l' ∨ ReachedLane Table.v5 b' l') →
     l.state.started.filter (fun it => it.kind != .row) =
       l'.state.started.filter (fun it => it.kind != .row) →
-    l.hersToLearn Table.v5 pl = l'.hersToLearn Table.v5 pl)
+    l.hersToLearn Table.v5 pl = l'.hersToLearn Table.v5 pl) ∧
+  (∀ (b : BaseRecord) (l : Line) (a : Act),
+    nextActAt Table.v5 b l a →
+    b.length ≤ (judgingPoint Table.v5 l.state a).base + 1 →
+    l.hersToLearnAt Table.v5 b a.place =
+      { limit := (viewOf Table.v5 l.state a).limit,
+        rules := (viewOf Table.v5 l.state a).rules.filter Rule.actOnly,
+        cap := (b.at (judgingPoint Table.v5 l.state a).base).cap,
+        globalRules := (b.at (judgingPoint Table.v5 l.state a).base).globalRules }) ∧
+  (∀ (b : BaseRecord) (l l' : Line) (pl : Place),
+    (ReachedBase Table.v5 b l ∨ ReachedLane Table.v5 b l) →
+    (ReachedBase Table.v5 b l' ∨ ReachedLane Table.v5 b l') →
+    l.state.started.filter (fun it => it.kind != .row) =
+      l'.state.started.filter (fun it => it.kind != .row) →
+    l.hersToLearnAt Table.v5 b pl = l'.hersToLearnAt Table.v5 b pl)
 
 /-- Law 57 (Q2). "An act has one place: one part of its lane or the lane's
 fixed path, and in the base also the base's policy or one person's keys. Each

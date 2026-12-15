@@ -9,6 +9,9 @@ import Machine.LawsPairs.B_Judging
 
 Proved here, of `Table.v5` and the frozen core: see the report
 `R4/sections/B_Judging-prove1.md`. No `sorry`, no `native_decide`, no axiom of ours.
+After neon (stage 4), `nobodyElseUsesHerIds` (three conjuncts) and
+`anActStandsOnlyOnRightsSheHolds` (five, with `namesAsHers`) were redone here
+in place: `R4/sections/B_Judging-prove-after-neon.md`.
 -/
 
 namespace Machine.Proofs.Ed3.B_Judging
@@ -90,9 +93,57 @@ theorem step_of_held {b : BaseRecord} {l : Line} {a : Act}
   unfold Line.step
   rcases h with h | ⟨v, h⟩ <;> rw [h]
 
-/-- Law 54. "The gate checks the sender's half, so nobody else can use her ids." -/
-theorem nobodyElseUsesHerIds : Machine.Laws.nobodyElseUsesHerIds := by
-  intro b l a _ h
+theorem idsOf_idOk (a : Act) : (Table.v5.idsOf a).idOk = a.idOk := by
+  unfold Act.idOk
+  rw [idsOf_id, idsOf_sender, idsOf_cause]
+
+/-- Law 54, (2): an act under another's id is refused in the code's name and
+uses no id. -/
+theorem nobodyElseUsesHerIds_gate {b : BaseRecord} {l : Line} {a : Act}
+    (hs : a.id.sender ≠ a.sender.who) :
+    (∃ w, l.answer Table.v5 b a = .judged (.refused w)) ∧
+      (l.step Table.v5 b a).held a.id = l.held a.id := by
+  have hok : a.idOk = false := by
+    unfold Act.idOk
+    simp [hs]
+  have hans : l.answer Table.v5 b a = .judged (.refused .code) := by
+    unfold Line.answer
+    simp [show Table.v5.idsOnce = true from rfl, hok]
+  refine ⟨⟨.code, hans⟩, ?_⟩
+  unfold Line.step
+  rw [hans]
+  unfold Line.held
+  simp only [List.find?_append]
+  have hnil : [(⟨Table.v5.idsOf a, Verdict.refused .code, judgingPoint Table.v5 l.state a,
+      actRoot a l.state.started (b.at (judgingPoint Table.v5 l.state a).base).agents⟩ : Judged)].find?
+      (fun j => j.act.id == a.id && j.act.idOk) = none := by
+    simp [idsOf_idOk, hok]
+  simp only [hnil, Option.or_none]
+
+/-- Law 54, (3): an act under its own id that the line holds is not judged. -/
+theorem nobodyElseUsesHerIds_once {b : BaseRecord} {l : Line} {a : Act}
+    (hok : a.idOk = true) (hj : ∃ j ∈ l.record, j.act.id = a.id ∧ j.act.idOk = true) :
+    l.answer Table.v5 b a = .used ∨ ∃ v, l.answer Table.v5 b a = .again v := by
+  obtain ⟨j, hjm, hjid, hjok⟩ := hj
+  obtain ⟨j', hj'⟩ : ∃ j', l.held a.id = some j' := by
+    unfold Line.held
+    apply Option.isSome_iff_exists.mp
+    rw [List.find?_isSome]
+    exact ⟨j, hjm, by simp [hjid, hjok]⟩
+  unfold Line.answer
+  simp only [show Table.v5.idsOnce = true from rfl, hok, Bool.not_true, Bool.false_eq_true,
+    ite_false, hj']
+  split
+  · exact Or.inr ⟨_, rfl⟩
+  · exact Or.inl rfl
+
+/-- Law 54, (1): an act answered again, or given the word, used an id of its
+own sender's and changes nothing. -/
+theorem nobodyElseUsesHerIds_held {b : BaseRecord} {l : Line} {a : Act}
+    (h : l.answer Table.v5 b a = .used ∨ ∃ v, l.answer Table.v5 b a = .again v) :
+    (∃ j ∈ l.record, j.act.id = a.id ∧ j.act.sender.who = a.sender.who) ∧
+      (∀ v, l.answer Table.v5 b a = .again v → ∃ j ∈ l.record, j.act.id = a.id ∧ j.verdict = v) ∧
+      l.step Table.v5 b a = l := by
   obtain ⟨hok, j, hj⟩ := answer_held h
   have hid : j.act.id = a.id ∧ j.act.sender.who = a.sender.who := by
     unfold Line.held at hj
@@ -112,6 +163,12 @@ theorem nobodyElseUsesHerIds : Machine.Laws.nobodyElseUsesHerIds := by
   have hp := List.find?_some hj'
   simp only [Bool.and_eq_true, beq_iff_eq] at hp
   exact ⟨j', hj'm, hp.1, hjv⟩
+
+/-- Law 54. "The gate checks the sender's half, so nobody else can use her
+ids"; "an id is used once in a line". -/
+theorem nobodyElseUsesHerIds : Machine.Laws.nobodyElseUsesHerIds := by
+  intro b l a _
+  exact ⟨nobodyElseUsesHerIds_held, nobodyElseUsesHerIds_gate, nobodyElseUsesHerIds_once⟩
 
 
 theorem step_taken_state {b : BaseRecord} {l : Line} {a : Act}
@@ -244,54 +301,160 @@ theorem anActComesThroughALiveSignInWay : Machine.Laws.anActComesThroughALiveSig
     generalize st'.kind = k
     cases k <;> decide
 
+/-- The item an act stands on passes `namesAsHers` when it passes the two
+tests of the judge's first `if` that read it: `liveWith`'s (hers, an owner
+state or a voice) and B6c's (a voice of another's agrees to this act). -/
+theorem namesAsHers_of {a : Act} {it : Item}
+    (h1 : (it.holder == a.sender.who || it.kind == .ownerState || it.kind == .voice) = true)
+    (h2 : (it.kind != .voice || it.holder == a.sender.who ||
+      (match it.payload with
+       | .names c _ => c == contentOf (Table.v5.idsOf a)
+       | _ => false)) = true) :
+    namesAsHers a it = true := by
+  unfold namesAsHers
+  simp only [Bool.or_eq_true, Bool.and_eq_true] at h1 h2 ⊢
+  rcases h1 with (h | h) | h
+  · exact Or.inl (Or.inl h)
+  · exact Or.inl (Or.inr h)
+  · rcases h2 with (h' | h') | h'
+    · simp only [bne_iff_ne, ne_eq] at h'
+      exact absurd (by simpa using h) h'
+    · exact Or.inl (Or.inl h')
+    · exact Or.inr ⟨h, h'⟩
+
+theorem find_of_contains {started : List Item} {e : Id}
+    (h : (started.map (·.id)).contains e = true) : ∃ it, find started e = some it := by
+  unfold find
+  apply Option.isSome_iff_exists.mp
+  rw [List.find?_isSome]
+  simp only [List.contains_iff_mem, List.mem_map] at h
+  obtain ⟨it, hm, rfl⟩ := h
+  exact ⟨it, hm, by simp⟩
+
 /-- Law 59. -/
 theorem anActStandsOnlyOnRightsSheHolds : Machine.Laws.anActStandsOnlyOnRightsSheHolds := by
   intro b l a _
   have hout := outsideOf_eq b l.state a
-  have hheld : ∀ k : Kind, isHeldRight k = true → k ≠ .ownerState ∧ k ≠ .voice := by
-    intro k; cases k <;> decide
-  refine ⟨fun hj i hi => ?_, fun i hi hcase => ?_⟩
-  · have hl := liveWith_iff.mp (judge_taken_live hj)
+  -- what passing the judge's first `if` gives
+  have key : refusedLive Table.v5 b l.state a = false →
+      liveWith Table.v5.staleInLive (Table.v5.idsOf a) l.state.started l.state.ended
+        (outsideOf Table.v5 b l.state a) = true ∧
+      namesHers l.state (Table.v5.idsOf a) (outsideOf Table.v5 b l.state a) = true ∧
+      (∀ i ∈ a.standsOn, (find l.state.started i).all (fun it =>
+        it.kind != .voice || it.holder == a.sender.who ||
+          (match it.payload with
+           | .names c _ => c == contentOf (Table.v5.idsOf a)
+           | _ => false)) = true) ∧
+      (∀ e ∈ a.ends, (find l.state.started e).all (seesItem l.state a.sender.who) = true) := by
+    intro hr
+    have := refusedLive_eq_false_iff.mp hr
+    exact ⟨this.1, this.2.1, this.2.2.1, this.2.2.2 rfl⟩
+  refine ⟨fun hj i hi => ?_, fun i hi hcase => ?_, fun e he hcase => ?_,
+    fun st hst i hsrc hnot hnd hsee => ?_, fun st hst i hk hrep hsee => ?_⟩
+  -- (1) taken: each id it stands on is a draft's, not started, or stands and is hers
+  · obtain ⟨hl, -, hv, -⟩ := key (judge_taken_iff.mp hj).1
+    have hl := liveWith_iff.mp hl
     simp only [idsOf_standsOn, idsOf_sender] at hl
     rcases hl.2.2.2.1 i hi with h | h
     · simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at h
       obtain ⟨h1, h2⟩ := h
       rw [hout] at h1
-      refine ⟨Or.inr (by simpa using h1), fun it hit => ?_⟩
-      rw [h2] at hit; simp at hit
+      exact Or.inl ⟨h2, by simpa using h1⟩
     · simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
       obtain ⟨⟨h1, h2⟩, h3⟩ := h
-      refine ⟨Or.inl h1, fun it hit => ?_⟩
-      rw [hit] at h2 h3
-      simp only [Option.any_some, Option.all_some, Bool.or_eq_true, beq_iff_eq] at h2 h3
-      refine ⟨by simpa using h2, fun hk => ?_⟩
-      rcases h3 with (h3 | h3) | h3
-      · exact h3
-      · exact absurd h3 (hheld _ hk).1
-      · exact absurd h3 (hheld _ hk).2
+      refine Or.inr ⟨h1, fun it hit => ?_⟩
+      have h4 := hv i hi
+      rw [hit] at h2 h3 h4
+      simp only [Option.any_some, Option.all_some] at h2 h3 h4
+      exact ⟨by simpa using h2, namesAsHers_of h3 h4⟩
+  -- (2) an id that does not stand, or an item not hers: `.live`
   · rw [judge_refused_live_iff]
     cases hr : refusedLive Table.v5 b l.state a with
     | true => rfl
     | false =>
       exfalso
-      have hl := liveWith_iff.mp (refusedLive_eq_false_iff.mp hr).1
+      obtain ⟨hl, -, hv, -⟩ := key hr
+      have hl := liveWith_iff.mp hl
       simp only [idsOf_standsOn, idsOf_sender] at hl
       rcases hl.2.2.2.1 i hi with h | h
       · simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at h
         rw [hout] at h
-        rcases hcase with ⟨_, hn⟩ | ⟨it, hit, _, _⟩
-        · exact hn (by simpa using h.1)
-        · rw [h.2] at hit; simp at hit
+        rcases hcase with ⟨_, hn⟩ | ⟨it, hit, _⟩
+        · exact hn ⟨h.2, by simpa using h.1⟩
+        · rw [h.2] at hit; cases hit
       · simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
-        obtain ⟨⟨h1, h2⟩, h3⟩ := h
-        rcases hcase with ⟨hn, _⟩ | ⟨it, hit, hk, hne⟩
-        · simp [stands, hn] at h1
-        · rw [hit] at h3
-          simp only [Option.all_some, Bool.or_eq_true, beq_iff_eq] at h3
-          rcases h3 with (h3 | h3) | h3
-          · exact hne h3
-          · exact absurd h3 (hheld _ hk).1
-          · exact absurd h3 (hheld _ hk).2
+        obtain ⟨⟨h1, _⟩, h3⟩ := h
+        rcases hcase with ⟨hn, _⟩ | ⟨it, hit, hne⟩
+        · rw [hn] at h1; cases h1
+        · have h4 := hv i hi
+          rw [hit] at h3 h4
+          simp only [Option.all_some] at h3 h4
+          rw [namesAsHers_of h3 h4] at hne
+          cases hne
+  -- (3) an id it ends that is ended, or that she may not see: `.live`
+  · rw [judge_refused_live_iff]
+    cases hr : refusedLive Table.v5 b l.state a with
+    | true => rfl
+    | false =>
+      exfalso
+      obtain ⟨hl, -, -, hs⟩ := key hr
+      have hl := liveWith_iff.mp hl
+      simp only [idsOf_ends] at hl
+      obtain ⟨hc, hne⟩ := hl.2.2.1 e he
+      rcases hcase with hm | hsee
+      · have : l.state.ended.contains e = true := List.contains_iff_mem.mpr hm
+        rw [hne] at this; cases this
+      · obtain ⟨it, hit⟩ := find_of_contains hc
+        have := hs e he
+        rw [hit] at this
+        simp only [Option.all_some] at this
+        rw [hsee it hit] at this
+        cases this
+  -- (4) a start's source that she may not see: `.live`
+  · rw [judge_refused_live_iff]
+    cases hr : refusedLive Table.v5 b l.state a with
+    | true => rfl
+    | false =>
+      exfalso
+      obtain ⟨-, hn, -, -⟩ := key hr
+      unfold namesHers at hn
+      simp only [Bool.and_eq_true, List.all_eq_true, idsOf_sender] at hn
+      have hA := (hn st hst).1.1
+      rw [hsrc] at hA
+      simp only [Option.all_some, Bool.or_eq_true] at hA
+      rcases hA with (hA | hA) | hA
+      · obtain ⟨st', hst', hid⟩ := List.any_eq_true.mp hA
+        exact hnot st' hst' (by simpa using hid)
+      · rw [hout] at hA
+        exact hnd (by simpa using hA)
+      · cases hf : find l.state.started i with
+        | none => rw [hf] at hA; cases hA
+        | some it =>
+          rw [hf] at hA
+          simp only [Option.any_some] at hA
+          rw [hsee it hf] at hA
+          cases hA
+  -- (5) a start of another kind than a row that replaces what she may not see: `.live`
+  · rw [judge_refused_live_iff]
+    cases hr : refusedLive Table.v5 b l.state a with
+    | true => rfl
+    | false =>
+      exfalso
+      obtain ⟨-, hn, -, -⟩ := key hr
+      unfold namesHers at hn
+      simp only [Bool.and_eq_true, List.all_eq_true, idsOf_sender] at hn
+      have hC := (hn st hst).2
+      rw [hrep] at hC
+      simp only [Option.all_some, Bool.or_eq_true, beq_iff_eq] at hC
+      rcases hC with hC | hC
+      · exact hk hC
+      · cases hf : find l.state.started i with
+        | none => rw [hf] at hC; cases hC
+        | some it =>
+          rw [hf] at hC
+          simp only [Option.any_some] at hC
+          rw [hsee it hf] at hC
+          cases hC
 
 
 /-- Law 9. -/

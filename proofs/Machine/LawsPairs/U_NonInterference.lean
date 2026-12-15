@@ -313,4 +313,36 @@ def hSA : List Act := hB ++ [row (pers 1) 50 6 S, fx]
   (lineOf hSA).state.sent != (lineOf hSB).state.sent &&
   Sent.butBefore (lineOf hSA).state.sent == Sent.butBefore (lineOf hSB).state.sent
 
+/-! Run 4, stage 4, after neon (breaks 19, 20): a lender above who has ended
+is none of law 28's four (C11; law 25). Person 1 gives person 2 all of part 5;
+2 lends it to 4, 4 to 5, 5 lends see to 6; then person 1 ends 2's lend to 4.
+`dlWith` holds 5's lend to 6, `dlWithout` does not. Person 4 is a lender above
+that lend whose own lend has ended: it is hidden from her, the two lines
+differ only in it, and she reads the same permissions. Before the end she is
+a live lender above it: the lines are not alike for her, and her reads differ. -/
+def dlLend (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := mid s v, kind := .lent, holder := to, payload := .body (.right r),
+                 src := some src, hangs := true }], standsOn := [src] }
+def dlL24 : Id := mid (pers 2) 91
+def dlL56 : Id := mid (pers 5) 93
+def dlUpTo45 : List Act :=
+  [mk (pers 1) 10 1, give (pers 1) 90 S (.person 2) ⟨5, true, true, true⟩,
+   dlLend (pers 2) 91 (mid (pers 1) 90) (.person 4) ⟨5, true, true, true⟩,
+   dlLend (pers 4) 92 dlL24 (.person 5) ⟨5, true, true, true⟩]
+def dl56 : Act := dlLend (pers 5) 93 (mid (pers 4) 92) (.person 6) ⟨5, true, false, false⟩
+def dlEnd : Act := endA (pers 1) 94 (.part 5) [dlL24] [S]
+def dlWith : List Act := dlUpTo45 ++ [dl56, dlEnd]
+def dlWithout : List Act := dlUpTo45 ++ [dlEnd]
+
+#guard ok dlWith && ok dlWithout && bOf dlWith == bOf dlWithout &&
+  (lineOf dlWith).verdicts.all (· == .taken) && (lineOf dlWithout).verdicts.all (· == .taken) &&
+  ((lineOf dlWith).state.started.find? (·.id == dlL56)).any
+    (fun it => (lineOf dlWith).state.rightHiddenUnder [] 4 it) &&
+  Line.differOnlyInHiddenUnder ((bOf dlWith).flatMap (·.agents)) 4 (lineOf dlWith) (lineOf dlWithout) &&
+  Sent.butBefore (lineOf dlWith).state.sent == Sent.butBefore (lineOf dlWithout).state.sent &&
+  (lineOf dlWith).rightsSeenBy (.person 4) == (lineOf dlWithout).rightsSeenBy (.person 4)
+#guard !Line.differOnlyInHiddenUnder [] 4 (lineOf (dlUpTo45 ++ [dl56])) (lineOf dlUpTo45) &&
+  (lineOf (dlUpTo45 ++ [dl56])).rightsSeenBy (.person 4) != (lineOf dlUpTo45).rightsSeenBy (.person 4)
+
 end Machine.LawsPairs.U4

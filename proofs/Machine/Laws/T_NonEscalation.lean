@@ -25,18 +25,28 @@ def voicesAtTheirDefaults (s : State) : Bool :=
   (ownerState s.started).all (fun x =>
     x.2.voiceDiesWithState && x.2.voiceTakenBack && !x.2.voiceLent)
 
-/-- Laws 24 and 55: a lend of a right to make lanes (a `.lent` whose payload
-is `.body .none`) comes from a live `.maker` item that its sender holds, and
-goes to her own agent (an agent's id is made from its person, law 60, R1).
+/-- Laws 24 and 60: the start goes to the sender's own agent, as the base
+keeps it: the sender is a person `p`, the start's holder an agent `n`, and the
+base's record at the act's point holds `(n, p)` (`policyFor`'s `agents`). Law
+60: "Until it is kept for an agent, a lend to that agent is a lend to someone
+else's agent"; the id alone makes nothing hers. Run 4, stage 4, after neon
+(break 9): `lendsHerMakerRight` read `n.person == p`, the id alone. -/
+def toHerOwnAgent (b : BaseRecord) (s : State) (a : Act) (st : Start) : Bool :=
+  match a.sender.who, st.holder with
+  | .person p, .agent n => (policyFor b s a).agents.contains (n, p)
+  | _, _ => false
+
+/-- Laws 24, 55 and 60: a lend of a right to make lanes (a `.lent` whose
+payload is `.body .none`) comes from a live `.maker` item that its sender
+holds, and goes to her own agent as the base keeps it (`toHerOwnAgent`).
 Run 4, stage 3, the second mend: the breaker's `BreakT.nonEscalation_false`
 (`Reached.lean`'s `lendMaker` at the base after `giveMaker`, `hers`) showed
-part 4 asking such a lend to be of a right on a part. -/
-def lendsHerMakerRight (s : State) (a : Act) (st : Start) : Bool :=
+part 4 asking such a lend to be of a right on a part. Stage 4, after neon
+(break 9): her own agent is the base's fact, not the agent's id. -/
+def lendsHerMakerRight (b : BaseRecord) (s : State) (a : Act) (st : Start) : Bool :=
   s.started.any (fun m => st.src == some m.id && m.kind == .maker &&
     m.holder == a.sender.who && stands s.started s.ended m.id) &&
-  (match a.sender.who, st.holder with
-   | .person p, .agent n => n.person == p
-   | _, _ => false)
+  toHerOwnAgent b s a st
 
 /-- Laws 17, 21, 22, 24, 32, 52, 53, 55, 56 (**pending section L**; law 52's list
 is answered by Q3, law 53's defaults by Q11 and Q16, L24 by Q16 (K022), and
@@ -72,10 +82,15 @@ leave for a new first key takes T (law 56). Five parts, each of a taken act.
 4. Nobody passes on more than she holds (law 24): a give, or a lend of a
    right (a lent hand is part 3's), that is taken comes from a live item its
    sender holds, and gives no flag and covers nothing that her right there, as
-   it stands now (narrowed and capped), does not; and to another person only
-   if that right carries the right to give. A lend of a right to make lanes
-   (law 55) comes from a live maker right its sender holds, to her own agent
-   (`lendsHerMakerRight`).
+   it stands now (narrowed and capped), does not; and to anyone but herself
+   and her own agents as the base keeps them (`toHerOwnAgent`, law 60) only if
+   that right carries the right to give: another person, someone else's agent,
+   an agent the base keeps for nobody, a stored reaction (law 24 lets "one's
+   own agent or run" go without it; a stored reaction is neither, law 25). A
+   lend of a right to make lanes (law 55) comes from a live maker right its
+   sender holds, to her own agent as the base keeps it (`lendsHerMakerRight`).
+   Run 4, stage 4, after neon (break 9): this part asked the right to give
+   only of a start to a person, and read her own agent from the agent's id.
 5. Nobody puts off a removal by silence: at every reached line, once an
    owner's time has run out, under any setting of the timer and at any point,
    it has still run out after the next act, if that act starts no owner state
@@ -116,9 +131,9 @@ def nonEscalation : Prop :=
           stands l.state.started l.state.ended it.id = true ∧
           rightNow l.state.started it a.place = some q ∧
           st.payload = .body (.right r) ∧ r.within q = true ∧
-          (st.holder.isPerson = true → st.holder ≠ a.sender.who → q.give = true)) ∧
+          (st.holder ≠ a.sender.who → toHerOwnAgent b l.state a st = false → q.give = true)) ∧
       (∀ st ∈ a.starts, st.kind = .lent → st.payload = .body .none →
-        lendsHerMakerRight l.state a st = true)) ∧
+        lendsHerMakerRight b l.state a st = true)) ∧
     ((∀ st ∈ a.starts, st.kind ≠ .ownerState) →
       ∀ (timer : Option Nat) (now : Stamp) (d : Nat),
       (a.sender.who ≠ .person d ∨ a.place ≠ .fixed ∨

@@ -240,6 +240,31 @@ def h0 : List Act := [mk (pers 1) 10 1]
 #guard vs (h0 ++ [give (pers 4) 20 S (.person 5) ⟨5, true, true, true⟩]) ==
   [.taken, .refused .live]
 
+/-! Run 4, stage 4, after neon (break 9): part 4 asks the right to give of a
+lend to anyone but herself and her own agents as the base keeps them, a
+stored reaction among them (law 24). The owner gives person 4 see and write
+of part 5, with the right to give or without it; person 4 lends see and write
+to the stored reaction 7. With it, taken; without it, refused. `passOk` is
+part 4's clause on the right to give, as a Bool. -/
+def lendT (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := mid s v, kind := .lent, holder := to, payload := .body (.right r),
+                 src := some src, hangs := true }], standsOn := [src] }
+def bT (h : List Act) : BaseRecord := (wOf h).base.2
+def passOk (b : BaseRecord) (s : State) (a : Act) : Bool :=
+  a.starts.all (fun st => !(st.kind == .lent || st.kind == .given) ||
+    st.holder == a.sender.who || toHerOwnAgent b s a st ||
+    s.started.any (fun it => st.src == some it.id &&
+      (rightNow s.started it a.place).any (·.give)))
+def hGv (g : Bool) : List Act := h0 ++ [give (pers 1) 20 S (.person 4) ⟨5, true, true, g⟩]
+def toR7 : Act := lendT (pers 4) 30 (mid (pers 1) 20) (.reaction 7) ⟨5, true, true, false⟩
+
+#guard ok (hGv true ++ [toR7]) && vs (hGv true ++ [toR7]) == [.taken, .taken, .taken] &&
+  passOk (bT (hGv true)) (lineOf (hGv true)).state toR7
+#guard ok (hGv false ++ [toR7]) &&
+  (lineOf (hGv false)).answer Table.v5 (bT (hGv false)) toR7 == .judged (.refused .backed) &&
+  !passOk (bT (hGv false)) (lineOf (hGv false)).state toR7
+
 end Machine.LawsPairs.T4
 
 /-! ## Run 4, stage 3, the second mend: a lend of a right to make lanes
@@ -261,15 +286,29 @@ def bTa : BaseRecord := wTa.base.2
 def aTa : Act := { lendMaker with stamp := { base := bTa.length } }
 def aOther : Act := { aTa with starts := aTa.starts.map (fun s => { s with holder := .agent ⟨5, 9⟩ }) }
 def aNot : Act := { aTa with sender := { aTa.sender with who := .person 5 } }
-def makerOk (s : State) (a : Act) : Bool :=
+def makerOk (b : BaseRecord) (s : State) (a : Act) : Bool :=
   a.starts.all (fun st => !(st.kind == .lent && st.payload == .body .none) ||
-    lendsHerMakerRight s a st)
+    lendsHerMakerRight b s a st)
 
 #guard d1.ok && Whole.pointsExist Table.v5 (Whole.begin d1 [5]) hTa &&
   lTa.answer Table.v5 bTa aTa == .judged .taken && voicesAtTheirDefaults lTa.state &&
   aTa.starts.any (fun st => st.kind == .lent && st.payload == .body .none) &&
-  makerOk lTa.state aTa
-#guard lTa.answer Table.v5 bTa aOther == .judged (.refused .backed) && !makerOk lTa.state aOther
-#guard lTa.answer Table.v5 bTa aNot == .judged (.refused .code) && !makerOk lTa.state aNot
+  makerOk bTa lTa.state aTa
+#guard lTa.answer Table.v5 bTa aOther == .judged (.refused .backed) && !makerOk bTa lTa.state aOther
+#guard lTa.answer Table.v5 bTa aNot == .judged (.refused .code) && !makerOk bTa lTa.state aNot
+
+/-! Run 4, stage 4, after neon (break 9): without `hers`, the base keeps agent
+⟨4, 9⟩ for nobody, and the same lend is a lend to someone else's agent
+(law 60): refused, and `lendsHerMakerRight` fails, though the agent's id is
+made from person 4. -/
+def hTn : List Arrival := [.base giveMaker]
+def wTn : Whole := Whole.run Table.v5 (Whole.begin d1 [5]) hTn
+def bTn : BaseRecord := wTn.base.2
+def aTn : Act := { lendMaker with stamp := { base := bTn.length } }
+
+#guard Whole.pointsExist Table.v5 (Whole.begin d1 [5]) hTn &&
+  (policyFor bTn wTn.base.1.state aTn).agents == [] &&
+  wTn.base.1.answer Table.v5 bTn aTn == .judged (.refused .backed) &&
+  !makerOk bTn wTn.base.1.state aTn
 
 end Machine.LawsPairs.T5

@@ -123,6 +123,36 @@ theorem mem_idsOf_starts {a : Act} {st : Start} (h : st ∈ a.starts) :
   obtain ⟨i, hi⟩ := mem_madeStarts (x := a.id) 0 a.starts st h
   exact ⟨i, by simpa [Table.idsOf, v5_madeIds] using hi⟩
 
+theorem madeStarts_len (x : ActId) :
+    ∀ (n : Nat) (l : List Start), (madeStarts x n l).length = l.length
+  | _, [] => rfl
+  | n, _ :: rest => by simp [madeStarts, madeStarts_len x (n + 1) rest]
+
+theorem idsOf_starts_len (a : Act) : (Table.v5.idsOf a).starts.length = a.starts.length := by
+  simp [Table.idsOf, v5_madeIds, madeStarts_len]
+
+/-- **C18** through the contract (`Backed_iff`'s seventh conjunct): a taken act
+that starts a voice starts it alone and ends nothing. -/
+theorem voice_alone {b : BaseRecord} {s : State} {a : Act} (hj : judge Table.v5 b s a = .taken)
+    {st : Start} (hst : st ∈ a.starts) (hk : st.kind = .voice) :
+    a.starts = [st] ∧ a.ends = [] := by
+  have hC18 := (Backed_iff.mp (judge_taken_backed hj)).2.2.2.2.2.2.1
+  obtain ⟨i, hi⟩ := mem_idsOf_starts hst
+  have hany : (Table.v5.idsOf a).starts.any (·.kind == .voice) = true :=
+    List.any_eq_true.mpr ⟨_, hi, by simp [hk]⟩
+  rw [hany] at hC18
+  simp only [Bool.not_true, Bool.false_or, Bool.and_eq_true, beq_iff_eq] at hC18
+  obtain ⟨hlen, hends⟩ := hC18
+  rw [idsOf_starts_len] at hlen
+  rw [idsOf_ends] at hends
+  refine ⟨?_, List.isEmpty_iff.mp hends⟩
+  cases hs : a.starts with
+  | nil => rw [hs] at hst; cases hst
+  | cons x xs =>
+    cases xs with
+    | nil => rw [hs] at hst; rw [List.mem_singleton.mp hst]
+    | cons y ys => rw [hs] at hlen; simp at hlen
+
 /-! ## An invariant: every owner-state item holds an owner state -/
 
 /-- Every item of kind owner state holds an owner state as its payload. -/
@@ -262,6 +292,8 @@ theorem aVoiceIsItsOwnersOwnAct_holds : aVoiceIsItsOwnersOwnAct := by
     · exact ⟨b, l, Or.inr h, rfl⟩
   have hP := statesHoldOwners_reached Table.v5 l.state hreach
   have hshape := everyItemHasItsShape_v5 l.state hreach
+  obtain ⟨hone, hends⟩ := voice_alone hj hst hk
+  refine ⟨hone, hends, ?_⟩
   obtain ⟨i, hi⟩ := mem_idsOf_starts hst
   have hsb := Backed_starts (judge_taken_backed hj) _ hi
   have hlive := judge_taken_live hj

@@ -21,6 +21,14 @@ anOwnershipIsEndedOnlyByAnOwnerAct, aPermissionKeepsWhoGaveItAndWhatFrom,
 aWriteNeedsTheRightToWrite, onlyAnOwnerSetsARuleALimitOrASetting.
 Not closed (left out, no `sorry`): aPermissionIsOnOnePartAndGivesWhatItSays,
 aNarrowingKeepsTheIdAndCapsWhatWasLent, whoMaySee.
+
+Mended in place after neon (stage 4), for the three statements whose text
+changed: aWriteNeedsTheRightToWrite (the draft's id is one the lane has not
+started: `draftNamed`'s `isNone`), aPermissionKeepsWhoGaveItAndWhatFrom (a
+release and a hand as well: `hangs_of_taken_lasts`), and
+eachOfTheFourCanEndAPermission (each of the four sees it: `four_see`, one line
+of `seesItem` each; an ownership that stands is not ended,
+`ownership_not_ended`).
 -/
 
 namespace Machine.Proofs.Ed3.E_Permissions
@@ -211,6 +219,26 @@ theorem hangs_of_taken {b : BaseRecord} {s : State} {a : Act}
     · exact h1.2.2.1
   · intro hk
     have hl : (Table.v5.entry st.kind).lasts = .whileSource := by rw [hk]; decide
+    rcases hs with h1 | h1 | h1
+    · exact h1.2.1
+    · simp [hl] at h1
+    · simp [hl] at h1
+
+/-- `hangs_of_taken` by what the kind lasts, for every kind (run 4, after
+neon: a release and a hand as well as a give and a lend). -/
+theorem hangs_of_taken_lasts {b : BaseRecord} {s : State} {a : Act}
+    (h : judge Table.v5 b s a = .taken) {st : Start} (hst : st ∈ a.starts) :
+    ((Table.v5.entry st.kind).lasts = .once → st.hangs = false) ∧
+      ((Table.v5.entry st.kind).lasts = .whileSource → st.hangs = true) := by
+  obtain ⟨j, hsb⟩ := taken_start h hst
+  have hs := shapeOk_iff.mp (startBacked_shapeOk hsb)
+  constructor
+  · intro hl
+    rcases hs with h1 | h1 | h1
+    · simp [hl] at h1
+    · simp [hl] at h1
+    · exact h1.2.2.1
+  · intro hl
     rcases hs with h1 | h1 | h1
     · exact h1.2.1
     · simp [hl] at h1
@@ -454,7 +482,7 @@ theorem aWriteNeedsTheRightToWrite : Machine.Laws.aWriteNeedsTheRightToWrite := 
     exact ⟨it, q, him, h1, hon, hh, stands_of_taken hj hon hfind, hrn, hwq, hreach⟩
   · right
     simp only [draftNamed, List.contains_iff_mem, List.mem_filter, Bool.and_eq_true] at hcont
-    refine ⟨i, hsrc, ?_, outside_sub b l.state a hcont.1⟩
+    refine ⟨i, hsrc, ?_, Option.isNone_iff_eq_none.mp hcont.2.2, outside_sub b l.state a hcont.1⟩
     have := hcont.2.1
     rw [idsOf_standsOn] at this
     exact this
@@ -486,7 +514,7 @@ theorem aPermissionKeepsWhoGaveItAndWhatFrom :
   have hmem' : ({ st with id := itemId a.id k } : Start) ∈ (Table.v5.idsOf a).starts :=
     List.mem_of_getElem? hk'
   have hnew := liveWith_starts_new hlive _ hmem'
-  have hhang := hangs_of_taken hj hst
+  have hhang := hangs_of_taken_lasts hj hst
   have hstep : (l.step Table.v5 b a).state = l.state.take (Table.v5.idsOf a)
       (judgingPoint Table.v5 l.state a)
       (actRoot a l.state.started (b.at (judgingPoint Table.v5 l.state a).base).agents) := by
@@ -503,14 +531,14 @@ theorem aPermissionKeepsWhoGaveItAndWhatFrom :
     cases hnew
   · rw [hstep, take_started]
     have hperm : isPermission st.kind = true := by
-      rcases hkind with h | h <;> rw [h] <;> decide
+      rcases hkind with h | h | h | h <;> rw [h] <;> decide
     refine ⟨_, List.mem_append_right _ (List.mem_map_of_mem hmem'), rfl, rfl, ?_, ?_, ?_⟩
     · simp [hperm, idsOf_sender]
     · intro hg
-      have hh := hhang.1 hg
+      have hh := hhang.1 (by rcases hg with h | h <;> rw [h] <;> decide)
       simp [hperm, hh]
     · intro hl
-      have hh := hhang.2 hl
+      have hh := hhang.2 (by rcases hl with h | h <;> rw [h] <;> decide)
       simp [hperm, hh]
 
 /-! ## Statement 8: the ids of a reached state differ -/
@@ -597,9 +625,64 @@ theorem given_hangs_false' {s : State} (hr : Reached Table.v5 s) {it : Item}
   simp at this
   exact this.1
 
+/-- An ownership that stands in a reached state is not ended: it has no slot
+(`Item.shaped`), so `stands` reads `chainLive`, whose first test is that. -/
+theorem ownership_not_ended {s : State} (hr : Reached Table.v5 s) {o : Item}
+    (ho : o ∈ s.started) (hk : o.kind = .ownership)
+    (hst : stands s.started s.ended o.id = true) : s.ended.contains o.id = false := by
+  have hd := distinct_reached s hr
+  have hfo := find_of_distinct _ hd o ho
+  have hsh := Reached.everyItemHasItsShape_v5 s hr o ho
+  unfold Item.shaped at hsh
+  have e : (Table.v3.entry .ownership).lasts = .once := by decide
+  rw [hk, e] at hsh
+  simp at hsh
+  unfold stands at hst
+  rw [hfo] at hst
+  simp only [hsh.2, Option.isSome_none, Bool.false_eq_true, if_false] at hst
+  unfold chainLive at hst
+  rw [hfo] at hst
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at hst
+  exact hst.1
+
+/-- The second half of statement 8 (run 4, after neon): each of the four sees
+the permission, each by one line of `seesItem`. -/
+theorem four_see {s : State} {a : Act} {e : Id} {it : Item}
+    (hr : Reached Table.v5 s) (hf : find s.started e = some it)
+    (hk : it.kind = .given ∨ it.kind = .lent)
+    (hcase : it.holder = a.sender.who ∨
+      (it.kind = .given ∧ ∃ g x, it.src = some g ∧ g ∈ a.standsOn ∧
+        find s.started g = some x ∧ x.holder = a.sender.who ∧
+        stands s.started s.ended g = true) ∨
+      (∃ j ∈ ancestors s.started true (s.started.length + 1) e, j ∈ a.standsOn ∧
+        stands s.started s.ended j = true ∧
+        ∃ x, find s.started j = some x ∧ x.holder = a.sender.who) ∨
+      ownsLive s a) :
+    seesItem s a.sender.who it = true := by
+  have hid : it.id = e := find_id hf
+  have hperm : (it.kind == .given || it.kind == .lent || it.kind == .release) = true := by
+    rcases hk with h | h <;> simp [h]
+  unfold seesItem
+  rw [if_pos hperm]
+  simp only [Bool.or_eq_true]
+  rcases hcase with h1 | ⟨hkg, g, x, hsrc, -, hfx, hxh, hst⟩ | ⟨j, hj, -, hjs, x, hfx, hxh⟩ |
+      ⟨o, ho, hok, hoh, -, hos⟩
+  · exact Or.inl (Or.inr (by simp [h1]))
+  · have hh := given_hangs_false' hr (find_mem hf) hkg
+    exact Or.inr (Or.inl (by simp [hh, hsrc, hfx, hxh, hst]))
+  · refine Or.inr (Or.inr ?_)
+    rw [hid]
+    simp only [List.any_eq_true, Bool.and_eq_true, Option.any_eq_true, beq_iff_eq]
+    exact ⟨j, hj, ⟨x, hfx, hxh⟩, hjs⟩
+  · refine Or.inl (Or.inl ?_)
+    have hne := ownership_not_ended hr ho hok hos
+    simp only [List.any_eq_true, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true']
+    exact ⟨o, ho, ⟨hok, hoh⟩, hne⟩
+
 theorem eachOfTheFourCanEndAPermission : Machine.Laws.eachOfTheFourCanEndAPermission := by
   intro s a sent now e it hr hf hk hcase
   have hd := distinct_reached s hr
+  refine ⟨?_, four_see hr hf hk hcase⟩
   rw [endBacked_iff]
   refine ⟨it, hf, ?_⟩
   have hv : (it.kind != .voice) = true := by rcases hk with hk | hk <;> simp [hk]

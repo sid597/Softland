@@ -184,17 +184,28 @@ def anIdComesFromItsSenderAndItsCause : Prop :=
 /-- Law 54. "The gate checks the sender's half, so nobody else can use her
 ids"; "an id is used once in a line: the same act arriving again under it is
 answered and not judged again, and another thing under it gets a word and
-changes nothing". At a reached line, when an act is answered again, or gets
-the word that its id is used, the act that used the id first was sent by the
-same sender (an act under another's id never uses that id up, after neon);
+changes nothing". At a reached line: (1) when an act is answered again, or
+gets the word that its id is used, the act that used the id first was sent by
+the same sender (an act under another's id never uses that id up, after neon);
 an act answered again gets the verdict kept for that id; and neither changes
-the line. Claimed for `Table.v5`. -/
+the line. (2) The gate: an act whose id's sender half is not its sender is
+refused, and uses no id: what the line holds under that id after it is what
+it held before. (3) An id is used once: an act under its own id that the line
+already holds under an id of its sender's own is answered again or gets the
+word, and is not judged. (2) and (3) after neon's break 13 of run 4
+(`R4/check-neon-3.md`): (1) alone said nothing of a line that judges every
+act. Claimed for `Table.v5`. -/
 def nobodyElseUsesHerIds : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
-    (l.answer Table.v5 b a = .used ∨ ∃ v, l.answer Table.v5 b a = .again v) →
-    (∃ j ∈ l.record, j.act.id = a.id ∧ j.act.sender.who = a.sender.who) ∧
-    (∀ v, l.answer Table.v5 b a = .again v → ∃ j ∈ l.record, j.act.id = a.id ∧ j.verdict = v) ∧
-    l.step Table.v5 b a = l
+    ((l.answer Table.v5 b a = .used ∨ ∃ v, l.answer Table.v5 b a = .again v) →
+      (∃ j ∈ l.record, j.act.id = a.id ∧ j.act.sender.who = a.sender.who) ∧
+      (∀ v, l.answer Table.v5 b a = .again v → ∃ j ∈ l.record, j.act.id = a.id ∧ j.verdict = v) ∧
+      l.step Table.v5 b a = l) ∧
+    (a.id.sender ≠ a.sender.who →
+      (∃ w, l.answer Table.v5 b a = .judged (.refused w)) ∧
+      (l.step Table.v5 b a).held a.id = l.held a.id) ∧
+    (a.idOk = true → (∃ j ∈ l.record, j.act.id = a.id ∧ j.act.idOk = true) →
+      (l.answer Table.v5 b a = .used ∨ ∃ v, l.answer Table.v5 b a = .again v))
 
 /-- Law 54 (Q9; the arbiter of run 3, on K3). "It is 16 bytes: one hash of the
 sender, the lane and the value she picks." A line does not know its lane's
@@ -236,6 +247,18 @@ def isHeldRight (k : Kind) : Bool :=
   k == .ownership || k == .given || k == .lent || k == .release || k == .hand ||
     k == .maker
 
+/-- What an act may name as it stands (law 59): an item of hers, or one of
+the two items of another's that the law lists: "the owner state it was
+written against, and the voices it counts" (a voice counts for the act it
+agrees to, the content it names). Any other item of another's is not hers.
+After neon's break 6 of run 4. -/
+def namesAsHers (a : Act) (it : Item) : Bool :=
+  it.holder == a.sender.who || it.kind == .ownerState ||
+    (it.kind == .voice &&
+      (match it.payload with
+       | .names c _ => c == contentOf (Table.v5.idsOf a)
+       | _ => false))
+
 /-- Law 59. "An act names the ids of what it stands on … and refuses an act
 that names a right she does not hold … An act that names an item that is not
 hers is refused in the same words as one that names an item that is not
@@ -252,19 +275,45 @@ names a right that is not hers, are both refused `.live`, the same words.
 and a lend name the right they come from (`aWriteNeedsTheRightToWrite` in E,
 `aLendToAnAgentNotHersNeedsTheRightToGive` in F), and an act that takes T
 names the owner state and its voices (`onlyAnOwnerActChangesTheOwnerState`,
-`votedAsSaid` in D). Claimed for `Table.v5`. -/
+`votedAsSaid` in D).
+After neon's break 6 of run 4 (`R4/check-neon-3.md`): (1) an id of the base
+it stands on in a draft is one the lane has not started (C3); an item of the
+lane it stands on is hers, or is one of the two that law 59 lets an act name
+of another's (`namesAsHers`). (2) The one refusal is said of every item not
+hers, not only of a right (another's limit, row, hold, key or vault, or a
+voice of another's that it does not count, is answered as an id not there),
+and of an id that no longer stands. (3) to (5) say the same of the other ids
+an act names: what it ends, a start's source and what a start of another
+kind than a row replaces: one she may not see (`seesItem`, as the core reads
+it; that the core reads it from every right she holds is
+`next-edition.md`'s B_Judging prove 1 line, not this statement's) is
+answered as one not there. Claimed for `Table.v5`. -/
 def anActStandsOnlyOnRightsSheHolds : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     (judge Table.v5 b l.state a = .taken →
       ∀ i ∈ a.standsOn,
-        (stands l.state.started l.state.ended i = true ∨
-          i ∈ draftStanding (policyFor b l.state a) l.state a) ∧
-        ∀ it, find l.state.started i = some it →
-          it.kind ≠ .row ∧ (isHeldRight it.kind = true → it.holder = a.sender.who)) ∧
+        (find l.state.started i = none ∧
+          i ∈ draftStanding (policyFor b l.state a) l.state a) ∨
+        (stands l.state.started l.state.ended i = true ∧
+          ∀ it, find l.state.started i = some it →
+            it.kind ≠ .row ∧ namesAsHers a it = true)) ∧
     (∀ i ∈ a.standsOn,
-      (find l.state.started i = none ∧ i ∉ draftStanding (policyFor b l.state a) l.state a) ∨
-      (∃ it, find l.state.started i = some it ∧ isHeldRight it.kind = true ∧
-        it.holder ≠ a.sender.who) →
+      (stands l.state.started l.state.ended i = false ∧
+        ¬ (find l.state.started i = none ∧
+          i ∈ draftStanding (policyFor b l.state a) l.state a)) ∨
+      (∃ it, find l.state.started i = some it ∧ namesAsHers a it = false) →
+      judge Table.v5 b l.state a = .refused .live) ∧
+    (∀ e ∈ a.ends,
+      (e ∈ l.state.ended ∨
+        ∀ it, find l.state.started e = some it → seesItem l.state a.sender.who it = false) →
+      judge Table.v5 b l.state a = .refused .live) ∧
+    (∀ st ∈ (Table.v5.idsOf a).starts, ∀ i, st.src = some i →
+      (∀ st' ∈ (Table.v5.idsOf a).starts, st'.id ≠ i) →
+      i ∉ draftStanding (policyFor b l.state a) l.state a →
+      (∀ it, find l.state.started i = some it → seesItem l.state a.sender.who it = false) →
+      judge Table.v5 b l.state a = .refused .live) ∧
+    (∀ st ∈ (Table.v5.idsOf a).starts, ∀ i, st.kind ≠ .row → st.replaces = some i →
+      (∀ it, find l.state.started i = some it → seesItem l.state a.sender.who it = false) →
       judge Table.v5 b l.state a = .refused .live)
 
 /-- Law 59. "A verdict reads her standing from those ids and nowhere else."

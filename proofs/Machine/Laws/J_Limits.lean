@@ -47,8 +47,12 @@ kept and not refused." Of the next act at a reached line, under `Table.v5`:
    in that place;
 5. taken: for every cap `c` and every number `n` above it, there is a reached
    lane under a base whose record holds the cap `c`, whose part already holds
-   a row, in which one owner who stands on her live ownership sets `n` as
-   that part's limit, and is taken. -/
+   a row, and whose owner state has at least two seats and asks at least two
+   (so one owner is not T), in which one owner who stands on her live
+   ownership, naming no voice, sets `n` as that part's limit alone, and is
+   taken ("any one owner sets the lane's limits"). After neon (break 15,
+   checked in Lean: `judgeM_J`, asking T for a limit in a lane of two owners
+   or more, met all five parts, since a lane of one owner was a witness). -/
 def aSettingAboveTheCapIsKept : Prop :=
   ((Table.v5.entry .limit).startedBy = .oneOwner ∧ (Table.v5.entry .limit).level = .is 1) ∧
   (∀ (b b' : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
@@ -74,6 +78,8 @@ def aSettingAboveTheCapIsKept : Prop :=
     ReachedLane Table.v5 b l ∧ nextActAt Table.v5 b l a ∧
     (policyFor b l.state a).cap = some c ∧
     (∃ r ∈ l.state.started, r.kind = .row ∧ r.place = .part p) ∧
+    (∃ i os, ownerState l.state.started = some (i, os) ∧ 2 ≤ os.seats.length ∧ 2 ≤ os.T) ∧
+    (∀ i ∈ a.standsOn, ∀ it ∈ l.state.started, it.id = i → it.kind ≠ .voice) ∧
     ownsLive l.state a ∧ a.place = .part p ∧ a.ends = [] ∧
     a.starts.length = 1 ∧ (∀ st ∈ a.starts, st.kind = .limit) ∧
     a.starts.getLast?.map (·.payload) = some (.body (.num n)) ∧

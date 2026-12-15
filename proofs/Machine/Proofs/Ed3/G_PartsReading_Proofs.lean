@@ -19,6 +19,13 @@ is proved true (not false): C3 is mended on the frozen core. Not closed, and
 left out: `theCodeDoesNotCheckBasedOn`, and the first conjunct of
 `aVerdictNeverReadsThroughLayers` (its second conjunct is
 `aVerdictNeverReadsThroughLayers_2`).
+
+After neon (stage 4, `R4/sections/G_PartsReading-after-neon.md`), three
+statements changed and their proofs were mended here in place:
+`replacesNamesARowOfItsCellAndNeedsSee` (the see is from a right the act
+names), `aReceiptIsReadByItsSenderAndTheOwners` (an agent kept for nobody,
+`actRoot_of_nobody`), `whatJudgesAWriterIsHersToLearn` (`hersToLearnAt`,
+`at_length_of_newest`).
 -/
 
 namespace Machine.Proofs.Ed3.G_PartsReading
@@ -282,8 +289,14 @@ theorem isLatest_nonrow (started : List Item) (it : Item) (hk : it.kind ≠ .row
   unfold isLatest
   rw [slotItems_nonrow started it.kind it.place it.slot hk]
 
-theorem whatJudgesAWriterIsHersToLearn : Machine.Laws.whatJudgesAWriterIsHersToLearn := by
-  refine ⟨fun b l a _ => rfl, ?_⟩
+/-- The second conjunct of `whatJudgesAWriterIsHersToLearn`, as the law states it. -/
+theorem whatJudgesAWriterIsHersToLearn_2 :
+    ∀ (b b' : BaseRecord) (l l' : Line) (pl : Place),
+      (ReachedBase Table.v5 b l ∨ ReachedLane Table.v5 b l) →
+      (ReachedBase Table.v5 b' l' ∨ ReachedLane Table.v5 b' l') →
+      l.state.started.filter (fun it => it.kind != .row) =
+        l'.state.started.filter (fun it => it.kind != .row) →
+      l.hersToLearn Table.v5 pl = l'.hersToLearn Table.v5 pl := by
   intro b b' l l' pl _ _ h
   obtain ⟨F, hF1⟩ : ∃ F, l.state.started.filter (fun it => it.kind != .row) = F := ⟨_, rfl⟩
   have hF' : F = l'.state.started.filter (fun it => it.kind != .row) := hF1.symm.trans h
@@ -316,6 +329,22 @@ theorem whatJudgesAWriterIsHersToLearn : Machine.Laws.whatJudgesAWriterIsHersToL
   unfold Line.hersToLearn rulesOf
   rw [hlim l.state.started hF1, hlim l'.state.started hF'.symm,
     hrule l.state.started hF1, hrule l'.state.started hF'.symm]
+
+/-- After neon (break 18): the base's newest point is the judging point's
+policy when the act is judged at the newest point (`b.length ≤ base + 1`). -/
+theorem at_length_of_newest (b : BaseRecord) (n : Nat) (h : b.length ≤ n + 1) :
+    b.at b.length = b.at n := by
+  unfold BaseRecord.at
+  rw [show min b.length (b.length - 1) = min n (b.length - 1) by omega]
+
+theorem whatJudgesAWriterIsHersToLearn : Machine.Laws.whatJudgesAWriterIsHersToLearn := by
+  refine ⟨fun b l a _ => rfl, whatJudgesAWriterIsHersToLearn_2, ?_, ?_⟩
+  · intro b l a _ hle
+    have hat := at_length_of_newest b _ hle
+    simp only [Line.hersToLearnAt, hat]
+    rfl
+  · intro b l l' pl hl hl' h
+    simp only [Line.hersToLearnAt, whatJudgesAWriterIsHersToLearn_2 b b l l' pl hl hl' h]
 
 theorem reachedOf_take (s : State) (a : Act) (now : Stamp) (root : Party) (pl : Place)
     (hne : pl ≠ a.place) : reachedOf (s.take a now root) pl = reachedOf s pl := by
@@ -370,9 +399,24 @@ theorem actRoot_of_hers (b : BaseRecord) (s : State) (a : Act) (q : Nat)
   · simp [actRoot, hw]
   · simp [actRoot, hn, hf]
 
+/-- Law 40 after neon (break 11): an act of an agent the base keeps for nobody
+at the judging point is counted to the agent itself (C12). -/
+theorem actRoot_of_nobody (b : BaseRecord) (s : State) (a : Act) (n : AgentId)
+    (hn : a.sender.who = .agent n)
+    (hf : (b.at (judgingPoint Table.v5 s a).base).agents.find? (·.1 == n) = none) :
+    actRoot a s.started (b.at (judgingPoint Table.v5 s a).base).agents = .agent n := by
+  unfold actRoot
+  rw [hn]
+  simp only
+  rw [hf]
+
+/-- Law 40. The first goal: an act of a person or of an agent the base keeps
+for a person. The second (after neon, break 11): an act of an agent the base
+keeps for nobody. -/
 theorem aReceiptIsReadByItsSenderAndTheOwners :
     Machine.Laws.aReceiptIsReadByItsSenderAndTheOwners := by
-  intro b l a v q _ hj hw
+  refine ⟨fun b l a v q _ hj hw => ?_, fun b l a v n _ hj hn hf => ?_⟩
+  -- the first goal
   have hroot := actRoot_of_hers b l.state a q hw
   have hrec := step_record Table.v5 b l a v hj
   rw [hroot] at hrec
@@ -401,6 +445,33 @@ theorem aReceiptIsReadByItsSenderAndTheOwners :
       · exact .inr h.symm
       · exact .inl (.inr (by simpa using h.symm))
       · exact .inl (.inl ⟨o, ho, ⟨hk, hh⟩, by simpa using hn⟩)
+  -- the second goal
+  have hroot := actRoot_of_nobody b l.state a n hn hf
+  have hrec := step_record Table.v5 b l a v hj
+  rw [hroot] at hrec
+  refine ⟨fun p => ?_, fun w => ?_⟩
+  · unfold Line.seenBy
+    simp only [hrec, List.mem_filter, List.mem_append, List.mem_singleton, Bool.or_eq_true,
+      List.any_eq_true, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', or_true, true_and,
+      reduceCtorEq, or_false]
+    constructor
+    · rintro ⟨x, hx, ⟨hk, hh⟩, hn⟩
+      exact ⟨x, hx, hk, hh, by simpa using hn⟩
+    · rintro ⟨o, ho, hk, hh, hn⟩
+      exact ⟨o, ho, ⟨hk, hh⟩, by simpa using hn⟩
+  · unfold Line.seenByParty
+    simp only [hrec, List.mem_filter, List.mem_append, List.mem_singleton, Bool.or_eq_true,
+      List.any_eq_true, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', true_and, or_true,
+      idsOf_sender, hn]
+    constructor
+    -- the receipt's root and its sender are both the agent: two equal disjuncts
+    · rintro ((⟨x, hx, ⟨hk, hh⟩, hx'⟩ | hw) | hw)
+      · exact Or.inr ⟨x, hx, hk, hh, by simpa using hx'⟩
+      · exact Or.inl hw.symm
+      · exact Or.inl hw.symm
+    · rintro (hw | ⟨o, ho, hk, hh, ho'⟩)
+      · exact Or.inr hw.symm
+      · exact Or.inl (Or.inl ⟨o, ho, ⟨hk, hh⟩, by simpa using ho'⟩)
 
 theorem herReceiptCarriesThePointSheWasJudgedAt :
     Machine.Laws.herReceiptCarriesThePointSheWasJudgedAt := by
@@ -942,11 +1013,18 @@ theorem replacesNamesARowOfItsCellAndNeedsSee :
       simp only [Bool.and_eq_true, beq_iff_eq] at hno
       obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hno
       exact ⟨y, rfl, h1.trans hk, h2.trans (idsOf_place _ _), h3⟩
-  · unfold maySee
-    refine List.any_eq_true.2 ⟨it, him, ?_⟩
-    rw [idsOf_place] at hs
-    simp only [Bool.and_eq_true, beq_iff_eq]
-    exact ⟨⟨hh, hs⟩, stands_of_taken hj hon hfind⟩
+  · rw [idsOf_place] at hs
+    refine ⟨?_, ?_⟩
+    · unfold maySee
+      refine List.any_eq_true.2 ⟨it, him, ?_⟩
+      simp only [Bool.and_eq_true, beq_iff_eq]
+      exact ⟨⟨hh, hs⟩, stands_of_taken hj hon hfind⟩
+    · -- after neon (break 10): the see is read from a right the act names
+      cases hr : rightNow l.state.started it a.place with
+      | none => rw [hr] at hs; simp at hs
+      | some q =>
+        rw [hr] at hs
+        exact ⟨it.id, hon, it, q, hfind, hh, hr, by simpa using hs⟩
 
 theorem aVerdictNeverReadsThroughLayers_2 :
     ∀ (t : Table) (s : State) (a : Act) (agents : List (AgentId × Nat)) (rs : List Item),

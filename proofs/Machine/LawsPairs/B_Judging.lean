@@ -418,3 +418,89 @@ def seeOf4 : Item :=
   judge t5 b s (bRow (pers 4) 21 [G]) == T && judge t5 b s (bRow (pers 4) 22 [] 1 2) == R .backed
 
 end Machine.LawsPairs.B4
+
+/-! Neon's histories of run 4 (`R4/check-neon-3.md`, breaks 6 and 13;
+`proofs/.lake/scratch/neon-3/Break_A_B.lean`), held as pairs: each is a case
+the mended statement speaks of, where neon's mutant answers otherwise. -/
+namespace Machine.LawsPairsNeon3B
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def seat1 : Id := seatOf (pers 1) 10
+
+-- anActStandsOnlyOnRightsSheHolds (break 6, the one refusal): person 4 stands
+-- on person 1's limit, an item not hers and not a right: refused `.live`, as
+-- an id not there (neon's `judgeM_B_leak` answered `.backed`)
+def lim1B : Act :=
+  let i : ActId := .picked (.person 1) 0 21
+  { id := i, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .limit, holder := .person 1,
+                 payload := .body (.num 5), slot := some (0, 0) }],
+    standsOn := [seat1] }
+def limIdB : Id := ⟨.picked (.person 1) 0 21, 0⟩
+def hLimB : List Arrival := [.lane 5 (mk (pers 1) 10 1), .lane 5 lim1B]
+def lLimB : Line := laneOf Table.v5 hLimB
+def bLimB : BaseRecord := (wOf Table.v5 hLimB).base.2
+def probeLim : Act :=
+  let i : ActId := .picked (.person 4) 0 80
+  { id := i, sender := pers 4, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .person 4,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some limIdB }],
+    standsOn := [limIdB] }
+def probeMissing : Act :=
+  { probeLim with standsOn := [⟨.picked (.person 1) 0 999, 0⟩] }
+
+#guard ok Table.v5 hLimB && allTaken lLimB &&
+  (find lLimB.state.started limIdB).any (fun it => it.kind == .limit && !namesAsHers probeLim it) &&
+  judge Table.v5 bLimB lLimB.state probeLim == .refused .live &&
+  judge Table.v5 bLimB lLimB.state probeMissing == .refused .live
+
+-- anActStandsOnlyOnRightsSheHolds (break 6, C3): in a reached draft lane the
+-- lane starts and ends an item under the id of the base's lend to the agent;
+-- the agent's write on that id is refused `.live` (neon's `judgeM_B_c3` took
+-- it): the id is started, so the draft's standing does not reach it
+def draftSeat4 : Id := seatOf ag9 10
+def lendMkId : Id := ⟨.picked (.person 4) 0 672, 0⟩
+def clashGive : Act :=
+  let i : ActId := .picked (.person 4) 0 672
+  { id := i, sender := pers 4, place := .part 5, stamp := { base := 3 },
+    starts := [{ id := ⟨i, 0⟩, kind := .lent, holder := .agent ⟨4, 9⟩,
+                 payload := .body (.right ⟨5, false, true, false⟩), src := some draftSeat4,
+                 hangs := true }],
+    standsOn := [draftSeat4] }
+def endClash : Act :=
+  let i : ActId := .picked (.person 4) 0 673
+  { id := i, sender := pers 4, place := .part 5, stamp := { base := 3 },
+    ends := [lendMkId], standsOn := [draftSeat4] }
+def hDraftClash : List Arrival := hDraft ++ [.lane 5 clashGive, .lane 5 endClash]
+def lDC : Line := laneOf Table.v5 hDraftClash
+def bDC : BaseRecord := (wOf Table.v5 hDraftClash).base.2
+def agWriteClash : Act :=
+  let i : ActId := .picked (.agent ⟨4, 9⟩) 0 90
+  { id := i, sender := ag9, place := .part 5, stamp := { base := 3 },
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .agent ⟨4, 9⟩,
+                 payload := .body (.row (.value 42)), slot := some (2, 2), src := some lendMkId }],
+    standsOn := [lendMkId] }
+
+#guard ok Table.v5 hDraftClash && allTaken lDC &&
+  (find lDC.state.started lendMkId).isSome &&
+  !stands lDC.state.started lDC.state.ended lendMkId &&
+  (draftStanding (policyFor bDC lDC.state agWriteClash) lDC.state agWriteClash).contains lendMkId &&
+  judge Table.v5 bDC lDC.state agWriteClash == .refused .live
+
+-- nobodyElseUsesHerIds (break 13): person 1 sends an act under person 4's id:
+-- refused, and what the line holds under that id is as before (neon's
+-- `ansM_noIdsOnce` took it); her own act under it is then judged
+def bobUnderAliceId : Act :=
+  { id := .picked (.person 4) 0 99, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨.picked (.person 4) 0 99, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 7)), slot := some (3, 3), src := some seat1 }],
+    standsOn := [seat1] }
+def lW : Line := laneOf Table.v5 hWrite
+def bW : BaseRecord := (wOf Table.v5 hWrite).base.2
+
+#guard lW.answer Table.v5 bW bobUnderAliceId == .judged (.refused .code) &&
+  (lW.step Table.v5 bW bobUnderAliceId).held bobUnderAliceId.id == lW.held bobUnderAliceId.id &&
+  (lW.step Table.v5 bW bobUnderAliceId).held bobUnderAliceId.id == none
+
+end Machine.LawsPairsNeon3B

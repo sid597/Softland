@@ -330,7 +330,7 @@ def row999 := row (pers 1) 22 5 S (some 999)
 def refold (s : State) (l : Line) : State :=
   (l.record.filter (fun j => j.verdict == .taken)).foldl (fun st j => st.take j.act j.point j.root) s
 
-instance (a : Act) (x y : Policy) : Decidable (Machine.Laws.Policy.sameByLaw3 a x y) := by
+instance (s : State) (a : Act) (x y : Policy) : Decidable (Machine.Laws.Policy.sameByLaw3 s a x y) := by
   unfold Machine.Laws.Policy.sameByLaw3; infer_instance
 
 #guard dA.ok
@@ -445,7 +445,7 @@ def hA (to : Party) : List Arrival :=
   let l := laneOf t (h0 ++ [.lane 5 gW])
   let a := lend (pers 4) 31 (mid (pers 1) 30) (.agent ⟨4, 9⟩) wr
   let b' := b.map (fun p => { p with agents := p.agents ++ [(⟨3, 9⟩, 3)], keys := p.keys ++ [(2, 12)] })
-  decide (Machine.Laws.Policy.sameByLaw3 a (policyFor b l.state a) (policyFor b' l.state a)) &&
+  decide (Machine.Laws.Policy.sameByLaw3 l.state a (policyFor b l.state a) (policyFor b' l.state a)) &&
     (policyFor b l.state a).agents != (policyFor b' l.state a).agents &&
     judge t b l.state a == .taken && judge t b' l.state a == .taken
 -- and a base where ⟨4, 9⟩ is not hers is not the same by law 3: there the lend
@@ -455,7 +455,7 @@ def hA (to : Party) : List Arrival :=
   let l := laneOf t (h0 ++ [.lane 5 gW])
   let a := lend (pers 4) 31 (mid (pers 1) 30) (.agent ⟨4, 9⟩) wr
   let b' := b.map (fun p => { p with agents := [] })
-  !decide (Machine.Laws.Policy.sameByLaw3 a (policyFor b l.state a) (policyFor b' l.state a)) &&
+  !decide (Machine.Laws.Policy.sameByLaw3 l.state a (policyFor b l.state a) (policyFor b' l.state a)) &&
     judge t b' l.state a == .refused .backed
 
 -- aSecondRunGivesTheSameTables: the base's key and the lane's acts, in two
@@ -553,7 +553,7 @@ def judgeM (base : BaseRecord) (s : State) (a : Act) : Verdict :=
       !((policyFor base s a).makers.filter (fun m => m.2.1 == a.sender.who)).isEmpty
   then .refused .policy
   else judge Table.v5 base s a
-#guard decide (Policy.sameByLaw3 (rowAt 0 30) (policyFor b1 l1.state (rowAt 0 30))
+#guard decide (Policy.sameByLaw3 l1.state (rowAt 0 30) (policyFor b1 l1.state (rowAt 0 30))
   (policyFor bM l1.state (rowAt 0 30)))
 #guard (policyFor b1 l1.state (rowAt 0 30)).makers.filter (fun m => m.2.1 == .person 1) !=
   (policyFor bM l1.state (rowAt 0 30)).makers.filter (fun m => m.2.1 == .person 1)
@@ -563,3 +563,51 @@ def judgeM (base : BaseRecord) (s : State) (a : Act) : Verdict :=
   judgeM bM l1.state (rowAt 0 30) == .refused .policy
 
 end Machine.LawsPairs.ARemend
+
+/-! After neon (break 12, checked in Lean). aVerdictReadsOnlyThePersonsItNames:
+a lane person 1 made (not a draft), where she lends part 5 to agent ⟨4, 9⟩;
+the agent's row on part 5, under two bases differing only in a right to make
+lanes the agent holds. Law 3 reads an agent's lend only in a lane it made
+while the lane is a draft, so `sameByLaw3` now holds of the two bases, and a
+judge that refuses the agent for that right (neon's `judgeM_A`) breaks the
+statement; the core gives the same verdict. -/
+namespace Machine.LawsPairs.AAfterNeon
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+instance (s : State) (a : Act) (x y : Policy) : Decidable (Policy.sameByLaw3 s a x y) := by
+  unfold Policy.sameByLaw3; infer_instance
+
+def seat1 : Id := seatOf (pers 1) 10
+def lendAgA : Act :=
+  let i : ActId := .picked (.person 1) 0 30
+  { id := i, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .lent, holder := .agent ⟨4, 9⟩,
+                 payload := .body (.right ⟨5, false, true, false⟩), src := some seat1,
+                 hangs := true }],
+    standsOn := [seat1] }
+def hNonDraft : List Arrival := [.lane 5 (mk (pers 1) 10 1), .lane 5 lendAgA]
+def lND : Line := laneOf Table.v5 hNonDraft
+def bND : BaseRecord := (wOf Table.v5 hNonDraft).base.2
+def bND_withMaker : BaseRecord :=
+  bND.map (fun p => { p with makers := ((100 : Id), .agent ⟨4, 9⟩, 4) :: p.makers })
+def agRowND : Act := wr ag9 40 ⟨.picked (.person 1) 0 30, 0⟩
+def judgeM_A (base : BaseRecord) (s : State) (a : Act) : Verdict :=
+  if a.place.isPart && !a.sender.who.isPerson &&
+      !((policyFor base s a).makers.filter (fun m => m.2.1 == a.sender.who)).isEmpty
+  then .refused .policy
+  else judge Table.v5 base s a
+
+#guard ok Table.v5 hNonDraft && allTaken lND
+-- the lane is not the agent's draft: the mended relation asks nothing of its makers
+#guard !Act.readsItsMakers lND.state agRowND
+#guard decide (Policy.sameByLaw3 lND.state agRowND (policyFor bND lND.state agRowND)
+  (policyFor bND_withMaker lND.state agRowND))
+#guard (policyFor bND lND.state agRowND).makers != (policyFor bND_withMaker lND.state agRowND).makers
+-- the core: the same verdict; neon's judge: two
+#guard judge Table.v5 bND lND.state agRowND == .taken &&
+  judge Table.v5 bND_withMaker lND.state agRowND == .taken
+#guard judgeM_A bND lND.state agRowND == .taken &&
+  judgeM_A bND_withMaker lND.state agRowND == .refused .policy
+
+end Machine.LawsPairs.AAfterNeon

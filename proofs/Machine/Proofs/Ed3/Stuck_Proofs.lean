@@ -167,7 +167,9 @@ theorem lane_exists {a : Act} {sent : List Sent} {ended : List Id} {now : Stamp}
 
 theorem mayMake_seat {pol : Policy} {a : Act} (h : mayMake pol a = true) {os : OwnerState}
     (hos : os ∈ statesOf a) {s : Seat} (hs : s ∈ os.seats) :
-    (a.sender.who = .person s.person ∨ (a.sender.who, s.person) ∈ pol.makers.map (·.2)) ∧
+    (a.sender.who = .person s.person ∨
+      ((a.sender.who, s.person) ∈ pol.makers.map (·.2) ∧
+        ∀ n, a.sender.who = .agent n → (n, s.person) ∈ pol.agents)) ∧
       s.person ∈ pol.signedIn ∧
       (pol.lanesByRight = true →
         (Party.person s.person, s.person) ∈ pol.makers.map (·.2)) := by
@@ -176,9 +178,14 @@ theorem mayMake_seat {pol : Policy} {a : Act} (h : mayMake pol a = true) {os : O
   simp only [Bool.and_eq_true, Bool.or_eq_true] at h1
   obtain ⟨⟨h2, h3⟩, h4⟩ := h1
   refine ⟨?_, List.contains_iff_mem.mp h3, fun hl => ?_⟩
-  · rcases h2 with h5 | ⟨h5, -⟩
+  · rcases h2 with h5 | ⟨h5, h6⟩
     · exact Or.inl (beq_iff_eq.mp h5)
-    · exact Or.inr (List.contains_iff_mem.mp h5)
+    · -- fable's B3 in the frozen core: an agent makes for the person the base
+      -- keeps it for
+      refine Or.inr ⟨List.contains_iff_mem.mp h5, fun n hn => ?_⟩
+      revert h6
+      rw [hn]
+      exact fun h6 => List.contains_iff_mem.mp h6
   · rcases h4 with h6 | h6
     · rw [hl] at h6; simp at h6
     · exact List.contains_iff_mem.mp h6
@@ -256,7 +263,7 @@ theorem whoMayMakeALaneIsThePolicys_holds : Machine.Laws.whoMayMakeALaneIsThePol
   obtain ⟨h1, h2, h3⟩ := mayMake_seat hmay hos' hseat
   rw [idsOf_sender] at h1
   refine ⟨h2, ?_, h3⟩
-  rcases h1 with h1 | h1
+  rcases h1 with h1 | ⟨h1, hag⟩
   · exact Or.inl h1
   · -- the invariant: a row of `makers` in a reached base's record is a
     -- person's own, or an agent's
@@ -268,7 +275,8 @@ theorem whoMayMakeALaneIsThePolicys_holds : Machine.Laws.whoMayMakeALaneIsThePol
     rcases hinv with hp | ⟨n, hn'⟩
     · left; rw [← e1, hp, e2]
     · right
-      exact ⟨n, by rw [← e1, hn'], by rw [← hn', e1]; exact h1⟩
+      have hsn : a.sender.who = .agent n := by rw [← e1, hn']
+      exact ⟨n, hsn, by rw [← hn', e1]; exact h1, hag n hsn⟩
 
 /-! ## Law 23: `:system` owns nothing and writes no fact -/
 
