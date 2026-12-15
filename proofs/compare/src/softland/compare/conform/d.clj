@@ -55,6 +55,11 @@
   {:id (:id st) :kind (:kind st) :slot (:slot st) :replaces (:replaces st) :src (:src st)
    :hangs (:hangs st) :holder (:holder st) :holds (:payload st)})
 
+(defn whose-record
+  "D's `:record-of` (a04803cb): the person whose record a place is."
+  [pl]
+  (when (and (vector? pl) (= :record (first pl))) (t/person (second pl))))
+
 (defn d-item [it]
   (assoc (d-start it) :place (d-place (:place it)) :judged-at (:stamp it)))
 
@@ -133,6 +138,8 @@
         ;; `outsideOf` (`draftStanding`); the case holds one policy
         outside (if c (g/draft-standing (first (:policies c)) (:items c) (:who a)) #{})]
     {:outside (fn [_ _ _] outside) :outside-ids outside
+     ;; D round 3 (a04803cb, C6): whose record a place is
+     :record-of whose-record
      :made-by? (fn [da] (and (id-ok? da) (or (nil? line) (lane-ok? line da))))
      :names-hers? (fn [_ _ _] (not= "false" (get lean (str "xh" n))))
      :voice-counts? (fn [_ _ id] (not= "false" (get lean (str "xv" n "_" id))))

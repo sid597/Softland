@@ -140,7 +140,7 @@
   [seen who stands part]
   (let [ctx (#'stands/context seen {})
         rs (for [i stands :let [it (get (:idx ctx) i)] :when it
-                 :when (or (= :ownership (:kind it)) (and (#{:given :lent} (:kind it)) (= [:part part] (:place it))))
+                 :when (or (= :ownership (:kind it)) (and (#{:given :lent} (:kind it)) (= [:part part] (#'stands/right-place it))))
                  :when (#'stands/holds-it? ctx who it)]
              (#'stands/right-now ctx it [:part part]))]
     {:write (boolean (some :write rs)) :see (boolean (some #'stands/sees-part? rs))}))
@@ -226,7 +226,8 @@
                    ;; B at fc587a88: `may-write`, from the ids the act names,
                    ;; the row's source, and the draft's base ids (`:outside`)
                    (= :write sb) (if (and (part-of (:place a))
-                                          (= :yes (:answer (stands/may-write seen (cond-> {:who (:who a) :stands (:stands a)}
+                                          (= :yes (:answer (stands/may-write seen (cond-> {:who (:who a) :stands (:stands a)
+                                                                                      :digest (b/act-content a) :content (g/content-of a)}
                                                                                      (:src st) (assoc :src (:src st)))
                                                                              (part-of (:place a)) bo))))
                                    :taken [:refused :backed])
@@ -366,6 +367,8 @@
      :made-from-cause? d/made-from-cause? :reaction? t/reaction? :max-causes 8
      ;; what the judge's Live reads beside `liveWith`, for D's next round:
      ;; `namesHers` (with `hiddenIsMissing`) and B6c, as the step reads them
+     ;; D round 3 (a04803cb, C6): whose record a place is
+     :record-of d/whose-record
      :names-hers? (fn [line' act outside-ids]
                     (let [cs' (case-of line' policies)]
                       (names-hers? cs' (b/seen cs') (:harness act) outside-ids)))
@@ -429,6 +432,8 @@
         ;; in the history: one act is taken to have started each of its rows and
         ;; rights in a part, counted to the person at the root of its source.
         seen0 (b/seen hc)
+        ;; harness round 5: a right on one exact act carries that act's content
+        hc (b/with-exact hc)
         taken (atom (vec (for [it (:items hc)
                                :when (and (#{:row :given :lent :release} (:kind it)) (part-of (:place it)))]
                            {:root (or (some-> (:src it) (#(stands/root-person seen0 % {}))) (:holder it))

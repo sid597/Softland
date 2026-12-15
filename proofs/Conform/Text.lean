@@ -247,7 +247,25 @@ def exactOfActs (acts : List (Nat × Act)) (p : Payload) : Payload :=
 
 def coversText : Covers → String
   | .part n => toString n
-  | .exact n d => s!"{n}x{codeText d.code}"
+  | .exact n d =>
+    match d.code with
+    | [m, k] => if m == atMark then s!"{n}@{k}" else s!"{n}x{codeText d.code}"
+    | _ => s!"{n}x{codeText d.code}"
+
+/-- Harness round 5: a right of the first state on one exact act that is the
+history's act `k` is written `<part>@<k>`, so that a build, which has no
+digest of the machine's, reads it as that act; `exactOfActs` reads it back to
+the same digest. A digest no act of the history has stays as its code. -/
+def atActs (h : List Act) (p : Payload) : Payload :=
+  match p with
+  | .body (.right r) =>
+    match r.covers with
+    | .exact n d =>
+      match ((List.range h.length).zip h).find? (fun (_, a) => (contentOf a).digest == d) with
+      | some (i, _) => .body (.right { r with covers := .exact n ⟨[atMark, i + 1]⟩ })
+      | none => p
+    | _ => p
+  | _ => p
 
 def parseRight (p f : String) : Option Right :=
   match parseCovers p, f.toList with
@@ -621,11 +639,16 @@ def parseCase (name : String) (lines : List String) : Except String Case := do
       c := { c with questions := c.questions ++ [(tag, rest)] }
     | _ => pure ()
   c := { c with state := { c.state with started := drawWritten c.state.started marks } }
+  -- harness round 5: an act's start on one exact act `@<k>` is read as act
+  -- k's digest too (the acts as written), as the first state's items are
+  let acts0 := acts
+  acts := acts0.map (fun (n, a) =>
+    (n, { a with starts := a.starts.map (fun st => { st with payload := exactOfActs acts0 st.payload }) }))
   let mut record : List Judged := []
   for (n, v, p, r) in judgedLines do
     let some a := (acts.find? (·.1 == n)).map (·.2) | throw s!"{name}: judged names no act {n}"
     record := record ++ [⟨a, v, p, r⟩]
-  let started := c.state.started.map (fun it => { it with payload := exactOfActs acts it.payload })
+  let started := c.state.started.map (fun it => { it with payload := exactOfActs acts0 it.payload })
   return { c with acts := acts, record := record, state := { c.state with started := started } }
 
 /-- The cases of a text: from each `case <name>` to its `end`. -/
@@ -677,7 +700,10 @@ def actLines (cs : Contents) (n : Nat) (a : Act) : List String :=
 
 /-- A history as a case: the first state, the base, the acts, and the one
 question `run`. -/
-def historyText (name : String) (base : BaseRecord) (s : State) (h : List Act) : List String :=
+def historyText (name : String) (base : BaseRecord) (s0 : State) (h0 : List Act) : List String :=
+  let s : State := { s0 with started := s0.started.map (fun (it : Item) => ({ it with payload := atActs h0 it.payload } : Item)) }
+  let h : List Act := h0.map (fun (a : Act) =>
+    ({ a with starts := a.starts.map (fun (st : Start) => ({ st with payload := atActs h0 st.payload } : Start)) } : Act))
   let cs := contentsOf (s.started.map (·.payload) ++ h.flatMap (fun a => a.starts.map (·.payload)))
   [s!"case {name}"] ++ contentLines cs ++ s.started.map (itemLine cs) ++
     s.ended.map (fun i => s!"ended {idText i}") ++

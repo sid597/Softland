@@ -28,10 +28,50 @@
 
 (defn b-place [pl] (if (= :fixed pl) :fixed-path pl))
 
-(defn b-holds [it]
-  (let [[k r] (when (= :body (first (:payload it))) (second (:payload it)))]
-    (when (= :right k)
-      {:see (:see r) :write (:write r) :give (if (:give r) #{:see :write :give} #{})})))
+(defn act-content
+  "What an act says, as the machine's `contentOf` holds it (C16): its place,
+  its starts, its ends. Two acts that say the same have one digest; here the
+  value itself stands for the digest. Not exact: the machine names an id made
+  from the act's own id by its index alone (`Start.inAct`); here it is kept."
+  [a]
+  (let [as-written (fn [p] (let [[pk b] p [bk r] (when (vector? b) b)]
+                             (if (and (= :body pk) (= :right bk)) [:body [:right (dissoc r :exact-content)]] p)))]
+    {:place (:place a)
+     :starts (mapv #(-> (select-keys % [:id :kind :holder :payload :slot :src :hangs :replaces])
+                        (update :payload as-written))
+                   (:starts a))
+     :ends (vec (:ends a))}))
+
+(defn with-exact
+  "Harness round 5: a right on one exact act, written `<part>@<k>`, carries
+  that act's content (`:exact-content`), as the machine's reader puts in act
+  k's digest (`exactOfActs`): in the first state's items and the acts'
+  starts, from the acts as written."
+  [c]
+  (let [acts (:acts c)
+        f (fn [it]
+            (let [[pk b] (:payload it) [bk r] (when (vector? b) b)]
+              (if-let [a (and (= :body pk) (= :right bk) (number? (:exact r))
+                              (some #(when (= (:exact r) (:n %)) %) acts))]
+                (assoc it :payload [:body [:right (assoc r :exact-content (act-content a))]])
+                it)))]
+    (-> c
+        (update :items #(mapv f %))
+        (update :acts (fn [as] (mapv #(update % :starts (fn [sts] (mapv f sts))) as))))))
+
+(defn b-holds
+  "B's `:holds` (fc587a88): a right's `:part` and, on one exact act, `:exact`
+  (the act's content; a digest no act of the case has is a value no act's
+  content equals); a voice's `{:names c}`."
+  [it]
+  (let [[pk pv] (:payload it)]
+    (cond
+      (and (= :body pk) (= :right (first pv)))
+      (let [r (second pv)]
+        (cond-> {:part (:part r) :see (:see r) :write (:write r) :give (if (:give r) #{:see :write :give} #{})}
+          (:exact-content r) (assoc :exact (:exact-content r))
+          (and (nil? (:exact-content r)) (or (:exact r) (:digest r))) (assoc :exact [:no-act (or (:digest r) (:exact r))])))
+      (= :names pk) {:names pv})))
 
 (defn b-item [items it]
   (cond-> {:id (:id it) :kind (:kind it) :holder (:holder it) :place (b-place (:place it))
@@ -39,7 +79,13 @@
            :given-by (some-> (g/by-id items (:src it)) :holder)}
     (b-holds it) (assoc :holds (b-holds it))))
 
-(defn seen [c]
+(declare seen-of)
+
+(defn seen [c0]
+  (let [c (if (:acts c0) (with-exact c0) c0)]
+    (seen-of c)))
+
+(defn seen-of [c]
   {:started (mapv #(b-item (:items c) %) (:items c)) :ended (set (:ended c))})
 
 (declare own-agent?)
