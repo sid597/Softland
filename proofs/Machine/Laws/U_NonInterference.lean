@@ -69,6 +69,63 @@ def _root_.Machine.Line.differOnlyInHiddenFor (p : Nat) (l₁ l₂ : Line) : Boo
       reachedOf l₁.state r.1 == reachedOf l₂.state r.1) &&
   (l₁.seenBy p).receipts == (l₂.seenBy p).receipts
 
+/-- Whether a row is hers by the laws, not by the core's count (laws 43, 60):
+she sent it, or an agent sent it that the base keeps as hers (`agents`, pairs
+of agent and person); a stored reaction's row is hers where the root of its
+lend is her, as the record counts it. An agent that the base keeps for nobody
+is someone else's agent (law 60), so a row it writes on her lend is not hers.
+The core has no party for a run, so law 43's runs are not told apart here. -/
+def _root_.Machine.Item.hersUnder (agents : List (Nat × Nat)) (p : Nat) (it : Item) : Bool :=
+  match it.holder with
+  | .person q => q == p
+  | .agent n => agents.contains (n, p)
+  | _ => it.root == .person p
+
+/-- Another's write into a part that `p` may not see now, by the laws (40, 43,
+47, 60): a row that is not hers (`Item.hersUnder`), or a hold on bytes that
+are not hers. -/
+def _root_.Machine.State.hiddenUnder (agents : List (Nat × Nat)) (s : State) (p : Nat)
+    (it : Item) : Bool :=
+  it.place.isPart && !maySee s (.person p) it.place &&
+    ((it.kind == .row && !it.hersUnder agents p) ||
+      (it.kind == .hold && it.holder != .person p))
+
+/-- An act names nothing that is hidden from `p` (`State.hiddenUnder`). -/
+def _root_.Machine.State.namesNothingHiddenUnder (agents : List (Nat × Nat)) (s : State)
+    (p : Nat) (a : Act) : Bool :=
+  a.named.all (fun i => !s.started.any (fun it => it.id == i && s.hiddenUnder agents p it))
+
+/-- The receipts that are hers by law 40: of her own acts and her agents'
+acts, and as an owner every one. Not the core's `seenBy`, which reads the
+record's root, so that a core which hands her a receipt of a borrower's act
+is caught by the conclusion. -/
+def _root_.Machine.Line.receiptsHersUnder (agents : List (Nat × Nat)) (l : Line) (p : Nat) :
+    List Judged :=
+  let owner := l.state.started.any (fun it =>
+    it.kind == .ownership && it.holder == .person p && !l.state.ended.contains it.id)
+  l.record.filter (fun j => owner ||
+    (match j.act.sender.who with
+     | .person q => q == p
+     | .agent n => agents.contains (n, p)
+     | _ => false))
+
+/-- Two lines differ only in what others wrote into parts that `p` may not
+see (`State.hiddenUnder`) and in the clocks of those parts, and she holds the
+same receipts by law 40. As `Line.differOnlyInHiddenFor`, which the core's
+count decides; this one the laws decide. -/
+def _root_.Machine.Line.differOnlyInHiddenUnder (agents : List (Nat × Nat)) (p : Nat)
+    (l₁ l₂ : Line) : Bool :=
+  l₁.state.started.filter (fun it => !l₁.state.hiddenUnder agents p it) ==
+    l₂.state.started.filter (fun it => !l₂.state.hiddenUnder agents p it) &&
+  l₁.state.ended.filter (fun i =>
+      !l₁.state.started.any (fun it => it.id == i && l₁.state.hiddenUnder agents p it)) ==
+    l₂.state.ended.filter (fun i =>
+      !l₂.state.started.any (fun it => it.id == i && l₂.state.hiddenUnder agents p it)) &&
+  (l₁.state.reached ++ l₂.state.reached).all (fun r =>
+    (r.1.isPart && !maySee l₁.state (.person p) r.1) ||
+      reachedOf l₁.state r.1 == reachedOf l₂.state r.1) &&
+  l₁.receiptsHersUnder agents p == l₂.receiptsHersUnder agents p
+
 /-- Laws 7, 13, 35, 36, 39, 40, 43, 45, 46, as the laws ask (**pending section
 L**, "finer counts", for which rows are counted to her). Take two histories of
 one line from a well-made state that differ only in what others wrote into
@@ -87,12 +144,18 @@ and taken where it is not (B1); and a `:replaces` into a part she may not see
 is refused `.backed` where the replaced row is and `.live` where it is not
 (B2). The next edition: an item's id is its sender's own, as an act's id is
 (law 54); a blind `:replaces` is refused in one name whatever the part holds.
-What the core keeps is `nonInterferenceForNamesNotHidden`. Claimed for
+Also false on it by law 43 and 60 (neon, check-neon-2 break 2; pair `uRunRow`):
+an agent that the base keeps for nobody writes on her lend in a part she may
+not see; the core counts its row to her, so her own row is refused `.limit`
+in one history and taken in the other, and she reads its receipt. The next
+edition: such an agent's acts are counted to no person of hers. The hiding
+here (`State.hiddenUnder`) is the laws', not the core's count. Claimed for
 `Table.v3`. -/
 def nonInterference : Prop :=
   ∀ (base : BaseRecord) (s : State) (h₁ h₂ : List Act) (p : Nat),
     s.wellMade = true →
-    Line.differOnlyInHiddenFor p (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
+    Line.differOnlyInHiddenUnder (base.flatMap (·.agents)) p
+      (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
     (run Table.v3 base s h₁).seenBy p = (run Table.v3 base s h₂).seenBy p ∧
     (run Table.v3 base s h₁).rightsSeenBy (.person p) =
       (run Table.v3 base s h₂).rightsSeenBy (.person p) ∧
@@ -103,8 +166,9 @@ def nonInterference : Prop :=
         a.stamp.later (reachedOf (run Table.v3 base s h₂).state a.place) →
       answerAfter Table.v3 base s h₁ a = answerAfter Table.v3 base s h₂ a
 
-/-- The part of `nonInterference` that the frozen core keeps: the same, for an
-act that names nothing hidden from her. Laws 7, 13, 35, 36, 39, 40, 43, 45, 46 (**pending P18**: the ids that her
+/-- `nonInterference` for an act that names nothing hidden from her. Also
+false on the frozen core (the prove report: the judge reads `State.sent`, which
+the hypothesis does not hold equal; and neon's break 2 above). Laws 7, 13, 35, 36, 39, 40, 43, 45, 46 (**pending P18**: the ids that her
 act names are what it stands on, among others; **section L**, "finer counts",
 for which rows are counted to her). Take two histories of one line
 from a well-made state. Let them differ only in what others wrote into parts
@@ -136,15 +200,16 @@ above her permission, and no law says that she may learn them. Claimed for
 def nonInterferenceForNamesNotHidden : Prop :=
   ∀ (base : BaseRecord) (s : State) (h₁ h₂ : List Act) (p : Nat),
     s.wellMade = true →
-    Line.differOnlyInHiddenFor p (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
+    Line.differOnlyInHiddenUnder (base.flatMap (·.agents)) p
+      (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
     (run Table.v3 base s h₁).seenBy p = (run Table.v3 base s h₂).seenBy p ∧
     (run Table.v3 base s h₁).rightsSeenBy (.person p) =
       (run Table.v3 base s h₂).rightsSeenBy (.person p) ∧
     (∀ pl, (run Table.v3 base s h₁).hersToLearn Table.v3 pl =
       (run Table.v3 base s h₂).hersToLearn Table.v3 pl) ∧
     ∀ a : Act, a.sender.who = .person p →
-      (run Table.v3 base s h₁).state.namesNothingHiddenFrom p a = true →
-      (run Table.v3 base s h₂).state.namesNothingHiddenFrom p a = true →
+      (run Table.v3 base s h₁).state.namesNothingHiddenUnder (base.flatMap (·.agents)) p a = true →
+      (run Table.v3 base s h₂).state.namesNothingHiddenUnder (base.flatMap (·.agents)) p a = true →
       a.stamp.later (reachedOf (run Table.v3 base s h₁).state a.place) =
         a.stamp.later (reachedOf (run Table.v3 base s h₂).state a.place) →
       answerAfter Table.v3 base s h₁ a = answerAfter Table.v3 base s h₂ a

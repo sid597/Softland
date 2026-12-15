@@ -162,4 +162,36 @@ def blindReplaces : Act := row 522 (me 4) 5 372 1 (some 500)
 -- nonInterferenceForNamesNotHidden's pairs are those of nonInterference above
 -- (hDark/hDark₂, hLend/hLend₂, probeCause), whose acts name nothing hidden.
 
+-- The law's hiding (`Line.differOnlyInHiddenUnder`), on which both statements
+-- now stand: the earlier pairs are admitted under it too.
+#guard Line.differOnlyInHiddenUnder [] 4 (lineOf hDark) (lineOf hDark₂)
+#guard Line.differOnlyInHiddenUnder [] 4 (lineOf hLend) (lineOf hLend₂)
+#guard Line.differOnlyInHiddenUnder [] 4 (lineOf (hDark ++ [dWrite6])) (lineOf (hDark ++ [aRow, dWrite6]))
+#guard Line.differOnlyInHiddenUnder [] 4 (lineOf hDark) (lineOf (hDark ++ [aRow]))
+#guard !Line.differOnlyInHiddenUnder [] 4 (lineOf hDark) (lineOf (hDark ++ [dBlind 1]))
+#guard !Line.differOnlyInHiddenUnder [] 1 (lineOf hDark) (lineOf hDark₂)
+
+-- neon's break 2 (check-neon-2, laws 43, 60): D, write and give on part 5 and
+-- no see, lends write to agent 9, which the base keeps for nobody; a cap of 2.
+-- Agent 9's row is someone else's agent's (law 60), so hidden from D, and the
+-- two histories are alike for her by the laws. The core counts the row to D:
+-- her own row is taken in one and refused `.limit` in the other, and she reads
+-- agent 9's receipt. A counterexample to both statements on the frozen core.
+def uCap2 : BaseRecord := [{ ways := [7], cap := some 2 }]
+def uGive4 : Act := give 301 (me 1) 101 (.person 4) ⟨5, false, true, true⟩
+def uLend9 : Act := lend 302 (me 4) 301 (.agent 9) ⟨5, false, true, false⟩
+def uRunRow : Act := rowIn 501 (agent 9) 5 302 1 1
+def uDRow : Act := rowIn 502 (me 4) 5 301 2 1
+def uState : State := (run .v3 uCap2 lane3 [uGive4, uLend9]).state
+#guard (run .v3 uCap2 lane3 [uGive4, uLend9, uRunRow]).verdicts == [T, T, T]
+#guard Line.differOnlyInHiddenUnder (uCap2.flatMap (·.agents)) 4
+  (run .v3 uCap2 uState []) (run .v3 uCap2 uState [uRunRow])
+#guard !Line.differOnlyInHiddenFor 4 (run .v3 uCap2 uState []) (run .v3 uCap2 uState [uRunRow])
+#guard answerAfter .v3 uCap2 uState [] uDRow == .judged T
+#guard answerAfter .v3 uCap2 uState [uRunRow] uDRow == .judged (R .limit)
+#guard (run .v3 uCap2 uState [uRunRow]).seenBy 4 != (run .v3 uCap2 uState []).seenBy 4
+-- where the base keeps agent 9 as D's own, its row is hers and not hidden
+#guard !Line.differOnlyInHiddenUnder [(9, 4)] 4
+  (run .v3 uCap2 uState []) (run .v3 uCap2 uState [uRunRow])
+
 end Machine.LawsPairs
