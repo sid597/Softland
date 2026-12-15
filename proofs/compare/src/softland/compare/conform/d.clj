@@ -161,8 +161,14 @@
     (let [w (second v)]
       (str "refused."
            (case w
-             (:not-her-id :does-nothing :place :slot) "code"
-             :cause (if (and (:cause act) (not (editions/cause-true-to-the-line? line act))) "code" "backed")
+             (:not-her-id :does-nothing :place :slot :lane) "code"
+             ;; harness round 6: `Line.answer` holds only a stored reaction's
+             ;; cause against the record; a person's act with a cause is
+             ;; refused by `caused` in Backed, whatever the line holds
+             ;; (g-f111Red-2)
+             :cause (if (and (:cause act) (t/reaction? (:sender act))
+                             (not (editions/cause-true-to-the-line? line act)))
+                      "code" "backed")
              (name w))))))
 
 (defn act-of [c n] (some #(when (= n (:n %)) %) (:acts c)))

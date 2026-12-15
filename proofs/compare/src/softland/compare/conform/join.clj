@@ -119,11 +119,26 @@
         v (if (close? v)
             (let [v2 (voices/judge o (update j :ended #(reduce disj % lanes)) ca)]
               (if (or (= :taken v2) (close? v2)) v v2))
+            v)
+        ;; harness round 6 (K225): the machine asks Backed (T among it)
+        ;; before the code's one-owner-state check; C asks the form first. So
+        ;; C is asked again with the first owner state alone, and a refusal
+        ;; there in Backed's or Live's name comes first (h316, n497)
+        v (if (= :not-one-owner-state v)
+            (let [os? #(= :ownerstate (:kind %))
+                  one (fn [sts] (vec (concat (take 1 (filter os? sts)) (remove os? sts))))
+                  v2 (voices/judge o j (update ca :starts one))]
+              (if (and (not= :taken v2) (#{:backed :live} (c-word v2))) v2 v))
             v)]
     (if (= :taken v)
       :taken
-      ;; the owner act names a state that is no longer current: Live's, in the machine
-      (if (and (= :not-the-current-owner-state v) (some #(= :ownerstate (:kind %)) (:starts a)))
+      ;; the owner act names a state that is no longer current: Live's, in the
+      ;; machine. Harness round 6: only when it stands on an owner state that
+      ;; is not the current one; an owner state that replaces nothing (a
+      ;; fresh slot, Pairs `freshSlot`) is Backed's
+      (if (and (= :not-the-current-owner-state v) (some #(= :ownerstate (:kind %)) (:starts a))
+               (let [[sid _] (g/current-state (:items cs))]
+                 (some #(and (not= sid %) (= :ownerstate (:kind (g/by-id (:items cs) %)))) (:stands a))))
         [:refused :live]
         [:refused (c-word v)]))))
 
@@ -342,7 +357,7 @@
   act, used only for an act that is not built."
   [policies taken out lean-verdict]
   (fn [line a point]
-    (let [s (standing line (:harness a) policies point)]
+    (let [s (if (d/lane-ok? line a) (standing line (:harness a) policies point) [:refused :lane])]
       (cond
         (and (vector? s) (= :not-built (first s)))
         (do (swap! out assoc :not-built (second s)) lean-verdict)
@@ -363,7 +378,11 @@
 (defn opts [line policies taken out lean-verdict]
   (let [cs (case-of line policies)
         seen (b/seen cs)]
-    {:made-by? (fn [da] (and (d/id-ok? da) (d/lane-ok? line da)))
+    ;; harness round 6: the lane (K249, C1) is asked in `edition`, after D
+    ;; reads its record, as `Line.answer` reads a held id before the lane; so
+    ;; an act refused for its lane is kept and answered `again` when resent
+    ;; (e3-readNeon10Red)
+    {:made-by? (fn [da] (d/id-ok? da))
      :made-from-cause? d/made-from-cause? :reaction? t/reaction? :max-causes 8
      ;; what the judge's Live reads beside `liveWith`, for D's next round:
      ;; `namesHers` (with `hiddenIsMissing`) and B6c, as the step reads them

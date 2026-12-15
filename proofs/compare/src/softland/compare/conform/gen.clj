@@ -151,7 +151,11 @@
                   (assoc os :seats rest :T (or (lawful-T r rest) (:T os))
                          :timer (if (chance r 0.2) (between r 1 9) (:timer os))))]
         {:place :fixed
-         :starts [(item {:id 900 :kind :ownerstate :holder :person.1 :payload [:body [:owners os']]
+         ;; Law 21 (Core `payloadOk`): an owner state is held by the person
+         ;; who sends it. The first seat stands for the sender here; an owner
+         ;; act built on this target is sent by her (`random-act`).
+         :starts [(item {:id 900 :kind :ownerstate :holder (t/person (:person (first seats)))
+                         :payload [:body [:owners os']]
                          :slot [0 0] :replaces sid})]
          :ends (if drop [(:id drop)] [])
          :stands [sid]}))))
@@ -253,7 +257,9 @@
                               (cond-> st
                                 add? (add {:id id :kind :ownership :holder (t/person newp) :place :fixed :stamp sp})
                                 drop (update :ended conj (:id drop))
-                                true (add {:id (+ id (if add? 1 0)) :kind :ownerstate :holder :person.1
+                                ;; held by a person seated before it (law 21: its sender)
+                                true (add {:id (+ id (if add? 1 0)) :kind :ownerstate
+                                           :holder (t/person (:person (first seats)))
                                            :payload [:body [:owners os']] :slot [0 0] :replaces sid
                                            :place :fixed :stamp sp})))
                     nil)]
@@ -278,8 +284,9 @@
 
 (def pol0
   "The policy that most cases are judged under: ways 7 and 8, persons 1 to 4
-  signed in, persons 1 to 3 with a key."
-  {:ways [7 8] :keys [[1 11] [2 12] [3 13]] :maxlends nil :signedin [1 2 3 4] :cap nil
+  signed in, persons 1 to 4 with a key (every person who sends on the fixed
+  path signs there, law 32)."
+  {:ways [7 8] :keys [[1 11] [2 12] [3 13] [4 14]] :maxlends nil :signedin [1 2 3 4] :cap nil
    :global [] :lanesbyright false :makers []})
 
 (defn policy [r]
@@ -380,7 +387,15 @@
               (let [voices (filter #(= :voice (:kind %)) items)
                     target (if (and (seq voices) (chance r 0.6))
                              (act-of-content (second (:payload (pick r voices))))
-                             (t-act-target r items))]
+                             (t-act-target r items))
+                    ;; Law 21: the owner-state start is held by the act's
+                    ;; sender. The owner who holds the target's start sends it
+                    ;; when she is one (no draw, so the stream is run 3's);
+                    ;; otherwise the start is held by the owner drawn.
+                    held (some #(when (= :ownerstate (:kind %)) (:holder %)) (:starts target))
+                    o (or (some #(when (= held (:holder %)) %) owners) o)
+                    target (update target :starts
+                                   (fn [ss] (mapv #(cond-> % (= :ownerstate (:kind %)) (assoc :holder (:holder o))) ss)))]
                 (merge (base (:holder o) :fixed) (select-keys target [:place :starts :ends])
                        {:key (signed-key (:holder o))
                         :stands (vec (distinct (concat (when (and sid (chance r 0.85)) [sid])
