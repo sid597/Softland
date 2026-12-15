@@ -405,5 +405,19 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   the table's two K217 kinds), 8 (4, 1, 0; edition 3 3; 0 under `.v5`), 9
   (258 of 906). B to F each "0 answered otherwise" on 60,000 to 138,146
   questions.
+- 22:22 (`date`) LawsCheck returned (about 18 min): "91 statements of the
+  laws proved, 10 proved false, 20 stuck, of 121" (sections added one);
+  "Build completed successfully (154 jobs)", but only with the older 75's
+  chain from `Grounding` on commented out of `Machine.lean` (`Grounding`
+  killed for memory at 44 GB; `Findings` 2 errors), so `Check` prints no
+  count. Rule 1: of the 39, 18 proved, 8 false again, 13 stuck. Rule 4: 0 of
+  the 10 false only at an unreached state. Rule 5: 73 of 91 proofs (80%) use
+  `Machine.Contract` (counted in Lean, `run_cmd` in scratch). Committed
+  `e00ad786` with `neon-3-list.md`.
+- 22:24 Started: neon's check (agy; `agy usage` before: Gemini's week 6%; log
+  `agy-neon-check.log`); one more tier for the stuck (fable, high: the
+  invariants of a reached state they wait on, then the stuck they unblock;
+  the place where a proof failed twice); the older 75's chain made to build
+  again (opus, high, fresh).
 - 22:04 (`date`) Started: LawsCheck brought up to date (sonnet, high), with run 3's
   proof files taken out of what `Machine` builds.

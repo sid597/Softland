@@ -317,3 +317,46 @@ Three questions per act:
 - The `builds.edn` commit also carried the other worker's uncommitted D line (`a04803cb` and two hashes). It was in the file when I staged it by name.
 - Sentence 2's text still says "five builds". It counts A's 12 files: 30 files.
 - About 40 tool rounds against 35.
+
+## Round 6: h50's fix in the generator, the `order` differences, the step sorted
+
+Commit `5eb0c0ec` on `path2/conformance`: `conform/gen.clj`, `conform/d.clj`, `conform/join.clj`, `compare/conform-run.txt`. No Lean changed, so no `lake build Conform`; the run builds `m0 machine` itself. Run: `proofs/compare/run conform 20261215`, kept in `proofs/compare/conform-run.txt` (exit 1). The run with only the generator's fix is in `proofs/.lake/scratch/r6-run-a.txt`, and Round 5's run is in `r6-before-run.txt`.
+
+**(1) The generator, as "h50: harness or core" names it.** No new draw was added, so run 3's cases are drawn from the same stream (the histories, acts and new kinds are drawn as before; only the values below change).
+- `t-act-target` (`:154`): the owner-state start is held by the first seat's person, not `:person.1`.
+- `lane-state`'s `:owners` (`:256`): the owner-state start is held by the first person seated before it.
+- `random-act`'s `:owner-act`/`:close`: the owner who holds the target's start sends the act when she is one of the owners. Otherwise the start is put in the sender's hand (law 21, `payloadOk`).
+- `pol0` (`:282`): keys `4:14` added, so every person who sends on the fixed path holds a key (law 32).
+- Result: voices-cited went from 19 + 5 to **0**, and sentence 9 from 258 to 241. h50's group was this cause and nothing else.
+
+**(2) `order` and "other" in sentence 8, read one by one (Round 5's 4; its "other" was already 0):**
+- `pairs/fresh-slot`, act 3 (Pairs `freshSlot`: an owner state in an empty slot, `R .backed`). **Harness, mended.** `c-judge` turned C's `:not-the-current-owner-state` into `live` whenever it met it. Now it gives `live` only when the act stands on an owner state that is not the current one; otherwise it gives `backed`.
+- `pairs/g-f111Red-2`, act 2: a person's act with a cause. The machine refuses it in Backed (`caused`); `Line.answer` holds only a reaction's cause against the record. **Harness, mended:** `d/verdict-text` calls D's `:cause` "code" only for a reaction's act whose cause is untrue to the line.
+- `pairs/e3-readNeon10Red`, act 3: an act refused for its lane and sent again. The machine answers `again.refused.code`. **Harness, mended** (Round 4's "not exact"): the lane is no longer asked in `:made-by?`. It is asked in `edition` (`[:refused :lane]`, "code"), after D reads its record, so the refused act is kept and answered `again`. Still not exact: D's Live, place and cause come before the lane.
+- `pairs/e3-readNeon2bRed`, act 1: p4 lends her hand 660 (which sits in the policy) with the act in part 5. The machine says `code`; the step says `backed`. **(b) D, left.** D's `placed?` (`editions.clj` 193–216, before the edition) takes the lend in part 5. So B's `may-start` refuses it first, where the machine refuses it in the code's name (Core `judge`: "not backed because it sits in the wrong place"). This is the `sits-at?`/`placed?` family of Round 4. I worked it out by hand and did not run it.
+- Also mended: `c-judge` asks C again with the first owner state alone when C says `:not-one-owner-state` (the machine asks Backed first). **The run closed none of the 5 + 2 it was meant for.**
+
+| # | Round 5 | Round 6 |
+|---|---|---|
+| 1–6, 10, 11 | PASSED | PASSED |
+| 7 F | FAILED, table only | FAILED, table only |
+| 8 | 4 + 1 + 0 + 3 = 8 | **3 + 0 + 0 + 2 = 5**; `.v5` 0 of 6 |
+| 9 | 258 of 906; 56 of 252 new kinds | **241** of 906; **57** of 255 new kinds |
+
+Uploads were not built: 291 + 70 acts.
+
+**(3) Every difference left in sentences 8 and 9 (303), by Round 3's four kinds:**
+- **(a) The frozen core: 0.** No line goes to `next-edition.md`.
+- **(b) A build's own: 2, both in sentence 8.**
+  - F's count (K270): `pairs/reaction-counts-limit-2`, act 4 (`limit`/`taken`).
+  - D's `placed?`: `e3-readNeon2bRed` (above).
+- **(c) A check not built:**
+  - The sign-in: **289** (sentence 8: 2 + 1; sentence 9: 234 + 52 new kinds).
+  - A key's signature: 0. Making a lane and an upload's hold are counted as not built and not compared.
+- **(d) The harness's own: 12, all in sentence 9, in three groups:**
+  - Two owner states in one act: 5 + 2 (`backed`/`code`; smallest `h316` act 1, p3, both starts `replaces=100`, no voice cited). The cause is not found: the re-ask above did not close it. Whether it is D's `code-fault :slot` or C's order was not read.
+  - An exact cover on the act itself: 2 (`n627` act 8, `taken`/`backed`, labelled "other"; `n377` act 12, `rule`/`backed`). Read from code, not run: in `run-history`, `line0` is built from `hc` before `b/with-exact`, so a first-state narrowing `<part>@<k>` reaches B with no `:exact-content`, and `may-write` refuses. Fix: build `line0` after `with-exact`, and check that the digest still reads back.
+  - uncited-ownership: 2 + 1 (`:one-owner` reads the seat from the line, the branch reverted in Round 4). Smallest: `h402` (a setting), `h658` and `n658` (a rule).
+- **The gate's line is not met.** (b) is 2 and (d) is 12.
+
+Against rule 11: none, beyond `cp` of the run into the scratch folder. About 45 tool rounds.
