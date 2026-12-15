@@ -80,7 +80,8 @@ bytes, and the lane's owners can erase anyone's by T"; "a person erases her
 own entry in the vault, and the base's owners can erase another's by T". In a
 well-made state, an act that is taken and ends a hold on bytes or a vault
 entry is sent by its holder, or every voice it cites is live, agrees to this
-act under the current owner state and is held by one of its owners, and the
+act (under the current owner state, unless the owners let voices outlive it,
+law 53) and is held by one of its owners, and the
 owners behind them win. Claimed for `Table.v3`. -/
 def bytesAndAVaultEntryAreErasedByTheirPersonOrByT : Prop :=
   ∀ (base : BaseRecord) (s : State) (a : Act) (e : Id) (it : Item),
@@ -91,7 +92,7 @@ def bytesAndAVaultEntryAreErasedByTheirPersonOrByT : Prop :=
     ∃ x os, ownerState s.started = some (x, os) ∧
       (∀ v ∈ citedVoices a s.started,
         stands s.started s.ended v.id = true ∧
-        v.payload = .names (contentOf a) (some x) ∧
+        (∃ u, v.payload = .names (contentOf a) u ∧ (os.voiceDiesWithState = true → u = some x)) ∧
         ∃ seat ∈ os.seats, v.src = some seat.id) ∧
       os.family.wins (votersOf a s.started) = true
 

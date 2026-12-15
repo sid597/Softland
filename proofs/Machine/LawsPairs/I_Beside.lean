@@ -71,4 +71,18 @@ def up2 : Act :=
 #guard base3 [endOf 654 (me 1) (.person 4) [97] [101]] == [R .backed]
 #guard base3 (passBase (fun v => endOf 654 (me 1) (.person 4) [97] v)) == [T, T, T]
 
+-- ... and when the owners have let voices outlive their state (law 53), an
+-- erase citing voices given under the old state is taken; with the default on,
+-- the same erase is refused
+def osKeepI : OwnerState := { os3 2 with voiceDiesWithState := false }
+def keepI (os : OwnerState) (v : List Id) : Act := ownerAct 612 (me 2) 100 os v
+def erI (v : List Id) : Act := endOf 420 (me 1) (.part 5) [401] v
+def histI (os : OwnerState) : List Act :=
+  [g1, up, voice 421 1 101 (erI []) (some 100), voice 422 2 102 (erI []) (some 100),
+   voice 613 2 102 (keepI os []) (some 100), voice 614 3 103 (keepI os []) (some 100),
+   keepI os [613, 614]]
+#guard verdicts .v3 b0 lane3 (histI osKeepI ++ [erI [421, 422]]) == List.replicate 8 T
+#guard (verdicts .v3 b0 lane3 (histI (os3 2) ++ [erI [421, 422]])).getLast? == some (R .backed)
+#guard (stateOf (histI osKeepI)).wellMade == true
+
 end Machine.LawsPairs

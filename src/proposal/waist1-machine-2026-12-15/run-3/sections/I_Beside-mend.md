@@ -35,3 +35,4 @@ Names kept, but the bodies changed, so these proofs will break: `Machine/Proofs/
 - `aHoldIsMadeOnlyByUploading`: kept as law 47 says, and its docstring now carries **false on the frozen core** (the breaker's agent-on-two-lends case, checked in Lean); waits on Q1, Q5 (K079/K085).
 - Ids: my note was wrong, and it is withdrawn above.
 - No disagreement. Judge clean again.
+- `bytesAndAVaultEntryAreErasedByTheirPersonOrByT` (after the prover, I_Beside_Proofs2.lean): it said more than law 53 asks, so it now has D's condition: each voice names the content under some `u`, with `os.voiceDiesWithState = true → u = some x`. New pair: once the owners turn `voiceDiesWithState` off, an erase citing voices given under the old state is taken; with the default left on, the same erase is refused (`.backed`). Judge clean.
