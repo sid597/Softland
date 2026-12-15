@@ -272,8 +272,11 @@
         ended (map #(:kind (item-of judged %)) (:ends act))]
     (cond
       (= [:voice] kinds) :voice
-      (= [:challenge] kinds) :challenge
-      (= [:here] kinds) :here
+      ;; Round 3 (rule 8): the laws do not say whether one act may start
+      ;; two "I am here"s or two challenges; the frozen core takes them, each
+      ;; judged as its own mark, so C does.
+      (and (seq kinds) (empty? ended) (every? #{:challenge} kinds)) :challenge
+      (and (seq kinds) (empty? ended) (every? #{:here} kinds)) :here
       (some #{:owner-state} kinds) :owner-act
       (some #{:signing-key} kinds) :adding-a-key
       (and (empty? kinds) (seq ended) (every? #{:voice} ended)) :taking-back-a-voice
@@ -524,9 +527,16 @@
   the close lets it through, and whether an act that takes T has its
   voices. The part's own checks are another gate's."
   [opts judged act]
-  (let [ctx (context (merge defaults opts) judged act)]
-    (or (some (fn [[word holds?]] (when-not (holds? ctx) word))
-              (concat first-checks (kind-checks (:kind ctx)) last-checks))
+  (let [ctx (context (merge defaults opts) judged act)
+        fails (fn [checks c] (some (fn [[word holds?]] (when-not (holds? c) word)) checks))
+        ;; several marks of one kind in one act: each start meets the kind's
+        ;; checks as a mark of its own
+        each (if (#{:here :challenge} (:kind ctx))
+               (map #(assoc-in ctx [:act :starts] [%]) (:starts act))
+               [ctx])]
+    (or (fails first-checks ctx)
+        (some #(fails (kind-checks (:kind ctx)) %) each)
+        (fails last-checks ctx)
         :taken)))
 
 (defn take-act

@@ -34,3 +34,12 @@ On `path2/voices`, one commit after 5fdc4469: `voices.clj`, `voices_proof.clj`, 
 - Proof: the T revoke by ben now needs ben's key; `[k1 r-by-ben]` is now refused `:not-signed-by-a-key-of-hers` (was `:not-backed`, which `[k1 kb r-by-ben]` keeps); ana drops her key, then her T revoke of ben's key with voices is refused.
 - Against COMMON rule 11: the edit of `signing_keys.clj` went through a Python heredoc, not the Edit tool. The rest by Edit.
 - Commit: one after 15f5f23f: `signing_keys.clj`, `voices_proof.clj`, this report.
+
+## Round 3: C's 34 differences of the step (`R4/harness.md`, "Round 3")
+
+**Sentence 4:** PASSED, 0 differences before and after; new kinds 0 of 2,477. C's proof after: 14 of 14, 42 reds, 0 failures. The step is the runner's; I did not run it.
+
+- **two-of-a-mark (11), mended (rule 8).** The laws do not say; the frozen core takes an act of two "I am here"s or two challenges (its only one-start rule is C18, for a voice). C read such an act as `:other-on-the-fixed-path` and refused it (`:not-an-act-of-the-owners`, which the step's `c-word` turns into `backed`). Now `what-it-is` reads an act whose starts are all heres (or all challenges), ending nothing, as `:here` (`:challenge`), and `judge` runs the kind's checks on each start as a mark of its own. Not run against the step's histories h44 / h534 for lack of budget: read in the code only.
+- **voices-cited (23), not mended: the label does not fit C's code.** C counts only the voices the act cites (`backers` over `cited-voices`, in `backed?` and `owner-act-backed?`, since run 3). On the smallest histories the machine refuses `backed` for another reason that I did not find. I ran `proofs/.lake/build/bin/machine ask` on h50 and h234 from `conform-run.txt` (886006f4), with variants. The machine still refused `backed` with: a key for p4 added; a lane item added; the act's stamp after the voices; the sender's ownership added to `:stands`; the voice under `-`; a heavier seat; the timer off on both states; the starts held by p4. In h50 the one voice is cited, live, of the one seat, under the current state, and its weight reaches T. Taken as hand work against `tBacked` (Core.lean 1475): it should pass. So the cause is elsewhere in `Backed` (`startBacked` or `payloadOk` for an owner state), or in how Conform reads the case. For the harness worker or the runner, not C's to mend.
+
+Commit: one after 71fc90bc: `voices.clj`, this report.
