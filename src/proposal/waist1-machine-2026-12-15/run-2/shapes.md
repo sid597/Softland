@@ -1,5 +1,7 @@
 # Every stored shape, and what an act carries
 
+> **Superseded for the forms by [run-4/shapes.md](../run-4/shapes.md)**, which holds every stored form as it stands on Sid's answers (sitting 2 and his replies after run 3). This page stays as the record of what each form was in the code on 15 December and what each road cost.
+
 Written 15 December 2026 by the session that reconciled the build spec with
 the laws (run 2). For Sid to read once. Every line is a session's. Nothing
 here is decided by being written here, and nothing is built on an open form.
