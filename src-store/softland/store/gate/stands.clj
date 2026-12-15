@@ -308,8 +308,9 @@
    [:cannot-hold          (fn [f] (holder? (:holder f)))]
    ;; law 26: it keeps the name of who gave it
    [:given-by-not-sender  (fn [f] (= (:given-by (:start f)) (:sender f)))]
-   ;; law 24: nobody raises her own standing
-   [:to-herself           (fn [f] (not= (:holder f) (:sender f)))]
+   ;; law 24: nobody raises her own standing. A give to herself would; a lend
+   ;; to herself hangs and is capped by what she holds (law 25), so it does not
+   [:to-herself           (fn [f] (or (not= :given (:kind f)) (not= (:holder f) (:sender f))))]
    [:no-source            (fn [f] (some? (:src f)))]
    ;; law 59: the right she uses is among what the act names
    [:source-not-named     (fn [f] (some #(= (:id (:src f)) (:id %)) (stood (:ctx f) (:act f))))]
@@ -338,8 +339,10 @@
    [:chain-too-long       (fn [f] (or (= :given (:kind f))
                                       (let [n (chain-length-in (:ctx f) (:id (:src f)))]
                                         (and (some? n) (<= (inc n) (chain-in-force (:o (:ctx f))))))))]
-   ;; law 24: passing a right to another needs the right to give it
-   [:no-right-to-give     (fn [f] (or (not (passes-on? f)) (gives-each? (:new f) (:has f))))]])
+   ;; law 24: passing a right to another needs the right to give it, whatever
+   ;; is passed, an empty right too
+   [:no-right-to-give     (fn [f] (or (not (passes-on? f))
+                                      (and (seq (:give (:has f))) (gives-each? (:new f) (:has f)))))]])
 
 (defn may-start
   "Whether the act may start the permission `start` (laws 24, 25, 44, 45,

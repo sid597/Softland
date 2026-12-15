@@ -5,9 +5,8 @@ Judge: `proofs/compare/run build B /mnt/data/projects/Softland-path2-stands` (ha
 ## Result
 
 - Before: FAILED, 521 differences (unnamed-source 211, uncited-ownership 88, foreign-cite 59, self-lend 59, empty-right 29, uncited-source 25, lend-not-hers 19, release-to-agent 17, other 14).
-- After, the command as it stands: FAILED, 1,603. **The harness's adapter does not pass the act's stands**: `conform/b.clj` calls `(stands/may-start s (:who a) ...)` and `(stands/may-end s (:who a) ...)`, so B gets a bare party, which under law 59 names nothing, and every start or end that needs standing is refused. That file is the conformance branch's, not mine.
-- After, with the adapter's two calls passing `{:who (:who a) :stands (:stands a)}` (a copy of `b.clj` with only that change, first on the classpath; scratch at `proofs/.lake/scratch/adapter/` in this worktree, git-ignored): FAILED, **88**, all of them self-lend 59 and empty-right 29, both left below. Zero of law 59's four causes, lend-not-hers, release-to-agent and other are left.
-- The adapter change wanted, for the harness's owner: in `answers`, pass `{:who (:who a) :stands (:stands a)}` in place of `(:who a)` in both calls.
+- After, the official command (its adapter now passes the act's `:stands`): **PASSED, 0 of 138,218.**
+- On the way: with the first mend only, 88 were left (self-lend 59, empty-right 29), which I had wrongly read as law 24 backing B; the ledger (K222, K223; faults F073, F074, "B follows") had ruled that B follows the machine. Mended in the second commit.
 
 ## Causes mended (src-store/softland/store/gate/stands.clj)
 
@@ -16,17 +15,15 @@ Judge: `proofs/compare/run build B /mnt/data/projects/Softland-path2-stands` (ha
 - **release-to-agent 17 (law 45).** A release goes only to a stored reaction (`:release-not-to-a-reaction`), read from the id `reaction.<n>` (missing shape: `act/party-kind` has no kind for one).
 - **other 14.** Gone with the above (they were releases to reactions and ends without a named standing).
 
-## Left, where the law backs B, not the machine
+- **self-lend 59 (laws 24, 25).** A lend to herself hangs and is capped by what she holds, so it raises nothing: `:to-herself` now refuses only a give to herself.
+- **empty-right 29 (law 24).** Passing needs the right to give, whatever is passed: `:no-right-to-give` now asks for a right to give even when the right passed is empty.
 
-- **self-lend, 59.** B refuses a lend to its own sender (`:to-herself`); the machine refuses a give to herself and takes a lend. Law 24: "Nobody raises her own standing", and no law forbids the lend (F073, "B follows"). Left; whether a self-lend is wanted is open, not mine.
-- **empty-right, 29.** A give or lend of an empty right by one who may not give: B takes it, the machine refuses. Law 24: "Passing a right to another person needs the right to give it"; nothing is passed (F074, "B follows"). Left.
-
-## Nothing waits on an open question. Not mended: F071 is answered by law 60 (default above; the caller passes the base's fact as `:own-agent?`); F072 (owner's permission seen by the same four) is not B's function.
+## Nothing is left and nothing waits on an open question. Not mended: F071 is answered by law 60 (default above; the caller passes the base's fact as `:own-agent?`); F072 (owner's permission seen by the same four) is not B's function.
 
 ## The proof (test-store/softland/store/stands_proof.clj)
 
-`clojure -M:store -m softland.store.stands-proof`: All held, 16 passed, 12 copies red. Changed: the driver passes the act as her tool fills it (every right she holds that stands, law 59); the proof's own reading defaults whose agent to no (law 60), takes a reaction as never hers (law 24), and lets a lender above end only through a lend that stands (law 59 with Live); copy 9 takes the act.
+`clojure -M:store -m softland.store.stands-proof`: All held after both mends. Changed: the driver passes the act as her tool fills it (every right she holds that stands, law 59); the proof's own reading defaults whose agent to no (law 60), takes a reaction as never hers (law 24), and lets a lender above end only through a lend that stands (law 59 with Live); copy 9 takes the act.
 
 ## Commits
 
-On path2/stands: fd7c1249 (stands.clj, stands_proof.clj, this report); this line in a second commit.
+On path2/stands: fd7c1249 (law 59, 60, 45 mends, proof, report), de0c2087 (report), and the self-lend and empty-right mend with this report.
