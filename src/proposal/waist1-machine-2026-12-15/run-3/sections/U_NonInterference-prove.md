@@ -41,3 +41,12 @@ Machine.Proofs.Laws.U_NonInterference_Proofs2` built; axioms `[propext]` only.
   `nonInterferenceForNamesNotHidden_false_bySent`. The second means the new
   hypothesis still does not hold `State.sent` equal: ledger K260's settlement
   ("the statement's hypothesis holds `sent` equal") is not what the text says.
+
+## After arbiter ruling 9 (hiding now includes `State.rightHiddenUnder`)
+No edit needed. `timeout 900 lake build Machine.Proofs.Laws.U_NonInterference_Proofs
+Machine.Proofs.Laws.U_NonInterference_Proofs2` built (55 jobs), and `#print axioms` of all
+four negations gives `[propext]` only. All four go through against the statements as they
+now stand (the `decide +kernel` checks of alikeness for `uRunRow`, `clash` and `u2HB`/`u2HA`
+hold under the added right-hiding): `nonInterference_false`, `nonInterference_false_clash`,
+`nonInterferenceForNamesNotHidden_false`, `nonInterferenceForNamesNotHidden_false_bySent`.
+Nothing dropped, nothing closed or left open.
