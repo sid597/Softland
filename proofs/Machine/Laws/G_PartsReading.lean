@@ -126,7 +126,8 @@ latest of its cell." In a part that stores no rule of its own on a stale
 write, or stores the default itself, a row that is taken and names a row names
 the latest row of its cell. And the part's own rule takes the default's place:
 where the part stores a rule on a stale write of its own that is latest, and no
-rule of the part objects, a write by one who may write and see, naming a row
+rule of the part objects, a write standing on a right that carries both write
+and see (see on another right she holds is not enough: neon), naming a row
 of its cell that need not be the latest, is taken (the second half, spelled out
 as `aWriteThatNamesNoRowIsTaken` is). So the default is a rule of the part and
 not of the code. Claimed for `Table.v3`. -/
@@ -145,7 +146,7 @@ def aStaleWriteIsRefusedByDefault : Prop :=
     find s.started it.id = some it → it.holder = a.sender.who →
     stands s.started s.ended it.id = true →
     rightNow s.started it (.part n) = some q → q.write = true → q.reaches a = true →
-    maySee s a.sender.who (.part n) = true →
+    q.see = true → maySee s a.sender.who (.part n) = true →
     a.sender.who ≠ .system → a.sender.who.isReaction = false → a.cause = none →
     a.sender.verifier ∈ (policyFor base s a).ways →
     a.place = .part n → a.starts = [st] → a.ends = [] → a.standsOn = [it.id] →

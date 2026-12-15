@@ -332,4 +332,16 @@ def prvCycle : Item :=
 #guard hangsOnEarlier (stateOf [g1, r1]).started [] && decide ((stateOf [g1, r1]).started.map (·.id)).Nodup
 #guard !hangsOnEarlier (lane3.started ++ [prvCycle]) []
 
+/-! ### After neon -/
+
+-- aStaleWriteIsRefusedByDefault, second half: the right she stands on carries
+-- the see. Write on 301 and see on 302 apart: her replacing row on 301 is
+-- refused although she may see the part; on a right with both it is taken.
+#guard partVerdicts .never [give 301 (me 1) 101 (.person 4) ⟨5, false, true, false⟩,
+  give 302 (me 1) 101 (.person 4) ⟨5, true, false, false⟩, r1,
+  row 505 (me 4) 5 301 3 (some 501)] == [T, T, T, R .backed]
+#guard maySee (stateOf [staleRule .never, give 301 (me 1) 101 (.person 4) ⟨5, false, true, false⟩,
+  give 302 (me 1) 101 (.person 4) ⟨5, true, false, false⟩, r1]) (.person 4) (.part 5)
+#guard partVerdicts .never [g1, r1, row 505 (me 4) 5 301 3 (some 501)] == [T, T, T]
+
 end Machine.LawsPairs

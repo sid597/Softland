@@ -54,3 +54,9 @@ Each statement has a guard pair (shown/not shown, taken/refused); the stale-live
 - `aVerdictNeverReadsThroughLayers`, first conjunct: new proviso. No lend hangs in a cycle (`hangsOnEarlier s.started []`), and ids are distinct, as in every reached state. Guards: a reached state holds it, and a self-hanging lend does not. For the next edition: the chain fuel reads `started.length`.
 - `replacesNamesARowOfItsCellAndNeedsSee`: kept as the law says, now marked **false on the frozen core** in its doc. An agent in a draft lane is backed by `seeOk`'s `!outside.isEmpty`. No pair yet for the prover's history (agent's draft lane).
 - Judge: clean.
+
+## After neon (`check-neon-2.md` §3 G, rows 82-97)
+
+- `aStaleWriteIsRefusedByDefault` (neon 63, the one checked in Lean): **3, too wide, mended.** Neon's cause is not the one `lawscheck-report.md` lists as proved false (that was the agents count, already mended). The second half asked `maySee` (see from any right). The judge's `seeOk` asks see on the right she stands on. It now also asks `q.see = true` of the right it names. Pair: write on 301 and see on 302 apart, she may see, and the replacing row on 301 is refused `.backed`. On a right with both it is taken.
+- Breaks worked by hand (57-62, 64-68): not taken. Each is a core need already listed above, or one the earlier rounds answered (62 is marked false on the frozen core).
+- Judge: clean. Changed: `aStaleWriteIsRefusedByDefault` (second half). Nothing new for `next-edition.md`.
