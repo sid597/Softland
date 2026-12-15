@@ -79,3 +79,40 @@ On sentence 9, I assume the rise in "count" (13 to 19) comes from K218's change 
 - Sentence 9's generated histories draw no new kinds.
 - The causes for D's draft differences (printed as "order" and "other") are not named.
 - One edit to `e.clj` went through a Python heredoc, against COMMON's rule; every other file was written with Edit or Write.
+
+## Round 2
+
+Full run kept in `proofs/compare/conform-run.txt` (exit 1; 1, 2, 4, 10 pass). Level 2 again after the narrowing mend: `proofs/compare/conform-run-l2.txt`. No Lean change; `lake build Conform machine` green (41 jobs).
+
+**K225, made.** "Order" in sentence 9 was mostly not the order of checks. (a) `join.clj` `c-judge`: the machine asks Backed and the code before the close; C asked the close first. C is now asked again with the lane open, and its other refusal wins. (b) `l2.clj`: a sign-in is a check the step never asks, so it is named before order. (c) New cause `draft-live` (`l2.clj`, and `d.clj` for sentence 5), named before order. Sentence 9's order: 68 to 19. The 19 left are not checked: code against limit or rule on two rows (11), backed against code on two owner states (7) or two rows (1). D's 508 "order" in round 1 were all `draft-live`.
+
+**The harness's own, mended.** The step had no narrowing: `d-kinds` left it out, so D refused it as code. Now it is in, and its standing is B's `may-end` on its source (law 28, F's `:one-who-may-end`). Guards 19 to 16, `_false` 20 to 17.
+
+**Sentence 9 draws the new kinds.** `main.clj`: `g/with-new-kinds` (seed + 60) redraws 252 of the 906 histories (narrowing 79, draft 135, agents 158), run beside run 3's and counted apart. 184 differ: draft-live 116, sign-in 46, other 4, voices-cited 4, count 4, two-of-a-mark 3, foreign-cite 3, order 2, self-lend 1, uncited-ownership 1. Narrowings in these histories are items of the first state, not acts.
+
+**Ten sentences:** 1 P · 2 P · 3 B 16 · 4 C 0 · 5 D 591 · 6 E 158 · 7 F 2 · 8 11 + 16 + 17 · 9 355 (sign-in 223, order 19), new kinds 184 of 252 apart · 10 P.
+
+### The causes
+
+"Map" means edition 2 is wrong and the difference goes at the freeze. "Build" means it goes on that build's list. "Harness" means the harness's own, mended here. By hand: worked from the smallest case against `Core.lean` at d7a609cc, nothing run in Lean.
+
+| Where | n | Cause | Grounds |
+|---|---|---|---|
+| B, draft | 11 | build (B, new line beside K307) | Agent ends its own lend standing on 50. `endBacked`'s `.holder` arm passes, and Backed skips an unfound `standsOn` id, so edition 3 says yes too (by hand). B has no law 55 standing and no field for it. |
+| B, narrowing | 4 | build (K174, K281, K307) | B ignores a narrowing, including one to an exact act. No build has a field for one. |
+| B, agents+draft | 1 | build (K171 / K223) | Stored reaction r7 lends an empty right to a9, which the record says is p1's. Smallest case only. |
+| D | 591 | build (K309, D's half) | All 591 are `draft-live`. C3's mend keeps `liveWith`'s outside branch for an id the lane has not started, so they stay after the freeze. |
+| E | 91 | map C12 (closes K255, K310) | Edition 2's `seenBy` reads the root of the lend, not the record. |
+| E | 4 | not sorted | Budget. |
+| F | 2 | build (F, new line) | An agent's making of a lane is read as its person's through `agents=`. Law 55 asks the agent's own lend of a right to make lanes, and `makers` lists none. Edition 3 keeps this (C3). |
+| 8, guards, f026Red | 3 | harness, mended | No narrowing in the step. |
+| 8, guards, f003Red, f030Red | 3 | build (C) | C refuses a stale voice (law 53), and the voices and the owner act that turns the timer on in a closed lane. Edition 2 takes them. |
+| 8, guards, f014RedOwn | 1 | build (B, K171), assumed | Not checked whether the join passes `agents=` to B's `may-start`. |
+| 8, guards, f021Red | 1 | build (D, K309) | Now named `draft-live`. |
+| 8, guards, f025Red-2 | 1 | build (B, K307, K265) | Exact cover. |
+| 8, `_false` | 5 | map C3 | anActThatTakesT, bytesAndAVault (2), aPermissionIsEndedByOneOfFour, passingARight…ToGive. Edition 3 refuses Live as the step does. |
+| 8, `_false`, replacesNames… | 1 | map C3, then build (D, K309) | Edition 3 says backed and D says live. |
+| 8, `_false`, onlyAnOwnerChallengesAnother | 1 | the statement (map row 15) | C1 and C3 take the clash out. |
+| 8, `_false`, aNarrowingKeeps… | 2 | harness, mended; map C9 behind it | |
+
+Two numbers do not match. Sentence 8's `_false` now shows 8 `draft-live`, against the 6 named above: two that round 1 printed as "order" or "count" moved there, and I did not sort them. Guards "other" is 7 after the mend, not 6. A Python heredoc with an empty body ran once, and it wrote nothing.

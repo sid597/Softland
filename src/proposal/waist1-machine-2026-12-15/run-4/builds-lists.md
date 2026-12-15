@@ -27,6 +27,15 @@ the clock, keys); D `record/judged.clj`, `gate/editions.clj`,
 and counts, rules, intents). That placing is this page's reading: a builder
 who finds a row lands in another build's code says so in its report.
 
+**Added by the runner, 20:10:** the harness's second round sorted the
+differences on the new kinds of case (agents, draft lanes, narrowings) by
+cause, in `R4/harness-now.md`, section "Round 2". Each build reads its rows
+there as part of its list: new lines for B (11 draft cases, 2 guards) and F
+(2 making cases), C's 3 guards, D's 591 under K309 (`draft-live`), and
+what goes away at the freeze (E's 91 under C12; six `_false` histories
+under C3). Its causes are worked by hand from the smallest cases against
+edition 2, not checked in Lean.
+
 ## The harness (`path2/conformance`)
 
 | Row | Line | Mark | What | Laws |
