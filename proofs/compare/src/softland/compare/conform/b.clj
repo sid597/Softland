@@ -44,7 +44,12 @@
 
 (defn opts [c]
   {:max-chain (:maxlends (first (:policies c))) :chain-ceiling 8
-   :one-owner-may {:give true :end-ordinary true}})
+   :one-owner-may {:give true :end-ordinary true}
+   ;; law 60, edition 2: the base's record of whose agent an agent is, the
+   ;; policy's `agents=` (the machine reads the first claim on an agent)
+   :own-agent? (fn [person agent]
+                 (= person (some (fn [[n p]] (when (= n (t/party-n agent)) (t/person p)))
+                                 (:agents (first (:policies c))))))})
 
 (defn b-start [act st]
   (cond-> {:id (:id st) :kind (:kind st) :holder (:holder st) :place (b-place (:place act))

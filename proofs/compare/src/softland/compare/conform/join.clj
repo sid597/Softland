@@ -313,10 +313,13 @@
               {line' :line ans :answer} (editions/arrive line da (opts line policies taken note (or lv [:refused :code])))
               text (answer-text line da ans @said)
               _ (when (= :judged (first ans)) (swap! said assoc (:id da) (subs text 7)))
+              ;; K218 (F at ca202874): a limit counts items started, a hold
+              ;; among them, so a taken act adds one entry for each item it starts
               _ (when (= [:judged :taken] [(first ans) (second ans)])
-                  (swap! taken conj {:root (root-of (b/seen (case-of line policies)) a) :place (:place a)
-                                     :level (or (:level @note)
-                                                (allowed/level (f-inputs line policies {:base 0}) (f/f-act a)))}))]
+                  (let [e {:root (root-of (b/seen (case-of line policies)) a) :place (:place a)
+                           :level (or (:level @note)
+                                      (allowed/level (f-inputs line policies {:base 0}) (f/f-act a)))}]
+                    (swap! taken into (repeat (count (:starts a)) e))))]
           (recur line' more
                  (conj out {:n (:n a) :act a :build text :lean lans
                             :build-digest (digest line') :lean-digest (some-> ldig lean-digest)

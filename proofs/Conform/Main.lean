@@ -1,5 +1,7 @@
 import Conform.Ask
 import Conform.Pairs
+import Conform.Edition2H
+import Conform.FalseH
 
 /-!
 # The program `machine`
@@ -103,7 +105,13 @@ def askAll : IO UInt32 := do
 does not read back as itself is an error, and nothing is printed. -/
 def pairs : IO UInt32 := do
   let mut out : Array String := #[]
-  for (name, base, s, h) in PairsV3.distinct do
+  -- run 3's histories, then edition 2's guards (`g-`) and run 3's `_false`
+  -- theorems (`f-`), each without a history already listed
+  let guards := Edition2H.histories.foldl (fun acc x =>
+    if (PairsV3.distinct ++ acc).any (fun y => y.2 == x.2) then acc else acc ++ [x]) []
+  let falses := FalseH.histories.foldl (fun acc x =>
+    if (PairsV3.distinct ++ guards ++ acc).any (fun y => y.2 == x.2) then acc else acc ++ [x]) []
+  for (name, base, s, h) in PairsV3.distinct ++ guards ++ falses do
     let ls := historyText s!"pairs/{name}" base s h
     let body := (ls.drop 1).dropLast
     match parseCase name body with
@@ -117,7 +125,9 @@ def pairs : IO UInt32 := do
     out := out ++ ls.toArray
   IO.println ("\n".intercalate out.toList)
   IO.eprintln (s!"{PairsV3.distinct.length} histories of Pairs.lean on Table.v3 " ++
-    s!"({PairsV3.histories.length} named, the repeats left out), each read back as itself")
+    s!"({PairsV3.histories.length} named, the repeats left out); guards: {guards.length} " ++
+    s!"of Edition2Pairs.lean ({Edition2H.histories.length} named); _false: {falses.length} " ++
+    s!"({FalseH.histories.length} named); each read back as itself")
   return 0
 
 def usage : String := "machine ask | machine table | machine pairs"

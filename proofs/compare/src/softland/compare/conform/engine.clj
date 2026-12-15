@@ -114,6 +114,8 @@
                                       (assoc m k {:count 1 :first d}))))
                       (array-map) ds)]
     {:cases (count cases)
+     :new-cases (count (filter :new cases))
+     :new-kinds (frequencies (mapcat :new cases))
      :drawn (:drawn (meta cases))
      :questions (reduce + (map (fn [c] (count (remove #(input-tag? (first %)) (:questions c)))) cases))
      :differences (count ds)

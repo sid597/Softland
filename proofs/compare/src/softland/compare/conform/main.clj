@@ -19,6 +19,7 @@
             [softland.compare.conform.e :as e]
             [softland.compare.conform.engine :as engine]
             [softland.compare.conform.f :as f]
+            [softland.compare.conform.gen :as g]
             [softland.compare.conform.l2 :as l2]
             [softland.compare.conform.machine :as machine]
             [softland.compare.conform.text :as t]
@@ -122,7 +123,23 @@
 
 ;; -------------------------------------------------------------- level 1
 
-(def sides {"B" b/side "C" c/side "D" d/side "E" e/side "F" f/side})
+(defn- with-new [side]
+  (update side :cases (fn [cases] (fn [seed n] (g/with-new-kinds seed (cases seed n))))))
+
+(def sides
+  "Each build's side, its cases drawing edition 2's new kinds (`g/with-new-kinds`)."
+  (into {} (for [[x s] {"B" b/side "C" c/side "D" d/side "E" e/side "F" f/side}] [x (with-new s)])))
+
+(defn print-new
+  "The cases of edition 2's new kinds, and the differences on them, counted on
+  their own: by the new kinds a case holds and the cause of the difference."
+  [side r]
+  (let [nds (filter #(:new (:case %)) (:ds r))
+        cf (or (:cause side) (constantly :other))]
+    (println (str "    new kinds of case: " (:new-cases r) " of " (:cases r) " cases (each kind: "
+                  (pr-str (:new-kinds r)) "); " (count nds) " differences on them, by kinds and cause:"))
+    (doseq [[[ks c] n] (sort-by (comp - val) (frequencies (map (fn [d] [(vec (sort (:new (:case d)))) (cf d)]) nds)))]
+      (println (str "      " n " " (str/join "+" (map name ks)) " / " (name c))))))
 
 (defn print-causes
   "The differences of a level-1 run counted by what they rest on."
@@ -138,6 +155,7 @@
                   " drawn), " (:questions r) " questions; "
                   (:differences r) " answered otherwise than the machine, in " (count (:kinds r)) " kinds; by what they rest on:"))
     (print-causes side r)
+    (print-new side r)
     (dorun (engine/report-kinds side r x))
     (sentence! n (zero? (:differences r)) text)
     r))
@@ -181,12 +199,14 @@
                   " fields differ, as [kind field machine F]:"))
     (doseq [x td] (println (str "    " (pr-str x))))
     (f-domain seed)
-    (let [r (engine/run-level f/side seed 10000)]
+    (let [fs (sides "F")
+          r (engine/run-level fs seed 10000)]
       (println (str "  build F: " (:cases r) " cases from seed " seed " (the small ones of the first " (:drawn r)
                     " drawn), " (:questions r) " questions; "
                     (:differences r) " answered otherwise than the machine, in " (count (:kinds r)) " kinds; by what they rest on:"))
-      (print-causes f/side r)
-      (dorun (engine/report-kinds f/side r "F"))
+      (print-causes fs r)
+      (print-new fs r)
+      (dorun (engine/report-kinds fs r "F"))
       (sentence! 7 (and (empty? td) (zero? (:differences r)))
                  "Build F's table has the entries of Table.v3, and build F and the Lean give the same answer to every question of 10,000 generated cases."))))
 
@@ -221,9 +241,16 @@
 (defn level-2 [seed]
   (heading "Level 2: a whole run, the step put together from the builds beside Machine.run")
   (let [pc (l2/pairs-cases)
-        rp (l2/run-all pc)]
-    (print-level-2 rp "the histories of Pairs.lean on Table.v3")
-    (sentence! 8 (empty? (:firsts rp))
+        ;; run 3's 222 (`Pairs.lean`), edition 2's guards (`g-`, Edition2Pairs.lean)
+        ;; and the histories of run 3's `_false` theorems (`f-`), each counted on its own
+        kind-of #(cond (re-find #"^(pairs/)?g-" (:name %)) :guards (re-find #"^(pairs/)?f-" (:name %)) :false :else :pairs)
+        by (group-by kind-of pc)
+        rs (for [[k label] [[:pairs "the histories of Pairs.lean on Table.v3 (run 3's)"]
+                            [:guards "guards: the histories of Edition2Pairs.lean's guards"]
+                            [:false "_false: the histories of run 3's _false theorems"]]
+                 :when (seq (by k))]
+             (let [r (l2/run-all (by k))] (print-level-2 r label) r))]
+    (sentence! 8 (every? (comp empty? :firsts) rs)
                "On every history of Pairs.lean that is stated for Table.v3, the step put together from the builds says what the Lean says after every act, and reaches the same state."))
   (let [gc (l2/generated-cases seed 10000)
         rg (l2/run-all gc)]

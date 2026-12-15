@@ -70,16 +70,17 @@
 
 (def stamp0 {:base 0 :edition 0 :time 0})
 
-(defn act-id-text [[k p x]]
+(defn act-id-text [[k p x lane]]
   (case k
-    :picked (str "P." (party-text p) "." x)
+    :picked (str "P." (party-text p) "." (when (and lane (not= 0 lane)) (str lane ".")) x)
     :caused (str "C." (party-text p) "." (act-id-text x))))
 
 (defn- parse-act-id-parts [[k p & more]]
   (case k
-    ;; `P.party.n` is lane 0; edition 2's `P.party.lane.n` has no place in the builds' ids
+    ;; `P.party.n` is lane 0; edition 2's `P.party.lane.n` (law 54, K249) is
+    ;; read as `[:picked party n lane]`, so two lanes never share an id
     "P" (if (next more)
-          (throw (ex-info (str "an act id with a lane: P." p "." (str/join "." more)) {}))
+          [:picked (parse-party p) (parse-long (second more)) (parse-long (first more))]
           [:picked (parse-party p) (parse-long (first more))])
     "C" [:caused (parse-party p) (parse-act-id-parts more)]))
 
@@ -91,8 +92,13 @@
 (defn parse-opt [s] (when-not (= "-" s) (parse-long s)))
 (defn bit [b] (if b "1" "0"))
 
-(defn right-text [{:keys [part see write give]}]
-  (str "right/" part "/" (if see "s" "-") (if write "w" "-") (if give "g" "-")))
+(defn right-text
+  "A right; with `:exact`, one exact act (law 29): `<part>@<n>` names the
+  case's act n (the machine puts in the digest of what it says), `<part>x<hex>`
+  a digest the machine wrote."
+  [{:keys [part see write give exact digest]}]
+  (str "right/" part (cond exact (str "@" exact) digest (str "x" digest) :else "")
+       "/" (if see "s" "-") (if write "w" "-") (if give "g" "-")))
 
 (defn row-val-text [v]
   (cond (= :hide v) "hide" (= :inherit v) "inherit" :else (str "v" (second v))))
@@ -144,9 +150,13 @@
   (let [[k & xs] (str/split s #"/" -1)]
     (case k
       "none" [:none]
-      "right" (let [[p f] xs]
-                [:right {:part (parse-long p) :see (= \s (nth f 0)) :write (= \w (nth f 1))
-                         :give (= \g (nth f 2))}])
+      "right" (let [[p f] xs
+                    [pt ex] (str/split p #"@")
+                    [pt dg] (str/split pt #"x")]
+                [:right (cond-> {:part (parse-long pt) :see (= \s (nth f 0)) :write (= \w (nth f 1))
+                                 :give (= \g (nth f 2))}
+                          ex (assoc :exact (parse-long ex))
+                          dg (assoc :digest dg))])
       "row" (let [[v d b] xs] [:row (parse-row-val v) (parse-opt d) (parse-opt b)])
       "owners" [:owners (parse-owners xs)]
       "rule" [:rule (parse-rule (first xs))]
@@ -198,7 +208,10 @@
        " cap=" (opt-text (:cap p)) " global=" (rules-text (:global p))
        " lanesbyright=" (bit (:lanesbyright p))
        " makers=" (if (empty? (:makers p)) "-"
-                      (str/join "," (map (fn [[w n]] (str (party-text w) ":" n)) (:makers p))))))
+                      (str/join "," (map (fn [[w n id]] (str (when id (str id ":")) (party-text w) ":" n))
+                                         (:makers p))))
+       " agents=" (if (empty? (:agents p)) "-"
+                      (str/join "," (map (fn [[a q]] (str a ":" q)) (:agents p))))))
 
 (defn case-lines
   "The lines of a case, `case` to `end`."
@@ -261,9 +274,15 @@
    :lanesbyright (= "1" (get fs "lanesbyright" "0"))
    :makers (if (= "-" (get fs "makers" "-")) []
                ;; edition 2 writes `id:party:n` (the id of the right in the base, law 55);
-               ;; the builds hold no id, so it is read and dropped
-               (mapv (fn [m] (let [[w n] (take-last 2 (str/split m #":"))] [(parse-party w) (parse-long n)]))
-                     (str/split (fs "makers") #",")))})
+               ;; kept third, so a build that reads `[w n]` is not changed
+               (mapv (fn [m] (let [ws (str/split m #":")
+                                   [w n] (take-last 2 ws)]
+                               (cond-> [(parse-party w) (parse-long n)]
+                                 (= 3 (count ws)) (conj (parse-long (first ws))))))
+                     (str/split (fs "makers") #",")))
+   ;; law 60, edition 2: "agent a is person p", in the order the base holds them
+   :agents (if (= "-" (get fs "agents" "-")) []
+               (mapv #(mapv parse-long (str/split % #":")) (str/split (fs "agents") #",")))})
 
 (defn parse-case
   "A case from its lines between `case` and `end`."

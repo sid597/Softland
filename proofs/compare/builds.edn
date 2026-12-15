@@ -48,16 +48,16 @@
              "test-store/softland/store/cover_fence_proof.clj"
              "df7a5af2a760c9ec6e7955da8b158616daf9d40c13ca21bc347566fa942de558"}}
  :F {:branch "path2/allowed-intents"
-     :commit "feccb032943e445f7ef4190b51b4fd5e8365143f"
-     :report "feccb032943e445f7ef4190b51b4fd5e8365143f"
+     :commit "ca20287465b053bab7e4d1ef6479c3c5acdee105"
+     :report "ca20287465b053bab7e4d1ef6479c3c5acdee105"
      :files {
              "src-store/softland/store/gate/kinds.clj"
              "07346a4a8c429af5e0e99d26090de6014f02ada8b06b104d173a773888a7adb4"
              "src-store/softland/store/gate/allowed.clj"
-             "9d4c678e82ba2e94d9b2088b29c63118705d3fc7f7b17f46a2efa5a4f0a299a2"
+             "54fcf56c0f32393c4357d92816747cbbf359950c625a02cbfb4e7c6bdc22b51a"
              "src-store/softland/store/intents.clj"
              "9e13e96c35e6da16db7dbfd1fab848880020fa61f94e5eac0faf5c0b56015801"
              "test-store/softland/store/allowed_proof.clj"
-             "c4d0421a7b8ccf82e106866383aae6abd7b0e360dda780e254d3ad794b9d9a80"
+             "0588df339b7b254453aafe073fbb6da147256bd07cdc99ddd6b2cc0f263b1698"
              "test-store/softland/store/intents_proof.clj"
              "f170deb104dcbb0a0996a4baeda0b06ef6739adb6b0886f0e1fd67fd8117fd11"}}}

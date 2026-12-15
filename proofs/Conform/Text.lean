@@ -33,7 +33,8 @@ Parties `p<n>`, `a<n>`, `r<n>`, `sys`. Places `part<n>`, `fixed`, `policy`,
 `rec<n>`. An act id is `P.<party>.<n>` (picked, lane 0) or
 `P.<party>.<lane>.<n>`, or `C.<party>.<act id>` (caused). Kinds are the
 constructors of `Kind` in lower case. A list of ids is comma-separated, `-` when
-empty. A body is `none`, `right/<part>[x<hex digest>]/<s|-><w|-><g|->`,
+empty. A body is `none`, `right/<part>[x<hex digest>|@<act n>]/<s|-><w|-><g|->`
+(`@<n>`: one exact act, the case's act n, whose digest the reader puts in),
 `row/v<n>|hide|inherit/<digest|->/<based-on|->`,
 `owners/<T>/<timer|->/<0|1>/<id:person:weight,…|->[/<3 bits>:<stops>]`, `rule/<rule>`, `num/<n>`,
 `person/<n>`, `piece/<kind>`. A rule is `vmax.<n>`, `rmax.<n>`, `big.<over>.<n>`
@@ -171,10 +172,33 @@ def unhex (s : String) : Option String := do
 /-- A cover: `<part>` for a part, `<part>x<hex of the digest>` for one exact
 act (law 29, edition 2). -/
 def parseCovers (p : String) : Option Covers :=
-  match p.splitOn "x" with
-  | [n] => n.toNat?.map .part
-  | [n, h] => do pure (.exact (← n.toNat?) ⟨← unhex h⟩)
-  | _ => none
+  match p.splitOn "@" with
+  -- `<part>@<n>`: one exact act, the case's act `n` (a generated case has no
+  -- digest of its own); held as `@<n>` until the acts are read (`exactOfActs`)
+  | [n, k] => do pure (.exact (← n.toNat?) ⟨"@" ++ toString (← k.toNat?)⟩)
+  | _ =>
+    match p.splitOn "x" with
+    | [n] => n.toNat?.map .part
+    | [n, h] => do pure (.exact (← n.toNat?) ⟨← unhex h⟩)
+    | _ => none
+
+/-- A right written `<part>@<n>` covers the one exact act that is the case's
+act `n`: its digest is that of what the act says (laws 29, 54). -/
+def exactOfActs (acts : List (Nat × Act)) (p : Payload) : Payload :=
+  match p with
+  | .body (.right r) =>
+    match r.covers with
+    | .exact n d =>
+      if d.flat.startsWith "@" then
+        match (dropS d.flat 1).toNat? with
+        | some k =>
+          match (acts.find? (·.1 == k)).map (·.2) with
+          | some a => .body (.right { r with covers := .exact n (contentOf a).digest })
+          | none => p
+        | none => p
+      else p
+    | _ => p
+  | _ => p
 
 def coversText : Covers → String
   | .part n => toString n
@@ -534,7 +558,8 @@ def parseCase (name : String) (lines : List String) : Except String Case := do
   for (n, v, p, r) in judgedLines do
     let some a := (acts.find? (·.1 == n)).map (·.2) | throw s!"{name}: judged names no act {n}"
     record := record ++ [⟨a, v, p, r⟩]
-  return { c with acts := acts, record := record }
+  let started := c.state.started.map (fun it => { it with payload := exactOfActs acts it.payload })
+  return { c with acts := acts, record := record, state := { c.state with started := started } }
 
 /-- The cases of a text: from each `case <name>` to its `end`. -/
 def splitCases (text : String) : List (String × List String) := Id.run do

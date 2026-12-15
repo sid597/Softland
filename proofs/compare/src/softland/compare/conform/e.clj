@@ -23,7 +23,7 @@
             [softland.compare.conform.text :as t]
             [softland.store.read-path.cover :as cover]))
 
-(declare agent-of-root)
+(declare agent-of-base)
 
 (defn e-row [i it]
   (let [[_ [_ v d b]] (:payload it)
@@ -57,36 +57,43 @@
                "liverows" (let [pl (t/parse-place (first args))
                                 sl (t/parse-slot (second args))
                                 cell (filter #(and (= (second pl) (:part %)) (= sl [(:e %) (:k %)])) (rows-of c))]
-                            {:answer (t/nats-text (map :id (cover/live-rows (vec cell))))})
+                            {:answer (t/nats-text (sort (map :id (cover/live-rows (vec cell)))))})
                "seen" (let [p (t/person (parse-long (first args)))
                             rows (sort (mapcat #(map :id (:rows (cover/read-part o p (layer c %)))) parts))
                             receipts (for [j (:record c)
                                            :when (not= :taken (:verdict j))
                                            :let [a (act-of c (:act j))]
-                                           :when (cover/read-refused (agent-of-root o a j) p {:lane :this :who (:who a) :act (:id a)
+                                           :when (cover/read-refused (agent-of-base o c a) p {:lane :this :who (:who a) :act (:id a)
                                                                           :verdict (:verdict j)})]
                                        (str (t/act-id-text (:id a)) "~" (t/verdict-text (:verdict j))))]
                         {:answer (str "rows=" (t/nats-text rows) " receipts="
                                       (if (empty? receipts) "-" (str/join ";" receipts)))}))]))))
 
-(defn- agent-of-root
-  "Law 60 (Q12): for an agent's act, the person whose agent it is, as the
-  line's record holds it: the root that judged act was counted to (`Judged.root`).
-  Given to E per act, as its `:agent-of`; a person's act gives none."
-  [o a j]
-  (if (and (str/starts-with? (name (:who a)) "agent.") (t/person? (:root j)))
-    (assoc o :agent-of (fn [w] (when (= w (:who a)) (:root j))))
-    o))
+(defn- agent-of-base
+  "Law 60 (K255, K310): for an agent's act, the person whose agent it is, as
+  the base's record holds it (edition 2: the policy's `agents=`, the first
+  claim on the agent, as the machine reads it); never the root of its lend.
+  With no record, none: the refusal is read by its sender and the lane's
+  owners only. Given to E as its `:agent-of`."
+  [o c a]
+  (let [n (t/party-n (:who a))
+        p (when (str/starts-with? (name (:who a)) "agent.")
+            (some (fn [[m q]] (when (= m n) (t/person q))) (:agents (first (:policies c)))))]
+    (if p (assoc o :agent-of (fn [w] (when (= w (:who a)) p))) o)))
 
 (defn lean-view
-  "Of `seenBy`: its rows as a set, and the receipts of refused acts."
+  "Of `seenBy`: its rows as a set, and the receipts of refused acts. Of
+  `liveRows`: its rows as a set (K226, K254: which row a read shows as newest
+  is a read's default that can change, law 39), as E's answer is sorted too."
   [_c [q] text]
+  (if (= "liverows" q)
+    (t/nats-text (sort (t/parse-nats text)))
   (if (= "seen" q)
     (let [[_ rows recs] (re-matches #"rows=(\S+) receipts=(\S+)" text)
           refused (if (= "-" recs) [] (remove #(str/ends-with? % "~taken") (str/split recs #";")))]
       (str "rows=" (t/nats-text (sort (t/parse-nats rows))) " receipts="
            (if (empty? refused) "-" (str/join ";" refused))))
-    text))
+    text)))
 
 (defn kind [d]
   (case (first (:q d))

@@ -412,3 +412,109 @@
       3 (update a :stands conj (pick r (concat [998] (map :id items))))
       4 (if (seq (:starts a)) (update a :starts conj (assoc (first (:starts a)) :id (+ 50 (:id (first (:starts a)))))) a)
       5 (assoc a :place (pick r [:fixed [:part 5] [:part 6] [:part 77]])))))
+
+;; ------------------------------------------- edition 2's new kinds of case
+
+(defn- case-parties [c]
+  (set (filter #(and (keyword? %) (re-matches #"(person|agent)\.\d+" (name %)))
+               (tree-seq coll? seq [(:items c) (:acts c)]))))
+
+(defn- agent-kw? [p] (and (keyword? p) (re-matches #"agent\.\d+" (name p))))
+
+(defn- policies-of [c] (if (seq (:policies c)) (:policies c) [pol0]))
+
+(defn with-agents
+  "Law 60 (K253, K313, K315): the base's record of whose agent an agent is,
+  edition 2's policy field `agents=`. Each agent of the case (9 and 10 when it
+  names none) is claimed by a person of the case; sometimes a second person
+  claims the same agent after her. The machine reads the first claim."
+  [r c]
+  (let [ps (vec (sort (keep #(when (t/person? %) (t/party-n %)) (case-parties c))))
+        ps (if (seq ps) ps [1 2])
+        ags (sort (keep #(when (agent-kw? %) (t/party-n %)) (case-parties c)))
+        ags (if (seq ags) ags [9 10])
+        had (:agents (first (policies-of c)))
+        claims (vec (mapcat (fn [n]
+                              (let [first? (not (some #(= n (first %)) had))
+                                    p (pick r ps)
+                                    q (pick r (remove #{p} ps))]
+                                (cond-> (if first? [[n p]] [])
+                                  (and q (chance r (if first? 0.35 0.6))) (conj [n q]))))
+                            ags))]
+    (-> c
+        (assoc :policies (mapv #(update % :agents (fnil into []) claims) (policies-of c)))
+        (update :new (fnil conj #{}) :agents))))
+
+(defn as-draft
+  "Law 55: the lane is a draft that an agent made. Its first owner state is
+  the agent's own; the base holds a right to make lanes, id 50, that the
+  agent holds on its lend from a person seated in the lane
+  (`makers=50:a<n>:<p>`), and the base says the agent is hers (`agents=`).
+  About half of the case's acts in a part become the agent's, standing on
+  that id of the base (laws 3, 59) and writing from it."
+  [r c]
+  (let [items (:items c)
+        first-os (first (filter #(= :ownerstate (:kind %)) items))
+        ps (map :person (:seats (second (current-state items))))]
+    (if (or (nil? first-os) (empty? ps))
+      c
+      (let [n (pick r [9 10]) ag (t/agent n) p (pick r ps)
+            mine? (fn [a] (and (vector? (:place a)) (= :picked (first (:id a))) (chance r 0.5)))
+            acts (mapv (fn [a]
+                         (if (mine? a)
+                           (-> a
+                               (assoc :who ag :stands [50] :key nil :id [:picked ag (nth (:id a) 2)])
+                               (update :starts (fn [ss] (mapv #(cond-> %
+                                                                 (= :row (:kind %)) (assoc :holder ag)
+                                                                 (:src %) (assoc :src 50))
+                                                              ss))))
+                           a))
+                       (:acts c))]
+        (-> c
+            (assoc :items (mapv #(if (= (:id %) (:id first-os)) (assoc % :holder ag) %) items))
+            (assoc :acts acts)
+            (assoc :policies (mapv #(-> % (update :makers (fnil conj []) [ag p 50])
+                                        (update :agents (fnil conj []) [n p]))
+                                   (policies-of c)))
+            (update :new (fnil conj #{}) :draft))))))
+
+(defn with-narrowings
+  "Laws 25, 26, 29: narrowings of the case's gives, lends and releases, each
+  by the permission's holder (ids from 470). Sometimes a permission is
+  narrowed again (two narrowings of one permission: the machine reads the
+  latest), sometimes to one exact act of the case in that part
+  (`right/<part>@<n>/…`)."
+  [r c]
+  (let [perms (filter #(and (#{:given :lent :release} (:kind %)) (vector? (:place %))) (:items c))]
+    (if (empty? perms)
+      c
+      (let [nar (fn [it id]
+                  (let [rt (second (second (:payload it)))
+                        ex (when (chance r 0.35) (pick r (filter #(= (:place it) (:place %)) (:acts c))))]
+                    (item {:id id :kind :narrowing :holder (:holder it) :src (:id it)
+                           :payload [:body [:right (cond-> (narrower r rt) ex (assoc :exact (:n ex)))]]
+                           :place (:place it) :stamp (:stamp it)})))
+            new (loop [id 470 [it & more] (take (between r 1 2) (shuffle-with r perms)) acc []]
+                  (if (nil? it)
+                    acc
+                    (let [again (chance r 0.4)]
+                      (recur (+ id 2) more
+                             (cond-> (conj acc (nar it id)) again (conj (nar it (inc id))))))))]
+        (-> c (update :items into new) (update :new (fnil conj #{}) :narrowing))))))
+
+(defn with-new-kinds
+  "Edition 2's new kinds of case, drawn into about three cases in ten of a
+  build's sentence from their own random stream (so the other cases are the
+  ones run 3 drew): narrowings, a draft lane, the base's record of agents."
+  [seed cases]
+  (let [r (rng (+ 60 seed))]
+    (mapv (fn [c]
+            (if-not (chance r 0.3)
+              c
+              (let [ks (some-of r 0.5 [:narrowing :draft :agents])
+                    ks (if (seq ks) ks [(pick r [:narrowing :draft :agents])])]
+                (cond-> c
+                  (some #{:narrowing} ks) (->> (with-narrowings r))
+                  (some #{:draft} ks) (->> (as-draft r))
+                  (some #{:agents} ks) (->> (with-agents r))))))
+          cases)))
