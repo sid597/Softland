@@ -1,6 +1,7 @@
 import Machine.LawsDefs
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
+import Machine.Laws.B_Judging
 
 namespace Machine.LawsPairs
 
@@ -23,6 +24,11 @@ open Machine.Pairs
 #guard verdicts .v3 b0 lane3 [aRow, rowIn 502 (me 1 9) 5 101 2] == [T, R .backed]
 #guard verdicts .v3 [pol0, { pol0 with ways := [7] }] lane3
   [rowIn 502 (me 1 8) 5 101 2, rowIn 503 (me 1 8) 5 101 3 1 { base := 1 }] == [T, R .backed]
+-- `:system` signs in through no way, and writes no row: on A's ownership or on
+-- nothing, refused
+#guard verdicts .v3 b0 lane3 [{ rowIn 550 ⟨.system, 999, 0, none⟩ 5 101 1 with standsOn := [] },
+  { rowIn 551 ⟨.system, 999, 0, none⟩ 5 101 2 with id := .picked .system 0 551 }] ==
+  [R .backed, R .backed]
 
 -- aTakenRowMeetsEveryRule: a rule of the part, and a global rule of the base
 #guard verdicts .v3 b0 lane3 [ruleAt5, rowIn 520 (me 1) 5 101 1 9, rowIn 521 (me 1) 5 101 2 3] ==
@@ -40,10 +46,29 @@ open Machine.Pairs
 #guard verdicts .v3 b0 lane3 [control 340 (me 1) 101 5 .limit (.num 1),
   control 342 (me 1) 101 6 .limit (.num 9), g1, g4] == [T, T, T, R .limit]
 
+-- the count is the statement's own (`writesCountedTo`): under the cap of 1,
+-- A's give is counted to A and D's row to D, so D's second row is refused
+#guard verdicts .v3 bCap lane3 [g1, rowIn 560 (me 4) 5 301 1, rowIn 561 (me 4) 5 301 2] ==
+  [T, T, R .limit]
+#guard let l := run .v3 bCap lane3 [g1, rowIn 560 (me 4) 5 301 1]
+  let a := rowIn 561 (me 4) 5 301 2
+  Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5) (.person 1) == 1 &&
+  Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5)
+    (Laws.countedTo (policyFor bCap l.state a) a.sender.who) == 1 &&
+  l.answer .v3 bCap a == .judged (R .limit)
+-- the hypotheses hold together: D's first row, taken, within the cap
+#guard let l := run .v3 bCap lane3 [g1]
+  let a := rowIn 560 (me 4) 5 301 1
+  l.answer .v3 bCap a == .judged T &&
+  Laws.writesCountedTo (policyFor bCap l.state a) l (.part 5) (.person 4) + 1 ≤ 1
+
 -- aGlobalRuleLooksOnlyAtTheAct: the base takes a global rule that looks only
 -- at the act, and none that reads a part
 #guard base3 (passBase (fun v => setRule 602 (me 1) v (.valueAtMost 9))) == [T, T, T]
 #guard base3 (passBase (fun v => setRule 602 (me 1) v (.rowsAtMost 9))) == [T, T, R .backed]
+-- a global rule into a part of a lane is refused; a global rule refuses only rows
+#guard verdicts .v3 b0 lane3 [control 343 (me 1) 101 5 .globalRule (.rule (.valueAtMost 9))] ==
+  [R .code]
 
 -- anIdComesFromItsSenderAndItsCause: a reaction's act under an id that comes
 -- from another act than its cause, and a person's act under another's id, are
@@ -53,5 +78,46 @@ open Machine.Pairs
   (hReact ++ [{ fired with id := .caused (.reaction 7) (own (me 1) 999) }]) ==
   [.judged T, .judged T, .judged (R .code)]
 #guard replies .v3 b0 lane3 [dAsA] == [.judged (R .code)]
+-- a reaction's act with no cause, and a person's act with one, are refused
+#guard replies .v3 b0 lane3 (hReact ++ [{ fired with cause := none, id := .picked (.reaction 7) 0 540 }]) ==
+  [.judged T, .judged T, .judged (R .backed)]
+#guard replies .v3 b0 lane3
+  [{ aRow with cause := some { act := own (me 1) 1, place := some (.part 5), depth := 1 } }] ==
+  [.judged (R .code)]
+
+-- aBasePointCountsTheActsThatChangeThePolicy: the base starts at one point;
+-- the voices for ending way 8 make none, the taken end of way 8 makes one; a
+-- refused global rule makes none, a taken one makes one
+#guard (runBase .v3 aBase3 []).2.length == 1
+#guard (runBase .v3 aBase3 (passBase endWay)).2.length == 2
+#guard (runBase .v3 aBase3 (passBase endWay)).2.getLast? ==
+  some (policyOf (runBase .v3 aBase3 (passBase endWay)).1.state)
+#guard (runBase .v3 aBase3 (passBase (fun v => setRule 602 (me 1) v (.rowsAtMost 9)))).2.length == 1
+#guard (runBase .v3 aBase3 (passBase (fun v => setRule 602 (me 1) v (.valueAtMost 9)))).2.length == 2
+
+-- anActStandsOnlyOnRightsSheHolds: A on her ownership is taken; B naming A's
+-- ownership is refused; an act that also names a row is refused
+#guard verdicts .v3 b0 lane3 [rowIn 530 (me 1) 5 101 1, rowIn 531 (me 2) 5 101 2,
+  { rowIn 532 (me 1) 5 101 3 with standsOn := [101, 530] }] == [T, R .backed, R .live]
+
+-- aVerdictReadsHerStandingOnlyFromTheIdsItNames: D holds 301 and 304; naming
+-- 301 she is taken, naming nothing she is refused, though she holds both
+#guard verdicts .v3 b0 lane3 [g1, g4, rowIn 540 (me 4) 5 301 1,
+  { rowIn 541 (me 4) 5 301 2 with standsOn := [] },
+  { rowIn 542 (me 4) 5 301 3 with standsOn := [301, 304] }] == [T, T, T, R .backed, T]
+-- the hypotheses hold together: a see right of D's, counted to A, under a new
+-- id; her row naming 301 is judged the same with it and without it
+/-- A see right of D's on part 5, counted to A, under the new id 777. -/
+def seeOfD : Item :=
+  { id := 777, kind := .given, holder := .person 4,
+    payload := .body (.right ⟨5, true, false, false⟩), place := .part 5, root := .person 1 }
+#guard let s := stateOf [g1]
+  let a := rowIn 543 (me 4) 5 301 1
+  let it := seeOfD
+  !(s.started.map (·.id)).contains it.id && !s.ended.contains it.id && !a.named.contains it.id &&
+  s.started.all (·.src != some it.id) &&
+  it.root != actRoot a s.started (policyFor b0 s a).agents &&
+  judge .v3 b0 { s with started := s.started ++ [it] } a == judge .v3 b0 s a &&
+  judge .v3 b0 s a == T
 
 end Machine.LawsPairs
