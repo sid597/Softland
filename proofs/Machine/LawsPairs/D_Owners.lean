@@ -457,4 +457,13 @@ def osM : OwnerState :=
   (ownerState lane3.started).any (fun x => x.2.family.wins
     (votersOf (heavyA 4 [811, 812]) (stateOf ((passTwo (heavyA 4)).take 2)).started))
 
+-- aVoiceIsItsOwnersOwnAct, of a reached state: lane3 is well begun with one
+-- "open", so a run from it is reached; A's voice there is taken, held by A,
+-- hanging on her ownership 101, under the owner state 100
+#guard lane3.wellBegun && (lane3.started.filter (fun it => it.kind == .lane)).length ≤ 1
+#guard verdicts .v3 b0 lane3 [g1, voice 354 1 101 (cl []) (some 100)] == [T, T] &&
+  (find (stateOf [g1, voice 354 1 101 (cl []) (some 100)]).started 354).any (fun it =>
+    it.holder == .person 1 && it.src == some 101 && it.hangs &&
+    it.payload == .names (contentOf (cl [])) (some 100))
+
 end Machine.LawsPairs

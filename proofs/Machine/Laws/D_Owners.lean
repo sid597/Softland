@@ -142,9 +142,11 @@ state it is given under, which is an owner state of the line; and where the
 owner state says a voice cannot be lent (the default), its sender is its
 holder and stands on that ownership herself. So nobody gives another owner's
 voice, and no agent, run or stored reaction gives one unless the lane chose
-it. Claimed for `Table.v3`. -/
+it. Said of a reached state (a prover found it false of a hand-made state
+whose owner state reads as none). Claimed for `Table.v3`. -/
 def aVoiceIsItsOwnersOwnAct : Prop :=
-  ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
+  ∀ (base : BaseRecord) (s : State) (a : Act),
+    reachedLane base s → judge Table.v3 base s a = .taken →
     ∀ st ∈ a.starts, st.kind = .voice →
       ∃ x os, ownerState s.started = some (x, os) ∧ st.hangs = true ∧
       (∃ o ∈ s.started, st.src = some o.id ∧ o.kind = .ownership ∧ st.holder = o.holder ∧
