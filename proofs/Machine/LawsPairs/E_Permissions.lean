@@ -123,4 +123,72 @@ def seeOn5 (k : Kind) : Item :=
    control 342 (me 4) 301 5 .setting (.num 1)] == [T, R .backed, R .backed, R .backed]
 #guard verdicts .v3 b0 lane3 [control 340 (me 1) 101 5 .limit (.num 1), ruleAt5] == [T, T]
 
+-- agentsRunsAndReactionsOnlyBorrow, laws 22, 55: the owners hand a piece of
+-- the policy to a person and not to an agent; the right to make lanes goes to
+-- a person and not to an agent
+#guard base3 (passBase (handTo 660 (.person 4) .globalRule)) == [T, T, T]
+#guard (base3 (passBase (handTo 660 (.agent 9) .globalRule))).getLast? != some T
+#guard base3 (passBase narrow ++ [giveMaker]) == [T, T, T, T]
+#guard base3 [agentMaker] == [R .code]
+
+-- anOwnerHoldsEveryPartOfHerLane, onlyAnOwnerSetsARuleALimitOrASetting: the
+-- table's defaults are one owner
+#guard (match Table.v3.ownerGive with | .one => true | _ => false)
+#guard [Kind.rule, .limit, .setting].all (fun k =>
+  match (Table.v3.entry k).startedBy with | .oneOwner => true | _ => false)
+
+-- eachOfTheFourCanEndAPermission: each of the four's end of 306 is backed;
+-- B's, who stands on nothing, is not
+#guard [endOf 313 (me 5) (.part 5) [306], endOf 313 (me 4) (.part 5) [306] [301],
+  endOf 313 (me 3) (.part 5) [306] [103]].all (fun a =>
+    endBacked .v3 a (stateOf hGiven).started [] (stateOf hGiven).ended {} 306)
+#guard !endBacked .v3 (endOf 313 (me 2) (.part 5) [306]) (stateOf hGiven).started []
+  (stateOf hGiven).ended {} 306
+-- aPermissionIsEndedByOneOfFour: D, whose 302 is ended, ends nothing below it
+#guard verdicts .v3 b0 lane3 [g1, g2, g3, endOf 311 (me 4) (.part 5) [302] [301],
+  endOf 312 (me 4) (.part 5) [303] [302]] == [T, T, T, T, R .live]
+
+-- aPermissionIsOnOnePartAndGivesWhatItSays: what the machine keeps sits on the
+-- part its right is on
+#guard (stateOf [g1, g2, g3, g4]).started.all (fun it =>
+  !(it.kind == .given || it.kind == .lent) ||
+    match it.payload with | .body (.right q) => it.place == .part q.part | _ => true)
+
+-- aPermissionKeepsWhoGaveItAndWhatFrom: A gave 301 from 101; D lent 302 from
+-- 301; a refused give is not kept
+#guard (find (stateOf [g1, g2]).started 301).map (fun it => (it.giver, it.givenFrom, it.lentFrom))
+  == some (some (.person 1), some 101, none)
+#guard (find (stateOf [g1, g2]).started 302).map (fun it => (it.giver, it.lentFrom))
+  == some (some (.person 4), some 301)
+#guard find (stateOf [g4, give 306 (me 4) 304 (.person 3) ⟨5, true, false, false⟩]).started 306
+  == none
+
+/-- D lends agent 9 see and write on part 5, from 301. -/
+def lendSW : Act := lend 302 (me 4) 301 (.agent 9) ⟨5, true, true, false⟩
+/-- A narrowing of D's 301 to the right `r`, sent by `s`. -/
+def narrow301 (s : Sender) (st : List Id) (r : Right) : Act :=
+  { id := own s 380, sender := s, place := .part 5,
+    starts := [{ id := 380, kind := .narrowing, holder := .person 4,
+                 payload := .body (.right r), src := some 301 }],
+    standsOn := st }
+def hNarrow : List Act := [g1, lendSW, narrow301 (me 1) [101] ⟨5, true, false, false⟩]
+
+-- aNarrowingKeepsTheIdAndCapsWhatWasLent: A narrows 301 to see: 301 and 302
+-- stand and give see alone; person 5's narrowing is refused and 302 keeps write
+#guard (lineOf hNarrow).verdicts == [T, T, T] && live hNarrow 301 && live hNarrow 302
+#guard [301, 302].all (fun i => ((find (stateOf hNarrow).started i).bind (fun it =>
+  rightNow (stateOf hNarrow).started it (.part 5))).map (fun r => (r.see, r.write, r.give)) ==
+  some (true, false, false))
+#guard verdicts .v3 b0 lane3 [g1, lendSW, narrow301 (me 5) [] ⟨5, true, false, false⟩] ==
+  [T, T, R .backed] ||
+  (verdicts .v3 b0 lane3 [g1, lendSW, narrow301 (me 5) [] ⟨5, true, false, false⟩]).getLast?
+    != some T
+
+-- whoMaySee, laws 25, 26: narrowed to write alone, 301 lets neither D nor the
+-- agent that borrows from it see; narrowed to see, both see
+#guard !maySee (stateOf [g1, lendSW, narrow301 (me 1) [101] ⟨5, false, true, false⟩])
+  (.person 4) (.part 5) &&
+  !maySee (stateOf [g1, lendSW, narrow301 (me 1) [101] ⟨5, false, true, false⟩]) (.agent 9) (.part 5)
+#guard maySee (stateOf hNarrow) (.person 4) (.part 5) && maySee (stateOf hNarrow) (.agent 9) (.part 5)
+
 end Machine.LawsPairs

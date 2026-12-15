@@ -1,0 +1,27 @@
+# Section E (Permissions): statements mended against the frozen core d7a609cc
+
+Judge: `lake build Machine.Laws.E_Permissions Machine.LawsPairs.E_Permissions` clean. No proofs. No name changed; two statements are new.
+
+| Statement | Neon | Now |
+|---|---|---|
+| `passingARightToAPersonNeedsTheRightToGive` (24) | holds up | mended: the right to give is read as it stands now (`rightNow`, narrowed and capped), as the core judges it. Lend to an agent (law 60) still not stated. |
+| `agentsRunsAndReactionsOnlyBorrow` (16, 25) | broken (`.hand`) | mended: `.hand` and `.maker` join the person-only kinds. Pairs: a hand and a maker right go to a person, not to an agent. |
+| `anOwnerHoldsEveryPartOfHerLane` (28) | broken (`ownerGive := .T` passes) | mended: adds `Table.v3.ownerGive = .one` (law 52's default). The table is data, so a mutant table that needs T to give now breaks it. |
+| `aPermissionIsEndedByOneOfFour` (28; F048) | broken (dead lender; safety only) | mended: a lender above must name `j` and `j` must stand; a giver must name `g` (law 59). Provable on today's core because `liveWith` asks every id the act stands on to stand. The "can" half is the new `eachOfTheFourCanEndAPermission`. Pending marks kept (step 0: law 52; P18). |
+| `eachOfTheFourCanEndAPermission` (28) | new | each of the four, standing on what makes her one, has `endBacked` for an end of a give or lend, in a well-made state. Pairs: the holder, the giver and an owner pass `endBacked`; B fails it. |
+| `whoMayEndAPermissionMaySeeIt` (28) | holds up | unchanged |
+| `aPermissionIsSeenByTheSameFour` (28) | broken (former lender sees forever) | mended: a lender above sees it only while `j` stands, so the four who see match the four who may end. **False on today's core**: see below. |
+| `anOwnershipIsEndedOnlyByAnOwnerAct` (28) | holds up | unchanged |
+| `aPermissionIsOnOnePartAndGivesWhatItSays` (29) | broken (never checks `it.place`) | mended: adds an invariant over `everyStateReached Table.v3`: a give or a lend sits on the part its right is on. The item-level iff is kept. |
+| `aPermissionKeepsWhoGaveItAndWhatFrom` (26; F009, F049) | new | a taken give or lend is kept with `giver` = sender. A give also keeps `givenFrom` = src and no `lentFrom`; a lend keeps `lentFrom` = src. What a lend keeps as given-from is not said (Q11 row 4). |
+| `aNarrowingKeepsTheIdAndCapsWhatWasLent` (25, 26; F050) | new | a taken narrowing of a give or lend `i` (once in the act, `i` not ended by it) leaves `i` not ended. `i` and every lend below it then give no flag that the narrowing drops. |
+| `whoMaySee` (25, 29, 35) | broken (empty unfolding) | mended, and neon is half right. A read's meaning is a definition, so an unfolding is its honest form. But the old statement read `rightOn` and was **false on edition 2**: a narrowing or a lender's cap takes see away. It now says see as left by the latest narrowing and capped by each permission above. Pairs: a narrowing to write-only blinds D and her agent. |
+| `aWriteNeedsTheRightToWrite` (29, F049) | holds up | mended: write is read now (`rightNow`), and the right must reach the act (`Right.reaches`: the part, or this one exact act by digest, law 29). Adds the draft-lane alternative (`draftStanding`), without which the statement was false for drafts. P18 pending kept. |
+| `onlyAnOwnerSetsARuleALimitOrASetting` (50, 52) | broken (`tLimitT` passes) | mended: adds that the table's starter for rule, limit and setting is `.oneOwner` (law 52 default), so a table that needs T breaks it. Pending marks kept. |
+
+Faults F048, F049 and F050 are covered above.
+
+## What the core still needs (next edition)
+
+- `Line.rightsSeenBy` and `seesItem` (the lender-above clause) need `stands started ended j`. Without it, `aPermissionIsSeenByTheSameFour` as mended is false: once a lender's own lend has ended, she still sees what was lent below it. `endBacked`'s `.lenderAbove` should get the same check. Today it holds only through `liveWith`.
+- Law 24's lend to one's own agent (law 60, through `si.agents`) has no statement here. Stating it needs the sign-in values at the act's stamp: open for the next pass.
