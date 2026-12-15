@@ -5,6 +5,7 @@ import Machine.Proofs.Laws.A_Record_Proofs3
 import Machine.Proofs.Laws.A_Record_Proofs4
 import Machine.Proofs.Laws.A_Record_Proofs
 import Machine.Proofs.Laws.B_Judging_Proofs2
+import Machine.Proofs.Laws.B_Judging_Proofs3
 import Machine.Proofs.Laws.B_Judging_Proofs
 import Machine.Proofs.Laws.C_StoredCode_Proofs2
 import Machine.Proofs.Laws.C_StoredCode_Proofs3
@@ -13,6 +14,7 @@ import Machine.Proofs.Laws.D_Owners_Proofs2
 import Machine.Proofs.Laws.D_Owners_Proofs3
 import Machine.Proofs.Laws.D_Owners_Proofs4
 import Machine.Proofs.Laws.D_Owners_Proofs5
+import Machine.Proofs.Laws.D_Owners_Proofs6
 import Machine.Proofs.Laws.D_Owners_Proofs
 import Machine.Proofs.Laws.E_Permissions_Proofs2
 import Machine.Proofs.Laws.E_Permissions_Proofs3
@@ -20,9 +22,11 @@ import Machine.Proofs.Laws.E_Permissions_Proofs
 import Machine.Proofs.Laws.F_Identity_Proofs2
 import Machine.Proofs.Laws.F_Identity_Proofs3
 import Machine.Proofs.Laws.F_Identity_Proofs4
+import Machine.Proofs.Laws.F_Identity_Proofs5
 import Machine.Proofs.Laws.F_Identity_Proofs
 import Machine.Proofs.Laws.G_PartsReading_Proofs2
 import Machine.Proofs.Laws.G_PartsReading_Proofs3
+import Machine.Proofs.Laws.G_PartsReading_Proofs4
 import Machine.Proofs.Laws.G_PartsReading_Proofs
 import Machine.Proofs.Laws.H_Reactions_Proofs
 import Machine.Proofs.Laws.I_Beside_Proofs2
@@ -66,6 +70,9 @@ open Lean Elab Command in
 run_cmd do
   /- (statement, why, the theorem that shows it false if it is false) -/
   let listed : List (Name × String × Option Name) := [
+    (`Machine.Laws.aResendChangesNothing,
+      "proved false (the reason is in the section's prove report)",
+      some `Machine.Proofs.Laws.aResendChangesNothing_false),
     (`Machine.Laws.anActStandsOnlyOnRightsSheHolds,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.BJudging.anActStandsOnlyOnRightsSheHolds_false),
@@ -91,7 +98,7 @@ run_cmd do
       "not begun (out of rounds): the same full unfolding of judge as anIAmHereIsTakenWhileSheOwns plus payloadOk, lawfulState, mayMake and mustSign; no counterexample seen (D prove 5)",
       none),
     (`Machine.Laws.anOwnerActIsJudgedByTheStateItLeaves,
-      "not begun: the unrolling of herVoiceIsTakenBack with starts (namesOk, startBacked per start, refuser with lawfulState vs meetsLaws17And18) (D prove 3)",
+      "not closed, probes all taken and no counterexample; a full positive Backed (liveWith, startBacked, endBacked, tBacked, mustSign) is left (D prove 6)",
       none),
     (`Machine.Laws.aSecondChallengeChangesNothing,
       "proved false (the reason is in the section's prove report)",
@@ -103,10 +110,10 @@ run_cmd do
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.DOwners1.aLimitAppliesOnlyToWritesAndGives_false),
     (`Machine.Laws.anActThatTakesTPassesInOneWay,
-      "not begun: needs reachedLane unrolled, the tBacked/citedVoices match and the standsOnHandOf exclusion (D prove 3)",
-      none),
+      "proved false (the reason is in the section's prove report)",
+      some `Machine.Proofs.D6.anActThatTakesTPassesInOneWay_false),
     (`Machine.Laws.aRemovalBySilenceIsTaken,
-      "not begun beyond reading: needs a full positive verdict, levelAt 0 by restsOnSilence, tBacked from votedAsSaid, lawfulState of the new state (D prove 4)",
+      "not closed, no counterexample: the same full positive Backed as anOwnerActIsJudgedByTheStateItLeaves plus levelAt 0 through restsOnSilence (D prove 6)",
       none),
     (`Machine.Laws.theOwnerStateSaysWhoOwns,
       "not begun: needs the whole-core invariant ownersAsSaid over every taken act and runBase (D prove 3)",
@@ -147,12 +154,15 @@ run_cmd do
     (`Machine.Laws.aNarrowingKeepsTheIdAndCapsWhatWasLent,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.E.aNarrowingKeepsTheIdAndCapsWhatWasLent_false),
+    (`Machine.Laws.aWriteNeedsTheRightToWrite,
+      "proved false (the reason is in the section's prove report)",
+      some `Machine.Proofs.E2.aWriteNeedsTheRightToWrite_false),
     (`Machine.Laws.everyKindSitsWhereTheTableSays,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.FIdentity.everyKindSitsWhereTheTableSays_false),
     (`Machine.Laws.anOwnerCountsOnce,
-      "second conjunct not closed: dropping a voice must leave liveWith, tBacked, endBacked, refuser and levelAt unchanged, and it may fail on a state that is not placed (F prove)",
-      none),
+      "proved false (the reason is in the section's prove report)",
+      some `Machine.Proofs.FIdentity5.anOwnerCountsOnce_false),
     (`Machine.Laws.anActOnHerKeysIsSigned,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.FIdentity.anActOnHerKeysIsSigned_false),
@@ -168,15 +178,15 @@ run_cmd do
     (`Machine.Laws.theCodeDoesNotCheckBasedOn,
       "not started (budget): looks true; run 2's congruence of contentOf has to be redone through liveWith/Backed/refuser (G prove)",
       none),
-    (`Machine.Laws.aStaleWriteIsRefusedByDefault,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.GParts3.aStaleWriteIsRefusedByDefault_false),
     (`Machine.Laws.aVerdictNeverReadsThroughLayers,
-      "first conjunct not closed (a cyclic-hang state breaks it; fuel reads started.length), second conjunct proved; needs a no-cycle proviso (G prove)",
+      "first conjunct not closed, no break found: needs the congruence of liveWith/Backed/refuser over started ++ extra and acyclic fuel; second conjunct proved (G prove, fourth try)",
       none),
     (`Machine.Laws.oneCountAppliesToEveryParty,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.H.oneCountAppliesToEveryParty_false),
+    (`Machine.Laws.storedCodeWritesOnlyWhereItsCauseSat,
+      "proved false (the reason is in the section's prove report)",
+      some `Machine.Proofs.H.storedCodeWritesOnlyWhereItsCauseSat_false),
     (`Machine.Laws.aChainOfLendsHasAMaximum,
       "proved false (the reason is in the section's prove report)",
       some `Machine.Proofs.H.aChainOfLendsHasAMaximum_false),
@@ -191,12 +201,12 @@ run_cmd do
       some `Machine.Proofs.TNonEscalation.nonEscalation_false),
     (`Machine.Laws.nonInterferenceForNamesNotHidden,
       "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.Laws.nonInterferenceForNamesNotHidden_false),
+      some `Machine.Proofs.Laws.nonInterferenceForNamesNotHidden_false_bySent),
     (`Machine.Laws.nonInterference,
       "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.Laws.nonInterference_false)
+      some `Machine.Proofs.Laws.nonInterference_false_clash)
   ]
-  let statements : Nat := 117
+  let statements : Nat := 118
   let env ← getEnv
   let mut consts : Array Name := #[]
   let mut thms : Array (Name × Expr) := #[]
