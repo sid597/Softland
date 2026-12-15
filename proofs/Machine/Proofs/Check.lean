@@ -52,27 +52,14 @@ run_cmd do
     (``Machine.aClosedLaneKeepsItsOwnersButForSilence,
       "stuck: levelAt now also gives level 0 on a closed lane to a timer-on shape (closedTakesTimerOn, law 20); the statement's only exception is silence. May be false; no counterexample built; kept commented in ThirdPass.lean",
       none),
-    (``Machine.aReactionWritesWhereItsCauseSat,
-      "stuck: not mended in budget; stands and rightOn changed shape on the frozen core (ThirdPass.lean lines ~301, ~329); kept commented",
-      none),
-    (``Machine.aReleaseIsAPersonsToAReaction,
-      "stuck: not mended in budget; startBacked now takes sent and outside, and reads the starter through codeStarter; kept commented",
-      none),
-    (``Machine.nobodyGivesToHerself,
-      "stuck: not mended in budget; give_start asks codeStarter … = .give, the proof passes startBacked; kept commented",
-      none),
-    (``Machine.aLaneIsBornWithOneOwner,
-      "stuck: not mended in budget; rests on the helpers ownKey_start, winning_start, making_start, start_in_empty, which read startBacked's old arguments and the entry's startedBy where it now matches on codeStarter (tInCode); kept commented",
-      none),
-    (``Machine.onlyAPersonAddsHerKey,
-      "stuck: not mended in budget; rests on ownKey_start (same cause as aLaneIsBornWithOneOwner); kept commented",
-      none),
+
+
+
+
+
     (``Machine.aPolicyChangeTakesTOrAHand,
-      "stuck: not mended in budget; rests on winningOrHanded_start, tBacked_wins, startsState_none_of_place (startBacked/tBacked take sent; place_fixed asks hangs = false); kept commented",
-      none),
-    (``Machine.aKeyIsRevokedByItsPersonOrByT,
-      "stuck: not mended in budget; rests on tBacked_wins and startsState_none_of_place (same cause); kept commented",
-      none)]
+      "false on edition 2: a hand is lent to one's own agent as a lend of the piece (laws 22, 24, 60), and the agent sets the piece standing on that lend; no voices win and the agent holds no hand (guard f008RedBorrow)",
+      some ``Machine.Proofs.aPolicyChangeTakesTOrAHand_false)]
   let statements : Nat := 75
   let env ← getEnv
   let some idx := env.getModuleIdx? `Machine.Statements | throwError "no Machine.Statements"

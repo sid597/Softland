@@ -134,3 +134,36 @@ session can mend them. A copy of ThirdPass before this try is at `proofs/.lake/s
 - `aReactionWritesWhereItsCauseSat`: `stands`/`live_parts` and `rightOn` changed shape (lines ~301, ~329).
 - Note: `Laws/EZFalse`, `Laws/EZEscalation` and `Laws/ADOwners` call these helpers too. They are not in Check's
   build and were not touched.
+
+# Stage 2, fifth try (opus; Check is green)
+
+Judge: `lake build Machine.Proofs.Check` green: "64 statements proved, 11 stuck or false, of 75". No `sorry`, no new
+axiom. Of the seven statements the fourth try took out for budget, six are proved again and one is false. A copy of
+ThirdPass before this try is at `proofs/.lake/scratch/older5/ThirdPass.before-older5.lean`.
+
+## Mended (all in `ThirdPass`)
+- Helpers brought back: `ownKey_start`, `winning_start`, `making_start` now take
+  `codeStarter t st.kind (t.entry st.kind).startedBy = …` (v3 has `tInCode`); `ownKey_start` now says only
+  "holder and sender are one person" (the third way, the owners' leave, is not needed). `tBacked_wins` passes `sent`.
+  `startsState_none_of_place` is now for `Table.v3` and takes the act's backed starts, to get `hangs = false` for
+  `place_fixed` from `hangs_false`. `v3_starter` reads through `codeStarter` and adds `.winningOrHanded`, `.mayEnd`.
+  `start_in_empty` takes `sent`/`outside` empty (new `any_contains_nil`). New `rightNow_part` (a right covers its own
+  part, through narrowing and the chain's meets).
+- `aLaneIsBornWithOneOwner`: `outsideOf` of the empty state is `[]` (no owner state yet, so no draft).
+- `onlyAPersonAddsHerKey`, `nobodyGivesToHerself` (`give_start` with its `codeStarter` premise),
+  `aReleaseIsAPersonsToAReaction` (`release_start`'s no-piece premise from `payloadOk`; `rightNow_part`).
+- `aKeyIsRevokedByItsPersonOrByT`: `codeEnders` for another's key is `[.winning]`, for her own `[.holder, .winning]`.
+- `aReactionWritesWhereItsCauseSat`: `isReaction` read from `caused` to open `answer_taken_parts`; a reaction is no
+  agent, so `outside` is `[]` and `live_parts_standsOn` gives `stands`; the release is read through `released`; a cause
+  that the line does not hold has no place, which `caused` now refuses, so that branch is empty.
+
+## False on the frozen core (listed in Check with its witness)
+- `aPolicyChangeTakesTOrAHand`: `winningOrHanded` now also passes on a lend of a hand (laws 22, 24, 60). D is handed
+  the cap by T, lends the hand to her agent 9, and agent 9 sets the cap standing on that lend: taken, no voices win,
+  and agent 9 holds no hand. `aPolicyChangeTakesTOrAHand_false` checks it on the history of guard `f008RedBorrow`.
+  It would hold with "a hand, or a lend of one" in its last clause; that is a change to the statement text.
+
+## Left as before
+- Stuck: `mustTake`, `theLevelZeroLemma`, the three voice statements, `silenceTakesTheSetTime`,
+  `aClosedLaneKeepsItsOwnersButForSilence` (see the fourth try). `Laws/EZFalse`, `Laws/EZEscalation`, `Laws/ADOwners`
+  call the helpers whose signatures changed here; they are not in Check's build and were not touched.
