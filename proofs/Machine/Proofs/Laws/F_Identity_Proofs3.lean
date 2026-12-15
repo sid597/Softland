@@ -21,6 +21,11 @@ from a placed start, run on the empty history, or on one act).
   ownership the act stands on (`find` reads the ownership), and the act is
   refused.
 
+**Third try:** the two statements now ask a sound state (and
+`ReachedState` asks soundness), so these witnesses no longer refute them;
+the two negations and `sO_reached` are taken out, the witnesses kept. The
+first statement is proved in `F_Identity_Proofs4.lean`.
+
 No `sorry`, no `native_decide`, no axiom of ours.
 -/
 
@@ -40,10 +45,6 @@ def endD : Act := { endOf 701 (me 1 7 (some 11)) (.part 0) [91] with id := own (
 
 theorem sD_placed : Machine.Laws.placedStart sD = true := by decide +kernel
 
-theorem theBasesRecordIsItsLinesPolicy_false :
-    ¬ Machine.Laws.theBasesRecordIsItsLinesPolicy := fun h =>
-  absurd (h.1 sD [endD] sD_placed) (by decide +kernel)
-
 /-! ### Laws 17, 33 against the second part of `anOwnerCountsOnce` -/
 
 def vItem (i : Id) : Item :=
@@ -60,15 +61,5 @@ def aO : Act := { voice 681 1 101 (raiseT 110 []) (some 100) (some 11) with stan
 def bO : BaseRecord := [policyOf sO]
 
 theorem sO_placed : Machine.Laws.placedStart sO = true := by decide +kernel
-
-theorem sO_reached : Machine.Laws.ReachedState sO :=
-  .inr ⟨sO, [], sO_placed, rfl⟩
-
-theorem anOwnerCountsOnce_false : ¬ Machine.Laws.anOwnerCountsOnce := fun h =>
-  absurd
-    (h.2 bO sO aO 555 101 (vItem 555) (vItem 101) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide) (by decide +kernel)
-      (by decide +kernel) rfl rfl rfl rfl rfl rfl)
-    (by decide +kernel)
 
 end Machine.Proofs.FIdentity3

@@ -59,3 +59,27 @@ witnesses `sW endW sV vV`); it still builds (33 jobs). No sorry, `decide +kernel
   owner state exists, and `voiceKeepsState`'s `under` check fails both ways. Stuck on
   size: the invariant over `run`/`runBase` and a `Backed (withKey a k) = Backed a` lemma
   (the existing `judge_key_sig` needs `signed` equal, which does not hold here).
+
+## Third try (opus, last): `F_Identity_Proofs4.lean`, judge clean (53 jobs with Proofs3)
+No sorry, no native_decide, axioms propext/Classical.choice/Quot.sound. Namespace `FIdentity4`.
+Imports `F_Identity_Proofs2`, `A_Record_Proofs4`, `B_Judging_Proofs2` (B's file is being
+edited in the working tree by B's session; it built as it stands now).
+- **`theBasesRecordIsItsLinesPolicy` proved.** First conjunct = third part of B's
+  `Inv` (`BJudging2.inv_runBase`), with `baseStart_of_placed : placedStart s → BaseStart s`;
+  the rest is `theBasesRecord_parts2to5`.
+- **`anActOnAPartOrThePolicyIsUnsigned` proved** (the plan above). `NoOwnPart` carried over
+  `runBase` from a placed start (`runBase_noOwnPart`, A's `lineStep_inv`) and `run` (A's
+  `run_inv`); `mustSign_false`; `payloadOk_key`/`startBacked_key`/`backed_key` give
+  `Backed (withKey a k) = Backed a` when `mustSign`, `onKeys` are off, no start is `.ownKey`
+  (only `.key` is, which would make `onKeys` true) and the voice clause's `voiceSigned` is
+  false (`voiceSigned_false`: source ownership at `.fixed` ⇒ act at `.fixed` ⇒ signatures
+  off ⇒ unmade ⇒ no owner state ⇒ `voiceKeepsState` fails). Soundness was not needed.
+- `F_Identity_Proofs3.lean`: the two negations and `sO_reached` taken out (no longer
+  apply); witnesses `sD`, `sO`, … and `sD_placed`, `sO_placed` kept; builds.
+- **Stuck: `anOwnerCountsOnce` (second conjunct)**, not tried in this budget. Still to show,
+  for `a'` = `a` with `v'` dropped: `liveWith` and `draftStanding` (outside) on a sublist of
+  `standsOn`; `Backed`'s holder check (sublist) and `startBacked` via `stood` (the voice's
+  ownership id ≠ `v'` by distinct ids); `tBacked` (`vs`/`voters` lose one voice whose `src` is
+  still in `voters`: `wins` by membership for weighted, `anOwnerCountsOnce_first`; other
+  families and `bySilence` unchecked); `endBacked`, `refuser`, `levelAt`. `contentOf` does not
+  read `standsOn`, so the voices' content still matches.
