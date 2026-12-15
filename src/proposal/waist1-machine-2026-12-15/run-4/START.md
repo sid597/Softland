@@ -272,3 +272,35 @@ reached 20:34, fable's read 20:43, neon's read 20:47, mend after the read
   owner act that switches the timer on), K293's half. Left: f030Red act 4,
   F's refuser has no word for switching the timer on, and `join.clj` passes F
   nothing for it. 2 rows not checked for budget (K181, K290).
+- 21:41 Started: the harness's second round after the freeze (opus, high:
+  the five faults the builders found).
+- 21:50 It returned (about 10 min): `886006f4` on `path2/conformance`. By its
+  report: 3 B 0 (PASSED), 4 C 0, 5 D 2 ("order"), 6 E 0 (PASSED), 7 F on the
+  table alone (K217), 8 11+12+10 and 23 of 96, 9 329 of 906 and 142 of 252.
+  F already read `:timer-on?`/`:timer-on-shape?`; only the step did not pass
+  them. One python heredoc (rule 11). Page committed `8a536a47`. The runner's
+  own run started (`proofs/.lake/scratch/runner-conform-r2.txt`).
+- 21:52 Started: C's second round (K181, K290), D's second round (five rows
+  and the two "order"), and a third harness round that changes no code and
+  sorts the step's differences (sentences 8 and 9) by cause: the core's, a
+  build's, a check not built, the harness's. The act-door sentence after
+  them.
+- 21:52 Runner's `proofs/compare/run conform 20261215` at `886006f4`
+  (`proofs/.lake/scratch/runner-conform-r2.txt`): PASSED 1, 2, 3 (B, 0), 4
+  (C, 0), 6 (E, 0), 10; FAILED 5 (D, 2 answered otherwise), 7 (F, 0
+  answered otherwise; the table), 8 (11, 12, 10; edition 3 23 of 96, 0 under
+  `.v5`), 9 (329 of 906; new kinds 142 of 252). As the worker said.
+- 21:53 (`date`) C's second round returned (about 3 min): `71fc90bc` on
+  `path2/voices`, worktree clean. Runner's `proofs/compare/run build C`:
+  PASSED 4. K181 (a key act sits at its holder's keys) and K290 (every revoke
+  signed by a key its sender holds now) made; shown only in C's own proof
+  (14 of 14, 42 red copies). One python heredoc (rule 11).
+- 21:54 (`date`) D's second round returned (about 3 min): `df887584` on
+  `path2/line-editions`, worktree clean. Runner's `proofs/compare/run build
+  D`: FAILED 5, "2 answered otherwise". K023, K194 (a refused act always uses
+  its id), K030, K198 (an edition the gate does not hold stops the line),
+  K197 (`:max-causes` 8) made. The 2 left (d7462, d10338): law 59 backs the
+  machine, which refuses in Live's name (`namesHers`; the voice-content
+  check); D's Live has no input for what she may see or what a voice counts:
+  a Live input the harness passes, as `:outside` is. With the act-door
+  sentence, after the sort.
