@@ -386,3 +386,18 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   tier's `Proofs/{Basic,Chains,Floor,Shape}.lean`, C+S's `Proofs/Ed4/`
   files (not committed until their steps return), and the other
   sessions' two paths.
+- 19:38 Stage 5's harness on the frozen core returned (`harness.md`;
+  19:26 to 19:37, 77 tool rounds against 60; one edit of `Text.lean`
+  through a python heredoc, a breach of rule 11, in the worktree).
+  Runner's `lake build Conform machine` in the conformance worktree:
+  "Build completed successfully (53 jobs)"; its `git status`: only
+  `proofs/pairs.err` (untracked, as in run 4); commit `26d21f7c`. Its
+  run on seed 20261215, as it reports (kept in
+  `.lake/scratch/r5harness/conform-run-2.txt`, worktree), not yet read by
+  the runner: sentences 1, 2, 10, 11, 3 (B), 5 (D), 6 (E) passed; 4 (C)
+  376 differences; 7 (F) 3,086; 8 and 9 failed (9: 133 of 906). Builds
+  still under `Table.v3`. Left: the generator's base's first acts and the
+  deploy's lock (the `e4b-` histories counted, not compared), harness rows
+  T1 to T7 and others listed in `harness.md`.
+- 19:39 Started: change 7 (opus, high; `briefs/5-table.md`), A pinned at
+  `c65e9157`, the generator's base line next if T1 to T7 fit.
