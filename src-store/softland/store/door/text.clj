@@ -122,8 +122,9 @@
 (defn- double-text
   "The JDK's `Double/toString`, which since JDK 19 is the shortest text
   that reads back as the same double: the store requires JDK 21 or later
-  (`src-store/README.md`), and the door's proof pins the texts of fifteen
-  doubles, 2e23 among them. Zero of either sign is `0.0`."
+  (`src-store/README.md`), this namespace does not load where 2e23 is
+  written otherwise (`check-double-text!`), and the door's proof pins the
+  texts of fifteen doubles, 2e23 among them. Zero of either sign is `0.0`."
   [x]
   (let [d (double x)]
     (cond
@@ -131,6 +132,24 @@
       (Double/isInfinite d) (if (pos? d) "#double \"Infinity\"" "#double \"-Infinity\"")
       (zero? d) "0.0"
       :else (Double/toString d))))
+
+(defn check-double-text!
+  "Throws unless `write`, given 2e23, writes `2.0E23`, as `Double/toString`
+  has since JDK 19; nil when it does. A JDK before 19 writes it
+  `1.9999999999999998E23`, another text of the same double, so a store on
+  such a JVM would sign and keep other digests than one on JDK 21. JDK 17
+  and 18 load these files, so this namespace asks the JVM as it loads, and
+  a store on such a JVM does not start (RA2, Break 7). It tests what the
+  JVM writes, not its version's number."
+  [write]
+  (let [written (write 2.0E23)]
+    (when-not (= "2.0E23" written)
+      (throw (ex-info (str "This JVM writes the double 2e23 as " written ", not 2.0E23: the store's one text of "
+                           "a double is the JVM's Double/toString as JDK 19 and later write it, and the store "
+                           "requires JDK 21 or later (src-store/README.md).")
+                      {:written written :java-version (System/getProperty "java.version")})))))
+
+(check-double-text! (fn [d] (Double/toString (double d))))
 
 (defn- scalar-text
   "What must hold: x is no collection and no run of bytes."

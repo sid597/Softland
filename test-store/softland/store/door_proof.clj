@@ -229,6 +229,15 @@
     [true ["2.0E23" "1.0E23" "8.41E21" "0.1" "0.3333333333333333" "1.0E-7" "1.0E7" "123456.789" "-1.5E-300" "4.9E-324"
            "2.2250738585072014E-308" "1.7976931348623157E308" "9.223372036854776E18" "9.007199254740992E15" "0.0"]]]
 
+   ["The store does not load on a JVM that writes a double as another text (RA2, Break 7): text.clj, as it loads, has the JVM's Double/toString write 2e23 and throws when the text is not 2.0E23, naming the text and JDK 21; the same test given JDK 17's text of 2e23, 1.9999999999999998E23, throws so, and on this JVM it passes."
+    (fn []
+      (let [jdk-17 (fn [_] "1.9999999999999998E23")
+            thrown (try (text/check-double-text! jdk-17) :no-throw
+                        (catch clojure.lang.ExceptionInfo e
+                          [(:written (ex-data e)) (boolean (re-find #"JDK 21" (.getMessage e)))]))]
+        [(text/check-double-text! (fn [d] (Double/toString d))) thrown]))
+    [nil ["1.9999999999999998E23" true]]]
+
    ["[A 12] Law 54's digest is of what she sent: the same act through two doors, at two times, at two base points, and signed by two of her keys, has one digest; a changed field or a changed pick has another."
     (fn []
       (let [one (through-the-door (assoc her-act :signature (signed her-act key-1 (u 71)))
