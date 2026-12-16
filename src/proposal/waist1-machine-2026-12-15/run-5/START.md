@@ -569,3 +569,21 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   with what it needs. By Sid's word on tokens, no further tier is
   started for the older 75 or the stuck; both misses go to the page with
   their reasons.
+- 20:20 Started: stage 6's forms (opus, high; `briefs/6-forms.md`).
+- 20:23 The harness's round 3 returned (`harness-3.md`; 20:09 to 20:23,
+  past its 30 minutes; one run stopped mid-edit and run again). Commit
+  `2c88489f`; worktree `git status`: only `pairs.err`. Runner's grep of
+  its run (`.lake/scratch/r5harness3/conform-run.txt`): PASSED 1 to 7,
+  10, 11; FAILED 8, 9. As it reports: the step follows D's new inputs and
+  the items `harness-2.md` left for D, F, B; 9 at 96 of 906 (133), new
+  kinds 22 of 255 (32); 8's `e4b-` 9 of 17 (11). By cause: none D's,
+  none the core's; C's 41 generated (a closed lane takes any voice, law
+  20, D4); a check no build holds, law 53's used voice (`usedBy` part
+  (a)), 6 `e4b-`, 136 drawn, 17 generated, 11 of run 3's; the harness's
+  3 (`voice-counts?` compares content literally) and its `order` groups.
+  Left: B's `used-by` not called by the step; no everyone or reaction
+  sender drawn; 8 and 9 under `.v3`; T5, T6.
+- 20:24 Started: build C's round 2 (opus, high), with both causes (the
+  used voice placed in C, which holds voices, by `builds-lists.md`'s
+  placing: the runner's call). B, D, E and F take no round 2: the step
+  shows no difference of theirs.
