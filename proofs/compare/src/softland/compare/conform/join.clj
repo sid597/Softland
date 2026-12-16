@@ -76,7 +76,99 @@
    :policies policies})
 
 (defn policy-at [policies point]
-  (nth policies (min (or (:base point) 0) (dec (count policies)))))
+  (if (empty? policies)
+    {:ways [] :keys [] :signedin [] :global [] :makers [] :agents []}
+    (nth policies (min (or (:base point) 0) (dec (count policies))))))
+
+;; ------------------------------------------- the base's own line (road (b))
+
+(def ^:dynamic *base-line*
+  "Run 5, harness round 2: true while the step runs a case whose line is the
+  base (`line base`), from the base the case gives (often the empty one). The
+  base's policy is then not given: it is read from the line, as the machine's
+  `runBase` reads `policyOf` of its state, one point for each taken act that
+  changes it (Table.v3: `pointsOnChange`, `baseAtOwnPosition`)."
+  false)
+
+(defn- latest-items
+  "Core `isLatest`: of the items of one kind, place and slot, the last."
+  [its]
+  (vals (into (array-map) (map (fn [it] [[(:kind it) (:place it) (:slot it)] it])) its)))
+
+(defn- body-of
+  "A payload `[:body x]` as `x`; any other payload as it is."
+  [p]
+  (if (and (vector? p) (= :body (first p))) (second p) p))
+
+(defn policy-of
+  "Core `policyOf` (Core.lean:2719, edition 4) over the builds' line: the
+  base's policy read from what the line has started and ended. The makers
+  are the live rights to make lanes only; the core's second half (a lend of
+  that right, at the root of its chain) is not read here."
+  [line]
+  (let [st (:started line)
+        en (set (:ended line))
+        all (fn [k] (filter #(= k (:kind %)) st))
+        live (fn [k] (remove #(en (:id %)) (all k)))
+        num (fn [it] (let [[k n] (body-of (:holds it))] (when (= :num k) n)))
+        lastnum (fn [k] (some-> (last (all k)) num))
+        pn (fn [it] (when (t/person? (:holder it)) (t/party-n (:holder it))))]
+    {:ways (vec (keep num (live :signinway)))
+     :keys (vec (keep (fn [it] (when-let [p (pn it)] (when-let [n (num it)] [p n]))) (live :key)))
+     :maxlends (lastnum :lendmax)
+     :signedin (vec (keep pn (all :vault)))
+     :cap (lastnum :cap)
+     :global (vec (keep (fn [it] (let [[k r] (body-of (:holds it))] (when (= :rule k) r))) (latest-items (all :globalrule))))
+     :lanesbyright (boolean (some-> (last (all :lanesby)) num pos?))
+     :makers (vec (keep (fn [it] (when-let [p (pn it)] [(:holder it) p (:id it)])) (live :maker)))
+     :agents (vec (keep (fn [it] (let [pl (:place it)]
+                                   (when (and (vector? pl) (= :record (first pl)))
+                                     [(t/parse-id (subs (name (:holder it)) (count "agent."))) (second pl)])))
+                        (filter #(and (keyword? (:holder %)) (str/starts-with? (name (:holder %)) "agent."))
+                                (live :agentof))))}))
+
+(defn deploy-open?
+  "Core `State.deployOpen` (D1, law 23): the base's line has never started a
+  sign-in way (an ended one counts)."
+  [line]
+  (and *base-line* (not-any? #(= :signinway (:kind %)) (:started line))))
+
+(defn first-owner
+  "Core `State.firstOwner` (D1): the holder of the first item the base's line
+  started, if that item is a key."
+  [line]
+  (when *base-line*
+    (let [it (first (:started line))] (when (= :key (:kind it)) (:holder it)))))
+
+(defn- holds-key? [line who]
+  (and (t/person? who)
+       (some #(and (= :key (:kind %)) (= who (:holder %)) (not ((set (:ended line)) (:id %)))) (:started line))))
+
+(defn first-key?
+  "Core `firstKey` (C8, law 56): one key for herself, in her own record, while
+  she holds none; the act ends nothing."
+  [line a]
+  (and (empty? (:ends a)) (= 1 (count (:starts a)))
+       (every? #(and (= :key (:kind %)) (= (:who a) (:holder %))) (:starts a))
+       (let [pl (:place a)] (and (vector? pl) (= :rec (first pl)) (= (:who a) (t/person (second pl)))))
+       (not (holds-key? line (:who a)))))
+
+(defn first-seat?
+  "Core `firstSeat` (D1, laws 16, 23, 56): with the lock open, the base's first
+  owner sends one act, on a line with nothing on its fixed path, that ends
+  nothing and starts her ownership and one owner state of that one seat. No
+  build of B to F holds this exception to the owner act: the step counts such
+  an act as not built (`standing`)."
+  [line a]
+  (and (deploy-open? line) (= (first-owner line) (:who a))
+       (not-any? #(= :fixed-path (:place %)) (:started line))
+       (empty? (:ends a)) (= 2 (count (:starts a)))
+       (let [os (filter #(= :ownership (:kind %)) (:starts a))
+             ss (filter #(= :ownerstate (:kind %)) (:starts a))]
+         (and (= 1 (count os)) (= 1 (count ss))
+              (= (:who a) (:holder (first os)))
+              (let [[k v] (body-of (:payload (first ss)))]
+                (and (= :owners k) (= [(:id (first os))] (mapv :id (:seats v)))))))))
 
 (def d-kinds
   "Each kind's `sits` and `naming`, from F's table, for D."
@@ -99,10 +191,20 @@
   (`policy-at`; `Table.v3` has `signInAtJudging` on, and `BaseRecord.at` reads
   the newest point for a later one); the act's `:way` is its verifier (0 when
   the text names none). `Table.v3` has `causes` on, so a stored reaction's act
-  needs no way. Nobody else is let through: not `:system`, not an agent."
-  [policy a]
-  (boolean (or (t/reaction? (:who a))
-               (some #{(or (:way a) 0)} (:ways policy)))))
+  needs no way. Nobody else is let through: not `:system`, not an agent.
+
+  Run 5, harness round 2 (D1, laws 23, 31): an act of the deploy's outcome
+  (`deploy=1`) comes through no way. It is let through only while the lock is
+  open (`deploy-open?`): before the base has a first owner only as her first
+  key, then only from that first owner."
+  ([policy a] (signed-in? policy a nil))
+  ([policy a line]
+   (boolean (or (t/reaction? (:who a))
+                (if (:deploy a)
+                  (and line (deploy-open? line)
+                       (let [fo (first-owner line)]
+                         (or (and (nil? fo) (first-key? line a)) (= fo (:who a)))))
+                  (some #{(or (:way a) 0)} (:ways policy)))))))
 
 (defn- signed? [policy a]
   (boolean (and (:key a) (t/person? (:who a))
@@ -118,10 +220,22 @@
     (:closed :timer-changes-after-close) :close
     :backed))
 
-(defn- c-judge [cs a policy]
+(defn- c-judge [cs a policy line]
   (let [o (merge voices/defaults (c/opts (assoc cs :policies [policy])))
+        ;; harness round 2 (D1, laws 16, 23): an act of the deploy's outcome
+        ;; that the step let through (`signed-in?`) is signed in for C, as the
+        ;; core's law 16 exception seats the first owner while the lock is open
+        o (if (and (:deploy a) (signed-in? policy a line))
+            (update o :signed-in? (fn [f] (fn [x] (or (f x) (= x (:who a))))))
+            o)
         j (c/judged cs)
         ca (assoc (c/c-act a (:items cs)) :signed? (signed? policy a))
+        ;; harness round 2: an act on a person's keys sits, for C, at her
+        ;; keys' place (`signing-keys/keys-place`), not at `[:rec n]`
+        pl (:place a)
+        ca (if (and (vector? pl) (= :rec (first pl)) (seq (:starts a)) (every? #(= :key (:kind %)) (:starts a)))
+             (assoc ca :place [:keys (t/person (second pl))])
+             ca)
         ca (update ca :starts (fn [sts] (mapv (fn [st] (if (= :voice (:kind st)) (assoc-in st [:holds :signed?] (:signed? ca)) st)) sts)))
         ;; K225: one order of checks, the machine's. The machine asks Backed and
         ;; the code before the close (`judge`, then `refuser`); C asks the close
@@ -302,7 +416,7 @@
                    (#{:hand :maker} (:kind it)) [:not-built (str "the end of a " (name (:kind it)))]
                    (and (contains? eb :handed) cites-hand?) [:not-built "an end by a hand"]
                    :else :c)))
-        parts (map #(if (= :c %) (if c-act? (c-judge cs a policy) [:refused :backed]) %) parts)
+        parts (map #(if (= :c %) (if c-act? (c-judge cs a policy line) [:refused :backed]) %) parts)
         parts (if (and (empty? (:starts a)) (empty? (:ends a))) [:taken] parts)]
     ;; the judge asks these with Live, before Backed (Core `judge`): an id she
     ;; may not see, or a voice of another that does not agree to this act, is
@@ -314,13 +428,18 @@
         ;; checks after where the act sits (D's `placed?`, asked before this
         ;; edition), so ahead of every refusal of standing and of the code's
         ;; checks and refusers after it; a refusal here is Backed's
-        (when-not (signed-in? policy a) [:refused :backed])
+        (when-not (signed-in? policy a line) [:refused :backed])
+        ;; harness round 2: the base's first owner state (D1, `firstSeat`).
+        ;; No build of B to F holds law 16's exception at deploy (D refuses an
+        ;; owner state that replaces none, as for the making of a lane), so it
+        ;; is not built: the line takes it exactly when the machine took it
+        (when (first-seat? line a) [:not-built "the base's first owner state at deploy"])
         ;; the making of a lane: no build wrote its rule (K231), so it is not
         ;; built, ahead of any refusal a build would give the owner act inside it
         (when (some #{:the-making} starters) [:not-built (not-built-starts :the-making)])
         (first (filter #(= :refused (first %)) (filter vector? parts)))
         (first (filter #(= :not-built (first %)) (filter vector? parts)))
-        (if c-act? (c-judge cs a policy) :taken))))
+        (if c-act? (c-judge cs a policy line) :taken))))
 
 ;; -------------------------------------------------------- what F is given
 
@@ -518,11 +637,20 @@
                                :when (and (#{:row :given :lent :release} (:kind it)) (part-of (:place it)))]
                            {:root (or (some-> (:src it) (#(stands/root-person seen0 % {}))) (:holder it))
                             :place (:place it) :kind (f/fk (:kind it)) :level (if (= :row (:kind it)) 3 2)})))
-        said (atom {})]
-    (loop [line line0 [a & more] (sort-by :n (:acts hc)) out []]
+        said (atom {})
+        ;; harness round 2, road (b): a case on the base's own line gives no
+        ;; policy; the step reads it from its line as `runBase` does: one
+        ;; point at the start, one more after each taken act on the policy or
+        ;; a person's record or that changes the policy, and each act judged
+        ;; at the newest point (law 5, D10)
+        base? (= "base" (some-> (:line hc) name))]
+    (binding [*base-line* base?]
+     (loop [line line0 [a & more] (sort-by :n (:acts hc)) out []
+            policies (if base? [(policy-of line0)] policies)]
       (if (nil? a)
         out
-        (let [[_ lans ldig] (re-matches #"(\S+) \| (.*)" (get lean (str "run." (:n a)) "? | ?"))
+        (let [a (if base? (assoc-in a [:stamp :base] (dec (count policies))) a)
+              [_ lans ldig] (re-matches #"(\S+) \| (.*)" (get lean (str "run." (:n a)) "? | ?"))
               lv (let [[k v] (str/split (or lans "") #"\." 2)] (when (= "judged" k) (t/parse-verdict v)))
               note (atom {})
               da (assoc (d/d-act a) :harness a)
@@ -536,8 +664,16 @@
                   (let [e {:root (root-of (policy-at policies (:judged-at (last (:record line'))) ) (:items (case-of line policies)) a) :place (:place a)
                            :level (or (:level @note)
                                       (allowed/level (f-inputs line policies {:base 0}) (f/f-act a)))}]
-                    (swap! taken into (map #(assoc e :kind (f/fk (:kind %))) (:starts a)))))]
+                    (swap! taken into (map #(assoc e :kind (f/fk (:kind %))) (:starts a)))))
+              took? (= [:judged :taken] [(first ans) (second ans)])
+              pl (:place a)
+              policies' (if (and base? took?
+                                 (or (= :policy pl) (and (vector? pl) (= :rec (first pl)))
+                                     (not= (policy-of line') (policy-of line))))
+                          (conj policies (policy-of line'))
+                          policies)]
           (recur line' more
                  (conj out {:n (:n a) :act a :build text :lean lans
                             :build-digest (digest line') :lean-digest (some-> ldig lean-digest)
-                            :not-built (:not-built @note)})))))))
+                            :not-built (:not-built @note)})
+                 policies')))))))

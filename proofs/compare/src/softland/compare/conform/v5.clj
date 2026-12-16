@@ -31,22 +31,45 @@
 
 (defn- carry [m x] (get m x x))
 
+(def in-content
+  "The text of `ActId.inContent` (Core.lean:1349): how a voice's content names
+  the items the act it agrees to starts, by index alone (`Id.inAct`)."
+  "C.sys.P.sys.0")
+
+(declare carry-seats)
+
 (defn- carry-payload [m [k & more :as p]]
   (case k
-    :names (let [[content under] more]
+    ;; harness round 2 (build C's round 1): a content's own starts, and every
+    ;; name of one of them inside it, are `<inContent>#<i>`, as the machine
+    ;; reads a voice's content (`Start.inAct`); before, they kept the drawn
+    ;; number, so under `.v5` no voice agreed to an act that starts anything
+    :names (let [[content under] more
+                 own (reduce (fn [o [i st]] (if (contains? o (:id st)) o (assoc o (:id st) (str in-content "#" i))))
+                             {} (map-indexed vector (:starts content)))
+                 m' (merge m own)]
              [:names (-> content
                          (update :ends #(mapv (partial carry m) %))
-                         (update :starts (fn [ss] (mapv #(-> %
-                                                             (update :id (partial carry m))
-                                                             (update :src (partial carry m))
-                                                             (update :replaces (partial carry m)))
-                                                        ss))))
+                         (update :starts (fn [ss] (vec (map-indexed
+                                                        (fn [i st] (-> st
+                                                                       (assoc :id (str in-content "#" i))
+                                                                       (update :src (partial carry m'))
+                                                                       (update :replaces (partial carry m'))
+                                                                       (update :payload (partial carry-seats m'))))
+                                                        ss)))))
               (carry m under)])
     :body (let [[b] more]
             (if (= :owners (first b))
               [:body [:owners (update (second b) :seats
                                       (fn [ss] (mapv #(update % :id (partial carry m)) ss)))]]
               p))
+    p))
+
+(defn- carry-seats
+  "An owner state's seats carried; any other payload as it is."
+  [m p]
+  (if (and (= :body (first p)) (= :owners (first (second p))))
+    [:body [:owners (update (second (second p)) :seats (fn [ss] (mapv #(update % :id (partial carry m)) ss)))]]
     p))
 
 (defn- carry-start [m st]

@@ -36,7 +36,9 @@
 ;; ------------------------------------------------------------- the table
 
 (def f-kind {:ownerstate :owner-state :globalrule :global-rule :signinway :sign-in-way
-             :lendmax :lend-max :lanesby :lanes-by})
+             :lendmax :lend-max :lanesby :lanes-by
+             ;; run 5, harness round 2: edition 4's two kinds (D8) under F's names
+             :lanespace :lanes-pace :doordistances :door-distances})
 
 (defn fk [k] (get f-kind k k))
 

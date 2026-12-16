@@ -157,6 +157,73 @@
         out
         (let [h (one-history r i)] (recur (inc i) (+ total (count (:acts h))) (conj out h)))))))
 
+;; --------------------------- the base's first acts, drawn (harness round 2)
+
+(defn- road-b-template
+  "The base's first four acts as the machine writes them (its own history
+  `e4b-roadB4Twin`, from `machine pairs`): her first key, her seat and the
+  base's first owner state, her voice for the way, the way. Its `content`
+  lines (what the voice names) and its acts, by number."
+  []
+  (let [body (->> (str/split-lines (machine/pairs-text))
+                  (drop-while #(not= % "case pairs/e4b-roadB4Twin")) rest (take-while #(not= % "end")))]
+    {:contents (filter #(re-find #"^c(ontent|start) " %) body)
+     :acts (group-by #(parse-long (second (str/split % #" "))) (filter #(re-find #"^a(ct|start) " %) body))}))
+
+(defn- deploy-key-act
+  "An act of the deploy's outcome by person `q`: one key for herself in her
+  own record, signed with `key` or not."
+  [n q key]
+  (let [id (str "P.p" q "." (+ 700 n))]
+    [(str "act " n " id=" id " who=p" q " way=0 at=0 key=" (or key "-") " place=rec" q
+          " stamp=0.0.0 stands=- ends=- cause=- deploy=1")
+     (str "astart " n " id=" id "#0 kind=key holder=p" q " pay=num/" (+ (* 10 q) (if (= 1 q) 2 1))
+          " slot=- src=- hangs=0 replaces=-")]))
+
+(def base-groups
+  "The groups of drawn histories on the base's first acts, each counted on its
+  own: the first acts alone (1 to 4 of them, then acts drawn as level 2 draws
+  them), and three that ask the deploy's lock: a deploy act from another
+  sender, one after a sign-in way was held, and the first acts on a lane's
+  line (outside the base)."
+  [[:first-acts "the base's first acts (1 to 4), then 0 to 2 drawn acts"]
+   [:other-sender "the deploy's lock: a first key by another person after 1 to 4 first acts"]
+   [:after-way "the deploy's lock: a deploy act of the first owner after the way was started"]
+   [:outside "the deploy's lock: 1 to 4 first acts on a lane's line, outside the base"]])
+
+(defn- base-history [r i tl]
+  (let [group (g/pick r (mapv first base-groups))
+        k (if (= :after-way group) 4 (g/between r 1 4))
+        q (g/pick r [2 3 4])
+        text (concat [(str "case b" i)]
+                     (when (<= 3 k) (:contents tl))
+                     [(if (= :outside group) (str "line lane" (g/between r 1 3)) "line base")]
+                     (mapcat #(get (:acts tl) %) (range 1 (inc k)))
+                     (case group
+                       :other-sender (deploy-key-act (inc k) q nil)
+                       :after-way (deploy-key-act (inc k) 1 11)
+                       nil)
+                     ["q run run" "end"])
+        c (first (t/parse-cases (str/join "\n" text)))
+        parties (mapv t/person [1 q])
+        line0 (reduce model-after {:items [] :ended [] :record []} (sort-by :n (:acts c)))
+        n0 (count (:acts c))
+        m (if (= :first-acts group) (g/between r 0 2) 0)
+        extra (loop [j 1 line line0 out []]
+                (if (< m j)
+                  out
+                  (let [a (g/random-act r line {:n (+ n0 j) :v (+ 950 j) :fresh (+ 800 (* 10 j)) :parties parties
+                                                :parts [5 6]})]
+                    (recur (inc j) (model-after line a) (conj out a)))))]
+    (assoc c :acts (into (vec (:acts c)) extra) :group group)))
+
+(defn base-cases
+  "Histories drawn from the base's first acts as the core judges them
+  (`Reached.firstActs`, road (b)), each with its `:group`."
+  [seed n]
+  (let [r (g/rng (+ seed 23)) tl (road-b-template)]
+    (mapv #(base-history r % tl) (range n))))
+
 (defn run-all
   "Runs histories in batches and sorts the first differences by kind."
   [cases]
@@ -189,9 +256,13 @@
   in Backed what the machine lets through Backed, or the other way round."
   [[:sign-in "the sender signed in through a way the base does not hold at the act's own base point: the machine refuses it in Backed (laws 30 and 31); no build of B to F checks a sign-in, and since run 4 night N2 the step checks it itself (`join/signed-in?`, at the judging point), so a difference that fits this is one where the two read the policy at another point, or one asked before the sign-in"
     (fn [{:keys [a policies]}]
-      (let [policy (nth policies (min (get-in a [:stamp :base] 0) (dec (count policies))))]
-        (and (not (t/reaction? (:who a))) (not= :system (:who a))
-             (not (some #{(:way a)} (:ways policy))))))]
+      (when (seq policies)
+        (let [policy (nth policies (min (get-in a [:stamp :base] 0) (dec (count policies))))]
+          (and (not (:deploy a)) (not (t/reaction? (:who a))) (not= :system (:who a))
+               (not (some #{(:way a)} (:ways policy)))))))]
+   ;; harness round 2: road (b)
+   [:deploy "an act of the deploy's outcome (`deploy=1`, laws 16, 23, 31, 56): no build of B to F holds the deploy's lock; the step asks it itself (`join/signed-in?`, `join/first-seat?`), a stand-in for the store's door (brief A)"
+    (fn [{:keys [a]}] (:deploy a))]
    [:draft-live "an agent in its draft stands on its lend of the base's right to make lanes (law 55): the machine's Live lets that id through, D's Live (the step's) refuses an id the lane has not started: D's own (K309, D's half)"
     (fn [{:keys [a d hc]}] (and (str/includes? (str (:build d)) "refused.live") (not (str/includes? (str (:lean d)) "refused.live"))
                                 (d/draft-standing? hc a)))]

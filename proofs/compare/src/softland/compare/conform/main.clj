@@ -302,13 +302,12 @@
                             [:edition3v5 "edition 3, stated under Table.v5: judged here under Table.v3"]
                             [:edition4 "edition 4: the histories of Edition4Pairs.lean's guards"]
                             [:edition4v5 "edition 4, stated under Table.v5: judged here under Table.v3"]
+                            ;; harness round 2: the step runs the base's own
+                            ;; line (`join/run-history`, `*base-line*`)
+                            [:edition4base "edition 4, the base's own line (road (b)), the policy read from the line"]
                             [:false5 "_false: the histories of run 5's stage-3 _false theorems"]]
                  :when (seq (by k))]
-             (let [r (l2/run-all (by k))] (print-level-2 r label) r))
-        ;; road (b): the step has no base line yet (`join/policy-at` reads the
-        ;; case's `policy` lines), so these are counted, not compared
-        _ (println (str "  edition 4, the base's own line from the empty base (road (b)): "
-                        (count (by :edition4base)) " histories, not built in the step (not compared)"))]
+             (let [r (l2/run-all (by k))] (print-level-2 r label) r))]
     (sentence! 8 (every? (comp empty? :firsts) rs)
                "On every history of Pairs.lean that is stated for Table.v3, the step put together from the builds says what the Lean says after every act, and reaches the same state."))
   (let [gc (l2/generated-cases seed 10000)
@@ -331,6 +330,15 @@
       (doseq [[[ks c] n] (sort-by (comp - val) (frequencies (map (fn [f] [(vec (sort (:new (:case f)))) (:cause f)]) (:firsts rn))))]
         (println (str "      " n " " (str/join "+" (map name ks)) " / " (name c))))
       (println (str "  new kinds, acts not built, by kind: " (if (empty? (:not-built rn)) "none" (pr-str (:not-built rn))))))
+    ;; harness round 2: histories drawn from the base's first acts (road (b)),
+    ;; and those that ask the deploy's lock, each group counted on its own and
+    ;; not in this sentence's verdict
+    (let [bc (l2/base-cases seed 400)
+          by (group-by :group bc)]
+      (println (str "  the base's first acts, drawn: " (count bc) " histories from seed " seed
+                    ", counted on their own (not in the verdict)"))
+      (doseq [[k label] l2/base-groups :when (seq (by k))]
+        (print-level-2 (l2/run-all (by k)) (str "drawn, " label))))
     (sentence! 9 (empty? (:firsts rg))
                "On generated histories of 10,000 acts in all, the same; and the run prints how many acts were \"not built\", by kind.")))
 
