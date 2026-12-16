@@ -13,8 +13,8 @@
   first part over a ceiling: how deep its collections go, the length of
   each id and of each keyword of a value, the bits of each number, the
   trailing zeros of each decimal, and its bytes. The walk also stops at a
-  keyword that does not read back as itself (`over`). Each part that the walk
-  meets counts one byte at least, so the walk is bounded by the bytes
+  keyword that does not read back as itself (`over`). Each part that the
+  walk meets counts one byte at least, so the walk is bounded by the bytes
   ceiling whatever the thing holds, a thing with no end too. The walk keeps
   a stack of its own, hashes no part and makes no text: a number is read
   from the length of its bits, and a decimal's zeros from its lowest bit

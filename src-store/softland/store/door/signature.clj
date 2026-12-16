@@ -44,10 +44,10 @@
   have these y and no others.
 
   Why. With a public key of small order, a signature can be made without
-  the private key: for the key 01 and 31 zero bytes, the identity, the key's
-  own 32 bytes and 32 zero bytes are a signature that holds for every
-  digest, and the JDK takes the key (B7 of `R4/night/act-door-review.md`). No key that a
-  key generator makes is of small order."
+  the private key: for the key 01 and 31 zero bytes, the identity, the
+  key's own 32 bytes and 32 zero bytes are a signature that holds for every
+  digest, and the JDK takes the key (B7 of `R4/night/act-door-review.md`).
+  No key that a key generator makes is of small order."
   (mapv #(.parseHex (HexFormat/of) ^String %)
         ["0000000000000000000000000000000000000000000000000000000000000000"
          "0100000000000000000000000000000000000000000000000000000000000000"
