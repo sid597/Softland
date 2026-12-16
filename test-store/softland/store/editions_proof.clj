@@ -189,17 +189,26 @@
                  :starts [{:id 5 :kind :here}])]
         l  (e/run judged/empty-line h opts)
         at #(:judged-at (row-of l [:person.a %]))
+        ;; the base (law 5, D10): an act is judged at the newest point that
+        ;; exists; a taken act in the policy or a person's record adds the
+        ;; next; a refused one, or one in a part, adds none
         b  (e/run judged/empty-line
-                  [(assoc (act :person.a 6 :stamp {:base 2 :edition 0 :time 0}
-                               :starts [(row-start 6)])
-                          :position 9)]
-                  (assoc opts :base? true))]
+                  [(act :person.a 6 :stamp {:base 2 :edition 0 :time 0} :starts [(row-start 6)])
+                   (act :person.a 7 :place :policy :starts [{:id 7 :kind :sign-in-way}])
+                   (act :person.a 8 :place :policy)
+                   (act :person.a 9 :stamp {:base 4 :edition 0 :time 0} :starts [(row-start 9)])]
+                  (assoc opts :base? true))
+        bt #(:judged-at (row-of b [:person.a %]))]
     (and (= {:base 5 :edition 1} (at 1))
          (= {:base 5 :edition 2} (at 2))
          (= {:base 1 :edition 0} (at 3))
          (= {:base 0 :edition 0 :time 100} (at 4))
          (= {:base 7 :edition 0 :time 100} (at 5))
-         (= {:base 9 :edition 0} (:judged-at (row-of b [:person.a 6]))))))
+         (= {:base 0 :edition 0} (bt 6))
+         (= {:base 0 :edition 0} (bt 7))
+         (= {:base 1 :edition 0} (bt 8))
+         (= {:base 1 :edition 0} (bt 9))
+         (= 1 (:points b)))))
 
 ;; ---------------------------------------------------------------- sentence 5
 
@@ -564,15 +573,16 @@
   (assoc opts :editions {0 (stand-in (constantly #{7 8}) by-T)}))
 
 (defn run-base
-  "The base as `runBase` runs it: an act's position is one more than the
-  arrivals before it, and the policy at a base point is the base after that
-  many arrivals, or the newest."
+  "The base as `runBase` runs it with `pointsOnChange` off: every arrival
+  adds a point, and an act is judged at the newest point that exists (D10),
+  the base after the arrivals before it."
   [start acts by-T base?]
   (first
    (reduce (fn [[line pols] a]
              (let [policy-at #(nth pols (min % (dec (count pols))))
-                   o (assoc opts :base? base? :editions {0 (stand-in policy-at by-T)})
-                   l (e/step line (assoc a :position (count pols)) o)]
+                   o (assoc opts :base? base? :points-on-change? false
+                            :editions {0 (stand-in policy-at by-T)})
+                   l (e/step (assoc line :points (dec (count pols))) a o)]
                [l (conj pols (ways-of l))]))
            [start [(ways-of start)]]
            acts)))
@@ -740,6 +750,80 @@
                    (twice-the-same? judged/empty-line h random-opts))))
           (range 10000)))
 
+;; ---------------------------------------------------------------- sentence 17: the base's first acts (D1)
+
+(def deploy-kinds (assoc kinds :key {:sits :a-persons-record}))
+
+(defn deploy-opts [base?] (assoc opts :base? base? :kinds deploy-kinds))
+
+(def first-key (act A 1 :place [:record A] :starts [{:id 11 :kind :key :holder A}]))
+(defn seat-act [who pick o-id s-id & {:keys [slot] :or {slot [0 0]}}]
+  (act who pick :place :fixed-path
+       :starts [{:id o-id :kind :ownership :holder who}
+                {:id s-id :kind :owner-state :holder who :slot slot :holds {:seats {o-id 1}}}]))
+(def first-voice (act A 3 :place :fixed-path :starts [{:id 13 :kind :voice :holder A}]))
+(def first-way (act A 4 :place :policy :starts [{:id 7 :kind :sign-in-way}]))
+
+(defn s17 []
+  (let [o  (deploy-opts true)
+        ;; her first key, her seat and the base's first owner state, her
+        ;; voice, the first sign-in way: all four taken
+        ok (verdicts judged/empty-line [first-key (seat-act A 2 21 22) first-voice first-way] o)
+        ;; once a way has been started the lock is closed for good: a new
+        ;; owner state into an empty slot that names none is refused
+        closed (verdicts judged/empty-line
+                         [first-key first-way (seat-act A 2 21 22)] o)
+        ;; only the base's first owner: B's seat after A's key
+        other  (verdicts judged/empty-line [first-key (seat-act B 2 21 22)] o)
+        ;; not in a lane, and not with no first key
+        lane   (verdicts judged/empty-line [first-key (seat-act A 2 21 22)] (deploy-opts false))
+        no-key (verdicts judged/empty-line [(seat-act A 2 21 22)] o)
+        ;; the first owner act ends nothing and starts only her seat and its state
+        three  (verdicts judged/empty-line
+                         [first-key (update (seat-act A 2 21 22) :starts conj
+                                            {:id 23 :kind :voice :holder A})] o)]
+    (and (= [T T T T] ok)
+         (= [T T [:refused :slot]] closed)
+         (= [T [:refused :slot]] other)
+         (= [T [:refused :slot]] lane)
+         (= [[:refused :slot]] no-key)
+         (= [T [:refused :slot]] three))))
+
+;; ---------------------------------------------------------------- sentence 18: which line (D2)
+
+(defn id-lane [id] (when (vector? id) (get id 2)))
+(defn lane-act [who pick lane & {:as m}]
+  (sent (merge (act who pick :starts [(row-start (+ 900 pick))]) {:id [who pick lane]} m)))
+
+(defn s18 []
+  (let [o     (assoc opts :id-lane id-lane)
+        five  (assoc o :lane 5)
+        a1    (lane-act A 1 5)
+        a2    (lane-act A 2 0)
+        lane5 (e/run judged/empty-line [a1 a2] five)]
+    (and (= [T [:refused :lane]] (verdicts judged/empty-line [a1 a2] five))
+         ;; the refused id is used, and the record is read before the lane
+         (= [:again [:refused :lane]] (answer lane5 a2 five))
+         (= [:used] (answer lane5 (lane-act A 2 0 :place [:part 2]) five))
+         ;; the base holds the code's constant
+         (= [[:refused :lane] T] (verdicts judged/empty-line [a1 a2] (assoc o :base? true)))
+         ;; a line that does not say reads its first taken picked id; a
+         ;; refused act sets no lane
+         (= [[:refused :slot] T [:refused :lane]]
+            (verdicts judged/empty-line
+                      [(lane-act A 3 6 :starts [(row-start 930) (row-start 931)]) a1 a2] o))
+         ;; a caused id, or none, is not asked
+         (= [T T] (verdicts judged/empty-line [a1 (act A 4 :starts [(row-start 940)])] five)))))
+
+;; ---------------------------------------------------------------- sentence 19: everyone (D6)
+
+(defn s19 []
+  (let [give (act A 1 :starts [{:id 50 :kind :given :holder :everyone :holds {:part 1 :see true}}])
+        mine (act A 2 :starts [{:id 51 :kind :given :holder A :holds {:part 1 :see true}}])
+        on   (fn [pick src] (act B pick :stands-on [src] :starts [(row-start (+ 60 pick))]))]
+    (= [T T T [:refused :live]]
+       (verdicts judged/empty-line [give mine (on 3 50) (on 4 51)] opts))))
+
 ;; ---------------------------------------------------------------- the copies with one rule taken out
 
 (defn named-latest-copy
@@ -768,7 +852,11 @@
        ["the later stamp is taken whole, not coordinate by coordinate"
         {#'e/later-of (fn [a b] (cond (nil? b) a (nil? a) b (>= (:base a 0) (:base b 0)) a :else b))}]
        ["the base judges at the stamp, not at the position"
-        {#'e/judging-point (let [f @#'e/judging-point] (fn [l a o] (f l a (assoc o :base? false))))}]]
+        {#'e/judging-point (let [f @#'e/judging-point] (fn [l a o] (f l a (assoc o :base? false))))}]
+       ["a base act is stamped one past the newest point (D10)"
+        {#'e/base-point (fn [l] (inc (or (:points l) 0)))}]
+       ["every base act adds a point"
+        {#'e/adds-a-point? (constantly true)}]]
    5  [["a taken act moves every clock"
         {#'e/move-clock (fn [reached place point]
                           (into {} (map (fn [[k v]] [k (e/later-of v point)]))
@@ -816,7 +904,16 @@
        ["with none set, a chain has no maximum"
         {#'e/defaults (assoc e/defaults :max-causes Long/MAX_VALUE)}]
        ["the stamp of a cause is believed" {#'e/cause-true-to-the-line? (constantly true)}]
-       ["a reaction's act may sit anywhere" {#'e/cause-in-its-place? (constantly true)}]]})
+       ["a reaction's act may sit anywhere" {#'e/cause-in-its-place? (constantly true)}]]
+   17 [["the base's first owner state must name one" {#'e/first-seat? (constantly false)}]
+       ["the deploy's lock never closes" {#'e/deploy-open? (fn [_ in] (boolean (:base? in)))}]]
+   18 [["the lane is not asked" {#'e/lane-fault? (constantly false)}]
+       ["a line that does not say reads no lane"
+        {#'e/line-lane (fn [_ {:keys [base? lane base-lane]}] (cond base? base-lane (some? lane) lane))}]
+       ["the lane is asked before the record"
+        {#'judged/held (let [f @#'judged/held]
+                         (fn [l i] (when-not (and (vector? i) (some? (get i 2))) (f l i))))}]]
+   19 [["a give to everyone is stood on only by its holder" {#'live/everyone ::nobody}]]})
 
 ;; ---------------------------------------------------------------- the run
 
@@ -836,7 +933,10 @@
    [13 "An act that starts nothing and ends nothing is refused." s13]
    [14 "A stored reaction's act whose id is not made from its cause, whose chain is longer than the maximum, which sits outside the place of its cause with no release, or whose stamp is not true to an act that the line itself holds, is refused; a person's act that carries a cause is refused; with no maximum set, the maximum is the machine's 8." s14]
    [15 "The histories of `Pairs.lean` for `theStateOnlyGrows`, `anIdStartsOnce`, `theFixedPathIsNotTheSendersChoice`, `anEndSitsWhereWhatItEndsSits`, `anActAddsOneItemToASlot` and `theBaseAtItsOwnPositionDoesNot` give the answers the Lean gives." s15]
-   [16 "On 10,000 generated histories, sentences 3, 5 and 7 hold after every act." s16]])
+   [16 "On 10,000 generated histories, sentences 3, 5 and 7 hold after every act." s16]
+   [17 "In the base, while it has never started a sign-in way, its first owner (the holder of its first item, a key) may start her seat and the base's first owner state in one act that names no state; not once a way was started, not from anyone else, not in a lane, not with no first key, not with a third start." s17]
+   [19 "An item held by everyone is stood on by any sender; an item held by another person is not." s19]
+   [18 "A picked id that holds another lane than the line's (the base's constant, the lane's number, or, unsaid, the lane of its first taken picked id) is refused in the code's name and uses its id; the record is read first; a caused id is not asked." s18]])
 
 (defn- holds? [f]
   (try (boolean (f)) (catch Throwable _ false)))
@@ -858,6 +958,7 @@
     (println)
     (println (str (count (filter true? passed)) " of " (count sentences) " passed; "
                   (count (filter second red)) " of " (count red) " copies went red, covering "
-                  (count (set (map first (filter second red)))) " of the 14 sentences."))
+                  (count (set (map first (filter second red)))) " of the " (count reds)
+                  " sentences that have copies."))
     (shutdown-agents)
     (System/exit (if (and (every? true? passed) reds-ok) 0 1))))

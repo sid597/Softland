@@ -40,6 +40,11 @@
   owner state, `:owner-state` this code's own."
   #{:owner-state :ownerstate :voice})
 
+(def everyone
+  "The party that is everyone (law 24, edition 4's D6): an item it holds, a
+  give to everyone, is stood on by any sender (the machine's `liveWith`)."
+  :everyone)
+
 (defn stood-on-live?
   "Each id the act stands on stands, and is not a row: an act stands on a
   right, a hand, a voice, an ownership or the owner state, never on a row
@@ -57,6 +62,7 @@
                        (and (not= :row (:kind it))
                             (or (nil? (:slot it)) (latest-of-slot? line it))
                             (or (= (:sender act) (:holder it))
+                                (= everyone (:holder it))
                                 (contains? anyones (:kind it))))))))
           (:stands-on act)))
 
