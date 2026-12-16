@@ -534,7 +534,11 @@
     :softland.store/release :softland.store/hold})
 
 (def ^:private rights
-  "A permission's three rights, each true or false, false when left out."
+  "A permission's three rights, each true or false, false when left out.
+  `:give` passes the holder's rights to a named party: a person, an agent
+  or a run. Giving to everyone is apart from it, and only an owner gives to
+  everyone: that is a gate's rule (law 24; sitting 3, line 7), and this
+  list of fields holds no place that lets a holder who is no owner do it."
   [[:see   [:enum true false] {:optional true :default false}]
    [:write [:enum true false] {:optional true :default false}]
    [:give  [:enum true false] {:optional true :default false}]])
