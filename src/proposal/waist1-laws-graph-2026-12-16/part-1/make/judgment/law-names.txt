@@ -1,0 +1,61 @@
+# A short name for each law, for a card. The names are this session's, not the page's.
+# A law with no line here gets its first sentence.
+1: a line only grows
+2: every act is judged once, and kept
+3: lanes have no order; what a verdict reads
+4: a second run gives the same tables
+5: the door's five stamps
+6: an old act keeps its answer
+7: each part's clock: the point an act is judged at
+8: what comes from outside is sealed into a line
+9: the base's policy reaches every lane
+11: one small interpreter, with a bounded cost
+12: where the interpreter runs
+13: a stored rule can only refuse
+14: an index fold never refuses or delays a write
+15: the gate makes no calls out
+16: only a person is an owner
+17: the owner act, the close, weights and T
+18: an owner act is judged by the state it leaves
+19: where limits and stored rules apply, and nowhere else
+20: a closed lane
+21: the silence timer
+22: a change to the base's policy takes T
+23: the first owner; `:system` owns nothing
+24: a permission comes only from someone who holds it
+25: what is lent only narrows, and falls with its lender
+26: a give stands; every permission has its own id
+27: removing an owner ends her ownership only
+28: what an owner holds; who may end a permission
+29: see and write, per part
+30: a sign-in way is stored code in the base
+31: a token or an email never enters a line
+32: key signatures on the fixed path
+33: several keys are one voice
+34: where a fact sits
+35: a part is read whole
+36: numbers per part; what a writer may learn
+37: a part is served only to those who may see it
+38: three states of a row
+39: `:replaces`, a stale write and a conflict
+40: who reads a refused act
+41: reactions outside and inside
+42: a stored reaction is a party that was lent to
+43: one count for every party
+44: a chain of causes, and of lends, has a maximum
+45: stored code writes only where it read
+46: bytes beside the line
+47: who may erase bytes
+48: only two stores can erase
+49: the code's ceilings; the door turns a flood away
+50: a lane's limits, under the base's cap
+51: no lifetime total
+52: which owner powers take T
+53: voices: how an act that takes T passes
+54: an act's id, used once; ids of items
+55: who may make a lane
+56: the policy and a person's keys are kinds of their own
+57: an act has one place
+58: what the laws assume of a door
+59: an act names what it stands on
+60: whose agent an agent is

@@ -1,0 +1,20 @@
+# Section L's open lines that name no law, and the questions for sitting 3: which laws each
+# is a point of. Drawn by this session from the line's own words.
+
+open: different kinds of seat that vote on different things || laws: 17 || why: law 17 gives a lane one T; the line says one T cannot say it
+open: a stored rule that reads only its sender's own earlier acts || laws: 13 || why: law 13 says what a stored rule may read
+open: what the owner tool shows before a voice is given || laws: 53, 28 || why: a voice is law 53's; what a new owner will be able to read is law 28's
+open: who may send an act that takes T once its voices are in || laws: 53 || why: law 53 says a voice is used up by the act it lets through, whoever sends that act
+open: where an act that takes T sits, other than the owner act and the close || laws: 17, 52 || why: law 17 says it is not decided; law 52 lists the other acts that take T
+
+sitting-3: 1 || laws: 23, 16 || why: the base's first owner is law 23's and law 16's exception
+sitting-3: 2 || laws: 5, 31 || why: the sign-in outcome is one of the door's five stamps (law 5) and all of a sign-in that enters a line (law 31)
+sitting-3: 3 || laws: 39 || why: `:based-on` is law 39's
+sitting-3: 4 || laws: 53, 54 || why: what a voice agrees to is law 53's; an item's id from its place in the act is law 54's
+sitting-3: 5 || laws: 24, 28 || why: giving to everyone is a give, which needs the right to give (law 24); his rulings of 26 to 28 November stand behind laws 24 and 28
+sitting-3: 6 || laws: 50, 9 || why: a lane's numbers are its limits under the base's cap (law 50), numbers under the code's ceilings in the policy (law 9)
+sitting-3: 7 || laws: 49 || why: how long the door may work on one thing is a ceiling of the code
+sitting-3: 8 || laws: 53 || why: the question is about a voice
+sitting-3: 9 || laws: 4, 3 || why: the number of tasks and the readers' copy of the base are how law 4's second run and law 3's read of the base are built (section L, inside the Path-2 calls)
+sitting-3: 10 || laws: 24, 25 || why: a lend rule is about what may be lent and to whom
+sitting-3: 11 || laws: 47, 43 || why: K318 sets law 47's "writer" against law 43's person

@@ -1,0 +1,57 @@
+# The question each section answers. The headings are the page's; the questions are this
+# session's wording, and they are what a reader sees first.
+
+section: A
+name: The record
+question: What does a line keep, and can everything else be made again from it?
+
+section: B
+name: Judging
+question: By what, and as of when, is an act judged?
+
+section: C
+name: Stored code
+question: What may code that is stored as data do inside the gate?
+
+section: D
+name: Owners — the fixed path
+question: How do a lane's owners decide together, and can any of them take it from the others?
+
+section: E
+name: Permissions
+question: Where does a right come from, how far does it reach, and who can end it?
+
+section: F
+name: Identity
+question: How does the gate know who sent an act, and whose agent an agent is?
+
+section: G
+name: Parts and reading
+question: Who reads what, and what may someone learn of what she cannot see?
+
+section: H
+name: Reactions
+question: What may agents, runs and stored reactions do, and who answers for them?
+
+section: I
+name: Beside the lines
+question: What can be erased from a store that never erases, and by whom?
+
+section: J
+name: Limits
+question: What bounds one act, one party and one door, and what is left without a bound?
+
+section: S
+name: The dual game and silence
+question: Who can block a change, and does a removal by silence change who can?
+at: LEAN/S_DualSilence.lean ~ ## The dual game and silence
+
+section: T
+name: Non-escalation
+question: Can anyone come to hold more than she was given, or pass what takes T without the voices?
+at: LEAN/T_NonEscalation.lean ~ No set of owners whose voices do not win
+
+section: U
+name: Non-interference
+question: Does what a person may not see change anything she reads, or any verdict she gets?
+at: LEAN/U_NonInterference.lean ~ that differ only in what others wrote into parts that a person may not see

@@ -1,0 +1,63 @@
+# The Path-2 builds: which laws each brief names, and where each build stands.
+# The state of a branch is not read from git: it is what the pages named here say.
+
+build: A || branch: path2/act-door || head: 48550e64 || at: R5/START-sitting-3.md ~ `A2a` is **done**
+title: the act's form, its ids, its digests, and what the door does before the depot
+state: built on its branch, not merged; reviewed on 16 December as ready for H after eight named changes; the first part of those changes is done, the second waits on sitting 3 || built: yes || merged: no || at: NOW ~ ready for H after eight named changes
+laws: 5, 34, 38, 39, 42, 57, 59 || for: the act's form || at: R4/builds/A.md ~ **1. The act's form** (laws 5, 34, 38, 39, 42, 57, 59
+laws: 54, 55, 60 || for: the ids || at: R4/builds/A.md ~ **3. The ids** (laws 54, 55, 60
+laws: 29, 53, 54 || for: the two digests || at: R4/builds/A.md ~ **4. The two digests** (laws 29, 53, 54
+laws: 5, 31 || for: the door's stamps || at: R4/builds/A.md ~ **5. The stamps** (laws 5, 31
+laws: 49 || for: the ceilings before the depot || at: R4/builds/A.md ~ **6. The ceilings** (law 49
+laws: 32, 33 || for: the signature check || at: R4/builds/A.md ~ **7. The signature** (laws 32, 33
+laws: 55, 58 || for: the door's pacing || at: R4/builds/A.md ~ (laws 55, 58): given what a person has sent in a window
+
+build: B || branch: path2/stands || head: 32b304ff || at: NOW ~ mended in run 3 (`32b304ff`)
+title: whether a permission stands, what it lets its holder do, and who may end it
+state: built on its branch, not merged; its sentence of the harness passes || built: yes || merged: no || at: R4/gate-2.md ~ PASSED 1, 2, 3 (B), 4 (C), 5 (D), 6 (E), 10, 11
+laws: 24-29, 43-45, 47 || at: R2/builds/B.md ~ section E (laws 24 to 29) with laws 43 to 45
+
+build: C || branch: path2/voices || head: 5a4b4dac || at: R5/V-report.md ~ After (C at `5a4b4dac`)
+title: the owner state, voices, acts that take T, silence, and a person's signing keys
+state: built on its branch, not merged; mended on 16 December so that an "I am here" and a challenge stand on an ownership the act names; its sentence of the harness passes || built: yes || merged: no || at: R5/V-report.md ~ Sentence 4, C's 10,000 cases
+laws: 16-23, 52, 53, 32, 33, 56 || at: R2/builds/C.md ~ section D (laws 16 to 23, 52, 53) with laws
+
+build: D || branch: path2/line-editions || head: 79eb5719 || at: NOW ~ mended in run 3 (`79eb5719`)
+title: the line's record, an act id used once, a clock for each place, the rules editions, and Live
+state: built on its branch, not merged; its sentence of the harness passes || built: yes || merged: no || at: R4/gate-2.md ~ PASSED 1, 2, 3 (B), 4 (C), 5 (D), 6 (E), 10, 11
+laws: 1-9, 54, 39, 42, 44, 45, 57 || at: R2/builds/D.md ~ sections A and B (laws 1 to 9 and 54) with
+
+build: E || branch: path2/read-cover-fence || head: d0e6e351 || at: NOW ~ mended in run 3 (`d0e6e351`)
+title: what a read gives, through layers, and what a live read is pushed
+state: built on its branch, not merged; its sentence of the harness passes || built: yes || merged: no || at: R4/gate-2.md ~ PASSED 1, 2, 3 (B), 4 (C), 5 (D), 6 (E), 10, 11
+laws: 34-40 || at: R2/builds/E.md ~ section G (laws 34 to 40)
+
+build: F || branch: path2/allowed-intents || head: 4de9b0f4 || at: R4/next-edition.md ~ from build F's report (`4de9b0f4` on `path2/allowed-intents`)
+title: the table of kinds, what can refuse an act that has standing, and intents
+state: built on its branch, not merged; its sentence of the harness fails on its table alone: it holds two kinds the machine's table lacks || built: yes || merged: no || at: R4/gate-2.md ~ 7 (F) FAILED on its table alone
+laws: 9, 13-15, 19, 20, 39, 43, 49-52, 55 || at: R2/builds/F.md ~ laws 9, 13 to 15, 19, 20, 39, 43, 49 to 52
+
+build: G || branch: path2/conformance || head: aef61567 || at: R5/V-report.md ~ Commit on `path2/conformance`:
+title: the harness that holds the store's code against the machine in Lean
+state: built on its branch, not merged; it checks the other builds and holds no law itself || built: yes || merged: no || at: R2/builds/G.md ~ Build the harness that puts the same cases through both sides and compares
+
+build: H || branch: path2/module || at: R4/builds/H.md ~ Build the store's Rama module so that it does what `proofs/LAWS.md` asks
+title: the store's module on Rama under the laws of Waist 1
+state: designed and probed, not built: the build waits on Sid's yes to the design, his number of tasks and A to F merged || built: no || merged: no || at: NOW ~ The build is run 5: it waits on Sid's yes to the design
+laws: 2, 3, 4, 6, 7 || drawn: yes || for: one event for each act on its lane's task, the base read at the judging point, every shipped edition kept, a second run giving the same tables || at: R4/builds/H.md ~ every act judged once in one event on its lane's task
+
+sentence: 3 || says: build B against the machine, function by function || result: passed || builds: B || of: B || at: R4/gate-2.md ~ PASSED 1, 2, 3 (B), 4 (C), 5 (D), 6 (E), 10, 11 || at: R5/V-report.md ~ 1–3, 5, 6, 8, 10, 11 PASSED; 7 FAILED on F's table alone
+
+sentence: 4 || says: build C against the machine, function by function || result: passed, 0 of 67,468 questions answered otherwise (16 December, C at 5a4b4dac) || builds: C || of: C || at: R5/V-report.md ~ Sentence 4, C's 10,000 cases
+
+sentence: 5 || says: build D against the machine, function by function || result: passed || builds: D || of: D || at: R4/gate-2.md ~ PASSED 1, 2, 3 (B), 4 (C), 5 (D), 6 (E), 10, 11 || at: R5/V-report.md ~ 1–3, 5, 6, 8, 10, 11 PASSED; 7 FAILED on F's table alone
+
+sentence: 6 || says: build E against the machine, function by function || result: passed || builds: E || of: E || at: R4/gate-2.md ~ PASSED 1, 2, 3 (B), 4 (C), 5 (D), 6 (E), 10, 11 || at: R5/V-report.md ~ 1–3, 5, 6, 8, 10, 11 PASSED; 7 FAILED on F's table alone
+
+sentence: 7 || says: build F against the machine, function by function || result: failed on its table alone: 0 of 60,000 questions answered otherwise; F holds the door's pace of making lanes (law 55) and the door's distances (law 58), which the machine's table lacks || builds: F || of: F || at: R4/gate-2.md ~ 7 (F) FAILED on its table alone
+
+sentence: 8 || says: the builds joined into one step, against the machine's run, on the recorded histories || result: passed, 0 of 463 (16 December) || builds: G || joins: B, C, D, E, F || at: R5/V-report.md ~ sentence 8 PASSED, 0 of 463
+
+sentence: 9 || says: the builds joined into one step, against the machine's run, on generated histories || result: passed, 0 of 906 and 0 of 255 (16 December) || builds: G || joins: B, C, D, E, F || at: R5/V-report.md ~ **PASSED: 0 of 906, 0 of 255**
+
+sentence: 11 || says: the act door, brief A's build at 945f0dda || result: passed || builds: A || of: A || at: R4/gate-2.md ~ PASSED 1, 2, 3 (B), 4 (C), 5 (D), 6 (E), 10, 11

@@ -1,0 +1,67 @@
+graph.mira.jsonld, made from commit 4e46799fd815610ff3cd06dbc0fc389f1193a3e2
+nodes 612, ties 1747
+
+By kind:
+     17  AskedQuestion (Question)
+      8  Build (Entity)
+      1  CoreEdition (Entity)
+     27  CoreRequest (Request)
+     91  Finding (Evidence)
+     59  Law (Claim)
+     31  OpenQuestion (Question)
+      6  Protocol
+     58  Scenario (Claim)
+     13  SectionQuestion (Question)
+     13  SourceDocument
+    121  Statement (Claim)
+      1  StoreAsBuilt (Entity)
+     15  Study
+     81  Want (Claim)
+     70  Word (Evidence)
+
+By relation (all / the source states it / drawn by this session):
+    144 /   118 /    26  addresses
+      7 /     7 /     0  follows
+    154 /     0 /   154  grounds
+     80 /    75 /     5  implements
+     43 /    43 /     0  observationBase
+    185 /    74 /   111  opposes
+     27 /    27 /     0  request_for
+     62 /    62 /     0  request_target
+    161 /   161 /     0  sourceDocument
+    341 /   335 /     6  states
+    472 /   304 /   168  supports
+     68 /    68 /     0  textRefersToNode
+      3 /     3 /     0  used
+
+CHECKS
+1. Laws on the page: 59 (1 to 60, without [10]); removed and given no node: [10].
+2. Tags that could not be read: none.
+3. Statements in Laws/*.lean: 121; by LawsCheck: 95 proved, 10 proved false, 16 stuck. R4/gate-2.md prints: 95 proved, 10 proved false, 16 stuck, of 121. Agrees.
+   Per file (proved/false/stuck): A 9/0/0 · B 9/1/1 · C 6/0/1 · D 22/4/5 · E 13/0/1 · F 10/0/3 · G 15/0/1 · H 2/1/1 · I 3/0/2 · J 1/1/1 · S 5/0/0 · T 0/1/0 · U 0/2/0
+4. The breaker's last round (R4/check-neon-3.md): {'holds': 74, 'not read': 12, 'weak': 20, 'settled': 15}; its summary says 109 read, 20 weak, 74 hold, 15 settled. Breaks read: 20.
+5. Laws that no statement's comment opens with: [8, 14, 15, 27, 31, 41].
+   Laws that no statement's comment names at all: [8, 14, 27, 31, 41]. R4/forms.md gives as not stated: 8, 14, 15, 31, 41 (and law 27 as stated only in Statements.lean, outside LawsCheck).
+6. Statements whose comment opens with no law: ['aWellMadeStateStaysWellMade'].
+7. The tables of his words against the tags on the laws (a law in the table's column but without the tag, or the other way):
+   Q16: table [9, 21, 22, 53, 54, 55]; tags [9, 17, 21, 22, 53, 54, 55]; only in the table []; only in tags [17]
+8. Approved statements with no tie to a law (47 of 81): F3 S1 S10 S11 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S27 S3 S36 S37 S38 S39 S4 S41 S42 S44 S47 S5 S51 S52 S53 S54 S56 S57 S58 S6 S60 S61 S62 S63 S64 S65 S67 S68 S7 S75 S76 S8 S9
+9. Laws that no build's brief names: [11, 12, 30, 41, 46, 48].
+10. Laws with no decision, approved statement or earlier ruling of his behind them: [].
+11. Laws by Lean level:
+    stated and proved: 18: [1, 2, 3, 4, 5, 6, 11, 12, 16, 23, 29, 30, 34, 38, 49, 57, 58, 60]
+    proved, under a wider statement that is false on another law's point: 7: [7, 24, 35, 36, 39, 54, 55]
+    not stated: 6: [8, 14, 15, 27, 31, 41]
+    stated, not all proved: 19: [9, 13, 18, 19, 21, 22, 25, 26, 28, 32, 33, 37, 42, 45, 46, 47, 48, 52, 56]
+    a statement of it is proved false: 9: [17, 20, 40, 43, 44, 50, 51, 53, 59]
+12. Scenarios: 58; unwanted 38, wanted 14, not judged 6; proposed (no finding) 20; unwanted and shown on the store as built 8; unwanted and shown on the frozen core 4.
+13. Laws with no scenario: [12, 19, 41, 57].
+14. Every tie has a place: True. Every node has a place: True.
+
+NOTES
+  - open question with no law: the number of tasks. Rama cannot change it after launch. Brief H takes it from R
+  - open question with no law: how a lane changes its speed after it is made (28 Nov, not built);
+  - open question with no law: a root in the policy with a proof on the act, in place of each task holding the 
+  - no study grounds finding:a line of the laws
+  - no study grounds finding:a review finding
+  - no study grounds finding:a planned attack
