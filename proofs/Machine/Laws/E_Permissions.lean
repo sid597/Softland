@@ -20,26 +20,58 @@ and gives or lends a right to a person comes from a right that its sender
 holds and that carries the right to give. `noStartExceedsItsSource` says that
 the new right is no wider; this says that the source may be passed on at all,
 as it stands now: narrowed and capped up its chain (`rightNow`, laws 25, 26).
-A lend to an agent (law 60) is not said here. Claimed for `Table.v5`. -/
+A lend to an agent (law 60) is not said here. Run 5 (D6, the sixth pass's
+law 24): "a permission comes only from someone who holds it", and a person
+holds what everyone holds (`Item.heldBy`), so the source is held by her or by
+everyone; a give to everyone is `onlyAnOwnerGivesToEveryone`. Claimed for
+`Table.v5`. -/
 def passingARightToAPersonNeedsTheRightToGive : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
     ∀ st ∈ a.starts, (st.kind = .given ∨ st.kind = .lent) → st.holder.isPerson = true →
       ∃ it q, it ∈ l.state.started ∧ st.src = some it.id ∧ it.id ∈ a.standsOn ∧
-        it.holder = a.sender.who ∧ stands l.state.started l.state.ended it.id = true ∧
+        it.heldBy a.sender.who = true ∧ stands l.state.started l.state.ended it.id = true ∧
         rightNow l.state.started it a.place = some q ∧ q.give = true
+
+/-- Law 24 (sixth pass, 3rd line 7). "The right to give reaches named parties.
+Giving to everyone is apart from it: until a permission can carry that, only an
+owner gives to everyone." New in run 5 (D6). A give, a lend or a release to
+everyone that is taken at a reached line comes from a live ownership of its
+sender's own, which she names, and whose right now on the act's place carries
+the right to give: a permission's right to give, however wide, does not reach
+everyone. A lend passes a right as a give does (law 24's first statement reads
+both), so a lend to everyone from a permission is the right to give reaching
+everyone, which the law's words refuse (the breaker's break 1, run 5). Whether
+an owner may lend to everyone the law does not say (the map's D6 refuses every
+lend to everyone; row 1 for the ledger): this pins only that what is taken
+comes from an owner, so it holds of a core that opens an owner's lend later.
+Claimed for `Table.v5`. -/
+def onlyAnOwnerGivesToEveryone : Prop :=
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    judge Table.v5 b l.state a = .taken →
+    ∀ st ∈ a.starts, (st.kind = .given ∨ st.kind = .lent ∨ st.kind = .release) →
+      st.holder = .everyone →
+      ∃ o q, o ∈ l.state.started ∧ st.src = some o.id ∧ o.id ∈ a.standsOn ∧
+        o.kind = .ownership ∧ o.holder = a.sender.who ∧
+        stands l.state.started l.state.ended o.id = true ∧
+        rightNow l.state.started o a.place = some q ∧ q.give = true
 
 /-- Laws 16, 25. "Agents, runs and stored reactions only borrow." An act that
 is taken at a reached line gives a right, starts an ownership, hands a piece
 of the policy and gives the right to make lanes only to a person; and what it
 lends, a release among it, hangs on the id it comes from. So whatever an
-agent, a run or a stored reaction holds falls with its source. Claimed for
-`Table.v5`. -/
+agent, a run or a stored reaction holds falls with its source. Run 5 (D6,
+law 24): a give may go to everyone, which reaches persons only
+(`Item.heldBy`: agents, runs and stored reactions do not hold it), so a give
+goes to a person or to everyone. Law 16 at the sixth pass: the base's first
+acts are judged (D1), so the base's first ownership is among what this reads.
+Claimed for `Table.v5`. -/
 def agentsRunsAndReactionsOnlyBorrow : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
     ∀ st ∈ a.starts,
-      ((st.kind = .given ∨ st.kind = .ownership ∨ st.kind = .hand ∨ st.kind = .maker) →
+      (st.kind = .given → st.holder.isPerson = true ∨ st.holder = .everyone) ∧
+      ((st.kind = .ownership ∨ st.kind = .hand ∨ st.kind = .maker) →
         st.holder.isPerson = true) ∧
       ((st.kind = .lent ∨ st.kind = .release) → st.hangs = true ∧ st.src.isSome = true)
 
@@ -79,20 +111,34 @@ on a live ownership of her own. That each of the four can is
 lets a giver end a give after her own permission has ended. Run 3's pending
 marks are settled: law 52 lists "end an ordinary permission" among one
 owner's defaults, and law 59 says an act names what it stands on (P18).
-Claimed for `Table.v5`. -/
+Run 5 (D6): "its giver" is the giver the line keeps (`it.giver`, law 26),
+who held what she gave from, alone or as one of everyone (`Item.heldBy`);
+holding a give everyone holds does not make her the giver of what another
+gave from it. Run 5 (D7): a taken act also ends what it used up, which it
+does not name; a use is not law 28's end (laws 26, 29: a cover of one exact
+act lets that act through once), so the second half says that a permission
+the step ends and the act does not name is a cover of this one act, which the
+act stands on or which sits above what it stands on: nothing else ends a
+permission unnamed. Claimed for `Table.v5`. -/
 def aPermissionIsEndedByOneOfFour : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act) (e : Id) (it : Item),
     nextActAt Table.v5 b l a →
-    judge Table.v5 b l.state a = .taken → e ∈ a.ends → find l.state.started e = some it →
+    judge Table.v5 b l.state a = .taken → find l.state.started e = some it →
     it.kind.isRight = true →
-    it.holder = a.sender.who ∨
-    (it.kind = .given ∧ ∃ g x, it.src = some g ∧ g ∈ a.standsOn ∧
-      find l.state.started g = some x ∧
-      x.holder = a.sender.who ∧ stands l.state.started l.state.ended g = true) ∨
-    (∃ j ∈ ancestors l.state.started true (l.state.started.length + 1) e, j ∈ a.standsOn ∧
-      stands l.state.started l.state.ended j = true ∧
-      ∃ x, find l.state.started j = some x ∧ x.holder = a.sender.who) ∨
-    ownsLive l.state a
+    (e ∈ a.ends →
+      it.holder = a.sender.who ∨
+      (it.kind = .given ∧ it.giver = some a.sender.who ∧ ∃ g x, it.src = some g ∧
+        g ∈ a.standsOn ∧ find l.state.started g = some x ∧
+        x.heldBy a.sender.who = true ∧ stands l.state.started l.state.ended g = true) ∨
+      (∃ j ∈ ancestors l.state.started true (l.state.started.length + 1) e, j ∈ a.standsOn ∧
+        stands l.state.started l.state.ended j = true ∧
+        ∃ x, find l.state.started j = some x ∧ x.holder = a.sender.who) ∨
+      ownsLive l.state a) ∧
+    (e ∉ a.ends → e ∉ l.state.ended → e ∈ (step Table.v5 b l.state a).1.ended →
+      (e ∈ a.standsOn ∨
+        ∃ i ∈ a.standsOn, e ∈ ancestors l.state.started true (l.state.started.length + 1) i) ∧
+      ∃ r p d, rightNow l.state.started it a.place = some r ∧ r.covers = .exact p d ∧
+        r.reaches (Table.v5.idsOf a) = true)
 
 /-- Law 28. "A permission can be ended by its holder, by its giver while the
 permission she gave it from still stands, by a lender above it and, if it is an
@@ -105,21 +151,24 @@ id that is not there (`hiddenIsMissing`, law 59), so a giver who could not see
 what she gave could not end it. What else the judge asks of the act (the rest
 of live, the refusers) is not this law's. Run 4, after neon (break 16, checked
 in Lean): it ended at `endBacked`, and a judge whose `seesItem` dropped the
-giver's line refused every giver's end while the statement stood. Claimed for
-`Table.v5`. -/
+giver's line refused every giver's end while the statement stood. Run 5
+(D13): the judge now reads what an act may name from the ids it names
+(`namesSee`), not `seesItem`, so the see half is said of `namesSee`. Run 5
+(D6): the giver is the one the line keeps (`it.giver`), who held what she gave
+from, alone or as one of everyone (`Item.heldBy`). Claimed for `Table.v5`. -/
 def eachOfTheFourCanEndAPermission : Prop :=
   ∀ (s : State) (a : Act) (sent : List Sent) (now : Stamp) (e : Id) (it : Item),
     Reached Table.v5 s → find s.started e = some it → (it.kind = .given ∨ it.kind = .lent) →
     (it.holder = a.sender.who ∨
-      (it.kind = .given ∧ ∃ g x, it.src = some g ∧ g ∈ a.standsOn ∧
-        find s.started g = some x ∧ x.holder = a.sender.who ∧
+      (it.kind = .given ∧ it.giver = some a.sender.who ∧ ∃ g x, it.src = some g ∧
+        g ∈ a.standsOn ∧ find s.started g = some x ∧ x.heldBy a.sender.who = true ∧
         stands s.started s.ended g = true) ∨
       (∃ j ∈ ancestors s.started true (s.started.length + 1) e, j ∈ a.standsOn ∧
         stands s.started s.ended j = true ∧
         ∃ x, find s.started j = some x ∧ x.holder = a.sender.who) ∨
       ownsLive s a) →
     endBacked Table.v5 a s.started sent s.ended now e = true ∧
-      seesItem s a.sender.who it = true
+      namesSee s a it = true
 
 /-- Law 28. "The same four can see it." Whoever ends a permission could see
 it: at a reached line, the permission that a taken act ends is among those its
@@ -138,15 +187,19 @@ which still stands; or she holds something it hangs on, at any depth, which
 still stands; or she holds an ownership of the line that is not ended. Nobody
 else sees it. It says what the read `Line.rightsSeenBy` gives. Run 3 said it
 of every line; the law speaks of a lane's permissions, so it is said of
-reached lines (K262). Claimed for `Table.v5`. -/
+reached lines (K262). Run 5 (D6): a person holds what everyone holds
+(`Item.heldBy`), and sees it; the giver is the one the line keeps
+(`it.giver`), so holding a give everyone holds shows her none of what others
+gave from it. Claimed for `Table.v5`. -/
 def aPermissionIsSeenByTheSameFour : Prop :=
   ∀ (b : BaseRecord) (l : Line) (who : Party) (it : Item),
     (ReachedBase Table.v5 b l ∨ ReachedLane Table.v5 b l) →
     (it ∈ l.rightsSeenBy who ↔
       (it ∈ l.state.started ∧ (it.kind = .given ∨ it.kind = .lent ∨ it.kind = .release) ∧
-        (it.holder = who ∨
-          (it.hangs = false ∧ ∃ g x, it.src = some g ∧ find l.state.started g = some x ∧
-            x.holder = who ∧ stands l.state.started l.state.ended g = true) ∨
+        (it.heldBy who = true ∨
+          (it.hangs = false ∧ it.giver = some who ∧ ∃ g x, it.src = some g ∧
+            find l.state.started g = some x ∧ x.heldBy who = true ∧
+            stands l.state.started l.state.ended g = true) ∨
           (∃ j ∈ ancestors l.state.started true (l.state.started.length + 1) it.id,
             stands l.state.started l.state.ended j = true ∧
             ∃ x, find l.state.started j = some x ∧ x.holder = who) ∨
@@ -276,12 +329,14 @@ another part, which no taken act starts, so it is said of reached states
 (K262). Run 4, after the break (fable, checked in Lean): a taken narrowing
 sits on the permission's part and may name a right of another part, which
 leaves nothing; so each narrowing's right covers the whole of the part it
-narrows (`.part q.part`), and so does each right above it. Claimed for
-`Table.v5`. -/
+narrows (`.part q.part`), and so does each right above it. Run 5 (D6, laws
+24, 25): a right she holds is hers or everyone's, and what everyone holds
+reaches persons only (`Item.heldBy`): an agent, a run or a stored reaction
+only borrows. Claimed for `Table.v5`. -/
 def whoMaySee : Prop :=
   ∀ (s : State) (who : Party) (pl : Place), Reached Table.v5 s →
     (maySee s who pl = true ↔
-      ∃ it ∈ s.started, it.holder = who ∧ stands s.started s.ended it.id = true ∧
+      ∃ it ∈ s.started, it.heldBy who = true ∧ stands s.started s.ended it.id = true ∧
         ∃ q, rightOn it pl = some q ∧ q.see = true ∧ q.covers = .part q.part ∧
           (∀ n ∈ s.started, n.kind = .narrowing → n.src = some it.id →
             ∀ x, n.payload = .body (.right x) → x.see = true ∧ x.covers = .part q.part) ∧

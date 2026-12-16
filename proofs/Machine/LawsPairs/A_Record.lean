@@ -2,6 +2,7 @@ import Machine.LawsDefs
 import Machine.Laws.A_Record
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
+import Machine.Edition4Pairs
 
 namespace Machine.LawsPairs
 
@@ -615,3 +616,176 @@ def judgeM_A (base : BaseRecord) (s : State) (a : Act) : Verdict :=
   judgeM_A bND_withMaker lND.state agRowND == .refused .policy
 
 end Machine.LawsPairs.AAfterNeon
+
+/-! ## Run 5 (edition 4): pairs on edition 4's reached lines
+
+Every history runs from the empty machine, the base's first acts first
+(`ReachedExamples.firstActs`, `wE`, `okE`, `laneE`: D1, road (b)), so each
+line is a `ReachedBase` or a `ReachedLane` of edition 4. A lane's ids are
+picked at lane 5 (D2). Each pair: the guarded thing taken, and refused; the
+hypotheses held together on a reached line; and the old words shown false. -/
+namespace Machine.LawsPairs.A5
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+instance (s : State) (a : Act) (x y : Policy) : Decidable (Policy.sameByLaw3 s a x y) := by
+  unfold Policy.sameByLaw3; infer_instance
+
+/-- Person 1 makes lane 5, its id picked at `lane`, at the base's point 4. -/
+def mkL (lane : Nat) : Act :=
+  let i : ActId := .picked (.person 1) lane 10
+  { id := i, sender := pers 1, place := .fixed, stamp := { base := 4 },
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person 1, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person 1, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, 1, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+
+def l0 : Line := laneE Table.v5 []
+def b0 : BaseRecord := (wE Table.v5 []).base.2
+
+-- everyJudgedActIsKept (D2). Taken: her making act, picked at lane 5. Refused
+-- in the code's name: the same act picked at lane 6; both kept.
+#guard okE Table.v5 [.lane 5 (mkL 5)] &&
+  (laneE Table.v5 [.lane 5 (mkL 5)]).record.map (fun j => (j.act.id, j.verdict)) ==
+    [((mkL 5).id, .taken)]
+#guard okE Table.v5 [.lane 5 (mkL 6)] &&
+  (laneE Table.v5 [.lane 5 (mkL 6)]).record.map (fun j => (j.act.id, j.verdict)) ==
+    [((mkL 6).id, .refused .code)]
+-- the hypotheses of the second conjunct hold together at the reached empty
+-- lane 5: a new id, her own, of this lane, no cause; the answer is the gate's
+#guard l0.state.line == .lane 5 && (mkL 5).idOk && l0.held (mkL 5).id == none &&
+  ownLaneOf Table.v5 l0 == some 5 && (mkL 5).id.lane? == some 5 && l0.causeOk (mkL 5) &&
+  l0.answer Table.v5 b0 (mkL 5) == .judged (judge Table.v5 b0 l0.state (mkL 5))
+-- the old words (the lane of the first taken id) were false here: the lane has
+-- taken nothing, so they asked nothing of lane 6, and claimed the act judged
+-- by the gate, which takes it; the line refuses it in the code's name
+#guard l0.laneOf == none && (mkL 6).idOk && l0.held (mkL 6).id == none &&
+  l0.causeOk (mkL 6) &&
+  judge Table.v5 b0 l0.state (mkL 6) == .taken &&
+  l0.answer Table.v5 b0 (mkL 6) == .judged (.refused .code)
+-- the sixth conjunct's case, said of the line's own lane
+#guard (mkL 6).id.lane? == some 6 && ownLaneOf Table.v5 l0 == some 5
+
+-- aTakenActWritesOnlyAtItsOnePlace (D7). At the reached base after her first
+-- key, her seat and her voice, the act that adds sign-in way 7 on the policy
+-- is taken and ends the voice it stood on, which sits on the fixed path: the
+-- voice agrees to this act. The same act under a new pick is then refused and
+-- changes nothing.
+def xV : Line × BaseRecord := (Whole.run Table.v5 (Whole.empty Table.v5 [5]) (firstActs.take 3)).base
+def aW : Act := (way7 [⟨p1 3, 0⟩]).atBasePoint (xV.2.length - 1)
+def rW : State × Verdict := step Table.v5 xV.2 xV.1.state aW
+#guard Whole.pointsExist Table.v5 (Whole.empty Table.v5 [5]) (firstActs.take 3)
+#guard rW.2 == .taken && aW.ends == [] && aW.place == .policy &&
+  rW.1.ended == xV.1.state.ended ++ aW.ends ++ [⟨p1 3, 0⟩] &&
+  aW.standsOn.contains ⟨p1 3, 0⟩ &&
+  (find xV.1.state.started ⟨p1 3, 0⟩).any (fun it =>
+    it.kind == .voice && it.place == .fixed &&
+      (match it.payload with
+       | .names c _ => c == contentOf (Table.v5.idsOf aW)
+       | _ => false))
+-- the old words ("ended is the old ended and what the act names") were false
+#guard rW.1.ended != xV.1.state.ended ++ aW.ends
+-- refused: the same content under the pick 9, once the voice is used
+def xV4 : Line × BaseRecord := (Whole.run Table.v5 (Whole.empty Table.v5 [5]) (firstActs.take 4)).base
+def aW9 : Act := { (way7 [⟨p1 3, 0⟩]) with id := p1 9 }.atBasePoint (xV4.2.length - 1)
+#guard (step Table.v5 xV4.2 xV4.1.state aW9).2 != .taken &&
+  (step Table.v5 xV4.2 xV4.1.state aW9).1 == xV4.1.state
+-- second mend (the breaker's `mutant2_passes`: a step that ends nothing passed).
+-- The voice is used up by the test (`usesUp`), so the positive half asks it to
+-- be in `ended`: a step that leaves `ended` as it was is caught here
+#guard usesUp xV.1.state (Table.v5.idsOf aW) ⟨p1 3, 0⟩ &&
+  rW.1.ended.contains ⟨p1 3, 0⟩ &&
+  !(xV.1.state.ended ++ aW.ends).contains ⟨p1 3, 0⟩
+
+end Machine.LawsPairs.A5
+
+/-! The second mend of `aTakenActWritesOnlyAtItsOnePlace`, on the frozen
+fixtures of neon's D7 read (`Edition4Pairs`, `AfterRead.Neon`: lane 3 on
+`[pol0]`, written by hand; the statement is said of every state). -/
+namespace Machine.LawsPairs.A5D7
+
+open Machine Machine.Laws
+open AfterRead.Neon
+
+-- second mend (the breaker's `mutant1_passes`, laws 24, 26, 29). Owner 1 gives
+-- person 4 a cover of one exact act (her agent's row); person 4 lends it to her
+-- agent. The lend stands on the cover, but a lend is not its use: the test says
+-- no, so a step that ended the cover here (and so refused the one exact act it
+-- was for) is caught by the first half; the core does not end it
+open AfterRead.Neon in
+def sC : State := (run .v5 b0 lane3 [d7GiveForAg]).state
+open AfterRead.Neon in
+#guard (run .v5 b0 lane3 [d7GiveForAg]).verdicts == [.taken] &&
+  (step .v5 b0 sC d7LendAg).2 == .taken && d7LendAg.standsOn.contains d7ExId &&
+  !usesUp sC (Table.v5.idsOf d7LendAg) d7ExId &&
+  !(step .v5 b0 sC d7LendAg).1.ended.contains d7ExId &&
+  judge .v5 b0 (step .v5 b0 sC d7LendAg).1 (d7Row (ag 4 9) 572 d7LendId) == .taken
+-- the first mend's test let it: the cover stands on, its right now covers one
+-- exact act (the old disjunct held of d7ExId)
+open AfterRead.Neon in
+#guard (find sC.started d7ExId).any (fun it =>
+  (rightNow sC.started it (Table.v5.idsOf d7LendAg).place).any (fun r =>
+    match r.covers with | .exact _ _ => true | .part _ => false))
+-- and the write it is for uses it: person 4's own row made from her exact cover
+-- is taken and ends the cover, which the test names
+open AfterRead.Neon in
+def sS : State := (run .v5 b0 lane3 [d7GiveSelf]).state
+open AfterRead.Neon in
+#guard (run .v5 b0 lane3 [d7GiveSelf]).verdicts == [.taken] &&
+  (step .v5 b0 sS (d7Row (me 4) 574 d7ExId)).2 == .taken &&
+  usesUp sS (Table.v5.idsOf (d7Row (me 4) 574 d7ExId)) d7ExId &&
+  (step .v5 b0 sS (d7Row (me 4) 574 d7ExId)).1.ended.contains d7ExId
+
+end Machine.LawsPairs.A5D7
+
+namespace Machine.LawsPairs.A5
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+instance (s : State) (a : Act) (x y : Policy) : Decidable (Policy.sameByLaw3 s a x y) := by
+  unfold Policy.sameByLaw3; infer_instance
+
+-- anActInTheBaseIsJudgedAtItsOwnPosition (D10). At the reached base after the
+-- first acts, person 4's key is taken and kept at the newest point, 4, that
+-- exists, whatever the door stamped; her key in person 1's record is refused
+-- at the same point
+def xB : Line × BaseRecord := (wE Table.v5 []).base
+def badKey4 : Act := { addKey 4 652 46 with place := .person 1 }
+#guard okE Table.v5 [.base (addKey 4 650 44)] && okE Table.v5 [.base badKey4]
+#guard xB.2.length - 1 == 4 && xB.2.length - 1 < xB.2.length &&
+  (baseStep Table.v5 xB (addKey 4 650 44)).1.record.getLast?.map (fun j => (j.verdict, j.point.base)) ==
+    some (.taken, 4) &&
+  (baseStep Table.v5 xB badKey4).1.record.getLast?.map (fun j => (j.verdict, j.point.base)) ==
+    some (.refused .code, 4)
+#guard baseStep Table.v5 xB { addKey 4 650 44 with stamp := { base := 99 } } ==
+    baseStep Table.v5 xB (addKey 4 650 44) &&
+  (baseStep Table.v5 xB (addKey 4 650 44)).1 ==
+    xB.1.step Table.v5 xB.2 ((addKey 4 650 44).atBasePoint (xB.2.length - 1)) &&
+  ((addKey 4 650 44).atBasePoint (xB.2.length - 1)).stamp.base == xB.2.length - 1 &&
+  (judgingPoint Table.v5 xB.1.state ((addKey 4 650 44).atBasePoint (xB.2.length - 1))).base ==
+    xB.2.length - 1
+-- the old words (stamped at `b.length`, a point not yet made) were false
+#guard (baseStep Table.v5 xB (addKey 4 650 44)).1 !=
+  xB.1.step Table.v5 xB.2 ((addKey 4 650 44).atBasePoint xB.2.length)
+
+-- aVerdictReadsOnlyThePersonsItNames, on an edition 4 reached lane: her row on
+-- part 5 reads no person's record, so a base that adds a key of person 4
+-- agrees with it by law 3 and the verdict is the same (taken); a base without
+-- way 7 does not agree, and refuses it
+def hL : List Arrival := [.lane 5 (mkL 5)]
+def rowL : Act := { wr5 (pers 1) 20 ⟨(mkL 5).id, 1⟩ with stamp := { base := 4 } }
+def lL : Line := laneE Table.v5 hL
+def bL : BaseRecord := (wE Table.v5 hL).base.2
+#guard okE Table.v5 (hL ++ [.lane 5 rowL]) && allTaken (laneE Table.v5 (hL ++ [.lane 5 rowL]))
+#guard
+  let bK := bL.map (fun p => { p with keys := p.keys ++ [(4, 44)] })
+  decide (Policy.sameByLaw3 lL.state rowL (policyFor bL lL.state rowL) (policyFor bK lL.state rowL)) &&
+    (policyFor bL lL.state rowL).keys != (policyFor bK lL.state rowL).keys &&
+    judge Table.v5 bL lL.state rowL == .taken && judge Table.v5 bK lL.state rowL == .taken
+#guard
+  let bN := bL.map (fun p => { p with ways := [] })
+  !decide (Policy.sameByLaw3 lL.state rowL (policyFor bL lL.state rowL) (policyFor bN lL.state rowL)) &&
+    judge Table.v5 bN lL.state rowL != .taken
+
+end Machine.LawsPairs.A5

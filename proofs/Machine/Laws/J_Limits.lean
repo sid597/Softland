@@ -20,11 +20,71 @@ Said of every state and every table (rule 4): "the code holds" a ceiling on
 "one act", so the ceiling reads the act alone, before any state or data. What
 an act stands on is the ids it names (law 59: a verdict reads her standing
 "from those ids and nowhere else"), so they are counted; run 3's pending P18
-mark is dropped, settled by law 59. -/
+mark is dropped, settled by law 59.
+
+Run 5 (law 49 at the sixth pass, 3rd line 3): the law's first sentence did
+not move, and this statement keeps its words. Its new sentences are said in
+`aRaisedCeilingChangesNoVerdictUnderTheOld` below; "about a tenth of a
+second" measures the door's work, which no judge holds. -/
 def anActOverTheCeilingIsRefused : Prop :=
   ∀ (t : Table) (base : BaseRecord) (s : State) (a : Act),
     t.code.maxAct < a.starts.length + a.ends.length + a.standsOn.length →
     judge t base s a ≠ .taken
+
+/-- The table `t` with its ceiling on one act set to `k`, and nothing else of
+it moved: the code of a later release that only raises (or lowers) the
+ceiling. -/
+def withCeiling (t : Table) (k : Nat) : Table :=
+  { t with code := { t.code with maxAct := k } }
+
+/-- Law 49, at the sixth pass (3rd line 3). "The ceilings on one act are set
+so that the door's work on one thing is about a tenth of a second. A ceiling
+is raised by a new release of the code, and is never lowered while an edition
+that took more is read." The core holds one code for a table, so a release is
+a second table that differs from the first only in its ceiling
+(`withCeiling`). Two things:
+
+1. raised, the ceiling changes no verdict on an act within the old one: an
+   act that starts, ends and stands on at most the old ceiling's number of
+   things gets, under any higher ceiling, the verdict it got, taken or refused
+   and in the same name;
+2. so an edition is read the same: from any line, any history folds under the
+   raised ceiling to the same line, its state and its record of verdicts
+   alike; so every act the edition took is taken when its record is read
+   under the raised ceiling.
+
+Run 5, the second mend (stage 3's break, checked in Lean,
+`proofs/.lake/scratch/J_Limits/break-raise.lean`): part 2 was said only of a
+history whose every act is within the old ceiling. The record of an edition
+keeps an act it refused in the code's name (`Line.step` keeps every judged
+act), so that hypothesis left out the very records the law protects: the
+breaker's history `hRaise` (lane 5, owner 1 alone: a limit of 0 on part 5
+standing 16 times on her seat, 17 things, then a row into part 5) reads
+`[taken, refused .code, taken]` under 16 and `[taken, taken, refused .limit]`
+under 20, so a row the edition took is refused when it is read. Part 2 now
+holds of any history. **False on the frozen core** (breaker, checked in Lean;
+history `hRaise`, `LawsPairs/J_Limits.lean`, J4), so its prover proves
+`_false`; the core's half is the release a verdict reads (`Stamp.edition` is
+read by no verdict), the line "mend J · law 49" in `R5/next-edition.md`.
+
+"Never lowered" is a rule on releases, which no judge can hold: with
+`anActOverTheCeilingIsRefused`, a lower ceiling refuses in the code's name an
+act an earlier edition took (the pairs show one), which is why it is not
+lowered while that edition is read. "About a tenth of a second" sets the
+number from a measure of the door's work; the core holds no such measure, and
+`Table.v5`'s 16 is a session's (a line in `R5/next-edition.md`).
+
+Said of every table, state and line (rule 4): "the code" holds the ceiling and
+"a new release of the code" raises it, so it reads the act alone, whatever
+state or data a line holds. -/
+def aRaisedCeilingChangesNoVerdictUnderTheOld : Prop :=
+  (∀ (t : Table) (k : Nat) (base : BaseRecord) (s : State) (a : Act),
+    t.code.maxAct ≤ k →
+    a.starts.length + a.ends.length + a.standsOn.length ≤ t.code.maxAct →
+    judge (withCeiling t k) base s a = judge t base s a) ∧
+  (∀ (t : Table) (k : Nat) (base : BaseRecord) (l : Line) (h : List Act),
+    t.code.maxAct ≤ k →
+    h.foldl (Line.step (withCeiling t k) base) l = h.foldl (Line.step t base) l)
 
 /-- Law 50. "Any one owner sets the lane's limits … A setting above the cap is
 kept and not refused." Of the next act at a reached line, under `Table.v5`:
@@ -112,7 +172,13 @@ act is judged at". Three things:
    gives. The gives are there because a total held over things that end
    passes rows alone (stage 3's break, `mutant-total.lean`: a judge that
    refuses in the code's name every give past the `N`th, ended or not, kept
-   the statement of rows only). -/
+   the statement of rows only).
+
+Run 5: run 4 proved this false of edition 3 (K334: `countHeld` counted what
+was started and ended since). The cause map gives it to the core (D11: in
+`Table.v5` a limit counts what stands), and the statement keeps its words.
+The pending mark stays: section L still lists "what a limit may count" (law
+43); the sixth pass names only the first list of fields' one word for it. -/
 def theCodeHoldsNoLifetimeTotal : Prop :=
   (∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .refused .limit →

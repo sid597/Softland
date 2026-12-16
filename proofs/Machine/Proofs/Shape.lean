@@ -73,7 +73,7 @@ theorem theStateOnlyGrows : Machine.theStateOnlyGrows := by
   intro t base s a
   by_cases h : judge t base s a = .taken
   · rw [step_taken h]
-    refine ⟨⟨_, rfl⟩, ⟨_, rfl⟩, ?_⟩
+    refine ⟨⟨_, rfl⟩, ⟨(t.idsOf a).ends ++ usedBy s (t.idsOf a), List.append_assoc ..⟩, ?_⟩
     intro pl
     by_cases hp : pl = a.place
     · subst hp
@@ -84,10 +84,10 @@ theorem theStateOnlyGrows : Machine.theStateOnlyGrows := by
   · rw [step_refused h]
     exact ⟨⟨[], by simp⟩, ⟨[], by simp⟩, fun _ => Stamp.le_refl _⟩
 
-/-- Laws 26, 27. -/
-theorem theGateEndsOnlyWhatIsNamed : Machine.theGateEndsOnlyWhatIsNamed := by
-  intro t base s a h
-  rw [step_taken h, take_ended, Contract.idsOf_ends]
+/- Laws 26, 27. `theGateEndsOnlyWhatIsNamed` is not proved on edition 4: the gate now also ends
+what the act uses (D7, `usedBy`: a voice it stands on that agrees to it, a cover of one exact act),
+so `(step ..).1.ended = s.ended ++ a.ends` fails for such an act. Listed in `Check.lean`;
+the negation is not yet written. What it needs: a state with a voice and an act that stands on it. -/
 
 /-- Laws 13, 14, 46. -/
 theorem verdictsIgnoreBytesAndIndexes : Machine.verdictsIgnoreBytesAndIndexes := by
@@ -203,7 +203,7 @@ theorem aTakenActIsNotTakenAgainWithoutIds :
     obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil _ hne
     refine (l3 e he).2 (g2 _ ?_)
     rw [take_ended]
-    exact List.mem_append_right _ he
+    exact List.mem_append_left _ (List.mem_append_right _ he)
 
 /-! ### One owner act per owner state -/
 

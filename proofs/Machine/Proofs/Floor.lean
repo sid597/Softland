@@ -41,10 +41,11 @@ theorem end_level {t : Table} {started : List Item} {a : Act} {e : Id}
 
 theorem entry_owner {t : Table} (ht : t ∈ Two) :
     (t.entry .ownerState).level = .is 1 ∧ (t.entry .ownership).level = .is 1 ∧
-      (t.entry .ownership).endLevel = 1 ∧ t.countHeld = false ∧
+      (t.entry .ownership).endLevel = 1 ∧ (t.countHeld = true ∨ t.countHeld = false) ∧
       (t.entry .lane).level = .is 1 ∧ (t.entry .lane).endLevel = 1 := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
-  rcases ht with rfl | rfl <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  rcases ht with rfl | rfl <;>
+    exact ⟨rfl, rfl, rfl, by cases h : Table.countHeld _ <;> simp, rfl, rfl⟩
 
 /-! ## The refusers, taken apart -/
 
@@ -70,7 +71,7 @@ def addsOwners (c : Code) (a : Act) (o : Open) (pol : Policy) : Bool :=
     st.kind != .ownership ||
       (match st.holder with
        | .person p =>
-         pol.signedIn.contains p &&
+         (pol.signedIn.contains p || (pol.deployOpen && pol.firstOwner == some (.person p))) &&
            (!(o == .base || (checkedStates c a).any (·.signatures)) ||
              pol.keys.any (fun k => k.1 == p))
        | _ => false))
@@ -85,7 +86,8 @@ theorem refuser_none_iff {a : Act} {v : View} {o : Open} {pol : Policy} {level :
       (o = .unmade → a.starts.any (fun st => st.kind == .lane) = true → mayMake pol a = true) ∧
       (o = .closed → level = 0) ∧
       (2 ≤ level → (match a.place with | .part _ => true | _ => false) = true →
-        ∀ n, limitInForce v.limit pol.cap = some n → v.count + a.starts.length ≤ n) ∧
+        ∀ n, limitInForce v.limit pol.cap = some n →
+          v.count + (a.starts.filter (fun st => st.kind.counted)).length ≤ n) ∧
       (3 ≤ level → ruled a v pol c = false) := by
   have e : refuser a v o pol level c =
       if c.maxAct < a.starts.length + a.ends.length + a.standsOn.length then some .code
@@ -101,7 +103,7 @@ theorem refuser_none_iff {a : Act} {v : View} {o : Open} {pol : Policy} {level :
            | .part _ => true
            | _ => false) &&
           (match limitInForce v.limit pol.cap with
-           | some n => n < v.count + a.starts.length
+           | some n => n < v.count + (a.starts.filter (fun st => st.kind.counted)).length
            | none => false) then some .limit
       else if 3 ≤ level && ruled a v pol c then some .rule
       else none := rfl
@@ -122,11 +124,11 @@ theorem no_owner_start {t : Table} (ht : t ∈ Two)
   obtain ⟨e1, e2, -, -, e5, -⟩ := entry_owner ht
   intro st hst
   refine ⟨fun hk => ?_, fun hk => ?_, fun hk => ?_⟩
-  · have := start_level (t := t) (started := started) hst (by rw [hk]; exact e1)
+  · have := start_level (t := t) (started := started) (n := 1) hst (by rw [hk]; exact e1)
     omega
-  · have := start_level (t := t) (started := started) hst (by rw [hk]; exact e2)
+  · have := start_level (t := t) (started := started) (n := 1) hst (by rw [hk]; exact e2)
     omega
-  · have := start_level (t := t) (started := started) hst (by rw [hk]; exact e5)
+  · have := start_level (t := t) (started := started) (n := 1) hst (by rw [hk]; exact e5)
     omega
 
 /-- Every kind that sits in a slot has a level of at least 1. -/

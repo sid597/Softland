@@ -346,3 +346,53 @@ def dlWithout : List Act := dlUpTo45 ++ [dlEnd]
   (lineOf (dlUpTo45 ++ [dl56])).rightsSeenBy (.person 4) != (lineOf dlUpTo45).rightsSeenBy (.person 4)
 
 end Machine.LawsPairs.U4
+
+/-! ## Run 5: the hiding reads law 24 (D6), on the core's fourth edition
+
+`T6`'s lane 5, from the empty machine and the base's first acts. The owner
+gives everyone see and give on part 5 (taken; a person who is not an owner is
+refused, `T6`). That give is held by person 4 and not hidden from her, and the
+core shows it to her. Two reached lines that differ by the owner's give to
+person 5 on part 6 meet every hypothesis for person 4 and give her the same
+reads. The last guard is the core's (`R5/next-edition.md`, mend E (pilot)):
+person 4 gives person 9 from a give to everyone with no see; that give is
+hidden from person 7 by law 28, and the lines differ only in it, but the
+core's `Line.rightsSeenBy` shows it to her, so both statements are false on
+the frozen core by its giver branch. -/
+
+namespace Machine.LawsPairs.U5
+
+open Machine Machine.Laws Machine.ReachedExamples Machine.LawsPairs.T6
+
+def agentsOf (h : List Act) : List (AgentId × Nat) := (bOf h).flatMap (·.agents)
+
+def hEv : List Act := hE true
+def hE6 : List Act := hEv ++ [giveT 1 22 S (.person 5) ⟨6, true, false, false⟩]
+
+-- the give to everyone is taken, not hidden from person 4, and shown to her
+#guard ok hEv && vs hEv == [.taken, .taken] &&
+  (T6.run hEv).state.started.any (fun it => it.id == eid &&
+    !(T6.run hEv).state.rightHiddenUnder (agentsOf hEv) 4 it) &&
+  ((T6.run hEv).rightsSeenBy (.person 4)).any (·.id == eid)
+-- the give to person 5 is hidden from her
+#guard (T6.run hE6).state.started.any (fun it => it.id == lmid 1 22 &&
+    (T6.run hE6).state.rightHiddenUnder (agentsOf hE6) 4 it)
+-- the hypotheses hold together, on two reached lines of lane 5 under one base
+-- record, and the reads agree
+#guard ok hE6 && ok hEv && bOf hE6 == bOf hEv && vs hE6 == [.taken, .taken, .taken] &&
+  Line.differOnlyInHiddenUnder (agentsOf hEv) 4 (T6.run hE6) (T6.run hEv) &&
+  Sent.butBefore (T6.run hE6).state.sent == Sent.butBefore (T6.run hEv).state.sent &&
+  (T6.run hE6).seenBy 4 == (T6.run hEv).seenBy 4 &&
+  (T6.run hE6).rightsSeenBy (.person 4) == (T6.run hEv).rightsSeenBy (.person 4)
+
+-- the core's: the giver is the one the line keeps (law 28), not every person
+-- who holds what everyone holds
+def hG : List Act := h0 ++ [gE ⟨5, false, false, true⟩]
+def hG9 : List Act := hG ++ [giveT 4 31 eid (.person 9) ⟨5, false, false, true⟩]
+#guard ok hG9 && ok hG && bOf hG9 == bOf hG && vs hG9 == [.taken, .taken, .taken] &&
+  Line.differOnlyInHiddenUnder (agentsOf hG) 7 (T6.run hG9) (T6.run hG) &&
+  Sent.butBefore (T6.run hG9).state.sent == Sent.butBefore (T6.run hG).state.sent &&
+  (T6.run hG9).seenBy 7 == (T6.run hG).seenBy 7 &&
+  (T6.run hG9).rightsSeenBy (.person 7) != (T6.run hG).rightsSeenBy (.person 7)
+
+end Machine.LawsPairs.U5

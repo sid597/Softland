@@ -15,8 +15,12 @@ reaches from what a deploy writes, at the base or at a lane), and of every
 sender: an agent, a run and a stored reaction are senders like any other here,
 so whatever a set of owners lends to is covered. Run 3 said it of every
 history from any well-begun state, which let a begun state hold a hand for an
-agent that no history starts (K314); a deploy holds nothing for an agent
-(`Deploy.ok`). Claimed for `Table.v5`, the table of the fifth pass. -/
+agent that no history starts (K314). **(Edition 4, D1, the sixth pass's road
+(b), laws 16, 23, 56)** a reached line begins empty (`Whole.begin`), and the
+base's first acts are judged like any other: the first owner's own key, seat
+and owner state, sent by her at deploy; the first owner act takes no T
+(`takesT`, D1), so it is outside part 1, and her first key is hers (part 2).
+Claimed for `Table.v5`, the table of the fifth pass. -/
 
 /-- Law 53's three voice defaults, as the line's owner state holds them: a
 voice dies with the owner state it was given under, its holder can take it
@@ -70,6 +74,22 @@ leave for a new first key takes T (law 56). Five parts, each of a taken act.
    signed with a key the base held for its sender at that act's point. So a
    set of owners that does not win gets no such act taken, whoever sends for
    them, and nobody gives a voice in an owner's name.
+   **(Run 5, K337, the map's restatement; law 53 at the sixth pass, 3rd line
+   4)** The act is read as the record keeps it, `Table.v5.idsOf a`: inside
+   what a voice agrees to, an act's own items are named by their place, so
+   the voices name the content with the ids the gate makes, not the ids as
+   sent (run 4's `T_NonEscalation2.…_false`). "Carries nothing its content
+   leaves out" is said by kind: the act starts no voice of its own (as
+   `tBacked` asks), where it was said by payload (`bodyOf`).
+   **(Run 5, the second mend; the breaker's `Break5T.nonEscalation_false`,
+   checked in Lean)** Whether the act takes T is read of the act as kept too,
+   `takesT l.state (Table.v5.idsOf a)`, as the judge reads it: the first
+   owner's seat act at deploy, its starts sent under ids other than the made
+   ones, names its seat by the made id, so as sent `firstSeat` failed and the
+   act fell in part 1 though the judge takes it with no voice (laws 16, 23).
+   `takesT`'s `({} : SignIns).atDeploy s` and the judge's sign-ins agree on
+   all `firstSeat` reads (`deployOpen`, `firstOwner`, both set from the state
+   by `atDeploy`).
 2. Nobody adds a key for another person: an act that is taken and starts a key
    starts it for its own sender, who is a person. Revoking another's key takes
    T, and is in the first part.
@@ -91,6 +111,13 @@ leave for a new first key takes T (law 56). Five parts, each of a taken act.
    sender holds, to her own agent as the base keeps it (`lendsHerMakerRight`).
    Run 4, stage 4, after neon (break 9): this part asked the right to give
    only of a start to a person, and read her own agent from the agent's id.
+   **(Run 5, law 24 at the sixth pass, 3rd line 7; D6)** The item she gives
+   or lends from is one she holds: her own, or, for a person, one everyone
+   holds (`Item.heldBy`; a person may pass on a give to everyone that carries
+   the right to give, checked in Lean, `LawsPairs.T6`). The right to give
+   reaches named parties; a give to everyone comes only from an owner, from
+   her own live ownership. A lend to everyone is not said: the law is silent
+   on it (the cause map refuses it, its ledger row 1).
 5. Nobody puts off a removal by silence: at every reached line, once an
    owner's time has run out, under any setting of the timer and at any point,
    it has still run out after the next act, if that act starts no owner state
@@ -105,9 +132,9 @@ def nonEscalation : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     voicesAtTheirDefaults l.state = true →
     (l.answer Table.v5 b a = .judged .taken →
-      (takesT l.state a = true →
-        backedByTheirOwners l (judgingPoint Table.v5 l.state a) a ∧
-        a.starts.all (fun st => (bodyOf st).isSome) = true ∧
+      (takesT l.state (Table.v5.idsOf a) = true →
+        backedByTheirOwners l (judgingPoint Table.v5 l.state a) (Table.v5.idsOf a) ∧
+        a.starts.all (fun st => st.kind != .voice) = true ∧
         (∀ v ∈ citedVoices a l.state.started, ∀ j ∈ l.record, j.verdict = .taken →
           (∃ st ∈ j.act.starts, st.kind = .voice ∧ st.id = v.id) →
           mustSign Table.v5 j.act l.state.started = true →
@@ -127,11 +154,13 @@ def nonEscalation : Prop :=
               stands l.state.started l.state.ended g.id = true))) ∧
       (∀ st ∈ a.starts, (st.kind = .given ∨ (st.kind = .lent ∧ (∀ k, st.payload ≠ .body (.piece k)) ∧
           st.payload ≠ .body .none)) →
-        ∃ it q r, it ∈ l.state.started ∧ st.src = some it.id ∧ it.holder = a.sender.who ∧
+        ∃ it q r, it ∈ l.state.started ∧ st.src = some it.id ∧ it.heldBy a.sender.who = true ∧
           stands l.state.started l.state.ended it.id = true ∧
           rightNow l.state.started it a.place = some q ∧
           st.payload = .body (.right r) ∧ r.within q = true ∧
-          (st.holder ≠ a.sender.who → toHerOwnAgent b l.state a st = false → q.give = true)) ∧
+          (st.holder ≠ a.sender.who → toHerOwnAgent b l.state a st = false → q.give = true) ∧
+          (st.kind = .given → st.holder = .everyone →
+            it.kind = .ownership ∧ it.holder = a.sender.who)) ∧
       (∀ st ∈ a.starts, st.kind = .lent → st.payload = .body .none →
         lendsHerMakerRight b l.state a st = true)) ∧
     ((∀ st ∈ a.starts, st.kind ≠ .ownerState) →

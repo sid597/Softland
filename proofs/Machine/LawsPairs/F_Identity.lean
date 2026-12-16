@@ -520,3 +520,168 @@ def voiceB (target : Act) : Act :=
   bv v5 [.base (voiceB (leaveIn 4 4)), .base (leaveIn 4 4)] == [.taken, .taken]
 
 end Machine.LawsPairs.F4
+
+/-! ### Run 5: the pairs from the empty machine (edition 4, D1, D2)
+
+Every history runs from `Whole.empty` (`Machine/Reached.lean`), the base an
+empty line that says it is the base, through the base's first acts by road (b)
+(`ReachedExamples.firstActs`: person 1's first key 11, her seat and the first
+owner state signed with it, her voice, way 7 on it, all with the deploy's
+outcome; then the door's vault entries for persons 1 and 4). `nb x a` is `a`
+as `nextActAt` stamps it at the base `x`: at its own position. The F4 pairs
+above run beside a written deploy and stay as they are. -/
+
+namespace Machine.LawsPairs.F5
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def e5 (h : List Arrival) : Whole := Whole.run Table.v5 (Whole.empty Table.v5 [5]) h
+def okE5 (h : List Arrival) : Bool := Whole.pointsExist Table.v5 (Whole.empty Table.v5 [5]) h
+def B (h : List Arrival) : Line × BaseRecord := (e5 h).base
+def bvE (h : List Arrival) : List Verdict := (B h).1.verdicts
+def lvE (h : List Arrival) : Option (List Verdict) := ((e5 h).lanes.line 5).map (·.verdicts)
+def nb (x : Line × BaseRecord) (a : Act) : Act := a.atBasePoint (x.2.length - 1)
+
+/-- Her seat and the first owner state, with an owner state that leaves
+signatures off, at deploy with key `k`. -/
+def seatNoSig (k : Option Nat) : Act :=
+  { seated1 with
+    sender := atDeploy k
+    starts := [{ id := seat1, kind := .ownership, holder := .person 1, payload := .body .none },
+               { id := state1, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨seat1, 1, 1⟩], T := 1,
+                                             signatures := false }),
+                 slot := some (0, 0) }] }
+
+/-- Person 4's first key, 44, at deploy. -/
+def key4 : Act :=
+  { id := .picked (.person 4) 0 2, sender := { who := .person 4, deploy := true },
+    place := .person 4,
+    starts := [{ id := ⟨.picked (.person 4) 0 2, 0⟩, kind := .key, holder := .person 4,
+                 payload := .body (.num 44) }] }
+
+/-- Person 1's second key, 12, sent as `s`. -/
+def key12 (s : Sender) : Act :=
+  { id := p1 20, sender := s, place := .person 1,
+    starts := [{ id := ⟨p1 20, 0⟩, kind := .key, holder := .person 1, payload := .body (.num 12) }] }
+
+/-- Person 1's ownership of lane 5, as `mk5 _ 10 1 _` makes it. -/
+def S5 : Id := ⟨.picked (.person 1) 5 10, 1⟩
+def made5 : List Arrival := firstActs ++ [.lane 5 (mk5 (pers 1) 10 1 4)]
+
+-- everyActOnTheFixedPathIsSigned: after her first key, her seat at deploy is
+-- taken signed with key 11 and refused unsigned or with key 99; so is the
+-- seat whose owner state leaves signatures off (law 32: "in the base"), which
+-- run 4's text let off
+#guard okE5 [.base firstKey1, .base seated1] &&
+  bvE [.base firstKey1, .base seated1] == [.taken, .taken]
+#guard bvE [.base firstKey1, .base { seated1 with sender := atDeploy }] ==
+  [.taken, .refused .backed]
+#guard bvE [.base firstKey1, .base { seated1 with sender := atDeploy (some 99) }] ==
+  [.taken, .refused .backed]
+#guard bvE [.base firstKey1, .base (seatNoSig (some 11))] == [.taken, .taken] &&
+  bvE [.base firstKey1, .base (seatNoSig none)] == [.taken, .refused .backed]
+-- the hypotheses hold together: at the reached base after her key, the seat
+-- judged at its own point is taken, on the fixed path, where signatures are
+-- on, and the base holds key 11 for her at that point
+#guard
+  let x := B [.base firstKey1]
+  let a := nb x seated1
+  okE5 [.base firstKey1] && x.1.state.line == .base && signaturesAreOnAt x.1.state &&
+    a.place == .fixed && judge Table.v5 x.2 x.1.state a == .taken &&
+    a.sender.key == some 11 && (policyFor x.2 x.1.state a).keys.contains (1, 11)
+-- run 4's antecedent did not hold there for the seat that leaves signatures off
+#guard
+  let x := B [.base firstKey1]
+  !signaturesOn Table.v5 x.1.state && !(statesOf (seatNoSig none)).any (·.signatures)
+
+-- anActOnAPartOrThePolicyIsUnsigned: run 4's text is false there: the seat
+-- that leaves signatures off is not called signed by it, is on no key, and
+-- its verdict turns on the key; the new text calls it signed
+#guard
+  let x := B [.base firstKey1]
+  let a := nb x (seatNoSig (some 11))
+  judge Table.v5 x.2 x.1.state a == .taken &&
+    judge Table.v5 x.2 x.1.state { a with sender := { a.sender with key := none } } ==
+      .refused .backed &&
+    !onKeys a x.1.state.started && signaturesAreOnAt x.1.state
+-- in lane 5, made with signatures off, person 1's row is taken with no key,
+-- her key or a key that is not hers; person 4's, standing on nothing of hers,
+-- is refused with each, by one verdict
+#guard [none, some 11, some 99].all fun k =>
+  let h := made5 ++ [.lane 5 { wr5 { pers 1 with key := k } 20 S5 with stamp := { base := 4 } }]
+  okE5 h && lvE h == some [.taken, .taken]
+#guard
+  let vs := [none, some 11, some 99].map fun k =>
+    lvE (made5 ++ [.lane 5 { wr5 { pers 4 with key := k } 20 S5 with stamp := { base := 4 } }])
+  vs.all (· == vs.head!) && vs.head! != some [.taken, .taken]
+-- and the hypotheses hold together on the reached lane: signatures off there
+#guard
+  let l := ((e5 made5).lanes.line 5).getD ⟨{}, []⟩
+  okE5 made5 && !signaturesAreOnAt l.state && l.state.line == .lane 5
+
+-- aRevokedKeyStopsWorkingWithinTheDoorsLag: at deploy she revokes key 11
+-- (signed with it), and her seat signed with it is then refused at the base,
+-- which holds no owner state yet; without the revoking it is taken (above).
+-- The hypotheses hold together with `n` 2 and a lag of 0; run 4's
+-- `signaturesOn` was false there
+/-- Person 1 revokes her key 11 at deploy, signed with it. -/
+def revoke11 : Act :=
+  { id := p1 5, sender := atDeploy (some 11), place := .person 1, ends := [⟨p1 1, 0⟩] }
+#guard bvE [.base firstKey1, .base revoke11, .base seated1] ==
+  [.taken, .taken, .refused .backed]
+#guard
+  let x := B [.base firstKey1, .base revoke11]
+  let a := nb x seated1
+  okE5 [.base firstKey1, .base revoke11] && x.2.length == 3 && a.stamp.base == 2 &&
+    !(x.2.at 2).keys.contains (1, 11) && !(x.2.at 3).keys.contains (1, 11) &&
+    signaturesAreOnAt x.1.state && !signaturesOn Table.v5 x.1.state &&
+    judge Table.v5 x.2 x.1.state a != .taken
+
+-- everyKindSitsWhereTheTableSays: her first key, in her record, is taken at
+-- the empty base, whose line says it is the base; run 4's `inBase`, with the
+-- line not said, is false there
+#guard
+  let x := B []
+  x.1.state.line == .base && judge Table.v5 x.2 x.1.state (nb x firstKey1) == .taken &&
+    !inBase Table.v5 x.1.state.started
+-- a key in her record sent at lane 5, signed with her key, is refused (by
+-- `Backed`); the same key at the base is taken (below, with way 7)
+#guard lvE (made5 ++ [.lane 5 { key12 { pers 1 with key := some 11 } with
+    id := .picked (.person 1) 5 21, stamp := { base := 4 } }]) ==
+  some [.taken, .refused .backed]
+
+-- theDeployIsTakenOnlyFromTheFirstOwnerBeforeAWay: the first four acts carry
+-- the deploy's outcome and are taken from the empty base
+#guard okE5 firstActs && (bvE firstActs).all (· == .taken) &&
+  (firstActs.take 4).all (fun x => match x with
+    | .base a => a.sender.deploy
+    | _ => false)
+-- the hypotheses hold together, for each half of the last clause: her first
+-- key at the empty base; her seat after it, the base's first key hers
+#guard
+  let x := B []
+  judge Table.v5 x.2 x.1.state (nb x firstKey1) == .taken && firstKey1.sender.deploy
+#guard
+  let x := B [.base firstKey1]
+  judge Table.v5 x.2 x.1.state (nb x seated1) == .taken && seated1.sender.deploy &&
+    (x.1.state.started.find? (fun it => it.kind == .key)).map (·.holder) == some (.person 1)
+-- before any way, her second key at deploy, signed with key 11, is taken;
+-- person 4's first key at deploy after person 1's is refused (not the first
+-- owner); at the empty base person 4's is taken (whoever deploys names her)
+#guard bvE [.base firstKey1, .base seated1, .base (key12 (atDeploy (some 11)))] ==
+  [.taken, .taken, .taken]
+#guard bvE [.base firstKey1, .base key4] == [.taken, .refused .backed]
+#guard bvE [.base key4] == [.taken]
+-- once way 7 is added, her key 12 at deploy is refused; signed in through
+-- way 7 it is taken (that the lock stays shut after the way is ended:
+-- `Edition4Pairs.roadB4Red`)
+#guard bvE (firstActs ++ [.base (key12 (atDeploy (some 11)))]) ==
+  List.replicate 6 .taken ++ [.refused .backed]
+#guard bvE (firstActs ++ [.base (key12 { pers 1 with key := some 11 })]) ==
+  List.replicate 7 .taken
+-- at a lane the deploy's outcome is refused; signed in through way 7, taken
+#guard lvE (firstActs ++ [.lane 5 (mk5 (atDeploy (some 11)) 10 1 4)]) == some [.refused .backed]
+#guard lvE made5 == some [.taken]
+
+end Machine.LawsPairs.F5

@@ -506,3 +506,196 @@ def bW : BaseRecord := (wOf Table.v5 hWrite).base.2
   (lW.step Table.v5 bW bobUnderAliceId).held bobUnderAliceId.id == none
 
 end Machine.LawsPairsNeon3B
+
+/-! ## Run 5: pairs of the statements changed on edition 4, on reached lines
+from the empty base (D1): `ReachedExamples.firstActs` (person 1's first key,
+seat, voice and way 7, then the door's entries for persons 1 and 4), then
+lane 5 made at the base's newest point, 4, with ids picked at lane 5 (D2). -/
+
+namespace Machine.LawsPairs.B5
+
+open Machine Machine.ReachedExamples
+
+def t5 : Table := Table.v5
+def at4 (a : Act) : Act := { a with stamp := { base := 4 } }
+def i5 (p v : Nat) : ActId := .picked (.person p) 5 v
+def seat5 : Id := ⟨i5 1 10, 1⟩
+def make5 : Arrival := .lane 5 (mk5 (pers 1) 10 1 4)
+def lastTaken (vs : List Verdict) : Bool := vs.getLast? == some .taken
+def bOf (h : List Arrival) : BaseRecord := (wE t5 h).base.2
+def baseLine (h : List Arrival) : Line := (wE t5 h).base.1
+
+-- theBaseJudgesAnActByItsNewestPolicy (D10): at the reached base after the
+-- first acts, the door's entry for person 7 through way 7 is taken and one
+-- through way 8 refused; both are judged as if stamped at the newest point
+def door8 : Act := { door 7 9 with sender := { who := .system, verifier := 8 } }
+#guard okE t5 [] &&
+  let x := (wE t5 []).base
+  [door 7 8, door8].all fun a =>
+    (baseStep t5 x a).1 == x.1.step t5 [policyOf x.1.state] (a.atBasePoint (x.2.length - 1))
+#guard lastTaken (baseLine [.base (door 7 8)]).verdicts &&
+  !lastTaken (baseLine [.base door8]).verdicts
+
+-- anActComesThroughALiveSignInWay (law 23, D1): person 1's second key, signed
+-- with key 11, is taken through way 7 and refused with the deploy's outcome
+-- (the lock closed when way 7 was added); in the empty base, after her first
+-- key, person 4's first key with the deploy's outcome is refused (not the
+-- first owner); the first acts themselves are taken with it
+def key12 (s : Sender) : Act :=
+  { id := p1 9, sender := s, place := .person 1,
+    starts := [{ id := ⟨p1 9, 0⟩, kind := .key, holder := .person 1, payload := .body (.num 12) }] }
+#guard lastTaken (baseLine [.base (key12 { who := .person 1, verifier := 7, key := some 11 })]).verdicts &&
+  !lastTaken (baseLine [.base (key12 (atDeploy (some 11)))]).verdicts
+def firstKey4 : Act :=
+  let i : ActId := .picked (.person 4) 0 1
+  { id := i, sender := { who := .person 4, deploy := true }, place := .person 4,
+    starts := [{ id := ⟨i, 0⟩, kind := .key, holder := .person 4, payload := .body (.num 44) }] }
+#guard (Whole.run t5 (Whole.empty t5 [5]) [.base firstKey1, .base firstKey4]).base.1.verdicts.map
+  (· == .taken) == [true, false]
+-- the hypotheses hold together: the empty base, her first key next, taken,
+-- with the deploy's outcome and no started item
+#guard let s : State := { line := .base }
+  Whole.pointsExist t5 (Whole.empty t5 [5]) [.base firstKey1] &&
+  judge t5 [policyOf s] s firstKey1 == .taken && firstKey1.sender.deploy && s.started.isEmpty
+
+-- aTakenWriteIsWithinTheLimitInForce (D11, law 51): under a limit of 2,
+-- person 1 gives two writes and ends both; a third give is taken (nothing
+-- stands); without the ends the third is refused `.limit`
+def limit2 : Act := at4
+  { id := i5 1 20, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i5 1 20, 0⟩, kind := .limit, holder := .person 1,
+                 payload := .body (.num 2), slot := some (0, 0) }], standsOn := [seat5] }
+def give (v q : Nat) : Act := at4
+  { id := i5 1 v, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i5 1 v, 0⟩, kind := .given, holder := .person q,
+                 payload := .body (.right B4.full), src := some seat5 }], standsOn := [seat5] }
+def endIt (v : Nat) (i : Id) : Act := at4
+  { id := i5 1 v, sender := pers 1, place := .part 5, ends := [i], standsOn := [seat5] }
+def hEnded : List Arrival :=
+  [make5, .lane 5 limit2, .lane 5 (give 21 4), .lane 5 (give 22 5),
+   .lane 5 (endIt 23 ⟨i5 1 21, 0⟩), .lane 5 (endIt 24 ⟨i5 1 22, 0⟩)]
+def hHeld : List Arrival := [make5, .lane 5 limit2, .lane 5 (give 21 4), .lane 5 (give 22 5)]
+#guard okE t5 (hEnded ++ [.lane 5 (give 25 6)]) &&
+  allTaken (laneE t5 (hEnded ++ [.lane 5 (give 25 6)])) &&
+  (laneE t5 (hHeld ++ [.lane 5 (give 25 6)])).verdicts.getLast? == some (.refused .limit)
+-- the hypotheses hold together: the third give is next and taken, nothing of
+-- hers stands in part 5, and the limit there is 2
+#guard let l := laneE t5 hEnded
+  let b := bOf hEnded
+  l.answer t5 b (give 25 6) == .judged .taken &&
+  Laws.writesCountedTo b l (.part 5) (.person 1) == 0 &&
+  Laws.writesCountedTo b (laneE t5 hHeld) (.part 5) (.person 1) == 2 &&
+  l.state.limitOf (.part 5) == some 2
+
+-- aGlobalRuleLooksOnlyAtTheAct (D2): owner 1 sets a global rule on her voice
+-- at the base: taken; the same rule sent at lane 5: refused
+def sgn : Sender := { who := .person 1, verifier := 7, key := some 11 }
+def gRule (on : List Id) : Act :=
+  { id := p1 11, sender := sgn, place := .policy,
+    starts := [{ id := ⟨p1 11, 0⟩, kind := .globalRule, holder := .person 1,
+                 payload := .body (.rule (.valueAtMost 9)), slot := some (0, 0) }], standsOn := on }
+def gVoice : Act :=
+  { id := p1 10, sender := sgn, place := .fixed,
+    starts := [{ id := ⟨p1 10, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (gRule [])) (some state1), src := some seat1,
+                 hangs := true }],
+    standsOn := [seat1] }
+def gRule5 : Act := at4
+  { id := i5 1 11, sender := pers 1, place := .policy,
+    starts := [{ id := ⟨i5 1 11, 0⟩, kind := .globalRule, holder := .person 1,
+                 payload := .body (.rule (.valueAtMost 9)), slot := some (0, 0) }],
+    standsOn := [seat5] }
+#guard okE t5 [.base gVoice, .base (gRule [⟨p1 10, 0⟩])] &&
+  allTaken (baseLine [.base gVoice, .base (gRule [⟨p1 10, 0⟩])]) &&
+  !lastTaken (laneE t5 [make5, .lane 5 gRule5]).verdicts
+#guard let h := [Arrival.base gVoice]
+  (baseLine h).state.line == .base &&
+  judge t5 (bOf h) (baseLine h).state
+    ((gRule [⟨p1 10, 0⟩]).atBasePoint ((bOf h).length - 1)) == .taken
+
+-- anIdIsMadeForItsLane (D2): lane 5's making act picked at lane 5 is taken,
+-- and picked at lane 0 refused in the code's name; at the base, person 1's
+-- second key picked at lane 5 is refused in the code's name
+#guard (laneE t5 [make5]).verdicts == [.taken] &&
+  (laneE t5 [.lane 5 { mk5 (pers 1) 10 1 4 with id := .picked (.person 1) 0 10 }]).verdicts ==
+    [.refused .code] &&
+  (baseLine [.base { key12 sgn with id := .picked (.person 1) 5 9 }]).verdicts.getLast? ==
+    some (.refused .code)
+-- the hypotheses hold together: the lane says it is lane 5, and the next
+-- act, a row picked at lane 5, is taken
+def row1 : Act := at4
+  { id := i5 1 30, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i5 1 30, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some seat5 }],
+    standsOn := [seat5] }
+#guard (laneE t5 [make5]).state.line == .lane 5 &&
+  (laneE t5 [make5]).answer t5 (bOf [make5]) row1 == .judged .taken
+
+-- aVerdictReadsHerStandingOnlyFromTheIdsItNames: a give to person 4 of every
+-- right on part 5 that her row does not name, counted to another root, does
+-- not make her row taken; person 1's row stays taken beside one more give of
+-- hers she does not name
+def row4 : Act := at4
+  { id := i5 4 30, sender := pers 4, place := .part 5,
+    starts := [{ id := ⟨i5 4 30, 0⟩, kind := .row, holder := .person 4,
+                 payload := .body (.row (.value 1)), slot := some (1, 1) }] }
+def extra (q : Nat) : Item :=
+  { id := ⟨i5 1 77, 0⟩, kind := .given, holder := .person q, payload := .body (.right B4.full),
+    src := some seat5, place := .part 5, root := .person 9 }
+#guard let l := laneE t5 [make5]
+  let b := bOf [make5]
+  [(row4, 4), (row1, 1)].all fun (a, q) =>
+    let s' := { l.state with started := l.state.started ++ [extra q] }
+    judge t5 b s' a == judge t5 b l.state a &&
+      (extra q).root != actRoot a l.state.started (policyFor b l.state a).agents
+#guard judge t5 (bOf [make5]) (laneE t5 [make5]).state row4 != .taken &&
+  judge t5 (bOf [make5]) (laneE t5 [make5]).state row1 == .taken &&
+  okE t5 [make5, .lane 5 row4]
+-- the give above sits where the table says a give sits
+#guard [4, 1].all fun q => (t5.entry (extra q).kind).sits.admits (extra q).place
+
+-- aVerdictReadsHerStandingOnlyFromTheIdsItNames, after the break (run 5).
+-- (1) The breaker's history: after person 1's first key, her seat act is
+-- taken; a give of hers on the fixed path makes it refused, the same give on
+-- part 5 does not. The give on the fixed path is no longer an added item of
+-- the statement: a give does not sit on the fixed path.
+/-- the empty base and a history from it (not `wE`, which runs the first acts) -/
+def wK (h : List Arrival) : Whole := Whole.run t5 (Whole.empty t5 [5]) h
+def seatK : Act := { seated1 with stamp := { base := (wK [.base firstKey1]).base.2.length - 1 } }
+def giveFixed : Item :=
+  { id := ⟨.picked (.person 9) 0 999, 0⟩, kind := .given, holder := .person 1,
+    payload := .body (.right ⟨5, true, false, false⟩), place := .fixed, root := .system }
+#guard let l := (wK [.base firstKey1]).base.1
+  let b := (wK [.base firstKey1]).base.2
+  judge t5 b l.state seatK == .taken &&
+    judge t5 b { l.state with started := l.state.started ++ [giveFixed] } seatK ==
+      .refused .backed &&
+    judge t5 b { l.state with started := l.state.started ++ [{ giveFixed with place := .part 5 }] }
+      seatK == .taken &&
+    !(t5.entry giveFixed.kind).sits.admits giveFixed.place &&
+    (t5.entry giveFixed.kind).sits.admits (.part 5)
+-- (2) The carve-out is only an act that starts an owner state: her voice on
+-- the fixed path, after her seat, is taken with and without one more
+-- ownership of hers that it does not name, and is now one of the statement's
+-- acts; her seat act, which starts an owner state, is moved by one, and is
+-- left out.
+def voiceS : Act :=
+  { voiceFor7 with stamp := { base := (wK [.base firstKey1, .base seated1]).base.2.length - 1 } }
+def ownAdded : Item :=
+  { id := ⟨.picked (.person 9) 0 998, 0⟩, kind := .ownership, holder := .person 1,
+    payload := .body .none, place := .fixed, root := .system }
+#guard let h := [Arrival.base firstKey1, .base seated1]
+  let l := (wK h).base.1
+  let b := (wK h).base.2
+  Whole.pointsExist t5 (Whole.empty t5 [5]) h && voiceS.place == .fixed &&
+    voiceS.starts.all (fun st => st.kind != .ownerState) &&
+    (t5.entry ownAdded.kind).sits.admits ownAdded.place &&
+    ownAdded.root != actRoot voiceS l.state.started (policyFor b l.state voiceS).agents &&
+    judge t5 b l.state voiceS == .taken &&
+    judge t5 b { l.state with started := l.state.started ++ [ownAdded] } voiceS == .taken
+#guard let l := (wK [.base firstKey1]).base.1
+  let b := (wK [.base firstKey1]).base.2
+  seatK.starts.any (fun st => st.kind == .ownerState) &&
+    judge t5 b { l.state with started := l.state.started ++ [ownAdded] } seatK != .taken
+
+end Machine.LawsPairs.B5

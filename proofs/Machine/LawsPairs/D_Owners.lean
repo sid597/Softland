@@ -872,3 +872,176 @@ def voiceAlone : Act := { voiceAndHere with starts := voiceAndHere.starts.take 1
   voiceAlone.starts.length == 1 && voiceAlone.ends.isEmpty
 
 end Machine.LawsPairs.DNeon
+
+/-! ## Run 5: D's mended statements on edition 4's reached world
+
+Every history here begins at the empty base (`Whole.empty`), with the base's
+first acts sent by its first owner at deploy (`ReachedExamples.firstActs`, D1),
+and lane 5 made at the base's newest point (4), under `Table.v5`. Checked
+first with `lake env lean proofs/.lake/scratch/D_Owners/Try.lean`. -/
+
+namespace Machine.LawsPairs.D5
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+abbrev T := Verdict.taken
+abbrev R := Verdict.refused
+
+def wB (h : List Arrival) : Whole := Whole.run Table.v5 (Whole.empty Table.v5 [5]) h
+def bl (h : List Arrival) : Line := (wB h).base.1
+
+/-- Her seat at deploy, sent by person 2 with the deploy's outcome. -/
+def seatedBy2 : Act := { seated1 with sender := { atDeploy (some 11) with who := .person 2 } }
+/-- Her act at deploy seating person 4, who has not signed in and is not the
+base's first owner. -/
+def seated4 : Act :=
+  { seated1 with
+    starts := [{ id := seat1, kind := .ownership, holder := .person 4, payload := .body .none },
+               { id := state1, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨seat1, 4, 1⟩], T := 1, signatures := true }),
+                 slot := some (0, 0) }] }
+
+/-- A second sign-in way, by T, standing on `v`; `extra` adds starts. -/
+def way8 (v : List Id) (extra : List Start := []) : Act :=
+  { id := p1 8, sender := pers 1, place := .policy,
+    starts := [{ id := ⟨p1 8, 0⟩, kind := .signInWay, holder := .person 1,
+                 payload := .body (.num 8) }] ++ extra,
+    standsOn := v }
+/-- A voice of the act's own, started inside it. -/
+def ownVoice : Start :=
+  { id := ⟨p1 8, 1⟩, kind := .voice, holder := .person 1,
+    payload := .names (contentOf (way7 [])) (some state1), src := some seat1, hangs := true }
+/-- Owner 1's voice in the base for `target`, signed with her key. -/
+def vote (v : Nat) (target : Act) : Act :=
+  { id := p1 v, sender := { pers 1 with key := some 11 }, place := .fixed,
+    starts := [{ id := ⟨p1 v, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf target) (some state1), src := some seat1,
+                 hangs := true }],
+    standsOn := [seat1] }
+
+-- onlyAPersonIsAnOwner, onlyAnOwnerActChangesTheOwnerState: the hypotheses
+-- hold together after her first key: the lock is open, she is the first
+-- owner, she has not signed in, the base holds no owner state; her seat is
+-- taken. Seating person 4 is refused, and so is her seat sent by person 2.
+#guard let l := bl [.base firstKey1]
+  l.state.deployOpen && l.state.firstOwner == some (.person 1) &&
+    (ownerState l.state.started).isNone && l.state.line == .base &&
+    !((wB [.base firstKey1]).base.2.getLast?.any (·.signedIn.contains 1))
+#guard (bl [.base firstKey1, .base seated1]).verdicts == [T, T]
+#guard (bl [.base firstKey1, .base seated4]).verdicts == [T, R .backed]
+#guard (bl [.base firstKey1, .base seatedBy2]).verdicts == [T, R .code]
+
+-- anActThatTakesTPassesInOneWay (K343): a second way by T on a voice is
+-- taken; the same with a voice of its own started inside it is refused
+#guard (bl (firstActs ++ [.base (vote 9 (way8 [⟨p1 9, 0⟩])), .base (way8 [⟨p1 9, 0⟩])])).verdicts ==
+  [T, T, T, T, T, T, T, T]
+#guard (bl (firstActs ++ [.base (vote 9 (way8 [⟨p1 9, 0⟩] [ownVoice])),
+  .base (way8 [⟨p1 9, 0⟩] [ownVoice])])).verdicts == [T, T, T, T, T, T, T, R .code]
+-- read with the ids the gate makes, the second way still takes T
+#guard takesT (bl firstActs).state (Table.v5.idsOf (way8 [⟨p1 9, 0⟩]))
+
+/-- Her seat at deploy with placeholder ids (77, 78); the seat names the made
+id (stage 3's breaker, `R5/sections/D_Owners-break.md`, break 1). -/
+def seatRaw : Act :=
+  { seated1 with
+    starts := [{ id := 77, kind := .ownership, holder := .person 1, payload := .body .none },
+               { id := 78, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨seat1, 1, 1⟩], T := 1, signatures := true }),
+                 slot := some (0, 0) }] }
+
+-- anActThatTakesTPassesInOneWay (the breaker's history): `seatRaw` is taken
+-- with no voice at a base with no owner state. Read as sent it would take T
+-- (and so break the statement); read with the ids the gate makes it is the
+-- base's first owner act, takes no T and ends nothing, so the statement as
+-- mended asks nothing of it
+#guard (bl [.base firstKey1, .base seatRaw]).verdicts == [T, T]
+#guard let l := bl [.base firstKey1]
+  takesT l.state seatRaw && !takesT l.state (Table.v5.idsOf seatRaw) &&
+    seatRaw.ends.isEmpty && (ownerState l.state.started).isNone
+
+-- aVoiceIsUsedUpByTheActItLetsThrough (K339): way 7 is taken on her voice,
+-- which is cited and agrees to it (the hypotheses hold together); a later
+-- act standing on that voice is refused, and on a fresh voice it is taken
+#guard let l := bl (firstActs.take 3)
+  (citedVoices (way7 [⟨p1 3, 0⟩]) l.state.started).any (fun v =>
+    v.id == ⟨p1 3, 0⟩ && v.payload == .names (contentOf (Table.v5.idsOf (way7 [⟨p1 3, 0⟩]))) (some state1))
+#guard (bl (firstActs ++ [.base (way8 [⟨p1 3, 0⟩])])).verdicts == [T, T, T, T, T, T, R .live]
+
+-- theBaseNeverCloses: the empty base, the base after her first key, and the
+-- base after the first acts all say they are the base and read as it; a lane
+-- made at the base is refused
+#guard [bl [], bl [.base firstKey1], bl firstActs].all (fun l =>
+  l.state.line == .base && openOf l.state == .base && isBase l.state.started)
+#guard (bl (firstActs ++ [.base (mk (pers 1) 10 1)])).verdicts == [T, T, T, T, T, T, R .backed]
+
+-- onlyTheMakingOfALaneIsJudgedByThePolicy: read by the line, the empty base
+-- is not a lane waiting to be made; an empty lane is
+#guard !unmade [] .base && unmade [] .notSaid && unmade [] (.lane 5)
+
+/-! ### Lane 5 -/
+
+def p5 : Sender := { who := .person 1, verifier := 7 }
+/-- Person 1 with the deploy's outcome. -/
+def pD : Sender := { p5 with deploy := true }
+def i0 : ActId := .picked (.person 1) 5 10
+def Sx : Id := ⟨i0, 1⟩
+def LANEx : Id := ⟨i0, 0⟩
+def X0x : Id := ⟨i0, 2⟩
+def stp : Stamp := { base := 4 }
+def vcx (v : Nat) (target : Act) : Act :=
+  { id := .picked (.person 1) 5 v, sender := p5, place := .fixed, stamp := stp,
+    starts := [{ id := ⟨.picked (.person 1) 5 v, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf target) (some X0x), src := some Sx, hangs := true }],
+    standsOn := [Sx] }
+def clx : Act :=
+  { id := .picked (.person 1) 5 41, sender := p5, place := .fixed, stamp := stp,
+    ends := [LANEx], standsOn := [X0x, ⟨.picked (.person 1) 5 40, 0⟩] }
+def herex (s : Sender := p5) : Act :=
+  { id := .picked (.person 1) 5 51, sender := s, place := .fixed, stamp := stp,
+    starts := [{ id := ⟨.picked (.person 1) 5 51, 0⟩, kind := .here, holder := .person 1,
+                 payload := .body .none }], standsOn := [Sx] }
+def rowx : Act := { wr5 p5 20 Sx with stamp := stp }
+def rowy : Act := { wr5 p5 21 Sx with stamp := stp }
+def narx : Act :=
+  { id := .picked (.person 1) 5 60, sender := p5, place := .part 5, stamp := stp,
+    starts := [{ id := ⟨.picked (.person 1) 5 60, 0⟩, kind := .narrowing, holder := .person 1,
+                 payload := .body .none }] }
+def mkx : Arrival := .lane 5 (mk5 p5 10 1 4)
+def hOpen : List Arrival := [mkx, .lane 5 rowx]
+def hClosed : List Arrival := hOpen ++ [.lane 5 (vcx 40 clx), .lane 5 clx]
+
+-- whoMayMakeALaneIsThePolicys, aPersonWhoHasSignedInMakesALane: the empty
+-- lane is `{ line := .lane 5 }`; her making act through way 7 is taken, the
+-- same with the deploy's outcome is refused
+#guard (laneE Table.v5 []).state == { line := .lane 5 }
+#guard (laneE Table.v5 [mkx]).verdicts == [T]
+#guard (laneE Table.v5 [.lane 5 (mk5 pD 10 1 4)]).verdicts == [R .backed]
+
+-- anIAmHereIsTakenWhileSheOwns (and, by the same sign-in check,
+-- herVoiceIsTakenBack, anOwnerMayChallengeAnother and `votedAsSaid`): her
+-- "I am here" through way 7 is taken; with the deploy's outcome, refused
+#guard (laneE Table.v5 (hOpen ++ [.lane 5 (herex)])).verdicts == [T, T, T]
+#guard (laneE Table.v5 (hOpen ++ [.lane 5 (herex pD)])).verdicts == [T, T, R .backed]
+
+-- whatAClosedLaneTakes (K341): at a reached closed lane, a voice for an
+-- "I am here" and a voice for a row are taken (any voice); the row is refused
+#guard okE Table.v5 hClosed && (laneE Table.v5 hClosed).verdicts == [T, T, T, T] &&
+  openOf (laneE Table.v5 hClosed).state == .closed
+#guard (laneE Table.v5 (hClosed ++ [.lane 5 (vcx 50 (herex)), .lane 5 (vcx 52 rowy),
+  .lane 5 rowy])).verdicts == [T, T, T, T, T, T, R .close]
+
+-- whatOnlyTakesAwayIsAtLevelZero: any voice and a narrowing are at level 0
+-- (`Act.level` and `levelAt`); a row is not
+#guard let s := (laneE Table.v5 hClosed).state
+  [vcx 50 herex, vcx 52 rowy, narx, rowy].map
+    (fun a => (a.level Table.v5 s.started, levelAt Table.v5 s stp a)) ==
+    [(0, 0), (0, 0), (0, 0), (3, 3)]
+
+-- aClosedLaneStaysReadable (K342): under `Table.v5`, person 1 reads the same
+-- row before the close and after it; the close without its voice is refused
+#guard ((laneE Table.v5 hOpen).seenBy 1).rows.length == 1 &&
+  ((laneE Table.v5 (hOpen ++ [.lane 5 (vcx 40 clx)])).seenBy 1).rows ==
+    ((laneE Table.v5 hClosed).seenBy 1).rows
+#guard (laneE Table.v5 (hOpen ++ [.lane 5 clx])).verdicts == [T, T, R .live]
+
+end Machine.LawsPairs.D5

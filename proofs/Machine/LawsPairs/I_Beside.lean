@@ -240,3 +240,106 @@ def lD : Line := (wD.lanes.line 5).getD ⟨{}, []⟩
   (fun m => m.1 == lendMk && m.2.1 == ag9.who)).map (·.2.2) == [4]
 
 end Machine.LawsPairs.I4b
+
+/-! ### Run 5, stage 3 (edition 4): the writer of an agent's bytes (law 47,
+3rd A, D3), and a reached world (D15)
+
+On the machine begun empty (`firstActs`, road (b)): person 1 says at the base
+that agent ⟨1, 9⟩ is hers; at lane 5 she makes the lane and gives person 4
+every right on part 5 (`G`); person 4 lends see and write on part 5 to the
+agent (a lend to someone else's agent). The agent uploads on that lend: its
+hold held by person 1 (whose agent it is) is taken, held by person 4 (the
+root of its lend) refused. Twin: with no fact of whose agent it is, the root
+of its lend is the writer, and person 1 is refused. -/
+
+namespace Machine.LawsPairs.I5
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def lid (v : Nat) : ActId := .picked (.person 1) 5 v
+def pid (v : Nat) : ActId := .picked (.person 4) 5 v
+def S : Id := ⟨lid 10, 1⟩
+def G : Id := ⟨lid 20, 0⟩
+def L : Id := ⟨pid 30, 0⟩
+def B : Nat := 5
+
+/-- Person 1 says agent ⟨1, 9⟩ is hers, in her record at the base (law 60). -/
+def hers1 : Act :=
+  let i : ActId := .picked (.person 1) 0 670
+  { id := i, sender := pers 1, place := .person 1,
+    starts := [{ id := ⟨i, 0⟩, kind := .agentOf, holder := .agent ⟨1, 9⟩,
+                 payload := .body .none }] }
+def ag19 : Sender := { who := .agent ⟨1, 9⟩, verifier := 7 }
+
+def mkL : Act := mk5 (pers 1) 10 1 B
+def giveG : Act :=
+  { id := lid 20, sender := pers 1, place := .part 5, stamp := { base := B },
+    starts := [{ id := G, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨5, true, true, true⟩), src := some S }],
+    standsOn := [S] }
+def lend4 : Act :=
+  { id := pid 30, sender := pers 4, place := .part 5, stamp := { base := B },
+    starts := [{ id := L, kind := .lent, holder := .agent ⟨1, 9⟩,
+                 payload := .body (.right ⟨5, true, true, false⟩), src := some G, hangs := true }],
+    standsOn := [G] }
+def aid (v : Nat) : ActId := .picked (.agent ⟨1, 9⟩) 5 v
+/-- The agent's upload on `L`: a row naming digest 77, and a hold held by `w`. -/
+def agUp (w : Party) : Act :=
+  { id := aid 40, sender := ag19, place := .part 5, stamp := { base := B },
+    starts := [{ id := ⟨aid 40, 0⟩, kind := .row, holder := .agent ⟨1, 9⟩,
+                 payload := .body (.row (.value 1) (some 77)), slot := some (1, 1), src := some L },
+               { id := ⟨aid 40, 1⟩, kind := .hold, holder := w, payload := .body .none,
+                 src := some ⟨aid 40, 0⟩ }],
+    standsOn := [L] }
+
+def lanePart : List Act := [mkL, giveG, lend4]
+def hKept : List Arrival := [.base hers1] ++ lanePart.map (Arrival.lane 5)
+/-- Without `hers1` the base's record has one point fewer: the same acts,
+stamped at its newest point. -/
+def at4 (a : Act) : Act := { a with stamp := { base := 4 } }
+def hNone : List Arrival := lanePart.map (fun a => Arrival.lane 5 (at4 a))
+
+-- kept for person 1: her hold is taken, person 4's refused
+#guard okE Table.v5 (hKept ++ [.lane 5 (agUp (.person 1))]) &&
+  (laneE Table.v5 (hKept ++ [.lane 5 (agUp (.person 1))])).verdicts == List.replicate 4 .taken
+#guard (laneE Table.v5 (hKept ++ [.lane 5 (agUp (.person 4))])).verdicts ==
+  [.taken, .taken, .taken, .refused .backed]
+-- kept for nobody: the root of its lend, person 4, is taken; person 1 refused
+#guard okE Table.v5 (hNone ++ [.lane 5 (at4 (agUp (.person 4)))]) &&
+  (laneE Table.v5 (hNone ++ [.lane 5 (at4 (agUp (.person 4)))])).verdicts == List.replicate 4 .taken
+#guard (laneE Table.v5 (hNone ++ [.lane 5 (at4 (agUp (.person 1)))])).verdicts ==
+  [.taken, .taken, .taken, .refused .backed]
+-- the hypotheses hold together: the next act at a reached line, taken, starts
+-- a hold, and the base keeps the agent for person 1 at its judging point
+#guard okE Table.v5 hKept &&
+  decide ((judgingPoint Table.v5 (laneE Table.v5 hKept).state (agUp (.person 1))).base <
+    (wE Table.v5 hKept).base.2.length) &&
+  judge Table.v5 (wE Table.v5 hKept).base.2 (laneE Table.v5 hKept).state (agUp (.person 1)) == .taken &&
+  keptFor ((wE Table.v5 hKept).base.2.at
+      (judgingPoint Table.v5 (laneE Table.v5 hKept).state (agUp (.person 1))).base).agents
+    (.agent ⟨1, 9⟩) == some 1 &&
+  ((Table.v5.idsOf (agUp (.person 1))).starts.any (·.kind == .hold))
+#guard keptFor ((wE Table.v5 hNone).base.2.at
+      (judgingPoint Table.v5 (laneE Table.v5 hNone).state (at4 (agUp (.person 4)))).base).agents
+    (.agent ⟨1, 9⟩) == none
+
+-- a reached world (D15): the lane's acts run by the world's step from the
+-- empty lane and no bytes, under the base's record, give the reached lane;
+-- the upload keeps its bytes under its hold, which person 1 and person 4 (who
+-- see part 5) read, and an erase by the hold's holder removes them
+def bK : BaseRecord := (wE Table.v5 hKept).base.2
+def H : Id := ⟨aid 40, 1⟩
+def erase1 : Act :=
+  { id := lid 80, sender := pers 1, place := .part 5, stamp := { base := B },
+    ends := [H], standsOn := [S] }
+def wK (h : List Act) : World Nat :=
+  World.run Table.v5 bK (fun n _ => n + 1) (World.emptyLane 5 0) (h.map (fun a => (a, [1, 2])))
+#guard (wK (lanePart ++ [agUp (.person 1)])).line ==
+  laneE Table.v5 (hKept ++ [.lane 5 (agUp (.person 1))])
+#guard (wK (lanePart ++ [agUp (.person 1)])).bytes == [(H, [1, 2])]
+#guard (wK (lanePart ++ [agUp (.person 1)])).read (.person 1) H == some [1, 2] &&
+  (wK (lanePart ++ [agUp (.person 1)])).read (.person 4) H == some [1, 2]
+#guard (wK (lanePart ++ [agUp (.person 1), erase1])).line.verdicts.getLast? == some .taken &&
+  (wK (lanePart ++ [agUp (.person 1), erase1])).bytes == []
+
+end Machine.LawsPairs.I5

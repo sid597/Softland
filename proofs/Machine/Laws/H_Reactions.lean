@@ -52,9 +52,24 @@ def lawRoots (a : Act) (started : List Item) (agents : List (AgentId × Nat)) : 
      | [] => [w]
      | xs => xs.map (fun it => (rootHolder started (started.length + 1) it.id).getD w))
 
-/-- What the line holds counted to `root` in the place `pl`. -/
+/-- What of an item a lane limit still counts (law 51: "the code holds no
+lifetime total for a lane"): a row while its cell keeps it (law 39: a write
+with `:replaces` supersedes every earlier row of its cell; without it both
+writes are kept, so another's write into the cell does not drop hers), and
+any other counted thing while it stands (not ended, laws 25 to 28). -/
+def stillCounted (s : State) (it : Item) : Bool :=
+  if it.kind == .row then
+    (liveRows (slotItems s.started .row it.place it.slot)).any (·.id == it.id)
+  else stands s.started s.ended it.id
+
+/-- What the line holds counted to `root` in the place `pl`, of what still
+counts (law 51). Run 5 (edition 4, D11): run 4's count took every item ever
+started, a lifetime total, so the statement asked a limit to hold against
+permissions already ended (the try of K340, checked in Lean,
+`proofs/.lake/scratch/try5/oneCountAppliesToEveryParty.lean`). -/
 def heldCount (s : State) (pl : Place) (root : Party) : Nat :=
-  (s.started.filter (fun it => it.place == pl && countedKind it.kind && it.root == root)).length
+  (s.started.filter (fun it => it.place == pl && countedKind it.kind && it.root == root &&
+    stillCounted s it)).length
 
 /-- Laws 43, 44 (**pending section L**: "finer counts stay open", law 43, and
 "the mechanisms for laws 43 and 44", `LAWS.md` 577). "One count applies to
@@ -75,7 +90,12 @@ lends) such that:
 3. what a taken act starts of the counted kinds is counted to that root.
 
 Proved false at the end of run 3 (C13 of `R4/cause-map.md`: the core's
-counts, mended in edition 3); the words are kept. Claimed for `Table.v5`. -/
+counts, mended in edition 3) and at the end of run 4 (K340: the refuser added
+every start; the core's, D11 of `R5/cause-map.md`). Run 5: the words are kept;
+the count it reads (`heldCount`) is said again of what still counts, law 51,
+since D11 turns the core's count to what stands and the old `heldCount` held
+a lifetime total (checked in Lean by the try of K340). Claimed for
+`Table.v5`. -/
 def oneCountAppliesToEveryParty : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     let agents := (b.at (judgingPoint Table.v5 l.state a).base).agents

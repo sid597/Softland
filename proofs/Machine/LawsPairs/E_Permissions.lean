@@ -637,3 +637,102 @@ def lRel : Line := laneOf Table.v5 hRelBase
 
 end Machine.LawsPairs.E4N
 
+/-! ## Run 5: everyone (D6), the judge's see (D13)
+
+On `E4`'s lane 5 under `Table.v5` (persons 1, 4 and 5 have signed in; person
+1 owns). Owner 1 gives everyone see and the right to give on part 5 (`All`);
+person 5 gives person 6 see from it (`G56`). Checked first in
+`proofs/.lake/scratch/E_Permissions/Try.lean`. The guards marked "the core's"
+show what the frozen core does where the mended statement asks otherwise: each
+is a line of `R5/next-edition.md`, and turns when the core is mended. -/
+
+namespace Machine.LawsPairs.E5
+
+open Machine Machine.Pairs Machine.LawsPairs.E4
+
+def giveAll : Right := ⟨5, true, false, true⟩
+def gAll := eGive (pers 1) 30 S .everyone giveAll
+def All := mid (pers 1) 30
+def gAllSee := eGive (pers 1) 37 S .everyone see
+def AllSee := mid (pers 1) 37
+def g5to6 := eGive (pers 5) 32 All (.person 6) see
+def G56 := mid (pers 5) 32
+def hAll := h0 ++ [gAll, g5to6]
+def lA := lineOf Table.v5 hAll
+
+-- the hypotheses hold together: every act of these histories is taken at a
+-- reached line
+#guard ok Table.v5 hAll && vs Table.v5 hAll == [T, T, T]
+
+-- onlyAnOwnerGivesToEveryone: owner 1 gives everyone from her ownership;
+-- person 4, holding every right on part 5 with the right to give, may not
+#guard vs Table.v5 (h0 ++ [gAll]) == [T, T]
+#guard vs Table.v5 (h0 ++ [gFull, eGive (pers 4) 31 G .everyone see]) == [T, T, R .backed]
+-- the remend (run 5, the breaker's break 1): a lend to everyone is said too.
+-- Person 4, who owns nothing, lends see of part 5 to everyone from `G`, a give
+-- that carries the right to give: the core refuses it, and were it taken the
+-- statement would ask for an ownership of person 4's as its source, which the
+-- line does not hold (`G` is a give, and person 4 holds no ownership)
+def lendAll := eLend (pers 4) 40 G .everyone see
+def lP := lineOf Table.v5 (h0 ++ [gFull])
+#guard vs Table.v5 (h0 ++ [gFull, lendAll]) == [T, T, R .backed]
+#guard lendAll.starts.all (fun st =>
+  st.kind == .lent && st.holder == .everyone && st.src == some G)
+#guard (find lP.state.started G).all (fun it =>
+  it.kind != .ownership && it.holder == .person 4 &&
+    (rightNow lP.state.started it (.part 5)).any (·.give))
+#guard !lP.state.started.any (fun it => it.kind == .ownership && it.holder == .person 4)
+-- the owner's own lend to everyone is refused by the core as well (D6); the
+-- statement does not say whether it may be taken
+#guard vs Table.v5 (h0 ++ [eLend (pers 1) 41 S .everyone see]) == [T, R .backed]
+
+-- passingARightToAPersonNeedsTheRightToGive: person 5 gives from what
+-- everyone holds when it carries the right to give, and not when it does not
+#guard vs Table.v5 hAll == [T, T, T]
+#guard vs Table.v5 (h0 ++ [gAllSee, eGive (pers 5) 38 AllSee (.person 6) see]) ==
+  [T, T, R .backed]
+
+-- agentsRunsAndReactionsOnlyBorrow: a give to everyone is taken; a lend to
+-- everyone is not, nor a lend from what everyone holds
+#guard vs Table.v5 (h0 ++ [gAll]) == [T, T]
+#guard vs Table.v5 (h0 ++ [eLend (pers 1) 35 S .everyone see]) == [T, R .backed]
+#guard vs Table.v5 (h0 ++ [gAll, eLend (pers 4) 36 All (.agent ⟨4, 9⟩) see]) ==
+  [T, T, R .backed]
+
+-- aPermissionIsEndedByOneOfFour: the line keeps person 5 as the giver of
+-- G56; she ends it, naming what she gave from; person 4, naming nothing, may
+-- not
+#guard (find lA.state.started G56).map (·.giver) == some (some (.person 5))
+#guard vs Table.v5 (hAll ++ [eEnd (pers 5) 34 (.part 5) [G56] [All]]) == [T, T, T, T]
+#guard vs Table.v5 (hAll ++ [eEnd (pers 4) 39 (.part 5) [G56] []]) == [T, T, T, R .live]
+-- the core's: person 4, not its giver, ends it by standing on what everyone
+-- holds (`endBacked`'s `.giverById` and `namesSee` read `heldBy`)
+#guard vs Table.v5 (hAll ++ [eEnd (pers 4) 33 (.part 5) [G56] [All]]) == [T, T, T, T]
+
+-- eachOfTheFourCanEndAPermission: the giver's end is backed and named as the
+-- judge reads it (`namesSee`), where `seesItem` does not show it to her
+def end5 := eEnd (pers 5) 34 (.part 5) [G56] [All]
+#guard (find lA.state.started G56).all (fun it =>
+  namesSee lA.state end5 it && !seesItem lA.state (.person 5) it &&
+    endBacked Table.v5 end5 lA.state.started lA.state.sent lA.state.ended
+      (judgingPoint Table.v5 lA.state end5) G56)
+
+-- aPermissionIsSeenByTheSameFour: every person sees what everyone holds, and
+-- an agent does not; G56's giver and holder see it
+#guard [Party.person 4, .person 7, .agent ⟨4, 9⟩].map
+  (fun w => (lA.rightsSeenBy w).any (fun it => it.id == All)) == [true, true, false]
+#guard [Party.person 5, .person 6].all
+  (fun w => (lA.rightsSeenBy w).any (fun it => it.id == G56))
+-- the core's: person 7, neither its giver nor a holder, sees G56
+#guard (lA.rightsSeenBy (.person 7)).any (fun it => it.id == G56)
+
+-- whoMaySee: a person may see part 5 by what everyone holds, and not once
+-- it is ended
+#guard maySee lA.state (.person 7) (.part 5)
+#guard !maySee (lineOf Table.v5 (h0 ++ [gAll, eEnd (pers 1) 40 (.part 5) [All] [S]])).state
+  (.person 7) (.part 5)
+-- the core's: an agent and a stored reaction may see it too
+#guard maySee lA.state (.agent ⟨4, 9⟩) (.part 5) && maySee lA.state (.reaction 3) (.part 5)
+
+end Machine.LawsPairs.E5
+

@@ -221,7 +221,7 @@ theorem runBase_induct {t : Table} {P : State → Prop}
       refine ih _ ?_
       show P (x.1.step t x.2 _).state
       rcases lineStep_state_or t x.2 x.1 (if t.baseAtOwnPosition then
-          { a with stamp := { a.stamp with base := x.2.length } } else a) with e | e
+          { a with stamp := { a.stamp with base := x.2.length - 1 } } else a) with e | e
       · rw [e]; exact hx
       · rw [e]; exact hstep _ _ _ hx
   exact key h _ hs

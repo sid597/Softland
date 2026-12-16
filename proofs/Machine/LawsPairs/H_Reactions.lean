@@ -445,3 +445,104 @@ def exfilAct : Act :=
 #guard exfilAct.place != .part 5
 
 end Machine.LawsPairs.HAfterNeon
+
+/-! ### Run 5, stage 3 (edition 4): what still counts (law 51, D11)
+
+`oneCountAppliesToEveryParty` reads `heldCount`, now of what still counts.
+On the machine begun empty (`firstActs`, road (b)): person 1 makes lane 5 and
+gives person 4 every right on part 5 (`G`). The try's history (K340): person 4
+gives person 1 a see from `G` and ends it, a limit of 1 is set, and her row is
+taken; without the end it is refused by the limit. And two histories on rows:
+a row superseded by `:replaces` no longer counts; a row another person writes
+into her cell without `:replaces` does not drop hers (law 39). -/
+
+namespace Machine.LawsPairs.H5
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def lid (v : Nat) : ActId := .picked (.person 1) 5 v
+def pid (v : Nat) : ActId := .picked (.person 4) 5 v
+def S : Id := ⟨lid 10, 1⟩
+def G : Id := ⟨lid 20, 0⟩
+def full : Right := ⟨5, true, true, true⟩
+
+def mkL : Act := mk5 (pers 1) 10 1 4
+def giveG : Act :=
+  { id := lid 20, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := G, kind := .given, holder := .person 4,
+                 payload := .body (.right full), src := some S }], standsOn := [S] }
+def give41 : Act :=
+  { id := pid 50, sender := pers 4, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨pid 50, 0⟩, kind := .given, holder := .person 1,
+                 payload := .body (.right ⟨5, true, false, false⟩), src := some G }],
+    standsOn := [G] }
+def end41 : Act :=
+  { id := pid 51, sender := pers 4, place := .part 5, stamp := { base := 4 },
+    ends := [⟨pid 50, 0⟩], standsOn := [G] }
+def lim (n : Nat) : Act :=
+  { id := lid 30, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨lid 30, 0⟩, kind := .limit, holder := .person 1,
+                 payload := .body (.num n), slot := some (0, 0) }], standsOn := [S] }
+/-- Person 4's row into cell (1, `c`) of part 5, on `G`. -/
+def row4 (v c : Nat) (rep : Option Id := none) : Act :=
+  { id := pid v, sender := pers 4, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨pid v, 0⟩, kind := .row, holder := .person 4,
+                 payload := .body (.row (.value 1)), slot := some (1, c), src := some G,
+                 replaces := rep }],
+    standsOn := [G] }
+/-- Person 1's row into cell (1, 1), without `:replaces`. -/
+def row1 : Act :=
+  { id := lid 70, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨lid 70, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 2)), slot := some (1, 1), src := some S }],
+    standsOn := [S] }
+
+def lanes (h : List Act) : List Arrival := h.map (Arrival.lane 5)
+def agentsAt (h : List Act) (a : Act) : List (AgentId × Nat) :=
+  ((wE Table.v5 (lanes h)).base.2.at
+    (judgingPoint Table.v5 (laneE Table.v5 (lanes h)).state a).base).agents
+
+def hEnded : List Act := [mkL, giveG, give41, end41, lim 1]
+def hKept : List Act := [mkL, giveG, give41, lim 1]
+
+-- taken: the permission she gave is ended, so nothing of hers that counts
+-- stands; refused: without the end, the give still counts
+#guard okE Table.v5 (lanes (hEnded ++ [row4 60 1])) &&
+  (laneE Table.v5 (lanes (hEnded ++ [row4 60 1]))).verdicts == List.replicate 6 .taken
+#guard (laneE Table.v5 (lanes (hKept ++ [row4 60 1]))).verdicts ==
+  [.taken, .taken, .taken, .taken, .refused .limit]
+-- the hypotheses hold together: a reached line, its next act taken, one counted
+-- start in a part, the limit in force 1, her count 0 (it was 1, run 4's words)
+#guard okE Table.v5 (lanes hEnded) &&
+  decide ((judgingPoint Table.v5 (laneE Table.v5 (lanes hEnded)).state (row4 60 1)).base <
+    (wE Table.v5 (lanes hEnded)).base.2.length) &&
+  (laneE Table.v5 (lanes hEnded)).answer Table.v5 (wE Table.v5 (lanes hEnded)).base.2 (row4 60 1) ==
+    .judged .taken &&
+  limitInForce (viewOf Table.v5 (laneE Table.v5 (lanes hEnded)).state (row4 60 1)
+      (agentsAt hEnded (row4 60 1))).limit
+    (policyFor (wE Table.v5 (lanes hEnded)).base.2 (laneE Table.v5 (lanes hEnded)).state (row4 60 1)).cap
+    == some 1 &&
+  lawRoots (row4 60 1) (laneE Table.v5 (lanes hEnded)).state.started (agentsAt hEnded (row4 60 1))
+    == [.person 4] &&
+  heldCount (laneE Table.v5 (lanes hEnded)).state (.part 5) (.person 4) == 0
+#guard heldCount (laneE Table.v5 (lanes hKept)).state (.part 5) (.person 4) == 1
+
+-- a superseded row no longer counts: under a limit of 2, her row, a row that
+-- replaces it, then a row into another cell, all taken; her count is 1
+def hRep : List Act := [mkL, giveG, lim 2, row4 60 1, row4 61 1 (some ⟨pid 60, 0⟩)]
+#guard okE Table.v5 (lanes (hRep ++ [row4 62 2])) &&
+  (laneE Table.v5 (lanes (hRep ++ [row4 62 2]))).verdicts == List.replicate 6 .taken
+#guard heldCount (laneE Table.v5 (lanes hRep)).state (.part 5) (.person 4) == 1 &&
+  countFor Table.v5 (laneE Table.v5 (lanes hRep)).state (row4 62 2) == 1
+
+-- another's write into her cell does not drop hers: under a limit of 2, her
+-- two rows, person 1's row into her first cell, then her third row: refused,
+-- her count still 2 (a count of the latest row only would say 1)
+def hOther : List Act := [mkL, giveG, lim 2, row4 60 1, row4 61 2, row1]
+#guard okE Table.v5 (lanes (hOther ++ [row4 62 3])) &&
+  (laneE Table.v5 (lanes (hOther ++ [row4 62 3]))).verdicts ==
+    [.taken, .taken, .taken, .taken, .taken, .taken, .refused .limit]
+#guard heldCount (laneE Table.v5 (lanes hOther)).state (.part 5) (.person 4) == 2 &&
+  countFor Table.v5 (laneE Table.v5 (lanes hOther)).state (row4 62 3) == 2
+
+end Machine.LawsPairs.H5

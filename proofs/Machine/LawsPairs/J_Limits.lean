@@ -325,6 +325,64 @@ def judgeM (N : Nat) (t : Table) (base : BaseRecord) (s : State) (a : Act) : Ver
   judge t (W t (lane (h0 ++ giveEnd 2))).base.2 l.state (jGive 204) == T &&
     judgeM 2 t (W t (lane (h0 ++ giveEnd 2))).base.2 l.state (jGive 204) == .refused .code
 
+-- Run 5. aRaisedCeilingChangesNoVerdictUnderTheOld (law 49, sixth pass): the
+-- ceiling raised from 16 to 20. A history whose acts are all within 16 runs
+-- the same under both, line for line: taken, a row of 16 things; refused,
+-- person 4's limit (she holds no ownership), in the same name under both.
+def hWithin : List Act :=
+  h0 ++ [{ jRow 40 5 0 with standsOn := List.replicate 15 S }, lim 20 5 9 (pers 4) (mid (pers 4) 3)]
+def within16 (h : List Act) : Bool :=
+  h.all fun a => decide (a.starts.length + a.ends.length + a.standsOn.length ≤ 16)
+-- the hypotheses hold together on a reached line: the old ceiling is 16, at
+-- most 20, and every act of the history is within it
+#guard tables.all fun t =>
+  t.code.maxAct == 16 && decide (t.code.maxAct ≤ 20) && within16 hWithin &&
+    ok t (lane hWithin) && ok (Machine.Laws.withCeiling t 20) (lane hWithin)
+#guard tables.all fun t =>
+  vs t (lane hWithin) == [T, T, .refused .live] &&
+    vs (Machine.Laws.withCeiling t 20) (lane hWithin) == [T, T, .refused .live] &&
+    lineOf (Machine.Laws.withCeiling t 20) (lane hWithin) == lineOf t (lane hWithin)
+-- one judge, at the reached line before the row: the same verdict under both
+#guard tables.all fun t =>
+  let l := lineOf t (lane h0)
+  let b := (W t (lane h0)).base.2
+  let a := { jRow 40 5 0 with standsOn := List.replicate 15 S }
+  judge (Machine.Laws.withCeiling t 20) b l.state a == judge t b l.state a &&
+    judge t b l.state a == T
+-- part 1 leaves it out: a row of 17 things, over the old ceiling, is refused
+-- in the code's name under 16 and taken under 20 (a raise lets more through).
+-- Part 2, said of any history since the second mend, holds it: the edition's
+-- record reads [T, .refused .code] under 16 and [T, T] under 20.
+#guard tables.all fun t =>
+  let h := lane (h0 ++ [{ jRow 40 5 0 with standsOn := List.replicate 16 S }])
+  vs t h == [T, .refused .code] && vs (Machine.Laws.withCeiling t 20) h == [T, T]
+-- the breaker's history (stage 3, `break-raise.lean`), caught by part 2 since
+-- the second mend: owner 1 alone sets a limit of 0 on part 5 standing 16 times
+-- on her seat (17 things, refused in the code's name under 16), then writes a
+-- row into part 5 (2 things, within 16). Read under 20 the limit is taken and
+-- the row the edition took is refused for the limit. Part 2's hypothesis (the
+-- ceiling raised, 16 ≤ 20) holds and its two folds differ, so the mended part
+-- 2 is false on the frozen core: its prover proves `_false`.
+def bigLim : Act := { lim 20 5 0 with standsOn := List.replicate 16 S }
+def hRaise : List Act := h0 ++ [bigLim, jRow 21 5 0]
+#guard tables.all fun t =>
+  t.code.maxAct == 16 && ok t (lane hRaise) && ok (Machine.Laws.withCeiling t 20) (lane hRaise) &&
+    vs t (lane hRaise) == [T, .refused .code, T] &&
+    vs (Machine.Laws.withCeiling t 20) (lane hRaise) == [T, T, .refused .limit]
+-- as part 2 says it: from the reached line after `h0`, its folds of the two
+-- acts under 16 and under 20
+#guard tables.all fun t =>
+  let l := lineOf t (lane h0)
+  let b := (W t (lane h0)).base.2
+  decide (t.code.maxAct ≤ 20) &&
+    [bigLim, jRow 21 5 0].foldl (Line.step (Machine.Laws.withCeiling t 20) b) l !=
+      [bigLim, jRow 21 5 0].foldl (Line.step t b) l
+-- why it is never lowered: the row of 16 things that 16 took, read under a
+-- ceiling lowered to 15, is refused in the code's name
+#guard tables.all fun t =>
+  let h := lane (h0 ++ [{ jRow 40 5 0 with standsOn := List.replicate 15 S }])
+  vs t h == [T, T] && vs (Machine.Laws.withCeiling t 15) h == [T, .refused .code]
+
 end Machine.LawsPairs.J4
 
 /-! After neon (break 15, checked in Lean). aSettingAboveTheCapIsKept, part 5:

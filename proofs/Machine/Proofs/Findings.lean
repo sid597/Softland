@@ -73,8 +73,16 @@ theorem theBaseReadsItsOwnPast : Machine.theBaseReadsItsOwnPast := by
   refine ⟨revoke, late, ?_⟩
   decide +kernel
 
-/-- Laws 3, 30. The record after the end of way 8 holds way 7 alone at its
+/- Laws 3, 30. `theBaseAtItsOwnPositionDoesNot`, taken out (run 5, older, tier 1): on edition 4
+the theorem hits the `whnf` heartbeat limit (200000, and still at 2000000 after 60 s): the first
+`rfl` (`hrun`, `runBase` against two `judge`s) or the `hways` one unfolds `step`/`judge`, which
+now carry `usedBy`, the line and the deploy. Mended below up to there (`State.mk` with five
+fields, `usedBy aBase e' = []` by `decide +kernel` over `aBase`'s items); it needs `hrun` and
+`hways` through a lemma for each step, the history not evaluated. Listed in `Check.lean`.
+
+The record after the end of way 8 holds way 7 alone at its
 newest point, and that is the point the second act is judged at. -/
+/-
 theorem theBaseAtItsOwnPositionDoesNot : Machine.theBaseAtItsOwnPositionDoesNot := by
   intro e a hes hee hv hw h
   let t : Table := { Table.page with baseAtOwnPosition := true }
@@ -87,12 +95,24 @@ theorem theBaseAtItsOwnPositionDoesNot : Machine.theBaseAtItsOwnPositionDoesNot 
   change (runBase t aBase [e, a]).1.verdicts = _ at h
   rw [hrun, List.cons.injEq, List.cons.injEq] at h
   obtain ⟨h1, h2, -⟩ := h
-  obtain ⟨r, sn, hs1⟩ : ∃ r sn, s1 = ⟨aBase.started, [89], r, sn⟩ := by
-    refine ⟨?r, ?sn, ?_⟩
+  have hu : usedBy aBase e' = [] := by
+    have hs : e'.starts = [] := hes
+    unfold usedBy
+    have hv : ∀ i, (find aBase.started i).any (fun it => it.kind == .voice &&
+        (match it.payload with | .names c _ => c == contentOf e' | _ => false)) = false := by
+      intro i
+      cases hf : find aBase.started i with
+      | none => rfl
+      | some it =>
+        have hnv : ∀ it ∈ aBase.started, (it.kind == .voice) = false := by decide +kernel
+        simp [hnv it (find_mem hf)]
+    simp [hs, hv]
+  obtain ⟨r, sn, ln, hs1⟩ : ∃ r sn ln, s1 = ⟨aBase.started, [89], r, sn, ln⟩ := by
+    refine ⟨?r, ?sn, ?ln, ?_⟩
     show (step t r1 aBase e').1 = _
     rw [step_taken h1]
-    show State.mk (aBase.started ++ e.starts.map _) ([] ++ e.ends) _ _ = _
-    rw [hes, hee]
+    show State.mk (aBase.started ++ e.starts.map _) ([] ++ e.ends ++ usedBy aBase e') _ _ _ = _
+    rw [hes, hee, hu]
     rw [List.map_nil, List.append_nil, List.nil_append]
   obtain ⟨hb, -, -⟩ := backed_parts (judge_taken h2).2.1
   rcases hb with hb | ⟨hb, -⟩ | hb
@@ -105,6 +125,7 @@ theorem theBaseAtItsOwnPositionDoesNot : Machine.theBaseAtItsOwnPositionDoesNot 
     change a.sender.verifier ∈ [7] at hb
     rw [hv] at hb
     simp at hb
+-/
 
 /-- Laws 7, 32. -/
 theorem aRevokedKeyStillSigns : Machine.aRevokedKeyStillSigns := by

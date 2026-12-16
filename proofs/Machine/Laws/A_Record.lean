@@ -18,7 +18,24 @@ laws speak of every line ("every act is judged once", "a verdict reads
 only", "an act has one place"): those statements are said of every state,
 and each comment names the words. Two are said of reached lines:
 `aVerdictReadsOnlyThePersonsItNames` (a lane) and
-`anActInTheBaseIsJudgedAtItsOwnPosition` (the base). -/
+`anActInTheBaseIsJudgedAtItsOwnPosition` (the base).
+
+Run 5 (edition 4, frozen at `28c5f962`): three statements are said again,
+each for a cause of the core (`R5/cause-map.md`): `everyJudgedActIsKept`
+(D2, a line says which line it is), `aTakenActWritesOnlyAtItsOnePlace` (D7,
+a taken act ends what it used; and law 57's sixth-pass words), and
+`anActInTheBaseIsJudgedAtItsOwnPosition` (D10, law 5: a base act is stamped
+at the newest point that exists). The others keep their words. -/
+
+/-- **(Run 5, D2)** The lane a line holds a picked id's lane against (law 54:
+"one hash of the sender, the lane and the value she picks"): a line that says
+which it is, its own number, the base's being the code's one constant; a line
+written by hand that does not say, the lane of its first taken id. -/
+def ownLaneOf (t : Table) (l : Line) : Option Nat :=
+  match l.state.line with
+  | .base => some t.code.baseLane
+  | .lane n => some n
+  | .notSaid => l.laneOf
 
 /-- Laws 2, 54. "Every act is judged once, by the state before it, and is kept
 whether taken or refused." An act that the line judges is added to the record,
@@ -33,7 +50,12 @@ and on nothing else; where the table keeps no ids, every act is. Stage 3
 remend (break, checked in Lean: `everyJudgedActIsKept_false`): "new to the
 line" includes its lane (law 54, "the lane is in the id"; C1): a picked id
 of another lane than the line's ids is refused in the code's name, never
-judged, and is among the refused below. "Once": an
+judged, and is among the refused below. **(Run 5, D2)** The line's lane is
+the one it says it is (`ownLaneOf`): edition 3 held a picked id against
+the lane of the line's first taken id, so at a lane with nothing taken yet
+an id picked for another lane was judged; edition 4 refuses it there too,
+and the old words, which asked only the first taken id's lane, claimed it
+judged (`LawsPairs/A_Record.lean`, `A5`, checked in Lean). "Once": an
 act under an id of its sender's own that the line holds is not judged again
 and changes nothing. "Every act": any other act that arrives is judged, also
 one under an id that is not its sender's own or with a cause that is not true
@@ -52,7 +74,7 @@ def everyJudgedActIsKept : Prop :=
         l.record ++ [⟨t.idsOf a, v, judgingPoint t l.state a,
           actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩]) ∧
     ((t.idsOnce = false ∨ (a.idOk = true ∧ l.held a.id = none ∧
-        (∀ x, a.id.lane? = some x → ∀ y, l.laneOf = some y → x = y) ∧
+        (∀ x, a.id.lane? = some x → ∀ y, ownLaneOf t l = some y → x = y) ∧
         l.causeOk a = true)) →
       l.answer t base a = .judged (judge t base l.state a)) ∧
     (t.idsOnce = true → a.idOk = true → l.held a.id ≠ none → l.step t base a = l) ∧
@@ -62,7 +84,7 @@ def everyJudgedActIsKept : Prop :=
       (l.step t base a).state = l.state) ∧
     (t.idsOnce = true →
       (a.idOk = false ∨
-        (l.held a.id = none ∧ ∃ x y, a.id.lane? = some x ∧ l.laneOf = some y ∧ x ≠ y) ∨
+        (l.held a.id = none ∧ ∃ x y, a.id.lane? = some x ∧ ownLaneOf t l = some y ∧ x ≠ y) ∨
         (l.held a.id = none ∧ t.causes = true ∧
           a.sender.who.isReaction = true ∧ l.causeOk a = false)) →
       ∃ w, l.answer t base a = .judged (.refused w)) ∧
@@ -89,9 +111,48 @@ def theStateIsAFoldOfTheTakenActs : Prop :=
         (fun st j => st.take j.act j.point j.root) s ∧
     run t base s ((run t base s h).record.map (·.act)) = run t base s h
 
-/-- Laws 7, 57. "An act has one place: one part of its lane or the lane's
-fixed path, and in the base also the base's policy or one person's keys.
-Each is judged at its own place"; "each part keeps the newest base point and
+/-- **(Run 5, D7, second mend)** Whether the kept act `k` (`Table.v5.idsOf a`)
+uses up the item `u`, asked of one id at a time. Law 53: "a voice is used up by
+the one act it lets through": `u` is a voice `k` stands on whose content is
+`k`. Law 29, a cover of one exact act lets that act through once: `u` is the
+source of a start of `k` that is a write (not a permission, laws 24 and 26,
+and not a narrowing, law 26: a lend, a give or a narrowing made from a cover
+is not its use), `k` stands on it, its right now covers one exact act and
+reaches `k`; or `u` is above that source in its chain of lends and its right
+now covers that same exact act. -/
+def usesUp (s : State) (k : Act) (u : Id) : Bool :=
+  (k.standsOn.contains u &&
+    (find s.started u).any (fun it => it.kind == .voice &&
+      (match it.payload with
+       | .names c _ => c == contentOf k
+       | _ => false))) ||
+  k.starts.any (fun st =>
+    !isPermission st.kind && st.kind != .narrowing &&
+    (match st.src with
+     | some i =>
+       k.standsOn.contains i &&
+       (match find s.started i with
+        | some iti =>
+          (match rightNow s.started iti k.place with
+           | some r =>
+             (match r.covers with
+              | .exact _ _ => true
+              | .part _ => false) &&
+             r.reaches k &&
+             (u == i ||
+               ((ancestors s.started true (s.started.length + 1) i).contains u &&
+                 (find s.started u).any (fun x =>
+                   (rightNow s.started x k.place).any (fun xr => xr.covers == r.covers))))
+           | none => false)
+        | none => false)
+     | none => false))
+
+/-- Laws 7, 57, 53. "An act has one place: one part of its lane or the lane's
+fixed path, and in the base also the base's policy or one person's record,
+which holds her keys (law 56), whose agents are hers (law 60) and her right
+to make lanes (law 55). Each is judged at its own place" (sixth pass: "one
+person's record" for "one person's keys"; the place is the same `.person p`,
+so the words of the claim do not move for it); "each part keeps the newest base point and
 rules edition it has judged by"; "the fixed path keeps its own"; law 21, "a
 challenge starts at the later of that clock and its own door stamp". A taken
 act starts its items at its own place, each with the point the act was
@@ -99,8 +160,22 @@ judged at; what it starts is what the act says, under the ids the table
 gives them (law 54, fifth pass: `Table.idsOf`). Its place's clock becomes
 that point, and no other place's clock moves; claimed for every table that
 judges at the later of the stamp and the place's clock. What it ends sits at
-its own place, and nothing else is ended; claimed for `Table.v5` (a table
-whose kinds sit anywhere is another machine). The fixed path's record of its
+its own place; claimed for `Table.v5` (a table
+whose kinds sit anywhere is another machine). **(Run 5, D7; law 53, "a
+voice is used up by the one act it lets through"; law 29, a cover of one
+exact act lets that act through once)** Beside what it names, a taken act
+ends what it used, all of it, and nothing else (`usesUp`): a voice it stands
+on whose content is this act (as the record keeps it, `Table.v5.idsOf a`),
+and a cover of this one exact act that a write of the act is made from, with
+each right above it in its chain of lends that covers the same act; a lend, a
+give or a narrowing made from a cover does not use it (laws 24, 26). Second
+mend (break checked in Lean, `R5BreakA.mutant_passes`): the first mend's test
+let a lend end the cover it was made from, and let nothing at all be ended
+(`A5`, checked in Lean). What it used may sit at
+another place (a voice on the fixed path, used by an act on the base's
+policy): law 53 ends it there, and only it. Edition 3 ended only what the act
+named, and the old words claimed that (`A5`, checked in Lean: the base's act
+that adds sign-in way 7 ends her voice for it). The fixed path's record of its
 taken acts (`sent`, law 21) is the fixed path's own: a taken act off the
 fixed path leaves it as it was, and one on it adds one entry, its sender,
 what it ended, the items started before it and what it was (C15); claimed
@@ -120,7 +195,9 @@ def aTakenActWritesOnlyAtItsOnePlace : Prop :=
       reachedOf (step t base s a).1 a.place = judgingPoint t s a ∧
       ∀ pl, pl ≠ a.place → reachedOf (step t base s a).1 pl = reachedOf s pl) ∧
     (t = Table.v5 → (step t base s a).2 = .taken →
-      (step t base s a).1.ended = s.ended ++ a.ends ∧
+      (∃ used : List Id, (step t base s a).1.ended = s.ended ++ a.ends ++ used ∧
+        (∀ u ∈ used, usesUp s (Table.v5.idsOf a) u = true) ∧
+        ∀ u, usesUp s (Table.v5.idsOf a) u = true → u ∈ (step t base s a).1.ended) ∧
       ∀ e ∈ a.ends, ∀ it : Item, find s.started e = some it → it.place = a.place) ∧
     ((step t base s a).2 = .taken →
       (a.place ≠ .fixed → (step t base s a).1.sent = s.sent) ∧
@@ -159,20 +236,28 @@ def anActIsJudgedAtTheLaterOfItsStampAndItsPlace : Prop :=
       reachedOf { s with reached := r } a.place = reachedOf s a.place →
       judge Table.v5 base { s with reached := r } a = judge Table.v5 base s a)
 
-/-- Law 7 (K251). "In the base, an act is judged at its own position in the
-base's line." At a reached base, the base point the door stamped on an act is
-not read: the act is stamped with the base's own position, the length of its
-record, whatever the door said, and the line judges that act. It is judged at
-that position: the clock of its place in the base is never ahead of it, so
-the point it is judged at is the position. Claimed for `Table.v5`, at a
-reached base (`ReachedBase`): a base state made by hand could hold a clock
-ahead of its record. -/
+/-- Laws 7, 5 (K251, K344). "In the base, an act is judged at its own
+position in the base's line"; "it stamps only a base point that exists". At a
+reached base, the base point the door stamped on an act is not read: the act
+is stamped with the base's own position, whatever the door said, and the line
+judges that act. **(Run 5, D10)** The position is the newest point of the
+base's record, `b.length - 1`, a point that exists (`b` is never empty at a
+reached base: the empty machine holds one point); edition 3 stamped
+`b.length`, a point that did not exist yet, which the record kept and which
+read a newer policy once a later act added a point. That act is the next
+act at the reached base (`nextActAt`, `NextAct.lean`). It is judged at that
+position: the clock of its place in the base is never ahead of it, so the
+point it is judged at is the position. Claimed for `Table.v5`, at a reached
+base (`ReachedBase`, from the empty machine and the base's first acts, D1):
+a base state made by hand could hold a clock ahead of its record. -/
 def anActInTheBaseIsJudgedAtItsOwnPosition : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act) (n : Nat), ReachedBase Table.v5 b l →
     baseStep Table.v5 (l, b) { a with stamp := { a.stamp with base := n } } =
       baseStep Table.v5 (l, b) a ∧
-    (baseStep Table.v5 (l, b) a).1 = l.step Table.v5 b (a.atBasePoint b.length) ∧
-    (judgingPoint Table.v5 l.state (a.atBasePoint b.length)).base = b.length
+    (baseStep Table.v5 (l, b) a).1 = l.step Table.v5 b (a.atBasePoint (b.length - 1)) ∧
+    nextActAt Table.v5 b l (a.atBasePoint (b.length - 1)) ∧
+    (judgingPoint Table.v5 l.state (a.atBasePoint (b.length - 1))).base = b.length - 1 ∧
+    b.length - 1 < b.length
 
 /-- Laws 3, 7, 30, 32, 60. "A verdict reads only its own lane's past, the
 base's policy at the point the act is judged at"; "for an agent, whose agent
@@ -226,7 +311,15 @@ those its sender holds. Said of the next act at a reached lane (rule 4,
 `ReachedLane`): law 3 speaks of a lane's verdict ("its own lane's past"); at
 the base the record of persons is the base's own past. Run 3 said it of a
 lane run from its empty line under one base; a state no run reaches (an
-ownership at a part) breaks it. Claimed for `Table.v5`. -/
+ownership at a part) breaks it. Claimed for `Table.v5`. **(Run 5)** Unchanged
+in words. Law 16 at the sixth pass (the base's first owner is seated at
+deploy, before the base holds a sign-in way) is read where its lock is: the
+judge sets the lock from the state it is given (`State.deployOpen`,
+`State.firstOwner`), never from the base's record, and it is off in a lane, so
+at a lane her sign-in standing is still read only from the base's record.
+`ReachedLane` is edition 4's (D1: from the empty machine, the base's first
+acts among the arrivals); D15 moved `sameByLaw3`'s body to `Policy.sameFor`
+unchanged. -/
 def aVerdictReadsOnlyThePersonsItNames : Prop :=
   ∀ (b₀ base base' : BaseRecord) (l : Line) (a : Act),
     ReachedLane Table.v5 b₀ l →

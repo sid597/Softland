@@ -85,11 +85,27 @@ run_cmd do
     (``Machine.aClosedLaneKeepsItsOwnersButForSilence,
       "stuck: levelAt now also gives level 0 on a closed lane to a timer-on shape (closedTakesTimerOn, law 20); the statement's only exception is silence. May be false; no counterexample built; kept commented in ThirdPass.lean",
       none),
-
-
-
-
-
+    (``Machine.theGateEndsOnlyWhatIsNamed,
+      "false on edition 4 (D7): a taken act also ends what it used (usedBy), e.g. a voice it stands on that agrees to it; worked by hand, no history written (it needs a state with a voice and an act taken on it, through the contract, not evaluated); line in run-5/next-edition.md",
+      none),
+    (``Machine.onlyWhatHangsFalls,
+      "false on edition 4, same cause as theGateEndsOnlyWhatIsNamed (D7: a used voice is ended though not named); worked by hand, no history written; taken out in Grounding.lean",
+      none),
+    (``Machine.whatAnOwnerGaveStands,
+      "stuck on edition 4 (D7): needs g.id ∉ usedBy s a; a given right of one exact act that a write of the owner act names as its source is in usedBy's covers. May be false; no counterexample built; taken out in Grounding.lean",
+      none),
+    (``Machine.noGiveUnderALend,
+      "stuck on edition 4 (D6): a give to everyone reads it.kind == .ownership and not !it.hangs, and the statement asks of any state, where an ownership may hang. Likely false on an unreached state; no counterexample built; taken out in Grounding.lean",
+      none),
+    (``Machine.nothingLentEndsItsSource,
+      "stuck on edition 4 (D6, neon B6): the ender giverById reads heldBy, so a person who stands on a give everyone holds ends what was given from it; the statement reads holder ==. Likely false; no counterexample built; taken out in Grounding.lean",
+      none),
+    (``Machine.theCleanEnd,
+      "stuck on edition 4 (D7): both acts also end the voices they used; needs the invariant that in a sound state no item hangs on a voice (hangsOnEarlier), so ending a voice leaves liveRights unchanged; taken out in CleanEnd.lean",
+      none),
+    (``Machine.theBaseAtItsOwnPositionDoesNot,
+      "stuck on edition 4: died by evaluation (whnf limit at 2,000,000 heartbeats: the rfl of hrun/hways unfolds step and judge); needs hrun and hways through a lemma for each step of runBase, the history not evaluated; taken out in Findings.lean",
+      none),
     (``Machine.aPolicyChangeTakesTOrAHand,
       "false on edition 2 (a hand lent to one's own agent as a lend of the piece, laws 22, 24, 60, guard f008RedBorrow); on edition 3 the history behind aPolicyChangeTakesTOrAHand_false (agentCap_taken) passes the heartbeat limit at whnf: taken out in ThirdPass.lean, not yet written again",
       none)]

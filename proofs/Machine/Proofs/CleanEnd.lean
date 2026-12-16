@@ -83,6 +83,15 @@ theorem filterMap_congr' {α β : Type} {f g : α → Option β} {l : List α}
     rw [List.filterMap_cons, List.filterMap_cons, h y (List.mem_cons_self ..),
       ih fun z hz => h z (List.mem_cons_of_mem _ hz)]
 
+/- taken out (run 5, tier 2): on edition 4 each of the two acts also ends what
+it used (D7, `usedBy`). Neither has a write, so what each used is the voices it
+stands on that agree to it: the ended list after both is
+`s.ended ++ [x] ++ usedBy s e ++ usedBy s1 g`, not `s.ended ++ [x]`
+(`hended`, `hended2`, and `stands_take`'s hypothesis below). The proof needs
+one invariant of a sound state: no item hangs on a voice (`hangsOnEarlier`
+takes only an ownership, a given or lent right, a hand or a maker as what an
+item hangs on), so ending a voice unseats no right and `liveRights` is
+unchanged by it. Listed in `Check.lean` with that need.
 /-- Laws 26, 52. -/
 theorem theCleanEnd : Machine.theCleanEnd := by
   intro t ht base s e g x it st hsound hf hk hst hes hee hgs hge hsk hsh hsp hje hjg
@@ -270,6 +279,7 @@ theorem theCleanEnd : Machine.theCleanEnd := by
         exact h y hy hu
     rw [hnil, List.append_nil] at hbefore
     exact hbefore.symm
+-/
 
 /-! ### Why a sound state ends only what it started
 

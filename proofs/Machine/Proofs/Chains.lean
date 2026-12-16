@@ -269,38 +269,38 @@ structure Sourced (a : Act) (started : List Item) (st : Start) (it : Item) (r q 
   src : st.src = some it.id
   found : find started it.id = some it
   stood : it.id ∈ a.standsOn
-  holder : it.holder = a.sender.who
+  holder : it.heldBy a.sender.who = true
   payload : st.payload = .body (.right r)
   covers : rightNow started it a.place = some q
   within : r.within q = true
 
-theorem startBacked_parts {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
+theorem startBacked_parts {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf}
     {now : Stamp} {si : SignIns} {st : Start}
-    (h : startBacked t a started sent ended now si st outside roots = true) :
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
     (match (t.entry st.kind).lasts with
      | .whileSource => st.hangs && st.src.isSome && st.slot.isNone
      | .untilReplaced => !st.hangs && st.slot.isSome
      | _ => !st.hangs && st.slot.isNone) = true ∧
-    payloadOk t a started ended si st = true := by
+    payloadOk t a started ended si st ln = true := by
   simp only [startBacked, Bool.and_eq_true] at h
-  exact ⟨h.1.1.1.2, h.1.2⟩
+  exact ⟨h.1.1.1.1.2, h.1.2⟩
 
-theorem nobody_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
+theorem nobody_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf}
     {now : Stamp} {si : SignIns} {st : Start} (e : (t.entry st.kind).startedBy = .nobody)
     (hc : codeStarter t st.kind .nobody = .nobody)
-    (h : startBacked t a started sent ended now si st outside roots = true) : False := by
+    (h : startBacked t a started sent ended now si st outside roots ln = true) : False := by
   simp [startBacked, e, hc] at h
 
-theorem give_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp}
+theorem give_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf} {now : Stamp}
     {si : SignIns} {st : Start} (e1 : (t.entry st.kind).startedBy = .give)
     (e2 : (t.entry st.kind).lasts = .once)
     (hc : codeStarter t st.kind .give = .give)
-    (h : startBacked t a started sent ended now si st outside roots = true) :
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
     st.hangs = false ∧ st.slot = none ∧
-      (∃ it r q, Sourced a started st it r q ∧ it.hangs = false) ∧
-      (t.noSelfGive = true → st.holder ≠ a.sender.who) := by
+      (∃ it r q, Sourced a started st it r q ∧ (it.hangs = false ∨ it.kind = .ownership)) ∧
+      (t.noSelfGive = true → a.sender.who ≠ .everyone → st.holder ≠ a.sender.who) := by
   simp only [startBacked, e1, e2, hc, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨-, h2⟩, -⟩, -⟩, h5⟩ := h
+  obtain ⟨⟨⟨⟨⟨-, h2⟩, -⟩, -⟩, -⟩, h5⟩ := h
   refine ⟨by simpa using h2.1, by simpa using h2.2, ?_⟩
   split at h5
   · rename_i p r it q _ hp hsi hq
@@ -313,19 +313,32 @@ theorem give_start {t : Table} {a : Act} {started : List Item} {ended : List Id}
       simp only [hs, Option.bind_some, hsi] at hq
       simp only [Bool.and_eq_true, Bool.not_eq_true'] at h5
       obtain ⟨⟨⟨⟨g1, -⟩, g3⟩, -⟩, g5⟩ := h5
-      refine ⟨⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, g3⟩, g1⟩, fun hn he => ?_⟩
+      refine ⟨⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, g3⟩, .inl g1⟩, fun hn _ he => ?_⟩
       simp [hn, he] at g5
+  · rename_i r it q hho hp hsi hq
+    cases hs : st.src with
+    | none => simp [hs] at hsi
+    | some i =>
+      simp only [hs, Option.bind_some] at hsi
+      obtain ⟨h1, h2, h3, h4⟩ := srcItem_spec hsi
+      subst h1
+      simp only [hs, Option.bind_some, hsi] at hq
+      simp only [Bool.and_eq_true] at h5
+      obtain ⟨⟨⟨⟨g1, -⟩, -⟩, g3⟩, -⟩ := h5
+      refine ⟨⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, g3⟩, .inr (by simpa using g1)⟩, fun _ hne he => ?_⟩
+      rw [hho] at he
+      exact hne he.symm
   · cases h5
 
-theorem lend_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp}
+theorem lend_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf} {now : Stamp}
     {si : SignIns} {st : Start} (e1 : (t.entry st.kind).startedBy = .lend)
     (e2 : (t.entry st.kind).lasts = .whileSource)
     (hc : codeStarter t st.kind .lend = .lend)
     (hnp : ∀ k, st.payload ≠ .body (.piece k)) (hnn : st.payload ≠ .body .none)
-    (h : startBacked t a started sent ended now si st outside roots = true) :
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
     st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
   simp only [startBacked, e1, e2, hc, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨-, h2⟩, -⟩, -⟩, h5⟩ := h
+  obtain ⟨⟨⟨⟨⟨-, h2⟩, -⟩, -⟩, -⟩, h5⟩ := h
   refine ⟨h2.1.1, by simpa using h2.2, ?_⟩
   split at h5
   · rename_i r it q hp hsi hq
@@ -337,7 +350,7 @@ theorem lend_start {t : Table} {a : Act} {started : List Item} {ended : List Id}
       subst h1
       simp only [hs, Option.bind_some, hsi] at hq
       simp only [Bool.and_eq_true] at h5
-      exact ⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, h5.1.1⟩⟩
+      exact ⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, h5.1.1.2⟩⟩
   · rename_i k it _ hp _
     exact absurd hp (hnp _)
   · rename_i it _ hp _
@@ -351,19 +364,19 @@ theorem codeStarter_kind {t : Table} (ht : t ∈ Two) {k : Kind}
   rcases ht with rfl | rfl <;> rcases hk with rfl | rfl | rfl <;> rfl
 
 theorem given_start {t : Table} (ht : t ∈ Two) {a : Act}
-    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp} {si : SignIns} {st : Start}
-    (hk : st.kind = .given) (h : startBacked t a started sent ended now si st outside roots = true) :
+    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf} {now : Stamp} {si : SignIns} {st : Start}
+    (hk : st.kind = .given) (h : startBacked t a started sent ended now si st outside roots ln = true) :
     st.hangs = false ∧ st.slot = none ∧
-      ∃ it r q, Sourced a started st it r q ∧ it.hangs = false := by
+      ∃ it r q, Sourced a started st it r q ∧ (it.hangs = false ∨ it.kind = .ownership) := by
   obtain ⟨e1, e2⟩ := entry_given ht
   rw [← hk] at e1 e2
   obtain ⟨h1, h2, h3, -⟩ := give_start e1 e2 (by rw [codeStarter_kind ht (.inl hk)]) h
   exact ⟨h1, h2, h3⟩
 
 theorem lent_start {t : Table} (ht : t ∈ Two) {a : Act}
-    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp} {si : SignIns} {st : Start}
+    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf} {now : Stamp} {si : SignIns} {st : Start}
     (hk : st.kind = .lent) (hnp : ∀ k, st.payload ≠ .body (.piece k))
-    (hnn : st.payload ≠ .body .none) (h : startBacked t a started sent ended now si st outside roots = true) :
+    (hnn : st.payload ≠ .body .none) (h : startBacked t a started sent ended now si st outside roots ln = true) :
     st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
   obtain ⟨e1, e2⟩ := entry_lent ht
   rw [← hk] at e1 e2
@@ -371,9 +384,9 @@ theorem lent_start {t : Table} (ht : t ∈ Two) {a : Act}
 
 /-- A release that is started is lent from a right, as a lent right is. -/
 theorem release_start {t : Table} (ht : t ∈ Two) {a : Act}
-    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp} {si : SignIns} {st : Start}
+    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf} {now : Stamp} {si : SignIns} {st : Start}
     (hk : st.kind = .release) (hnp : ∀ k, st.payload ≠ .body (.piece k))
-    (hnn : st.payload ≠ .body .none) (h : startBacked t a started sent ended now si st outside roots = true) :
+    (hnn : st.payload ≠ .body .none) (h : startBacked t a started sent ended now si st outside roots ln = true) :
     st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
   rcases entry_release ht with ⟨e1, e2⟩ | e
   · rw [← hk] at e1 e2
@@ -386,10 +399,10 @@ an ownership of hers that the act stands on, and it is signed where it has to
 be. -/
 theorem voice_payload {t : Table} {a : Act} {started : List Item} {ended : List Id}
     {si : SignIns} {st : Start} (hk : st.kind = .voice)
-    (h : payloadOk t a started ended si st = true) :
+    {ln : LineOf} (h : payloadOk t a started ended si st ln = true) :
     ∃ c under, st.payload = .names c under ∧
       (∃ j, st.src = some j ∧ (find started j).isSome = true) ∧
-      (voiceSigned t started c = false ∨ signed a si = true) := by
+      (voiceSigned t started c ln = false ∨ signed a si = true) := by
   simp only [payloadOk, hk] at h
   cases hp : st.payload with
   | body _ => simp [hp] at h
@@ -406,22 +419,24 @@ theorem voice_payload {t : Table} {a : Act} {started : List Item} {ended : List 
       | some _ => rfl
 
 /-- `Backed`, taken apart. -/
-theorem backed_all {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
-    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots = true) :
+theorem backed_all {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf}
+    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots ln = true) :
     placed t a started = true ∧
-    (a.sender.who = .system ∨ (t.causes = true ∧ a.sender.who.isReaction = true) ∨
-      a.sender.verifier ∈ si.ways) ∧
-    (mustSign t a started = true → signed a si = true) ∧
+    ((t.causes = true ∧ a.sender.who.isReaction = true) ∨
+      (a.sender.deploy = false ∧ a.sender.verifier ∈ si.ways) ∨ a.sender.deploy = true) ∧
+    (mustSign t a started ln = true → signed a si = true) ∧
     (t.causes = true → caused t a started = true) ∧
-    (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots = true) ∧
+    (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots ln = true) ∧
     (∀ e ∈ a.ends, endBacked t a started sent ended now e = true) := by
-  simp only [Backed, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, -⟩, h2⟩, h3⟩, -⟩, h4⟩, -⟩, h6⟩, h7⟩ := h
+  simp only [Backed, Bool.and_eq_true, Bool.or_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, -⟩, -⟩, h2⟩, h3⟩, -⟩, h4⟩, -⟩, h6⟩, h7⟩ := h
   refine ⟨h1, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, List.contains_iff_mem] at h2
-    rcases h2 with h2 | h2
-    · exact .inr (.inl h2)
-    · exact .inr (.inr h2)
+  · rcases h2 with h2 | h2
+    · exact .inl h2
+    · cases hd : a.sender.deploy
+      · simp only [hd, Bool.false_eq_true, ↓reduceIte, List.contains_iff_mem] at h2
+        exact .inr (.inl ⟨rfl, h2⟩)
+      · exact .inr (.inr rfl)
   · intro hm
     simpa [hm] using h3
   · intro hc
@@ -429,19 +444,27 @@ theorem backed_all {t : Table} {a : Act} {started : List Item} {ended : List Id}
   · simpa [List.all_eq_true] using h6
   · simpa [List.all_eq_true] using h7
 
-theorem backed_parts {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
-    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots = true) :
-    (a.sender.who = .system ∨ (t.causes = true ∧ a.sender.who.isReaction = true) ∨
-      a.sender.verifier ∈ si.ways) ∧
-    (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots = true) ∧
+/-- Edition 4 (D6): everyone never sends. -/
+theorem backed_not_everyone {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf}
+    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots ln = true) :
+    a.sender.who ≠ .everyone := by
+  simp only [Backed, Bool.and_eq_true, Bool.or_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, h1⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := h
+  simpa using h1
+
+theorem backed_parts {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf}
+    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots ln = true) :
+    ((t.causes = true ∧ a.sender.who.isReaction = true) ∨
+      (a.sender.deploy = false ∧ a.sender.verifier ∈ si.ways) ∨ a.sender.deploy = true) ∧
+    (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots ln = true) ∧
     (∀ e ∈ a.ends, endBacked t a started sent ended now e = true) := by
   obtain ⟨-, h2, -, -, h5, h6⟩ := backed_all h
   exact ⟨h2, h5, h6⟩
 
 /-! ## Where an act sits -/
 
-theorem backed_placed {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
-    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots = true) :
+theorem backed_placed {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf}
+    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots ln = true) :
     placed t a started = true :=
   (backed_all h).1
 

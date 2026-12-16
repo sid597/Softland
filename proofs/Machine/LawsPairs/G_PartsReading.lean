@@ -945,3 +945,165 @@ def nRow : Act := { nWriteR0 with stamp := { base := bCap.length - 1 } }
   (bCap.at (judgingPoint Table.v5 lCap.state nRow).base).globalRules == [.valueAtMost 10]
 
 end Machine.LawsPairs.G4N
+
+/-! ## Run 5, stage 3: the statements said again on edition 4
+
+Histories run by the machine from a deploy (`G4.ok`, `Whole.run`), under
+`Table.v5`, the table the statements are claimed for. -/
+
+namespace Machine.LawsPairs.G5
+
+open Machine Machine.LawsPairs.G4
+
+def R (w : Why) : Verdict := .refused w
+
+/-- The owner gives everyone every right on part 5 (law 24, D6). -/
+def gAll := gGive (pers 1) 26 S .everyone full
+def GA := mid (pers 1) 26
+
+-- replacesNamesARowOfItsCellAndNeedsSee (D6): person 4, standing on the give
+-- to everyone, names A1 and is taken; the right she stands on is held by
+-- everyone, not by her (run 4's `it.holder = a.sender.who` was false here);
+-- agent 9, which only borrows (law 25), names it on the same give: refused
+def rep4 := gRow (pers 4) 70 5 GA (rep := some A1)
+def repAg := gRow ag9 71 5 GA (rep := some A1) (pt := 1)
+#guard ok Table.v5 (h0 ++ [a1, gAll, rep4]) && vs Table.v5 (h0 ++ [a1, gAll, rep4]) == [T, T, T, T]
+#guard (find (lineOf Table.v5 (h0 ++ [a1, gAll])).state.started GA).any (fun it =>
+  it.holder == .everyone && it.heldBy rep4.sender.who && it.holder != rep4.sender.who)
+#guard ok Table.v5 (h0 ++ [a1, gAll, repAg]) [hers] &&
+  vs Table.v5 (h0 ++ [a1, gAll, repAg]) [hers] == [T, T, T, R .live]
+
+-- aWriteThatNamesNoRowIsTaken, aStaleWriteIsRefusedByDefault (D6): a row sent
+-- as everyone, on the give to everyone, meets every other hypothesis and is
+-- refused (`.backed`): hence `a.sender.who ≠ .everyone`; person 4 on G is taken
+def evSender : Sender := { who := .everyone, verifier := 7 }
+def rEv := gRow evSender 72 5 GA
+#guard ok Table.v5 (h0 ++ [gAll, rEv]) && vs Table.v5 (h0 ++ [gAll, rEv]) == [T, T, R .backed]
+#guard vs Table.v5 (h0 ++ [gFull, rG]) == [T, T, T]
+#guard
+  let s := (lineOf Table.v5 (h0 ++ [gAll])).state
+  let b := bOf Table.v5 (h0 ++ [gAll])
+  ((find s.started GA).any fun it =>
+    it.holder == rEv.sender.who && stands s.started s.ended GA &&
+    (rightNow s.started it (.part 5)).any (fun q =>
+      q.write && seesPart q && q.reaches (Table.v5.idsOf rEv))) &&
+  openOf s != .closed && (policyFor b s rEv).ways.contains rEv.sender.verifier &&
+  s.started.all (fun y => y.id != itemId rEv.id 0) && rEv.sender.who != .system &&
+  !rEv.sender.who.isReaction
+
+-- theCodeDoesNotCheckBasedOn (D5): on a right that covers one exact act, the
+-- act with another `:based-on` is judged as the act (taken); on G taken, on G2
+-- refused, whatever `:based-on`
+#guard
+  let h := h0 ++ [gEx Table.v5]
+  let s := (lineOf Table.v5 h).state
+  ok Table.v5 (h ++ [aX]) &&
+  judge Table.v5 (bOf Table.v5 h) s (aX.withBasedOn [(999, 0)]) == T &&
+  judge Table.v5 (bOf Table.v5 h) s aX == T &&
+  (vs Table.v5 (h ++ [aX.withBasedOn [(999, 0)]])).getLast? == some T
+#guard
+  let h := h0 ++ [gFull, gSee]
+  let s := (lineOf Table.v5 h).state
+  judge Table.v5 (bOf Table.v5 h) s (rG.withBasedOn [(999, 3)]) == T &&
+  judge Table.v5 (bOf Table.v5 h) s (rG2.withBasedOn [(999, 3)]) == R .backed
+
+-- aReadGivesBasedOnBack: her taken row and her refused row each come back on
+-- her receipt with the `:based-on` she sent
+#guard [(h0 ++ [gFull], rG, T), (h0 ++ [gSee], rG2, R .backed)].all fun (h, a, v) =>
+  let a' := a.withBasedOn [(999, 3)]
+  ok Table.v5 (h ++ [a']) && (vs Table.v5 (h ++ [a'])).getLast? == some v &&
+  ((lineOf Table.v5 (h ++ [a'])).seenByParty (.person 4)).receipts.any (fun j =>
+    j.act.id == a.id && j.verdict == v && j.act.basedOn == [(999, 3)])
+
+-- aReceiptIsReadByItsSenderAndTheOwners (D12): person 4 lends write to stored
+-- reaction 1, writes a row, and the reaction writes: the reaction's receipt is
+-- read by the reaction and the owner, not by person 4 (who is no owner); with
+-- no lend its act is refused and read the same
+def L4 := mid (pers 4) 33
+def lendR := G4R.lend (pers 4) 33 G (.reaction 1) wr
+def cause4 := gRow (pers 4) 54 5 G
+def reactR (on : Id) : Act :=
+  { id := .caused (.reaction 1) (aid (pers 4) 54), sender := { who := .reaction 1 },
+    place := .part 5, cause := some ⟨aid (pers 4) 54, some (.part 5), 1⟩,
+    starts := [{ id := ⟨.caused (.reaction 1) (aid (pers 4) 54), 0⟩, kind := .row,
+                 holder := .reaction 1, payload := .body (.row (.value 2)), slot := some (1, 2),
+                 src := some on }],
+    standsOn := [on] }
+def readers (h : List Act) : Bool :=
+  let l := lineOf Table.v5 h
+  let mine (j : Judged) := j.act.sender.who == .reaction 1
+  (l.seenByParty (.reaction 1)).receipts.any mine && (l.seenBy 1).receipts.any mine &&
+  (l.seenByParty (.person 1)).receipts.any mine &&
+  !(l.seenBy 4).receipts.any mine && !(l.seenByParty (.person 4)).receipts.any mine &&
+  !(l.seenBy 5).receipts.any mine && !(l.seenByParty .everyone).receipts.any mine
+#guard
+  let h := h0 ++ [gFull, lendR, cause4, reactR L4]
+  ok Table.v5 h && vs Table.v5 h == [T, T, T, T, T] && readers h
+#guard
+  let h := h0 ++ [gFull, cause4, reactR L4]
+  ok Table.v5 h && (vs Table.v5 h).getLast? != some T && readers h
+
+end Machine.LawsPairs.G5
+
+/-! ## Run 5, stage 3: the statements said again after the break
+
+Each pair shows the breaker's history (`R5/sections/G_PartsReading-break.md`)
+is now caught by the statement as mended. -/
+
+namespace Machine.LawsPairs.G5R
+
+open Machine Machine.LawsPairs.G4 Machine.LawsPairs.G5
+
+-- aWriteThatNamesNoRowIsTaken, aStaleWriteIsRefusedByDefault (breaks 1 to 4):
+-- person 4's row on G held by everyone, or sent with a sign-in outcome that
+-- names the deploy (way 7 beside it), is refused `.backed`; each fails the
+-- hypothesis now added (`st.holder = a.sender.who`, `a.sender.deploy = false`),
+-- which her own row, taken, meets
+def rGev : Act := { rG with starts := rG.starts.map fun st => { st with holder := .everyone } }
+def rGdep : Act := { rG with sender := { rG.sender with deploy := true } }
+#guard vs Table.v5 (h0 ++ [gFull, rG]) == [T, T, T] &&
+  vs Table.v5 (h0 ++ [gFull, rGev]) == [T, T, R .backed] &&
+  vs Table.v5 (h0 ++ [gFull, rGdep]) == [T, T, R .backed]
+#guard rG.starts.all (·.holder == rG.sender.who) && rG.sender.deploy == false &&
+  rGev.starts.all (·.holder != rGev.sender.who) && rGdep.sender.deploy == true &&
+  rGev.sender == rG.sender && rGdep.starts == rG.starts
+
+-- aReceiptIsReadByItsSenderAndTheOwners (break 5): person 4's refused row is
+-- an older receipt once the owner's give is judged after it; it is read by
+-- her and by owner 1, and still not by person 9 or everyone (a read that served
+-- older receipts to every party is caught by the conjunct now said of every
+-- receipt)
+def hOld := h0 ++ [gSee, rG2, gFull]
+#guard
+  let l := lineOf Table.v5 hOld
+  let old (j : Judged) := j.act.id == rG2.id
+  ok Table.v5 hOld && (vs Table.v5 (h0 ++ [gSee, rG2])).getLast? == some (R .backed) &&
+  l.record.getLast?.any (fun j => !old j) &&
+  (l.seenByParty (.person 4)).receipts.any old && (l.seenByParty (.person 1)).receipts.any old &&
+  !(l.seenByParty (.person 9)).receipts.any old && !(l.seenByParty .everyone).receipts.any old &&
+  (l.seenBy 4).receipts.any old && (l.seenBy 1).receipts.any old && !(l.seenBy 9).receipts.any old
+
+-- aReadGivesBasedOnBack (break 6): her taken row's `:based-on` comes back on
+-- her receipt after a later act is judged (a step that wiped it from older
+-- receipts is caught by the conjunct now said of every kept receipt)
+#guard
+  let h := h0 ++ [gFull, rG.withBasedOn [(999, 3)], gSee]
+  let l := lineOf Table.v5 h
+  ok Table.v5 h && l.record.getLast?.any (fun j => j.act.id != rG.id) &&
+  (l.seenByParty (.person 4)).receipts.any (fun j =>
+    j.act.id == rG.id && j.verdict == T && j.act.basedOn == [(999, 3)])
+
+-- theCodeDoesNotCheckBasedOn (break 7): under an id the line does not hold, a
+-- `:based-on` that names an id the line never started leaves the line's answer
+-- (taken) and the state it leaves as they are (a line that refused it is
+-- caught by the conjunct now said of the line)
+#guard
+  let h := h0 ++ [gFull]
+  let l := lineOf Table.v5 h
+  let b := bOf Table.v5 h
+  let a' := rG.withBasedOn [(999, 3)]
+  l.held rG.id == none && (find l.state.started 999).isNone &&
+  l.answer Table.v5 b a' == l.answer Table.v5 b rG && l.answer Table.v5 b rG == .judged T &&
+  (l.step Table.v5 b a').state == (l.step Table.v5 b rG).state
+
+end Machine.LawsPairs.G5R

@@ -312,3 +312,146 @@ def aTn : Act := { lendMaker with stamp := { base := bTn.length } }
   !makerOk bTn wTn.base.1.state aTn
 
 end Machine.LawsPairs.T5
+
+/-! ## Run 5: pairs on the core's fourth edition (K337, laws 24 and 53 at the
+sixth pass)
+
+From the empty machine and the base's first acts (`ReachedExamples.firstActs`,
+road (b)), lane 5 is made at the base's newest point (4). Part 1, said again
+(K337): person 1's owner act whose one start is sent under an id other than
+the one the gate makes (`⟨lid 1 999, 0⟩`, run 4's history), on her voice for
+the act as the record keeps it: taken; with no voice, or starting a voice of
+its own, refused. Part 4 (law 24, D6): the owner gives to everyone, taken; a
+person who holds a right with give gives to everyone, refused; a person gives
+another from a give to everyone, taken with give and refused without. -/
+
+namespace Machine.LawsPairs.T6
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def lid (p v : Nat) : ActId := .picked (.person p) 5 v
+def lmid (p v : Nat) (i : Nat := 0) : Id := ⟨lid p v, i⟩
+def S : Id := lmid 1 10 1
+def OS : Id := lmid 1 10 2
+def V : Id := lmid 1 60
+
+def ownerAct (vs : List Id) : Act :=
+  { id := lid 1 75, sender := pers 1, place := .fixed, stamp := { base := 4 },
+    starts := [{ id := lmid 1 999 0, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨S, 1, 1⟩], T := 1, timer := some 5 }),
+                 slot := some (0, 0), replaces := some OS }],
+    standsOn := OS :: vs }
+
+def vote (target : Act) : Act :=
+  { id := lid 1 60, sender := pers 1, place := .fixed, stamp := { base := 4 },
+    starts := [{ id := lmid 1 60, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (Table.v5.idsOf target)) (some OS), src := some S,
+                 hangs := true }], standsOn := [S] }
+
+def withVoice : Act := { ownerAct [V] with starts := (ownerAct [V]).starts ++
+  [{ id := lmid 1 75 1, kind := .voice, holder := .person 1,
+     payload := .names (contentOf (Table.v5.idsOf (ownerAct []))) (some OS), src := some S,
+     hangs := true }] }
+
+def giveT (p v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := lid p v, sender := pers p, place := .part r.part, stamp := { base := 4 },
+    starts := [{ id := lmid p v, kind := .given, holder := to, payload := .body (.right r),
+                 src := some src }], standsOn := [src] }
+
+def run (h : List Act) : Line := laneE Table.v5 (h.map (.lane 5))
+def ok (h : List Act) : Bool := okE Table.v5 (h.map (.lane 5))
+def bOf (h : List Act) : BaseRecord := (wE Table.v5 (h.map (.lane 5))).base.2
+def vs (h : List Act) : List Verdict := (run h).verdicts
+
+def h0 : List Act := [mk5 (pers 1) 10 1 4]
+def hV : List Act := h0 ++ [vote (ownerAct [V])]
+
+/-- Part 1's first clause as restated, on the voices: each names the content
+of the act as the record keeps it. -/
+def namesKept (s : State) (a : Act) : Bool :=
+  (citedVoices a s.started).all (fun v =>
+    match v.payload with
+    | .names c _ => c == contentOf (Table.v5.idsOf a)
+    | _ => false)
+
+-- the hypotheses hold together on a reached lane: reached, the next act at a
+-- base point that exists, law 53's defaults, the act takes T and is taken
+#guard ok hV && (judgingPoint Table.v5 (run hV).state (ownerAct [V])).base < (bOf hV).length &&
+  voicesAtTheirDefaults (run hV).state && takesT (run hV).state (Table.v5.idsOf (ownerAct [V])) &&
+  (run hV).answer Table.v5 (bOf hV) (ownerAct [V]) == .judged .taken
+-- part 1 (K337): taken on her voice for the act as kept; the voice names the
+-- kept content, not the content as sent (run 4's `_false`), and the act
+-- starts no voice
+#guard ok (hV ++ [ownerAct [V]]) && vs (hV ++ [ownerAct [V]]) == [.taken, .taken, .taken] &&
+  namesKept (run hV).state (ownerAct [V]) &&
+  (citedVoices (ownerAct [V]) (run hV).state.started).all (fun v =>
+    match v.payload with
+    | .names c _ => c != contentOf (ownerAct [V])
+    | _ => false) &&
+  (ownerAct [V]).starts.all (fun st => st.kind != .voice)
+-- refused with no voice, and refused when it starts a voice of its own
+#guard ok (h0 ++ [ownerAct []]) && vs (h0 ++ [ownerAct []]) == [.taken, .refused .backed]
+#guard vs (h0 ++ [vote withVoice, withVoice]) == [.taken, .taken, .refused .backed] &&
+  !withVoice.starts.all (fun st => st.kind != .voice)
+
+-- part 4 (law 24, D6): only an owner gives to everyone, from her ownership
+def gE (r : Right) : Act := giveT 1 20 S .everyone r
+def eid : Id := lmid 1 20
+#guard ok (h0 ++ [gE ⟨5, true, false, true⟩]) &&
+  vs (h0 ++ [gE ⟨5, true, false, true⟩]) == [.taken, .taken] &&
+  (run h0).state.started.any (fun it => it.id == S && it.kind == .ownership &&
+    it.holder == .person 1)
+#guard vs (h0 ++ [giveT 1 21 S (.person 4) ⟨5, true, false, true⟩,
+    giveT 4 30 (lmid 1 21) .everyone ⟨5, true, false, true⟩]) ==
+  [.taken, .taken, .refused .backed]
+-- a person gives another from a give to everyone: the source is held by her
+-- (`Item.heldBy`), not as its holder; with give taken, without it refused
+def hE (g : Bool) : List Act := h0 ++ [gE ⟨5, true, false, g⟩]
+def g49 : Act := giveT 4 31 eid (.person 9) ⟨5, true, false, false⟩
+#guard ok (hE true ++ [g49]) && vs (hE true ++ [g49]) == [.taken, .taken, .taken] &&
+  (run (hE true)).state.started.any (fun it => it.id == eid &&
+    it.heldBy (.person 4) && it.holder != .person 4)
+#guard vs (hE false ++ [g49]) == [.taken, .taken, .refused .backed]
+
+end Machine.LawsPairs.T6
+
+/-! ## Run 5, the second mend: part 1 reads `takesT` of the act as kept
+
+The breaker's history (`Break5T.nonEscalation_false`, checked in Lean): the base
+after `firstKey1`, and the first owner's seat act at deploy with its two starts
+sent under ids other than the ones the gate makes, its owner state naming the
+seat by the made id (`seat1`). The judge takes it with no voice (laws 16, 23);
+as sent it took T, so part 1 asked voices that no line holds. Read as kept, it
+takes no T and is outside part 1: the history no longer breaks the statement.
+An owner act after the seat still takes T as kept (`T6` above). -/
+
+namespace Machine.LawsPairs.T7
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def w1 : Whole := Whole.run Table.v5 (Whole.empty Table.v5 [5]) [.base firstKey1]
+def l1 : Line := w1.base.1
+def b1 : BaseRecord := w1.base.2
+
+def seatRaw : Act :=
+  { id := p1 2, sender := atDeploy (some 11), place := .fixed,
+    stamp := { base := b1.length - 1 },
+    starts := [{ id := ⟨p1 2, 7⟩, kind := .ownership, holder := .person 1, payload := .body .none },
+               { id := ⟨p1 2, 8⟩, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨seat1, 1, 1⟩], T := 1, signatures := true }),
+                 slot := some (0, 0) }] }
+
+-- the hypotheses hold: reached, at its base point, law 53's defaults (no owner
+-- state), and the act is taken
+#guard Whole.pointsExist Table.v5 (Whole.empty Table.v5 [5]) [.base firstKey1] &&
+  voicesAtTheirDefaults l1.state && (ownerState l1.state.started).isNone &&
+  l1.answer Table.v5 b1 seatRaw == .judged .taken
+-- as sent it took T (the break); as kept it does not, so part 1 asks nothing
+#guard takesT l1.state seatRaw && !takesT l1.state (Table.v5.idsOf seatRaw)
+-- the act as `seated1` sends it, ids as made, stamped at its point, reads the
+-- same both ways
+def seatMade : Act := { seated1 with stamp := { base := b1.length - 1 } }
+#guard l1.answer Table.v5 b1 seatMade == .judged .taken && !takesT l1.state seatMade &&
+  !takesT l1.state (Table.v5.idsOf seatMade)
+
+end Machine.LawsPairs.T7

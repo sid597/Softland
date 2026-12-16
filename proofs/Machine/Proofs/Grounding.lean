@@ -18,15 +18,17 @@ theorem anEndUnseatsExactlyWhatHangsOnIt : Machine.anEndUnseatsExactlyWhatHangsO
 
 /-! ### What stands after a taken act -/
 
-/-- What stood and neither was ended nor hangs on what was ended, stands. -/
+/-- What stood and neither was ended nor hangs on what was ended, stands.
+**(edition 4, D7)** What a taken act ends is what it names and what it used
+(`usedBy`), so the hypothesis reads both. -/
 theorem stands_take {s : State} {a : Act} {now : Stamp} {root : Party} {i : Id} {it : Item}
     (hf : find s.started i = some it) (hs : it.slot = none)
     (h : stands s.started s.ended i = true)
-    (he : ∀ e ∈ a.ends, i ≠ e ∧ hangsUnder s.started i e = false) :
+    (he : ∀ e ∈ a.ends ++ usedBy s a, i ≠ e ∧ hangsUnder s.started i e = false) :
     stands (s.take a now root).started (s.take a now root).ended i = true := by
   rw [stands_eq_chainLive hf hs] at h
-  rw [take_started, take_ended, stands_eq_chainLive (find_append hf) hs]
-  have h1 : chainLive (s.started ++ newItems a now root) (s.ended ++ a.ends)
+  rw [take_started, take_ended, List.append_assoc, stands_eq_chainLive (find_append hf) hs]
+  have h1 : chainLive (s.started ++ newItems a now root) (s.ended ++ (a.ends ++ usedBy s a))
       (s.started.length + 1) i = true := by
     rw [chainLive_ends]
     refine ⟨chainLive_append h, fun e hm => ⟨(he e hm).1, ?_⟩⟩
@@ -44,6 +46,10 @@ theorem stands_of_take {s : State} {a : Act} {now : Stamp} {root : Party} {i : I
   obtain ⟨-, -, hsrc, -⟩ := sound_parts hsound
   rw [take_started, take_ended, stands_eq_chainLive (find_append hf) hs] at h
   have h1 := chainLive_of_append hsrc (by rw [hf]; rfl) h
+  -- (D7) the ended list is `s.ended ++ a.ends ++ usedBy s a`: the used ids
+  -- are read off first, what the act names after
+  rw [chainLive_ends] at h1
+  obtain ⟨h1, -⟩ := h1
   rw [chainLive_ends] at h1
   obtain ⟨h2, h3⟩ := h1
   have h4 := chainLive_bounded h2
@@ -71,6 +77,12 @@ theorem endedIsEnded : Machine.endedIsEnded := by
   · rw [step_refused ht]
     exact h
 
+/- taken out (run 5, tier 2): on edition 4 a taken act also ends what it used
+(D7, `usedBy`), which it does not name. `onlyWhatHangsFalls` is false for the
+same cause as `theGateEndsOnlyWhatIsNamed` (a voice the act stands on and that
+agrees to it is ended, though not named); `whatAnOwnerGaveStands` needs
+`g.id ∉ usedBy s a` (a given right of one exact act, the source of a write of
+the owner act, is in `usedBy`'s covers). Both listed in `Check.lean`.
 /-- Laws 25, 26, 27. -/
 theorem onlyWhatHangsFalls : Machine.onlyWhatHangsFalls := by
   intro t base s a i ht hi h hn he
@@ -88,15 +100,16 @@ theorem whatAnOwnerGaveStands : Machine.whatAnOwnerGaveStands := by
   rw [Contract.idsOf_ends] at hm
   refine ⟨fun h => hn (h ▸ hm), ?_⟩
   simp [hangsUnder, ancestors, hf, hh]
+-/
 
 /-! ### Starts -/
 
 /-- A start that the table has lent (laws 22, 24): its source is one the act
 stands on, whether the lend is of a right or of a piece. -/
 theorem lend_src {t : Table} {a : Act} {started : List Item} {ended : List Id}
-    {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp} {si : SignIns} {st : Start}
+    {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf} {now : Stamp} {si : SignIns} {st : Start}
     (e1 : (t.entry st.kind).startedBy = .lend) (hc : codeStarter t st.kind .lend = .lend)
-    (h : startBacked t a started sent ended now si st outside roots = true) :
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
     ∃ j, st.src = some j ∧ (find started j).isSome = true := by
   simp only [startBacked, e1, hc, Bool.and_eq_true] at h
   obtain ⟨-, h5⟩ := h
@@ -118,9 +131,9 @@ theorem lend_src {t : Table} {a : Act} {started : List Item} {ended : List Id}
 /-- A start that hangs is a lend or a voice; its source is a started item. And
 a start in a slot neither hangs nor is a right. -/
 theorem start_sound {t : Table} (ht : t ∈ Two) {a : Act}
-    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp}
+    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf} {now : Stamp}
     {si : SignIns} {st : Start}
-    (h : startBacked t a started sent ended now si st outside roots = true) :
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
     (st.hangs = true → ∃ j, st.src = some j ∧ (find started j).isSome = true) ∧
     (st.slot = none ∨ (st.hangs = false ∧ st.kind ≠ .given ∧ st.kind ≠ .lent)) := by
   have lasting : (t.entry st.kind).lasts = .whileSource →
@@ -129,9 +142,9 @@ theorem start_sound {t : Table} (ht : t ∈ Two) {a : Act}
     rcases ht with rfl | rfl <;> cases st.kind <;> decide
   have e1 := (entry_given ht).2
   have e2 := (entry_lent ht).2
-  have h' := h
-  simp only [startBacked, Bool.and_eq_true] at h'
-  obtain ⟨⟨⟨⟨-, h2⟩, -⟩, h4⟩, -⟩ := h'
+  -- (edition 4) the conjuncts of `startBacked` moved (baseOnly, naming,
+  -- everyone): read the two needed through `startBacked_parts`
+  obtain ⟨h2, h4⟩ := startBacked_parts h
   constructor
   · intro hh
     have hl : (t.entry st.kind).lasts = .whileSource := by
@@ -196,9 +209,9 @@ def SrcFits (x : Item) (st : Start) : Prop :=
     (x.kind = .maker ∧ st.payload = .body .none)
 
 theorem lend_src_fits {t : Table} {a : Act} {started : List Item} {ended : List Id}
-    {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp} {si : SignIns} {st : Start}
+    {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf} {now : Stamp} {si : SignIns} {st : Start}
     (e1 : (t.entry st.kind).startedBy = .lend) (hc : codeStarter t st.kind .lend = .lend)
-    (h : startBacked t a started sent ended now si st outside roots = true) :
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
     ∃ j x, st.src = some j ∧ find started j = some x ∧ SrcFits x st := by
   simp only [startBacked, e1, hc, Bool.and_eq_true] at h
   obtain ⟨-, h5⟩ := h
@@ -244,8 +257,8 @@ theorem lend_src_fits {t : Table} {a : Act} {started : List Item} {ended : List 
       | _ => rw [hp] at h5; simp at h5
 
 theorem voice_src_fits {t : Table} {a : Act} {started : List Item} {ended : List Id}
-    {si : SignIns} {st : Start} (hk : st.kind = .voice)
-    (h : payloadOk t a started ended si st = true) :
+    {si : SignIns} {st : Start} (hk : st.kind = .voice) {ln : LineOf}
+    (h : payloadOk t a started ended si st ln = true) :
     ∃ j x, st.src = some j ∧ find started j = some x ∧ SrcFits x st := by
   obtain ⟨c, under, hp, -⟩ := voice_payload hk h
   simp only [payloadOk, hk, hp, Bool.and_eq_true] at h
@@ -260,17 +273,15 @@ theorem voice_src_fits {t : Table} {a : Act} {started : List Item} {ended : List
       exact ⟨j, x, rfl, hf, .inl h2.1.1⟩
 
 theorem start_src_fits {t : Table} (ht : t ∈ Two) {a : Act}
-    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp}
+    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf} {now : Stamp}
     {si : SignIns} {st : Start}
-    (h : startBacked t a started sent ended now si st outside roots = true) (hh : st.hangs = true) :
+    (h : startBacked t a started sent ended now si st outside roots ln = true) (hh : st.hangs = true) :
     ∃ j x, st.src = some j ∧ find started j = some x ∧ SrcFits x st := by
   have lasting : (t.entry st.kind).lasts = .whileSource →
       st.kind = .lent ∨ st.kind = .voice ∨ st.kind = .release := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
     rcases ht with rfl | rfl <;> cases st.kind <;> decide
-  have h' := h
-  simp only [startBacked, Bool.and_eq_true] at h'
-  obtain ⟨⟨⟨⟨-, h2⟩, -⟩, h4⟩, -⟩ := h'
+  obtain ⟨h2, h4⟩ := startBacked_parts h
   have hl : (t.entry st.kind).lasts = .whileSource := by
     cases hc : (t.entry st.kind).lasts <;> simp [hc, hh] at h2 ⊢
   rcases lasting hl with hk | hk | hk
@@ -325,6 +336,63 @@ theorem hoe_append : ∀ (l m : List Item) (seen : List (Id × Kind)),
     refine ⟨h1.1, hoe_append rest m _ h1.2 ?_⟩
     simpa [List.reverse_cons, List.map_append, List.append_assoc] using h2
 
+theorem foldl_dedup_sub : ∀ {l acc : List Id} {i : Id},
+    i ∈ l.foldl (fun acc i => if acc.contains i then acc else acc ++ [i]) acc →
+    i ∈ acc ∨ i ∈ l
+  | [], _, _, h => .inl h
+  | x :: xs, acc, i, h => by
+    simp only [List.foldl_cons] at h
+    rcases foldl_dedup_sub h with h | h
+    · split at h
+      · exact .inl h
+      · rcases List.mem_append.1 h with h | h
+        · exact .inl h
+        · simp only [List.mem_singleton] at h
+          subst h
+          exact .inr (List.mem_cons_self ..)
+    · exact .inr (List.mem_cons_of_mem _ h)
+
+/-- **(D7)** What a taken act used is an id of the state: each voice and each
+cover `usedBy` names is found among the started items. Read off its
+definition, no history evaluated. -/
+theorem usedBy_found {s : State} {a : Act} {i : Id} (h : i ∈ usedBy s a) :
+    (find s.started i).isSome = true := by
+  simp only [usedBy] at h
+  rcases foldl_dedup_sub h with h | h
+  · cases h
+  · have h := (List.mem_filter.1 h).1
+    rcases List.mem_append.1 h with h | h
+    · have h := (List.mem_filter.1 h).2
+      cases hf : find s.started i with
+      | none => simp [hf] at h
+      | some _ => rfl
+    · obtain ⟨j, -, hj⟩ := List.mem_flatMap.1 h
+      cases hf : find s.started j with
+      | none => simp only [hf] at hj; cases hj
+      | some it =>
+        simp only [hf] at hj
+        cases hr : rightNow s.started it a.place with
+        | none => simp only [hr] at hj; cases hj
+        | some r =>
+          simp only [hr] at hj
+          cases hc : r.covers with
+          | part _ => simp only [hc] at hj; cases hj
+          | exact _ _ =>
+            simp only [hc] at hj
+            split at hj
+            · rcases List.mem_cons.1 hj with rfl | hj
+              · rw [hf]; rfl
+              · have h2 := (List.mem_filter.1 hj).2
+                cases hf2 : find s.started i with
+                | none => simp [hf2] at h2
+                | some _ => rfl
+            · cases hj
+
+theorem usedBy_mem_ids {s : State} {a : Act} {i : Id} (h : i ∈ usedBy s a) :
+    i ∈ s.started.map (·.id) := by
+  obtain ⟨y, hy⟩ := Option.isSome_iff_exists.1 (usedBy_found h)
+  exact List.mem_map.2 ⟨y, find_mem hy, find_id hy⟩
+
 /-- A sound state stays sound. -/
 theorem soundIsKept : Machine.soundIsKept := by
   intro t ht base s a hsound
@@ -351,8 +419,11 @@ theorem soundIsKept : Machine.soundIsKept := by
       rw [take_started, List.map_append]
       rw [take_ended] at he
       rcases List.mem_append.1 he with he | he
-      · exact List.mem_append_left _ (h2 e he)
-      · exact List.mem_append_left _ (l3 e he).1
+      · rcases List.mem_append.1 he with he | he
+        · exact List.mem_append_left _ (h2 e he)
+        · exact List.mem_append_left _ (l3 e he).1
+      -- (D7) what the act used is an id of the state
+      · exact List.mem_append_left _ (usedBy_mem_ids he)
     · intro it hit hh
       rw [take_started] at hit ⊢
       rcases List.mem_append.1 hit with hit | hit
@@ -421,6 +492,15 @@ theorem noStartExceedsItsSource_false : ¬ Machine.noStartExceedsItsSource := by
   cases hp
 -/
 
+/- taken out (run 5, tier 2): two steps do not hold on edition 4 (D6).
+`noGiveUnderALend`: a give to everyone (law 24) reads `it.kind == .ownership`
+and not `!it.hangs` (`given_start` gives `it.hangs = false ∨ it.kind =
+.ownership`); the statement asks of any state, where an ownership may hang, so
+the case `it.kind = .ownership`, `it.hangs = true` is left open. Likely false
+on an unreached state; no counterexample built.
+`nothingLentEndsItsSource`: the ender `giverById` reads `heldBy` (neon B6),
+so a person who stands on a give everyone holds ends what was given from it,
+while the statement reads `holder ==`. Listed in `Check.lean`.
 /-- Laws 25, 26, 45. A given right comes from a source that does not hang; a
 lent right or a release is a lend, and hangs. -/
 theorem noGiveUnderALend : Machine.noGiveUnderALend := by
@@ -508,5 +588,6 @@ theorem nothingLentEndsItsSource : Machine.nothingLentEndsItsSource := by
     · exact .inr (.inl (byLender hb))
     · exact .inr (.inr hb)
   · cases hb
+-/
 
 end Machine.Proofs

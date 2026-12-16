@@ -452,7 +452,7 @@ theorem nobodyGivesToHerself : Machine.nobodyGivesToHerself := by
   have e1 : (Table.v3.entry st.kind).startedBy = .give := by rw [hk]; rfl
   have e2 : (Table.v3.entry st.kind).lasts = .once := by rw [hk]; rfl
   have hc : codeStarter Table.v3 st.kind .give = .give := by rw [hk]; rfl
-  exact (give_start e1 e2 hc hb).2.2.2 rfl
+  exact (give_start e1 e2 hc hb).2.2.2 rfl (backed_not_everyone (judge_taken hj).2.1)
 
 /-! ## An act that does nothing (L20) -/
 
@@ -469,16 +469,21 @@ theorem anActThatDoesNothingIsRefused : Machine.anActThatDoesNothingIsRefused :=
 /-- A lane with a "lane" item is made. -/
 theorem openFor_of_closed {t : Table} {s : State} (h : openOf s = .closed) :
     openFor t s = .closed := by
-  have hu : unmade s.started = false := by
-    unfold openOf at h
+  have hu : unmade s.started s.line = false := by
     cases hf : s.started.find? (fun it => it.kind == .lane) with
-    | none => rw [hf] at h; cases h
+    | none =>
+      exfalso
+      unfold openOf at h
+      rw [hf] at h
+      cases hl : s.line <;> simp [hl] at h
     | some it =>
       have hit := List.mem_of_find?_eq_some hf
       have hk : it.kind = .lane := by simpa using List.find?_some hf
       unfold unmade
-      simp only [Bool.not_eq_false', List.any_eq_true, Bool.or_eq_true, beq_iff_eq]
-      exact ⟨it, hit, .inl hk⟩
+      split
+      · rfl
+      · simp only [Bool.not_eq_false', List.any_eq_true, Bool.or_eq_true, beq_iff_eq]
+        exact ⟨it, hit, .inl hk⟩
   unfold openFor
   simp [hu, h]
 
@@ -507,9 +512,9 @@ theorem aClosedLaneStillTakes : Machine.aClosedLaneStillTakes := by
 /-! ## What a start asks, by who starts it -/
 
 theorem ownKey_start {t : Table} {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)}
+    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf}
     (e1 : codeStarter t st.kind (t.entry st.kind).startedBy = .ownKey)
-    (h : startBacked t a started sent ended now si st outside roots = true) :
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
     ∃ p, st.holder = .person p ∧ a.sender.who = .person p := by
   simp only [startBacked, e1, Bool.and_eq_true] at h
   have h5 := h.2
@@ -532,20 +537,21 @@ theorem winningOrHanded_start {t : Table} {a : Act} {started : List Item} {ended
 -/
 
 theorem winning_start {t : Table} {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)}
+    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf}
     (e1 : codeStarter t st.kind (t.entry st.kind).startedBy = .winning)
-    (h : startBacked t a started sent ended now si st outside roots = true) :
-    tBacked t a started sent now = true ∨ makes t a started = true := by
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
+    tBacked t a started sent now = true ∨
+      (makes t a started ln = true ∨ firstSeat si a started = true) := by
   simp only [startBacked, e1, Bool.and_eq_true, Bool.or_eq_true] at h
   rcases h.2 with h | h
   · exact .inl h
   · exact .inr h.1.1
 
 theorem making_start {t : Table} {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)}
+    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)} {ln : LineOf}
     (e1 : codeStarter t st.kind (t.entry st.kind).startedBy = .making)
-    (h : startBacked t a started sent ended now si st outside roots = true) :
-    makes t a started = true ∧ ∃ os, statesOf a = [os] ∧ os.seats.length = 1 := by
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
+    makes t a started ln = true ∧ ∃ os, statesOf a = [os] ∧ os.seats.length = 1 := by
   simp only [startBacked, e1, Bool.and_eq_true] at h
   obtain ⟨⟨hm, -⟩, hs⟩ := h.2
   refine ⟨hm, ?_⟩

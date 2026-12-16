@@ -69,16 +69,23 @@ see judge her. The test of the four is `Line.rightsSeenBy`'s, on the state.
 A lender above it is one whose lend above it stands (C11; law 25: what is lent
 falls when a lender ends). Run 4, stage 4, after neon (breaks 19, 20): the
 test read any holder of an id above, ended or not, so a permission under a
-lender who has ended was never hidden from her. -/
+lender who has ended was never hidden from her.
+**(Run 5, law 24 at the sixth pass, 3rd line 7; D6)** A give to everyone is
+held by her, a person (`Item.heldBy`), so it is never hidden from her. Its
+giver is the one the line keeps (`Item.giver`), with the right she gave it
+from held by her or by everyone and still standing: a person who only holds a
+give to everyone is not the giver of what another person gave from it
+(law 28; E's `aPermissionIsSeenByTheSameFour` reads the giver the same way).
+Nothing is lent from what everyone holds, so a lender above stays a holder. -/
 def _root_.Machine.State.rightHiddenUnder (agents : List (AgentId × Nat)) (s : State) (p : Nat)
     (it : Item) : Bool :=
   let who : Party := .person p
   let owner := s.started.any (fun x =>
     x.kind == .ownership && x.holder == who && !s.ended.contains x.id)
   (it.kind == .given || it.kind == .lent || it.kind == .release) &&
-    !(owner || it.holder == who ||
-      (!it.hangs && it.src.any (fun g =>
-        (find s.started g).any (fun x => x.holder == who) && stands s.started s.ended g)) ||
+    !(owner || it.heldBy who ||
+      (!it.hangs && it.giver == some who && it.src.any (fun g =>
+        (find s.started g).any (fun x => x.heldBy who) && stands s.started s.ended g)) ||
       (ancestors s.started true (s.started.length + 1) it.id).any (fun j =>
         (find s.started j).any (fun x => x.holder == who) && stands s.started s.ended j)) &&
     !s.started.any (fun x => x.hersUnder agents p &&
@@ -171,11 +178,18 @@ record counts such an agent's row to no person of hers), with `_clash` on C1
 (made ids); law 59's one refusal answers B2. So the words stay. The hiding
 here (`State.hiddenUnder`) is the laws', not the core's count. Claimed for
 `Table.v5`.
-False on the frozen core (breaker, checked in Lean): `BreakU.nonInterference_false`,
+False on edition 3 (breaker, checked in Lean): `BreakU.nonInterference_false`,
 the history `U4.hB ++ [lendR, reactRow]` against `U4.hB ++ [lendR]` (person 4
 lends part 5 to the stored reaction 3, whose row into part 6 is refused): the
-core's `Line.seenBy` hands her the reaction's receipt (law 40: "and by nobody
-else"). -/
+core's `Line.seenBy` handed her the reaction's receipt (law 40: "and by nobody
+else"). **(Run 5)** The cause map puts it on the core (D12, K336: "the
+statement stands"); edition 4's `Line.seenBy` reads law 40's list, and that
+history no longer breaks it (`R5/tries/nonInterference.md`, checked in Lean).
+The words stay but for the hiding's reading of law 24 (D6,
+`State.rightHiddenUnder`). Law 39 at the sixth pass: `:based-on` sits on the
+act, outside its content (D5), and no verdict reads it; a read gives it back
+only with the act, so it is hers where the act's receipt is (law 40), and
+nothing more is asked here. -/
 def nonInterference : Prop :=
   ∀ (b : BaseRecord) (l₁ l₂ : Line) (p : Nat),
     twoReachedLinesOfOnePlace Table.v5 b l₁ l₂ →
@@ -225,10 +239,13 @@ may learn them. Run 3's `_bySent` negation was the statement's (K260, cause
 map row 39), and is mended by the hypothesis on `sent`; its agent's row is
 C12's. Claimed for `Table.v5`. `sent` is held equal but for each act's
 `before` (`Sent.butBefore`, run 4's second mend).
-False on the frozen core (breaker, checked in Lean):
+False on edition 3 (breaker, checked in Lean):
 `BreakU.nonInterferenceForNamesNotHidden_false`, the same history as
 `nonInterference`'s (`U4.hB ++ [lendR, reactRow]` against `U4.hB ++ [lendR]`):
-the first conclusion, `seenBy`, fails (law 40). -/
+the first conclusion, `seenBy`, failed (law 40). **(Run 5)** The core's, D12;
+the history no longer breaks it on edition 4
+(`R5/tries/nonInterferenceForNamesNotHidden.md`, checked in Lean). The words
+stay but for the hiding's reading of law 24 (D6), as `nonInterference`. -/
 def nonInterferenceForNamesNotHidden : Prop :=
   ∀ (b : BaseRecord) (l₁ l₂ : Line) (p : Nat),
     twoReachedLinesOfOnePlace Table.v5 b l₁ l₂ →
