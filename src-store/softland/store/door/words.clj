@@ -55,7 +55,7 @@
 
    :stamp-the-sign-in
    {:from     #{:send-act :send-acts}
-    :says     "the sign-in outcome that the caller gave is not one: who signed in, the id of the sign-in way, and a base point"
+    :says     "the sign-in outcome that the caller gave is not one: who signed in, the id of the sign-in way or :deploy, and a base point"
     :appended :nothing}
 
    :stamp-the-base-point

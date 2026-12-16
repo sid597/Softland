@@ -260,8 +260,9 @@
 (defn send-act
   "Takes a maker's thing into its depot: her act, with her signature beside
   it where signatures are on. `signed-in` is the outcome of her sign-in, as
-  the runtime and Auth give it: `{:who :verifier :at}`. Gives {:lane :act-id
-  :digest :ack}, or one of the door's own words.
+  the runtime and Auth give it: `{:who :verifier :at}`, `:verifier` the id
+  of the sign-in way or, for the base's first acts, `:deploy`. Gives
+  {:lane :act-id :digest :ack}, or one of the door's own words.
 
   `:act-id` is the one made from her `:who`, `:lane` and `:pick`
   (`softland.store.door.ids/act-id`): her tool makes the same before she

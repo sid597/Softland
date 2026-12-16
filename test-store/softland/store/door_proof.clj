@@ -286,6 +286,17 @@
     [nil {:who (ids/party :agent (ids/agent-id asha (u 7))) :verifier (u 40) :at 0}
      (vec (repeat 4 {:could-not :stamp-the-sign-in}))]]
 
+   ["The sign-in way of a sign-in is the id of a sign-in way or the word :deploy, which the base's first acts carry (sitting 3, line 7 and answer B): the door stamps :deploy as its caller gives it, and the gate's check takes it on any record, her act and an \"I am here\" among them; whether the deploy may say an act is the gate's rule, not the form's. Another word, a text or nil is no sign-in way, and nothing is appended."
+    (fn []
+      (let [deploy {:who asha :verifier :deploy :at 0}
+            here (assoc her-act :place [:fixed-path] :facts [{:softland.store/i-am-here {}}])
+            ready (mapv #(through-the-door % (given 5 (fn [_] 1) deploy)) [her-act here])]
+        [(mapv #(get-in % [:thing :signed-in :verifier]) ready)
+         (mapv #(contains? (declaration/check (:thing %)) :ok) ready)
+         (mapv #(word-of (through-the-door her-act (given 5 (fn [_] 1) (assoc sign-in :verifier %))))
+               [:google :deploy/x "deploy" nil])]))
+    [[:deploy :deploy] [true true] (vec (repeat 4 {:could-not :stamp-the-sign-in}))]]
+
    ["[A 17] No record holds a token or an email: the form refuses every field that is not declared, on the act, in the sign-in and in the signature."
     (fn []
       (let [{record :thing} (through-the-door her-act)]

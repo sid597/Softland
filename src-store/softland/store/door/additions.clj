@@ -125,9 +125,10 @@
 (defn prepared
   "The thing that the door appends, or one of its words. `given` holds
   `:signed-in`, the outcome of her sign-in as the runtime and Auth give it
-  (`{:who :verifier :at}`); `:door-time`, the door's clock in milliseconds
-  since 1970, as the door read it; and `:base-point`, a function from a
-  lane to the base point that the lane's own task holds.
+  (`{:who :verifier :at}`, where `:verifier` is the id of the sign-in way
+  or, for the base's first acts, `:deploy`); `:door-time`, the door's clock
+  in milliseconds since 1970, as the door read it; and `:base-point`, a
+  function from a lane to the base point that the lane's own task holds.
 
   Gives {:thing :lane :act-id :digest}: the thing to append, which is her
   thing with the five stamps added; its lane; its act id; law 54's digest

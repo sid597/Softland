@@ -147,7 +147,10 @@
   in, the id of the sign-in way, a piece of the base's policy, and the base
   point it is as of. It names the party who signed in, and no person behind
   an agent (`R4/shapes.md`, F3 and line 8). It holds no token and no email:
-  no part of this declaration can.
+  no part of this declaration can. In the place of the sign-in way's id it
+  may hold the word `:deploy`, which the base's first acts carry, as they
+  are made before any sign-in way is (sitting 3, answer B). The form takes
+  it on any record: whether the deploy may say an act is a gate's rule.
 
   `:signature` is hers, beside the act: the id of the key and the bytes of
   the signature as hex. The scheme is the key's (Q10)."
@@ -163,7 +166,7 @@
                (rest (get act/shapes :act)))
 
          :signed-in
-         [:parts [:who :author-party] [:verifier :uuid] [:at [:int {:min 0}]]]
+         [:parts [:who :author-party] [:verifier [:or :uuid [:enum :deploy]]] [:at [:int {:min 0}]]]
 
          :signature
          [:parts [:key :uuid] [:bytes :hex]]))
