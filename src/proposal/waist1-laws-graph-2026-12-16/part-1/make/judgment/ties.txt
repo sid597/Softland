@@ -61,7 +61,33 @@ tie: law 23 opposes want S57 || sense: retires it || why: S57, on trial, had `:s
 
 tie: law 29 opposes want S63 || sense: turns it || why: S63, on trial, said a permission covers a whole lane or one exact act and nothing between. By law 29 what a permission covers is one value: a part by default. || at: HIST ~ So the store holds neither S45 nor S63 as the
 
+# ---- the sixth pass: the base's first owner at deploy, and what a voice agrees to
+
+tie: law 23 opposes law 16 || sense: is an exception to it || why: An owner must have signed in first. The base's first owner, named at deploy, is the one exception: she adds her first key and is seated at deploy, before the base holds a sign-in way. || at: LAWS ~ named at deploy (law 23), is the one exception
+
+tie: law 23 opposes law 56 || sense: is an exception to it || why: By the code's default a person's first key comes by signing in. The base's first owner's comes at deploy. || at: LAWS ~ the base's first owner's at deploy, law 23
+
+tie: law 23 opposes law 31 || sense: is an exception to it || why: The outcome of a sign-in that enters a line names which verifier. An act sent at deploy names the deploy in place of one, and the gate takes that only in the base, only from the first owner, and only until the policy has ever held a sign-in way. || at: LAWS ~ An act sent at deploy names the deploy in place of a verifier
+
+tie: law 53 opposes law 54 || sense: carves out of it || why: Each item an act starts has an id of its own, a hash of the act's id and the item's index. Inside what a voice agrees to, that item is named by its place in the act and not by its id, so that the content holds neither the sender nor her pick. || at: LAWS ~ Inside that content an act's own items are named by their place in the act || at: R5/sitting-3-answers.md ~ written by its place in the act, not by its id
+
 # ---- laws that another law needs, or forces
+
+tie: law 32 supports law 23 || sense: is needed by it || why: The base's first acts stand on law 32: her first key is unsigned as any first key is, and her seat and the first owner state are signed with that key, as every act on the base's fixed path is. || at: LAWS ~ unsigned as any first key is (law 32)
+
+tie: law 60 supports law 47 || sense: is needed by it || why: The writer of bytes that an agent uploaded is the person whose agent it is, and whose agent it is is law 60's fact of the base. || at: LAWS ~ The writer of bytes that an agent uploaded is the person whose agent it is (law 60)
+
+tie: law 53 supports law 20 || sense: forces it || why: A voice lands before the act it is for, and the store keeps of it only the digest of what it agrees to. So a closed lane cannot judge a voice by what it is for: it takes any voice, and judges the act when it lands. || at: LAWS ~ A closed lane takes any voice: a voice by itself changes nothing || at: R5/sitting-3-answers.md ~ a stored voice is a digest and lands before its act
+
+tie: law 25 supports law 20 || sense: forces it || why: A narrowing only takes away, so a closed lane that takes the ending of a permission takes its narrowing. The page lists it as forced by laws 19 and 25, a session's line and his to stop. || at: LAWS ~ in law 20, that a closed lane takes
+
+tie: law 60 supports law 31 || sense: forces it || why: Law 31 says "the id of who signed in" where it said "person id": for an agent's act no person is in the outcome. The page lists it as forced, a session's line and his to stop. || at: LAWS ~ for an agent's act no person is in the outcome
+
+tie: law 60 supports law 57 || sense: forces it || why: Law 57 says "one person's record" where it said "one person's keys": the record of whose agents are hers sits there too. The page lists it as forced, a session's line and his to stop. || at: LAWS ~ of whose agents are hers and her right to make lanes sit there too
+
+tie: law 55 supports law 57 || sense: forces it || why: Law 57 says "one person's record" where it said "one person's keys": her right to make lanes sits there too. The page lists it as forced, a session's line and his to stop. || at: LAWS ~ of whose agents are hers and her right to make lanes sit there too
+
+tie: law 49 supports law 6 || sense: is needed by it || why: An old act keeps its answer only while the code can still read it: a ceiling is never lowered while an edition that took more is read. The sentence is a session's, inside the law. || at: LAWS:511 ~ never lowered while an edition that took more is read
 
 tie: law 2 supports law 53 || sense: forces it || why: An act is judged once, so it cannot wait for voices: a voice has to be an act of its own that lands first. || at: LAWS ~ that a voice lands first is forced by law 2
 
@@ -117,7 +143,6 @@ tie: law 12 supports law 30 || sense: is needed by it || why: A sign-in way is s
 
 tie: law 16 supports law 18 || sense: is needed by it || why: The two after-state rules count owners by person, and only a person is an owner. || at: LAWS ~ Owners are counted by person
 
-tie: law 23 supports law 16 || sense: is needed by it || why: The base's first owner, named at deploy, is the one exception to "she must have signed in first". || at: LAWS ~ named at deploy (law 23), is the one exception
 
 tie: law 33 supports law 17 || sense: is needed by it || why: Weight belongs to the owner and several keys are one voice, so adding keys never adds weight. || at: LAWS ~ Keys belong to a person, and weight belongs to the owner
 
@@ -214,6 +239,72 @@ tie: want S45 supports law 29 || sense: is what it serves || why: S45's ground i
 tie: want S26 supports law 38 || sense: is what it serves || why: "A person can use her own thing or the base's": a row's third state, inherit, says "as beneath" again; without it the choice is made once. || at: HIST ~ Either a saying "as beneath" is added, or S26 says
 
 tie: want F5 supports law 37 || sense: is what it serves || why: "At a read, the nearer layer covers the farther one": layers are put together at read, and a verdict never reads through them. || at: LAWS ~ Layers are put together at read
+
+# ---- the approved statements that no tag names: the laws that serve each, where one does
+
+tie: want S3 supports law 22 || sense: is what it serves || why: "The few who maintain the ground are the ones who change it": a change to the base's policy takes T of the base's owners, or a hand they gave by T. An agent maintains only on a lend, since only a person is an owner (law 16). || at: LAWS ~ A change to the base's policy (law 9) takes T
+
+tie: want S4 supports law 55 || sense: is what it serves || why: "Everyone else can build on the ground": by default any person who has signed in may make a lane, and the making act may say what the lane builds on. || at: LAWS ~ By default any person || at: HIST ~ The gate lets any person make a lane that is not made
+
+tie: want S6 supports law 12 || sense: is what it serves || why: "Code as data": the code that judges, folds, verifies and reacts for a lane is stored in Softland and run by one interpreter, and by lock 1 the Clojure compiler is data in the base. A tool's other code and its data are ordinary facts in parts. || at: LAWS ~ A metered interpreter of about 16 operations in the core; the Clojure compiler is data in the base
+
+tie: want S8 supports law 59 || sense: is what it serves || why: "What a user can do is said by permissions": a verdict reads her standing from the permission, hand or ownership that her act names, and nowhere else. || at: LAWS ~ A verdict reads her standing from those ids and nowhere
+
+tie: want S8 supports law 24 || sense: is what it serves || why: "The permissions are defined inside Softland": a permission comes only from someone who holds it, by an act in a line. || at: LAWS ~ A permission comes only from someone who holds it
+
+tie: want S36 supports law 37 || sense: is what it serves || why: "A user can build on another user's layer": a read through layers is served, at every hop, to those who may see that hop's part. || at: LAWS ~ at every hop of a
+
+tie: want S47 supports law 1 || sense: is what it serves || why: S47 is an example. Its entry says what the machinery owes it: that an undo can be built, since nothing is erased. By law 1 an undo is a new act. || at: STATEMENTS ~ What the machinery owes is that an undo can be built || at: LAWS ~ An act in a line is never erased, and an undo is a new
+
+tie: want S54 supports law 24 || sense: is what it serves || why: "Asking gives no standing": whatever an ask becomes, it brings no right that nobody gave. The entry names S29, which is law 24's own tag, as the nearest. || at: STATEMENTS ~ S24 and S29 are the nearest || at: LAWS ~ Nobody raises her own
+
+tie: want S58 supports law 23 || sense: is what it serves || why: S58, on trial: "Nothing inside sends as `:system`". By law 23 `:system` is only the name the software writes under; it owns nothing and holds nothing. || at: LAWS ~ it is only the name the software writes under
+
+tie: want S62 supports law 52 || sense: is what it serves || why: S62, on trial: "Only an owner writes a lane's settings". Law 52 has it as the default, with no rule behind it: one owner alone writes the lane's settings and limits. || at: LAWS ~ By default one owner alone can write the lane's settings and limits
+
+tie: want S64 supports law 37 || sense: is what it serves || why: S64, on trial, is how the store as built walks a stack. The law holds less: layers are put together at read, and a verdict never reads through them. The order, nearest first, is F5's. || at: LAWS ~ Layers are put together at read
+
+tie: want S67 supports law 1 || sense: is what it serves || why: S67, on trial: a delete is "gone from now on, still in the past". Nothing in a line is erased, and an undo is a new act. || at: LAWS ~ An act in a line is never erased, and an undo is a new
+
+tie: want S67 supports law 38 || sense: is what it serves || why: A delete is a state of the row, hide, said by a slot of its own. Law 38 adds a third state, inherit, which the store of S67 lacks: there a retract leaves "nothing here" at the place for good (X52). || at: LAWS ~ Hide and inherit are || at: HIST ~ a retract leaves "nothing here" at the place for good
+
+tie: want S68 supports law 28 || sense: is what it serves || why: "The base's content can be added to from inside": an owner writes on every part of her lane, the base's owners in the base, and can give write there. || at: LAWS ~ An owner sees and writes on every part of her lane
+
+tie: want S68 supports law 20 || sense: is what it serves || why: The base never closes, so its content can always be added to. || at: LAWS ~ The base never closes
+
+tie: want S75 supports law 37 || sense: is what it serves || why: "Each layer can choose to stay at a point of it": a layer that stays at a point of the base reads the base at a past point, which the store serves to those who may see it now. That a layer follows by default is a setting of the layer, as data. || at: LAWS ~ read through layers and at any past point
+
+tie: want S76 supports law 6 || sense: is what it serves || why: S76, on trial, is the store's means for S66: an old act is judged again under its own rules. Law 6 holds the aim: an old act keeps its answer, and every shipped rules edition stays runnable. || at: STATEMENTS ~ It is the store's means for S66 || at: LAWS ~ Every shipped rules
+
+# ---- the approved statements that a law turns, bounds or pulls against
+
+tie: law 9 opposes want S75 || sense: is an exception to it || why: A layer can stay at a point of the base, but not at an older policy: what the software decides by reaches every lane, and a lane can lift none of it. S75's entry names this one exception, S25, which is law 9's tag. || at: STATEMENTS ~ The one exception is S25 || at: LAWS ~ and a lane can lift none of it
+
+tie: law 5 opposes want S76 || sense: turns it || why: S76 has a change in what a gate accepts be a new version of the act. By law 5 what an act is judged by is the rules edition the door stamps, and the maker's `:version` names only the act's list of fields. || at: LAWS ~ names only the act's list of fields
+
+tie: law 23 opposes want S10 || sense: turns it || why: S10, on trial, has what keeps the base stable held "under `:system`" or under the owner of the base lane. By law 23 `:system` owns nothing and holds nothing: what is left of S10 is its second holder, the base's owners. Section K retires "`:system` owns the base". || at: LAWS ~ owns nothing and holds nothing || at: LAWS ~ `:system` owns the base.
+
+tie: law 23 opposes want S39 || sense: bounds it || why: S39 has the software write inside Softland under the name `:system`. Law 23 keeps the name and takes the rest: `:system` never writes a fact into a part, and at deploy it sends nothing, since the base's first acts are the first owner's (3rd B). || at: LAWS ~ and it never writes a fact into a part || at: LAWS ~ She sends the base's first acts herself, at deploy
+
+tie: law 9 opposes want S65 || sense: turns it || why: S65, on trial, is the store as built: the software obeys only the keys that its code knows. By law 9 the software decides by what the base's policy holds, as data, and by law 12 by stored code. S70, which must hold, asks for that. || at: LAWS ~ policy holds the base's rules and numbers, as data || at: STATEMENTS ~ The software can be made to decide by what is added to the base.
+
+tie: law 25 opposes want S1 || sense: pulls against it || why: What everyone holds is held by every person, never by an agent. An agent only borrows, so it has the ground only once its person lends it seeing there. Whether "everyone" leaves agents out until each is lent to is his to say (X45). || at: HIST ~ what "everyone" holds is held by every person, never by an agent || at: HIST ~ Whether the ground that "everyone stands on" leaves agents out
+
+tie: law 25 opposes want S22 || sense: pulls against it || why: S22 has agents carry the road between layers. An agent only borrows: it reads another layer, the ground among them, only on a lend from its person (X45). || at: HIST ~ S22 has agents carrying the road between layers
+
+# ---- an approved statement that is three others, as its own entry says
+
+tie: want S24 supports want S9 || sense: is one of its three || stated: yes || why: S9's entry: "Stable" is three statements, each with an entry of its own, and no sentence is held to S9 beyond those three. || at: STATEMENTS ~ only its maintainers change the base (S24)
+
+tie: want S50 supports want S9 || sense: is one of its three || stated: yes || why: S9's entry: "Stable" is three statements, each with an entry of its own, and no sentence is held to S9 beyond those three. || at: STATEMENTS ~ it is never left with nobody inside to maintain it (S50)
+
+tie: want S66 supports want S9 || sense: is one of its three || stated: yes || why: S9's entry: "Stable" is three statements, each with an entry of its own, and no sentence is held to S9 beyond those three. || at: STATEMENTS ~ an old act keeps its answer when the code changes (S66)
+
+tie: want S68 supports want S11 || sense: is one of its three || stated: yes || why: S11's entry: it is three statements, each with an entry of its own, and no sentence is held to S11 beyond those three. || at: STATEMENTS ~ its content can be added to (S68)
+
+tie: want S69 supports want S11 || sense: is one of its three || stated: yes || why: S11's entry: it is three statements, each with an entry of its own, and no sentence is held to S11 beyond those three. || at: STATEMENTS ~ someone inside holds it (S69)
+
+tie: want S70 supports want S11 || sense: is one of its three || stated: yes || why: S11's entry: it is three statements, each with an entry of its own, and no sentence is held to S11 beyond those three. || at: STATEMENTS ~ the software can be made to decide by what is added (S70)
 
 # ---- Lean statements that say an approved statement directly
 

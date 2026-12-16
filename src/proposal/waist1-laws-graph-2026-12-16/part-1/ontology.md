@@ -5,10 +5,10 @@ Part 1, 16 December 2026, one session. Beside this page: `graph.mira.jsonld`
 what is thin, what needs Sid). Every choice on this page is a session's, and
 section 8 lists them so that each can be turned.
 
-The graph is of the laws at their fifth pass, at commit `4e46799f`. A sixth
-pass was written into the working tree while this was made, not committed;
-`report.md`, section 5, says what it changes and what making the graph again
-takes.
+The graph is of the laws at their sixth pass, at commit `9926fde6`. It was
+first made at the fifth pass (`4e46799f`) and made again the same day after
+the third sitting; `report.md`, section 1, says what that changed. What
+changed on this page with it is marked "(sixth pass)" or says so.
 
 ## 1. How I read the ask
 
@@ -44,9 +44,9 @@ So the unit is the law, and the graph must answer, for any law:
 His "etc. etc." I took as leave to add what a reader of the laws also needs.
 I added four, each cheap to read from the sources:
 
-5. **What is still open under it?** Section L's undecided lines, the
-   questions waiting for sitting 3, and the lines the core's next edition
-   still owes this law.
+5. **What is still open under it?** Section L's undecided lines, what the
+   third sitting put off with a time it is due by, and the lines the core's
+   next edition still owes this law.
 6. **How firm is the word behind it?** Not only who, but in what way it
    reached him (question 1's "how firmly", made a thing one can sort by).
 7. **Does it leave a choice to those who use Softland?** A flag where the
@@ -96,19 +96,19 @@ files, for when a reader asks "how do we know".
 | Layer | The thing on disk | Kind (grown kind under MIRA's) | Read from |
 |---|---|---|---|
 | why | an S or F statement he approved on 11 December | Claim · **Want** | `3-statements.md`, every entry |
-| why | a lock, call, answer, Q, R; an entry of 26 to 28 November; a dated ruling; the two lists; the stated lines; the final pass; D1 to D3 | Evidence · **Word** | the tables at the end of `LAWS.md`, `sitting-2-answers.md`, `src-store/README.md`, `words.txt` |
-| why | a question put to him (P1 to P18) | Question · AskedQuestion | `PASS-3.md` |
-| why | a point not decided (section L; the eleven for sitting 3) | Question · OpenQuestion | `LAWS.md` section L, `START-sitting-3.md` |
+| why | a lock, call, answer, Q, R; an answer or a line of the third sitting; an entry of 26 to 28 November; a dated ruling; the two lists; the stated lines; the final pass; D1 to D3 | Evidence · **Word** | the tables at the end of `LAWS.md`, `sitting-2-answers.md`, `sitting-3-answers.md`, `src-store/README.md`, `words.txt` |
+| why | a question put to him (P1 to P18; the eleven of the third sitting) | Question · AskedQuestion | `PASS-3.md`; `START-sitting-3.md` with `sitting-3-answers.md` |
+| why | a point not decided, or put off with a time it is due by (section L) | Question · OpenQuestion | `LAWS.md` section L |
 | law | a law, 1 to 60 without 10 | Claim · **Law** | `LAWS.md` |
 | law | the question a section answers | Question · SectionQuestion | heading from `LAWS.md`; the question's wording is mine |
 | Lean | a `Prop` of `Machine/Laws/*.lean` | Claim · **Statement** | the Lean files and `LawsCheck.lean` |
 | Lean | a statement proved false; a statement found weak; a fault of the core | Evidence · **Finding** | `ledger.md`, `check-neon-3.md` |
-| Lean | a line of what the core still needs | Request · CoreRequest | `next-edition.md` |
+| Lean | a line of what the core still needs | Request · CoreRequest | `next-edition.md`; `sitting-3-answers.md`, "For the core's fourth edition" |
 | Lean | the core, edition 3 | Entity · CoreEdition | `gate-2.md` |
 | code | a build A to H | Entity · **Build** | `builds.txt`, pointing into the briefs and `NOW.md` |
 | code | a sentence of the conformance harness | Evidence · Finding | `builds.txt`, pointing into `gate-2.md` and `V-report.md` |
 | product | a thing someone can do | Claim · **Scenario** | `scenarios.txt` (mine), grounded in findings |
-| product | a history X40 to X58; a trace; a ledger row; a red guard; the red team's list | Evidence · Finding | `histories.md`; `findings.txt` |
+| product | a history X40 to X58; a trace; a ledger row; a red guard; a break found by the review of a build; the red team's list | Evidence · Finding | `histories.md`; `findings.txt` |
 | method | a sitting, a run | Study | `studies.txt` |
 | method | how a check is made | Protocol | `studies.txt` |
 | method | a file evidence is read from | SourceDocument | made by the script |
@@ -155,12 +155,13 @@ said, and that reads harsher than the truth ("pulls against").
 
 **Attributes** on nodes: `layer`, `groups`, `stated`, `at` on every node;
 then per kind `backing`, `lean`, `code`, `check`, `breaker`, `wanted`,
-`standing`, `rollup`, `his_words`, `status_line`. The file's `grown` block
+`standing`, `rollup`, `his_words`, `status_line`, and (sixth pass) `no_law`
+on a Want and `changed_in_the_last_pass` on a Law. The file's `grown` block
 names each with its meaning.
 
 **On every node and tie:** `at` (file, line, and for a judged pointer the
 lines cut from the source) and `stated` (true: the source states it; false: I
-drew it). Of 1,747 ties, 1,277 are stated by a source and 470 are drawn; 154
+drew it). Of 1,903 ties, 1,361 are stated by a source and 542 are drawn; 171
 of the drawn are "this evidence comes from that sitting", drawn by kind.
 
 ## 4. Where each answer is in the graph
@@ -169,7 +170,7 @@ of the drawn are "this evidence comes from that sitting", drawn by kind.
 |---|---|
 | Why do we want it: what does it answer | Law `addresses` → the section's Question; → an AskedQuestion (P2, P16) with its traces and options |
 | Why: whose words | Word `supports` → Law, sense "stands behind". The Word holds `his_words` with their place. Want `supports` → Law where the tag names an S or F |
-| How firm is that word | on the tie and on the law: `backing` (his decision; a statement he approved; his earlier ruling; approved in a list; stated to him, not stopped; yes without reading; a session's). `forced` on a law marks a line a session wrote that is his to stop |
+| How firm is that word | on the tie and on the law: `backing` (his decision; a statement he approved; his earlier ruling; stated to him on its own and let stand, in words; approved in a list; stated to him, not stopped; yes without reading; a session's). `forced` on a law marks a line a session wrote that is his to stop. The fourth class is new with the sixth pass: it is a line of the third sitting, put to him with no choice to make, to which he said a word of his own |
 | What it holds up | Law `supports` → Law, senses "is needed by it", "forces it" |
 | What it pulls against | Law `opposes` → Law, senses "pulls against it", "is an exception to it", "carves out of it", "bounds it". Law `opposes` → Want, senses "turns it", "retires it" |
 | What it merely names | Law `textRefersToNode` → Law (read from the text) |
@@ -183,7 +184,9 @@ of the drawn are "this evidence comes from that sitting", drawn by kind.
 | What it stops; what it makes possible | Law `opposes` → Scenario ("stops it"); Law `supports` → Scenario ("makes it possible") |
 | Wanted or not, and who says | Scenario `wanted`, `wanted_by`; Want `opposes` → Scenario ("must not happen") or `supports` ("is wanted") |
 | Does it still happen | Finding `supports` → Scenario, with `on`; rolled up as `standing.shown_on_the_store_as_built`, `shown_on_the_frozen_core` |
-| What is open under it | Law `addresses` → OpenQuestion, sense "leaves it open" |
+| What is open under it | Law `addresses` → OpenQuestion, sense "leaves it open", or "leaves it for later" where the third sitting put it off |
+| Was the law changed after it was checked (sixth pass) | Law `changed_in_the_last_pass`; `lean.law_changed_after_its_statements` when the Lean statements were last changed before the page was. The level then speaks of the law as it stood before |
+| Why does no law carry an approved statement (sixth pass) | Want `no_law`: one line that starts with its kind (outside waist 1; a gap; held by its three; struck; not settled) |
 | How do we know | Study `grounds` → Evidence; Study `follows` → Protocol |
 
 ### One law, end to end: law 21, the silence timer
@@ -238,13 +241,14 @@ who can block; T, non-escalation; U, non-interference). Each card shows its
 many unwanted things still happen on the store as built or on the frozen
 core, how many points are open. Today that view says, without a click: D
 (owners) is the heavy one (11 laws, 4 false and 5 stuck statements, 6
-unwanted things that happen on `main`, 12 open points), and T and U, the two
-theorems that are the point of it all, are both proved false.
+unwanted things that happen on `main`, 9 open points, and 4 laws that the
+sixth pass changed after their statements were written), and T and U, the
+two theorems that are the point of it all, are both proved false.
 
 **One step in: a section.** Its laws in the middle, as cards with one line of
 status. To the left what stands behind them, to the right the statements,
 then the builds, then the scenarios. This is one group of the graph (`groups`
-on every node). A group runs from 35 nodes (I) to about 190 (D), more than
+on every node). A group runs from 36 nodes (I) to about 210 (D), more than
 the canvas shows at once, so inside a group a view should fold the Lean lane
 and the why lane to counts until a law is picked.
 
@@ -285,12 +289,17 @@ above.
 7. **Whose wording.** `creator` is a session for every wording. Sid's words
    are only in `his_words` (and in `his_line` of a Want), each with its place.
 8. **The date.** The graph is a snapshot of one commit (`made_from`). The
-   statuses change daily, so a view should say the commit.
+   statuses change daily, so a view should say the commit, and the pass the
+   laws are at (`made_from.laws_pass`).
+9. **What changed after it was checked (sixth pass).** A law with
+   `lean.law_changed_after_its_statements` keeps its level, since nothing
+   else is proved of it, but the card must say that the level is of the law
+   before its last change. `status_line` says so.
 
 ### What part 2 has to change in the converter
 
-`tools/mira-to-dg-jsonld.mjs` reads this file today without failing (612
-nodes, 1,097 relations; run with `--out` to a scratch file, nothing in that
+`tools/mira-to-dg-jsonld.mjs` reads this file today without failing (653
+nodes, 1,227 relations; run with `--out` to a scratch file, nothing in that
 checkout changed). It does not yet read what is grown:
 
 - It takes a node's first type only. The second type is the grown kind and
@@ -306,7 +315,9 @@ checkout changed). It does not yet read what is grown:
 
 ## 7. What makes it again
 
-`python3 -I make/build.py`. It reads the mechanical parts from the sources
+`python3 -I make/build.py --repo <a clean checkout>`. Without `--repo` it
+reads the tree it sits in, and says in `checks.txt` which sources differ from
+the commit. It reads the mechanical parts from the sources
 (the header of `build.py` lists each), reads the judgment from
 `make/judgment/*.txt`, and writes `graph.mira.jsonld` and
 `make/out/checks.txt`. A judgment line points into a source by file and
@@ -315,13 +326,14 @@ anchor is gone. Two runs on the same sources give the same bytes (checked).
 
 | File of judgment | What is in it | Lines |
 |---|---|---|
-| `scenarios.txt` | 58 product scenarios: who, wanted or not, which laws stop or allow each, which findings show it | mine |
-| `ties.txt` | 22 pulls and 49 needs between laws; 26 approved statements a law serves and 6 it turns or retires; 6 Lean statements that say an approved statement directly | mine |
-| `findings.txt` | 27 findings a scenario stands on that no table gives | titles mine, text cut |
+| `scenarios.txt` | 67 product scenarios: who, wanted or not, which laws stop or allow each, which findings show it | mine |
+| `ties.txt` | 26 pulls and 56 needs between laws; 43 ties from an approved statement to a law that serves it and 13 from a law that turns, retires, bounds or pulls against one; 6 approved statements that are one of another's three; 6 Lean statements that say an approved statement directly | mine |
+| `wants.txt` | for 24 approved statements, why no law of Waist 1 carries them | mine |
+| `findings.txt` | 33 findings a scenario stands on that no table gives | titles mine, text cut |
 | `builds.txt` | which laws each brief names; each build's state; eight sentences of the harness | pointers |
-| `studies.txt` | 15 sittings and runs, 6 methods, 2 things findings were shown on | pointers |
-| `sections.txt`, `law-names.txt` | the 13 questions; a short name for each law | mine |
-| `words.txt`, `open.txt` | the four tags that name no table row; which laws an open point is a point of | pointers; mine |
+| `studies.txt` | 17 sittings and runs, 7 methods, 2 things findings were shown on | pointers |
+| `sections.txt`, `law-names.txt`, `statement-titles.txt` | the 13 questions; a short name for each law; 17 titles that a Lean name cannot carry | mine |
+| `words.txt`, `open.txt` | the four tags that name no table row; which laws an open or later point, a question of the third sitting or a line for the next edition is a point of | pointers; mine |
 
 ## 8. Which of this is my choice, and can be turned
 
@@ -341,8 +353,14 @@ anchor is gone. Two runs on the same sources give the same bytes (checked).
   only from a statement the next edition's list says is false on that law.
 - **Every scenario**: its wording, who does it, and its ties to laws. Where
   Sid's word says wanted or not, the pointer is to his word; elsewhere
-  `wanted_by` names a session. 20 of 58 have no finding and are marked
+  `wanted_by` names a session. 21 of 67 have no finding and are marked
   `proposed`.
+- **(Sixth pass) A line of the third sitting has a class of backing of its
+  own**, between his earlier ruling and a list approved whole: it was put
+  to him on its own with no choice to make, and he answered it in words.
+- **(Sixth pass) An approved statement can be tied to another** ("is one of
+  its three"), where its own entry says it is three others and nothing more.
+- **(Sixth pass) `no_law` and its five kinds**, and every reason in it.
 - **Every "pulls against" and "is needed by" between laws.** Each rests on a
   line of the page that I point to, but the reading is mine.
 - **The thirteen questions and the 59 short names.**

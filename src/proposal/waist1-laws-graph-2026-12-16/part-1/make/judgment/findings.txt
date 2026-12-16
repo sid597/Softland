@@ -98,7 +98,7 @@ at: R3/ledger.md ~ 2. K283: an item's id (a permission, a hold)
 
 finding: K318
 kind: a row of the ledger
-on: the laws as written
+on: the laws before the sixth pass
 layer: why
 title: K318 · an agent uploads bytes on someone else's lend: whose are they to erase
 at: R3/ledger.md ~ 1. K318: when an agent uploads bytes on someone else's lend
@@ -175,3 +175,50 @@ on: core edition 2 (red there; the guard is green on edition 3)
 layer: lean
 title: guard law60 · on edition 2 a second person's record of the same agent was taken
 at: R4/red-report.md ~ law60Red : 932
+
+# ---- the sixth pass
+
+finding: K321
+kind: a row of the ledger
+on: the laws before the sixth pass
+layer: why
+title: K321 · law 20's list of what a closed lane takes did not name the narrowing of a permission
+at: R3/ledger.md ~ | K321 |
+
+finding: L6-not-built
+kind: a line of the laws
+on: core-edition-3
+layer: lean
+title: the sixth pass is not built and not proved · the frozen core starts the base from a given state, holds no party that is everyone, and takes a voice in a closed lane by the level of what it is for
+at: LAWS ~ **Not built and not proved.** The frozen core
+
+finding: review-B1
+kind: a review of a build
+on: build-A-reviewed
+layer: code
+title: the review of brief A's build, B1 · what a voice agrees to fits one sender and one pick, so one refusal ends every voice given for the act
+at: R4/night/act-door-review.md ~ ### B1. The content digest fits one sender and one pick
+at: R4/night/act-door-review.md ~ so if that one act is refused once
+
+finding: review-B2
+kind: a review of a build
+on: build-A-reviewed
+layer: code
+title: the review of brief A's build, B2 · `:based-on` takes any value: a place for 25 MiB of anything in each act, kept for good
+at: R4/night/act-door-review.md ~ ### B2. `:based-on` takes any value
+at: R4/night/act-door-review.md ~ a place for 25 MiB of anything in each act, kept for good
+
+finding: review-B3
+kind: a review of a build
+on: build-A-reviewed
+layer: code
+title: the review of brief A's build, B3 · within the ten ceilings the door spends seconds on one thing
+at: R4/night/act-door-review.md ~ ### B3. The ceilings bound what is turned away
+at: R4/night/act-door-review.md ~ The door's whole step
+
+finding: review-give-to-everyone
+kind: a review of a build
+on: build-A-reviewed
+layer: code
+title: the review of brief A's build, question 3 · whoever may invite one person may open the part to the world
+at: R4/night/act-door-review.md ~ As built, whoever may invite one person may open the part to the

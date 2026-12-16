@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Make ../graph.mira.jsonld: the laws of Waist 1 as a graph in MIRA's kinds.
 
-Run from anywhere:  python3 -I make/build.py [--repo /path/to/Softland]
+Run from anywhere:  python3 -I make/build.py [--repo /path/to/a/clean/checkout/of/Softland]
+Without --repo it reads the tree it sits in. Other sessions edit that tree, so a graph that is to be
+of a commit is made from a clean checkout; checks.txt says which sources differ from the commit, and
+whether the core read is still the frozen edition.
 
 What is read from the sources themselves (nothing of it is kept by hand):
   proofs/LAWS.md                       each law's text, section, tags, the laws its text names,
-                                       the tables of locks, calls, answers, Q and R with his words,
-                                       section L's open lines
+                                       the tables of locks, calls, answers, Q, R and the third sitting
+                                       with his words, section L's open and later lines, and the name
+                                       of the pass the page is at
   proofs/pages/3-statements.md         the S and F statements, their weight, their "His:" lines
   proofs/pages/findings/histories.md   the histories X40..X58 and what each is against
   proofs/PASS-3.md                     the questions P1..P18
@@ -18,7 +22,8 @@ What is read from the sources themselves (nothing of it is kept by hand):
   run-3/ledger.md                      the rows of the ten false statements and the other faults
   run-4/next-edition.md                what the core still needs, line by line
   run-4/cause-map.md, red-report.md    run 3's causes and the red guards (kept as attributes)
-  run-5/START-sitting-3.md             the questions waiting for Sid
+  run-5/START-sitting-3.md             the eleven questions of the third sitting
+  run-5/sitting-3-answers.md           which answer or line took up each question, and what he was shown
 
 What needs a reader's judgment is in make/judgment/*.txt. Each line there points into a
 source by file and anchor words; this script finds the line, cuts the quote, and stops
@@ -67,6 +72,7 @@ CORE3 = "core edition 3 (af839ec6)"
 STORE_AS_BUILT = "the store as built (src-store at f12eebfb, on main)"
 M0_ON = "M0, the Lean model of the store as built (RUN 1)"
 AS_BUILT = (STORE_AS_BUILT, M0_ON)
+BUILD_A_REVIEWED = "brief A's build as reviewed (path2/act-door at 945f0dda, on a scratch copy, night of 16 December)"
 
 problems = []   # things that stop the build
 notes = []      # things the checks file reports
@@ -427,6 +433,16 @@ def parse_tags(group):
             out.append((m.group(1), m.group(2)))
             last = None
             continue
+        m = re.match(r"^3rd ([A-C]\d?)$", tok)
+        if m:
+            out.append(("3rd", m.group(1)))
+            last = None
+            continue
+        m = re.match(r"^3rd line (\d+)$", tok)
+        if m:
+            out.append(("3rd line", m.group(1)))
+            last = None
+            continue
         if re.match(r"^\d+$", tok) and last:
             out.append((last, tok))
             continue
@@ -463,16 +479,111 @@ def table_after(source, heading):
 SECTIONS, LAWSD = parse_laws()
 LIVE = {n: l for n, l in LAWSD.items() if not l["removed"]}
 
-PASS_OF = {"lock": 1, "call": 2, "list": 2, "answer": 3, "list 3": 3, "stated": 3, "Q": 4, "R": 5, "FP": 1}
+PASS_OF = {"lock": 1, "call": 2, "list": 2, "answer": 3, "list 3": 3, "stated": 3, "Q": 4, "R": 5, "FP": 1,
+           "3rd": 6, "3rd line": 6}
+PASS_WORD = {1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth", 7: "seventh",
+             8: "eighth", 9: "ninth", 10: "tenth"}
 ADDED = {52: 2, 53: 3, 54: 3, 55: 3, 56: 3, 57: 3, 58: 3, 59: 4, 60: 4}
 BACKING = {
     "lock": "his decision", "call": "his decision", "answer": "his decision", "Q": "his decision",
     "R": "his decision", "want": "a statement he approved", "nov": "his earlier ruling",
     "dated": "his earlier ruling", "list": "approved in a list", "list 3": "approved in a list",
     "stated": "stated to him, not stopped", "FP": "yes without reading",
+    "3rd": "his decision", "3rd line": "stated to him on its own; he let it stand, in words",
 }
-BACKING_ORDER = ["his decision", "a statement he approved", "his earlier ruling", "approved in a list",
+BACKING_ORDER = ["his decision", "a statement he approved", "his earlier ruling",
+                 "stated to him on its own; he let it stand, in words", "approved in a list",
                  "stated to him, not stopped", "yes without reading", "a session's"]
+
+
+def laws_pass():
+    """What the page calls the pass it is at: the last 'in a ... pass' of its opening paragraph."""
+    head = []
+    for l in LAWS.lines:
+        if l.startswith("**What is his"):
+            break
+        head.append(l)
+    found = re.findall(r"\b(second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) pass\b", " ".join(head))
+    return found[-1] if found else "first"
+
+
+def forced_in_last_pass():
+    """The laws that the last pass's own section lists as holding a forced line of that pass."""
+    name = laws_pass()
+    start = next((n for n, l in enumerate(LAWS.lines, 1) if l.lower().startswith(f"## the {name} pass")), None)
+    if start is None:
+        return set()
+    text, on = [], False
+    for l in LAWS.lines[start:]:
+        if l.startswith("## "):
+            break
+        if l.startswith("- **"):
+            on = l.startswith("- **Forced")
+        if on:
+            text.append(l.strip())
+    return {int(x) for x in re.findall(r"\bin law (\d+)", " ".join(text))}
+
+
+def not_built_line():
+    """The last pass's own line that says it is not built and not proved, if it has one."""
+    name = laws_pass()
+    start = next((n for n, l in enumerate(LAWS.lines, 1) if l.lower().startswith(f"## the {name} pass")), None)
+    if start is None:
+        return None
+    for n in range(start + 1, len(LAWS.lines) + 1):
+        l = LAWS.lines[n - 1]
+        if l.startswith("## "):
+            break
+        if l.startswith("- **Not built and not proved"):
+            k = n
+            while k < len(LAWS.lines) and LAWS.lines[k].startswith("  "):
+                k += 1
+            return ref(LAWS_REL, n, k, LAWS.cut(n, k))
+    return None
+
+
+def statements_older_than_the_page():
+    """(True, the two commits) when the last commit that touched the Lean statements and LawsCheck
+    is an ancestor of the last commit that touched LAWS.md: the statements were written before the
+    page's last change."""
+    def last(*paths):
+        return subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--"] + list(paths),
+                              capture_output=True, text=True).stdout.strip()
+    st = last("proofs/Machine/Laws", ALIAS["LAWSCHECK"])
+    pg = last(LAWS_REL)
+    if not st or not pg or st == pg:
+        return False, st, pg
+    older = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", st, pg]).returncode == 0
+    return older, st, pg
+
+
+def core_is_the_frozen_edition():
+    """True when proofs/Machine/Core.lean in the tree read is byte for byte the core frozen as
+    edition 3. Every status in this graph is said of that edition; if the core has moved, the
+    statements and LawsCheck may no longer be of it."""
+    frozen = re.search(r"\(([0-9a-f]{7,})\)", CORE3).group(1)
+    a = subprocess.run(["git", "-C", str(ROOT), "rev-parse", f"{frozen}:proofs/Machine/Core.lean"],
+                       capture_output=True, text=True).stdout.strip()
+    b = subprocess.run(["git", "-C", str(ROOT), "hash-object", "proofs/Machine/Core.lean"],
+                       capture_output=True, text=True).stdout.strip()
+    return bool(a) and a == b
+
+
+def bullets(a, b):
+    """The bullets of LAWS.md between two lines: (first line, last line, text)."""
+    out, n = [], a
+    while n < b:
+        l = LAWS.lines[n - 1]
+        m = re.match(r"^(\s*)- (.*)$", l)
+        if m:
+            k, text, ind = n, m.group(2).strip(), len(m.group(1))
+            while k < b and LAWS.lines[k].strip() and not re.match(r"^\s*- ", LAWS.lines[k]) \
+                    and len(LAWS.lines[k]) - len(LAWS.lines[k].lstrip()) > ind:
+                text += " " + LAWS.lines[k].strip()
+                k += 1
+            out.append((n, k, text))
+        n += 1
+    return out
 
 
 # ---------------------------------------------------------------- what stands behind a law: the words
@@ -551,7 +662,69 @@ def word_nodes():
         add(f"w1:word-R{c[0]}", "R", c[0], f"R{c[0]} · {c[1]}", ref(LAWS_REL, line), "his decision", c[3], his,
             content=f"**R{c[0]}**, his reply after run 3, 15 December (the fifth pass).\n\n"
                     f"What he chose, in a session's words: {c[1]}\n\nHis words: {c[2]}\n\nLaws: {c[3]}")
+    third_sitting(add, his_from)
     return words
+
+
+def third_sitting(add, his_from):
+    """The sixth pass: his three answers and the seven lines of the third sitting, from the table at
+    the end of LAWS.md, with what sitting-3-answers.md says of each."""
+    if not any(l.strip() == "## The sixth pass, 16 December" for l in LAWS.lines):
+        return
+    s3 = src(expand("R5/sitting-3-answers.md"))
+    short = {}
+    for line, c in table_after(s3, "## The answers, in short"):
+        if len(c) >= 5:
+            short[c[0]] = {"was": nums(c[1]), "kind": c[3], "his": c[4], "line": line}
+    secs, cur = {}, None
+    for n, l in enumerate(s3.lines, 1):
+        m = re.match(r"^### (Line \d+|[A-C]) \((.*?)\)\. (.+)$", l)
+        if m:
+            cur = {"title": m.group(3), "line": n, "body": []}
+            secs[m.group(1)] = cur
+        elif l.startswith("#"):
+            cur = None
+        elif cur is not None:
+            cur["body"].append(l)
+    k_to_end = bullets(SECTIONS["K"]["line"], next((n for n, l in enumerate(LAWS.lines, 1)
+                                                    if n > SECTIONS["L"]["line"] and l.startswith("## ")), len(LAWS.lines)))
+    for line, c in table_after(LAWS, "## The sixth pass, 16 December"):
+        m = re.match(r"^3rd (line (\d+)|([A-C]\d?))$", c[0])
+        if not m:
+            problems.append(f"{LAWS_REL}:{line}: a row of the sixth pass that is not '3rd ...': {c[0]!r}")
+            continue
+        is_line = m.group(2) is not None
+        kind, val = ("3rd line", m.group(2)) if is_line else ("3rd", m.group(3))
+        skey = f"Line {val}" if is_line else val
+        sec = secs.get(skey) or secs.get(skey[:1])
+        sh = short.get(skey)
+        his = his_from(c[2], line, None)
+        at = [ref(LAWS_REL, line)]
+        body = ""
+        if sh and " ".join(sh["his"].split()) != " ".join(c[2].split()):
+            his.append({"quoted": re.findall(r'"([^"]+)"', sh["his"]) or None, "cell": sh["his"], "at": ref(s3.rel, sh["line"])})
+        if sec:
+            while sec["body"] and not sec["body"][-1].strip():
+                sec["body"].pop()
+            at.append(ref(s3.rel, sec["line"], sec["line"] + len(sec["body"])))
+            body = f"\n\nFrom `{s3.rel}`, \"{sec['title']}\":\n\n" + "\n".join(sec["body"]).strip()
+        cell = c[3]
+        none = cell.lower().startswith("none")
+        named_elsewhere = []
+        for a, b, text in k_to_end:
+            if re.search(rf"\b{re.escape(c[0])}\b(?!\d)", text):
+                at.append(ref(LAWS_REL, a, b))
+                named_elsewhere.append(f"`{LAWS_REL}:{a}`: {text}")
+        if named_elsewhere:
+            body += "\n\nSections K and L name it:\n\n" + "\n".join(f"- {t}" for t in named_elsewhere)
+        how = ("A line put to him with no choice to make, as forced or as a default; he let it stand, and it is his "
+               "to turn. The line" if is_line else "What he chose")
+        add(f"w1:word-3rd-{'line-' + val if is_line else val}", kind, val, f"{c[0]} · {c[1]}", at, BACKING[kind],
+            None if none else cell, his,
+            content=f"**{c[0]}**, third sitting, 16 December (the sixth pass).\n\n{how}, in a session's words: {c[1]}\n\n"
+                    f"His words: {c[2]}\n\nLaws: {cell}" + body,
+            answers_questions=sh["was"] if sh else None, put_as=(sh["kind"] if sh else None),
+            laws_cell_text=cell, laws_already=[k for k in nums(cell) if k in LIVE] if none and nums(cell) else None)
 
 
 def store_words(words):
@@ -655,7 +828,9 @@ def judged_words(words):
 
 def law_nodes(words, names):
     passes = {1: "the first writing, 14 Dec", 2: "the second pass, 14 Dec", 3: "the third pass, 15 Dec",
-              4: "the fourth pass, 15 Dec", 5: "the fifth pass, 15 Dec"}
+              4: "the fourth pass, 15 Dec", 5: "the fifth pass, 15 Dec", 6: "the sixth pass, 16 Dec"}
+    last_pass = {v: k for k, v in PASS_WORD.items()}[laws_pass()]
+    forced_last = forced_in_last_pass()
     unknown_tags = []
     for n, law in sorted(LIVE.items()):
         tags, classes, touched, forced, as_built, tag_notes = [], [], {ADDED.get(n, 1)}, [], False, []
@@ -670,7 +845,7 @@ def law_nodes(words, names):
                     touched.add(PASS_OF[kind])
                 if kind == "forced":
                     forced.append({"line": line, "by": val or None})
-                    touched.add(4)
+                    touched.add(last_pass if n in forced_last else 4)
                     classes.append("a session's")
                 elif kind == "as built":
                     as_built = True
@@ -705,6 +880,10 @@ def law_nodes(words, names):
                       backing=cls, tag=None,
                       why=f"The table of his words names law {n} beside {w['title'].split(' · ')[0]}; "
                           f"law {n} itself carries no such tag.")
+            if n in (w.get("laws_already") or []):
+                G.tie(wid, "supports", L(n), True, w["at"][0], sense="says this law already holds it", tag=None,
+                      why=f"The table of his words says, beside {w['title'].split(' · ')[0]}: \"{w['laws_cell_text']}\". "
+                          f"No line of law {n} rests on it.")
         strongest = next((c for c in BACKING_ORDER if c in classes), "a session's")
         data = sorted(set(m.group(0).lower() for m in re.finditer(
             r"\bas data\b|\b(?:is|are) data\b|\bby default\b|\bdefaults?\b|\ba value\b|\bown\s+choice\b|\bopt(?:s|ed)? in\b",
@@ -718,7 +897,8 @@ def law_nodes(words, names):
         G.node(L(n), ["Claim", "Law"], f"Law {n} · {name}", "law", True, ref(LAWS_REL, law["line"], law["to"]),
                content=content, creator=WHO_SESSIONS, number=n, section=law["section"], name=name,
                name_stated=False, text=text, tags=tags, added_in=passes[ADDED.get(n, 1)],
-               passes=sorted(touched), forced=forced or None, as_built=as_built or None,
+               passes=sorted(touched), changed_in_the_last_pass=(last_pass in touched and last_pass > 1) or None,
+               forced=forced or None, as_built=as_built or None,
                tag_notes=tag_notes or None,
                backing={"strongest": strongest, "classes": {c: classes.count(c) for c in BACKING_ORDER if c in classes}},
                names_data_or_default=data or None)
@@ -790,6 +970,21 @@ def want_nodes():
             G.tie(f"w1:word-{d}", "supports", f"w1:want-{wid}", True, ref(s.rel, i + 1), sense="approved",
                   why=f"The entry's heading names {d}: {status} ({d}).")
         i = j
+    for block in read_judgment("wants.txt"):
+        for e in allof(block, "want"):
+            wid = e["main"]
+            if wid not in wants:
+                problems.append(f"{e['where']}: no statement {wid}")
+                continue
+            if not sub(e, "no_law") or not sub(e, "kind"):
+                problems.append(f"{e['where']}: a want here needs 'kind' and 'no_law'")
+                continue
+            node = G.nodes[f"w1:want-{wid}"]
+            node["no_law"] = f"{sub(e, 'kind')}: {sub(e, 'no_law')}"
+            node["no_law_kind"] = sub(e, "kind")
+            node["no_law_at"] = ats(e) or None
+            node["no_law_by"] = WHO_PART1
+            wants[wid]["no_law"] = sub(e, "kind")
     return wants
 
 
@@ -820,9 +1015,22 @@ def lead_and_body(doc):
 
 
 def humanize(name):
-    words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name).split()
-    out = " ".join(w if (w.isupper() and len(w) > 1) else w.lower() for w in words)
+    """A Lean name in words: split where a capital starts a word, also after a one-letter word
+    ('onlyAPerson' is 'only a person'); 'I' and the number 'T' keep their capital."""
+    words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name).split()
+    out = " ".join(w if (w in ("I", "T") or (w.isupper() and len(w) > 1)) else w.lower() for w in words)
+    out = out.replace("I am here", '"I am here"')
     return out[:1].upper() + out[1:]
+
+
+def statement_titles():
+    """Titles for the statements whose name cannot carry the law's own words (a possessive, a comma,
+    a word of the store's): make/judgment/statement-titles.txt."""
+    out = {}
+    for block in read_judgment("statement-titles.txt"):
+        for e in block:
+            out[e["key"]] = e["main"]
+    return out
 
 
 def parse_lean():
@@ -890,6 +1098,10 @@ def statement_nodes():
         if m:
             run3[m.group(2)] = {"went_to": m.group(4).strip(), "note": m.group(5).strip() or None,
                                 "at": ref(cm.rel, n)}
+    titles = statement_titles()
+    for nm in titles:
+        if nm not in stm:
+            problems.append(f"statement-titles.txt: no statement {nm}")
     for name, s in sorted(stm.items()):
         if name in listed:
             e = listed[name]
@@ -913,7 +1125,7 @@ def statement_nodes():
             breaker = {"round": "neon's check of run 4 (stage 4)", "verdict": "not read",
                        "text": "not among the names of R4/neon-3-list.md"}
         s["status"], s["breaker"] = status, breaker["verdict"]
-        title = humanize(name)
+        title = titles.get(name) or humanize(name)
         lead_txt = ", ".join(str(k) for k in s["lead"]) or "none in its opening"
         content = (f"`def {name} : Prop` · `{s['file']}:{s['def_line']}` · said of {CORE3}\n\n"
                    f"**Lean status:** {status}" + (f" — {check['reason']}" if check["reason"] else "")
@@ -926,6 +1138,8 @@ def statement_nodes():
         G.node(f"w1:st-{name}", ["Claim", "Statement"], title, "lean", True,
                ref(s["file"], s["doc_line"], s["def_line"]), content=content, creator=WHO_SESSIONS,
                lean_name=f"Machine.Laws.{name}", file=s["file"], section=s["letter"], check=check,
+               title_from=("the Lean name, with the law's own words where the name cannot carry them "
+                           "(make/judgment/statement-titles.txt)" if name in titles else "the Lean name, split into words"),
                breaker=breaker, laws_lead=s["lead"], laws_also=s["body"] or None,
                pending=s["pending"] or None, run3=run3.get(name))
         at = ref(s["file"], s["doc_line"])
@@ -1076,7 +1290,7 @@ def break_nodes(stm, breaks, neon_rel):
               why=f"{b['text'][:400]}")
 
 
-def request_nodes(stm):
+def request_nodes(stm, words):
     s = src(expand("R4/next-edition.md"))
     k = 0
     for n, l in enumerate(s.lines, 1):
@@ -1114,7 +1328,71 @@ def request_nodes(stm):
                   sense="names this statement", why=f"The line names `{nm}`.")
         G.tie(f"w1:req-e4-{k:02d}", "request_for", "w1:study-core-edition-4", True, ref(s.rel, 1, 3),
               sense="is on the list for it", why="The file is the list of what the frozen core still needs (edition 4).")
-    return k
+    return k + third_sitting_requests(words)
+
+
+def third_sitting_requests(words):
+    """What the third sitting's answers ask of the core's next edition: the lines of
+    sitting-3-answers.md under "For the core's fourth edition". A line names the answer or the
+    line it comes from, and the laws are the ones the table of LAWS.md gives that answer."""
+    s = src(expand("R5/sitting-3-answers.md"))
+    start = next((n for n, l in enumerate(s.lines, 1) if l.strip() == "## For the core's fourth edition"), None)
+    if start is None or not any(k[0] == "3rd" for k in words):
+        return 0
+    extra = {}
+    for block in read_judgment("open.txt"):
+        for e in allof(block, "edition-4"):
+            extra[" ".join(e["main"].split())] = (nums(sub(e, "laws", "")), sub(e, "why"))
+    used, made = set(), 0
+    n = start + 1
+    while n <= len(s.lines) and not s.lines[n - 1].startswith("## "):
+        l = s.lines[n - 1]
+        if not l.startswith("- "):
+            n += 1
+            continue
+        k, text = n, l[2:].strip()
+        while k < len(s.lines) and s.lines[k].startswith("  "):
+            text += " " + s.lines[k].strip()
+            k += 1
+        named = [("3rd", x) for x in re.findall(r"\banswer ([A-C]\d?)\b", text)] + \
+                [("3rd line", x) for x in re.findall(r"\bline (\d+)\b", text)]
+        laws, via = [], []
+        for key in named:
+            if key in words:
+                w = G.nodes[words[key]]
+                via.append((w["title"].split(" · ")[0], [x for x in (w.get("laws_named") or []) if x in LIVE]))
+                laws += via[-1][1]
+        drawn, why = [], None
+        for key, (ls, y) in extra.items():
+            if key in text:
+                used.add(key)
+                drawn, why = [x for x in ls if x in LIVE and x not in laws], y
+        if not laws and not drawn:
+            notes.append(f"{s.rel}:{n}: a line for the core's fourth edition that names no answer and no law, given no node: {text[:70]}")
+            n = k + 1
+            continue
+        made += 1
+        rid = f"w1:req-e4-s3-{made:02d}"
+        head = re.match(r"^\*\*(.+?)\*\*", text)
+        G.node(rid, ["Request", "CoreRequest"], f"edition 4, from the third sitting · {(head.group(1) if head else text)[:140].rstrip(':')}",
+               "lean", True, ref(s.rel, n, k), creator=WHO_SESSIONS, asked_by="the third sitting's answers (sitting-3-answers.md)",
+               reach="not checked (a line of the third sitting: no history is given)", reach_short="not checked",
+               state="open for the core's next edition",
+               content=f"**A line for the core's fourth edition, from the third sitting** (`{s.rel}:{n}`).\n\n{text}")
+        for name, ls in via:
+            for x in ls:
+                G.tie(rid, "request_target", L(x), True, ref(s.rel, n, k), sense="names the answer that changed this law",
+                      why=f"The line names {name}, and the table of LAWS.md gives law {x} beside {name}.")
+        for x in drawn:
+            G.tie(rid, "request_target", L(x), False, ref(s.rel, n, k), sense="is a line for this law",
+                  why=f"Drawn: {why or 'this session read the line as a point of this law'}.")
+        G.tie(rid, "request_for", "w1:study-core-edition-4", True, ref(s.rel, start), sense="is on the list for it",
+              why="The section lists what the third sitting's answers ask of the core's fourth edition.")
+        n = k + 1
+    for key in extra:
+        if key not in used:
+            problems.append(f"open.txt: no line for the core's fourth edition holds: {key!r}")
+    return made
 
 
 def guards_by_law():
@@ -1218,10 +1496,12 @@ def question_nodes(words):
                       why=f"The heading of {pid} names law {k}.")
     # section L: what the page lists as not decided
     opens = {}
-    judged = {}
+    judged, skipped = {}, {}
     for block in read_judgment("open.txt"):
         for e in allof(block, "open"):
             judged[" ".join(e["main"].split())] = (nums(sub(e, "laws", "")), e["where"], sub(e, "why"))
+        for e in allof(block, "skip"):
+            skipped[" ".join(e["main"].split())] = sub(e, "why")
     used = set()
     head = None
     a, b = SECTIONS["L"]["line"], None
@@ -1242,7 +1522,12 @@ def question_nodes(words):
             while k < b and LAWS.lines[k].startswith("    ") and not LAWS.lines[k].strip().startswith("- "):
                 item += " " + LAWS.lines[k].strip()
                 k += 1
-        if item and head and ("not decided" in head or "Path-2 calls" in head):
+        later = bool(head) and head.startswith("Later")
+        skip = next((key for key in skipped if item and key in " ".join(item.split())), None)
+        if skip:
+            used.add(skip)
+            notes.append(f"section L's line \"{skip}\" is given no node: {skipped[skip]}")
+        elif item and head and ("not decided" in head or "Path-2 calls" in head or later):
             slug = re.sub(r"[^a-z0-9]+", "-", " ".join(item.lower().split()[:7])).strip("-")
             laws = []
             for mm in re.finditer(r"\b[Ll]aws?\s+(\d+(?:(?:\s*,\s*|\s+and\s+)\d+)*)", item):
@@ -1264,23 +1549,30 @@ def question_nodes(words):
                         laws, stated, why_j = [x for x in ls if x in LIVE], False, why
             qid = f"w1:q-open-{slug}"
             opens[qid] = laws
-            G.node(qid, ["Question", "OpenQuestion"], f"open · {item[:160]}", "why", True, ref(LAWS_REL, n, k),
-                   creator=WHO_SESSIONS, question_kind="open", state="not decided", listed_under=head,
-                   whose="Sid's to decide" if "not decided" in head else "inside an answered call",
+            G.node(qid, ["Question", "OpenQuestion"], f"{'later' if later else 'open'} · {item[:160]}", "why", True,
+                   ref(LAWS_REL, n, k), creator=WHO_SESSIONS, question_kind="open",
+                   state="put off: due before a second person" if later else "not decided", listed_under=head,
+                   whose=("put off at the third sitting, with what it waits on" if later else
+                          "Sid's to decide" if "not decided" in head else "inside an answered call"),
                    content=f"Section L of `LAWS.md`, under \"{head}\" (`{LAWS_REL}:{n}`):\n\n> {item}")
             for x in dict.fromkeys(laws):
-                G.tie(L(x), "addresses", qid, stated, ref(LAWS_REL, n, k), sense="leaves it open",
+                G.tie(L(x), "addresses", qid, stated, ref(LAWS_REL, n, k),
+                      sense="leaves it for later" if later else "leaves it open",
                       why=(f"Section L's line names law {x}." if stated and not via else
                            f"Section L's line names {via}, whose laws include law {x}." if via else
                            f"Drawn: {why_j or 'the line names no law; this session read it as a point of law ' + str(x)}."))
             if not laws:
                 notes.append(f"open question with no law: {item[:80]}")
         n += 1
-    for key in judged:
+    for key in list(judged) + list(skipped):
         if key not in used:
             problems.append(f"open.txt: no line of section L holds: {key!r}")
-    # the questions waiting for sitting 3
+    # the eleven questions of the third sitting: each was put, and an answer or a line took it up
     s3 = src(expand("R5/START-sitting-3.md"))
+    taken_by = {}
+    for (kind, val), wid in sorted(words.items()):
+        for qn in G.nodes[wid].get("answers_questions") or []:
+            taken_by.setdefault(qn, []).append(wid)
     laws_for = {}
     for block in read_judgment("open.txt"):
         for e in allof(block, "sitting-3"):
@@ -1289,19 +1581,52 @@ def question_nodes(words):
         m = re.match(r"^\| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$", l)
         if not m:
             continue
-        qid = f"w1:q-sitting3-{int(m.group(1)):02d}"
-        G.node(qid, ["Question", "OpenQuestion"], f"sitting 3, question {m.group(1)} · {m.group(2).strip()}", "why", True,
-               ref(s3.rel, n), creator=WHO_SESSIONS, question_kind="open", state="waiting for sitting 3",
-               whose="Sid's to decide", where=m.group(3).strip(), opens=m.group(4).strip(),
-               after_act_1=m.group(5).strip(),
-               content=f"**Question {m.group(1)} of the eleven for sitting 3** (`{s3.rel}:{n}`), not yet put to him.\n\n"
+        qn = int(m.group(1))
+        qid = f"w1:q-sitting3-{qn:02d}"
+        wids = taken_by.get(qn, [])
+        kinds = {G.nodes[w].get("put_as") for w in wids}
+        if not wids:
+            state = "waiting for a sitting"
+            notes.append(f"question {qn} of the third sitting: no row of sitting-3-answers.md takes it up")
+        elif kinds == {"his"}:
+            state = "answered at the third sitting"
+        elif "his" in kinds:
+            state = "answered at the third sitting, in part by a line put to him with no choice to make"
+        else:
+            state = "put to him at the third sitting as a line with no choice to make; he let it stand"
+        names = ", ".join(G.nodes[w]["title"].split(" · ")[0] for w in wids)
+        G.node(qid, ["Question", "AskedQuestion"], f"sitting 3, question {qn} · {m.group(2).strip()}", "why", True,
+               [ref(s3.rel, n)] + [r for w in wids for r in G.nodes[w]["at"][1:2]], creator=WHO_SESSIONS,
+               question_kind="asked", state=state, where=m.group(3).strip(), opens=m.group(4).strip(),
+               after_act_1=m.group(5).strip(), answered_by=wids[0] if wids else None, answered_by_all=wids or None,
+               content=f"**Question {qn} of the eleven for the third sitting** (`{s3.rel}:{n}`), 16 December.\n\n"
                        f"{m.group(2).strip()}\n\nWhere: {m.group(3).strip()}\n\nOpens: {m.group(4).strip()}\n\n"
-                       f"After act 1: {m.group(5).strip()}")
+                       f"After act 1: {m.group(5).strip()}\n\n"
+                       + (f"Taken up by: {names} ({state})." if wids else "Not taken up yet."))
+        tied = set()
+        for w in wids:
+            wn = G.nodes[w]
+            name = wn["title"].split(" · ")[0]
+            for k in wn.get("laws_named") or []:
+                if k in LIVE and k not in tied:
+                    G.tie(L(k), "addresses", qid, True, wn["at"][0], sense="answers it",
+                          why=f"{name} takes up question {qn} of the third sitting, and the table names law {k} beside it.")
+                    tied.add(k)
+            for k in wn.get("laws_already") or []:
+                if k in LIVE and k not in tied:
+                    G.tie(L(k), "addresses", qid, True, wn["at"][0], sense="already answers it",
+                          why=f"{name} takes up question {qn} of the third sitting, and the table says: \"{wn['laws_cell_text']}\".")
+                    tied.add(k)
         ls, why = laws_for.get(m.group(1), ([], None))
         stated_laws = [x for x in nums(" ".join(re.findall(r"laws? [\d, and]+", l))) if x in LIVE]
         for x in dict.fromkeys(stated_laws + [y for y in ls if y in LIVE]):
-            G.tie(L(x), "addresses", qid, x in stated_laws, ref(s3.rel, n), sense="leaves it open",
+            if x in tied:
+                continue
+            G.tie(L(x), "addresses", qid, x in stated_laws, ref(s3.rel, n), sense="the question was put about it",
                   why=(f"The row names law {x}." if x in stated_laws else f"Drawn: {why or 'this session read the question as a point of this law'}."))
+            tied.add(x)
+        if not tied:
+            notes.append(f"question {qn} of the third sitting has no law: {m.group(2).strip()[:70]}")
     return opens
 
 
@@ -1385,10 +1710,12 @@ def judged_findings():
         e = first(block, "finding")
         fid = e["main"]
         at = [pointer(x["main"], x["where"], cap=1500) for x in allof(block, "at")]
-        out[fid] = {"on": first(block, "on")["main"], "kind": first(block, "kind")["main"]}
+        on = {"core-edition-3": CORE3, "build-A-reviewed": BUILD_A_REVIEWED}.get(first(block, "on")["main"],
+                                                                                 first(block, "on")["main"])
+        out[fid] = {"on": on, "kind": first(block, "kind")["main"]}
         G.node(f"w1:find-{fid}", ["Evidence", "Finding"], first(block, "title")["main"],
                first(block, "layer")["main"] if first(block, "layer") else "product", True, at,
-               creator=WHO_SESSIONS, finding_kind=first(block, "kind")["main"], on=first(block, "on")["main"],
+               creator=WHO_SESSIONS, finding_kind=first(block, "kind")["main"], on=on,
                title_stated=False,
                content="\n\n".join(f"`{r['file']}:{r['line']}`\n\n> " + (r.get("quote") or "").replace("\n", "\n> ") for r in at)
                        + "\n\nThe title is this session's; the text is the source's.")
@@ -1425,7 +1752,8 @@ def judged_ties(stm, wants):
         at = ats(e)
         if not at:
             problems.append(f"{e['where']}: a drawn tie needs a place")
-        G.tie(a, pred, b, False, at, sense=sub(e, "sense"), why=sub(e, "why"), drawn_by=WHO_PART1)
+        said = sub(e, "stated") == "yes"
+        G.tie(a, pred, b, said, at, sense=sub(e, "sense"), why=sub(e, "why"), drawn_by=None if said else WHO_PART1)
 
 
 SHOWN_SENSE = {
@@ -1467,9 +1795,11 @@ def scenario_nodes(wants, xs, judged, ledger):
                                                    "a line of the laws": "listed by the laws as open",
                                                    "a row of the ledger": "raised in the ledger",
                                                    "a review finding": "found on main by a review",
+                                                   "a review of a build": "found on the build by its review",
                                                    "a seam of the machine": "named by the machine page"}.get(kind, "bears on it"))
                     if pred == "opposes":
-                        sense = "shown not to happen" if f["on"] in AS_BUILT else "bears against it"
+                        sense = ("shown not to happen" if f["on"] in AS_BUILT else
+                                 "not so on the frozen core" if f["on"] == CORE3 else "bears against it")
                     (shown if pred == "supports" else refuted).append({"finding": nid, "on": f["on"], "sense": sense})
                     G.tie(nid, pred, sid, False, f["at"], sense=sense, on=f["on"],
                           why=sub(x, "why") or f"This session's reading of the finding: {f['title']}",
@@ -1516,6 +1846,9 @@ def derive(stm, builds, guards, scen, opens):
         incoming.setdefault(b, []).append(t)
     rank = {"not stated": 0, "a statement of it is proved false": 1, "stated, not all proved": 2,
             "proved, under a wider statement that is false on another law's point": 3, "stated and proved": 4}
+    pass_name = laws_pass()
+    not_built = not_built_line()
+    older, st_commit, page_commit = statements_older_than_the_page()
     for n in sorted(LIVE):
         node = G.nodes[L(n)]
         lead = by_law[n]["lead"]
@@ -1543,6 +1876,12 @@ def derive(stm, builds, guards, scen, opens):
                         "found_weak_last_round": weak or None, "also_named_by": len(by_law[n]["also"]),
                         "also_named_by_not_proved": also_bad or None, "faults_of_the_core": core_faults or None,
                         "lines_for_next_edition": reqs or None, "guards": guards.get(n)}
+        if node.get("changed_in_the_last_pass") and older:
+            node["lean"]["law_changed_after_its_statements"] = {
+                "says": f"The {pass_name} pass changed this law after its Lean statements were last changed: "
+                        f"they, and the frozen core, are of the law as it stood before.",
+                "statements_last_changed_at": st_commit[:8], "page_last_changed_at": page_commit[:8],
+                "the_pages_line_on_what_is_not_built": not_built}
         bs = []
         for bid in impl[n]:
             b = builds[bid]
@@ -1559,7 +1898,9 @@ def derive(stm, builds, guards, scen, opens):
         node["open_questions"] = qs or None
         node["status_line"] = (f"Lean: {level}" + (f" ({c['proved']} proved, {c['proved false']} false, {c['stuck']} stuck)" if lead else "")
                                + f" · code: {clevel} · behind it: {node['backing']['strongest']}"
-                               + (f" · open: {len(qs)}" if qs else ""))
+                               + (f" · open: {len(qs)}" if qs else "")
+                               + (f" · changed in the {pass_name} pass, after its statements"
+                                  if node["lean"].get("law_changed_after_its_statements") else ""))
     # scenarios
     for sid in scen:
         node = G.nodes[sid]
@@ -1574,6 +1915,8 @@ def derive(stm, builds, guards, scen, opens):
         on_main = any(s["on"] in AS_BUILT for s in node.get("shown") or [])
         not_on_main = any(s["on"] in AS_BUILT for s in node.get("refuted") or [])
         on_core = any(s["on"] == CORE3 for s in node.get("shown") or [])
+        not_on_core = any(s["on"] == CORE3 for s in node.get("refuted") or [])
+        on_build = any(s["on"] == BUILD_A_REVIEWED for s in node.get("shown") or [])
         by_law_word = ("no law bears on it" if not stops and not allows else
                        "the laws stop it" if stops and not allows else
                        "the laws make it possible" if allows and not stops else
@@ -1582,6 +1925,8 @@ def derive(stm, builds, guards, scen, opens):
             "by_law": by_law_word, "stopped_by": stops or None, "made_possible_by": allows or None,
             "shown_on_the_store_as_built": on_main, "shown_not_to_happen_on_the_store_as_built": not_on_main,
             "shown_on_the_frozen_core": on_core,
+            "not_so_on_the_frozen_core": not_on_core,
+            "shown_on_a_build_as_reviewed": on_build,
             "weakest_law": weakest,
             "weakest_law_lean": G.nodes[weakest]["lean"]["level"] if weakest else None,
             "weakest_law_code": G.nodes[weakest]["code"]["level"] if weakest else None,
@@ -1592,6 +1937,8 @@ def derive(stm, builds, guards, scen, opens):
                                + (" · not possible on the store as built" if not_on_main and node["wanted"] == "yes" else "")
                                + (" · shown not to happen on the store as built" if not_on_main and node["wanted"] != "yes" else "")
                                + (" · happens on the frozen core" if on_core else "")
+                               + (" · not yet so on the frozen core" if not_on_core and node["wanted"] == "yes" else "")
+                               + (" · happened on brief A's build as reviewed" if on_build and node["wanted"] != "yes" else "")
                                + (f" · weakest law: {weakest.split('-')[-1]} ({G.nodes[weakest]['lean']['level']})" if weakest else "")
                                + (" · proposed by this session" if node["proposed"] else ""))
         lines = [f"**{node['title']}**", f"Who does it: {node['actor']}.",
@@ -1668,6 +2015,7 @@ def derive(stm, builds, guards, scen, opens):
                           "wanted": sum(G.nodes[x]["wanted"] == "yes" for x in sc),
                           "not_judged": sum(G.nodes[x]["wanted"] == "open" for x in sc)},
             "open_questions": len({q for n in laws for q in (G.nodes[L(n)].get("open_questions") or [])}),
+            "laws_changed_in_the_last_pass": [n for n in laws if G.nodes[L(n)].get("changed_in_the_last_pass")] or None,
         }
         G.nodes[qid]["rollup"] = roll
         s_ = roll["statements_in_its_file"]
@@ -1688,7 +2036,7 @@ KINDS = [
      "It is a Claim with a weight he set (must hold, on trial, example) and his own words under it. A law's tag points to it."),
     ("Scenario", "Claim", "A thing someone can do with the store: a short history, with who does it and whether we want it.",
      "MIRA has nothing for the product side. A scenario is a claim that a thing can happen; a law stops it or makes it possible, a finding shows it."),
-    ("Word", "Evidence", "A record of what Sid decided or approved: a lock, a call, an answer, a Q, an R, an earlier ruling, a list he approved whole, lines stated to him.",
+    ("Word", "Evidence", "A record of what Sid decided or approved: a lock, a call, an answer, a Q, an R, an answer or a line of the third sitting, an earlier ruling, a list he approved whole, lines stated to him.",
      "MIRA's Evidence is an observation from one application of a method. Here the observation is what he said at one sitting; the wording of what he chose is a session's and his own words are quoted beside it."),
     ("Finding", "Evidence", "Something a run showed: a history on the store as built, a statement proved false, a statement found weak, a fault of the core, a sentence of the harness, a trace worked by hand.",
      "Evidence, with what it was shown on (`on`) so that a finding about the store of 9 December is never read as one about the frozen core."),
@@ -1699,8 +2047,8 @@ KINDS = [
     ("StoreAsBuilt", "Entity", "The store on `main`, as RUN 1 held it on 10 December.", "What the X histories were run on."),
     ("SectionQuestion", "Question", "The question a section of the laws answers. The wording is this session's.",
      "It is the top of the map: MIRA's Question, used as the anchor of a group."),
-    ("AskedQuestion", "Question", "A question that was put to Sid on a page (P1 to P18 of PASS-3).", "MIRA's Question, with where it was put and how it was answered."),
-    ("OpenQuestion", "Question", "A point the laws list as not decided, or a question waiting for a sitting.", "MIRA's Question, with `state`."),
+    ("AskedQuestion", "Question", "A question that was put to Sid on a page (P1 to P18 of PASS-3; the eleven of the third sitting).", "MIRA's Question, with where it was put and how it was answered."),
+    ("OpenQuestion", "Question", "A point the laws list as not decided, or as put off with a time it is due by.", "MIRA's Question, with `state`."),
     ("CoreRequest", "Request", "One line of what the frozen core still needs.", "MIRA's Request: a unit of work, with the laws it targets."),
 ]
 RELATIONS = [
@@ -1719,7 +2067,9 @@ ATTRIBUTES = [
     ("sense", "every tie", "What the relation means on this tie, in a few plain words (stands behind, forces, pulls against, stops it, proves it false, ...)."),
     ("on", "ties from findings, and findings", "What the finding was shown on: the store as built, the frozen core, an earlier edition, by hand."),
     ("status_line", "laws, statements, scenarios, section questions", "One line of status for a card."),
-    ("backing", "laws and words", "How firmly his word stands behind it: his decision, a statement he approved, his earlier ruling, approved in a list, stated to him and not stopped, yes without reading, a session's."),
+    ("backing", "laws and words", "How firmly his word stands behind it: his decision, a statement he approved, his earlier ruling, stated to him on its own and let stand in words, approved in a list, stated to him and not stopped, yes without reading, a session's."),
+    ("no_law", "wants", "Why no law of Waist 1 carries this approved statement, in one line that starts with its kind: outside waist 1, a gap, held by its three, struck, not settled. A session's reading."),
+    ("changed_in_the_last_pass", "laws", "true when the page's last pass changed this law. `lean.law_changed_after_its_statements` is set when the Lean statements were last changed before the page was: they are then of the law as it stood before."),
     ("lean", "laws", "The law's standing in Lean, worked out from its statements: level, counts, what was found weak, faults of the core, lines for the next edition, guards."),
     ("code", "laws", "The law's standing in code: which builds name it, built or not, merged or not, what the harness said."),
     ("check", "statements", "Proved, proved false or stuck, with LawsCheck's reason, for one edition of the core."),
@@ -1811,9 +2161,10 @@ def emit(stats):
     doc = {
         "@context": ["https://purl.org/mira-science/mira.jsonld", ctx],
         "@id": "urn:softland:waist1/graph",
-        "title": "The laws of Waist 1 as a graph, in MIRA's kinds",
+        "title": f"The laws of Waist 1 at their {laws_pass()} pass, as a graph in MIRA's kinds",
         "made_from": {
-            "repository": "Softland", "commit": head,
+            "repository": "Softland", "commit": head, "laws_pass": laws_pass(),
+            "core_edition": CORE3, "core_is_that_edition": core_is_the_frozen_edition(),
             "sources_changed_since_that_commit": [d for d in dirty if d] or None,
             "mira_schema_commit": mira,
             "made_by": "src/proposal/waist1-laws-graph-2026-12-16/part-1/make/build.py",
@@ -1850,7 +2201,7 @@ def main():
     xs = history_nodes(wants)
     ledger = ledger_nodes(stm)
     break_nodes(stm, breaks, neon_rel)
-    n_req = request_nodes(stm)
+    n_req = request_nodes(stm, words)
     builds = build_nodes()
     judged = judged_findings()
     judged_ties(stm, wants)
@@ -1870,7 +2221,8 @@ def main():
         elif key and f"no study grounds {key}" not in notes:
             notes.append(f"no study grounds {key}")
         if "Finding" in n["@type"]:
-            base = {STORE_AS_BUILT: "w1:store-as-built", M0_ON: "w1:store-as-built", CORE3: "w1:core-edition-3"}.get(n.get("on"))
+            base = {STORE_AS_BUILT: "w1:store-as-built", M0_ON: "w1:store-as-built", CORE3: "w1:core-edition-3",
+                    BUILD_A_REVIEWED: "w1:build-A"}.get(n.get("on"))
             if base:
                 G.tie(nid, "observationBase", base, True, n["at"][0], sense="was shown on",
                       why=f"The finding was shown on {n['on']}.")
@@ -1898,7 +2250,9 @@ def write_checks(doc, stm, listed, neon, breaks, words, wants, unknown_tags, by_
     out = []
     w = out.append
     c = doc["counts"]
-    w(f"graph.mira.jsonld, made from commit {doc['made_from']['commit']}")
+    w(f"graph.mira.jsonld, made from commit {doc['made_from']['commit']}; the laws at their {doc['made_from']['laws_pass']} pass")
+    dirty = doc["made_from"]["sources_changed_since_that_commit"]
+    w("sources that differ from that commit: " + (", ".join(dirty) if dirty else "none"))
     w(f"nodes {c['nodes']}, ties {c['ties']}")
     w("")
     w("By kind:")
@@ -1951,9 +2305,25 @@ def write_checks(doc, stm, listed, neon, breaks, words, wants, unknown_tags, by_
         if tagged != named:
             w(f"   {node['title'].split(' · ')[0]}: table {named}; tags {tagged}; "
               f"only in the table {sorted(set(named) - set(tagged))}; only in tags {sorted(set(tagged) - set(named))}")
-    unt = sorted(wid for wid, x in wants.items()
-                 if not any(a == f"w1:want-{wid}" and b.startswith("w1:law-") for (a, p, b) in G.ties))
-    w(f"8. Approved statements with no tie to a law ({len(unt)} of {len(wants)}): {' '.join(unt)}")
+    def lawties(wid, way):
+        me = f"w1:want-{wid}"
+        return [t for (a, p, b), t in G.ties.items()
+                if (way in ("out", "any") and a == me and b.startswith("w1:law-"))
+                or (way in ("in", "any") and b == me and a.startswith("w1:law-"))]
+    nat = lambda x: (x[0], int(x[1:]))
+    carried = sorted((wid for wid in wants if lawties(wid, "out")), key=nat)
+    only_against = sorted((wid for wid in wants if not lawties(wid, "out") and lawties(wid, "in")), key=nat)
+    reasons = {}
+    for wid, x in wants.items():
+        if x.get("no_law"):
+            reasons.setdefault(x["no_law"], []).append(wid)
+    neither = sorted((wid for wid in wants if not lawties(wid, "any") and not wants[wid].get("no_law")), key=nat)
+    both = sorted((wid for wid in wants if lawties(wid, "out") and wants[wid].get("no_law")), key=nat)
+    w(f"8. The {len(wants)} approved statements and the laws: {len(carried)} have a law that serves them or that they stand behind; "
+      f"{len(only_against)} more have only a law that turns, retires, bounds or pulls against them: {' '.join(only_against)}.")
+    w(f"   With a reason why no law of Waist 1 carries them: {sum(len(v) for v in reasons.values())}: "
+      + "; ".join(f"{k}: {' '.join(sorted(v, key=nat))}" for k, v in sorted(reasons.items())) + ".")
+    w(f"   With neither a law nor a reason: {' '.join(neither) or 'none'}. With a law that serves them and a reason as well: {' '.join(both) or 'none'}.")
     nob = sorted(n for n in live if not impl[n])
     w(f"9. Laws that no build's brief names: {nob}.")
     weakb = sorted(n for n in live if G.nodes[L(n)]["backing"]["strongest"] not in ("his decision", "a statement he approved", "his earlier ruling"))
@@ -1972,13 +2342,28 @@ def write_checks(doc, stm, listed, neon, breaks, words, wants, unknown_tags, by_
     nosc = sorted(n for n in live if not any((a == L(n) and b.startswith("w1:sc-")) for (a, p, b) in G.ties))
     w(f"13. Laws with no scenario: {nosc}.")
     w(f"14. Every tie has a place: {all(t['at'] for t in G.ties.values())}. Every node has a place: {all(n['at'] for n in G.nodes.values())}.")
+    changed = sorted(n for n in live if G.nodes[L(n)].get("changed_in_the_last_pass"))
+    now = " ".join(src(ALIAS["NOW"]).text.split())
+    m = re.search(r"is at its \*\*(\w+) pass\*\*, no law added, laws ([\d, and]+) changed", now)
+    said = (m.group(1), sorted(nums(m.group(2)))) if m else None
+    w(f"15. The page is at its {laws_pass()} pass. Laws that carry a tag of that pass, or a forced line its section lists: {changed}. "
+      + (f"NOW.md says: {said[0]} pass, laws {said[1]}. {'Agrees.' if said == (laws_pass(), changed) else 'DOES NOT AGREE.'}"
+         if said else "NOW.md names no list to hold this against."))
+    opened = sorted(nm for nm, x in stm.items() if any(k in changed for k in x["lead"]))
+    older, st_c, pg_c = statements_older_than_the_page()
+    w(f"    Statements whose comment opens with one of those laws: {len(opened)} of {len(stm)}. The statements were last changed at "
+      f"{st_c[:8]}, the page at {pg_c[:8]}: {'the statements are older than the pass.' if older else 'the statements are not older than the page.'}")
+    frozen = core_is_the_frozen_edition()
+    w(f"16. proofs/Machine/Core.lean in the tree read is the frozen {CORE3}, byte for byte: {frozen}."
+      + ("" if frozen else " THE CORE HAS MOVED: the statuses of LawsCheck and the statements may be of another edition. "
+                           "Do not read this graph's Lean lane as edition 3's."))
     w("")
     w("NOTES")
     for n in notes:
         w("  - " + n)
     (HERE / "out").mkdir(exist_ok=True)
     (HERE / "out" / "checks.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
-    print("\n".join(out[:8]))
+    print("\n".join(out[:4]))
     print(f"... {len(out)} lines in make/out/checks.txt")
 
 

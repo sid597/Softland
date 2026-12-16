@@ -127,7 +127,7 @@ actor: a person, by accident
 wanted: no || by: a session (PASS-3, P15, trace 2); Sid's Q14: by T || at: PASS3 ~ Trace 2, a lost key
 shown: trace-P15-lost
 stops: law 56 || sense: gives a way back || why: By T the base's owners may let her add a new first key; a key she set aside in advance needs nobody. || at: LAWS ~ a key she set aside in advance needs
-note: In a base whose one owner loses her key, nobody can open the way again (section L: "a base whose owners are all lost").
+note: In a base whose one owner loses her key, nobody can open the way again (section L: "a base whose owners are all lost"). By a default of the third sitting, his to stop, the deploy tool makes a spare key (sitting-3-answers.md, B).
 
 scenario: a-revoked-key-still-signs
 title: A key revoked in the base still signs in a lane until that lane's door has heard of it
@@ -378,12 +378,13 @@ wanted: no || by: a session's line on the lists he approved (law 46) || at: LAWS
 stops: law 46 || why: A hold on bytes is made only by uploading them, and reading the bytes needs see on the fact that names them. || at: LAWS ~ Reading the bytes needs see on the fact that names them
 
 scenario: whose-bytes-an-agent-uploaded
-title: An agent uploads bytes on someone else's lend: who may erase them as their writer
+title: An agent uploads bytes on someone else's lend: the person whose agent it is is their writer, and can erase them alone
 actor: an agent, its person, and the person who lent to it
-wanted: open || by: Sid's to answer (K318, question 11 of sitting 3) || at: R4/MORNING.md ~ **K318:** when an agent uploads bytes on someone else's lend
+wanted: yes || by: Sid, 3rd A ("person") || at: LAWS ~ The writer of bytes that an agent uploads is the person whose agent it is (K318) || at: R5/sitting-3-answers.md ~ **The person whose agent it is.**
 shown: K318
-allows: law 47 || why: Law 47 makes the writer of an agent's upload the person at the root of its lend. || at: LAWS ~ uploaded is the person at the root of its lend
-allows: law 43 || why: Law 43 makes an agent's count and refusals its own person's, not the lender's. || at: LAWS ~ not the person at the root of a
+allows: law 47 || why: The writer of bytes that an agent uploaded is the person whose agent it is, and the writer can erase her own bytes. || at: LAWS ~ The writer of bytes that an agent uploaded is the person whose agent it is (law 60)
+allows: law 60 || why: Whose agent it is is a fact of the base that only that person sets. || at: LAWS ~ Whose agent an agent is is a fact of the base that only that person
+note: The lender is not the writer; the lane's owners can still erase by T. Of bytes that a run uploaded, the writer stays the person at the root of its lend: a session's line, which 3rd A did not ask. The frozen core does not hold this yet: it is a line for its fourth edition (sitting-3-answers.md).
 
 # ---------------------------------------------------------------- J. limits and the door
 
@@ -439,6 +440,7 @@ wanted: no || by: Sid, D2 on packet A (A2) || at: PACKETA ~ **A2. "The system" i
 shown: X41, X53
 refuted: X58
 want: S71 || says: must not happen
+want: S58 || says: must not happen
 stops: law 23 || why: `:system` owns nothing and holds nothing; it is only the name the software writes under, and it never writes a fact into a part. || at: LAWS ~ and it never writes a fact into a part
 
 scenario: an-agents-person-is-outside-the-record
@@ -494,3 +496,87 @@ actor: an owner
 wanted: no || by: Sid, lock 6; a session's wording in law 33 || at: LAWS ~ Keys only for a voice on the base's fixed path and opt-in lanes
 stops: law 33 || why: Keys belong to a person, and weight belongs to the owner. Several keys are one voice. || at: LAWS ~ Keys belong to a person, and weight belongs to the owner
 stops: law 18 || why: Owners are counted by person, and a person holds one ownership in a lane at a time. || at: LAWS ~ Owners are counted by person
+
+
+# ---------------------------------------------------------------- the sixth pass, 16 December: the stored form before the first kept act
+
+scenario: the-first-owner-sends-the-bases-first-acts
+title: At deploy the base's first owner sends its first acts herself: her key, then her seat and the first owner state, signed
+actor: the base's first owner, at deploy
+wanted: yes || by: Sid, 3rd B ("road b") || at: LAWS ~ Road (b): the base's first owner sends its first acts herself, at deploy
+want: S69 || says: is wanted
+want: S43 || says: is wanted
+refuted: L6-not-built
+allows: law 23 || why: She sends the base's first acts herself, at deploy: her first key, unsigned as any first key is, then her seat and the base's first owner state, signed with that key. `:system` sends nothing. || at: LAWS ~ She sends the base's first acts herself, at deploy
+allows: law 16 || why: The base's first owner is the one exception to signing in first: she adds her first key and is seated at deploy, before the base holds a sign-in way. || at: LAWS ~ she adds her first key and is seated at deploy
+allows: law 56 || why: Her first key is added at deploy, not by signing in. || at: LAWS ~ the base's first owner's at deploy, law 23
+note: The frozen core starts the base from a given state: judging the base's first acts is a line for its fourth edition.
+
+scenario: the-deploys-outcome-is-used-again
+title: After the base holds a sign-in way, or from anyone but the first owner, an act carries the deploy's sign-in outcome and gets past signing in
+actor: anyone who can reach a door of the base
+wanted: no || by: the reply pasted after the table of answers at the third sitting, which the page says the record could not yet tie to a writer; it turned a session's line into a lock that closes once || at: R5/sitting-3-answers.md ~ **Turned after the table (his sixth line):** || at: LAWS ~ and is now a lock that closes
+stops: law 23 || why: The gate takes the deploy's outcome only in the base, only from the base's first owner, and only until its policy has ever held a sign-in way: once one is added, it is refused for good. || at: LAWS ~ once one is added, the deploy's outcome is
+stops: law 31 || why: Only an act sent at deploy names the deploy in place of a verifier; every other act carries the outcome of a sign-in way. || at: LAWS ~ An act sent at deploy names the deploy in place of a verifier
+note: The stored form takes `:deploy` on any record: whether it is good is the gate's rule, not the form's (sitting-3-answers.md, "For A2, part 2", 6).
+
+scenario: a-right-to-give-opens-a-part-to-everyone
+title: Someone who may invite one person to a part opens the part to everyone, and what was seen cannot be taken back
+actor: a holder of the right to give who is not an owner
+wanted: no || by: Sid, 27 November, option b ("I go with option b as stated"), and 3rd line 7 ("yeah seems correct") || at: R5/sitting-3-answers.md ~ I go with option b as stated || at: LAWS ~ Option b stands; in the first list of fields
+shown: review-give-to-everyone
+stops: law 24 || why: The right to give reaches named parties. Giving to everyone is apart from it: until a permission can carry that, only an owner gives to everyone. || at: LAWS ~ The right to give reaches
+note: The place in a permission that lets someone who is not an owner give to everyone is put off, due before a second person (section L). The frozen core holds no party that is everyone.
+
+scenario: an-owner-gives-to-everyone
+title: An owner gives see on a part to everyone, as the base's owners do for the ground
+actor: an owner
+wanted: yes || by: Sid, 3rd line 7 (only an owner gives to everyone); S1 for the ground || at: LAWS ~ Option b stands; in the first list of fields
+want: S1 || says: is wanted
+shown: X45
+refuted: L6-not-built
+allows: law 24 || why: Until a permission can carry it, only an owner gives to everyone. || at: LAWS ~ only an owner gives to everyone.
+allows: law 28 || why: An owner can give on every part of her lane. || at: LAWS ~ can give on every
+note: On the store as built the base is open to anyone at all, and what everyone holds is held by every person, never by an agent (X45). The frozen core holds no party that is everyone.
+
+scenario: free-content-rides-in-based-on
+title: A sender puts free content into `:based-on`: megabytes of anything that no limit counts, no rule sees and no voice covers, kept for good
+actor: any sender, or an attacker
+wanted: no || by: Sid, 3rd line 2 ("yessss"), to the line put again from the problem: the field must hold no free content || at: R5/sitting-3-answers.md ~ to the proposal with its two examples, "yessss" || at: LAWS ~ `:based-on` holds pairs of an id and a whole number, and nothing else
+shown: review-B2
+stops: law 39 || why: `:based-on` is a map from an id to a whole number and holds nothing else, and the code checks that form. || at: LAWS ~ It is a map from an id to a whole number and holds nothing else
+note: What an id names and what a number counts stay the tool's. The form is to be made in the second part of A2 (sitting-3-answers.md, "For A2, part 2", N2).
+
+scenario: one-thing-holds-the-door-for-seconds
+title: One thing that passes every ceiling keeps the door at work for seconds
+actor: any sender, by malice or by a careless tool
+wanted: no || by: Sid, 3rd line 3 ("its fine for us to agree on this and i do"); his line of 27 October, "lets say 100ms???" || at: R5/sitting-3-answers.md ~ its fine for us to agree on this and i do". || at: R5/sitting-3-answers.md ~ default lets say 100ms???
+shown: review-B3
+stops: law 49 || why: The ceilings on one act are set so that the door's work on one thing is about a tenth of a second. || at: LAWS ~ on one act are set so that
+note: Three of the code's ceilings are to be lowered before the first kept act, in the second part of A2, and the numbers come to Sid. A ceiling is raised by a new release, and never lowered while an edition that took more is read.
+
+scenario: one-refusal-ends-every-voice
+title: What the owners agreed to fits one sender and one pick: if her act is refused once, every voice given for it counts for nothing
+actor: nobody means it: it happens to owners who agree to seat a new owner
+wanted: no || by: Sid, Q13 (a voice is used up by the one act it lets through, whoever sends that act) and 3rd line 4 ("okk") || at: LAWS ~ Inside what a voice agrees to, an act's own items are named by their place || at: R3/sitting-2-answers.md ~ **Used up when its act is taken (letter D),**
+shown: review-B1
+stops: law 53 || why: Inside what a voice agrees to, an act's own items are named by their place in the act, so the content holds neither its sender nor her pick. || at: LAWS ~ so the content holds neither its sender nor her pick
+note: The frozen core already names an act's own items by place. Who may send an act that takes T once its voices are in is still listed open (section L).
+
+scenario: a-closed-lane-still-takes-what-takes-away
+title: After a lane is closed, a permission in it is still ended or narrowed, and bytes beside its line are still erased
+actor: a giver, a holder, a writer or the owners of a closed lane
+wanted: yes || by: Sid, call 8 ("for the one choice A"); that a narrowing counts is a session's line of the sixth pass, forced, his to stop || at: LAWS ~ A closed lane still takes acts that only take away (the first of two options)
+shown: K321
+allows: law 20 || why: A closed lane still takes acts that only take away: the ending or the narrowing of a permission and the erasing of bytes beside the line. || at: LAWS ~ the ending or the narrowing of a permission
+allows: law 19 || why: No limit, stored rule or close can refuse an act that only takes away. || at: LAWS ~ that only takes away (the ending of a permission
+note: Before the sixth pass law 20 named the ending of a permission and not its narrowing (ledger K321).
+
+scenario: a-voice-lands-in-a-closed-lane
+title: In a closed lane an owner's voice is taken whatever it is for, and by itself changes nothing
+actor: an owner of a closed lane
+wanted: yes || by: Sid, 3rd line 6 ("okk"): put to him as a line with no choice to make; he let it stand || at: LAWS ~ A closed lane takes any voice; a voice gains no field
+refuted: L6-not-built
+allows: law 20 || why: A closed lane takes any voice: a voice by itself changes nothing, and the act it is for is what is judged when it lands. || at: LAWS ~ A closed lane takes any voice: a voice by itself changes nothing
+allows: law 53 || why: A voice is an act of its own that lands before the act it is for, and a dead voice is kept, not refused. || at: LAWS ~ A dead voice is
+note: On the frozen core a closed lane takes a voice by the level of what it is for: a voice for an "I am here" is taken there (K341), and others are not. The statement that K341 proved false is to be mended in the statement, not in the core (sitting-3-answers.md, line 6, a session's).

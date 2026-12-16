@@ -3,7 +3,7 @@
 
 build: A || branch: path2/act-door || head: 48550e64 || at: R5/START-sitting-3.md ~ `A2a` is **done**
 title: the act's form, its ids, its digests, and what the door does before the depot
-state: built on its branch, not merged; reviewed on 16 December as ready for H after eight named changes; the first part of those changes is done, the second waits on sitting 3 || built: yes || merged: no || at: NOW ~ ready for H after eight named changes
+state: built on its branch, not merged; reviewed on 16 December as ready for H after eight named changes; the first part of those changes is done, the second is to be made from sitting 3's answers || built: yes || merged: no || at: NOW ~ ready for H after eight named changes
 laws: 5, 34, 38, 39, 42, 57, 59 || for: the act's form || at: R4/builds/A.md ~ **1. The act's form** (laws 5, 34, 38, 39, 42, 57, 59
 laws: 54, 55, 60 || for: the ids || at: R4/builds/A.md ~ **3. The ids** (laws 54, 55, 60
 laws: 29, 53, 54 || for: the two digests || at: R4/builds/A.md ~ **4. The two digests** (laws 29, 53, 54
@@ -43,7 +43,7 @@ state: built on its branch, not merged; it checks the other builds and holds no 
 
 build: H || branch: path2/module || at: R4/builds/H.md ~ Build the store's Rama module so that it does what `proofs/LAWS.md` asks
 title: the store's module on Rama under the laws of Waist 1
-state: designed and probed, not built: the build waits on Sid's yes to the design, his number of tasks and A to F merged || built: no || merged: no || at: NOW ~ The build is run 5: it waits on Sid's yes to the design
+state: designed and probed, not built: Sid's yes to the design and his number of tasks, 32, are given (sitting 3); the build waits on the second part of A2 and on A to G merged || built: no || merged: no || at: NOW ~ Sid's yes to the design and his number, 32, are given
 laws: 2, 3, 4, 6, 7 || drawn: yes || for: one event for each act on its lane's task, the base read at the judging point, every shipped edition kept, a second run giving the same tables || at: R4/builds/H.md ~ every act judged once in one event on its lane's task
 
 sentence: 3 || says: build B against the machine, function by function || result: passed || builds: B || of: B || at: R4/gate-2.md ~ PASSED 1, 2, 3 (B), 4 (C), 5 (D), 6 (E), 10, 11 || at: R5/V-report.md ~ 1–3, 5, 6, 8, 10, 11 PASSED; 7 FAILED on F's table alone

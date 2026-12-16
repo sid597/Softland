@@ -130,7 +130,25 @@ at: R3/ledger.md ~ Every point that run 2's sessions left "for Sid", one row eac
 grounds: finding:a row of the ledger
 
 study: core-edition-4
-title: the core's fourth edition: the list is written, the work is not started
-state: not started
+title: the core's fourth edition: run 5 has begun it; nothing of it is in this graph's statuses
+state: begun on 16 December (run 5, stage 1): red guards and a cause map are written, on the laws at their sixth pass; no statement's status has moved
 at: R4/next-edition.md ~ The changes the frozen core (edition 3) still needs
-at: NOW ~ the core's fourth edition from `next-edition.md`, and the 16 stuck statements
+at: R5/red-report.md ~ # Run 5, stage 1: red first (the guards of edition 4)
+at: R5/cause-map.md ~ # Run 5, stage 1: the cause map of edition 4
+
+study: sitting-3
+title: the third sitting, 16 December (the sixth pass): eleven questions on the stored form before the first kept act
+at: R5/sitting-3-answers.md ~ Given by Sid on 16 December 2026, in the session started from
+follows: decision-sitting || at: R5/sitting-3-answers.md ~ `decision-sitting`'s tests and || why: Its tests and the questions of design-pitfalls were run over all eleven before any reached him; seven then became lines with no choice to make.
+grounds: word:3rd
+grounds: word:3rd line
+
+protocol: build-review
+title: a review of a build: a session that did not build it tries to break it, and says of each break whether a run printed it or it was read
+at: R4/night/act-door-review.md ~ Each break says how it was
+
+study: act-door-review
+title: the night of 16 December: brief A's build, broken before brief H stands on it
+at: R4/night/act-door-review.md ~ Night of 16 December 2026, one session
+follows: build-review || at: R4/night/act-door-review.md ~ Each break says how it was
+grounds: finding:a review of a build

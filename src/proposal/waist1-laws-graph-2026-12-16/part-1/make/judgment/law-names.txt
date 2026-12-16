@@ -21,7 +21,7 @@
 20: a closed lane
 21: the silence timer
 22: a change to the base's policy takes T
-23: the first owner; `:system` owns nothing
+23: the first owner and the base's first acts; `:system` owns nothing
 24: a permission comes only from someone who holds it
 25: what is lent only narrows, and falls with its lender
 26: a give stands; every permission has its own id
@@ -37,7 +37,7 @@
 36: numbers per part; what a writer may learn
 37: a part is served only to those who may see it
 38: three states of a row
-39: `:replaces`, a stale write and a conflict
+39: `:replaces`, a stale write, a conflict; what `:based-on` holds
 40: who reads a refused act
 41: reactions outside and inside
 42: a stored reaction is a party that was lent to
