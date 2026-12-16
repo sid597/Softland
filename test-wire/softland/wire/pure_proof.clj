@@ -21,7 +21,10 @@
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [softland.store.act :as act]
+            [softland.store.door.ceilings :as ceilings]
             [softland.store.door.declaration :as declaration]
+            [softland.store.door.ids :as ids]
+            [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame]
             [softland.wire.proof :refer [check finish]]
@@ -82,19 +85,19 @@
 ;; ------------------------------------------------------------------- the words
 
 (def ^:private an-act
-  {:version 1 :who :person.asha :lane :notes :permission (UUID/randomUUID)
-   :facts [{:e :chair-7 :k :colour :v :green}]})
+  (acts/rows {:who :person.asha :lane (UUID/randomUUID) :pick (UUID/randomUUID) :stands-on [(UUID/randomUUID)]
+              :facts [{:e :chair-7 :k :colour :v :green}]}))
 
-(def ^:private a-query {:asks [:place :chair-7 :colour] :asker :person.asha :lanes [:notes]})
+(def ^:private a-query {:asks [:place :chair-7 :colour] :asker :person.asha :lanes [(:lane an-act)]})
 
 (def ^:private a-hash (apply str (repeat 64 "a")))
 
 (defn- words-checks []
   (let [uuid (UUID/randomUUID)
         each {:who-am-i {:word :who-am-i}
-              :send {:word :send :act an-act :act-id uuid :wait-ms 5}
-              :send-all {:word :send-all :acts [{:act an-act :act-id uuid}] :wait-ms 5}
-              :answer {:word :answer :act-id [:notes uuid] :digest a-hash :wait-ms 5}
+              :send {:word :send :act an-act :wait-ms 5}
+              :send-all {:word :send-all :acts [an-act] :wait-ms 5}
+              :answer {:word :answer :lane (:lane an-act) :act-id uuid :digest a-hash :wait-ms 5}
               :read {:word :read :query a-query}
               :watch {:word :watch :query a-query}
               :leave {:word :leave :watch 3}
@@ -109,7 +112,6 @@
               :make-agent {:word :make-agent :uuid uuid :label "importer" :hash a-hash}
               :end-agent {:word :end-agent :agent uuid}
               :under {:word :under}
-              :make-lane {:word :make-lane :uuid uuid :builds-on [:notes uuid] :marked-keys #{:tag} :limits {:facts 512}}
               :end-sign-in {:word :end-sign-in :sign-in uuid}}
         refused (fn [thing] (select-keys (words/check thing) [:refuse :at]))]
     (check "Every declared word has a case here, and each in its form passes the check and comes back as it went in."
@@ -124,29 +126,43 @@
            (and (= an-act (:act (:ok (words/check (:send each)))))
                 (= a-query (:query (:ok (words/check (:read each)))))))
     (check "An act of a wrong form passes the check: a gate refuses it, and the log keeps it."
-           (contains? (words/check {:word :send :act {:nothing :of-an-act} :act-id uuid}) :ok))
-    (check "An answer is asked for by an act-id, which is the act's lane and its UUID and names no depot: one with a depot word in it, as the form before 28 November 2026 had it, and a bare UUID, are turned away at that part."
-           (= [true {:refuse :act-id-has-no-form :at :act-id} {:refuse :act-id-has-no-form :at :act-id}]
+           (contains? (words/check {:word :send :act {:nothing :of-an-act}}) :ok))
+    (check "An answer is asked by the act's lane and its act id, each a UUID, as the door's receipt gives them: an act id of the form before, a lane and a UUID, and one with a depot word in it, are turned away at the act id; a lane left out or of another kind at the lane."
+           (= [true
+               {:refuse :act-id-is-no-uuid :at :act-id} {:refuse :act-id-is-no-uuid :at :act-id}
+               {:refuse :lane-not-given :at :lane} {:refuse :lane-is-no-uuid :at :lane}]
               [(contains? (words/check (:answer each)) :ok)
+               (refused (assoc (:answer each) :act-id [(:lane an-act) uuid]))
                (refused (assoc (:answer each) :act-id [:notes :streaming uuid]))
-               (refused (assoc (:answer each) :act-id uuid))]))
-    (check "A send names its act's UUID: one that names none, or a thing that is no UUID, is turned away at that part."
-           (= [{:refuse :act-id-not-given :at :act-id} {:refuse :act-id-is-no-uuid :at :act-id}]
-              [(refused (dissoc (:send each) :act-id)) (refused (assoc (:send each) :act-id "one"))]))
+               (refused (dissoc (:answer each) :lane))
+               (refused (assoc (:answer each) :lane :notes))])
+           [(refused (assoc (:answer each) :act-id [(:lane an-act) uuid])) (refused (dissoc (:answer each) :lane))])
+    (check "A send carries no act id: the door makes it from the act's who, lane and pick. A send or a series that names one beside its act, as the words before did, is turned away at that part, and so is the series' entry of the form before, an act with its act id."
+           (= [{:refuse :part-not-known :at :act-id} {:refuse :part-not-known :at :act-id}
+               {:refuse :not-a-plain-map :at :acts}]
+              [(refused (assoc (:send each) :act-id uuid))
+               (refused (assoc (:send-all each) :act-id uuid))
+               (refused {:word :send-all :acts [[uuid an-act]]})])
+           [(refused (assoc (:send each) :act-id uuid)) (refused {:word :send-all :acts [[uuid an-act]]})])
+    (check "A lane is made by sending its making act, which its maker builds: `:make-lane` is no word."
+           (= {:refuse :word-not-known :at :word}
+              (refused {:word :make-lane :uuid uuid})))
     (check "A thing that is no word is turned away with a reason and the part: no map, an unknown word, a part that the word has not, a part that carries the store's form absent or no map."
            (= [{:refuse :not-a-word :at nil} {:refuse :word-not-known :at :word}
                {:refuse :part-not-known :at :more} {:refuse :not-given :at :query}
                {:refuse :not-a-plain-map :at :act}]
               [(refused [:send]) (refused {:word :fly})
                (refused {:word :sign-out :more 1}) (refused {:word :read})
-               (refused {:word :send :act [1] :act-id uuid})]))
-    (check "A series of acts is a vector of 1 to the most of {:act :act-id} maps, each with a UUID: an empty one, one that is too long, an entry of another form and an act-id that is no UUID are turned away."
+               (refused {:word :send :act [1]})]))
+    (check "A series of acts is a vector of 1 to the most of plain maps, each an act: an empty one, one that is too long, one that is no vector, an entry that is no map and an entry that is left out are turned away at `:acts`."
            (= [{:refuse :acts-not-a-series :at :acts} {:refuse :too-many-acts :at :acts}
-               {:refuse :acts-not-a-series :at :acts} {:refuse :act-id-is-no-uuid :at :acts}]
+               {:refuse :acts-not-a-series :at :acts} {:refuse :not-a-plain-map :at :acts}
+               {:refuse :not-given :at :acts}]
               [(refused {:word :send-all :acts []})
-               (refused {:word :send-all :acts (vec (repeat (inc words/max-acts-of-one-word) {:act an-act :act-id uuid}))})
-               (refused {:word :send-all :acts [[uuid an-act]]})
-               (refused {:word :send-all :acts [{:act an-act :act-id 7}]})]))
+               (refused {:word :send-all :acts (vec (repeat (inc words/max-acts-of-one-word) an-act))})
+               (refused {:word :send-all :acts (list an-act)})
+               (refused {:word :send-all :acts [an-act 7]})
+               (refused {:word :send-all :acts [an-act nil]})]))
     (check "A hash that is not 64 hex characters, a label that is empty or too long, and a digest that is no text are turned away at their parts."
            (= [{:refuse :hash-has-no-form :at :hash} {:refuse :label-is-no-text :at :label}
                {:refuse :label-is-no-text :at :label} {:refuse :digest-is-no-text :at :digest}]
@@ -190,40 +206,11 @@
                          {:kind :model :model ""}
                          {:kind :model :model (apply str (repeat (inc words/max-text) "x"))}
                          "person"])))
-    (let [lane-word {:word :make-lane :uuid uuid}
-          given (fn [more] (merge lane-word more))]
-      (check "A `:make-lane` names a UUID, and may name what the lane builds on, a sequence of ids, the keys that it marks, a set of ids, and its limits: with none it passes, each left out as nil, and a list of ids comes back as a vector. A UUID left out or of another kind; what it builds on given as a set, as one id, or with a text among the ids; the keys given as a vector or with a text among them; and a part that the word has not, are each turned away at that part, with the reason that the word's shape names."
-             (and (= {:ok {:word :make-lane :uuid uuid :builds-on nil :marked-keys nil :limits nil}} (words/check lane-word))
-                  (= {:ok {:word :make-lane :uuid uuid :builds-on [:notes uuid] :marked-keys #{:tag uuid} :limits nil}}
-                     (words/check (given {:builds-on (list :notes uuid) :marked-keys #{:tag uuid}})))
-                  (= [{:refuse :uuid-not-given :at :uuid} {:refuse :uuid-is-no-uuid :at :uuid}
-                      {:refuse :builds-on-has-no-form :at :builds-on} {:refuse :builds-on-has-no-form :at :builds-on}
-                      {:refuse :builds-on-has-no-form :at :builds-on}
-                      {:refuse :marked-keys-has-no-form :at :marked-keys} {:refuse :marked-keys-has-no-form :at :marked-keys}
-                      {:refuse :part-not-known :at :lane}]
-                     [(refused {:word :make-lane}) (refused (assoc lane-word :uuid (str uuid)))
-                      (refused (given {:builds-on #{:notes}})) (refused (given {:builds-on :notes}))
-                      (refused (given {:builds-on [:notes "a lane"]}))
-                      (refused (given {:marked-keys [:tag]})) (refused (given {:marked-keys #{"tag"}}))
-                      (refused (given {:lane :notes}))])
-                  (every? words/reasons [:uuid-not-given :uuid-is-no-uuid :builds-on-has-no-form :marked-keys-has-no-form]))
-             [(words/check lane-word) (refused (given {:builds-on #{:notes}})) (refused (given {:marked-keys [:tag]}))])
-      (check "A `:make-lane` may name the lane's limits as a gate reads them: a value whose normal form is a map of some of the six limits, each a whole number of 0 or more, which comes back in the store's own form of them. A whole number written with an `N` that fits in a long is such a number, as in a gate's check, and a limit given as nil is left out. Limits given as a vector, as one number, with a number below zero or as a text, or with a name that the store has not, are turned away at that part with `:limits-has-no-form`, one word for each of them. A number over the store's ceiling has the form, and the store's gate refuses the making act that carries it."
-             (and (= {:facts 512 :value-bytes 1024} (:limits (:ok (words/check (given {:limits {:facts 512 :value-bytes 1024}})))))
-                  (= {} (:limits (:ok (words/check (given {:limits {}})))))
-                  (= {:facts 512 :marked-keys 100} (:limits (:ok (words/check (given {:limits {:facts 512N :marked-keys 100 :based-on nil}})))))
-                  (= (declaration/limits-value (act/normal-value {:facts 512N})) {:facts 512})
-                  (= {:facts (inc (:facts declaration/ceiling))}
-                     (:limits (:ok (words/check (given {:limits {:facts (inc (:facts declaration/ceiling))}})))))
-                  (every? (fn [limits] (= {:refuse :limits-has-no-form :at :limits} (refused (given {:limits limits}))))
-                          [[[:facts 512]] 512 {:facts -1} {:facts "512"} {:facts 512 :rows 3}])
-                  (contains? words/reasons :limits-has-no-form))
-             [(words/check (given {:limits {:facts 512}})) (refused (given {:limits {:rows 3}}))]))
     (check "A text is a string of 1 to the most characters in which each surrogate is half of a pair, so that UTF-8 carries it: an emoji and a musical symbol are in a text; half of a pair alone, high or low, is not."
-           [true true false false]
+           (= [true true false false] (mapv words/text? ["🚀" "importer 𝄞" "a\ud834" "\udd1e"]))
            (mapv words/text? ["🚀" "importer 𝄞" "a\ud834" "\udd1e"]))
     (check "A word whose own text holds half of a surrogate pair alone is turned away at that part, at its top and inside it: a label, a digest, the email of a claim, the subject of an account, the model that drives a session. With an emoji in its place, a label, an email, a subject and a model pass."
-           [[{:refuse :label-is-no-text :at :label} {:refuse :digest-is-no-text :at :digest}
+           (= [[{:refuse :label-is-no-text :at :label} {:refuse :digest-is-no-text :at :digest}
              {:refuse :claim-has-no-form :at :claim} {:refuse :account-has-no-form :at :account}
              {:refuse :driven-by-has-no-form :at :driven-by}]
             [true true true true]]
@@ -236,14 +223,16 @@
                   [(assoc (:make-agent each) :label "importer 🚀")
                    (assoc (:invite each) :claim {:by :email :email "asha🚀@example.com"})
                    (assoc (:unlink-account each) :account [:google "10🚀82"])
-                   {:word :open-session :driven-by {:kind :model :model "claude 𝄞"}}])])
+                   {:word :open-session :driven-by {:kind :model :model "claude 𝄞"}}])]))
     (check "The check reads nothing inside an act, so an act that holds half of a surrogate pair alone passes it: the frame that carried it is turned away first, and the store's door appends no such act."
-           true (contains? (words/check (assoc (:send each) :act {:facts [{:e :n :k :text :v "a\ud834"}]})) :ok))
+           (contains? (words/check (assoc (:send each) :act {:facts [{:e :n :k :text :v "a\ud834"}]})) :ok))
     (check "Every reason that the check gave above is one of the declared reasons."
            (every? words/reasons
                    (keep :refuse [(words/check [:send]) (words/check {:word :fly})
                                   (words/check {:word :sign-out :more 1}) (words/check {:word :read})
-                                  (words/check (dissoc (:send each) :act-id))
+                                  (words/check (assoc (:send each) :act-id uuid))
+                                  (words/check (dissoc (:answer each) :lane))
+                                  (words/check {:word :send-all :acts [an-act 7]})
                                   (words/check (assoc (:replace-secret each) :hash "abc"))
                                   (words/check (assoc (:invite each) :claim {:by :phone}))
                                   (words/check (assoc (:invite each) :herself 1))
@@ -347,9 +336,24 @@
                ms (quot (- (System/nanoTime) began) 1000000)]
            (and (every? #(= [:no :a-token-too-long] %) got) (< ms 2000)))
          :too-slow-or-read)
+  (let [decimal (fn [k zeros] (str k (apply str (repeat zeros "0")) "M"))
+        s-1 (decimal 7 (- frame/max-token-chars 3))
+        a-set (fn [n] (str "#{" (str/join " " (map (fn [k] (decimal k (- frame/max-token-chars 3))) (range 1 (inc n)))) "}"))
+        a-map (str "{" (str/join " " (map (fn [k] (str (decimal k (- frame/max-token-chars 3)) " " k)) (range 1 10))) "}")
+        frames [(a-set 1) (a-set 2) (a-set 4) (a-set 8) a-map
+                (str "{:word :send :act {:facts [{:e :n :k :v :v #{" s-1 "}}]}}")]
+        _ (dotimes [_ 3] (frame/read-one (str "[" (decimal 3 (- frame/max-token-chars 3)) "]")))
+        timed (mapv (fn [text]
+                      (let [began (System/nanoTime)
+                            got (frame/read-one text)]
+                        [got (/ (- (System/nanoTime) began) 1e6)]))
+                    frames)]
+    (check "The frame of S-1 is refused in under 10 ms: a decimal whose digits end in more zeros than the door's ceiling lets through, 65,533 of them, alone in a set, two, four and eight of them in a set, nine as the keys of a map, and one in the value of an act's row, is no frame, and is turned away before the reader builds a set or a map, so before any of them is hashed. Timed on a wire that has refused such a frame before, as a running one has."
+           (every? (fn [[got ms]] (and (= [:no :a-decimal-with-too-many-zeros] got) (< ms 10.0))) timed)
+           (mapv (fn [[got ms]] [got (format "%.2f ms" ms)]) timed)))
   (check "A token at the bound is read, a number of that many digits; and a string is held to no token's bound: a string as long as the store's longest value, with no blank space in it, is read."
          (let [digits (apply str (repeat frame/max-token-chars "7"))
-               longest (apply str (repeat (:value-bytes declaration/ceiling) "7"))]
+               longest (apply str (repeat (:value-bytes declaration/text-ceilings) "7"))]
            (and (= :ok (first (frame/read-one digits)))
                 (= [:ok longest] (frame/read-one (str "\"" longest "\""))))))
   (let [trials 3000
@@ -385,39 +389,48 @@
                text (frame/write thing)]
            (and (not (str/includes? text "\n")) (= [:ok thing] (frame/read-one text)))))
   (let [letters (fn [tag n] (str tag (apply str (repeat (- n (count tag)) "ᄀ"))))
-        lane (keyword (letters "l" 255))
         who (keyword (str "person." (letters "" 248)))
-        permission (UUID/randomUUID)
-        each-value (- (quot (- (:act-bytes declaration/ceiling)
-                               (* (:facts declaration/ceiling) (+ (count (.getBytes (str who) "UTF-8")) 36)))
-                            (:facts declaration/ceiling))
-                      2)
-        act-of (fn [value]
-                 {:version 1 :who who :lane lane :permission permission
-                  :based-on (into {} (map (fn [i] [[[lane (UUID/randomUUID)] Long/MAX_VALUE] Long/MAX_VALUE]))
-                                  (range (:based-on declaration/ceiling)))
-                  :facts (mapv (fn [i] {:e (keyword (letters (str "e" i) 255)) :k (keyword (letters "k" 255))
-                                        :v value
-                                        :replaces [[lane (UUID/randomUUID)] Long/MAX_VALUE]})
-                               (range (:facts declaration/ceiling)))})
-        ;; ten entries of one digit each, and ten such maps under one digit
-        ;; each: the text of one is 441 bytes, and it prints 99 commas more
-        tens (into {} (map (fn [k] [k 0])) (range 10))
-        hundreds (into {} (map (fn [k] [k tens])) (range 10))
-        seen (mapv (fn [act]
-                     (let [arrived (assoc act :act-id [lane (UUID/randomUUID)] declaration/time-part 1)
-                           checked (declaration/check arrived)
-                           sent {:word :send :act act :act-id (UUID/randomUUID) :wait-ms 5}
-                           text (frame/write sent)
-                           answer {:acts [{:stamp 7 :thing arrived}]}]
-                       {:held (keys (declaration/held-to checked declaration/ceiling))
+        lane (UUID/randomUUID)
+        most (long (:thing-bytes ceilings/ceilings))
+        ids-of (fn [n] (vec (repeatedly n #(UUID/randomUUID))))
+        ;; the form around the values: each id at its limit in letters of
+        ;; three bytes, every list at its count
+        shell (fn [values]
+                {:version 1 :who who :lane lane :pick (UUID/randomUUID)
+                 :place [:part (keyword (letters "p" 255))]
+                 :stands-on (ids-of (:stands-on ceilings/ceilings))
+                 :based-on (into {} (map (fn [_] [(UUID/randomUUID) 4611686018427387903])) (range (:based-on ceilings/ceilings)))
+                 :ends (ids-of (:ends ceilings/ceilings))
+                 :facts (mapv (fn [i v] {:e (keyword (letters (str "e" i) 255)) :k (keyword (letters "k" 255))
+                                         :v v :replaces (UUID/randomUUID)})
+                              (range (:facts ceilings/ceilings)) values)})
+        ;; the largest value of one kind, for every row, that keeps the
+        ;; thing within the bytes: found by halving, with the door's own count
+        fill (fn [value-of]
+               (loop [low 0 high (quot most (:facts ceilings/ceilings))]
+                 (if (< low high)
+                   (let [mid (quot (+ low high 1) 2)]
+                     (if (ceilings/small? (shell (repeat (value-of mid))) most) (recur mid high) (recur low (dec mid))))
+                   (shell (repeat (value-of low))))))
+        ;; a string of n letters; a map of entries of a number and a short
+        ;; string, which prints a comma between two entries that the one
+        ;; text leaves out, as many as the parts let one row hold
+        a-string (fn [n] (apply str (repeat n "x")))
+        a-map (fn [n] (into {} (map (fn [k] [k (a-string (quot n 20))])) (range 20)))
+        things [(fill a-string) (fill a-map)]
+        seen (mapv (fn [thing]
+                     (let [sent {:word :send :act thing :wait-ms 60000}
+                           text (frame/write sent)]
+                       {:over (ceilings/over thing)
+                        :near (not (ceilings/small? thing (- most 65536)))
+                        :parsed (or (:refuse (act/parse thing)) :ok)
                         :bytes (count (.getBytes ^String text "UTF-8"))
-                        :read-back (and (= [:ok sent] (frame/read-one text))
-                                        (= [:ok answer] (frame/read-one (frame/write answer))))}))
-                   [(act-of (apply str (repeat each-value "x")))
-                    (act-of (vec (repeat (quot (inc each-value) 442) hundreds)))])]
-    (check "An act at each of the store's ceilings at once that a lane can take, each id at its limit in letters of three bytes: 1,024 facts, each replacing a fact, and 4,096 entries of based-on; once with its values strings that fill the ceiling's bytes of an act, and once maps of maps of ten entries, which print a comma between two entries that their one text leaves out. Held to a lane whose limits are the ceiling, the store's check takes each; sent in a `:send`, each is one frame within the bound of a signed-in person's frame and reads back as the word; and an answer that gives it as a thing of a lane's acts reads back as that answer."
-           (every? (fn [{:keys [held bytes read-back]}] (and (= [:ok] held) (<= bytes words/max-frame-bytes) read-back)) seen)
+                        :read-back (= [:ok sent] (frame/read-one text))}))
+                   things)]
+    (check "An act at the door's ceilings at once, each id at its limit in letters of three bytes: 1,024 facts, each replacing a row, 1,024 ids it stands on, 1,024 it ends and 4,096 entries of based-on; once with its values strings that fill the bytes of one thing to within 64 KiB of the ceiling, and once maps of twenty entries, which print a comma between two entries that their one text leaves out. Each is within the door's ceilings and has the act's form; sent in a `:send`, each is one frame within the bound of a signed-in person's frame and reads back as the word."
+           (every? (fn [{:keys [over near parsed bytes read-back]}]
+                     (and (nil? over) near (= :ok parsed) (<= bytes words/max-frame-bytes) read-back))
+                   seen)
            {:seen seen :bound words/max-frame-bytes}))
   (check "A map whose keys share a namespace is written whole, with no prefix in front of the map."
          (str/starts-with? (frame/write {:softland.store/depot 1 :softland.store/permission 2}) "{:softland.store/")))
