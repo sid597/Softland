@@ -446,12 +446,22 @@ shape must hold when each fact is wrong.
   for the write of its own bytes once more, and a stranger's thing for 256 KiB
   of them at most; a thing that the declaration refused, whose text does not
   write a part of it out, for a walk of that part up to that bound
-  ([weight.clj](door/weight.clj)). One cost is in the digest's walk itself and
-  not bounded by its bytes: the text of a decimal strips its trailing zeros,
-  which takes time that grows with the square of its digits, 8.2 seconds for a
-  decimal of 83 KB on JDK 21 (run on 22 November 2026; [text.clj](door/text.clj),
-  `scalar-text`). Each thing that is no stray pays it, a stranger's too,
-  before the declaration's check.
+  ([weight.clj](door/weight.clj)). One cost was in the digest's walk itself
+  and not bounded by its bytes: the text of a decimal strips its trailing
+  zeros, and the JDK's strip takes time that grows with the square of them,
+  8.2 seconds for a decimal of 83 KB on JDK 21 (run on 22 November 2026), and
+  47 seconds for one act of 2,383 decimals of 10,000 zeros (8 December 2026).
+  Each thing that is no stray paid it, a stranger's too. Since 13 December
+  2026 a number is held as it arrived, by the length of its bits, before any
+  text of it is made: one over `max-number-bits` in [act.clj](act.clj), the
+  bits of a number of 65,536 digits, is written `#number-too-long` and makes
+  its value no value; and the zeros of one within it go out by powers of ten
+  that double (`stripped` there), 4 ms for 65,533 of them where the JDK's
+  took 949. What stays outside the store: Clojure's own hash of a decimal
+  strips its zeros with the JDK, so a decimal that is a key of a map or a
+  part of a set costs that where the collection is built, in the wire's
+  reader and in Rama's reading of a depot's record, before a gate sees the
+  thing (`softland.store.mends-proof` shows the time).
 
 ## The order of a lane's acts after a failure
 
@@ -880,7 +890,8 @@ value under a store key keeps its own limits. The bytes of an act do not count
 the rows of the facts by value: which keys are marked is read only after every
 check. The step of the values is the last because it is the most costly: it
 first holds each number and keyword inside a value to `max-token-text`,
-65,536 characters in every lane (`:number-or-keyword-too-long`), then makes
+65,536 characters in every lane (`:number-or-keyword-too-long`; a number over
+`max-number-bits` as it arrived has that word from the shape already), then makes
 the text of each value once, the String that it counted is the String that the
 row holds, and it stops at the first value over the ceiling. Of an act with two
 faults the first word in the order of the check is given. The defaults and the
@@ -1119,15 +1130,25 @@ batch, and would set a key back to an older row until the later copy arrives. A
 stand-in gate that did write its own copies showed such a row for a time (the
 plan of the base's gate, claim 3). The pass costs one comparison.
 
-**The word of an act that is sent to the wrong depot comes from the act
-alone.** A session's rule, of 14 October 2026, for Sid to review; no decision
-of his. A gate whose own record holds nothing for a lane that starts with the
-other gate's depot answers `:lane-belongs-to-the-other-gate`, whether or not
-the other gate has made the lane, and never `:lane-not-made`. What forces it:
-a word that followed what the other gate had made by then would follow an order
-across two depots, which no second run gives again. The choice of that word
-over the other is the session's. `standing` in
-[decision.clj](gate/decision.clj) is the one place.
+**A thing that is sent to the wrong depot is a stray, told from the thing
+and the gate's own record alone.** A session's rule, of 14 October 2026 and
+changed on 13 December 2026, for Sid to review; no decision of his. A gate
+whose own record holds nothing for a lane that starts with the other gate's
+depot keeps the thing's digest under `:lane-of-the-other-gate` and writes
+nothing under the lane's keys: no answer, no row of the line, no count of
+stamps (`begin` in [walk.clj](gate/walk.clj)). It is so whether or not the
+other gate has made the lane. What forces the test: one that followed what
+the other gate had made by then would follow an order across two depots,
+which no second run gives again. Until 13 December 2026 the gate answered
+such a thing `:lane-belongs-to-the-other-gate` under its act-id; both gates
+keep an answer under one key, so the same thing on both depots had an
+accept and that refusal under one act-id with one digest, and the wrong
+gate kept a line and a count of stamps for a lane that it never had (B7a of
+`src/proposal/OPEN-FOR-SID.md`). `standing` in
+[decision.clj](gate/decision.clj) still gives the word when it is asked;
+the walk does not ask it of such a thing. The door sends nothing to the
+gate that does not have the lane, so only another appender's thing is such
+a stray, and its maker reads no answer.
 
 **A thing that Rama runs again.** Each write of a decision stands behind check
 (a), and the answer is written with the rest. A stream topology can process a
@@ -1521,7 +1542,7 @@ word.
 | `:id-too-long` | An id that the act holds, or a fact's key, prints to more than 256 characters |
 | `:value-too-large` | The one text of a value under a plain key holds more bytes than the lane's limits allow, 65,536 by default |
 | `:act-too-large` | The texts that an accept of the act would write into the rows of its facts hold more bytes than the lane's limits allow, 18,874,368 by default |
-| `:number-or-keyword-too-long` | A part of a value that EDN writes as one token outside a string, a number or a keyword, is longer than `max-token-text`, 65,536 characters, in every lane, whatever its limits |
+| `:number-or-keyword-too-long` | A part of a value that EDN writes as one token outside a string, a number or a keyword, is longer than `max-token-text`, 65,536 characters, in every lane, whatever its limits; or a number in a value is over `max-number-bits` as it arrived, the bits of a number of that many digits, whatever its text in its normal form (since 13 December 2026) |
 | `:too-many-facts-for-the-store`, `:too-many-based-on-for-the-store`, `:builds-on-too-many-lanes-for-the-store`, `:too-many-marked-keys-for-the-store`, `:value-too-large-for-the-store`, `:act-too-large-for-the-store` | The same counts over the store's `ceiling`, which no lane's limits raise: in every lane, before a gate reads a fact of the lane |
 
 **The names in the declaration.** Its shapes: `:arrived-act`,
@@ -1546,7 +1567,7 @@ fact sits.
 
 | Word | What it is |
 |---|---|
-| `:lane-belongs-to-the-other-gate` | The record holds nothing for the lane, and the lane starts with the other gate's depot: the act was sent to the wrong depot. The same word whether or not the other gate has made the lane |
+| `:lane-belongs-to-the-other-gate` | In no record that a gate writes from 13 December 2026 on: a thing for a lane of the other gate is a stray, `:lane-of-the-other-gate`, and has no answer. Before, the word of an act whose lane starts with the other gate's depot, where the record held nothing for the lane. `standing` still gives it when asked |
 | `:lane-not-made` | The record holds nothing for the lane, the lane is not the other gate's, and the act is not a right making act |
 | `:who-not-the-permissions-holder` | The holder that the act's permission names is not the act's `:who` |
 | `:permission-does-not-stand` | The record does not hold the act's permission at the place that its form names, on its holder, its run or a yes's own id: the place is empty, holds another permission, or holds the use of another yes, so that the one named was never given there |
@@ -1557,7 +1578,7 @@ fact sits.
 | `:act-not-the-one-permitted` | The act's permission is a yes for one act, and the act is not the one that it names: the digest of the act as its maker made it is not the yes's. So a yes for another act is refused |
 | `:only-a-permission-for-the-lane-gives` | A give in an act under a permission for a run or a yes |
 | `:permission-does-not-allow-acting` | The act's permission stands, and it says `:see`: an act needs "act" |
-| `:replaced-fact-not-current` | A fact that the act replaces is not the current fact of its place |
+| `:replaced-fact-not-current` | A fact that the act replaces is not the current fact of its place. Asked after what the act's author may do with each fact, since 13 December 2026: one who may not write is told that, whatever she names to replace |
 | `:setting-not-on-the-lane` | A fact under a setting key is on an entity that is not the act's lane |
 | `:permission-fact-for-another-lane` | A permission fact, under any of the three keys, writes a permission for a lane that is not the act's |
 | `:permission-fact-granted-in-another-lane` | A permission fact, under any of the three keys, writes a permission whose `granted-in` is not the act's lane |
@@ -1573,7 +1594,8 @@ fact sits.
 | `:store-key-takes-one-write` | A depot fact with the lane's own depot after the making. Not earned by the four keys that take a second write, or by a permission |
 | `:store-key-retract-not-built` | A fact with no value under any store key but a permission's |
 | `:too-heavy-to-keep` | An act that every other check took weighs more than a gate keeps whole, `max-kept-weight`, 32 MiB, in every lane. None in its normal form can, within the store's ceiling: only an act whose spelling adds to its weight, by the zeros that its decimals hide or by whole numbers with an `N` that fit in a long, through the wire too. Its writer sends the normal form. Sid's rule and word, of 8 December 2026; which acts the number promises to keep, his go of the same day ("a decimal weighs what it holds", in [the store source entry](../../README.md)) |
-| `:holder-would-hold-too-many-permissions` | After the act, one holder would hold more than 32 permissions over the lane's default group that were not ended: more than a read of the holder's rights takes whole. A session's mend of 7 December 2026 ("Mends and a decision of 7 December 2026", entry 1, in [the store source entry](../../README.md)) |
+| `:holder-would-hold-too-many-permissions` | After the act, one holder would hold more than 32 keys in its run in the order by holder: more than a read of the holder's rights takes whole. A permission that fell with one above it does not count, since 13 December 2026: the accept takes its key out. A session's mend of 7 December 2026 ("Mends and a decision of 7 December 2026", entry 1, in [the store source entry](../../README.md)) |
+| `:lend-through-everyone-gives-nothing-more` | The act is under a permission that everyone holds, or one lent from such a one, and a lend of it gives its holder nothing that the holder does not already borrow, at this moment, from the same permission of everyone's. A session's mend of 13 December 2026, and Sid's to turn ("Mends of 13 December 2026", in [the store source entry](../../README.md)) |
 
 **The words of the line**, each a session's, of piece 3 of the store's line.
 

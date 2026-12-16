@@ -183,9 +183,10 @@
                  [act/act-parts act/act-parts act/act-parts act/fact-parts act/fact-parts act/fact-parts act/fact-parts]
                  [:act-id :depot declaration/time-part :sealed :lock-id :lane :mark]))
     [false false false false false false false]]
-   ["the six reason words, read from the two declarations"
+   ["the seven reason words: six read from the two declarations, and the word of a value that holds a number over the bound of a number as it arrived, which the leaf of a value gives"
     (fn [] act/reasons)
-    #{:malformed :unknown-part :unknown-version :who-not-a-party :permission-not-an-id :empty-act}]
+    #{:malformed :unknown-part :unknown-version :who-not-a-party :permission-not-an-id :empty-act
+      :number-or-keyword-too-long}]
    ["the version that this code knows, and the one limit: collections. A carried stamp has no limit of its own: no gate reads it, so its form is its one bound"
     (fn [] [act/version act/max-depth])
     [1 256]]
@@ -340,7 +341,12 @@
    ["a value that is a list" (act-of (assoc a-fact :v '(1 2))) :malformed]
    ["a value that is a ratio" (act-of (assoc a-fact :v 1/3)) :malformed]
    ["a value that is a byte array" (act-of (assoc a-fact :v (byte-array [1 2 3]))) :malformed]
-   ["a :replaces that is no fact id" (act-of (assoc a-fact :replaces [:alice 0])) :malformed]])
+   ["a :replaces that is no fact id" (act-of (assoc a-fact :replaces [:alice 0])) :malformed]
+   ;; a number as it arrived
+   ["a value that holds a decimal over the bound of a number as it arrived: 1 and 70,000 zeros, whose text in its normal form is 1E+70000M"
+    (act-of (assoc a-fact :v [1 (BigDecimal. (.pow BigInteger/TEN 70000) 0)])) :number-or-keyword-too-long]
+   ["a value that holds a whole number over that bound, 2 to the power 217,706"
+    (act-of (assoc a-fact :v {:n (bigint (.shiftLeft BigInteger/ONE 217706))})) :number-or-keyword-too-long]])
 
 (def ^:private refusal-cases "The refusal rows as cases." (verdicts refusal-rows))
 

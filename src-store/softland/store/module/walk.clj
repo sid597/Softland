@@ -27,7 +27,7 @@
   `:thing`, `:by-who` and `:stray` stay on the deciding task alone.
 
   `holder-run` is the one read of a holder's run in the order by holder,
-  bounded: the walk counts it for the bound of a holder
+  bounded: the walk takes it for the checks of a holder's run
   (`softland.store.gate.decision`), and the query `lane-rights` reads it."
   (:require [com.rpl.rama :refer :all]
             [com.rpl.rama.path :refer :all]
@@ -104,11 +104,10 @@
             (case> (= *which :owners))
             (local-select> [(keypath :owners *key) (view count)] $$task :> *val)
 
-            (case> (= *which :holder-count))
+            (case> (= *which :holder-run))
             (nth *read 2 :> *to)
             (nth *read 3 :> *limit)
-            (holder-run $$permissions-by-holder *key *to *limit :> *run)
-            (count *run :> *val)
+            (holder-run $$permissions-by-holder *key *to *limit :> *val)
 
             (case> (= *which :last-stamp))
             (local-select> (keypath :last-stamp *key) $$task :> *val)

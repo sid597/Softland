@@ -20,10 +20,11 @@
     [:fact key]           the row of the facts at that place
     [:owners lane-text]   how many owner permissions of the lane stand on
                           their own (`softland.store.gate.decision/owners-key`)
-    [:holder-count from to limit]
-                          how many keys one holder's run in the order by
-                          holder holds, `[from, to)`, counted to `limit` at
-                          most (`softland.store.gate.decision/holder-count-key`)
+    [:holder-run from to limit]
+                          one holder's run in the order by holder,
+                          `[from, to)`, its first `limit` keys at most, as
+                          a map from each key to its stamp
+                          (`softland.store.gate.decision/holder-run-key`)
     [:last-stamp lane-text]
 
   `resume` takes a map from each read to what it gave, nil for nothing
@@ -32,7 +33,9 @@
   The order. A stray gets no answer. An act-id that has an answer is not
   decided again: one act-id has one answer, that of the first thing that
   the gate decided under it, whether a later thing is the same act again
-  or a different one. Then the door's declaration, held to the store's
+  or a different one. A thing for a lane of the other gate is a stray
+  too, `:lane-of-the-other-gate`, and is told with the answer's read
+  (`begin`). Then the door's declaration, held to the store's
   ceiling, and the time on the thing; the digest and the weight in one
   walk of the thing; the standing; the lane's limits, and the declaration
   held to them; the places; whether the gate can keep the act whole, by
@@ -68,7 +71,7 @@
   [lane-text k]
   (cond
     (= decision/owners-key k) [:owners lane-text]
-    (decision/holder-count-key? k) k
+    (decision/holder-run-key? k) k
     :else [:fact k]))
 
 (defn- key-of
@@ -76,7 +79,7 @@
   [[which k :as read]]
   (case which
     :owners decision/owners-key
-    :holder-count read
+    :holder-run read
     k))
 
 (defn- done
@@ -198,11 +201,35 @@
       (finish state)
       (assoc state :reads [[:last-stamp (:lane-text state)]]))))
 
+(def other-gates-stray
+  "The word of a stray that is a thing for a lane of the other gate
+  (`softland.store.door.declaration/stray-reasons`)."
+  :lane-of-the-other-gate)
+
 (defn begin
   "Takes the gate's depot word, `:streaming` or `:microbatch`, and a thing
   as it arrived on that gate's depot. Gives the walk's state. An act-id
   names no depot, so the first read is the same for both gates: the answer
-  under the thing's act-id in this gate's own record."
+  under the thing's act-id in this gate's own record.
+
+  The other gate. For a thing whose lane starts with the other gate's
+  depot (`softland.store.gate.first-act/starts-with-the-other-gates-depot?`,
+  read from the lane's id alone) the row of the lane's depot is read too,
+  from this gate's own record. When this gate holds no such row, the lane
+  is the other gate's, and the thing is a stray (`resume`): the door sends
+  nothing to the gate that does not have the lane, so only another
+  appender put it here. This gate then keeps the thing's digest under the
+  word and nothing under the lane's keys: no answer, no row of the line
+  and no stamp.
+
+  Why no answer. An act-id names no depot, so both gates keep an answer
+  under one key (`softland.store.record.rows/answer-key`). When this gate
+  refused such a thing by a word of its own, the same thing on both depots
+  had two answers under one act-id with one digest, an accept and that
+  refusal, and this gate kept a line and a count of stamps for a lane that
+  it never had. No table of the other gate is read for it: the test is
+  this gate's own row and the lane's id, so a second run gives it again.
+  Asking the row leaves room for a lane whose depot can change."
   [gate-depot thing]
   (if-let [stray (declaration/stray-reason thing)]
     (done {:gate gate-depot :thing thing}
@@ -215,7 +242,9 @@
        :lane-text (declaration/id-text lane)
        :rows {}
        :stage :answer
-       :reads [[:answer (record/answer-key lane act-uuid)]]})))
+       :reads (cond-> [[:answer (record/answer-key lane act-uuid)]]
+                (first-act/starts-with-the-other-gates-depot? gate-depot lane)
+                (conj [:fact (decision/depot-place {:lane lane})]))})))
 
 (defn reads
   "What the walk wants read now, each as `[which key]`. Empty when the walk
@@ -230,18 +259,31 @@
   [state got]
   (case (:stage state)
     :answer
-    (if (some? (get got (first (:reads state))))
-      (done state {:repeat true :writes []})
-      (to-stage state :declaration))
+    (let [[answer-read depot-read] (:reads state)]
+      (cond
+        (some? (get got answer-read))
+        (done state {:repeat true :writes []})
+
+        (and depot-read (nil? (get got depot-read)))
+        (done state {:stray other-gates-stray
+                     :writes [[:stray other-gates-stray (digest/hex-of (:thing state))]]})
+
+        depot-read
+        (to-stage (assoc-in state [:rows (nth depot-read 1)] (get got depot-read)) :declaration)
+
+        :else
+        (to-stage state :declaration)))
 
     :stamp
     (step (assoc state :last-stamp (get got (first (:reads state)))))
 
     (step (update state :rows into
-                  (map (fn [[_ k :as read]]
+                  (map (fn [[which k :as read]]
                          [(key-of read)
-                          (cond-> (get got read)
-                            (record/permission-place? k) record/read-as-a-permission)]))
+                          (cond
+                            (= :holder-run which) (decision/run-as-read (get got read))
+                            (record/permission-place? k) (record/read-as-a-permission (get got read))
+                            :else (get got read))]))
                   (:reads state)))))
 
 (defn outcome
@@ -249,7 +291,8 @@
 
     {:stray word :writes [[:stray word hex]]}
         the thing got no answer; the one write keeps its digest under its
-        word, and is the same write however often it runs
+        word, and is the same write however often it runs. A thing for a
+        lane of the other gate among them (`begin`)
     {:repeat true :writes []}
         its act-id has an answer; nothing is decided and nothing is
         written, whether the thing is the one that the answer is of or

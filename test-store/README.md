@@ -20,13 +20,14 @@ clojure -M:store -m softland.store.read-path-pure-proof
 clojure -M:store-module -m softland.store.read-path-proof
 clojure -M:store-module -m softland.store.run-again-proof
 clojure -M:store -m softland.store.permission-proof
+clojure -M:store -m softland.store.mends-proof
 ```
 
-The first two, the fifth and the eighth need local Clojure and nothing else: the
-alias `:store` puts Clojure alone on the classpath. They start no browser,
+The first two, the fifth, the eighth and the ninth need local Clojure and
+nothing else: the alias `:store` puts Clojure alone on the classpath. They start no browser,
 connect to no cluster and call no provider.
 
-All eight are in the form of the act of six parts, of 2 December 2026: no act
+All nine are in the form of the act of six parts, of 2 December 2026: no act
 that a proof means to be taken carries `:session` or `:because-of`, a
 permission says no sitting, and a run acts as its own who
 ([the store's page](../src-store/softland/store/README.md), "The state of this

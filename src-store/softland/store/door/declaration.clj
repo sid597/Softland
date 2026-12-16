@@ -150,7 +150,15 @@
   lane, so a lane that takes values of 1 MiB takes no token of 1 MiB. The
   wire holds each token of a frame to the same number
   (`softland.wire.frame`): EDN reads a run of digits as one number, and the
-  JVM makes a number of n digits in time that grows faster than n."
+  JVM makes a number of n digits in time that grows faster than n.
+
+  A number is held as it arrived too, before any text of it is made: a
+  value that holds a big whole number or a decimal over
+  `softland.store.act/max-number-bits`, the bits of a number of this many
+  digits, is no value, and the shape gives this limit's word for it
+  (`softland.store.act/value-fault`). So `1` and a million zeros with an
+  `M`, whose text in its normal form has eleven characters, is refused
+  from the length of its bits."
   65536)
 
 ;; ------------------------------------------------------- the time on the act
@@ -446,13 +454,16 @@
          [:ids-within-the-limit                :id-too-long]]))
 
 (def stray-reasons
-  "In the order in which `stray-reason` tests them. A stray is a thing that
+  "In the order in which they are tested: the first four by `stray-reason`,
+  from the thing alone, and the last by a gate's walk, which reads its own
+  record for it (`softland.store.gate.walk/begin`). A stray is a thing that
   gets no answer; a gate keeps its digest under its word. The set is
   closed: a gate's map of strays has these keys and no other."
   [:no-act-id
    :act-id-malformed
    :id-too-long
-   :act-id-of-another-lane])
+   :act-id-of-another-lane
+   :lane-of-the-other-gate])
 
 (def reasons
   "Every word with which `check` refuses."
@@ -534,7 +545,7 @@
       ;; or an exponent of an int, which add 16 characters at most, and M.
       (decimal? x) (let [[least greatest] (digits-between (.unscaledValue ^BigDecimal x))]
                      (within? [(+ 1 (long least)) (+ 17 (long greatest))]
-                              #(str (.stripTrailingZeros ^BigDecimal x) "M")))
+                              #(str (act/stripped x) "M")))
       :else true)))
 
 (defn- tokens-within-the-limit?
@@ -721,9 +732,9 @@
   looks.
 
   It asks for no depot: an act-id says none, so the test is one for both
-  gates. A thing for a lane of the other gate is no stray: the gate refuses
-  it under its act-id, in its own record
-  (`softland.store.gate.decision/standing`).
+  gates. A thing for a lane of the other gate passes it: that it is a
+  stray is a gate's to tell, with a read of its own record
+  (`softland.store.gate.walk/begin`).
 
   It reads no time. A thing with a usable act-id and no usable time is no
   stray: `check` refuses it, and the refusal is recorded under its act-id.

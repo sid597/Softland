@@ -15,13 +15,12 @@
   passes its bound: so the work of one call is bounded by its bound, also
   for a part that holds no end. An array of a primitive is weighed from its
   length, with no walk. A big integer and a decimal are weighed from the
-  length of their bits, with no division and no text: the text of a
-  decimal strips its trailing zeros, and that costs time that grows with
-  the square of its digits (run on JDK 21 on 22 November 2026: 8.2 seconds
-  for a decimal of 83 KB). A decimal of a thing that the declaration took
-  is not weighed here: it weighs the larger of its one text and the bytes
-  of its unscaled value (`softland.store.door.digest/weighed`,
-  `big-integer-bytes`).
+  length of their bits, with no division and no text, whatever their size:
+  a number over `softland.store.act/max-number-bits`, whose text says
+  nothing of it, is weighed here too. A decimal of a thing that the
+  declaration took is not weighed here: it weighs the larger of its one
+  text and the bytes of its unscaled value
+  (`softland.store.door.digest/weighed`, `big-integer-bytes`).
 
   The weight is a measure of the gate's own, and not the bytes that Rama
   writes: Rama gives a topology no call that says the bytes of a value. It
