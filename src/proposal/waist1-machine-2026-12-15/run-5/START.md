@@ -1,7 +1,10 @@
+Frozen: 28c5f962
+
 # Run 5, the core's fourth edition: state, step by step
 
-Not frozen yet. When M1 freezes, its commit id goes on this page's first
-line as `Frozen: <id>`, and the launcher starts M2 on that line.
+The first line is M1's freeze of edition 4: `Core.lean`, `LawsDefs.lean`,
+`Reached.lean`, `Contract.lean`, `NextAct.lean`, `Edition4Pairs.lean` as
+they stand at that commit. The launcher starts M2 on that line.
 
 The runner (M1, then M2) appends one line at each return. Times are IST,
 16 December 2026 unless a line says otherwise, each read with `date`.
@@ -238,3 +241,102 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   are in, so the slot is not empty; their checked breaks will be sent to
   the same session. The contract's session told that `Core.lean` changes
   beside it, and to build again before it reports.
+- 19:01 The contract returned (18:55 to 19:01; `contract-report.md`).
+  Runner's `lake build Machine.Contract Machine.Proofs.Ed4.Reached_Proofs
+  Machine.Proofs.Ed4.Invariants Machine.NextAct Machine.Laws
+  Machine.Edition4Pairs`: "Build completed successfully (51 jobs)", on
+  `Core.lean` as committed at `a0e5a0c9` (the second mender's changes not
+  yet on disk); no `sorry`, `native_decide` or `axiom` in the five files.
+  The six red mended; `Backed_signed_in` was false of edition 4 as run 4
+  said it (an act with the deploy's outcome needs no sign-in way; worked
+  by hand from `Reached.lean`'s `#guard`, `firstKey1` taken at the empty
+  base): the lemma was behind the core, restated, run 4's meaning kept as
+  `Backed_signed_in_of_notDeploy`. Seven lemmas now take any line, not
+  only `.notSaid`. New: `tBacked_iff`, `tBacked_ownerState`,
+  `Backed_deploy`. Invariants proved from the empty machine in
+  `Proofs/Ed4/`: run 4's three of shape and path, `aReachedLaneSaysItsNumber`,
+  `aReachedBaseIsNeverClosed` and two more, `voicesSlotless`. Stated, not
+  proved: seven in `Reached.lean` (the tries' asks) and
+  `judgeReadsOnlyWhatSheSees`; run 4's three still open. No break of the
+  core. A rebuild after the second mender is owed. Committed `51e46efc`.
+- 19:05 Neon's read returned (agy, exit 0, 18:47 to 19:05;
+  `core-read-neon.md`, log `agy-neon-read.log`; `agy usage` after:
+  Gemini's week still shows 5%). Read against `3a9bda3b`: 14 breaks, 13
+  checked in Lean (17 failing `#guard`s in
+  `.lake/scratch/neon-read5/FailingGuards.lean`; the runner's `lake env
+  lean` on it, with `Core.lean` as committed: 17 errors, lines 103 to
+  348), one by hand (B14, `inEveryLine` and `Line.countedTo`). By cause:
+  D9 (`Start.forContent`), D11 (`countHeld` through `stands`/`isLatest`:
+  non-interference broken again; unbounded cell writes under a limit),
+  D6 (giving on `.everyone`), D7 (`usedBy`), D13 (`namesSee`); several are
+  fable's four again. Sent to the second mender in the same session, each
+  to be held against its law first (two laws pulling apart: a ledger row,
+  not a change); its budget now 70 minutes from 18:59. Committed
+  `aa12f05c`.
+- 19:22 The mender's return after the reads came back (18:59 to 19:22;
+  `mend-report.md`, "After the read"). Fable's four mended (two with a
+  conjunct of the guard held wrong: R2's, since law 53 asks one content
+  whoever sends and a `:system` row is now always refused; R4's twin,
+  since by laws 25 and 43 a stored reaction only borrows and a give to
+  everyone is no lend). Neon's 13: 12 closed; B13 not the core's (the
+  statement's `LawsDefs.takesT` disagrees with the judge on `.v5` seat
+  acts; kept as `#guard !readNeon13TakesTRed`, a line in
+  `next-edition.md`). Its reading, not a law's words: what everyone is
+  given reaches persons only, not agents (law 25); whether an agent may
+  read what everyone holds is a line in `next-edition.md`, with `:system`
+  as the holder of controls and policy pieces. Runner's judge: `lake
+  build` of the core, pairs, `Laws`, `LawsPairs`: "Build completed
+  successfully (75 jobs)"; `lake env lean Machine/Edition4Pairs.lean`: no
+  error, 79 `#guard` lines; `lake env lean Machine/Contract.lean`: six
+  errors (208, 215, 405, 408, 769, 778) in `startBacked_eq`,
+  `endBacked_iff`, `judge_eq`, whose copied text lags the core.
+  Committed `b580ee4b`.
+- 19:23 Resumed the contract's session for one more round (25 minutes):
+  the three lemmas, a real rebuild of `Proofs/Ed4/`, and the seven stated
+  invariants tried by `#eval` against the reached histories.
+- 19:23 The contract's second round returned (`contract-report.md`,
+  "Round 2"): `startBacked_eq`, `startBacked_iff`, `starterOk_making`,
+  `refusedLive_eq_false_iff` restated under their names to the core;
+  `endBacked_iff` and `judge_eq` unchanged and building. The seven stated
+  invariants give `true` by `#eval` on seven reached lines
+  (`.lake/scratch/contract5/inv7.lean`), histories it calls thin (no
+  reached lane there holds a voice, lend, give or ended row);
+  `judgeReadsOnlyWhatSheSees` cannot be evaluated as stated. No break.
+- 19:23 **The freeze.** `Machine.lean` imports `Edition4Pairs`,
+  `Contract`, `Reached`, `NextAct`. Runner's `lake build Machine.Core
+  Machine.LawsDefs Machine.Reached Machine.NextAct Machine.Contract
+  Machine.Edition2Pairs Machine.Edition3Pairs Machine.Edition4Pairs
+  Machine.Pairs Machine.LawsPairs Machine.Laws
+  Machine.Proofs.Ed4.Reached_Proofs Machine.Proofs.Ed4.Invariants`:
+  "Build completed successfully (83 jobs)"; 79 `#guard` lines in
+  `Edition4Pairs.lean`, all passing (the module builds); no `sorry`,
+  `native_decide` or `axiom` in the six files. Frozen at **`28c5f962`**
+  (the six files); `095a5997` after it (`Machine.lean`, the digest of
+  edition 4, 584 lines, by `tools/digest.py`; the contract's round 2).
+- 19:24 Runner's whole `lake build Machine` on the frozen core: "error:
+  build failed", at the first nine proof files that break
+  (`Proofs/Basic`, and in `Proofs/Ed3/`: `H_Reactions_Proofs2`,
+  `T_NonEscalation_Proofs2`, `C_StoredCode_Proofs`, `Reached_Proofs`,
+  `J_Limits_Proofs`, `D_Owners_Stuck`, `G_PartsReading_Proofs2`,
+  `U_NonInterference_Proofs`); `LawsCheck` and `Check` are not reached,
+  so no count is read. This is stage 3's work (M2), on the roads of the
+  map; run 5's proofs go in `Proofs/Ed4/`.
+- **M1's record for M2 (changes 1 and 2).** Change 2 before the freeze
+  found: of run 4's ten false, no fault of the mended core (the tries);
+  three of the ten still false of their own text by new histories, each
+  the statement's (K340's `heldCount`, K338 at an unreached state, K339's
+  literal reading), and one restatement proved (K339's); the contract,
+  one lemma behind the core (`Backed_signed_in`) and six proofs to mend,
+  then three more after the second mend; the readers, 4 (fable) and 13
+  (neon) breaks checked in Lean, 16 closed and one the statement's (B13,
+  `takesT`). What is still found after the freeze is M2's to record. For
+  stage 3: the statements' restatements the tries give are in
+  `tries/<name>.md` (K337, K338, K339, K340, K341, K342, K343); the
+  invariants the tries asked for are stated in `Reached.lean` and the one
+  proved is `voicesSlotless`. Two faults the map found in edition 3 (a
+  voice not used up under `Table.v5`; a cover of one exact act letting
+  its act through twice) are closed in edition 4 and may hold act 1 if
+  the store shares them: for the page, and for the store's sessions to be
+  told.
+- 19:24 M1 ends. Its own cost is read by M2's stage 6 from this
+  session's transcript.
