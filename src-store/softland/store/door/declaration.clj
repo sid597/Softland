@@ -14,14 +14,15 @@
   authority. `stray-reason` and `check` never throw: a throw in a gate
   would stop its partition (a finding of the rig on Rama).
 
-  The check has four steps: the code's ceilings, the shape, the act's
-  rules (`softland.store.act/rules`), and the values. The ceilings are the
-  door's own check (`softland.store.door.ceilings`), so a thing that
-  reached a depot without a door meets them first here. The last step makes
-  the one text of each value, once, and holds the two bounds on the bytes
-  of those texts. It is the last because it is the most costly. Whether the
-  party who signed in is the act's `:who` is the test for a stray, not the
-  check's (`stray-reasons`).
+  The check has five steps: the test for a stray (`stray-reason`), the
+  code's ceilings, the shape, the act's rules (`softland.store.act/rules`),
+  and the values. A stray gets its own word, apart from a refusal, so a
+  gate that calls the check alone takes none (RA2, Break 4). The ceilings
+  are the door's own check (`softland.store.door.ceilings`), of what the
+  door walked, so a thing that reached a depot without a door meets them
+  here as it would at the door. The last step makes the one text of each
+  value, once, and holds the two bounds on the bytes of those texts. It is
+  the last because it is the most costly.
 
   It reads no record: whether what an act stands on is hers, what it lets
   her do, where each kind may sit, whether a signature is needed and with
@@ -382,9 +383,15 @@
           {:refuse :act-too-large-for-the-store}
           {:ok (assoc arrived :facts facts)})))))
 
-(defn- check*
+(defn- check-of-no-stray
+  "The check of a thing that is no stray. The ceilings walk what the door
+  walked: the thing without the door's five stamps (RA2, Break 5). The
+  stray test has held the act id to a UUID and the sign-in's party to the
+  act's `:who`, which the walk holds to the length of an id, and the shape
+  holds the other stamps to their form next: a whole number, or a sign-in
+  of three parts."
   [thing]
-  (if-let [over (ceilings/over thing)]
+  (if-let [over (ceilings/over (apply dissoc thing stamp-parts))]
     {:refuse (get ceilings/refusal-words over)}
     (let [[verdict got] (act/as-shape shapes :arrived thing)]
       (if (= :no verdict)
@@ -393,17 +400,26 @@
           {:refuse reason}
           (with-texts got))))))
 
-(defn check
-  "The check of what arrived. What must hold: the thing is no stray
-  (`stray-reason` gave nil for it). It never throws: each throw becomes
-  :malformed. It gives {:ok arrived}, the thing in its one form, or
-  {:refuse reason}, with one of `reasons`.
+(defn- check*
+  [thing]
+  (if-let [stray (stray-reason thing)]
+    {:stray stray}
+    (check-of-no-stray thing)))
 
-  The ceilings, then the shape, then the rules, then the values. So a thing
-  over a ceiling gets that ceiling's word (`ceilings/refusal-words`) and
-  nothing more of it is read, a fault of the maker's form comes out with
-  `act.clj`'s own word, and of a thing with a fault that a rule names and a
-  value over the bound, the rule's word is the one given.
+(defn check
+  "The check of what arrived. It never throws: each throw becomes
+  :malformed. It gives {:ok arrived}, the thing in its one form;
+  {:refuse reason}, with one of `reasons`; or {:stray word}, with one of
+  the first four `stray-reasons`, for a thing that gets no answer.
+
+  The stray test, then the ceilings, then the shape, then the rules, then
+  the values. So a stray gets its word and nothing more of it is read, a
+  thing over a ceiling gets that ceiling's word (`ceilings/refusal-words`)
+  and nothing more of it is read, a fault of the maker's form comes out
+  with `act.clj`'s own word, and of a thing with a fault that a rule names
+  and a value over the bound, the rule's word is the one given. Whether a
+  thing for a lane of the other gate is a stray is the gate's, with a read
+  of its own record (`stray-reasons`).
 
   The one form on arrival: the act's one form (`softland.store.act/parse`),
   its five stamps, her signature when she gave one, and each row with a

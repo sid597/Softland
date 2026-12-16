@@ -389,6 +389,22 @@
     [nil :sender-not-who-signed-in :sender-not-who-signed-in true
      :sender-not-who-signed-in :sender-not-who-signed-in :sender-not-who-signed-in]]
 
+   ["The gate's check gives a stray's word itself, first, apart from a refusal, so a gate that calls the check alone takes no stray (RA2, Break 4): {:stray word} for Zed's thing under Asha's :who, lane and pick, for her own act bit for bit sent by Zed, for a record whose act id is not made from it, for one with no act id, and for a stray that is over a ceiling too; her own act is :ok."
+    (fn []
+      (let [as-zed (given 5 (fn [_] 1) (assoc sign-in :who zed))
+            {hers :thing} (through-the-door her-act)
+            his (:thing (through-the-door (assoc her-act :facts [{:e :x :k :y :v "anything"}]) as-zed))
+            copy (:thing (through-the-door her-act as-zed))
+            over (assoc-in his [:facts 0 :v] (vec (repeat 70000 1)))]
+        [(declaration/check his)
+         (declaration/check copy)
+         (declaration/check (assoc hers :act-id (u 9)))
+         (declaration/check (dissoc hers :act-id))
+         (declaration/check over)
+         (contains? (declaration/check hers) :ok)]))
+    [{:stray :sender-not-who-signed-in} {:stray :sender-not-who-signed-in} {:stray :act-id-not-made-from-the-act}
+     {:stray :no-act-id} {:stray :sender-not-who-signed-in} true]]
+
    ["no act id is made from a thing whose :who, :lane or :pick is not usable, and nothing is appended"
     (fn [] (mapv #(word-of (through-the-door %))
                  [(assoc her-act :who "asha") (assoc her-act :lane :alice) (dissoc her-act :pick)]))
@@ -438,7 +454,7 @@
     [:unknown-part :unknown-part :unknown-part :unknown-part
      {:could-not :stamp-the-sign-in} {:could-not :stamp-the-sign-in} :unknown-part]]
 
-   ["the gate's check of the record: the act in its one form with its five stamps, its rows' values as text; whether its sign-in names its :who is the test for a stray, not the check's"
+   ["the gate's check of the record: the act in its one form with its five stamps, its rows' values as text; whether its sign-in names its :who is the test for a stray, whose word is a stray's and not one of the check's refusals"
     (fn [] (let [{record :thing} (through-the-door her-act)
                  {checked :ok} (declaration/check record)]
              [(first (:facts checked)) (:ends checked) (:base-point checked)
@@ -531,6 +547,28 @@
                (assoc her-act :based-on {(u 61) (kw 300)})])))
     [{:could-not :fit-the-ceilings :ceiling :id-text} {:could-not :fit-the-ceilings :ceiling :id-text}
      {:could-not :fit-the-ceilings :ceiling :id-text} :appended :appended {:could-not :fit-the-ceilings :ceiling :id-text}]]
+
+   ["The door and the gate's check hold one thing to one ceiling: the check walks the record without the door's five stamps, whose own form bounds them, so a thing at the edge of the parts or of the bytes that the door appends is not refused by the check for that ceiling, and one a part or a byte past it is turned away by the door and refused by the check of a record that holds it (RA2, Break 5): a vector of the most numbers within the parts, and a string of the most letters within the bytes, which the check refuses as a value over 1 MiB."
+    (fn []
+      (let [row (fn [v] (assoc her-act :facts [{:e :n :k :t :v v}]))
+            greatest (fn [make lo hi]
+                       (loop [lo lo hi hi]
+                         (if (>= lo hi) lo
+                             (let [mid (quot (+ lo hi 1) 2)]
+                               (if (nil? (ceilings/over (make mid))) (recur mid hi) (recur lo (dec mid)))))))
+            numbers (fn [n] (row (vec (repeat n 7))))
+            letters (fn [n] (row (apply str (repeat n "b"))))
+            stamped (fn [x] (assoc x :act-id (ids/act-id asha lane (u 2)) :door-time 1797300000123 :rules-edition 1
+                                   :base-point 4812 :signed-in sign-in))
+            both (fn [make n]
+                   (let [ready (through-the-door (make n))]
+                     [(word-of ready)
+                      (:refuse (declaration/check (if (:could-not ready) (stamped (make n)) (:thing ready))) :ok)]))
+            n (greatest numbers 1 70000)
+            m (greatest letters 1 26000000)]
+        [(both numbers n) (both numbers (inc n)) (both letters m) (both letters (inc m))]))
+    [[:appended :ok] [{:could-not :fit-the-ceilings :ceiling :parts} :too-many-parts-for-the-store]
+     [:appended :value-too-large-for-the-store] [{:could-not :fit-the-ceilings :ceiling :thing-bytes} :thing-too-large-for-the-store]]]
 
    ["the counts are read before the walk, each with a count that stops one past its ceiling, so a list with no end is turned away by its count"
     (fn [] [(word-of (through-the-door (assoc her-act :facts (repeat {:e :n :k :t :v 1}))))
