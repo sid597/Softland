@@ -1,4 +1,4 @@
-DRAFT of 16 December, written before sitting 3 and not started. Before it is used: fill each `[SID: …]` from `R5/sitting-3-answers.md`; append `drafts/LAST-SECTION.md`; add `C1` and `C2` to `R5/launch` (the worktree `path2/callers` made by the launcher before C1; C2 with `--wait`); hold the list of callers against the tree again; move it out of `drafts/`.
+Written on 16 December 2026, and made ready the same day after sitting 3 (`R5/sitting-3-answers.md`); not started. The list of callers is to be held against the tree again on the day C1 starts.
 
 Model opus, effort xhigh. Two sessions, each fresh, each started by the launcher: `launch C1`, then `launch C2 --wait`. Each is sent `Read and execute src/proposal/waist1-machine-2026-12-15/run-5/C-callers.md, part C<n>`. C1 waits on builds A to G merged, with A2's two parts, and on `fix/auth-before-first-act` merged. C2 waits on run 5's part H2 (a commit on `path2/module` whose message begins `H2 done:`) and on C1.
 
@@ -21,9 +21,23 @@ Work in this one session. Start no subagent.
 
 ## What Sid decided
 
-- [SID: the base's first owner: road (a) or (b), and the sign-in stamp
-  of the base's first acts]
-- [SID: where A to G were merged: `main`, or the branch he names]
+Of 16 December, sitting 3 (`R5/sitting-3-answers.md`, answer B and
+"For brief H and for the callers"; the laws' sixth pass, laws 16, 23,
+31, 56):
+
+- **The base's first owner: road (b).** She sends the base's first
+  acts herself, at deploy, and `:system` sends nothing: her first key,
+  unsigned; then her seat and the base's first owner state, signed with
+  that key; then her voice and the act that adds the first sign-in way,
+  both signed. Each carries `:signed-in` with `:deploy` as its
+  verifier, which the gate takes only from her and only until the
+  base's policy has ever held a sign-in way.
+- **A session's lines, each his to stop:** `setup` makes her person id
+  before any sign-in, and her account links to it at her first sign-in;
+  `setup` makes her key and, by default, a spare; the door opens to
+  others only after the base has its owner and a sign-in way.
+- **Builds A to G and the two fix branches are merged onto
+  `path2/store`**, not onto `main`. Your worktree is made from it.
 
 ## What exists
 
@@ -66,13 +80,22 @@ Work in this one session. Start no subagent.
   answer is asked by lane and act id.
 - Each send carries its sign-in outcome: who signed in, the id of the
   sign-in way's piece of the policy, and when.
-- `setup` sends the base's first acts as Sid's road has them.
+- `setup` makes the first owner's person id and her keys, and sends
+  the base's first acts as road (b) has them, each with the deploy
+  stamp. Sent again after a crash, each is the same act (the same
+  pick). Where her private keys are kept is yours to propose and his to
+  see: say it in the report, and write no key into a log or an
+  argument.
+- `serve` gives nobody but her a way in while the base has no owner or
+  no sign-in way.
 - The cluster proofs pass, each behind the one lock.
 
 ## What done is
 
 - Commits on `path2/callers`, in its worktree, by concern. Nothing
-  merged, nothing pushed.
+  merged, nothing pushed. Each part ends with a commit whose message
+  begins `C1 done:` or `C2 done:`; the launcher starts C2 on the
+  first.
 - Each sentence below printed `PASSED` by a proof, and shown red once:
   1. No caller writes or reads an act id of the form before.
   2. The same act sent again after a crash of the command line gets
@@ -85,9 +108,39 @@ Work in this one session. Start no subagent.
      back by lane and act id.
   6. (C2) Every proof of the runtime, the wire, the command line and
      Auth passes.
+  7. (C2) On a base with no owner, or with no sign-in way, `serve`
+     takes no act and no sign-in from anyone else; after `setup` it
+     does.
 - `R5/callers-report.md` on the branch: what was built; every change
   beyond this page from `git diff --stat`; each choice it makes for
   someone who uses Softland and where it lives; what could not be
   built as this page says, with your position.
 - Your last reply: done or not, the sentences passed, and that a
   fresh session should review the diff, in at most ten lines.
+
+## What not to touch
+
+- The store's files under `src-store/` and `test-store/`: brief A's
+  and brief H's. `path2/act-door` and `path2/module`. A change the
+  store needs is a line of your report.
+- `proofs/LAWS.md` and `proofs/PASS-3.md`: no session writes a law or
+  answers a question. No "Decisions of …" section of
+  `src-store/README.md`.
+- The files, branches and worktrees of every other session. A change
+  that another session's file needs is reported, not made.
+- Other sessions commit on `main` while you work. Before a commit
+  there read `git log --oneline -3` and `git status --short`, and put
+  your path in the commit itself: `git add -- <path> && git commit -m
+  "…" -- <path>`. No push, no merge, no attribution line of any kind.
+- No `rm`, `rmdir`, `unlink`, `git checkout`, `git restore`, `git
+  reset`, `git clean`, `git branch -d` or `-D`, `git stash drop` or
+  `clear`. Sid's settings ask about each, and this session refuses what
+  they would ask, so such a command stops your step. A scratch file is
+  left or written over. Nothing you want kept goes under `/tmp`.
+- The shell is zsh: an unquoted variable is not split into words. A
+  proof that needs a cluster runs behind the one lock, with `flock`:
+  `src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock`.
+  Edit no source while a sequence of proofs still has one to start.
+  Never open a file under a `runs/` folder whose name begins `raw-`.
+  Never read `src/app/server/env.clj` or a `.env` file; name an
+  environment symbol, never its value.

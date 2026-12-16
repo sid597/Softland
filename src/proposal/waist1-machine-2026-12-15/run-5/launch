@@ -1,62 +1,141 @@
 #!/usr/bin/env bash
-# Starts one session of run 5's first steps with settings for that session
-# alone: a question nobody answers is refused (denyInsteadOfPrompting), and
-# the folders it works in are among its working directories. Sid's own
-# settings are not changed. Made after run-4/track-s/launch; every worktree
-# it names exists already, so it makes none.
+# Starts one session of run 5 with settings for that session alone: a
+# question nobody answers is refused (denyInsteadOfPrompting), and the
+# folders it works in are among its working directories. Sid's own
+# settings are not changed. Made after run-4/track-s/launch.
 #
-#   launch A2a|A2b|V            start the session
-#   launch A2a|A2b|V --print    show what would run, and start nothing
-#   launch A2b --wait [hours]   wait here until A2b can start, then start it
-#                               (checks every minute; gives up after 12
-#                               hours, or the hours given)
+#   launch <name>                 start the session
+#   launch <name> --print         show what would run, and start nothing
+#   launch <name> --wait [hours]  wait here until it can start, then start
+#                                 it (checks every minute; gives up after
+#                                 12 hours, or the hours given)
 #
-# A2a and V wait on nothing and can run at once, each in its own terminal.
-# A2b waits on two things: run-5/sitting-3-answers.md committed on main, and
-# a last commit on path2/act-door whose message begins "A2 part 1 done:".
+# The sessions, and what each waits on:
+#   A2a, V   done on 16 December
+#   A2b      run-5/sitting-3-answers.md on main; part 1's last commit
+#   M1       the laws' sixth pass on main
+#   M2       M1's freeze: "Frozen: <commit>" as the first line of
+#            run-5/START.md on main
+#   H1, C1   Sid's merges onto path2/store (the two fix branches and
+#            builds A to G), and A2's second part done
+#   H2, H3   the part before: a commit on path2/module "H<n> done:"
+#   C2       C1 done on path2/callers, and H2 done on path2/module
+#
+# H1 and C1 make their worktree from path2/store when they start.
 set -euo pipefail
 
 ROOT=/mnt/data/projects/Softland
 R5=src/proposal/waist1-machine-2026-12-15/run-5
+STORE=path2/store
 ACT_DOOR=/mnt/data/projects/Softland-path2-act-door
 VOICES=/mnt/data/projects/Softland-path2-voices
 CONFORM=/mnt/data/projects/Softland-path2-conformance
+STANDS=/mnt/data/projects/Softland-path2-stands
+EDITIONS=/mnt/data/projects/Softland-path2-line-editions
+FENCE=/mnt/data/projects/Softland-path2-read-cover-fence
+INTENTS=/mnt/data/projects/Softland-path2-allowed-intents
+MODULE=/mnt/data/projects/Softland-path2-module
+CALLERS=/mnt/data/projects/Softland-path2-callers
+MERGED=(fix/auth-before-first-act fix/store-confirmed-bugs path2/act-door
+        path2/stands path2/voices path2/line-editions path2/read-cover-fence
+        path2/allowed-intents path2/conformance)
 
-usage() { echo "usage: launch A2a|A2b|V [--print]   or   launch A2b --wait [hours]" >&2; exit 2; }
+usage() {
+  echo "usage: launch A2a|A2b|V|M1|M2|H1|H2|H3|C1|C2 [--print | --wait [hours]]" >&2
+  exit 2
+}
 S="${1:-}"
 MODE="${2:-}"
 HOURS="${3:-12}"
 case "$MODE" in
   ""|--print) [ $# -le 2 ] || usage ;;
-  --wait) [ "$S" = A2b ] && [[ "$HOURS" =~ ^[0-9]+$ ]] || usage ;;
+  --wait) [[ "$HOURS" =~ ^[0-9]+$ ]] || usage ;;
   *) usage ;;
 esac
+
+MAKE_DIR=""; MAKE_BRANCH=""
 case "$S" in
-  A2a) MODEL=opus; EFFORT=xhigh; PROMPT=A2-act-door-changes.md;  PART=", part 1"; DIRS=("$ACT_DOOR") ;;
-  A2b) MODEL=opus; EFFORT=xhigh; PROMPT=A2-act-door-changes.md;  PART=", part 2"; DIRS=("$ACT_DOOR") ;;
-  V)   MODEL=opus; EFFORT=high;  PROMPT=V-voices-two-checks.md;  PART="";         DIRS=("$VOICES" "$CONFORM") ;;
+  A2a) MODEL=opus;  EFFORT=xhigh; PROMPT=A2-act-door-changes.md; PART=", part 1"; DIRS=("$ACT_DOOR") ;;
+  A2b) MODEL=opus;  EFFORT=xhigh; PROMPT=A2-act-door-changes.md; PART=", part 2"; DIRS=("$ACT_DOOR") ;;
+  V)   MODEL=opus;  EFFORT=high;  PROMPT=V-voices-two-checks.md; PART="";         DIRS=("$VOICES" "$CONFORM") ;;
+  M1)  MODEL=opus;  EFFORT=high;  PROMPT=M-edition-4.md; PART=", stages 0 and 1."
+       DIRS=("$CONFORM") ;;
+  M2)  MODEL=opus;  EFFORT=high;  PROMPT=M-edition-4.md
+       PART=", stages 2 to 6. Use a workflow for stage 3, up to 60 agents."
+       DIRS=("$STANDS" "$VOICES" "$EDITIONS" "$FENCE" "$INTENTS" "$CONFORM" "$ACT_DOOR") ;;
+  H1)  MODEL=opus;  EFFORT=xhigh; PROMPT=S-brief-H.md; PART=", part H1"; DIRS=("$MODULE")
+       MAKE_DIR="$MODULE"; MAKE_BRANCH=path2/module ;;
+  H2)  MODEL=fable; EFFORT=xhigh; PROMPT=S-brief-H.md; PART=", part H2"; DIRS=("$MODULE") ;;
+  H3)  MODEL=opus;  EFFORT=xhigh; PROMPT=S-brief-H.md; PART=", part H3"; DIRS=("$MODULE") ;;
+  C1)  MODEL=opus;  EFFORT=xhigh; PROMPT=C-callers.md; PART=", part C1"; DIRS=("$CALLERS")
+       MAKE_DIR="$CALLERS"; MAKE_BRANCH=path2/callers ;;
+  C2)  MODEL=opus;  EFFORT=xhigh; PROMPT=C-callers.md; PART=", part C2"; DIRS=("$CALLERS") ;;
   *) usage ;;
 esac
 LINE="Read and execute $R5/$PROMPT$PART"
 cd "$ROOT"
 
 [ -f "$R5/$PROMPT" ] || { echo "missing prompt: $R5/$PROMPT" >&2; exit 1; }
-for d in "${DIRS[@]}"; do
-  [ -d "$d" ] || { echo "missing folder: $d" >&2; exit 1; }
-done
 
-# A2b waits on Sid's answers on main and on part 1's last commit.
+has_branch() { git rev-parse -q --verify "refs/heads/$1" >/dev/null; }
+# a commit on branch $1 whose message begins $2 (no pipe: under pipefail a
+# reader that stops early would fail the test)
+done_on() {
+  has_branch "$1" || return 1
+  [ -n "$(git log -1 --format=%h --grep="^$2" "$1")" ]
+}
+# the first line of file $2 on main begins $1; any line of it begins $1
+first_line_is() { local t; t=$(git show "main:$2" 2>/dev/null) || return 1; [[ "${t%%$'\n'*}" == "$1"* ]]; }
+some_line_is()  { local t; t=$(git show "main:$2" 2>/dev/null) || return 1; [[ $'\n'"$t" == *$'\n'"$1"* ]]; }
+
+merges_pending() {
+  if ! has_branch "$STORE"; then
+    WAITING+=("the branch $STORE (Sid's merges)")
+    return 0
+  fi
+  local b
+  for b in "${MERGED[@]}"; do
+    git merge-base --is-ancestor "$b" "$STORE" 2>/dev/null \
+      || WAITING+=("$b merged onto $STORE")
+  done
+}
+
 pending() {
   WAITING=()
-  [ "$S" = A2b ] || return 0
-  git cat-file -e "main:$R5/sitting-3-answers.md" 2>/dev/null \
-    || WAITING+=("sitting-3-answers.md on main")
-  case "$(git log -1 --format=%s path2/act-door)" in
-    "A2 part 1 done:"*) ;;
-    *) WAITING+=("part 1's last commit on path2/act-door") ;;
+  case "$S" in
+    A2b)
+      git cat-file -e "main:$R5/sitting-3-answers.md" 2>/dev/null \
+        || WAITING+=("sitting-3-answers.md on main")
+      done_on path2/act-door "A2 part 1 done:" \
+        || WAITING+=("part 1's last commit on path2/act-door") ;;
+    M1)
+      some_line_is "## The sixth pass" proofs/LAWS.md \
+        || WAITING+=("the laws' sixth pass on main") ;;
+    M2)
+      first_line_is "Frozen: " "$R5/START.md" \
+        || WAITING+=("M1's freeze: 'Frozen: <commit>' as the first line of $R5/START.md on main") ;;
+    H1|C1)
+      done_on path2/act-door "A2 part 2 done:" \
+        || WAITING+=("A2's second part: a commit 'A2 part 2 done:' on path2/act-door")
+      merges_pending ;;
+    H2) done_on path2/module "H1 done:" || WAITING+=("a commit 'H1 done:' on path2/module") ;;
+    H3) done_on path2/module "H2 done:" || WAITING+=("a commit 'H2 done:' on path2/module") ;;
+    C2)
+      done_on path2/callers "C1 done:" || WAITING+=("a commit 'C1 done:' on path2/callers")
+      done_on path2/module "H2 done:"  || WAITING+=("a commit 'H2 done:' on path2/module") ;;
   esac
 }
 pending
+
+# A folder that an earlier session makes (the module's and the callers'
+# worktrees) is tested only when this session really starts.
+missing_dirs() {
+  MISSING=()
+  local d
+  for d in "${DIRS[@]}"; do
+    [ -d "$d" ] || [ "$d" = "$MAKE_DIR" ] || MISSING+=("$d")
+  done
+}
 
 SETTINGS=$(python3 -c '
 import json, sys
@@ -71,6 +150,9 @@ CMD=(claude --add-dir "${DIRS[@]}" --model "$MODEL" --effort "$EFFORT"
 
 if [ "$MODE" = --print ]; then
   printf 'cd %s\n' "$ROOT"
+  if [ -n "$MAKE_DIR" ] && [ ! -d "$MAKE_DIR" ]; then
+    printf '(first: the worktree %s on %s, made from %s)\n' "$MAKE_DIR" "$MAKE_BRANCH" "$STORE"
+  fi
   printf 'claude'
   for a in "${CMD[@]:1}"; do
     case "$a" in -*) printf ' %s' "$a" ;; *) printf " '%s'" "$a" ;; esac
@@ -79,6 +161,11 @@ if [ "$MODE" = --print ]; then
   if [ ${#WAITING[@]} -gt 0 ]; then
     printf '\n%s would not start now. It waits on:\n' "$S"
     printf '  %s\n' "${WAITING[@]}"
+  fi
+  missing_dirs
+  if [ ${#MISSING[@]} -gt 0 ]; then
+    printf '\nNot there yet (an earlier session makes it):\n'
+    printf '  %s\n' "${MISSING[@]}"
   fi
   exit 0
 fi
@@ -98,7 +185,7 @@ if [ "$MODE" = --wait ]; then
     sleep 60
     pending
   done
-  printf '\a%s both are there; starting %s\n' "$(date +%H:%M)" "$S"
+  printf '\a%s nothing is waited on; starting %s\n' "$(date +%H:%M)" "$S"
 fi
 
 if [ ${#WAITING[@]} -gt 0 ]; then
@@ -106,6 +193,21 @@ if [ ${#WAITING[@]} -gt 0 ]; then
   printf '  %s\n' "${WAITING[@]}" >&2
   echo "To start it now and let it wait: launch $S --wait" >&2
   exit 1
+fi
+
+missing_dirs
+if [ ${#MISSING[@]} -gt 0 ]; then
+  echo "missing folder:" >&2
+  printf '  %s\n' "${MISSING[@]}" >&2
+  exit 1
+fi
+
+if [ -n "$MAKE_DIR" ] && [ ! -d "$MAKE_DIR" ]; then
+  if has_branch "$MAKE_BRANCH"; then
+    git worktree add "$MAKE_DIR" "$MAKE_BRANCH"
+  else
+    git worktree add -b "$MAKE_BRANCH" "$MAKE_DIR" "$STORE"
+  fi
 fi
 
 exec "${CMD[@]}"

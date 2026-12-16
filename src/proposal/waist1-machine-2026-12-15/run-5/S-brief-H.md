@@ -1,4 +1,4 @@
-DRAFT of 16 December, written before sitting 3 and not started. Before it is used: fill each `[SID: …]` from `R5/sitting-3-answers.md`; append `drafts/LAST-SECTION.md`; add `H1`, `H2`, `H3` to `R5/launch` (the worktree `path2/module` made by the launcher before H1, from the branch Sid merged onto; H2 and H3 with `--wait` on the part before); move it out of `drafts/`.
+Written on 16 December 2026, and made ready the same day after sitting 3 (`R5/sitting-3-answers.md`); not started.
 
 Three sessions, one after the other, each fresh, each started by the launcher (`launch H1`, `launch H2 --wait`, `launch H3 --wait`): H1 opus at xhigh; H2 fable at xhigh, with the `rama` and `rama-pitfalls` skills loaded before any Rama is read or written; H3 opus at xhigh. Each is sent `Read and execute src/proposal/waist1-machine-2026-12-15/run-5/S-brief-H.md, part H<n>`. Waits on: Sid's yes to `R4/H-design.md` with its note of 16 December; his number of tasks; builds A to G merged; A2's two parts done on `path2/act-door`. H2 and H3 each wait on the part before: the launcher starts one when the last commit on `path2/module` begins `H<n> done:`.
 
@@ -18,14 +18,29 @@ Work in this one session. Start no subagent.
 
 ## What Sid decided
 
-- [SID: yes to the design, or what he turned]
-- [SID: the number of tasks]
-- [SID: readers of the base: road A (later) or B (on every task now)]
-- [SID: the base's first owner: road (a) or (b), and the sign-in stamp
-  of the base's first acts]
-- [SID: the lend rule of `fix/store-confirmed-bugs`: taken out (S4's
-  named change N2) or kept]
-- [SID: where A to G were merged: `main`, or the branch he names]
+All of 16 December, sitting 3 (`R5/sitting-3-answers.md`; the laws'
+sixth pass):
+
+- **Yes to the design**, with `R5/H-design-note.md`, which stands
+  where it and `R4/H-design.md` differ. Read it whole before step 0.
+- **32 tasks**, as a setting of the launch and its default. The number
+  is written nowhere in the module's code.
+- **Readers of the base: road A.** The first build copies to every
+  task only what a gate reads. The readers' copy is later
+  (`R5/later.md`).
+- **The base's first owner: road (b).** She sends the base's first
+  acts herself, at deploy: her first key, unsigned, then her seat and
+  the base's first owner state, signed. Until the base's policy holds a
+  sign-in way, her acts in the base carry `:signed-in` with `:deploy`
+  as its verifier. It is a lock that closes once: the gate takes it
+  only in the base, only from the first owner, and only until the
+  policy has ever held a sign-in way (laws 16, 23, 31, 56).
+- **The lend rule of `fix/store-confirmed-bugs` is left out** (S4's
+  named change N2). S4's N1 is carried.
+- **A closed lane takes any voice** (law 20). **Only an owner gives to
+  everyone**, under the caps of 26 to 28 November, entry 7 (law 24).
+- **Builds A to G and the two fix branches are merged onto
+  `path2/store`**, not onto `main`. Your worktree is made from it.
 
 If one has no answer when you start, do the brief's step 0 and stop.
 
@@ -59,6 +74,17 @@ If one has no answer when you start, do the brief's step 0 and stop.
   with `--configOverrides` at the launch and again at every update,
   since an update does not inherit it. It cannot be raised through
   `worker.child.opts`. The same page answers open question 11.
+- **Four sentences more**, from `R5/faults-before-act-1.md`: a red
+  case under sentence 6, an act whose id was made for another lane; a
+  making act whose lane id is not the hash of its maker and its pick is
+  refused; a cover of one exact act is used up by the act it lets
+  through; a voice that names no ownership of hers is refused
+  (`R5/V-report.md`, its third check). Each is shown red once, as the
+  others.
+- **Where a build of B to F differs from these answers** (build C on a
+  voice in a closed lane, if it sorts a voice by what it is for), the
+  join holds the answer and the difference is a line for that build's
+  file, in your report.
 - **The machine.** Edition 4 may be frozen while you build. Your join
   takes B, C and F as they are on your branch; it follows no edition
   of its own.
@@ -68,7 +94,9 @@ If one has no answer when you start, do the brief's step 0 and stop.
 - **H1** (opus, xhigh): the brief's step 0 and step 2, the seam and
   the join, pure. Its judge runs: brief G's harness on your step
   (sentence 15). It also runs the harness's sentence for the act door
-  at A's last commit.
+  at A's last commit, after the one change `R5/A2-report.md` names
+  ("The harness": `a_door.clj` reads a var that A2 removed), made in
+  your own worktree.
 - **H2** (fable, xhigh): steps 3, 4, 5 and 7: the tables, the two
   gates, the door's read, the second run. Sentences 1 to 8, 11 to 14,
   16 to 21.
@@ -90,3 +118,30 @@ commit whose message begins `H<n> done:`.
   act 1, by a fresh session of another model (`R3/ROADMAP.md`, the cut
   of 16 December); each last reply says so.
 - Your last reply, in at most 15 lines, as the brief says.
+
+## What not to touch
+
+- `path2/act-door`, `path2/callers` and the worktrees of builds B to G:
+  a change one of them needs is a line of your report. `proofs/Machine`
+  and the core: the machine's run works there.
+- `proofs/LAWS.md` and `proofs/PASS-3.md`: no session writes a law or
+  answers a question. No "Decisions of …" section of
+  `src-store/README.md`.
+- The files, branches and worktrees of every other session. A change
+  that another session's file needs is reported, not made.
+- Other sessions commit on `main` while you work. Before a commit
+  there read `git log --oneline -3` and `git status --short`, and put
+  your path in the commit itself: `git add -- <path> && git commit -m
+  "…" -- <path>`. No push, no merge, no attribution line of any kind.
+- No `rm`, `rmdir`, `unlink`, `git checkout`, `git restore`, `git
+  reset`, `git clean`, `git branch -d` or `-D`, `git stash drop` or
+  `clear`. Sid's settings ask about each, and this session refuses what
+  they would ask, so such a command stops your step. A scratch file is
+  left or written over. Nothing you want kept goes under `/tmp`.
+- The shell is zsh: an unquoted variable is not split into words. A
+  proof that needs a cluster runs behind the one lock, with `flock`:
+  `src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock`.
+  Edit no source while a sequence of proofs still has one to start.
+  Never open a file under a `runs/` folder whose name begins `raw-`.
+  Never read `src/app/server/env.clj` or a `.env` file; name an
+  environment symbol, never its value.

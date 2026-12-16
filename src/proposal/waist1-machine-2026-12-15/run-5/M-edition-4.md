@@ -1,6 +1,6 @@
-DRAFT of 16 December, written before sitting 3 and not started. Before it is used: fill each `[SID: …]` from `R5/sitting-3-answers.md`; append `drafts/LAST-SECTION.md`; add `M1` and `M2` to `R5/launch` (M2 with `--wait` on the freeze's commit id at the top of `R5/START.md`); move it out of `drafts/`. Since the cut of 16 December (`R3/ROADMAP.md`, "16 December: the gate cut in two") this run holds nothing on act 1's road: its targets are the line before the second person.
+Written on 16 December 2026, and made ready the same day after sitting 3 (`R5/sitting-3-answers.md`); not started. Since the cut of 16 December (`R3/ROADMAP.md`, "16 December: the gate cut in two") this run holds nothing on act 1's road: its targets are the line before the second person.
 
-Runner: opus, high. Workers: the model and effort each step names. Two runners, each started by the launcher: `launch M1`, then `launch M2 --wait`. M1's line: `Read and execute src/proposal/waist1-machine-2026-12-15/run-5/M-edition-4.md, stages 0 and 1.` M2's line: `Read and execute …/run-5/M-edition-4.md, stages 2 to 6. Use a workflow for stage 3, up to [SID: the number] agents.` Waits on: Sid's answers on the base's first owner and on K318, written into `proofs/LAWS.md` (its sixth pass). Runs beside run 5's store sessions.
+Runner: opus, high. Workers: the model and effort each step names. Two runners, each started by the launcher: `launch M1`, then `launch M2 --wait`. M1's line: `Read and execute src/proposal/waist1-machine-2026-12-15/run-5/M-edition-4.md, stages 0 and 1.` M2's line: `Read and execute …/run-5/M-edition-4.md, stages 2 to 6. Use a workflow for stage 3, up to 60 agents.` Waits on: Sid's answers on the base's first owner and on K318, written into `proofs/LAWS.md` (its sixth pass). Runs beside run 5's store sessions.
 
 # The core's fourth edition
 
@@ -31,11 +31,35 @@ rules 1 to 14, its stages 0 to 6, "The runner", "What not to touch" and
 
 ## What Sid decided for this run
 
-- [SID: the base's first owner: road (a) or (b) of `R4/shapes.md`, F1]
-- [SID: K318: whose bytes an agent's upload on a lend erases]
-- [SID: a voice in a closed lane: taken, or refused (law 20, K341)]
-- [SID: the runner's three picks of run 4 (`R4/MORNING.md`, section 8)
-  stand, or which is turned]
+All of 16 December, sitting 3 (`R5/sitting-3-answers.md`; the laws'
+sixth pass):
+
+- **The base's first owner: road (b)** (laws 16, 23, 31, 56). She sends
+  the base's first acts herself, at deploy: her first key, unsigned,
+  then her seat and the base's first owner state, signed with that key.
+  Until the base's policy holds a sign-in way, her acts in the base
+  carry a sign-in outcome that names the deploy in place of a sign-in
+  way. It is a lock that closes once: taken only in the base, only
+  from the first owner, and only until the policy has ever held a
+  sign-in way. `:system` sends nothing.
+- **K318: the person whose agent it is** is the writer of bytes that an
+  agent uploads (law 47). A run's bytes stay with the person at the
+  root of its lend.
+- **A voice in a closed lane is taken** (law 20). A voice by itself
+  changes nothing; the act it is for is what is judged. K341's
+  statement is said again, and the core no longer sorts a voice by what
+  it is for. A closed lane also takes the narrowing of a permission
+  (K321).
+- **`:based-on`** is per act, outside the content, and a map from an id
+  to a whole number (law 39; K348).
+- **Giving to everyone** is apart from the right to give: until a
+  permission can carry it, only an owner gives to everyone (law 24).
+  The core has no party that is everyone; the cause map says how it
+  gains one.
+- **A session's lines, each for the cause map:** a cover of one exact
+  act is used up by the act it lets through (26 to 28 November,
+  entry 1); the runner's three picks of run 4 (`R4/MORNING.md`,
+  section 8) stand.
 - 16 December: a fault found after the freeze holds act 1 only if one
   person and her agents reach it and it wrongly takes an act or touches
   a stored form (`R3/ROADMAP.md`, the cut).
@@ -45,6 +69,9 @@ answer for the first two, stop at stage 0 and say so.
 
 ## What exists, beyond run 4's list
 
+- `R5/sitting-3-answers.md`, "For the core's fourth edition", and
+  `R5/faults-before-act-1.md`: which of run 4's faults hold act 1 and
+  where each mend goes. None of them waits on this run.
 - `R4/next-edition.md`: the 27 lines of changes the frozen core needs.
 - `R3/ledger.md`, "Run 4's rows" (K316 to K350), each with its mark.
 - `R4/lawscheck-report.md`: the 10 proved false, and each stuck
@@ -116,7 +143,9 @@ Each is from `R4/costs.md`. Each names what the run records.
 - *The mend* (opus, max; 60 minutes), then *the readers* (fable at
   high; neon at xhigh, one run), then change 2.
 - *Freeze*: one commit of `Core.lean`, `LawsDefs.lean`, `Reached.lean`,
-  `Contract.lean`, `NextAct.lean` and `Edition4Pairs.lean`.
+  `Contract.lean`, `NextAct.lean` and `Edition4Pairs.lean`. M1 then
+  commits `R5/START.md` on `main` with `Frozen: <that commit's id>` as
+  its first line: the launcher starts M2 on that line.
 
 **Stage 3 (M2).** As run 4, by change 3. The four statements whose
 mend is the statement's (K337, K339, K342, K343) are said again as the
@@ -157,3 +186,30 @@ counts in two kinds; every fault found after the freeze with whether
 one person and her agents reach it and whether it wrongly takes an act
 or touches a stored form; the costs; what is left for an edition 5; and
 the points that are his, by ledger id.
+
+## What not to touch
+
+- `path2/act-door`, `path2/module` and `path2/callers`, and their
+  worktrees: run 5's store sessions work there. The builds B to F are
+  touched only in their two rounds, each in its own worktree.
+- `proofs/LAWS.md` and `proofs/PASS-3.md`: no session writes a law or
+  answers a question. No "Decisions of …" section of
+  `src-store/README.md`.
+- The files, branches and worktrees of every other session. A change
+  that another session's file needs is reported, not made.
+- Other sessions commit on `main` while you work. Before a commit
+  there read `git log --oneline -3` and `git status --short`, and put
+  your path in the commit itself: `git add -- <path> && git commit -m
+  "…" -- <path>`. No push, no merge, no attribution line of any kind.
+- No `rm`, `rmdir`, `unlink`, `git checkout`, `git restore`, `git
+  reset`, `git clean`, `git branch -d` or `-D`, `git stash drop` or
+  `clear`. Sid's settings ask about each, and this session refuses what
+  they would ask, so such a command stops your step. A scratch file is
+  left or written over. Nothing you want kept goes under `/tmp`.
+- The shell is zsh: an unquoted variable is not split into words. A
+  proof that needs a cluster runs behind the one lock, with `flock`:
+  `src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock`.
+  Edit no source while a sequence of proofs still has one to start.
+  Never open a file under a `runs/` folder whose name begins `raw-`.
+  Never read `src/app/server/env.clj` or a `.env` file; name an
+  environment symbol, never its value.

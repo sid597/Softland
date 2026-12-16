@@ -18,7 +18,10 @@ Work in this one session. Start no subagent.
 
 ## What Sid decided
 
-- [SID: the number of tasks]
+- 32 tasks (16 December, sitting 3, C1), given as a setting of the
+  launch. The memory outside the heap is set at the launch and again
+  at every update (`R4/night/two-nodes.md`; `R5/later.md`, "Steps of
+  a deploy").
 - [SID: B8: what `run end` does to what a run lent]
 - [SID: whether three machines, three copies and backups apply to the
   first experiment]
