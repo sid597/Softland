@@ -138,16 +138,45 @@
 
 ;; ---------------------------------------------------------------- digests
 
+(def ^:private stem
+  "68 UTF-16 units, a quote, a new line and a letter outside the first plane
+  among them: two texts that start with it are alike past the 64 characters
+  that a made text keeps as its prefix, so their order is read piece by
+  piece (`softland.store.door.text`)."
+  (str (apply str (repeat 30 "s")) "\"q\"\n日本😀" (apply str (repeat 30 "t"))))
+
 (def ^:private fixed-act
   "An act that holds a value of each class the form takes, for the
-  literals that pin the bytes kept for good (B4)."
+  literals that pin the bytes kept for good (B4); and collections inside a
+  set and as keys of a map, whose texts are made as pieces and sorted, each
+  alike to another past the 64th character (RA2, Break 2). The first set
+  ends one vector in U+1F600, two UTF-16 units from D83D, and the other in
+  U+FF61: by UTF-16 units the first comes first, by code points the second."
   {:version 1 :who asha :lane lane :pick (u 2) :place [:part :notes]
    :stands-on [(u 3)] :based-on {(u 61) 41}
    :facts [{:e :note-17 :k :title :v "Groceries, \"Friday\"\n日本 😀" :replaces (u 60)}
            {:e :note-17 :k :each
             :v [nil true false "" :word :ns/word (u 7) -42 Long/MAX_VALUE 12345678901234567890N
-                (biginteger -98765432109876543210N) 2.0E23 -0.5 0.1 1.500M -2E+70M #{2 1 "b" "a"} {:b [2] :a {nil 1}}]}]
+                (biginteger -98765432109876543210N) 2.0E23 -0.5 0.1 1.500M -2E+70M #{2 1 "b" "a"} {:b [2] :a {nil 1}}
+                #{[(str stem "｡")] [(str stem "😀")]}
+                #{#{(str stem "b") 1} #{(str stem "a")}}
+                #{{:k (str stem "b") :j stem} {:k (str stem "a") :j stem}}
+                {{:k (str stem "b")} 4 [(str stem "b")] 2 {:k (str stem "a")} 3 [(str stem "a")] 1}]}]
    :ends []})
+
+(def ^:private fixed-other
+  "A thing that no gate takes, for the literals that pin the bytes of what
+  a gate refuses and keeps the digest of (RA2, Break 2): a list, a symbol, a
+  ratio, bytes, not-a-number, infinity and two keywords that do not read
+  back, each where the walk writes it as it meets it, and inside a set or a
+  key, where its text is made as pieces and sorted."
+  {:version 1 :who asha :lane lane :pick (u 2) :place [:part :notes] :stands-on [(u 3)]
+   :facts [{:e :note-17 :k :each
+            :v [(list 1 "a") 'a-symbol 1/3 (byte-array [0 1 -1]) Double/NaN Double/NEGATIVE_INFINITY
+                (keyword nil "a/b") (keyword "a b")
+                #{(list (str stem "b")) (list (str stem "a"))}
+                #{[(str stem "a") (byte-array [2 3])] [(str stem "a") (byte-array [2])]}
+                {[(str stem "a") 'x] 1 [(str stem "a") 1/3] 2 [(str stem "a") Double/NaN (keyword nil "c/d")] 3}]}]})
 
 (def ^:private rfc-8032-key
   "The secret key of RFC 8032's first test of Ed25519 (section 7.1), as the
@@ -165,7 +194,7 @@
                 (.update message)))))
 
 (def ^:private digest-cases
-  [["The bytes kept for good are held to literals (B4): the base's id; her act's id; the one text of a fixed act that holds a value of each class, its law 54 digest and its content digest; the signature of RFC 8032's first test, by the JDK; and the signature of that act's digest by the RFC's first key, which the door's check takes under the RFC's public key. A change to the words an id is made from, to the hash, to the text of a part, or to the JVM's Ed25519 fails here."
+  [["The bytes kept for good are held to literals (B4): the base's id; her act's id; the one text of a fixed act that holds a value of each class, and collections inside a set and as keys of a map that are alike past their 64th character, its law 54 digest and its content digest; the signature of RFC 8032's first test, by the JDK; the signature of that act's digest by the RFC's first key, which the door's check takes under the RFC's public key; and the one text and the law 54 digest of a thing that no gate takes, which holds a list, a symbol, a ratio, bytes, not-a-number and keywords that do not read back, as the walk meets them and inside a set or a key (RA2, Break 2), which the door turns away. A change to the words an id is made from, to the hash, to the text of a part on either path by which it is written, to the order of a set or a map, or to the JVM's Ed25519 fails here."
     (fn []
       (let [ready (through-the-door fixed-act)
             sig (rfc-8032-signature (digest/digest fixed-act))]
@@ -176,15 +205,21 @@
          (digest/content-hex fixed-act)
          (rfc-8032-signature (byte-array 0))
          sig
-         (signature/fault (:public rfc-8032-key) (digest/digest fixed-act) {:key (u 71) :bytes sig})]))
+         (signature/fault (:public rfc-8032-key) (digest/digest fixed-act) {:key (u 71) :bytes sig})
+         (text/text (digest/what-was-sent fixed-other))
+         (digest/hex-of fixed-other)
+         (word-of (through-the-door fixed-other))]))
     ["854baadd-043a-8101-a02d-6512de3ba73c"
      "e2a6cc9a-965b-8c4f-a6f2-6b4fcc1ba36f"
-     "{:based-on {#uuid \"00000000-0000-0000-0000-00000000003d\" 41} :ends [] :facts [{:e :note-17 :k :title :replaces #uuid \"00000000-0000-0000-0000-00000000003c\" :v \"Groceries, \\\"Friday\\\"\\n日本 😀\"} {:e :note-17 :k :each :v [nil true false \"\" :word :ns/word #uuid \"00000000-0000-0000-0000-000000000007\" -42 9223372036854775807 12345678901234567890N -98765432109876543210N 2.0E23 -0.5 0.1 1.5M -2E+70M #{\"a\" \"b\" 1 2} {:a {nil 1} :b [2]}]}] :lane #uuid \"85548ac1-603d-83f5-adba-c8e0ca195662\" :pick #uuid \"00000000-0000-0000-0000-000000000002\" :place [:part :notes] :stands-on [#uuid \"00000000-0000-0000-0000-000000000003\"] :version 1 :who :person.asha}"
-     "3f699f332e84c1991b8421d746d5337c36eb949c4b834c32ba9b7be4666bfcd4"
-     "65c3cbb3500f35f82df06f86dc8e7c5eee281b67f9b199a293fe3307724d430d"
+     "{:based-on {#uuid \"00000000-0000-0000-0000-00000000003d\" 41} :ends [] :facts [{:e :note-17 :k :title :replaces #uuid \"00000000-0000-0000-0000-00000000003c\" :v \"Groceries, \\\"Friday\\\"\\n日本 😀\"} {:e :note-17 :k :each :v [nil true false \"\" :word :ns/word #uuid \"00000000-0000-0000-0000-000000000007\" -42 9223372036854775807 12345678901234567890N -98765432109876543210N 2.0E23 -0.5 0.1 1.5M -2E+70M #{\"a\" \"b\" 1 2} {:a {nil 1} :b [2]} #{[\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttt😀\"] [\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttt｡\"]} #{#{\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\"} #{\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀ttttttttttttttttttttttttttttttb\" 1}} #{{:j \"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttt\" :k \"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\"} {:j \"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttt\" :k \"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀ttttttttttttttttttttttttttttttb\"}} {[\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\"] 1 [\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀ttttttttttttttttttttttttttttttb\"] 2 {:k \"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\"} 3 {:k \"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀ttttttttttttttttttttttttttttttb\"} 4}]}] :lane #uuid \"85548ac1-603d-83f5-adba-c8e0ca195662\" :pick #uuid \"00000000-0000-0000-0000-000000000002\" :place [:part :notes] :stands-on [#uuid \"00000000-0000-0000-0000-000000000003\"] :version 1 :who :person.asha}"
+     "cbbff61adf1f761e1219c85594fe241bda7dd7f092dc9a89a303926b0652a71e"
+     "89d3eef2e98f29afa7ec6aadfc9696e036e9bd3ffde7330a333a5829335a9b59"
      "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
-     "ac339e2a8b5763beb3ab6389d95c93791f53b5c47063bebd76cea89be8ef61767e4f021721637ea7a21c226dd55ead223a3cc8e64e60c5c29940faaa5174e000"
-     nil]]
+     "40858da137b57eca315d059610ce964205f368c115491c5a6235821ebbee8a82c032d8b522790016483ac25e9714ee4f18872314c2a174566bd6a18d92c56c0f"
+     nil
+     "{:facts [{:e :note-17 :k :each :v [(1 \"a\") #other clojure.lang.Symbol #other clojure.lang.Ratio #bytes 3 \"0001ff\" #double \"NaN\" #double \"-Infinity\" #keyword nil \"a/b\" #keyword nil \"a b\" #{(\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\") (\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀ttttttttttttttttttttttttttttttb\")} #{[\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\" #bytes 1 \"02\"] [\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\" #bytes 2 \"0203\"]} {[\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\" #double \"NaN\" #keyword nil \"c/d\"] 3 [\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\" #other clojure.lang.Ratio] 2 [\"ssssssssssssssssssssssssssssss\\\"q\\\"\\n日本😀tttttttttttttttttttttttttttttta\" #other clojure.lang.Symbol] 1}]}] :lane #uuid \"85548ac1-603d-83f5-adba-c8e0ca195662\" :pick #uuid \"00000000-0000-0000-0000-000000000002\" :place [:part :notes] :stands-on [#uuid \"00000000-0000-0000-0000-000000000003\"] :version 1 :who :person.asha}"
+     "c5be17bbdaed0d44f20bd2bab7f0fc9dbc6954b7fc9fcb439b79f1112678360c"
+     {:could-not :read-the-act}]]
 
    ["The text of a double is the JVM's Double/toString, which since JDK 19 is the shortest text that reads back as the same double; the store requires JDK 21 or later (src-store/README.md), this JVM is one, and these texts are pinned (sitting 3, A2's line 8): 2.0E23, which a JDK before 19 writes 1.9999999999999998E23; 8.41E21; the least double and the least normal one; the greatest; 2^63 and 2^53 + 1, which reads as 2^53; and negative zero, which the text writes as 0.0."
     (fn []
@@ -419,7 +454,16 @@
                       (assoc her-act :facts [(row (apply str (repeat (- (:thing-bytes ceilings/ceilings) 1000) "b")))])]}))
 
 (def ^:private ceiling-cases
-  [["[A 18] A thing over a ceiling (bytes, parts, depth, entries of :facts, :stands-on, :ends or :based-on, id length, the length of a keyword in a value, bits of a number, zeros of a decimal) is turned away with nothing appended and no digest taken."
+  [["The numbers are held to literals, so a change to one fails here (RA2, Break 2; a ceiling cannot be lowered while an edition that took more is read, law 49): the eleven ceilings, :facts, :stands-on and :ends 1,024, :based-on 4,096, :depth 260, :id-text 256, :token-text 65,536, :number-bits 256, :trailing-zeros 64, :parts 65,536 and :thing-bytes 25,165,824, 24 MiB; :value-bytes 1,048,576 and :act-bytes 18,874,368; and the pacing's two, 64 of each of its two kinds in a window and 8,192 bytes for a thing of either (Sid, 16 December 2026, on R5/A2-read.md questions 1 to 3)."
+    (fn [] [ceilings/ceilings ceilings/ceiling-order declaration/text-ceilings pacing/free-pace pacing/free-bytes])
+    [{:facts 1024 :stands-on 1024 :ends 1024 :based-on 4096 :depth 260 :id-text 256 :token-text 65536
+      :number-bits 256 :trailing-zeros 64 :parts 65536 :thing-bytes 25165824}
+     [:facts :stands-on :ends :based-on :depth :id-text :token-text :number-bits :trailing-zeros :parts :thing-bytes]
+     {:value-bytes 1048576 :act-bytes 18874368}
+     {:takes-away 64 :i-am-here 64}
+     8192]]
+
+   ["[A 18] A thing over a ceiling (bytes, parts, depth, entries of :facts, :stands-on, :ends or :based-on, id length, the length of a keyword in a value, bits of a number, zeros of a decimal) is turned away with nothing appended and no digest taken."
     (fn []
       (let [each (over-each)]
         (into {}
@@ -518,10 +562,11 @@
               things)))
     (vec (repeat 4 [:appended true]))]
 
-   ["The bytes that the ceilings count are never fewer than the bytes of the thing's one text, so a thing within the bytes ceiling has a text within it: with the ceiling set one byte below the text, each of these is over it. A double, written in up to 24 characters; a decimal, counted by its digits before its zeros go; a big whole number; a text of quotes and new lines, each written as two; false; a keyword of letters of three bytes; a map, a set and a vector; a ratio and a symbol, which the text writes as #other and the name of their class."
+   ["The bytes that the ceilings count are never fewer than the bytes of the thing's one text, so a thing within the bytes ceiling has a text within it: with the ceiling set one byte below the text, each of these is over it. A double, written in up to 24 characters, and 64 doubles of 24 characters each, more than the spaces and brackets that the walk counts beside them, so a double counted 23 fails here; a decimal, counted by its digits before its zeros go; a big whole number; a text of quotes and new lines, each written as two; false; a keyword of letters of three bytes; a map, a set and a vector; a ratio and a symbol, which the text writes as #other and the name of their class."
     (fn []
       (let [one (fn [v] (assoc her-act :facts [{:e :n :k :t :v v}]))
             things [(one [-2.2250738585072014E-308 1.0E-300 -1.7976931348623157E308])
+                    (one (vec (repeat 64 -2.2250738585072014E-308)))
                     (one [(BigDecimal. (.pow BigInteger/TEN 64)) -1.5E-2147483000M 123456789.987654321M])
                     (one (.negate (.shiftLeft BigInteger/ONE 200)))
                     (one (apply str (repeat 1000 "\"\n")))
@@ -534,7 +579,7 @@
                                (with-redefs [ceilings/ceilings (assoc ceilings/ceilings :thing-bytes (dec text-bytes))]
                                  (ceilings/over x))))]
         (mapv over-one-below things)))
-    (vec (repeat 8 :thing-bytes))]])
+    (vec (repeat 9 :thing-bytes))]])
 
 ;; ---------------------------------------------------------------- standing
 
