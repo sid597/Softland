@@ -229,21 +229,24 @@ theorem startBacked_iff {t : Table} {a : Act} {started : List Item} {sent : List
 
 theorem startBacked_shapeOk {t : Table} {a : Act} {started : List Item} {sent : List Sent}
     {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
-    {roots : List (Id × Nat)} (h : startBacked t a started sent ended now si st outside roots = true) :
+    {roots : List (Id × Nat)} {ln : LineOf}
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
     shapeOk t st = true :=
   (startBacked_iff.mp h).2.1
 
 theorem startBacked_payloadOk {t : Table} {a : Act} {started : List Item} {sent : List Sent}
     {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
-    {roots : List (Id × Nat)} (h : startBacked t a started sent ended now si st outside roots = true) :
-    payloadOk t a started ended si st = true :=
-  (startBacked_iff.mp h).2.2.2.1
+    {roots : List (Id × Nat)} {ln : LineOf}
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
+    payloadOk t a started ended si st ln = true :=
+  (startBacked_iff.mp h).2.2.2.2.1
 
 theorem startBacked_starterOk {t : Table} {a : Act} {started : List Item} {sent : List Sent}
     {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
-    {roots : List (Id × Nat)} (h : startBacked t a started sent ended now si st outside roots = true) :
-    starterOk t a started sent ended now si st outside roots = true :=
-  (startBacked_iff.mp h).2.2.2.2
+    {roots : List (Id × Nat)} {ln : LineOf}
+    (h : startBacked t a started sent ended now si st outside roots ln = true) :
+    starterOk t a started sent ended now si st outside roots ln = true :=
+  (startBacked_iff.mp h).2.2.2.2.2
 
 /-- What a start's shape says, by how its kind lasts. -/
 theorem shapeOk_iff {t : Table} {st : Start} :
@@ -259,7 +262,8 @@ theorem shapeOk_iff {t : Table} {st : Start} :
 /-- A start that hangs lasts while its source does. -/
 theorem startBacked_hangs {t : Table} {a : Act} {started : List Item} {sent : List Sent}
     {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
-    {roots : List (Id × Nat)} (h : startBacked t a started sent ended now si st outside roots = true)
+    {roots : List (Id × Nat)} {ln : LineOf}
+    (h : startBacked t a started sent ended now si st outside roots ln = true)
     (hh : st.hangs = true) : (t.entry st.kind).lasts = .whileSource := by
   have := shapeOk_iff.mp (startBacked_shapeOk h)
   rcases this with h1 | h1 | h1
@@ -446,26 +450,102 @@ theorem Backed_iff {a : Act} {started : List Item} {sent : List Sent} {ended : L
 
 theorem Backed_placed {a : Act} {started : List Item} {sent : List Sent} {ended : List Id}
     {now : Stamp} {si : SignIns} {t : Table} {outside : List Id} {roots : List (Id × Nat)}
-    (h : Backed a started sent ended now si t outside roots = true) : placed t a started = true :=
+    {ln : LineOf} (h : Backed a started sent ended now si t outside roots ln = true) : placed t a started = true :=
   (Backed_iff.mp h).1
 
 theorem Backed_starts {a : Act} {started : List Item} {sent : List Sent} {ended : List Id}
     {now : Stamp} {si : SignIns} {t : Table} {outside : List Id} {roots : List (Id × Nat)}
-    (h : Backed a started sent ended now si t outside roots = true) :
-    ∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots = true :=
-  (Backed_iff.mp h).2.2.2.2.2.2.2.1
+    {ln : LineOf} (h : Backed a started sent ended now si t outside roots ln = true) :
+    ∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots ln = true :=
+  (Backed_iff.mp h).2.2.2.2.2.2.2.2.1
 
 theorem Backed_ends {a : Act} {started : List Item} {sent : List Sent} {ended : List Id}
     {now : Stamp} {si : SignIns} {t : Table} {outside : List Id} {roots : List (Id × Nat)}
-    (h : Backed a started sent ended now si t outside roots = true) :
+    {ln : LineOf} (h : Backed a started sent ended now si t outside roots ln = true) :
     ∀ e ∈ a.ends, endBacked t a started sent ended now e = true :=
-  (Backed_iff.mp h).2.2.2.2.2.2.2.2
+  (Backed_iff.mp h).2.2.2.2.2.2.2.2.2
 
 theorem Backed_signed_in {a : Act} {started : List Item} {sent : List Sent} {ended : List Id}
     {now : Stamp} {si : SignIns} {t : Table} {outside : List Id} {roots : List (Id × Nat)}
-    (h : Backed a started sent ended now si t outside roots = true) :
-    ((t.causes && a.sender.who.isReaction) || si.ways.contains a.sender.verifier) = true :=
-  (Backed_iff.mp h).2.2.1
+    {ln : LineOf} (h : Backed a started sent ended now si t outside roots ln = true) :
+    ((t.causes && a.sender.who.isReaction) ||
+      (if a.sender.deploy then
+         si.deployOpen &&
+           ((si.firstOwner.isNone && firstKey a started ended) ||
+             si.firstOwner == some a.sender.who)
+       else si.ways.contains a.sender.verifier)) = true :=
+  (Backed_iff.mp h).2.2.2.1
+
+/-- **Restated (run 5, change 2).** A backed act that is not sent with the
+deploy's outcome is a reaction or came through a sign-in way of the policy.
+Run 4's statement, without `hd`, is false of edition 4: an act sent with the
+deploy's outcome while the lock is open needs no sign-in way (laws 23, 31;
+`Backed_deploy`). -/
+theorem Backed_signed_in_of_notDeploy {a : Act} {started : List Item} {sent : List Sent}
+    {ended : List Id} {now : Stamp} {si : SignIns} {t : Table} {outside : List Id}
+    {roots : List (Id × Nat)} {ln : LineOf}
+    (h : Backed a started sent ended now si t outside roots ln = true)
+    (hd : a.sender.deploy = false) :
+    ((t.causes && a.sender.who.isReaction) || si.ways.contains a.sender.verifier) = true := by
+  have := Backed_signed_in h; simpa [hd] using this
+
+/-- **New (run 5).** A backed act sent with the deploy's outcome that is not a
+reaction finds the lock open, and is the first key while no first owner
+stands, or is the first owner's (laws 23, 31). -/
+theorem Backed_deploy {a : Act} {started : List Item} {sent : List Sent}
+    {ended : List Id} {now : Stamp} {si : SignIns} {t : Table} {outside : List Id}
+    {roots : List (Id × Nat)} {ln : LineOf}
+    (h : Backed a started sent ended now si t outside roots ln = true)
+    (hd : a.sender.deploy = true) (hr : (t.causes && a.sender.who.isReaction) = false) :
+    si.deployOpen = true ∧
+      ((si.firstOwner.isNone && firstKey a started ended) || si.firstOwner == some a.sender.who)
+        = true := by
+  have := Backed_signed_in h; simp only [hd, hr, if_true, Bool.false_or] at this
+  simpa [Bool.and_eq_true] using this
+
+/-! ## `tBacked` -/
+
+/-- **New (run 5, change 2).** What takes T, in its parts (laws 17, 52, 53):
+an owner state stands; the act stands on it, or need not; it starts no voice;
+every voice it stands on names its content (and the state, as the table says)
+and hangs on a seat of that state; and the seats' persons win, or the silence
+removes. -/
+theorem tBacked_iff {t : Table} {a : Act} {started : List Item} {sent : List Sent} {now : Stamp} :
+    tBacked t a started sent now = true ↔
+      ∃ sid os, ownerState started = some (sid, os) ∧
+        (a.standsOn.contains sid || !(t.tActsOnState || (startsState a).isSome)) = true ∧
+        (a.starts.all (fun st => st.kind != .voice)) = true ∧
+        (((a.standsOn.filterMap (find started)).filter (fun it => it.kind == .voice)).all
+          (fun v =>
+            (match v.payload with
+             | .names c' under =>
+               c' == contentOf a &&
+                 (if t.voiceKeepsState then
+                    !(t.voiceDiesWithState && os.voiceDiesWithState) || under == some sid
+                  else under == (if a.standsOn.contains sid then some sid else none))
+             | _ => false) &&
+            v.src.any (fun o => os.seats.any (fun s => s.id == o)))) = true ∧
+        (os.family.wins (os.personsOf
+            (((a.standsOn.filterMap (find started)).filter (fun it => it.kind == .voice)).filterMap
+              (·.src))) ||
+          bySilence t a started sent now os (os.personsOf
+            (((a.standsOn.filterMap (find started)).filter (fun it => it.kind == .voice)).filterMap
+              (·.src)))) = true := by
+  unfold tBacked
+  cases h : ownerState started with
+  | none => simp
+  | some p =>
+    obtain ⟨sid, os⟩ := p
+    simp only [Bool.and_eq_true, Option.some.injEq, Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩; exact ⟨sid, os, ⟨rfl, rfl⟩, h1, h2, h3, h4⟩
+    · rintro ⟨_, _, ⟨rfl, rfl⟩, h1, h2, h3, h4⟩; exact ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩
+
+/-- **New (run 5).** What takes T needs an owner state. -/
+theorem tBacked_ownerState {t : Table} {a : Act} {started : List Item} {sent : List Sent}
+    {now : Stamp} (h : tBacked t a started sent now = true) : (ownerState started).isSome = true := by
+  obtain ⟨sid, os, hs, -⟩ := tBacked_iff.mp h
+  rw [hs]; rfl
 
 /-! ## `refuser` -/
 
@@ -812,7 +892,7 @@ theorem judge_congr_base {t : Table} {b₁ b₂ : BaseRecord} {s : State} {a : A
     (h : ∀ n ≤ (judgingPoint t s a).base, b₁.at n = b₂.at n) :
     judge t b₁ s a = judge t b₂ s a := by
   have hp : polOf t b₁ s a = polOf t b₂ s a := by
-    unfold polOf nowOf; rw [judgingPoint_idsOf]; exact h _ (Nat.le_refl _)
+    unfold polOf nowOf; rw [judgingPoint_idsOf, h _ (Nat.le_refl _)]
   have hs : siOf t b₁ s a = siOf t b₂ s a := by
     unfold siOf nowOf; rw [judgingPoint_idsOf, idsOf_stamp]
     split

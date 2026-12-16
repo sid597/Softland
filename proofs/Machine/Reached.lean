@@ -223,6 +223,49 @@ who owns, one seat a person). Every reached state is well made: D's
 def everyReachedStateIsWellMade (t : Table) : Prop :=
   ∀ s, Reached t s → s.wellMade = true
 
+/-! ### Stated in run 5, stage 1, change 2 (what the ten tries' proofs lack)
+
+Each is a part of a well-made state, or a fact of the record, said on its own
+so that a prover can ask for it by name. Their proofs, where given, are in
+`Proofs/Ed4/`; `R5/contract-report.md` says which. -/
+
+/-- (J, laws 2 and 54) The ids of a reached state's started items differ. -/
+def startedIdsDiffer (t : Table) : Prop :=
+  ∀ s, Reached t s → distinct (s.started.map (·.id)) = true
+
+/-- (J, laws 39 and 53) Every ended id of a reached state is the id of a
+started item, and that item is not a row: a row is replaced, never ended. -/
+def everyEndedIdIsOfAStartedItemNotARow (t : Table) : Prop :=
+  ∀ s, Reached t s → ∀ e ∈ s.ended, ∃ it ∈ s.started, it.id = e ∧ it.kind ≠ .row
+
+/-- (T, laws 1, 2, 54) Every item a reached line has started was started by an
+act its record keeps as taken. -/
+def everyStartedItemHasItsTakenAct (t : Table) : Prop :=
+  ∀ b l, (ReachedBase t b l ∨ ReachedLane t b l) → ∀ it ∈ l.state.started,
+    ∃ j ∈ l.record, j.verdict = .taken ∧ j.act.starts.any (·.id == it.id) = true
+
+/-- (D, law 25, C2, C3) What hangs in a reached state hangs on an item started
+before it, and that item is an ownership, a given, a lent, a hand (for a lent
+piece) or a right to make lanes (`hangsOnEarlier`); claimed for `Table.v5`. -/
+def whatHangsHangsOnAnEarlierSource (t : Table) : Prop :=
+  ∀ s, Reached t s → hangsOnEarlier s.started [] = true
+
+/-- (Laws 17, 18) The owner state of a reached state says who owns: its seats
+are the live ownerships (`State.ownersAsSaid`), a theorem where
+`everyReachedStateIsWellMade` holds. -/
+def everyReachedStateHasItsOwnersAsSaid (t : Table) : Prop :=
+  ∀ s, Reached t s → s.ownersAsSaid = true
+
+/-- (Laws 17, 55) An ownership started in a reached state sits beside an owner
+state: the act that starts the first ownership starts its owner state. -/
+def anOwnershipSitsBesideAnOwnerState (t : Table) : Prop :=
+  ∀ s, Reached t s → s.started.any (·.kind == .ownership) = true →
+    (ownerState s.started).isSome = true
+
+/-- (§7, law 59; K339) A voice of a reached state sits in no slot. -/
+def voicesSitInNoSlot (t : Table) : Prop :=
+  ∀ s, Reached t s → ∀ it ∈ s.started, it.kind = .voice → it.slot = none
+
 /-! ## Proved: the first states are reached -/
 
 /-- **(Edition 4)** The empty base is reached. -/

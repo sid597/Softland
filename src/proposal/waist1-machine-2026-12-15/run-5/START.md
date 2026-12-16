@@ -188,3 +188,53 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
     redone on `Table.v5` and an invariant (an ownership in `started` sits
     beside an owner state), for `Proofs/Ed4/`. Rule slips (`cp`, one
     `sed -i`) in scratch only.
+  - `aVoiceIsUsedUpByTheActItLetsThrough` (D, K339): the old text is
+    still false (one row written under two act ids, both taken: a row
+    cites no voice, so D7's mend does not touch it); the restatement, with
+    "those voices" read as the voices the act stands on that agree to it,
+    is **proved** (`restated_proved`). Runner's `lake env lean` of its
+    scratch: `_false` depends on `[propext]`, `restated_proved` on
+    `[propext, Classical.choice, Quot.sound]`, no error. It proved an
+    invariant no file gives, `voicesSlotless` (a voice of a reached line
+    sits in no slot), passed to the contract's session. Stage 3's mender
+    writes the restatement with the agreement clause. Rule 11 slips in
+    scratch only.
+  - **The ten, in sum (change 2's record):** no try found a fault of the
+    mended core; run 4's ten histories are all closed by the mend. Three
+    statements are still false of their text by a new history, each the
+    statement's: K340 (`heldCount` counts ended gives), K338 (a state no
+    lane reaches), K339 (the literal reading); the map had "the statement
+    stands" for K340 and K338. One restatement proved (K339); six open,
+    each with the lemma or invariant it needs, all handed to the
+    contract's session. Nothing goes back to the mender from the tries.
+- 18:54 D15 returned, closed (18:47 to 18:55): `rowsFor` and `sameFor` in
+  `LawsDefs.lean` (C's and A's old names kept as aliases, so their text is
+  unchanged), `World.emptyLane` and `ReachedWorld` in `Reached.lean`;
+  `k275Red`/`k275Twin` restated under law 3 and passing; two pairs' guards
+  changed under law 59. Runner's `lake build` of the core, the pairs,
+  `Laws`, `LawsPairs`: "Build completed successfully (75 jobs)" (Contract
+  not built, its six errors as before); `Edition4Pairs.lean`: no error.
+  Twelve files under `Proofs/` name the changed definitions (its report).
+  Committed `a0e5a0c9`, with eight tries' pages. All 15 causes closed.
+- 18:55 Started: the contract and the invariants (opus, high, 45 minutes;
+  `1-contract.md`), given the lemmas and invariants the tries named.
+  Fable's reader asked to read D15's diff too (`3a9bda3b..a0e5a0c9`),
+  10 minutes more; neon's read stays on the mend's diff.
+- 18:59 Fable's read returned (`core-read-fable.md`; 15 changes read,
+  D15's diff among them). Four breaks checked in Lean, all "the core is
+  wrong": D7 (`usedBy` ends an exact cover when she lends it to her own
+  agent or gives it on: `r1LendRed`, `r1GiveRed`), D9/K347 (a row taken
+  under any holder, `:system` among them: `r2Red`), D13 (`namesSee` true
+  of every item once the act stands on any voice: `r3Red`), D6 (a reaction
+  counted to root `everyone` on a give to everyone with no lend:
+  `r4Red`). Runner's `lake env lean
+  .lake/scratch/read-fable5/Breaks.lean`: five `#guard` errors, lines 57,
+  82, 116, 144, 180. By hand: D7's rights above a used lend tested by
+  `rightOn`, not `rightNow`; D5's `basedOn` takes one id at two numbers.
+  D10 left in `inEveryLine` (`LawsDefs.lean:213`). Its slip: a copy of
+  `Core.lean` by shell redirect to `proofs/.lake/scratch/read-fable5.tmp`.
+- 18:59 Started: the mender's one return (opus, max, a fresh session;
+  `1-mend-after-read.md`) on fable's four, before neon and the contract
+  are in, so the slot is not empty; their checked breaks will be sent to
+  the same session. The contract's session told that `Core.lean` changes
+  beside it, and to build again before it reports.
