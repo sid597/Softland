@@ -1,13 +1,15 @@
 import Machine.LawsDefs
+import Machine.Reached
+import Machine.NextAct
 
 namespace Machine.Laws
 
-/-! ## Non-interference (laws 7, 13, 35, 36, 39, 40, 43, 45, 46)
+/-! ## Non-interference (laws 7, 13, 35, 36, 39, 40, 43, 45, 46; fifth pass: 54, 59)
 
-One theorem: two histories that differ only in what others wrote into parts
-that a person may not see give her the same reads and the same verdicts on her
-own acts. Its parts are the six obligations that the laws carry, each a
-statement of its own:
+One theorem: two reached lines of one lane (or two reached lines of the base)
+that differ only in what others wrote into parts that a person may not see
+give her the same reads and the same verdicts on her own next act. Its parts
+are the six obligations that the laws carry, each a statement of its own:
 
 1. law 7, a clock for each part: `anActIsJudgedAtTheLaterOfItsStampAndItsPlace`
    and `aTakenActWritesOnlyAtItsOnePlace`;
@@ -16,7 +18,7 @@ statement of its own:
 3. law 39, `:replaces` needs see: `replacesNamesARowOfItsCellAndNeedsSee`;
 4. laws 36, 40 and 43, numbers for each part and each root person:
    `theCodeHoldsNoLifetimeTotal`, `aReceiptIsReadByItsSenderAndTheOwners`,
-   and `oneCountAppliesToEveryParty`, which the core breaks;
+   and `oneCountAppliesToEveryParty`;
 5. law 45, stored code writes where it read: `aReactionWritesWhereItsCauseSat`
    and `aReleaseIsAPersonsToAReaction`, in `Statements.lean`;
 6. law 46, holds for each part: `readingBytesNeedsSee`,
@@ -28,46 +30,23 @@ move that clock. Her receipt carries the point (law 40), and law 36 says that
 the point she was judged at is hers to learn. That is the one thing let
 through, and it is named in the statement: her verdict is the same *where the
 later of her own stamp and the clock of her act's own place is the same*,
-which by law 7 is the point she is judged at. Where her act names an id of
-another's hidden item, the frozen core lets more through (`nonInterference`
-is false on it); `nonInterferenceForNamesNotHidden` is what it keeps. The statement says it with the
+which by law 7 is the point she is judged at. The statement says it with the
 law's words and not with the core's `judgingPoint`, so a core that judged her
 at another point, the clock of another part among it, would break it.
 `theWriterWhoCannotSee` and `herReceiptTellsThePartsClock` are the histories
-in which the two points differ. -/
+in which the two points differ.
 
-/-- Another's write into a part that `p` may not see now, by the record's own
-count (laws 40, 43; Q12): a row that the record did not count to her, or a hold
-on bytes that are not hers. A row that a borrower wrote on a right that she
-lent is counted to the borrower (an agent's, to the person whose agent it is),
-so it is hidden from her. `State.hides` in `LawsDefs.lean` reads instead the
-root of the right a row came from, and so keeps the borrower's rows the same:
-a weaker hypothesis, kept there for the edition-1 count. -/
-def _root_.Machine.State.hiddenFrom (s : State) (p : Nat) (it : Item) : Bool :=
-  it.place.isPart && !maySee s (.person p) it.place &&
-    ((it.kind == .row && it.root != .person p) ||
-      (it.kind == .hold && it.holder != .person p))
+**The fifth pass.** An item's id is an opaque hash of its act's id and its
+index (law 54, R2), so her new item never takes the id of another's hidden
+item; and an item not hers and an item not there get the same refusal
+(law 59). So a verdict never says that another's item exists, and
+`nonInterference` asks it of every act of hers, whatever ids it names.
 
-/-- An act names nothing that the state hides from `p` (`State.hiddenFrom`). -/
-def _root_.Machine.State.namesNothingHiddenFrom (s : State) (p : Nat) (a : Act) : Bool :=
-  a.named.all (fun i => !s.started.any (fun it => it.id == i && s.hiddenFrom p it))
-
-/-- Two lines differ only in what others wrote into parts that `p` may not
-see (`State.hiddenFrom`), and in the clocks of those parts. They hold the same
-things but for those writes, in the same order; the same ends but for the ends
-of those writes; the same clock for every place but a part she may not see;
-and she reads the same receipts, which carry the one thing let through. -/
-def _root_.Machine.Line.differOnlyInHiddenFor (p : Nat) (l₁ l₂ : Line) : Bool :=
-  l₁.state.started.filter (fun it => !l₁.state.hiddenFrom p it) ==
-    l₂.state.started.filter (fun it => !l₂.state.hiddenFrom p it) &&
-  l₁.state.ended.filter (fun i =>
-      !l₁.state.started.any (fun it => it.id == i && l₁.state.hiddenFrom p it)) ==
-    l₂.state.ended.filter (fun i =>
-      !l₂.state.started.any (fun it => it.id == i && l₂.state.hiddenFrom p it)) &&
-  (l₁.state.reached ++ l₂.state.reached).all (fun r =>
-    (r.1.isPart && !maySee l₁.state (.person p) r.1) ||
-      reachedOf l₁.state r.1 == reachedOf l₂.state r.1) &&
-  (l₁.seenBy p).receipts == (l₂.seenBy p).receipts
+**Run 4 (rule 4, K262).** Both statements are said of reached lines
+(`Reached.lean`) and of the next act at them (`nextActAt`), under
+`Table.v5`. The core's count (`State.hides`, `Line.alikeFor` of `LawsDefs`,
+K268) is the one the older pairs read; run 3's three local copies of it fold
+back there. The statements read the laws' hiding (`State.hiddenUnder`). -/
 
 /-- Whether a row is hers by the laws, not by the core's count (laws 43, 60):
 she sent it, or an agent sent it that the base keeps as hers (`agents`, pairs
@@ -86,7 +65,11 @@ ruling 9): a right given, lent or released, in any part, of which she is none
 of the four that law 28 lets see it (its holder, its giver while the right she
 gave it from stands, a lender above it, an owner), and from which no right of
 hers (`Item.hersUnder`) is lent, the one way law 25 lets a right she cannot
-see judge her. The test of the four is `Line.rightsSeenBy`'s, on the state. -/
+see judge her. The test of the four is `Line.rightsSeenBy`'s, on the state.
+A lender above it is one whose lend above it stands (C11; law 25: what is lent
+falls when a lender ends). Run 4, stage 4, after neon (breaks 19, 20): the
+test read any holder of an id above, ended or not, so a permission under a
+lender who has ended was never hidden from her. -/
 def _root_.Machine.State.rightHiddenUnder (agents : List (AgentId × Nat)) (s : State) (p : Nat)
     (it : Item) : Bool :=
   let who : Party := .person p
@@ -97,7 +80,7 @@ def _root_.Machine.State.rightHiddenUnder (agents : List (AgentId × Nat)) (s : 
       (!it.hangs && it.src.any (fun g =>
         (find s.started g).any (fun x => x.holder == who) && stands s.started s.ended g)) ||
       (ancestors s.started true (s.started.length + 1) it.id).any (fun j =>
-        (find s.started j).any (fun x => x.holder == who))) &&
+        (find s.started j).any (fun x => x.holder == who) && stands s.started s.ended j)) &&
     !s.started.any (fun x => x.hersUnder agents p &&
       (ancestors s.started true (s.started.length + 1) x.id).contains it.id)
 
@@ -133,7 +116,7 @@ def _root_.Machine.Line.receiptsHersUnder (agents : List (AgentId × Nat)) (l : 
 
 /-- Two lines differ only in what others wrote into parts that `p` may not
 see (`State.hiddenUnder`) and in the clocks of those parts, and she holds the
-same receipts by law 40. As `Line.differOnlyInHiddenFor`, which the core's
+same receipts by law 40. As `Line.alikeFor` of `LawsDefs`, which the core's
 count decides; this one the laws decide. -/
 def _root_.Machine.Line.differOnlyInHiddenUnder (agents : List (AgentId × Nat)) (p : Nat)
     (l₁ l₂ : Line) : Bool :=
@@ -148,93 +131,117 @@ def _root_.Machine.Line.differOnlyInHiddenUnder (agents : List (AgentId × Nat))
       reachedOf l₁.state r.1 == reachedOf l₂.state r.1) &&
   l₁.receiptsHersUnder agents p == l₂.receiptsHersUnder agents p
 
-/-- Laws 7, 13, 35, 36, 39, 40, 43, 45, 46, as the laws ask (**pending section
-L**, "finer counts", for which rows are counted to her). Take two histories of
-one line from a well-made state that differ only in what others wrote into
-parts that `p` may not see, and in the clocks of those parts
-(`Line.differOnlyInHiddenFor`). Then she reads the same rows, receipts,
-permissions, limits and act-only rules, and **any** act of her own gets the
-same answer from both lines where the later of its stamp and the clock of its
-place is the same. Nothing is asked of the ids her act names: an id is a
-lane-wide number and must not tell her of a part she may not see (law 36), and
-`:replaces` needs see (law 39).
+/-- The taken acts of the fixed path as their senders made them (law 36):
+`sent` with each act's `before` (how many items the line had started before
+it, hidden ones among them) set to 0. Run 4, stage 3, the second mend: held
+equal whole, `sent` left out every pair with a hidden write before a taken act
+of the fixed path (the breaker's `sentDiffers`); a judge that reads that
+lane-wide count is one law 36 forbids, and the statements now say so. -/
+def _root_.Machine.Sent.butBefore (s : List Sent) : List Sent :=
+  s.map (fun x => { x with before := 0 })
 
-**False on the frozen core** (breaks B1, B2 of the stage-2 break; the pairs
-`clash` and `blindReplaces`): the core's item ids are plain numbers, so her new
-row under the id of another's hidden row is refused `.live` where that row is
-and taken where it is not (B1); and a `:replaces` into a part she may not see
-is refused `.backed` where the replaced row is and `.live` where it is not
-(B2). The next edition: an item's id is its sender's own, as an act's id is
-(law 54); a blind `:replaces` is refused in one name whatever the part holds.
-Also false on it by law 43 and 60 (neon, check-neon-2 break 2; pair `uRunRow`):
-an agent that the base keeps for nobody writes on her lend in a part she may
-not see; the core counts its row to her, so her own row is refused `.limit`
-in one history and taken in the other, and she reads its receipt. The next
-edition: such an agent's acts are counted to no person of hers. The hiding
+/-- Two reached lines of one place under the table `t`, which read the base's
+record `b`: both the base's line with that record (law 7: the next act at each
+is judged at `b.length`), or both the line of one lane `n`, each in a whole
+the machine reaches whose base holds `b` (law 3). The two runs need not share
+a deploy or a history: what the lines hold is the hypothesis's to say. -/
+def twoReachedLinesOfOnePlace (t : Table) (b : BaseRecord) (l₁ l₂ : Line) : Prop :=
+  (ReachedBase t b l₁ ∧ ReachedBase t b l₂) ∨
+  ∃ (w₁ w₂ : Whole) (n : Nat), ReachedWhole t w₁ ∧ ReachedWhole t w₂ ∧
+    w₁.base.2 = b ∧ w₂.base.2 = b ∧ w₁.lanes.line n = some l₁ ∧ w₂.lanes.line n = some l₂
+
+/-- Laws 7, 13, 35, 36, 39, 40, 43, 45, 46, 54, 59, as the laws ask
+(**pending section L**, "finer counts", for which rows are counted to her).
+Take two reached lines of one place, under one base record, that differ only
+in what others wrote into parts that `p` may not see, and in the clocks of
+those parts (`Line.differOnlyInHiddenUnder`), and that hold the same taken
+acts of the fixed path (`sent`: law 36, their senders judge her, so they are
+not hidden; K260). Then she reads the same rows, receipts, permissions,
+limits and act-only rules, and **any** next act of her own gets the same
+answer from both lines where the later of its stamp and the clock of its
+place is the same. Nothing is asked of the ids her act names: an item's id is
+an opaque hash (law 54) and tells her nothing of a part she may not see
+(law 36); an id of another's hidden item and an id of nothing get the same
+refusal (law 59); and `:replaces` needs see (law 39).
+
+Run 3 found it false on edition 2 by B1 (her row under a hidden row's id),
+B2 (a blind `:replaces`) and neon's `uRunRow` (an agent the base keeps for
+nobody, on her lend, counted to her). The cause map puts it on C12 (the
+record counts such an agent's row to no person of hers), with `_clash` on C1
+(made ids); law 59's one refusal answers B2. So the words stay. The hiding
 here (`State.hiddenUnder`) is the laws', not the core's count. Claimed for
-`Table.v3`. -/
+`Table.v5`.
+False on the frozen core (breaker, checked in Lean): `BreakU.nonInterference_false`,
+the history `U4.hB ++ [lendR, reactRow]` against `U4.hB ++ [lendR]` (person 4
+lends part 5 to the stored reaction 3, whose row into part 6 is refused): the
+core's `Line.seenBy` hands her the reaction's receipt (law 40: "and by nobody
+else"). -/
 def nonInterference : Prop :=
-  ∀ (base : BaseRecord) (s : State) (h₁ h₂ : List Act) (p : Nat),
-    s.wellMade = true →
-    Line.differOnlyInHiddenUnder (base.flatMap (·.agents)) p
-      (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
-    (run Table.v3 base s h₁).seenBy p = (run Table.v3 base s h₂).seenBy p ∧
-    (run Table.v3 base s h₁).rightsSeenBy (.person p) =
-      (run Table.v3 base s h₂).rightsSeenBy (.person p) ∧
-    (∀ pl, (run Table.v3 base s h₁).hersToLearn Table.v3 pl =
-      (run Table.v3 base s h₂).hersToLearn Table.v3 pl) ∧
+  ∀ (b : BaseRecord) (l₁ l₂ : Line) (p : Nat),
+    twoReachedLinesOfOnePlace Table.v5 b l₁ l₂ →
+    Line.differOnlyInHiddenUnder (b.flatMap (·.agents)) p l₁ l₂ = true →
+    Sent.butBefore l₁.state.sent = Sent.butBefore l₂.state.sent →
+    l₁.seenBy p = l₂.seenBy p ∧
+    l₁.rightsSeenBy (.person p) = l₂.rightsSeenBy (.person p) ∧
+    (∀ pl, l₁.hersToLearn Table.v5 pl = l₂.hersToLearn Table.v5 pl) ∧
     ∀ a : Act, a.sender.who = .person p →
-      a.stamp.later (reachedOf (run Table.v3 base s h₁).state a.place) =
-        a.stamp.later (reachedOf (run Table.v3 base s h₂).state a.place) →
-      answerAfter Table.v3 base s h₁ a = answerAfter Table.v3 base s h₂ a
+      nextActAt Table.v5 b l₁ a → nextActAt Table.v5 b l₂ a →
+      a.stamp.later (reachedOf l₁.state a.place) = a.stamp.later (reachedOf l₂.state a.place) →
+      l₁.answer Table.v5 b a = l₂.answer Table.v5 b a
 
-/-- `nonInterference` for an act that names nothing hidden from her. Also
-false on the frozen core (the prove report: the judge reads `State.sent`, which
-the hypothesis does not hold equal; and neon's break 2 above). Laws 7, 13, 35, 36, 39, 40, 43, 45, 46 (**pending P18**: the ids that her
-act names are what it stands on, among others; **section L**, "finer counts",
-for which rows are counted to her). Take two histories of one line
-from a well-made state. Let them differ only in what others wrote into parts
-that the person `p` may not see, and in the clocks of those parts
-(`Line.differOnlyInHiddenFor`): rows that the record did not count to her (a
-borrower's rows on her lend among them, laws 40, 43), and holds on bytes that
-are not hers. Then:
+/-- `nonInterference` for an act that names nothing hidden from her. Laws 7,
+13, 35, 36, 39, 40, 43, 45, 46 (**pending section L**, "finer counts", for
+which rows are counted to her; what an act names and stands on, P18, is
+answered by Q1 and law 59). Take two reached lines of one place, under one
+base record (`twoReachedLinesOfOnePlace`). Let them differ only in what others
+wrote into parts that the person `p` may not see, and in the clocks of those
+parts (`Line.differOnlyInHiddenUnder`): rows that are not hers by the laws (a
+borrower's rows on her lend among them, laws 40, 43, 60), and holds on bytes
+that are not hers; and let them hold the same taken acts of the fixed path
+(`sent`, K260: the judge reads them, and their senders judge her, law 36).
+Then:
 
 - she reads the same: the same rows and the same receipts, the same
   permissions, and for every part the same limit and the same rules that look
   only at the act;
-- any act of her own, with a cause or without (law 45: a person's act with a
-  cause is refused in one name, whatever the line holds), which names nothing
-  that is hidden from her, gets the same answer from both lines, if the later of its own
-  stamp and the clock of its own place is the same in both. For an act on a
-  place she may see, on the fixed path among them, that always holds: the
-  hypothesis keeps those clocks the same.
+- any next act of her own, with a cause or without (law 45: a person's act
+  with a cause is refused in one name, whatever the line holds), which names
+  nothing that is hidden from her, gets the same answer from both lines, if
+  the later of its own stamp and the clock of its own place is the same in
+  both. For an act on a place she may see, on the fixed path among them, that
+  always holds: the hypothesis keeps those clocks the same.
 
 What the hypothesis keeps the same is more than she may see: every permission,
 every rule, limit and setting, every permission that she or one of the four
 of law 28 may see or that a right of hers is lent from, and the whole fixed
-path. Others' permissions apart from those are hidden (laws 25, 28). A limit and a rule that looks only at the act
-are hers to learn (law 36); a rule that reads the part refuses a writer who
-may not see it, whatever the part holds. So the statement says
-what the content of a part she may not see cannot do; it does not say that her
-verdict depends only on what she may see. The judge reads, for her act, the
-rules of the part that read the part, her count there, and the chain of lends
-above her permission, and no law says that she may learn them. Claimed for
-`Table.v3`. -/
+path. Others' permissions apart from those are hidden (laws 25, 28). A limit
+and a rule that looks only at the act are hers to learn (law 36); a rule that
+reads the part refuses a writer who may not see it, whatever the part holds.
+So the statement says what the content of a part she may not see cannot do;
+it does not say that her verdict depends only on what she may see. The judge
+reads, for her act, the rules of the part that read the part, her count
+there, and the chain of lends above her permission, and no law says that she
+may learn them. Run 3's `_bySent` negation was the statement's (K260, cause
+map row 39), and is mended by the hypothesis on `sent`; its agent's row is
+C12's. Claimed for `Table.v5`. `sent` is held equal but for each act's
+`before` (`Sent.butBefore`, run 4's second mend).
+False on the frozen core (breaker, checked in Lean):
+`BreakU.nonInterferenceForNamesNotHidden_false`, the same history as
+`nonInterference`'s (`U4.hB ++ [lendR, reactRow]` against `U4.hB ++ [lendR]`):
+the first conclusion, `seenBy`, fails (law 40). -/
 def nonInterferenceForNamesNotHidden : Prop :=
-  ∀ (base : BaseRecord) (s : State) (h₁ h₂ : List Act) (p : Nat),
-    s.wellMade = true →
-    Line.differOnlyInHiddenUnder (base.flatMap (·.agents)) p
-      (run Table.v3 base s h₁) (run Table.v3 base s h₂) = true →
-    (run Table.v3 base s h₁).seenBy p = (run Table.v3 base s h₂).seenBy p ∧
-    (run Table.v3 base s h₁).rightsSeenBy (.person p) =
-      (run Table.v3 base s h₂).rightsSeenBy (.person p) ∧
-    (∀ pl, (run Table.v3 base s h₁).hersToLearn Table.v3 pl =
-      (run Table.v3 base s h₂).hersToLearn Table.v3 pl) ∧
+  ∀ (b : BaseRecord) (l₁ l₂ : Line) (p : Nat),
+    twoReachedLinesOfOnePlace Table.v5 b l₁ l₂ →
+    Line.differOnlyInHiddenUnder (b.flatMap (·.agents)) p l₁ l₂ = true →
+    Sent.butBefore l₁.state.sent = Sent.butBefore l₂.state.sent →
+    l₁.seenBy p = l₂.seenBy p ∧
+    l₁.rightsSeenBy (.person p) = l₂.rightsSeenBy (.person p) ∧
+    (∀ pl, l₁.hersToLearn Table.v5 pl = l₂.hersToLearn Table.v5 pl) ∧
     ∀ a : Act, a.sender.who = .person p →
-      (run Table.v3 base s h₁).state.namesNothingHiddenUnder (base.flatMap (·.agents)) p a = true →
-      (run Table.v3 base s h₂).state.namesNothingHiddenUnder (base.flatMap (·.agents)) p a = true →
-      a.stamp.later (reachedOf (run Table.v3 base s h₁).state a.place) =
-        a.stamp.later (reachedOf (run Table.v3 base s h₂).state a.place) →
-      answerAfter Table.v3 base s h₁ a = answerAfter Table.v3 base s h₂ a
+      nextActAt Table.v5 b l₁ a → nextActAt Table.v5 b l₂ a →
+      l₁.state.namesNothingHiddenUnder (b.flatMap (·.agents)) p a = true →
+      l₂.state.namesNothingHiddenUnder (b.flatMap (·.agents)) p a = true →
+      a.stamp.later (reachedOf l₁.state a.place) = a.stamp.later (reachedOf l₂.state a.place) →
+      l₁.answer Table.v5 b a = l₂.answer Table.v5 b a
 
 end Machine.Laws

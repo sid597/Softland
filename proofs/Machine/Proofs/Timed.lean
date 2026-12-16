@@ -31,7 +31,8 @@ abbrev stepRoot (t : Table) (base : BaseRecord) (s : State) (a : Act) : Party :=
 
 theorem lineStep_taken {t : Table} {base : BaseRecord} {l : Line} {a : Act}
     (h : l.answer t base a = .judged .taken) :
-    (l.step t base a).state = l.state.take a (judgingPoint t l.state a) (stepRoot t base l.state a) := by
+    (l.step t base a).state =
+      l.state.take (t.idsOf a) (judgingPoint t l.state a) (stepRoot t base l.state a) := by
   rw [lineStep_state, step_taken (answer_taken h)]
   simp [h]
 
@@ -40,6 +41,8 @@ theorem lineStep_not {t : Table} {base : BaseRecord} {l : Line} {a : Act}
   rw [lineStep_state]
   simp [h]
 
+/- taken out (run 4, last round): helpers of `silenceTakesTheSetTime` (itself
+stuck and commented below) that do not build on edition 3: the step takes `t.idsOf a`.
 /-- What a taken act of a history started is among what the history started. -/
 theorem runL_started_mid {t : Table} {base : BaseRecord} {l : Line} {h₃ h₄ : List Act} {y : Act}
     (hy : (runL t base l h₃).answer t base y = .judged .taken) {m : List Item}
@@ -153,8 +156,10 @@ theorem openChallenges_spec {t : Table} {p : Nat} {stops : List FixedAct} {ch : 
     · obtain ⟨h1, h2, pre, post, rfl, h3⟩ := openChallenges_spec h
       exact ⟨h1, h2, it :: pre, post, rfl, h3⟩
 
+-/
+
 /-- A lane's first state holds no challenge. -/
-theorem lane_no_challenge {seats : List Seat} {T stateId laneId : Nat} {timer : Option Nat}
+theorem lane_no_challenge {seats : List Seat} {T : Nat} {stateId laneId : Id} {timer : Option Nat}
     {signatures : Bool} :
     ∀ it ∈ (State.lane seats T stateId laneId timer signatures).started, it.kind ≠ .challenge := by
   intro it hit
@@ -168,7 +173,7 @@ theorem answers_asItem (t : Table) (p : Nat) (st : Start) (pl : Place) (now : St
     answers t p (st.asItem pl) = answers t p { st with place := pl, stamp := now } := rfl
 
 /-- A lane's first state is made: it has an owner state. -/
-theorem lane_made {seats : List Seat} {T stateId laneId : Nat} {timer : Option Nat}
+theorem lane_made {seats : List Seat} {T : Nat} {stateId laneId : Id} {timer : Option Nat}
     {signatures : Bool} {m : List Item} :
     unmade ((State.lane seats T stateId laneId timer signatures).started ++ m) = false := by
   simp [unmade, State.lane]

@@ -1,57 +1,54 @@
 import Lean
 import Machine.Laws
-import Machine.Proofs.Laws.A_Record_Proofs2
-import Machine.Proofs.Laws.A_Record_Proofs3
-import Machine.Proofs.Laws.A_Record_Proofs4
-import Machine.Proofs.Laws.A_Record_Proofs
-import Machine.Proofs.Laws.B_Judging_Proofs2
-import Machine.Proofs.Laws.B_Judging_Proofs3
-import Machine.Proofs.Laws.B_Judging_Proofs4
-import Machine.Proofs.Laws.B_Judging_Proofs
-import Machine.Proofs.Laws.C_StoredCode_Proofs2
-import Machine.Proofs.Laws.C_StoredCode_Proofs3
-import Machine.Proofs.Laws.C_StoredCode_Proofs
-import Machine.Proofs.Laws.D_Owners_Proofs2
-import Machine.Proofs.Laws.D_Owners_Proofs3
-import Machine.Proofs.Laws.D_Owners_Proofs4
-import Machine.Proofs.Laws.D_Owners_Proofs5
-import Machine.Proofs.Laws.D_Owners_Proofs6
-import Machine.Proofs.Laws.D_Owners_Proofs
-import Machine.Proofs.Laws.E_Permissions_Proofs2
-import Machine.Proofs.Laws.E_Permissions_Proofs3
-import Machine.Proofs.Laws.E_Permissions_Proofs
-import Machine.Proofs.Laws.F_Identity_Proofs2
-import Machine.Proofs.Laws.F_Identity_Proofs3
-import Machine.Proofs.Laws.F_Identity_Proofs4
-import Machine.Proofs.Laws.F_Identity_Proofs5
-import Machine.Proofs.Laws.F_Identity_Proofs6
-import Machine.Proofs.Laws.F_Identity_Proofs
-import Machine.Proofs.Laws.G_PartsReading_Proofs2
-import Machine.Proofs.Laws.G_PartsReading_Proofs3
-import Machine.Proofs.Laws.G_PartsReading_Proofs4
-import Machine.Proofs.Laws.G_PartsReading_Proofs
-import Machine.Proofs.Laws.H_Reactions_Proofs
-import Machine.Proofs.Laws.I_Beside_Proofs2
-import Machine.Proofs.Laws.I_Beside_Proofs
-import Machine.Proofs.Laws.J_Limits_Proofs2
-import Machine.Proofs.Laws.J_Limits_Proofs
-import Machine.Proofs.Laws.S_DualSilence_Proofs
-import Machine.Proofs.Laws.T_NonEscalation_Proofs
-import Machine.Proofs.Laws.U_NonInterference_Proofs2
-import Machine.Proofs.Laws.U_NonInterference_Proofs
+import Machine.Proofs.Ed3.A_Record_Proofs
+import Machine.Proofs.Ed3.A_Record_Proofs3
+import Machine.Proofs.Ed3.B_Judging_Proofs
+import Machine.Proofs.Ed3.B_Judging_Proofs2
+import Machine.Proofs.Ed3.C_StoredCode_Proofs
+import Machine.Proofs.Ed3.C_StoredCode_Proofs2
+import Machine.Proofs.Ed3.D_Owners_Part1_Proofs
+import Machine.Proofs.Ed3.D_Owners_Part1_Proofs2
+import Machine.Proofs.Ed3.D_Owners_Part2_Proofs
+import Machine.Proofs.Ed3.D_Owners_Part2_Proofs2
+import Machine.Proofs.Ed3.D_Owners_Part3_Proofs
+import Machine.Proofs.Ed3.D_Owners_Part3_Proofs2
+import Machine.Proofs.Ed3.D_Owners_Stuck
+import Machine.Proofs.Ed3.D_Owners_Stuck2
+import Machine.Proofs.Ed3.D_Owners_Proofs3
+import Machine.Proofs.Ed3.E_Permissions_Proofs
+import Machine.Proofs.Ed3.E_Permissions_Proofs2
+import Machine.Proofs.Ed3.F_Identity_Proofs
+import Machine.Proofs.Ed3.F_Identity_Proofs2
+import Machine.Proofs.Ed3.F_Identity_Proofs3
+import Machine.Proofs.Ed3.G_PartsReading_Proofs
+import Machine.Proofs.Ed3.G_PartsReading_Proofs2
+import Machine.Proofs.Ed3.H_Reactions_Proofs
+import Machine.Proofs.Ed3.H_Reactions_Proofs2
+import Machine.Proofs.Ed3.I_Beside_Proofs
+import Machine.Proofs.Ed3.Invariants
+import Machine.Proofs.Ed3.J_Limits_Proofs
+import Machine.Proofs.Ed3.J_Limits_Proofs2
+import Machine.Proofs.Ed3.J_Limits_Proofs3
+import Machine.Proofs.Ed3.Reached_Proofs
+import Machine.Proofs.Ed3.S_DualSilence_Proofs
+import Machine.Proofs.Ed3.Stuck_Proofs
+import Machine.Proofs.Ed3.Stuck_Proofs2
+import Machine.Proofs.Ed3.T_NonEscalation_Proofs
+import Machine.Proofs.Ed3.T_NonEscalation_Proofs2
+import Machine.Proofs.Ed3.U_NonInterference_Proofs
 
 /-!
 # Every statement of `Machine/Laws/*.lean` is proved, proved false, or listed stuck
 
 As `Check.lean` does for `Machine/Statements.lean`. Read from the compiled
 files, not from a list kept by hand: for each `Prop` that a module under
-`Machine.Laws` names, the modules under `Machine.Proofs.Laws` (the proof files
-of run 3, one or more per section) hold a theorem whose type is that
-statement, and it rests on no axiom but Lean's three (`propext`,
-`Classical.choice`, `Quot.sound`). `sorry` and `native_decide` both show up as
-axioms, so either fails the build here. The theorem is found by its type, not
-by its name: the proof files keep their helpers and results in their own
-namespaces.
+`Machine.Laws` names, the modules under `Machine.Proofs.Ed3` (the proof files
+of run 4, on edition 3 of the core, one to three per section) hold a theorem
+whose type is that statement, and it rests on no axiom but Lean's three
+(`propext`, `Classical.choice`, `Quot.sound`). `sorry` and `native_decide`
+both show up as axioms, so either fails the build here. The theorem is found
+by its type, not by its name: the proof files keep their helpers and results
+in their own namespaces.
 
 A statement that has no proof is listed in `listed` below, by name, with one
 line saying why. One that is proved false names the theorem
@@ -62,159 +59,99 @@ negation must be listed with it, and the build passes when every statement is
 proved or listed and the three counts add up to the number of statements,
 which is named here.
 
-Run 3, 15 December 2026, from the prove reports `R3/sections/*-prove*.md`. A
-statement listed as false says that the sentence does not hold of `Core.lean`
-(frozen), not which of the law, the sentence and the core is at fault; the
-reason is in its section's prove report.
+Run 4, 15 December 2026, from the prove reports `R4/sections/*-prove*.md` and
+`D_Owners-stuck*.md`. A statement listed as false says that the sentence does
+not hold of the frozen core (edition 3), not which of the law, the sentence
+and the core is at fault; the reason is in its section's prove report, and
+each of the ten is false at a state a lane reaches. Run 3's proof files
+(`Machine/Proofs/Laws/`) are not imported here: they were written against
+edition 2 and do not build on the frozen core.
 -/
 
 open Lean Elab Command in
 run_cmd do
   /- (statement, why, the theorem that shows it false if it is false) -/
   let listed : List (Name × String × Option Name) := [
-    (`Machine.Laws.aResendChangesNothing,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.Laws.aResendChangesNothing_false),
-    (`Machine.Laws.anActStandsOnlyOnRightsSheHolds,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.BJudging.anActStandsOnlyOnRightsSheHolds_false),
-    (`Machine.Laws.anIdIsMadeForItsLane,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.BJudging4.anIdIsMadeForItsLane_false),
-    (`Machine.Laws.aTakenWriteIsWithinTheLimitInForce,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.BJudging2.aTakenWriteIsWithinTheLimitInForce_false),
     (`Machine.Laws.aVerdictReadsHerStandingOnlyFromTheIdsItNames,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.BJudging.aVerdictReadsHerStandingOnlyFromTheIdsItNames_false),
-    (`Machine.Laws.anActComesThroughALiveSignInWay,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.BJudging.anActComesThroughALiveSignInWay_false),
-    (`Machine.Laws.aStoredRuleCanOnlyRefuse,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.Laws.aStoredRuleCanOnlyRefuse_false),
-    (`Machine.Laws.herAnswerStopsHerClock,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.D5.herAnswerStopsHerClock_false),
-    (`Machine.Laws.anOwnerMayChallengeAnother,
-      "not begun: needs a full positive verdict (liveWith, every clause of Backed, startBacked, refuser at level 0) (D prove 4)",
+      "proved false at a reached line (B prove 1; the judge's test of what an act ends reads seesItem)",
+      some `Machine.Proofs.Ed3.B_Judging.Break.aVerdictReadsHerStandingOnlyFromTheIdsItNames_false),
+    (`Machine.Laws.aClosedLaneStaysReadable,
+      "proved false at a reached lane of the `.v5` table with the lend started by `.oneOwner` (D part 2 prove 2)",
+      some `Machine.Proofs.Ed3.D_Owners_Part22.aClosedLaneStaysReadable_false),
+    (`Machine.Laws.anActThatTakesTPassesInOneWay,
+      "proved false at a reached lane: a close that also starts an 'I am here' with a `.names` payload takes T (D part 1 prove 2)",
+      some `Machine.Proofs.Ed3.D_Owners_Part12.Close.anActThatTakesTPassesInOneWay_false),
+    (`Machine.Laws.aVoiceIsUsedUpByTheActItLetsThrough,
+      "proved false at a reached lane: two rows of one content, the second taken (D part 1 prove 1)",
+      some `Machine.Proofs.Ed3.D_Owners_Part1.Voice.aVoiceIsUsedUpByTheActItLetsThrough_false),
+    (`Machine.Laws.whatAClosedLaneTakes,
+      "proved false at a reached lane: a voice for an 'I am here' is at level 0 and a closed lane takes it (D part 2 prove 2)",
+      some `Machine.Proofs.Ed3.D_Owners_Part22.whatAClosedLaneTakes_false),
+    (`Machine.Laws.oneCountAppliesToEveryParty,
+      "proved false at a reached lane: the refuser counts all starts, the statement the counted ones (cause C13; H prove 2)",
+      some `Machine.Proofs.Ed3.H_Reactions2.oneCountAppliesToEveryParty_false),
+    (`Machine.Laws.theCodeHoldsNoLifetimeTotal,
+      "proved false at a reached lane: countFor counts what was ended (K270; J prove 1)",
+      some `Machine.Proofs.Ed3.J_Limits.theCodeHoldsNoLifetimeTotal_false),
+    (`Machine.Laws.nonEscalation,
+      "proved false at a reached lane: part 1 says the act as sent, the judge reads the act with made ids (T prove 2)",
+      some `Machine.Proofs.Ed3.T_NonEscalation2.nonEscalation_false),
+    (`Machine.Laws.nonInterferenceForNamesNotHidden,
+      "proved false at a reached line: a stored reaction's refused row counts to person 4 on her lend (cause C12; U prove 1)",
+      some `Machine.Proofs.Ed3.U_NonInterference.nonInterferenceForNamesNotHidden_false),
+    (`Machine.Laws.nonInterference,
+      "proved false at a reached line: the same history as nonInterferenceForNamesNotHidden (cause C12; U prove 1)",
+      some `Machine.Proofs.Ed3.U_NonInterference.nonInterference_false),
+    (`Machine.Laws.aTakenWriteIsWithinTheLimitInForce,
+      "found false at a reached base line by #eval only (a base act is stamped at b.length, a later point makes the record read another policy); the theorem was killed for memory (B prove 2)",
       none),
-    (`Machine.Laws.aPersonWhoHasSignedInMakesALane,
-      "not begun (out of rounds): the same full unfolding of judge as anIAmHereIsTakenWhileSheOwns plus payloadOk, lawfulState, mayMake and mustSign; no counterexample seen (D prove 5)",
+    (`Machine.Laws.aStoredRuleCanOnlyRefuse,
+      "first half not closed (second half proved as `_global`): needs the invariant that every lend chain ends within the line's length, then a congruence of judge over started ++ [rule]; no counterexample in 90576 cases (C prove 2)",
       none),
     (`Machine.Laws.anOwnerActIsJudgedByTheStateItLeaves,
-      "not closed, probes all taken and no counterexample; a full positive Backed (liveWith, startBacked, endBacked, tBacked, mustSign) is left (D prove 6)",
+      "first half (after neon's break 1: a taken act leaves only states meeting laws 17 and 18) proved as `D_Owners3.anOwnerActIsJudgedByTheStateItLeaves_taken`; second half not closed, no counterexample looked for: a full positive Backed is left (startBacked of the owner state by .winning, endBacked of each ended ownership, ownership starts by .ownerAct) (D stuck 2; D prove after neon)",
       none),
-    (`Machine.Laws.aSecondChallengeChangesNothing,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.D5.aSecondChallengeChangesNothing_false),
     (`Machine.Laws.aWellMadeStateStaysWellMade,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.DOwners1.aWellMadeStateStaysWellMade_false),
-    (`Machine.Laws.aLimitAppliesOnlyToWritesAndGives,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.DOwners1.aLimitAppliesOnlyToWritesAndGives_false),
-    (`Machine.Laws.anActThatTakesTPassesInOneWay,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.D6.anActThatTakesTPassesInOneWay_false),
+      "not begun: needs ownersAsSaid of every reached state and what a taken act keeps of State.sound; everyReachedStateIsWellMade is not proved (D part 1 prove 2)",
+      none),
     (`Machine.Laws.aRemovalBySilenceIsTaken,
-      "not closed, no counterexample: the same full positive Backed as anOwnerActIsJudgedByTheStateItLeaves plus levelAt 0 through restsOnSilence (D prove 6)",
+      "not closed, no counterexample looked for: the same full positive Backed as anOwnerActIsJudgedByTheStateItLeaves plus levelAt 0 through restsOnSilence (D stuck 2)",
       none),
     (`Machine.Laws.theOwnerStateSaysWhoOwns,
-      "not begun: needs the whole-core invariant ownersAsSaid over every taken act and runBase (D prove 3)",
+      "not closed: the invariant ownersAsSaid by reached_of_step; statesHoldOwners_reached is its first part, a taken act that starts or ends an ownership and the new owner state being last of its kind is left (D stuck 2)",
       none),
-    (`Machine.Laws.aVoiceIsItsOwnersOwnAct,
-      "looked at, not written: needs an ownerState-exists invariant, stands o.id in an agent's draft lane (a possible break, not probed) and the lent chain (D prove 3)",
+    (`Machine.Laws.anIAmHereIsTakenWhileSheOwns,
+      "not begun: a full positive verdict (liveWith, Backed, refuser none at level 0) (D part 3 prove 2)",
       none),
-    (`Machine.Laws.whoMayMakeALaneIsThePolicys,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.DOwners2.whoMayMakeALaneIsThePolicys_false),
-    (`Machine.Laws.aVoiceIsUsedUpByTheActItLetsThrough,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.DOwners1.aVoiceIsUsedUpByTheActItLetsThrough_false),
-    (`Machine.Laws.onlyAnOwnerChallengesAnother,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.DOwners4.onlyAnOwnerChallengesAnother_false),
-    (`Machine.Laws.whatAClosedLaneTakes,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.DOwners2.whatAClosedLaneTakes_false),
-    (`Machine.Laws.systemOwnsNothingAndWritesNoFact,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.DOwners2.systemOwnsNothingAndWritesNoFact_false),
-    (`Machine.Laws.aPermissionIsEndedByOneOfFour,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.E2.aPermissionIsEndedByOneOfFour_false),
-    (`Machine.Laws.passingARightToAPersonNeedsTheRightToGive,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.E2.passingARightToAPersonNeedsTheRightToGive_false),
-    (`Machine.Laws.whoMaySee,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.E.whoMaySee_false),
-    (`Machine.Laws.agentsRunsAndReactionsOnlyBorrow,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.E.agentsRunsAndReactionsOnlyBorrow_false),
-    (`Machine.Laws.aPermissionIsSeenByTheSameFour,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.E.aPermissionIsSeenByTheSameFour_false),
     (`Machine.Laws.aNarrowingKeepsTheIdAndCapsWhatWasLent,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.E.aNarrowingKeepsTheIdAndCapsWhatWasLent_false),
-    (`Machine.Laws.aWriteNeedsTheRightToWrite,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.E2.aWriteNeedsTheRightToWrite_false),
-    (`Machine.Laws.everyKindSitsWhereTheTableSays,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.FIdentity.everyKindSitsWhereTheTableSays_false),
+      "not written: clauses 3 and 4 need three invariants (distinct ids, a hanging item's src found earlier, a lend's right on its source's part); no counterexample seen (E prove 2)",
+      none),
     (`Machine.Laws.anOwnerCountsOnce,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.FIdentity5.anOwnerCountsOnce_false),
-    (`Machine.Laws.anActOnHerKeysIsSigned,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.FIdentity.anActOnHerKeysIsSigned_false),
-    (`Machine.Laws.everyActOnTheFixedPathIsSigned,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.FIdentity.everyActOnTheFixedPathIsSigned_false),
+      "not written: first half (weighted by membership) and a congruence of the judge under dropping one voice id from standsOn for the second (F prove 2)",
+      none),
+    (`Machine.Laws.anActOnAPartOrThePolicyIsUnsigned,
+      "not begun: `signed` is read in payloadOk's voice case; needs that an unmade reached line holds no ownership (F prove 2)",
+      none),
     (`Machine.Laws.noRightReachesThePolicyOrAPersonsRecord,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.FIdentity.noRightReachesThePolicyOrAPersonsRecord_false),
-    (`Machine.Laws.anAgentIsOnePersonsAgent,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.FIdentity6.anAgentIsOnePersonsAgent_false),
-    (`Machine.Laws.replacesNamesARowOfItsCellAndNeedsSee,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.GParts2.replacesNamesARowOfItsCellAndNeedsSee_false),
-    (`Machine.Laws.theCodeDoesNotCheckBasedOn,
-      "not started (budget): looks true; run 2's congruence of contentOf has to be redone through liveWith/Backed/refuser (G prove)",
+      "not written: the same congruence with a filtered standsOn as anOwnerCountsOnce, and the first half (rightOn) (F prove 2)",
       none),
     (`Machine.Laws.aVerdictNeverReadsThroughLayers,
-      "first conjunct not closed, no break found: needs the congruence of liveWith/Backed/refuser over started ++ extra and acyclic fuel; second conjunct proved (G prove, fourth try)",
+      "first conjunct not closed (second proved as `_2`): needs the congruence of judge over started ++ extra and that no lend hangs in a cycle at a reached state (fuel); no break found in 19440 rows (G prove 2)",
       none),
-    (`Machine.Laws.oneCountAppliesToEveryParty,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.H.oneCountAppliesToEveryParty_false),
     (`Machine.Laws.storedCodeWritesOnlyWhereItsCauseSat,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.H.storedCodeWritesOnlyWhereItsCauseSat_false),
-    (`Machine.Laws.aChainOfLendsHasAMaximum,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.H.aChainOfLendsHasAMaximum_false),
+      "not begun after neon's mend (seesPart): released gives the release, its narrowed seesPart and the source x with rightNow seesPart; left is a reached-state invariant (a release hangs, its giver is a person p, find of its src is an item p holds and of no slot: lend_source, srcItem_mem at the start, find stable under append), chainLive monotone in fuel (the release stands, so x stands: maySee p), and causeOk for the held cause; no counterexample sought (H prove 2, after neon)",
+      none),
     (`Machine.Laws.aHoldIsMadeOnlyByUploading,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.IBeside.aHoldIsMadeOnlyByUploading_false),
+      "not closed: needs the invariant that the top of every lend chain is a person's item and a draft's roots are the agent's makers; no counterexample found (I prove 1, 2)",
+      none),
     (`Machine.Laws.bytesAndAVaultEntryAreErasedByTheirPersonOrByT,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.IBeside.bytesAndAVaultEntryAreErasedByTheirPersonOrByT_false),
-    (`Machine.Laws.nonEscalation,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.TNonEscalation.nonEscalation_false),
-    (`Machine.Laws.nonInterferenceForNamesNotHidden,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.Laws.nonInterferenceForNamesNotHidden_false),
-    (`Machine.Laws.nonInterference,
-      "proved false (the reason is in the section's prove report)",
-      some `Machine.Proofs.Laws.nonInterference_false)
+      "not begun, looks true (one probe at law 53's third default does not break it): needs five facts about voices, seats, bySilence and votersOf (I prove 2)",
+      none),
+    (`Machine.Laws.aSettingAboveTheCapIsKept,
+      "points 1, 2 and 4 proved as named pieces (J prove 1), point 5 as mended after neon (a lane of two owners asking two) as J_Limits3.aSettingAboveTheCapIsKept_point5; point 3 (numbers are not read) needs the judge carried through an act whose starts differ only in .num payloads; believed true (J prove 2, after neon)",
+      none)
   ]
-  let statements : Nat := 120
+  let statements : Nat := 121
   let env ← getEnv
   let mut consts : Array Name := #[]
   let mut thms : Array (Name × Expr) := #[]
@@ -222,7 +159,7 @@ run_cmd do
     let m := env.header.moduleNames[i]!
     if Name.isPrefixOf `Machine.Laws m && m != `Machine.Laws then
       consts := consts ++ env.header.moduleData[i]!.constNames
-    if Name.isPrefixOf `Machine.Proofs.Laws m then
+    if Name.isPrefixOf `Machine.Proofs.Ed3 m then
       for n in env.header.moduleData[i]!.constNames do
         if let some (.thmInfo t) := env.find? n then thms := thms.push (n, t.type)
   let allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]

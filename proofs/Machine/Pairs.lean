@@ -478,7 +478,10 @@ def g5 := give 306 (me 4) 301 (.person 5) ⟨5, true, false, false⟩
   [T, T, T, R .live]
 #guard verdicts .v3 b0 lane3 [g1, g5, endOf 313 (me 4) (.part 5) [306] [301]] == [T, T, T]
 -- (fourth pass, law 59: the giver names what she gave from)
-#guard verdicts .v3 b0 lane3 [g1, g5, endOf 313 (me 4) (.part 5) [306]] == [T, T, R .backed]
+-- (edition 4, D13, law 59: "A verdict reads her standing from those ids and
+-- nowhere else": naming no id she gave from, her end is refused as an id that
+-- is not hers, `.live`, and no longer `.backed`)
+#guard verdicts .v3 b0 lane3 [g1, g5, endOf 313 (me 4) (.part 5) [306]] == [T, T, R .live]
 
 /-! ## 4. Floor -/
 
@@ -521,7 +524,9 @@ def eHeld : Act := endOf 383 (me 4) (.part 5) [301]
 #guard verdictAfter .v3 b0 lane3 hHeld g4 == R .limit
 #guard verdictAfter .v3 b0 lane3 hHeld eHeld == T
 #guard Act.level .v3 (stateOf hHeld).started eHeld == 0
-#guard verdictAfter .v3 b0 lane3 (hHeld ++ [eHeld]) g4 == R .limit
+-- (edition 4, D11, law 51: "The code holds no lifetime total for a lane": once
+-- D ends the first, nothing counted stands, and the give is taken)
+#guard verdictAfter .v3 b0 lane3 (hHeld ++ [eHeld]) g4 == T
 
 -- levelZeroNeedsLimitsThatCountActs: where the limit counts what is held, the
 -- same end frees room
@@ -1436,9 +1441,10 @@ def hStill : List Act :=
              voice 363 1 101 (removeBC [] 0) (some 100), removeBC [363] 10]) ==
   [T, T, T, T, T, T, T, T, T, T, R .backed]
 -- where a closed lane does not take a removal by silence, close refuses the
--- voice for it and the removal itself
+-- removal itself; (edition 4, D4, law 20: "A closed lane takes any voice") it
+-- takes the voice for it
 #guard verdicts { Table.v3 with closedTakesSilence := false } b0 lane3t
-  (hShut ++ hStill.drop 3) == [T, T, T, T, T, T, T, R .close, R .live]
+  (hShut ++ hStill.drop 3) == [T, T, T, T, T, T, T, T, R .close]
 #guard verdicts { Table.v3 with closedTakesSilence := false } b0 lane3t
   (hShut.take 4 ++ (hStill.drop 3).take 3 ++ [cl [351, 352], removeBC [363] 10]) ==
   [T, T, T, T, T, T, T, T, R .close]
@@ -1465,17 +1471,20 @@ def hBefore (act : List Id → Act) : List Act :=
 -- the same two acts are taken while the lane is open
 #guard verdicts .v3 b0 lane3t (passTwo removeCByT) == [T, T, T]
 #guard verdicts .v3 b0 lane3t (passTwo offTimer) == [T, T, T]
--- so is a voice for an owner act that ends an ownership and changes something
--- else: it has not the shape of a removal by silence
+-- (edition 4, D4, law 20: "A closed lane takes any voice. A voice by itself
+-- changes nothing: the act it is for is what is judged when it lands") a voice
+-- for an owner act that ends an ownership and changes something else is taken
+-- in a closed lane; the act it is for is refused there (above)
 #guard verdicts .v3 b0 lane3t
   (hShut ++ [voice 811 1 101
     (ownerAct 373 (me 1) 100 { seats := [⟨101, 1, 1⟩, ⟨102, 2, 1⟩], T := 2, timer := none, signatures := false } [] [] [103])
-    (some 100)]) == [T, T, T, T, T, R .close]
--- a voice for an owner act that is not a removal by silence is refused by
--- close; a row is too; the ending of a permission is not
+    (some 100)]) == [T, T, T, T, T, T]
+-- (edition 4, D4, law 20) a voice for an owner act that is not a removal by
+-- silence is taken; a row is refused by close; the ending of a permission is
+-- not
 #guard verdicts .v3 b0 lane3t
   (hShut ++ [voice 811 1 101 (offTimer []) (some 100), row 380 (me 4) 5 301 1,
-             endOf 382 (me 4) (.part 5) [301]]) == [T, T, T, T, T, R .close, R .close, T]
+             endOf 382 (me 4) (.part 5) [301]]) == [T, T, T, T, T, T, R .close, T]
 
 /-! ### Making a lane (law 55) -/
 

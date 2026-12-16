@@ -35,7 +35,7 @@ end A
 /-! ## B -/
 namespace B
 def sysVault (way : Nat) : Act :=
-  { id := .picked .system 0 900, sender := ⟨.system, way, 0, none⟩, place := .person 5,
+  { id := .picked .system 0 900, sender := ⟨.system, way, 0, none, false⟩, place := .person 5,
     starts := [{ id := 900, kind := .vault, holder := .person 5, payload := .body (.num 1) }] }
 /-- The base's line after the owners pass `endWay`: its base and its state. -/
 def wayLine := runBase .v3 aBase3 (passBase endWay)

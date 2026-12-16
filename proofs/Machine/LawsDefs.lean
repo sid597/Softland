@@ -67,6 +67,8 @@ def Kind.onAPart : Kind → Bool
 /-- The pieces of the base's policy, and a hand of one. -/
 def Kind.inThePolicy : Kind → Bool
   | .globalRule | .signInWay | .cap | .lendMax | .lanesBy | .hand => true
+  -- edition 4 (D8): the door's pace of making lanes and its distances
+  | .lanesPace | .doorDistances => true
   | _ => false
 
 /-- The kinds that sit in one person's own record in the base. -/
@@ -133,7 +135,10 @@ handing of a piece (law 22); the revoking of another's key (law 56). The act
 that makes a lane says its first owner state and is not an owner act
 (law 55). -/
 def takesT (s : State) (a : Act) : Bool :=
-  (a.starts.any (fun st => st.kind == .ownerState) && !makes .v3 a s.started) ||
+  -- edition 4 (D1): the base's first owner act at deploy takes no T, as the
+  -- making of a lane does not (laws 16, 23)
+  (a.starts.any (fun st => st.kind == .ownerState) && !makes .v3 a s.started s.line &&
+    !firstSeat (({} : SignIns).atDeploy s) a s.started) ||
   -- edition 3 (C24): the owners' leave for a new first key (law 56)
   a.starts.any (fun st =>
     st.kind == .hand || st.kind == .keyLeave ||
@@ -229,24 +234,58 @@ def Act.persons (a : Act) : List Nat :=
     else none) ++
   (statesOf a).flatMap (fun os => os.seats.map (·.person))
 
-/-- Two policies say the same of the policy itself (the sign-in ways, the
-cap, the global rules, the longest chain of lends, who may make a lane) and of
-the persons `ps`: whether each has signed in, her keys, and the rights to make
-lanes that end at her. -/
-def Policy.sameFor (ps : List Nat) (x y : Policy) : Prop :=
+/-- The agents an act names (law 3, "for an agent, whose agent it is"): its
+sender, if it is an agent, and each agent it starts something for (a lend to
+an agent, law 60). **(Edition 4, D15, K335)** Moved here from A's statements
+(`Laws/A_Record.lean`), unchanged. -/
+def Act.agentsNamed (a : Act) : List AgentId :=
+  (match a.sender.who with
+   | .agent n => [n]
+   | _ => []) ++
+  a.starts.filterMap (fun st =>
+    match st.holder with
+    | .agent n => some n
+    | _ => none)
+
+/-- Where law 3 lets a verdict on `a` in the state `s` read the rights to make
+lanes its sender holds: off a part ("signs or is named on the fixed path"),
+and for a sender who is not a person, only in a lane it made while the lane
+is a draft (law 55: "an agent in a lane it made while the lane is a draft …
+its lend in the base"), that is, a lane whose first owner state is the
+sender's own, or a lane not yet made (its making act, law 55).
+**(Edition 4, D15)** Moved here from A's statements, unchanged. -/
+def Act.readsItsMakers (s : State) (a : Act) : Bool :=
+  !a.place.isPart ||
+    (!a.sender.who.isPerson &&
+      (s.started.filter (fun it => it.kind == .ownerState)).head?.all
+        (fun it => it.holder == a.sender.who))
+
+/-- Two policies agree on what law 3 lets a verdict on `a` in the state `s`
+read of the base: the policy itself (the sign-in ways, the longest chain of
+lends, the cap, the global rules, who may make a lane); for each person the
+act names, unless it is on a part, her sign-in standing, her keys and the
+rights to make lanes that end at her; for each agent the act names, whose
+agent it is (law 60); and the rights to make lanes its sender holds, only
+where law 3 names them (`Act.readsItsMakers`).
+
+**(Edition 4, D15, K335)** Edition 3's `sameFor` took the persons only and
+asked the whole record of agents to agree (K275's mend, wider than law 3): a
+base that adds agent ⟨3, 9⟩ failed it though the lend to ⟨4, 9⟩ gets the same
+verdict. It now takes the state and the act, and is A's `sameByLaw3` (run 4,
+after its stage 3 remend and neon's break 12), moved here. -/
+def Policy.sameFor (s : State) (a : Act) (x y : Policy) : Prop :=
   x.ways = y.ways ∧ x.maxLends = y.maxLends ∧ x.cap = y.cap ∧ x.globalRules = y.globalRules ∧
   x.lanesByRight = y.lanesByRight ∧
-  -- after the read (B9): whose agent each agent is, and each agent's lend of a
-  -- right to make lanes (laws 3, 55, 60), for every agent, since `ps` names
-  -- persons only and an act on a part is given none
-  x.agents = y.agents ∧
-  x.makers.filter (fun m => !m.2.1.isPerson) = y.makers.filter (fun m => !m.2.1.isPerson) ∧
-  ∀ p ∈ ps,
+  (∀ p ∈ (if a.place.isPart then [] else a.persons),
     x.signedIn.contains p = y.signedIn.contains p ∧
     x.keys.filter (fun k => k.1 == p) = y.keys.filter (fun k => k.1 == p) ∧
-    x.makers.filter (fun m => m.2.2 == p) = y.makers.filter (fun m => m.2.2 == p) ∧
-    -- edition 3 (C19): law 3's list, whose agent an agent is (law 60)
-    x.agents.filter (fun m => m.2 == p) = y.agents.filter (fun m => m.2 == p)
+    x.makers.filter (fun m => m.2.2 == p) = y.makers.filter (fun m => m.2.2 == p)) ∧
+  (∀ n ∈ Act.agentsNamed a, x.agents.filter (fun m => m.1 == n) = y.agents.filter (fun m => m.1 == n)) ∧
+  (Act.readsItsMakers s a = true →
+    x.makers.filter (fun m => m.2.1 == a.sender.who) = y.makers.filter (fun m => m.2.1 == a.sender.who))
+
+instance (s : State) (a : Act) (x y : Policy) : Decidable (Policy.sameFor s a x y) := by
+  unfold Policy.sameFor; infer_instance
 
 /-! ## The base and the lanes together (law 4)
 
@@ -323,12 +362,21 @@ stands there: `hide` stops the read at that layer, `inherit` skips it. -/
 def readThrough (unseen : RowVal) (layers : List (Bool × RowVal)) : RowVal :=
   readLayers (layers.map (fun x => if x.1 then x.2 else unseen))
 
-/-- What a rule is given of a part for a sender (law 13): the part's rows if
-she may see it, and nothing if she may not. It is what the core's `viewOf`
-gives the refusers as `rows`, said here so that a statement about rules does
-not lean on `viewOf`. -/
-def State.rowsFor (s : State) (who : Party) (pl : Place) : Option (List Item) :=
-  if maySee s who pl then some (s.started.filter (fun it => it.kind == .row && it.place == pl))
+/-- What a rule is given of the act's part (laws 13, 59): the part's rows
+where a right that the act names, and its sender holds, sees the part, and
+nothing otherwise. "What the act's sender may see" is read, as every part of a
+verdict is, from the ids the act names and nowhere else (law 59, the core's
+C4): a see right she holds and does not name gives a rule nothing. It is what
+the core's `viewOf` gives the refusers as `rows`, said here so that a
+statement about rules does not lean on `viewOf`.
+
+**(Edition 4, D15, K333)** Edition 3's `rowsFor` took the sender and the
+place and asked every see right she holds (`maySee`), which C4 made false of
+`viewOf`. It now takes the act, and is C's `StoredCode.rowsNamed`, moved
+here. -/
+def State.rowsFor (s : State) (a : Act) : Option (List Item) :=
+  if (stood a s.started).any (fun it => (rightNow s.started it a.place).any seesPart) then
+    some (s.started.filter (fun it => it.kind == .row && it.place == a.place))
   else none
 
 /-- The limit that was set last in a place (law 50), read from the line. -/
@@ -392,13 +440,11 @@ def Line.countedTo (l : Line) (root : Party) (pl : Place) : Nat :=
     -- edition 3 (C13): one list of what a limit counts, a release among it
     (fun j => (j.act.starts.filter (fun st => st.kind.counted)).length)).foldl (· + ·) 0
 
-/-- The same act, with the `:based-on` of each row it starts set by `f`
-(law 39). -/
-def Act.withBasedOn (a : Act) (f : Id → Option Id) : Act :=
-  { a with starts := a.starts.map (fun st =>
-      match st.payload with
-      | .body (.row v d _) => { st with payload := .body (.row v d (f st.id)) }
-      | _ => st) }
+/-- The same act, with its `:based-on` set to `m` (law 39, sixth pass: one map
+per act, from an id to a whole number, outside what the act says; edition 4,
+D5). -/
+def Act.withBasedOn (a : Act) (m : List (Id × Nat)) : Act :=
+  { a with basedOn := m }
 
 /-! ## The interpreter (laws 11, 12)
 

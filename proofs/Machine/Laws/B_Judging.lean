@@ -1,70 +1,66 @@
 import Machine.LawsDefs
+import Machine.Reached
+import Machine.NextAct
 
 namespace Machine.Laws
 
-/-! ## B. Judging (laws 5 to 9, 54, 59) -/
+/-! ## B. Judging (laws 5 to 9, 54, 59)
 
-/-- The kinds the base's policy and its record of the persons are read from
-(`policyOf`). -/
-def isPolicyKind (k : Kind) : Bool :=
-  k == .signInWay || k == .key || k == .lendMax || k == .vault || k == .cap ||
-    k == .globalRule || k == .lanesBy || k == .agentOf || k == .maker
-
-/-- A base's first state as a deploy writes it: every item the policy is read
-from sits in the policy or in a person's record, as the table places it. The
-states a history of the base reaches from it are the reached states (after
-the prove stage: of a state with a policy item in a part, the record can lag
-`policyOf`). -/
-def BaseStart (s : State) : Prop :=
-  ∀ it ∈ s.started, isPolicyKind it.kind = true →
-    it.place = .policy ∨ ∃ p, it.place = .person p
+Run 4 (rule 4, K262): every statement is said of reached lines
+(`Machine/Reached.lean`), unless its comment names the words of its law that
+speak of every act. Every statement is said of `Table.v5`, the table of the
+fifth pass (`.v5` is not a restriction of `.v3`, so nothing of `.v3`
+carries); a part that holds of every table takes the table as a parameter.
+The next act at a reached line is `nextActAt` (`Machine/NextAct.lean`). Run
+3's `BaseStart` and `isPolicyKind` give way to `ReachedBase` and
+`Kind.readByPolicy` (`Reached.lean`): the base's first state is a deploy's. -/
 
 /-- Laws 3, 7, 30. "In the base, an act is judged at its own position in the
-base's line." Whatever base point its door stamped, an act of the base is
-judged by the policy that the base holds when the act arrives, and by nothing
-older: the base's line is what it would be if that policy were its whole
-record. `theBaseAtItsOwnPositionDoesNot` is one case of it. Claimed for
-`Table.v3`. -/
+base's line." Whatever base point its door stamped, the next act of a reached
+base is judged by the policy that the base holds when the act arrives, and by
+nothing older: the base's line after it is what it would be if that policy
+were the base's whole record and the act were stamped at its position.
+`theBaseAtItsOwnPositionDoesNot` is one case of it. Claimed for
+`Table.v5`. -/
 def theBaseJudgesAnActByItsNewestPolicy : Prop :=
-  ∀ (s : State) (h : List Act) (a : Act), BaseStart s → s.sound = true →
-    (runBase Table.v3 s (h ++ [a])).1 =
-      (runBase Table.v3 s h).1.step Table.v3 [policyOf (runBase Table.v3 s h).1.state]
-        (a.atBasePoint (runBase Table.v3 s h).2.length)
+  ∀ (b : BaseRecord) (l : Line) (a : Act), ReachedBase Table.v5 b l →
+    (baseStep Table.v5 (l, b) a).1 =
+      l.step Table.v5 [policyOf l.state] (a.atBasePoint b.length)
 
 /-- Laws 9, 23, 30. "The base's policy reaches every lane, and a lane can lift
-none of it"; "revoking it stops sign-ins through it from that point on". In
-every state of every line, an act that is taken came through a sign-in way
-that the base holds at the point the act is judged at. Only the door's own
-act of `:system` is its act that signs a person in, which starts nothing but
-entries of the email vault and ends nothing (law 23), and it carries the way
-she came through, which the base holds then (after the break, K5: false on
-the frozen core, whose `Backed` asks no way of `:system`). A stored reaction's
-act signs in through no way. That revoking a way ends no ownership and no
-permission (law 30) is stated nowhere yet: a gap, named in the section's
-report. False on the frozen core (proved): `Backed` asks no way of `:system`.
-Claimed for `Table.v3`. -/
+none of it"; "revoking it stops sign-ins through it from that point on". An act
+that is taken at a reached line came through a sign-in way that the base holds
+at the point the act is judged at. Only the door's own act of `:system` is its
+act that signs a person in, which starts nothing but entries of the email
+vault and ends nothing (law 23). A stored reaction's act signs in through no
+way. That revoking a way ends no ownership and no permission (law 30) is
+stated nowhere yet: a gap, named in the section's report. Claimed for
+`Table.v5`. -/
 def anActComesThroughALiveSignInWay : Prop :=
-  ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
-    (a.sender.who.isReaction = true ∨ a.sender.verifier ∈ (policyFor base s a).ways) ∧
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    judge Table.v5 b l.state a = .taken →
+    (a.sender.who.isReaction = true ∨ a.sender.verifier ∈ (policyFor b l.state a).ways) ∧
     (a.sender.who = .system → (∀ st ∈ a.starts, st.kind = .vault) ∧ a.ends = [])
 
 /-- Laws 9, 13, 39. "The base's policy reaches every lane, and a lane can lift
 none of it"; "a stored rule … judges only ordinary writes into its own part".
-No rule objects to a row that is taken. Not a rule that its part stores and
-that was not replaced, run on what the sender may see; not the code's default
-on a stale write, where the part stores no rule of its own on one; and not a
-global rule of the base at the point the act is judged at, which is given the
-act alone. Claimed for `Table.v3`. -/
+No rule objects to a row that is taken at a reached line. Not a rule that its
+part stores and that was not replaced, run on what the sender may see; not the
+code's default on a stale write, where the part stores no rule of its own on
+one; and not a global rule of the base at the point the act is judged at,
+which is given the act alone. Claimed for `Table.v5`. -/
 def aTakenRowMeetsEveryRule : Prop :=
-  ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    judge Table.v5 b l.state a = .taken →
     ∀ st ∈ a.starts, st.kind = .row →
-      (∀ it ∈ s.started, ∀ r, it.kind = .rule → it.place = a.place →
-        isLatest s.started it = true → it.payload = .body (.rule r) →
-        r.objects true st (s.rowsFor a.sender.who a.place) = false) ∧
-      ((∀ it ∈ s.started, ∀ r, it.kind = .rule → it.place = a.place →
-          isLatest s.started it = true → it.payload = .body (.rule r) → r.isStale = false) →
-        (Rule.stale .latest).objects true st (s.rowsFor a.sender.who a.place) = false) ∧
-      (∀ r ∈ (policyFor base s a).globalRules, r.objects true st none = false)
+      (∀ it ∈ l.state.started, ∀ r, it.kind = .rule → it.place = a.place →
+        isLatest l.state.started it = true → it.payload = .body (.rule r) →
+        r.objects true st (l.state.rowsFor a) = false) ∧
+      ((∀ it ∈ l.state.started, ∀ r, it.kind = .rule → it.place = a.place →
+          isLatest l.state.started it = true → it.payload = .body (.rule r) →
+          r.isStale = false) →
+        (Rule.stale .latest).objects true st (l.state.rowsFor a) = false) ∧
+      (∀ r ∈ (policyFor b l.state a).globalRules, r.objects true st none = false)
 
 /-- The person at the root of a right: the holder of the right at the top of
 the chain of lends it hangs on (after neon, break 3). -/
@@ -86,9 +82,13 @@ def rootOfLend (started : List Item) : Nat → Id → Option Party
 
 /-- The root person an act is counted to (law 43), read here without the
 core's `actRoot` or the root the gate stamps: a person herself; an agent the
-base's policy lists, the person whose agent it is (Q12, law 60); a run or a
-stored reaction, the person at the root of its lend, the first right it stands
-on and holds; failing that, itself. -/
+base's policy lists, the person whose agent it is (Q12, law 60), and an agent
+it lists for nobody, the agent itself: never the person at the root of a lend
+it uses (law 43: "for an agent she is the person whose agent it is (law 60),
+not the person at the root of a lend it uses"; run 4's break, checked in Lean:
+an agent kept for nobody, on person 1's lend, was counted to person 1); a run
+or a stored reaction, the person at the root of its lend, the first right it
+stands on and holds; failing that, itself. -/
 def countedTo (pol : Policy) (started : List Item) (a : Act) : Party :=
   let byLend : Party :=
     match ((a.standsOn.filterMap (find started)).filter (·.holder == a.sender.who)).head? with
@@ -99,12 +99,12 @@ def countedTo (pol : Policy) (started : List Item) (a : Act) : Party :=
   | .agent n =>
     match pol.agents.find? (·.1 == n) with
     | some (_, p) => .person p
-    | none => byLend
+    | none => .agent n
   | _ => byLend
 
 /-- The writes a limit counts, with a count of their own (F033): the rows and
-permissions (given, lent, released) started in `pl`, ended or not, as
-`Table.v3` counts (`countHeld` off), and counted to `root`. An item a taken
+permissions (given, lent, released) started in `pl`, ended or not, as the
+table counts them with `countHeld` off, and counted to `root`. An item a taken
 act of the line started is counted to that act's root under the policy at the
 point it was judged at (after neon, break 2); an item of the state the line
 started from, to the root it carries. -/
@@ -117,98 +117,126 @@ def writesCountedTo (base : BaseRecord) (l : Line) (pl : Place) (root : Party) :
      | none => it.root == root))).length
 
 /-- Laws 9, 19, 43, 50 (**pending section L**: "finer counts … and what a
-limit may count"; an ended write still counts here, as `Table.v3` has it with
-`countHeld` off). False on the frozen core (proved): `countFor` counts no
-release. "A lane can lift none of it"; "the limit in force
-is the lower of the lane's limit and the base's cap at the point the act is
-judged at". An act that a line takes and that starts a row or a permission in
+limit may count"; an ended write still counts here, as the table has it with
+`countHeld` off). "A lane can lift none of it"; "the limit in force is the
+lower of the lane's limit and the base's cap at the point the act is judged
+at". An act that a reached line takes and that starts a row or a permission in
 a part keeps the count of its root person's writes there, counted here from
 the line's record and not by the core's `countFor`, within the base's cap at
 the point it is judged at, whatever the lane's limit says, and within the
-limit that was set last in its own place. Said of a line that a history
-reaches (after the break, K1). Claimed for `Table.v3`. -/
+limit that was set last in its own place. Claimed for `Table.v5`. -/
 def aTakenWriteIsWithinTheLimitInForce : Prop :=
-  ∀ (base : BaseRecord) (s : State) (h : List Act) (a : Act),
-    let l := run Table.v3 base s h
-    l.answer Table.v3 base a = .judged .taken →
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    l.answer Table.v5 b a = .judged .taken →
     (∃ n, a.place = .part n) →
     (∃ st ∈ a.starts,
       st.kind = .row ∨ st.kind = .given ∨ st.kind = .lent ∨ st.kind = .release) →
-    let pol := policyFor base l.state a
-    let held := writesCountedTo base l a.place (countedTo pol l.state.started a)
+    let pol := policyFor b l.state a
+    let held := writesCountedTo b l a.place (countedTo pol l.state.started a)
     (∀ c, pol.cap = some c → held + a.starts.length ≤ c) ∧
     (∀ m, l.state.limitOf a.place = some m → held + a.starts.length ≤ m)
 
 /-- Law 9. "A global rule judges rows only, and looks only at the act." A
-global rule is taken only into the base's policy, and only one that looks at
-the act alone; and no act that starts no row is refused in a rule's name. That
-a taken row meets every global rule given no rows is in
-`aTakenRowMeetsEveryRule`. Claimed for `Table.v3`. -/
+global rule is taken at a reached line only into the base's policy, and only
+one that looks at the act alone; and no act that starts no row is refused in a
+rule's name. That a taken row meets every global rule given no rows is in
+`aTakenRowMeetsEveryRule`. Claimed for `Table.v5`. -/
 def aGlobalRuleLooksOnlyAtTheAct : Prop :=
-  ∀ (base : BaseRecord) (s : State) (a : Act),
-    (judge Table.v3 base s a = .taken →
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    (judge Table.v5 b l.state a = .taken →
       ∀ st ∈ a.starts, st.kind = .globalRule →
-        inBase Table.v3 s.started = true ∧ a.place = .policy ∧
+        inBase Table.v5 l.state.started = true ∧ a.place = .policy ∧
           ∃ r, st.payload = .body (.rule r) ∧ r.actOnly = true) ∧
-    (judge Table.v3 base s a = .refused .rule → ∃ st ∈ a.starts, st.kind = .row)
+    (judge Table.v5 b l.state a = .refused .rule → ∃ st ∈ a.starts, st.kind = .row)
 
 /-- Laws 42, 54 (**pending L26**, what the cause that the core stamps holds,
 and **L30**, a reaction that sends two acts for one cause). "An act's id is
 made from its sender and a value she picks; for a stored reaction the value
 comes from its cause"; "a person, an agent or a run sends an act with no
-cause". An act that the line takes carries its own sender in its id; a stored
-reaction's act has a cause and its id is the id of the act that fired it; any
-other sender's act has no cause and its id is a value she picked. The id's
-bytes (one hash, opaque, the lane not inside it, Q9) and a lane's id are not
-in the model, which has no hash: see the section's report. Claimed for
-`Table.v3`. -/
+cause"; and (fifth pass) "each item that an act starts … has an id of its own:
+one 16-byte hash of the act's id and the item's index in the act … and the
+same act sent again gives the same ids". (1) An act that a reached line takes
+carries its own sender in its id; a stored reaction's act has a cause and its
+id is the id of the act that fired it; any other sender's act has no cause and
+its id is a value she picked. (2) Its `k`-th start is kept in the line under
+`itemId a.id k`, whatever id the act wrote for it: the act's own and the
+index, and nothing else. (3) The same act sent again (equal as sent, law 54's
+digest) gets the same item ids: this reads the gate alone, so it is said of
+every act. The model has no hash: an id is what it was made from (`Id`, the
+act's id and the index; `ActId`, the sender, the lane and the pick), so "one
+hash", "opaque" and "never the two written side by side" are not in the model,
+and neither is "16 bytes". A lane's id is the id of its making act's first
+item (`itemId`, through (2)); an agent's is `F_Identity`'s. Claimed for
+`Table.v5`. -/
 def anIdComesFromItsSenderAndItsCause : Prop :=
-  ∀ (base : BaseRecord) (l : Line) (a : Act), l.answer Table.v3 base a = .judged .taken →
+  (∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    l.answer Table.v5 b a = .judged .taken →
     a.id.sender = a.sender.who ∧
     (a.sender.who.isReaction = false → a.cause = none ∧ ∃ ln n, a.id = .picked a.sender.who ln n) ∧
-    (a.sender.who.isReaction = true → ∃ c, a.cause = some c ∧ a.id = .caused a.sender.who c.act)
+    (a.sender.who.isReaction = true → ∃ c, a.cause = some c ∧ a.id = .caused a.sender.who c.act) ∧
+    ∀ k (st : Start), a.starts[k]? = some st →
+      ∃ it ∈ (l.step Table.v5 b a).state.started,
+        it.id = itemId a.id k ∧ it.kind = st.kind ∧ it.holder = st.holder ∧ it.place = a.place) ∧
+  (∀ a a' : Act, a.sent = a'.sent →
+    (Table.v5.idsOf a).starts.map (·.id) = (Table.v5.idsOf a').starts.map (·.id) ∧
+    (Table.v5.idsOf a).starts.map (·.id) = (List.range a.starts.length).map (itemId a.id))
 
 /-- Law 54. "The gate checks the sender's half, so nobody else can use her
 ids"; "an id is used once in a line: the same act arriving again under it is
-answered and not judged again, and another thing under it gets a word". When
-an act is answered again, or gets the word that its id is used, the act that
-used the id first was sent by the same sender: an act under another's id
-never uses that id up (after neon). Claimed for `Table.v3`. -/
+answered and not judged again, and another thing under it gets a word and
+changes nothing". At a reached line: (1) when an act is answered again, or
+gets the word that its id is used, the act that used the id first was sent by
+the same sender (an act under another's id never uses that id up, after neon);
+an act answered again gets the verdict kept for that id; and neither changes
+the line. (2) The gate: an act whose id's sender half is not its sender is
+refused, and uses no id: what the line holds under that id after it is what
+it held before. (3) An id is used once: an act under its own id that the line
+already holds under an id of its sender's own is answered again or gets the
+word, and is not judged. (2) and (3) after neon's break 13 of run 4
+(`R4/check-neon-3.md`): (1) alone said nothing of a line that judges every
+act. Claimed for `Table.v5`. -/
 def nobodyElseUsesHerIds : Prop :=
-  ∀ (base : BaseRecord) (l : Line) (a : Act),
-    (l.answer Table.v3 base a = .used ∨ ∃ v, l.answer Table.v3 base a = .again v) →
-    ∃ j ∈ l.record, j.act.id = a.id ∧ j.act.sender.who = a.sender.who
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    ((l.answer Table.v5 b a = .used ∨ ∃ v, l.answer Table.v5 b a = .again v) →
+      (∃ j ∈ l.record, j.act.id = a.id ∧ j.act.sender.who = a.sender.who) ∧
+      (∀ v, l.answer Table.v5 b a = .again v → ∃ j ∈ l.record, j.act.id = a.id ∧ j.verdict = v) ∧
+      l.step Table.v5 b a = l) ∧
+    (a.id.sender ≠ a.sender.who →
+      (∃ w, l.answer Table.v5 b a = .judged (.refused w)) ∧
+      (l.step Table.v5 b a).held a.id = l.held a.id) ∧
+    (a.idOk = true → (∃ j ∈ l.record, j.act.id = a.id ∧ j.act.idOk = true) →
+      (l.answer Table.v5 b a = .used ∨ ∃ v, l.answer Table.v5 b a = .again v))
 
 /-- Law 54 (Q9; the arbiter of run 3, on K3). "It is 16 bytes: one hash of the
 sender, the lane and the value she picks." A line does not know its lane's
 number, so the lane inside an id cannot be held against it. What the law asks
-is said as far as the model reaches: the acts that one line takes are all in
-one lane, so every picked id among them carries one lane. **False on the
-frozen core** (not yet proved; the pair in `LawsPairs/B_Judging.lean`):
-nothing ties the lane inside a picked id to the lane the act arrives in
-(`next-edition.md`). Once a line knows its lane's number, this is to be said
-of that number. Claimed for `Table.v3`. -/
+is said as far as the model reaches: the acts that one reached line takes are
+all in one lane, so a picked id that the line takes carries the lane of every
+picked id it took before. Once a line knows its lane's number, this is to be
+said of that number (`next-edition.md`; the map's C1 leaves the lane's own id
+out). Claimed for `Table.v5`. -/
 def anIdIsMadeForItsLane : Prop :=
-  ∀ (base : BaseRecord) (s : State) (h : List Act) (a : Act) (j : Judged),
-    (run Table.v3 base s h).answer Table.v3 base a = .judged .taken →
-    j ∈ (run Table.v3 base s h).record → j.verdict = .taken →
+  ∀ (b : BaseRecord) (l : Line) (a : Act) (j : Judged), nextActAt Table.v5 b l a →
+    l.answer Table.v5 b a = .judged .taken →
+    j ∈ l.record → j.verdict = .taken →
     ∀ (w w' : Party) (ln n ln' n' : Nat),
       a.id = .picked w ln n → j.act.id = .picked w' ln' n' → ln = ln'
 
 /-- Laws 5, 7 (Q11 row 2). "A base point counts the base's taken acts that
-changed its policy or a person's record." One more act of the base adds a
-point exactly when it is taken and its one place is the base's policy or a
-person's record, and the point it adds is the policy after it; an act that
-adds no point leaves the policy as it was. Claimed for `Table.v3`. -/
+changed its policy or a person's record." One more act at a reached base adds
+a point exactly when it is judged, taken, and either sits in the base's policy
+or a person's record or changes what the policy holds wherever it sits (a lend
+of a right to make lanes on a part, law 55); the point it adds is the policy
+after it. An act that adds no point leaves the policy as it was. Claimed for
+`Table.v5`. -/
 def aBasePointCountsTheActsThatChangeThePolicy : Prop :=
-  ∀ (s : State) (h : List Act) (a : Act), BaseStart s → s.sound = true →
-    let x := runBase Table.v3 s h
-    let y := runBase Table.v3 s (h ++ [a])
-    let changes := y.1.record.length = x.1.record.length + 1 ∧
+  ∀ (b : BaseRecord) (l : Line) (a : Act), ReachedBase Table.v5 b l →
+    let y := baseStep Table.v5 (l, b) a
+    let changes := y.1.record.length = l.record.length + 1 ∧
       (y.1.record.getLast?.map (·.verdict)) = some .taken ∧
-      (a.place = .policy ∨ ∃ p, a.place = .person p)
-    (changes → y.2 = x.2 ++ [policyOf y.1.state]) ∧
-    (¬ changes → y.2 = x.2 ∧ policyOf y.1.state = policyOf x.1.state)
+      ((a.place = .policy ∨ ∃ p, a.place = .person p) ∨ policyOf y.1.state ≠ policyOf l.state)
+    (changes → y.2 = b ++ [policyOf y.1.state]) ∧
+    (¬ changes → y.2 = b ∧ policyOf y.1.state = policyOf l.state)
 
 /-- The kinds an act stands on that are a right she must hold (law 59): her
 ownership, a permission given or lent to her, a release, a hand, and a right
@@ -219,53 +247,106 @@ def isHeldRight (k : Kind) : Bool :=
   k == .ownership || k == .given || k == .lent || k == .release || k == .hand ||
     k == .maker
 
+/-- What an act may name as it stands (law 59): an item of hers, or one of
+the two items of another's that the law lists: "the owner state it was
+written against, and the voices it counts" (a voice counts for the act it
+agrees to, the content it names). Any other item of another's is not hers.
+After neon's break 6 of run 4. -/
+def namesAsHers (a : Act) (it : Item) : Bool :=
+  it.holder == a.sender.who || it.kind == .ownerState ||
+    (it.kind == .voice &&
+      (match it.payload with
+       | .names c _ => c == contentOf (Table.v5.idsOf a)
+       | _ => false))
+
 /-- Law 59. "An act names the ids of what it stands on … and refuses an act
-that names a right she does not hold … A row is never something an act stands
-on." An act that is taken names only ids that still stand, up their chain (or, in a draft,
-the base's rights to make lanes it stands on, law 55), none of them a row, and
-each right among them is held by its sender. False on the frozen core
-(proved): `Backed` checks the holder of a named release or hand not; and, in
-a draft lane, an id of the base's draft standing that is also a row of the
-lane skips `liveWith`'s row check (after neon, break 3). A right to make lanes
-is among the rights she must hold (the arbiter of run 3): in a draft the agent
+that names a right she does not hold … An act that names an item that is not
+hers is refused in the same words as one that names an item that is not
+there … A row is never something an act stands on." (1) An act that is taken
+at a reached line names only ids that still stand, up their chain (or, in a
+draft, the base's rights to make lanes it stands on, law 55), none of them a
+row, and each right among them is held by its sender. A right to make lanes is
+among the rights she must hold (the arbiter of run 3): in a draft the agent
 stands "on its lend in the base" (law 55), which is its own, and
-`draftStanding` reads only the makers that the agent holds. "Or none where it
-needs one" is said where each need is said, not here: a row and a lend name
-the right they come from (`aWriteNeedsTheRightToWrite` in E,
+`draftStanding` reads only the makers that the agent holds. (2) The one
+refusal (fifth pass): an act that names an id that is not there, and one that
+names a right that is not hers, are both refused `.live`, the same words.
+"Or none where it needs one" is said where each need is said, not here: a row
+and a lend name the right they come from (`aWriteNeedsTheRightToWrite` in E,
 `aLendToAnAgentNotHersNeedsTheRightToGive` in F), and an act that takes T
 names the owner state and its voices (`onlyAnOwnerActChangesTheOwnerState`,
-`votedAsSaid` in D). Claimed for `Table.v3`. -/
+`votedAsSaid` in D).
+After neon's break 6 of run 4 (`R4/check-neon-3.md`): (1) an id of the base
+it stands on in a draft is one the lane has not started (C3); an item of the
+lane it stands on is hers, or is one of the two that law 59 lets an act name
+of another's (`namesAsHers`). (2) The one refusal is said of every item not
+hers, not only of a right (another's limit, row, hold, key or vault, or a
+voice of another's that it does not count, is answered as an id not there),
+and of an id that no longer stands. (3) to (5) say the same of the other ids
+an act names: what it ends, a start's source and what a start of another
+kind than a row replaces: one she may not see (`seesItem`, as the core reads
+it; that the core reads it from every right she holds is
+`next-edition.md`'s B_Judging prove 1 line, not this statement's) is
+answered as one not there. Claimed for `Table.v5`. -/
 def anActStandsOnlyOnRightsSheHolds : Prop :=
-  ∀ (base : BaseRecord) (s : State) (a : Act), judge Table.v3 base s a = .taken →
-    ∀ i ∈ a.standsOn,
-      (stands s.started s.ended i = true ∨ i ∈ draftStanding (policyFor base s a) s a) ∧
-      ∀ it, find s.started i = some it →
-        it.kind ≠ .row ∧ (isHeldRight it.kind = true → it.holder = a.sender.who)
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    (judge Table.v5 b l.state a = .taken →
+      ∀ i ∈ a.standsOn,
+        (find l.state.started i = none ∧
+          i ∈ draftStanding (policyFor b l.state a) l.state a) ∨
+        (stands l.state.started l.state.ended i = true ∧
+          ∀ it, find l.state.started i = some it →
+            it.kind ≠ .row ∧ namesAsHers a it = true)) ∧
+    (∀ i ∈ a.standsOn,
+      (stands l.state.started l.state.ended i = false ∧
+        ¬ (find l.state.started i = none ∧
+          i ∈ draftStanding (policyFor b l.state a) l.state a)) ∨
+      (∃ it, find l.state.started i = some it ∧ namesAsHers a it = false) →
+      judge Table.v5 b l.state a = .refused .live) ∧
+    (∀ e ∈ a.ends,
+      (e ∈ l.state.ended ∨
+        ∀ it, find l.state.started e = some it → seesItem l.state a.sender.who it = false) →
+      judge Table.v5 b l.state a = .refused .live) ∧
+    (∀ st ∈ (Table.v5.idsOf a).starts, ∀ i, st.src = some i →
+      (∀ st' ∈ (Table.v5.idsOf a).starts, st'.id ≠ i) →
+      i ∉ draftStanding (policyFor b l.state a) l.state a →
+      (∀ it, find l.state.started i = some it → seesItem l.state a.sender.who it = false) →
+      judge Table.v5 b l.state a = .refused .live) ∧
+    (∀ st ∈ (Table.v5.idsOf a).starts, ∀ i, st.kind ≠ .row → st.replaces = some i →
+      (∀ it, find l.state.started i = some it → seesItem l.state a.sender.who it = false) →
+      judge Table.v5 b l.state a = .refused .live)
 
-/-- Law 59 (**pending, a question of this stage**: law 13 runs a part's rule
-on what the sender may see, and law 36 hides from her what she may not see;
-whether that seeing is read from the ids the act names or from every right
-she holds is not said; here it is from the ids, as law 59's words say). "A
-verdict reads her standing from those ids and nowhere else." (Law 59's "or
-none where it needs one" is not carried here: a judge that takes an act which
+/-- Law 59. "A verdict reads her standing from those ids and nowhere else."
+(Run 3's pending mark, on whether a part's rule reads what she may see from
+the ids or from every right she holds, is settled by law 59 and K252: her tool
+names the right; law 13's seeing is read from the ids.) (Law 59's "or none
+where it needs one" is not carried here: a judge that takes an act which
 names nothing passes this statement. See `anActStandsOnlyOnRightsSheHolds`.)
-A right of hers that the act does not name changes no verdict:
-starting one more ownership, permission or hand held by her, under a new id that the act
-does not name and nothing hangs on, and counted to another root (so that the
-count of law 43 is not what moves), leaves the verdict as it was. A lend or
-release hangs on a right that is started (after neon). False on the frozen
-core (proved): `maySee` reads every see right she holds, and `seatsAccount`
-reads every live ownership of the lane, named or not (after neon, break 2).
-Claimed for `Table.v3`. -/
+False on the frozen core (breaker, checked in Lean): the history `hStand` of
+`proofs/.lake/scratch/B_Judging/r4break.lean` (person 1 gives person 4 the
+write of part 5, then writes row `R1`; person 4 ends `R1` naming only the
+write: `.refused .live`), and the same with `giveSee` (a second give, of the
+see, that her act does not name) before the end: `.refused .backed`; the
+core's test of what an act ends reads `seesItem`, every right she holds
+(`aVerdictReadsHerStandingOnlyFromTheIdsItNames_false`).
+At a reached line, a right of hers that the act does not name changes no
+verdict: starting one more ownership, permission or hand held by her, under a
+new id that the act does not name, that is not one the gate makes for the
+act's own starts, and that nothing hangs on, and counted to another root (so
+that the count of law 43 is not what moves), leaves the verdict as it was. A
+lend or release hangs on a right that is started (after neon). Claimed for
+`Table.v5`. -/
 def aVerdictReadsHerStandingOnlyFromTheIdsItNames : Prop :=
-  ∀ (base : BaseRecord) (s : State) (a : Act) (it : Item),
+  ∀ (b : BaseRecord) (l : Line) (a : Act) (it : Item), nextActAt Table.v5 b l a →
     it.holder = a.sender.who →
     (it.kind = .ownership ∨ it.kind = .given ∨ it.kind = .lent ∨ it.kind = .release ∨
       it.kind = .hand) →
-    (it.hangs = true → ∃ x ∈ s.started, it.src = some x.id) →
-    it.id ∉ s.started.map (·.id) → it.id ∉ s.ended → it.id ∉ a.named →
-    (∀ x ∈ s.started, x.src ≠ some it.id) →
-    it.root ≠ actRoot a s.started (policyFor base s a).agents →
-    judge Table.v3 base { s with started := s.started ++ [it] } a = judge Table.v3 base s a
+    (it.hangs = true → ∃ x ∈ l.state.started, it.src = some x.id) →
+    it.id ∉ l.state.started.map (·.id) → it.id ∉ l.state.ended → it.id ∉ a.named →
+    it.id.act ≠ a.id →
+    (∀ x ∈ l.state.started, x.src ≠ some it.id) →
+    it.root ≠ actRoot a l.state.started (policyFor b l.state a).agents →
+    judge Table.v5 b { l.state with started := l.state.started ++ [it] } a =
+      judge Table.v5 b l.state a
 
 end Machine.Laws

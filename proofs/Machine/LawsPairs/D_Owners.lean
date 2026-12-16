@@ -1,4 +1,5 @@
 import Machine.LawsDefs
+import Machine.Laws.D_Owners
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
 
@@ -171,7 +172,9 @@ def heavyA (t : Nat) (v : List Id) : Act :=
   (endOf 662 (me 4) .policy [660]) == 0
 -- the close, an owner act, a voice for a close and the end of a sign-in way
 -- are not
-#guard [cl [], raiseT 110 [], voice 351 1 101 (cl []) (some 100)].all
+-- edition 4 (D4), law 20: a voice is at level 0, whatever it is for
+#guard levelAt Table.v3 lane3 {} (voice 351 1 101 (cl []) (some 100)) == 0 &&
+  [cl [], raiseT 110 []].all
   (fun a => levelAt .v3 lane3 {} a == 1)
 #guard levelAt .v3 aBase3 {} (endWay []) == 1
 
@@ -416,7 +419,8 @@ def makeTimed (id : Id) (s : Sender) (owner : Nat) (timer : Option Nat) : Act :=
 -- (law 20, Q15); a voice for adding an owner is refused by close
 #guard (verdicts .v3 b0 lane3 (hClosed ++ passTwo (setTimer 5))).drop 6 == [T, T, T]
 #guard (verdicts .v3 b0 lane3 (hClosed ++
-  [voice 811 1 101 (addOwner 4 false []) (some 100)])).getLast? == some (R .close)
+  -- edition 4 (D4), law 20: "A closed lane takes any voice"
+  [voice 811 1 101 (addOwner 4 false []) (some 100)])).getLast? == some T
 
 -- onlyTheMakingOfALaneIsJudgedByThePolicy: a cap of 0 and a global rule that
 -- refuses every row move no verdict on the fixed path
@@ -489,3 +493,382 @@ def timerOnWithVoice (v : List Id) : Act :=
 #guard lane3t.wellBegun && (lane3t.started.filter (fun it => it.kind == .lane)).length ≤ 1
 
 end Machine.LawsPairs
+
+/-! ## Run 4: D's statements at reached lines (`Table.v5`, and `Table.v3`)
+
+Every history runs at lane 5 beside a deploy that is `Deploy.ok`, by
+`Whole.run`, so every line here is a reached line (`ok t h` is the Bool half
+of `ReachedWhole`). Ids are written as the gate makes them under `Table.v5`
+(`⟨act id, index⟩`), so one history serves both tables. The pairs above stay
+for the older guards (`Table.v3`, hand-made `lane3`); the removal by silence
+and the policy on the making of a lane keep their pairs there only. -/
+
+namespace Machine.LawsPairs.D4
+
+open Machine
+
+def pers (n : Nat) : Sender := { who := .person n, verifier := 7 }
+def dD : Deploy :=
+  { seats := [⟨101, 1, 1⟩], T := 1, stateId := 100, ways := [(90, 7)],
+    keys := [(91, 1, 11)], persons := [(94, 1), (97, 4), (98, 5)] }
+def aid (s : Sender) (v : Nat) : ActId := .picked s.who 0 v
+def mid (s : Sender) (v : Nat) (i : Nat := 0) : Id := ⟨aid s v, i⟩
+
+/-- The making of a lane, with one ownership for `owner` (law 55). -/
+def mk (s : Sender) (v owner : Nat) : Act :=
+  let i := aid s v
+  { id := i, sender := s, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+/-- Person 1's ownership, the lane's "open", its first owner state. -/
+def S : Id := mid (pers 1) 10 1
+def LANE : Id := mid (pers 1) 10 0
+def X0 : Id := mid (pers 1) 10 2
+
+/-- A voice of `p` standing on `seat` for `target` under the state `x`. -/
+def vc (p v : Nat) (seat : Id) (target : Act) (x : Id) : Act :=
+  { id := aid (pers p) v, sender := pers p, place := .fixed,
+    starts := [{ id := mid (pers p) v, kind := .voice, holder := .person p,
+                 payload := .names (contentOf target) (some x), src := some seat, hangs := true }],
+    standsOn := [seat] }
+/-- Two owners, 1 and `q`, weight 1 each, T 2 (law 17: no one weight reaches T). -/
+def os2 (q : Nat) : OwnerState := { seats := [⟨S, 1, 1⟩, ⟨mid (pers 1) 20 0, q, 1⟩], T := 2 }
+/-- Owner 1's owner act that seats person `q`. -/
+def addO (q : Nat) (voices : List Id) : Act :=
+  let i := aid (pers 1) 20
+  { id := i, sender := pers 1, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .ownership, holder := .person q, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners (os2 q)), slot := some (0, 0), replaces := some X0 }],
+    standsOn := X0 :: voices }
+def S4 : Id := mid (pers 1) 20 0
+def X1 : Id := mid (pers 1) 20 1
+def V1 : Id := mid (pers 1) 19
+/-- Lane 5 made by person 1, who seats person 4 on her voice. -/
+def hO : List Act := [mk (pers 1) 10 1, vc 1 19 S (addO 4 []) X0, addO 4 [V1]]
+
+/-- The owners set the silence timer (law 21), by T. -/
+def setTimer (voices : List Id) : Act :=
+  let i := aid (pers 1) 60
+  { id := i, sender := pers 1, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { os2 4 with timer := some 5 }), slot := some (0, 0),
+                 replaces := some X1 }],
+    standsOn := X1 :: voices }
+def chal (p v : Nat) (seat : Id) (q : Nat) : Act :=
+  { id := aid (pers p) v, sender := pers p, place := .fixed,
+    starts := [{ id := mid (pers p) v, kind := .challenge, holder := .person p,
+                 payload := .body (.person q) }], standsOn := [seat] }
+def here (p v : Nat) (seat : Id) : Act :=
+  { id := aid (pers p) v, sender := pers p, place := .fixed,
+    starts := [{ id := mid (pers p) v, kind := .here, holder := .person p, payload := .body .none }],
+    standsOn := [seat] }
+def endOf (s : Sender) (v : Nat) (pl : Place) (ends standsOn : List Id) : Act :=
+  { id := aid s v, sender := s, place := pl, ends := ends, standsOn := standsOn }
+/-- A close: it ends the lane's "open", by T (laws 17, 20). -/
+def cl (v : Nat) (x : Id) (voices : List Id) : Act :=
+  { id := aid (pers 1) v, sender := pers 1, place := .fixed, ends := [LANE], standsOn := x :: voices }
+def row (s : Sender) (v : Nat) (src : Id) : Act :=
+  { id := aid s v, sender := s, place := .part 5,
+    starts := [{ id := mid s v, kind := .row, holder := s.who, payload := .body (.row (.value 1)),
+                 slot := some (1, 1), src := some src }], standsOn := [src] }
+def control (v : Nat) (k : Kind) (b : Body) : Act :=
+  { id := aid (pers 1) v, sender := pers 1, place := .part 5,
+    starts := [{ id := mid (pers 1) v, kind := k, holder := .person 1, payload := .body b,
+                 slot := some (0, 0) }], standsOn := [S] }
+def giveTo (v : Nat) (to : Party) : Act :=
+  { id := aid (pers 1) v, sender := pers 1, place := .part 5,
+    starts := [{ id := mid (pers 1) v, kind := .given, holder := to,
+                 payload := .body (.right ⟨5, true, false, false⟩), src := some S }],
+    standsOn := [S] }
+
+def wOf (t : Table) (h : List Act) : Whole := Whole.run t (Whole.begin dD [5]) (h.map (.lane 5))
+def ok (t : Table) (h : List Act) : Bool :=
+  dD.ok && Whole.pointsExist t (Whole.begin dD [5]) (h.map (.lane 5))
+def lineOf (t : Table) (h : List Act) : Line := ((wOf t h).lanes.line 5).getD ⟨{}, []⟩
+def vs (t : Table) (h : List Act) : List Verdict := (lineOf t h).verdicts
+def tables : List Table := [Table.v3, Table.v5]
+abbrev T := Verdict.taken
+abbrev R := Verdict.refused
+
+/-- The close, with both owners' voices. -/
+def hClose : List Act :=
+  hO ++ [vc 1 40 S (cl 41 X1 []) X1, vc 4 47 S4 (cl 41 X1 []) X1,
+    cl 41 X1 [mid (pers 1) 40, mid (pers 4) 47]]
+
+#guard dD.ok
+
+-- aWellMadeStateStaysWellMade, everyWeightIsAtLeastOne, theOwnerStateSaysWhoOwns,
+-- theBaseNeverCloses: the reached lines are well made, every weight is at
+-- least 1, the owner state says who owns; the base is the base
+#guard tables.all fun t =>
+  [hO, hClose, hO ++ [chal 1 30 S 4]].all (fun h =>
+    ok t h && (lineOf t h).state.wellMade && (lineOf t h).state.ownersAsSaid &&
+      (ownerState (lineOf t h).state.started).all (fun y => y.2.seats.all (1 ≤ ·.weight))) &&
+  isBase (wOf t hO).base.1.state.started && !unmade (wOf t hO).base.1.state.started
+
+-- onlyAPersonIsAnOwner, anOwnerActIsJudgedByTheStateItLeaves,
+-- theOwnerStateIsWhatTheActSays, anActThatTakesTPassesInOneWay: seating person
+-- 4 on owner 1's voice is taken, and the owner state is what it said; with no
+-- voice it is refused; seating person 6, who has not signed in, is refused
+#guard tables.all fun t =>
+  vs t hO == [T, T, T] &&
+  (ownerState (lineOf t hO).state.started).map (·.2) == some (os2 4) &&
+  vs t [mk (pers 1) 10 1, addO 4 []] == [T, R .backed] &&
+  vs t [mk (pers 1) 10 1, vc 1 19 S (addO 6 []) X0, addO 6 [V1]] == [T, T, R .code]
+-- the hypotheses hold together: the owner act as law 17 says it, voted as law
+-- 53 says, its new owner signed in
+#guard tables.all fun t =>
+  let s := (lineOf t (hO.take 2)).state
+  seatsAccount (Table.v5.idsOf (addO 4 [V1])) s.started s.ended (os2 4) &&
+    (os2 4).meetsLaws17And18 && takesT s (addO 4 [V1])
+
+-- onlyAnOwnerActChangesTheOwnerState: a challenge and an "I am here" leave
+-- the owner state; the owner act changes it
+#guard tables.all fun t =>
+  ownerState (lineOf t (hO ++ [chal 1 30 S 4, here 4 34 S4])).state.started ==
+    ownerState (lineOf t hO).state.started &&
+  ownerState (lineOf t hO).state.started != ownerState (lineOf t (hO.take 2)).state.started
+
+-- onlyAnOwnerChallengesAnother, anOwnerMayChallengeAnother,
+-- aSecondChallengeChangesNothing: owner 1 challenges 4 (taken); person 5,
+-- who owns nothing, is refused (law 59: S is not hers, answered as not there);
+-- a second challenge of 1 against 4 is taken and changes nothing of 4's clock;
+-- 1 challenging herself is refused
+#guard tables.all fun t =>
+  vs t (hO ++ [chal 1 30 S 4, chal 5 31 S 4, chal 1 32 S 4, chal 1 33 S 1]) ==
+    [T, T, T, T, R .live, T, R .backed]
+def sC (t : Table) : State := (lineOf t (hO ++ [chal 1 30 S 4])).state
+def sCC (t : Table) : State := (lineOf t (hO ++ [chal 1 30 S 4, chal 1 32 S 4])).state
+def sCH (t : Table) : State := (lineOf t (hO ++ [chal 1 30 S 4, here 4 34 S4])).state
+def sCR (t : Table) : State := (lineOf t (hO ++ [chal 1 30 S 4, row (pers 4) 35 S4])).state
+def stamps : List Stamp := [{}, { time := 100 }, { base := 3, time := 1000 }]
+#guard tables.all fun t =>
+  openChallenges t 4 (sC t).started != [] &&
+  [none, some 0, some 5].all fun tm => stamps.all fun n =>
+    timedOut t (sCC t).started (sCC t).sent tm n 4 == timedOut t (sC t).started (sC t).sent tm n 4
+
+-- herAnswerStopsHerClock: her "I am here" stops her clock; an act on a part
+-- changes nothing of it
+#guard tables.all fun t =>
+  [none, some 0, some 5].all fun tm => stamps.all fun n =>
+    !timedOut t (sCH t).started (sCH t).sent tm n 4 &&
+      timedOut t (sCR t).started (sCR t).sent tm n 4 == timedOut t (sC t).started (sC t).sent tm n 4
+
+-- anIAmHereIsTakenWhileSheOwns: owners 4 and 1 are taken; person 5 is refused
+#guard tables.all fun t =>
+  vs t (hO ++ [here 4 34 S4, here 5 35 S4, here 1 36 S]) == [T, T, T, T, R .live, T]
+
+-- aVoiceIsItsOwnersOwnAct, onlyItsOwnerTakesAVoiceBack, herVoiceIsTakenBack:
+-- owner 1's voice is taken, person 5's on S is refused; 4 does not take back
+-- 1's voice, 1 does
+#guard tables.all fun t =>
+  vs t (hO ++ [vc 5 39 S (cl 41 X1 []) X1]) == [T, T, T, R .live] &&
+  vs t (hO ++ [vc 1 40 S (cl 41 X1 []) X1, endOf (pers 4) 42 .fixed [mid (pers 1) 40] [],
+    endOf (pers 1) 43 .fixed [mid (pers 1) 40] []]) == [T, T, T, T, R .backed, T]
+
+-- aVoiceIsUsedUpByTheActItLetsThrough: the close is taken on both voices; a
+-- second close of the same content on the same voices is refused
+#guard tables.all fun t =>
+  contentOf (t.idsOf (cl 41 X1 [])) == contentOf (t.idsOf (cl 44 X1 [])) &&
+  vs t (hClose ++ [cl 44 X1 [mid (pers 1) 40, mid (pers 4) 47]]) == [T, T, T, T, T, T, R .live]
+
+-- aClosedLaneStaysClosed, whatAClosedLaneTakes: without voices the close is
+-- refused; once closed, a row is refused (`close`) and an "I am here" taken;
+-- the lane stays closed
+#guard tables.all fun t =>
+  vs t (hO ++ [cl 41 X1 []]) == [T, T, T, R .backed] &&
+  vs t (hClose ++ [row (pers 1) 45 S, here 4 46 S4]) == [T, T, T, T, T, T, R .close, T] &&
+  openOf (lineOf t hO).state == .open && openOf (lineOf t hClose).state == .closed &&
+  openOf (lineOf t (hClose ++ [row (pers 1) 45 S, here 4 46 S4])).state == .closed
+
+-- aClosedLaneStaysReadable: the close changes nobody's read
+#guard tables.all fun t =>
+  let h := hO ++ [row (pers 1) 45 S, vc 1 40 S (cl 41 X1 []) X1, vc 4 47 S4 (cl 41 X1 []) X1]
+  let after := h ++ [cl 41 X1 [mid (pers 1) 40, mid (pers 4) 47]]
+  (vs t after).getLast? == some T &&
+    [1, 4, 5].all (fun p => ((lineOf t after).seenBy p).rows == ((lineOf t h).seenBy p).rows)
+
+-- whatOnlyTakesAwayIsAtLevelZero: an "I am here", a challenge and the taking
+-- back of a voice are at level 0; a row is not
+#guard tables.all fun t =>
+  let s := (lineOf t (hO ++ [vc 1 40 S (cl 41 X1 []) X1])).state
+  [here 4 34 S4, chal 1 30 S 4, endOf (pers 1) 43 .fixed [mid (pers 1) 40] []].all
+    (fun a => levelAt t s {} a == 0) && levelAt t s {} (row (pers 1) 45 S) != 0
+
+-- noSetOfOwnersGainsByAShorterTimer: switching the timer on is taken on both
+-- voices and refused on one
+#guard tables.all fun t =>
+  vs t (hO ++ [vc 1 61 S (setTimer []) X1, vc 4 62 S4 (setTimer []) X1,
+    setTimer [mid (pers 1) 61, mid (pers 4) 62]]) == [T, T, T, T, T, T] &&
+  vs t (hO ++ [vc 1 61 S (setTimer []) X1, setTimer [mid (pers 1) 61]]) == [T, T, T, T, R .backed]
+
+-- aLimitAppliesOnlyToWritesAndGives: with part 5's limit at 0 a row is refused
+-- `limit`, and an "I am here" is taken; with no limit the row is taken
+#guard tables.all fun t =>
+  vs t (hO ++ [control 52 .limit (.num 0), row (pers 1) 53 S, here 4 54 S4]) ==
+    [T, T, T, T, R .limit, T] &&
+  vs t (hO ++ [row (pers 1) 53 S]) == [T, T, T, T]
+
+-- systemOwnsNothingAndWritesNoFact: a give to `:system` is refused, to person 4
+-- taken
+#guard tables.all fun t =>
+  vs t (hO ++ [giveTo 50 .system, giveTo 51 (.person 4)]) == [T, T, T, R .backed, T]
+
+-- aLaneIsMadeOnce, whoMayMakeALaneIsThePolicys, aPersonWhoHasSignedInMakesALane:
+-- person 1, who has signed in, makes the lane; a second making is refused;
+-- person 6, who has not signed in, is refused
+#guard tables.all fun t =>
+  vs t [mk (pers 1) 10 1] == [T] && openOf (lineOf t [mk (pers 1) 10 1]).state == .open &&
+  vs t [mk (pers 1) 10 1, mk (pers 4) 11 4] == [T, R .backed] &&
+  vs t [mk (pers 6) 11 6] == [R .code]
+
+/-! ### The remend (run 4, stage 3): the breaker's three histories, now caught
+
+Each is the history of `R4/sections/D_Owners-break.md`, under `Table.v5`. -/
+
+-- aVoiceIsUsedUpByTheActItLetsThrough: person 4's row is refused under id 34;
+-- her "I am here" under the same id is judged taken but answered `.used`, so
+-- the line did not take it (the hypothesis fails). A fresh "I am here" is
+-- taken by the line, and the same act after it is answered again, not taken
+def h1R : List Act := hO ++ [row (pers 4) 34 S]
+def b1R : BaseRecord := (wOf Table.v5 h1R).base.2
+def bOR : BaseRecord := (wOf Table.v5 hO).base.2
+#guard ok Table.v5 h1R && vs Table.v5 h1R == [T, T, T, R .live] &&
+  judge Table.v5 b1R (lineOf Table.v5 h1R).state (here 4 34 S4) == .taken &&
+  (lineOf Table.v5 h1R).answer Table.v5 b1R (here 4 34 S4) == .used
+#guard (lineOf Table.v5 hO).answer Table.v5 bOR (here 4 36 S4) == .judged .taken &&
+  ((lineOf Table.v5 hO).step Table.v5 bOR (here 4 36 S4)).answer Table.v5 bOR (here 4 36 S4) ==
+    .again .taken
+
+-- whatOnlyTakesAwayIsAtLevelZero: a voice for an act that starts and ends
+-- nothing, and the end of an id not there, are at level 1 and are outside the
+-- hypothesis (no end; no item found). A voice for the taking back of a voice,
+-- an id that is there, is at level 0
+def emptyCR : Content := { place := .fixed, starts := [], ends := [] }
+def vEmptyR : Act :=
+  { id := aid (pers 1) 70, sender := pers 1, place := .fixed,
+    starts := [{ id := mid (pers 1) 70, kind := .voice, holder := .person 1,
+                 payload := .names emptyCR none, src := some S, hangs := true }],
+    standsOn := [S] }
+def endsGhostR : Act := endOf (pers 1) 71 .fixed [mid (pers 1) 999] []
+-- edition 4 (D4), law 20: a voice is at level 0
+#guard vEmptyR.level Table.v5 [] == 0 && emptyCR.ends.isEmpty &&
+  endsGhostR.level Table.v5 [] == 1 && (find ([] : List Item) (mid (pers 1) 999)).isNone
+#guard
+  let s := (lineOf Table.v5 (hO ++ [vc 1 40 S (cl 41 X1 []) X1])).state
+  (find s.started (mid (pers 1) 40)).any (·.kind.endsFreely) &&
+    levelAt Table.v5 s {} (vc 4 48 S4 (endOf (pers 1) 43 .fixed [mid (pers 1) 40] []) X1) == 0
+
+-- aSecondChallengeChangesNothing: 4 gives a voice, 1 challenges 4, 4 takes her
+-- voice back: her clock is stopped, so a timer of 0 has not run out at any of
+-- the points tried (`stoppedBySent` does not read the point), and the
+-- hypothesis fails. After 1's challenge alone it has run out (the hypothesis
+-- holds; the guard above on `sCC` gives the conclusion)
+def h3R : List Act := hO ++ [vc 4 70 S4 (cl 41 X1 []) X1, chal 1 30 S 4,
+  endOf (pers 4) 72 .fixed [mid (pers 4) 70] []]
+#guard ok Table.v5 h3R && (vs Table.v5 h3R).all (· == T) &&
+  openChallenges Table.v5 4 (lineOf Table.v5 h3R).state.started != [] &&
+  (stamps ++ [({ time := 1000000000 } : Stamp)]).all fun n =>
+    !timedOut Table.v5 (lineOf Table.v5 h3R).state.started (lineOf Table.v5 h3R).state.sent
+      (some 0) n 4
+#guard timedOut Table.v5 (sC Table.v5).started (sC Table.v5).sent (some 0) { time := 1000 } 4
+
+end Machine.LawsPairs.D4
+
+/-! ### After neon (run 4, stage 4): neon's three histories, now caught
+
+Each is the history of `R4/check-neon-3.md` (breaks 1, 4, 8), under
+`Table.v5`, at a reached line of `ReachedExamples` (`d1`, lane 5). In each the
+frozen core refuses the act, and the act fails the half the mend added, so a
+core that took it (neon's mutants `judgeM_noT`, `judgeM_noB3`,
+`judgeM_noC18`) breaks the statement. Beside each, the act the law lets
+through is taken and meets that half. -/
+
+namespace Machine.LawsPairs.DNeon
+
+open Machine Machine.ReachedExamples
+
+-- anOwnerActIsJudgedByTheStateItLeaves: owner 1 seats person 4 with T 1
+-- (either owner reaches T alone) or T 99 (out of reach), on her own voice;
+-- the core refuses both `.code`, and neither state meets laws 17 and 18
+def s1 : Id := seatOf (pers 1) 10
+def os1 : Id := ⟨.picked (.person 1) 0 10, 2⟩
+def ownerActT (tv v : Nat) (on : List Id) : Act :=
+  let i : ActId := .picked (.person 1) 0 v
+  { id := i, sender := pers 1, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .ownership, holder := .person 4, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨s1, 1, 1⟩, ⟨⟨i, 0⟩, 4, 1⟩], T := tv }),
+                 slot := some (0, 0), replaces := some os1 }],
+    standsOn := on }
+def voteFor (v : Nat) (target : Act) : Act :=
+  let i : ActId := .picked (.person 1) 0 v
+  { id := i, sender := pers 1, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (Table.v5.idsOf target)) (some os1),
+                 src := some s1, hangs := true }],
+    standsOn := [s1] }
+def hT (tv v : Nat) : List Arrival :=
+  [.lane 5 (mk (pers 1) 10 1), .lane 5 (voteFor v (ownerActT tv (v + 1) []))]
+def aT (tv v : Nat) : Act := ownerActT tv (v + 1) [os1, ⟨.picked (.person 1) 0 v, 0⟩]
+#guard [(1, 50), (99, 60)].all fun (tv, v) =>
+  ok Table.v5 (hT tv v) && allTaken (laneOf Table.v5 (hT tv v)) &&
+    judge Table.v5 (wOf Table.v5 (hT tv v)).base.2 (laneOf Table.v5 (hT tv v)).state (aT tv v) ==
+      .refused .code &&
+    (statesOf (aT tv v)).any (fun os => !os.meetsLaws17And18)
+-- with T 2 the same act is taken, and its state meets laws 17 and 18
+#guard ok Table.v5 (hT 2 70) &&
+  judge Table.v5 (wOf Table.v5 (hT 2 70)).base.2 (laneOf Table.v5 (hT 2 70)).state (aT 2 70) ==
+    .taken &&
+  (statesOf (aT 2 70)).all (·.meetsLaws17And18)
+
+-- whoMayMakeALaneIsThePolicys: person 4 records agent 9 as hers, lends it her
+-- right to make lanes, then ends "agent 9 is hers". The base's `makers` still
+-- holds agent 9 for 4, `agents` no longer does, and the core refuses agent
+-- 9's making `.policy`. Before the end, the making is taken and `agents`
+-- holds (agent 9, 4)
+def hersId : Id := ⟨.picked (.person 4) 0 670, 0⟩
+def endHers : Act :=
+  { id := .picked (.person 4) 0 675, sender := pers 4, place := .person 4, ends := [hersId] }
+def hNoAgent : List Arrival := [.base giveMaker, .base hers, .base lendMaker, .base endHers]
+def bNA : BaseRecord := (wOf Table.v5 hNoAgent).base.2
+def lNA : Line := laneOf Table.v5 hNoAgent
+def mkAg9 : Act := mk ag9 10 4 (base := 4)
+#guard ok Table.v5 hNoAgent && allTaken (wOf Table.v5 hNoAgent).base.1 && lNA.state == {} &&
+  ((policyFor bNA lNA.state mkAg9).makers.map (·.2)).contains (.agent ⟨4, 9⟩, 4) &&
+  !(policyFor bNA lNA.state mkAg9).agents.contains (⟨4, 9⟩, 4) &&
+  judge Table.v5 bNA lNA.state mkAg9 == .refused .policy
+def hHas : List Arrival := [.base giveMaker, .base hers, .base lendMaker]
+def bHas : BaseRecord := (wOf Table.v5 hHas).base.2
+def mkAg9' : Act := mk ag9 10 4 (base := 3)
+#guard ok Table.v5 hHas && (laneOf Table.v5 hHas).state == {} &&
+  (policyFor bHas {} mkAg9').agents.contains (⟨4, 9⟩, 4) &&
+  ((policyFor bHas {} mkAg9').makers.map (·.2)).contains (.agent ⟨4, 9⟩, 4) &&
+  judge Table.v5 bHas {} mkAg9' == .taken
+
+-- aVoiceIsItsOwnersOwnAct: owner 1 starts a voice and an "I am here" in one
+-- act: the core refuses it `.backed`, and it starts more than its voice. Her
+-- voice alone is taken
+def hMade : List Arrival := [.lane 5 (mk (pers 1) 10 1)]
+def bMade : BaseRecord := (wOf Table.v5 hMade).base.2
+def lMade : Line := laneOf Table.v5 hMade
+def emptyC : Content := { place := .fixed, starts := [], ends := [] }
+def voiceAndHere : Act :=
+  let i : ActId := .picked (.person 1) 0 70
+  { id := i, sender := pers 1, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names emptyC (some os1), src := some s1, hangs := true },
+               { id := ⟨i, 1⟩, kind := .here, holder := .person 1, payload := .body .none }],
+    standsOn := [s1] }
+def voiceAlone : Act := { voiceAndHere with starts := voiceAndHere.starts.take 1 }
+#guard ok Table.v5 hMade && allTaken lMade &&
+  judge Table.v5 bMade lMade.state voiceAndHere == .refused .backed &&
+  voiceAndHere.starts.length != 1 &&
+  judge Table.v5 bMade lMade.state voiceAlone == .taken &&
+  voiceAlone.starts.length == 1 && voiceAlone.ends.isEmpty
+
+end Machine.LawsPairs.DNeon

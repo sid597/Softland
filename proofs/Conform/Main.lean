@@ -3,6 +3,7 @@ import Conform.Pairs
 import Conform.Edition2H
 import Conform.FalseH
 import Conform.Edition3H
+import Conform.Edition4H
 
 /-!
 # The program `machine`
@@ -45,7 +46,7 @@ def sitsText : Sits → String
 
 def lvlText : Lvl → String
   | .is n => toString n
-  | .named => "named"
+  -- (D4, edition 4) `Lvl.named` is gone (law 20)
 
 def powerText : Power → String
   | .one => "one"
@@ -62,7 +63,9 @@ def tableLines : List String :=
       s!"row={bit (t.kinds.any (·.1 == k))}") ++
   [s!"code maxact={t.code.maxAct} perperson={bit t.code.perPerson} eachstart={bit t.code.eachStart} " ++
      s!"refuseempty={bit t.code.refuseEmpty} rulesbysee={bit t.code.rulesBySee} " ++
-     s!"globalbyact={bit t.code.globalByAct} maxcauses={t.code.maxCauses}",
+     s!"globalbyact={bit t.code.globalByAct} maxcauses={t.code.maxCauses} " ++
+     -- (D2, edition 4) law 54
+     s!"baselane={t.code.baseLane}",
    s!"field stale={staleText t.stale} tactsonstate={bit t.tActsOnState} " ++
      s!"signinatjudging={bit t.signInAtJudging} baseatownposition={bit t.baseAtOwnPosition} " ++
      s!"anyvoiceanswers={bit t.anyVoiceAnswers} holdofroot={bit t.holdOfRoot} " ++
@@ -175,8 +178,17 @@ def pairs : IO UInt32 := do
   let e3 := (Edition3H.histories ++ Edition3H.v5Histories).foldl (fun acc x =>
     if (PairsV3.distinct ++ guards ++ falses ++ acc).any (fun y => y.2 == x.2) then acc
     else acc ++ [x]) []
+  -- run 5: edition 4's guards (`e4-`, `e4v5-`; `e4b-` on the base's own
+  -- line, which `q run` runs as `runBase` does), each without a history
+  -- already listed
+  let e4 := (Edition4H.histories ++ Edition4H.v5Histories ++ Edition4H.baseHistories).foldl
+    (fun acc x =>
+      if (PairsV3.distinct ++ guards ++ falses ++ e3 ++ acc).any (fun y => y.2 == x.2) then acc
+      else acc ++ [x]) []
+  IO.eprintln (s!"edition 4: {e4.length} ({Edition4H.histories.length} on .v3, " ++
+    s!"{Edition4H.v5Histories.length} on .v5, {Edition4H.baseHistories.length} on the base's line)")
   -- where `.v5` and `.v3` differ on a history, counted on its own
-  let all := PairsV3.distinct ++ guards ++ falses ++ e3
+  let all := PairsV3.distinct ++ guards ++ falses ++ e3 ++ e4
   let v5 := all.filter (fun (_, base, s, h) =>
     (Machine.run .v3 base s h).verdicts != (Machine.run .v5 base s (toV5 h)).verdicts)
   for (name, _, _, _) in v5 do IO.eprintln s!"v5 differs: {name}"

@@ -1,6 +1,7 @@
 import Machine.LawsDefs
 import Machine.Pairs
 import Machine.LawsPairs.Fixtures
+import Machine.Laws.I_Beside
 
 namespace Machine.LawsPairs
 
@@ -85,7 +86,157 @@ def histI (os : OwnerState) : List Act :=
    voice 613 2 102 (keepI os []) (some 100), voice 614 3 103 (keepI os []) (some 100),
    keepI os [613, 614]]
 #guard verdicts .v3 b0 lane3 (histI osKeepI ++ [erI [421, 422]]) == List.replicate 8 T
-#guard (verdicts .v3 b0 lane3 (histI (os3 2) ++ [erI [421, 422]])).getLast? == some (R .backed)
+-- (run 5, after the read: law 59, D13) her dead voices count for nothing and
+-- she names no ownership, so D's hold is answered as one that is not there
+#guard (verdicts .v3 b0 lane3 (histI (os3 2) ++ [erI [421, 422]])).getLast? == some (R .live)
 #guard (stateOf (histI osKeepI)).wellMade == true
 
 end Machine.LawsPairs
+
+/-! ## I on reached lines (run 4, stage 3)
+
+Each statement's pair at lane 5 of a machine a `Deploy.ok` deploy begins
+(`ok t h` is the Bool half of `ReachedWhole`; `point t h a` the Bool half of
+`nextActAt` at a lane). A world is lane 5's line from its empty start, with
+the bytes each act uploads, under the base's record (no act at the base).
+Ids are written as `Table.v5` makes them, so one history serves `Table.v3`
+and `Table.v5`. Person 1 makes the lane and owns it (seat `S`) and gives
+person 4 every right on part 5 (`G`); person 5 holds nothing. Probe:
+`proofs/.lake/scratch/H_I/probe.lean`. -/
+
+namespace Machine.LawsPairs.I4
+
+open Machine Machine.Laws
+
+def pers (n : Nat) : Sender := { who := .person n, verifier := 7 }
+def eD : Deploy :=
+  { seats := [⟨101, 1, 1⟩], T := 1, stateId := 100, ways := [(90, 7)],
+    keys := [(91, 1, 11)], persons := [(94, 1), (97, 4), (98, 5)] }
+def aid (s : Sender) (v : Nat) : ActId := .picked s.who 0 v
+def mid (s : Sender) (v : Nat) (i : Nat := 0) : Id := ⟨aid s v, i⟩
+def mk (s : Sender) (v owner : Nat) : Act :=
+  let i := aid s v
+  { id := i, sender := s, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+def S : Id := mid (pers 1) 10 1
+def give (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := mid s v, kind := .given, holder := to, payload := .body (.right r),
+                 src := some src }], standsOn := [src] }
+/-- An upload: a row that names the bytes by digest 77, and a hold on it. -/
+def upload (s : Sender) (v part : Nat) (src : Id) : Act :=
+  { id := aid s v, sender := s, place := .part part,
+    starts := [{ id := mid s v, kind := .row, holder := s.who,
+                 payload := .body (.row (.value 1) (some 77)), slot := some (1, 1), src := some src },
+               { id := mid s v 1, kind := .hold, holder := s.who, payload := .body .none,
+                 src := some (mid s v) }], standsOn := [src] }
+def endOf (s : Sender) (v : Nat) (pl : Place) (ends standsOn : List Id) : Act :=
+  { id := aid s v, sender := s, place := pl, ends := ends, standsOn := standsOn }
+
+def wOf (t : Table) (h : List Act) : Whole := Whole.run t (Whole.begin eD [5]) (h.map (.lane 5))
+def ok (t : Table) (h : List Act) : Bool :=
+  eD.ok && Whole.pointsExist t (Whole.begin eD [5]) (h.map (.lane 5))
+def lineOf (t : Table) (h : List Act) : Line := ((wOf t h).lanes.line 5).getD ⟨{}, []⟩
+def bOf (t : Table) (h : List Act) : BaseRecord := (wOf t h).base.2
+def vs (t : Table) (h : List Act) : List Verdict := (lineOf t h).verdicts
+def point (t : Table) (h : List Act) (a : Act) : Bool :=
+  ok t h && decide ((judgingPoint t (lineOf t h).state a).base < (bOf t h).length)
+def worldOf (t : Table) (bytes : List Nat) (h : List Act) : World Nat :=
+  World.run t (bOf t []) (fun n _ => n + 1) ⟨⟨{}, []⟩, [], 0⟩ (h.map (fun a => (a, bytes)))
+def tables : List Table := [Table.v3, Table.v5]
+
+def full : Right := ⟨5, true, true, true⟩
+def G : Id := mid (pers 1) 20
+def hG : List Act := [mk (pers 1) 10 1, give (pers 1) 20 S (.person 4) full]
+def up := upload (pers 4) 70 5 G
+/-- The hold `up` starts, under the id the gate makes. -/
+def H : Id := mid (pers 4) 70 1
+def upNoRow : Act := { up with starts := up.starts.drop 1 }
+def erase4 := endOf (pers 4) 71 (.part 5) [H] [G]
+def erase5 := endOf (pers 5) 71 (.part 5) [H] []
+
+-- the world's line is the reached lane
+#guard tables.all fun t => (worldOf t [1, 2] (hG ++ [up])).line == lineOf t (hG ++ [up])
+
+-- readingBytesNeedsSee: person 4 reads the bytes, person 5 (no see) does not
+#guard tables.all fun t => (worldOf t [1, 2] (hG ++ [up])).read (.person 4) H == some [1, 2]
+#guard tables.all fun t => (worldOf t [1, 2] (hG ++ [up])).read (.person 5) H == none
+#guard (find (worldOf .v5 [1, 2] (hG ++ [up])).line.state.started H).map (·.src) ==
+  some (some (mid (pers 4) 70))
+
+-- aHoldIsMadeOnlyByUploading: the upload is taken; a hold that names no row
+-- of its act is refused
+#guard tables.all fun t => point t hG up && vs t (hG ++ [up]) == [.taken, .taken, .taken]
+#guard vs .v5 (hG ++ [upNoRow]) == [.taken, .taken, .refused .backed]
+#guard vs .v3 (hG ++ [upNoRow]) == [.taken, .taken, .refused .live]
+#guard judge .v5 (bOf .v5 hG) (lineOf .v5 hG).state up == .taken
+
+-- bytesAreKeptOnlyForATakenUpload: the taken upload keeps its bytes under the
+-- made id of its hold; the refused one keeps none
+#guard tables.all fun t => (worldOf t [1, 2] (hG ++ [up])).bytes == [(H, [1, 2])]
+#guard tables.all fun t => (worldOf t [1, 2] (hG ++ [upNoRow])).bytes == []
+
+-- erasingOneHoldRemovesNoOther and bytesAndAVaultEntryAreErasedByTheirPersonOrByT:
+-- person 4 erases her own hold, taken, and its bytes are gone; person 5's
+-- erasure of it is refused, and the bytes stay
+#guard tables.all fun t => point t (hG ++ [up]) erase4 &&
+  vs t (hG ++ [up, erase4]) == [.taken, .taken, .taken, .taken]
+#guard tables.all fun t => (worldOf t [1, 2] (hG ++ [up, erase4])).bytes == []
+#guard tables.all fun t => vs t (hG ++ [up, erase5]) == [.taken, .taken, .taken, .refused .live]
+#guard tables.all fun t => (worldOf t [1, 2] (hG ++ [up, erase5])).bytes == [(H, [1, 2])]
+-- the hypotheses hold together: the erasure is taken at a reached line, ends
+-- a hold the line holds, and its holder sent it
+#guard judge .v5 (bOf .v5 (hG ++ [up])) (lineOf .v5 (hG ++ [up])).state erase4 == .taken &&
+  (find (lineOf .v5 (hG ++ [up])).state.started H).any
+    (fun it => it.kind == .hold && it.holder == .person 4)
+
+end Machine.LawsPairs.I4
+
+/-! ### Run 4, stage 3, second mend: the breaker's draft lane, now caught
+
+`Reached.lean`'s `hDraft`: agent ⟨4, 9⟩ made lane 5 on person 4's lend in the
+base. It uploads: a row under that lend, and the hold. The core takes the
+hold held by person 4 and refuses it held by the agent. The lane has not
+started the lend; the base's record names person 4 for it, so the mended last
+clause holds of the taken upload (history of
+`.lake/scratch/I_Beside/Break4.lean`). -/
+
+namespace Machine.LawsPairs.I4b
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def lendMk : Id := ⟨.picked (.person 4) 0 672, 0⟩
+def upId : ActId := .picked (.agent ⟨4, 9⟩) 0 50
+def upRow : Start :=
+  { id := ⟨upId, 0⟩, kind := .row, holder := .agent ⟨4, 9⟩,
+    payload := .body (.row (.value 1) (some 77)), slot := some (1, 1), src := some lendMk }
+def upHold : Start :=
+  { id := ⟨upId, 1⟩, kind := .hold, holder := .person 4, payload := .body .none,
+    src := some ⟨upId, 0⟩ }
+def up : Act :=
+  { id := upId, sender := ag9, place := .part 5, stamp := { base := 3 },
+    starts := [upRow, upHold], standsOn := [lendMk] }
+def upAgent : Act := { up with starts := [upRow, { upHold with holder := .agent ⟨4, 9⟩ }] }
+
+def wD : Whole := Whole.run Table.v5 (Whole.begin d1 [5]) hDraft
+def bD : BaseRecord := wD.base.2
+def lD : Line := (wD.lanes.line 5).getD ⟨{}, []⟩
+
+#guard lD.record.map (·.verdict) == [.taken]
+#guard judge Table.v5 bD lD.state up == .taken
+#guard judge Table.v5 bD lD.state upAgent != .taken
+-- the lane has not started the lend: run 3's clause found no root
+#guard (find lD.state.started lendMk).isNone
+#guard rootHolder lD.state.started (lD.state.started.length + 1) lendMk == none
+-- the base's record names person 4 for it: the mended clause's right side
+#guard (bD.at (judgingPoint Table.v5 lD.state up).base).makers.contains
+  (lendMk, ag9.who, 4)
+-- and names no one else for it, so a hold held by the agent would not meet it
+#guard ((bD.at (judgingPoint Table.v5 lD.state up).base).makers.filter
+  (fun m => m.1 == lendMk && m.2.1 == ag9.who)).map (·.2.2) == [4]
+
+end Machine.LawsPairs.I4b

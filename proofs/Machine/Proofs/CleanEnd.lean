@@ -87,10 +87,13 @@ theorem filterMap_congr' {α β : Type} {f g : α → Option β} {l : List α}
 theorem theCleanEnd : Machine.theCleanEnd := by
   intro t ht base s e g x it st hsound hf hk hst hes hee hgs hge hsk hsh hsp hje hjg
   simp only [step_snd] at hje hjg
+  -- neither table makes the ids of an act's starts (edition 3)
+  have hid0 : ∀ a : Act, t.idsOf a = a := fun a =>
+    Contract.idsOf_of_not_madeIds (by simp at ht; rcases ht with rfl | rfl <;> rfl) a
   -- the state after the end
   generalize hn1 : judgingPoint t s e = n1 at *
   have h1 : (step t base s e).1 = s.take e n1 (actRoot e s.started (base.at n1.base).agents) := by
-    rw [step_taken hje, hn1]
+    rw [step_taken hje, hn1, hid0]
   generalize actRoot e s.started (base.at n1.base).agents = r1 at h1
   rw [h1] at hjg ⊢
   have hs1 : (s.take e n1 r1).sound = true := by
@@ -100,18 +103,18 @@ theorem theCleanEnd : Machine.theCleanEnd := by
   have hended : (s.take e n1 r1).ended = s.ended ++ [x] := by rw [take_ended, hee]
   -- the give
   obtain ⟨hl, hb, -⟩ := judge_taken hjg
-  have hstm : st ∈ g.starts := by rw [hgs]; exact List.mem_cons_self ..
+  have hstm : st ∈ (t.idsOf g).starts := by rw [hid0, hgs]; exact List.mem_cons_self ..
   have hnew := (live_parts hl).1 st hstm
   obtain ⟨hhang, hslot, src, r, q, hsrc, -⟩ := given_start ht hsk ((backed_parts hb).2.1 st hstm)
   generalize hn2 : judgingPoint t (s.take e n1 r1) g = n2 at *
-  rw [step_taken hjg, hn2]
+  rw [step_taken hjg, hn2, hid0]
   generalize actRoot g (s.take e n1 r1).started (base.at n2.base).agents = r2
   -- the parts of the states
   obtain ⟨hd, hen, -, hsl⟩ := sound_parts hsound
   have hitm := find_mem hf
   have hid := find_id hf
   have hitslot : it.slot = none := by
-    rcases hsl it hitm with h | ⟨-, h, -⟩
+    rcases hsl.1 it hitm with h | ⟨-, h, -⟩
     · exact h
     · exact absurd hk h
   have hright : rightOf it = some (it.holder, r) := by
@@ -164,7 +167,7 @@ theorem theCleanEnd : Machine.theCleanEnd := by
       | some sl =>
         -- an item in a slot hangs on nothing, is not `x`, and stands as it stood
         have hyh : y.hangs = false := by
-          rcases hsl y hy with h | ⟨h, -, -⟩
+          rcases hsl.1 y hy with h | ⟨h, -, -⟩
           · rw [hys] at h; cases h
           · exact h
         have hyx : (y.id == x) = false := by

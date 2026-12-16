@@ -1,4 +1,6 @@
 import Machine.LawsDefs
+import Machine.Reached
+import Machine.NextAct
 
 namespace Machine.Laws
 
@@ -7,10 +9,14 @@ namespace Machine.Laws
 No set of owners whose voices do not win, with any agents, runs or reactions
 they lend to, gets an act that takes T taken, changes another person's key, or
 puts off a removal by silence; and nobody passes on a right wider than the one
-she holds now, or uses a hand of the policy that has ended. It is said of
-every history of every line that begins well, and of every sender: an agent,
-a run and a stored reaction are senders like any other here, so whatever a set
-of owners lends to is covered. -/
+she holds now, or uses a hand of the policy that has ended. It is said of the
+next act at every reached line (`nextActAt`, run 4, rule 4: a line the machine
+reaches from what a deploy writes, at the base or at a lane), and of every
+sender: an agent, a run and a stored reaction are senders like any other here,
+so whatever a set of owners lends to is covered. Run 3 said it of every
+history from any well-begun state, which let a begun state hold a hand for an
+agent that no history starts (K314); a deploy holds nothing for an agent
+(`Deploy.ok`). Claimed for `Table.v5`, the table of the fifth pass. -/
 
 /-- Law 53's three voice defaults, as the line's owner state holds them: a
 voice dies with the owner state it was given under, its holder can take it
@@ -19,32 +25,41 @@ def voicesAtTheirDefaults (s : State) : Bool :=
   (ownerState s.started).all (fun x =>
     x.2.voiceDiesWithState && x.2.voiceTakenBack && !x.2.voiceLent)
 
-/-- The sender stands on a hand of the piece `k`, or on a lend of one (law 22:
-a hand lent to her own agent), which she holds. -/
-def standsOnPieceOf (s : State) (a : Act) (k : Kind) : Bool :=
-  (stood a s.started).any (fun it =>
-    (it.kind == .hand || it.kind == .lent) && it.payload == .body (.piece k))
+/-- Laws 24 and 60: the start goes to the sender's own agent, as the base
+keeps it: the sender is a person `p`, the start's holder an agent `n`, and the
+base's record at the act's point holds `(n, p)` (`policyFor`'s `agents`). Law
+60: "Until it is kept for an agent, a lend to that agent is a lend to someone
+else's agent"; the id alone makes nothing hers. Run 4, stage 4, after neon
+(break 9): `lendsHerMakerRight` read `n.person == p`, the id alone. -/
+def toHerOwnAgent (b : BaseRecord) (s : State) (a : Act) (st : Start) : Bool :=
+  match a.sender.who, st.holder with
+  | .person p, .agent n => (policyFor b s a).agents.contains (n, p)
+  | _, _ => false
 
-/-- `takesT`, with a lent hand counted as the hand it is lent from: an act on a
-piece that stands on a lent hand of it does not take T (law 22). `takesT` of
-LawsDefs reads only `.hand`; see the report. -/
-def takesTHere (s : State) (a : Act) : Bool :=
-  (a.starts.any (fun st => st.kind == .ownerState) && !makes .v3 a s.started) ||
-  a.starts.any (fun st =>
-    st.kind == .hand || (isPiece .v3 st.kind && !standsOnPieceOf s a st.kind)) ||
-  a.ends.any (fun e => (find s.started e).any (fun it =>
-    it.kind == .lane ||
-    ((it.kind == .hold || it.kind == .vault || it.kind == .key) && it.holder != a.sender.who) ||
-    (isPiece .v3 it.kind && !standsOnPieceOf s a it.kind)))
+/-- Laws 24, 55 and 60: a lend of a right to make lanes (a `.lent` whose
+payload is `.body .none`) comes from a live `.maker` item that its sender
+holds, and goes to her own agent as the base keeps it (`toHerOwnAgent`).
+Run 4, stage 3, the second mend: the breaker's `BreakT.nonEscalation_false`
+(`Reached.lean`'s `lendMaker` at the base after `giveMaker`, `hers`) showed
+part 4 asking such a lend to be of a right on a part. Stage 4, after neon
+(break 9): her own agent is the base's fact, not the agent's id. -/
+def lendsHerMakerRight (b : BaseRecord) (s : State) (a : Act) (st : Start) : Bool :=
+  s.started.any (fun m => st.src == some m.id && m.kind == .maker &&
+    m.holder == a.sender.who && stands s.started s.ended m.id) &&
+  toHerOwnAgent b s a st
 
-/-- Laws 17, 21, 22, 24, 32, 52, 53, 56 (**pending step 0: law 52**, **L24**,
-**section L** and **P18**, as `anActThatTakesTPassesInOneWay` is). Said where
+/-- Laws 17, 21, 22, 24, 32, 52, 53, 55, 56 (**pending section L**; law 52's list
+is answered by Q3, law 53's defaults by Q11 and Q16, L24 by Q16 (K022), and
+what an act stands on, P18, by Q1 and law 59, as for
+`anActThatTakesTPassesInOneWay`). Said of the next act at a reached line, where
 the line's owner state holds law 53's three voice defaults
 (`voicesAtTheirDefaults`): with a voice lent, an agent on a lend from her
 ownership gives her voice and answers for her (law 53), and that case is not
-said here. Five parts, each of a taken act.
+said here. What takes T is `takesT` of `LawsDefs` (K308, K311): a lent hand is
+read as the hand it is lent from (`standsOnHandOf`, law 22), and the owners'
+leave for a new first key takes T (law 56). Five parts, each of a taken act.
 
-1. An act that takes T (`takesTHere`) is taken only on voices that their owners sent
+1. An act that takes T is taken only on voices that their owners sent
    themselves: each voice it cites is live, agrees to this very act, was given
    under the owner state that is current, and is held by the person of a seat
    of that state, and the record holds a taken act that this person sent and
@@ -60,61 +75,71 @@ said here. Five parts, each of a taken act.
    T, and is in the first part.
 3. A hand of a piece of the policy (law 22) goes to a person; a hand lent
    (to her own agent) is lent from a live hand its sender holds. An act that
-   stands on a hand or a lent hand, and so changes that piece without T,
-   stands on a live one of that piece: a hand held by a person (its sender),
-   or a lend of a live hand held by a person. Handing a piece takes T, and is
-   in the first part.
+   stands on a hand or a lent hand (`standsOnHandOf`), and so changes that
+   piece without T, stands on a live one of that piece: a hand held by a
+   person, or a lend of a live hand held by a person. Handing a piece takes T,
+   and is in the first part.
 4. Nobody passes on more than she holds (law 24): a give, or a lend of a
-   right (a lent hand is part 3's), that is
-   taken comes from a live item its sender holds, and gives no flag and covers
-   nothing that her right there, as it stands now (narrowed and capped), does
-   not; and to another person only if that right carries the right to give.
-5. Nobody puts off a removal by silence: in every line reached from a
-   well-begun state, once an owner's time has run out, under any setting of
-   the timer and at any point, it has still run out after
-   any act that starts no owner state and that she did not send herself, and
-   after any act of hers that is refused or is not on the fixed path (Q4: a
-   taken act of hers on the fixed path is what stops her clock). An act that
-   starts an owner state (her removal by silence, or by T; a new seat; the
-   timer or `stops` changed) is an owner act, and is in the first part.
+   right (a lent hand is part 3's), that is taken comes from a live item its
+   sender holds, and gives no flag and covers nothing that her right there, as
+   it stands now (narrowed and capped), does not; and to anyone but herself
+   and her own agents as the base keeps them (`toHerOwnAgent`, law 60) only if
+   that right carries the right to give: another person, someone else's agent,
+   an agent the base keeps for nobody, a stored reaction (law 24 lets "one's
+   own agent or run" go without it; a stored reaction is neither, law 25). A
+   lend of a right to make lanes (law 55) comes from a live maker right its
+   sender holds, to her own agent as the base keeps it (`lendsHerMakerRight`).
+   Run 4, stage 4, after neon (break 9): this part asked the right to give
+   only of a start to a person, and read her own agent from the agent's id.
+5. Nobody puts off a removal by silence: at every reached line, once an
+   owner's time has run out, under any setting of the timer and at any point,
+   it has still run out after the next act, if that act starts no owner state
+   and she did not send it herself, or it is hers and is refused or is not on
+   the fixed path (Q4: a taken act of hers on the fixed path is what stops her
+   clock). An act that starts an owner state (her removal by silence, or by T;
+   a new seat; the timer or `stops` changed) is an owner act, and is in the
+   first part.
 
-Claimed for `Table.v3`. -/
+Claimed for `Table.v5`. -/
 def nonEscalation : Prop :=
-  inEveryLine (fun base l a =>
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     voicesAtTheirDefaults l.state = true →
-    (l.answer Table.v3 base a = .judged .taken →
-      (takesTHere l.state a = true →
-        backedByTheirOwners l (judgingPoint Table.v3 l.state a) a ∧
+    (l.answer Table.v5 b a = .judged .taken →
+      (takesT l.state a = true →
+        backedByTheirOwners l (judgingPoint Table.v5 l.state a) a ∧
         a.starts.all (fun st => (bodyOf st).isSome) = true ∧
         (∀ v ∈ citedVoices a l.state.started, ∀ j ∈ l.record, j.verdict = .taken →
           (∃ st ∈ j.act.starts, st.kind = .voice ∧ st.id = v.id) →
-          mustSign Table.v3 j.act l.state.started = true →
-          signed j.act (base.at j.point.base).toSignIns = true)) ∧
+          mustSign Table.v5 j.act l.state.started = true →
+          signed j.act (b.at j.point.base).toSignIns = true)) ∧
       (∀ st ∈ a.starts, st.kind = .key →
         st.holder = a.sender.who ∧ st.holder.isPerson = true) ∧
       ((∀ st ∈ a.starts, st.kind = .hand → st.holder.isPerson = true) ∧
        (∀ st ∈ a.starts, st.kind = .lent → ∀ k, st.payload = .body (.piece k) →
          ∃ g ∈ stood a l.state.started, g.kind = .hand ∧ g.payload = .body (.piece k) ∧
            st.src = some g.id ∧ stands l.state.started l.state.ended g.id = true) ∧
-       ∀ k, standsOnPieceOf l.state a k = true →
+       ∀ k, standsOnHandOf l.state a k = true →
          ∃ h ∈ stood a l.state.started, h.payload = .body (.piece k) ∧
            stands l.state.started l.state.ended h.id = true ∧
            ((h.kind = .hand ∧ h.holder.isPerson = true) ∨
             (h.kind = .lent ∧ ∃ g ∈ l.state.started, h.src = some g.id ∧ g.kind = .hand ∧
               g.payload = .body (.piece k) ∧ g.holder.isPerson = true ∧
               stands l.state.started l.state.ended g.id = true))) ∧
-      (∀ st ∈ a.starts, (st.kind = .given ∨ (st.kind = .lent ∧ ∀ k, st.payload ≠ .body (.piece k))) →
+      (∀ st ∈ a.starts, (st.kind = .given ∨ (st.kind = .lent ∧ (∀ k, st.payload ≠ .body (.piece k)) ∧
+          st.payload ≠ .body .none)) →
         ∃ it q r, it ∈ l.state.started ∧ st.src = some it.id ∧ it.holder = a.sender.who ∧
           stands l.state.started l.state.ended it.id = true ∧
           rightNow l.state.started it a.place = some q ∧
           st.payload = .body (.right r) ∧ r.within q = true ∧
-          (st.holder.isPerson = true → st.holder ≠ a.sender.who → q.give = true))) ∧
+          (st.holder ≠ a.sender.who → toHerOwnAgent b l.state a st = false → q.give = true)) ∧
+      (∀ st ∈ a.starts, st.kind = .lent → st.payload = .body .none →
+        lendsHerMakerRight b l.state a st = true)) ∧
     ((∀ st ∈ a.starts, st.kind ≠ .ownerState) →
       ∀ (timer : Option Nat) (now : Stamp) (d : Nat),
       (a.sender.who ≠ .person d ∨ a.place ≠ .fixed ∨
-        l.answer Table.v3 base a ≠ .judged .taken) →
-      timedOut Table.v3 l.state.started l.state.sent timer now d = true →
-      timedOut Table.v3 (l.step Table.v3 base a).state.started
-        (l.step Table.v3 base a).state.sent timer now d = true))
+        l.answer Table.v5 b a ≠ .judged .taken) →
+      timedOut Table.v5 l.state.started l.state.sent timer now d = true →
+      timedOut Table.v5 (l.step Table.v5 b a).state.started
+        (l.step Table.v5 b a).state.sent timer now d = true)
 
 end Machine.Laws

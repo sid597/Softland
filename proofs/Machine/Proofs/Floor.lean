@@ -131,9 +131,9 @@ theorem no_owner_start {t : Table} (ht : t ∈ Two)
 
 /-- Every kind that sits in a slot has a level of at least 1. -/
 theorem no_slot_start {t : Table} (ht : t ∈ Two)
-    {started : List Item} {sent : List Sent} {ended : List Id} {outside : List Id} {now : Stamp}
+    {started : List Item} {sent : List Sent} {ended : List Id} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp}
     {si : SignIns} {a : Act}
-    (h : a.level t started = 0) (hb : Backed a started sent ended now si t outside = true) :
+    (h : a.level t started = 0) (hb : Backed a started sent ended now si t outside roots = true) :
     ∀ st ∈ a.starts, st.slot = none := by
   intro st hst
   have h2 := (startBacked_parts ((backed_parts hb).2.1 st hst)).1
@@ -190,9 +190,9 @@ theorem live_of_more_ended {m : Stale} {a : Act} {started : List Item} {ended es
     exact this.1
   · have := h4 i hi
     simp only [Bool.or_eq_true, Bool.and_eq_true] at this ⊢
-    rcases this with h | ⟨h, h'⟩
+    rcases this with h | ⟨⟨h, h'⟩, h''⟩
     · exact .inl h
-    · exact .inr ⟨stands_of_more_ended h, h'⟩
+    · exact .inr ⟨⟨stands_of_more_ended h, h'⟩, h''⟩
 
 /-! `Machine.theLevelZeroLemma` is not proved on the frozen core: it is listed as
 stuck in `Check.lean`. Three things it did not have to carry in run 2 now

@@ -57,7 +57,7 @@ def agentIsHers (id : Id) (p : Nat) (n : AgentId) (s : Sender := me p) (at_ : Na
   { id := own s id, sender := s, place := .person at_,
     starts := [{ id := id, kind := .agentOf, holder := .agent n, payload := .body .none }] }
 
-instance (ps : List Nat) (x y : Policy) : Decidable (Policy.sameFor ps x y) := by
+instance (s : State) (a : Act) (x y : Policy) : Decidable (Policy.sameFor s a x y) := by
   unfold Policy.sameFor; exact inferInstance
 
 /-- A narrowing of the right `src` to `r`, held by `holder`. -/
@@ -308,13 +308,23 @@ def k273Twin : Bool := verdicts .v3 b0 lane3 [limit2, install 330 7 5, install 3
 Law 3 (fifth pass): a verdict reads the base's record of whose agent an agent
 is, so two policies that differ in it are not the same for her. -/
 
--- Red: a policy that keeps agent 9 as D's is not the same for D as one that
--- keeps it for nobody.
-def k275Red : Bool := !decide (Policy.sameFor [4] pol0 { pol0 with agents := [(9, 4)] })
+-- Edition 4 (D15, K335), turned by law 3 at the sixth pass: "for an agent,
+-- whose agent it is" is read only of the agents the act names, so
+-- `Policy.sameFor` takes the state and the act. Edition 3's red said that a
+-- policy keeping agent 9 as D's is not the same for D as one keeping it for
+-- nobody, whatever D's act; law 3 says so only of an act that names agent 9.
+
+-- Red: a policy that keeps agent 9 as D's is not the same, for agent 9's row,
+-- as one that keeps it for nobody.
+def k275Red : Bool := !decide (Policy.sameFor x255St x255Run pol0 { pol0 with agents := [(9, 4)] })
 #guard k275Red
 
--- Twin: a policy that differs only in another person's keys is the same for D.
-def k275Twin : Bool := decide (Policy.sameFor [4] pol0 { pol0 with keys := pol0.keys ++ [(1, 99)] })
+-- Twin: the same two policies are the same for D's own row, which names no
+-- agent; and a policy that differs only in another person's keys is the same
+-- for it.
+def k275Twin : Bool :=
+  decide (Policy.sameFor x255St x255D pol0 { pol0 with agents := [(9, 4)] }) &&
+  decide (Policy.sameFor x255St x255D pol0 { pol0 with keys := pol0.keys ++ [(1, 99)] })
 #guard k275Twin
 
 /-! ## K276. Laws 5, 23, 54, 59
@@ -563,7 +573,9 @@ def x293Closed : List Act :=
 def x293VEnd : Act := voice 371 1 101 (endOf 372 (me 1) .fixed [100]) (some 100)
 
 -- Red (c): a closed lane does not take a voice to end the owner state.
-def k293cRed : Bool := judge .v3 b0 (stateOf x293Closed) x293VEnd != .taken
+-- Edition 4 (D4), law 20 at its sixth pass: "A closed lane takes any voice";
+-- the act it is for is judged when it lands.
+def k293cRed : Bool := judge .v3 b0 (stateOf x293Closed) x293VEnd == .taken
 #guard k293cRed
 
 -- Twin (c): the lane closes, and before it closes it takes that voice.
@@ -1367,10 +1379,13 @@ def readNeon8Twin : Bool :=
 
 -- Red: policies that differ in whose agent agent 9 is, or in an agent's
 -- right to make lanes, are not the same for agent 9's act or agent 1's.
+-- (Edition 4, D15: `Policy.sameFor` takes the state and the act, not the
+-- persons; agent 1's write is read in a lane not yet made, where law 55 lets a
+-- verdict read its lend in the base.)
 def readNeon9Red : Bool :=
-  !decide (Policy.sameFor (Act.persons x255Run) { ways := [7], cap := some 1 }
+  !decide (Policy.sameFor x255St x255Run { ways := [7], cap := some 1 }
     { ways := [7], cap := some 1, agents := [(9, 4)] }) &&
-  !decide (Policy.sameFor (Act.persons (x307Write [777]))
+  !decide (Policy.sameFor {} (x307Write [777])
     { ways := [7], signedIn := [1], makers := [(777, .agent 1, 1)] }
     { ways := [7], signedIn := [1], makers := [] })
 #guard readNeon9Red
@@ -1378,7 +1393,7 @@ def readNeon9Red : Bool :=
 -- Twin: policies that differ only in another person's key are the same for
 -- D's row.
 def readNeon9Twin : Bool :=
-  decide (Policy.sameFor (Act.persons x255D) { ways := [7], cap := some 1, keys := [(5, 1)] }
+  decide (Policy.sameFor x255St x255D { ways := [7], cap := some 1, keys := [(5, 1)] }
     { ways := [7], cap := some 1 })
 #guard readNeon9Twin
 
@@ -1390,10 +1405,12 @@ def rVoiceEmpty : Act :=
 
 -- Red: a closed lane takes no narrowing, and no voice for an end of an id
 -- that is not there or for an act that does nothing.
+-- Edition 4 (D4), law 20 at its sixth pass: a closed lane takes "the ending or
+-- the narrowing of a permission" and any voice.
 def readNeon12Red : Bool :=
-  judge .v3 b0 (stateOf ([g1] ++ x293Closed)) x293Nar != .taken &&
-  judge .v3 b0 (stateOf x293Closed) rVoiceEndMissing != .taken &&
-  judge .v3 b0 (stateOf x293Closed) rVoiceEmpty != .taken
+  judge .v3 b0 (stateOf ([g1] ++ x293Closed)) x293Nar == .taken &&
+  judge .v3 b0 (stateOf x293Closed) rVoiceEndMissing == .taken &&
+  judge .v3 b0 (stateOf x293Closed) rVoiceEmpty == .taken
 #guard readNeon12Red
 
 -- Twin: in the open lane the narrowing is taken; the closed lane takes a

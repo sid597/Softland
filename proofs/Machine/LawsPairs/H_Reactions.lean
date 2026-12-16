@@ -68,8 +68,10 @@ def hDrain : List Act :=
    rowIn 503 (me 2) 5 102 3,
    rowIn 504 (me 1) 5 101 4]
 #guard verdicts .v3 b0 lane3 hDrain == [T, T, T, T, T, T, T]  -- edition 3: laws 43, 60 (C12), was R .limit for B's row
-#guard Laws.lawRoot { rowIn 501 (agent 9) 5 321 1 with standsOn := [320, 321] }
-  (stateOf (hDrain.take 3)).started [] == .person 1
+-- run 4, second mend: an agent of whom the base says nothing is counted to
+-- itself (law 60), as the core's record roots below
+#guard Laws.lawRoots { rowIn 501 (agent 9) 5 321 1 with standsOn := [320, 321] }
+  (stateOf (hDrain.take 3)).started [] == [(agent 9).who]
 #guard ((run .v3 b0 lane3 hDrain).record.map (·.root)).drop 3 ==
   [.agent 9, .agent 9, .person 2, .person 1]  -- edition 3: laws 43, 60 (C12), was .person 2 twice
 -- (neon, run 3) a limit is per part: with the cap at 0, D's lend of a hand to
@@ -186,3 +188,260 @@ def exfilAct : Act :=
 #guard maySee (stateOf (hTwoParts ++ [release 332 (me 1) 101 7 5])) (.person 1) (.part 5) == true
 
 end Machine.LawsPairs
+
+/-! ## H on reached lines (run 4, stage 3)
+
+Each statement's pair at lane 5 of a machine a `Deploy.ok` deploy begins
+(`ok t h` is the Bool half of `ReachedWhole`; `point t h a` the Bool half of
+`nextActAt` at a lane: the act's point is in the base's record). Ids are
+written as `Table.v5` makes them (`⟨act id, index⟩`), so one history serves
+`Table.v3` and `Table.v5`. Person 1 makes the lane and owns it (seat `S`);
+persons 4 and 5 have signed in; person 1 gives person 4 every right on part 5
+(`G`). Probe: `proofs/.lake/scratch/H_I/probe.lean`. -/
+
+namespace Machine.LawsPairs.H4
+
+open Machine Machine.Laws
+
+def pers (n : Nat) : Sender := { who := .person n, verifier := 7 }
+def rx (r : Nat) : Sender := { who := .reaction r, verifier := 0 }
+def eD : Deploy :=
+  { seats := [⟨101, 1, 1⟩], T := 1, stateId := 100, ways := [(90, 7)],
+    keys := [(91, 1, 11)], persons := [(94, 1), (97, 4), (98, 5)] }
+def aid (s : Sender) (v : Nat) : ActId := .picked s.who 0 v
+def mid (s : Sender) (v : Nat) (i : Nat := 0) : Id := ⟨aid s v, i⟩
+def mk (s : Sender) (v owner : Nat) : Act :=
+  let i := aid s v
+  { id := i, sender := s, place := .fixed,
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+def S : Id := mid (pers 1) 10 1
+def give (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := mid s v, kind := .given, holder := to, payload := .body (.right r),
+                 src := some src }], standsOn := [src] }
+def lend (s : Sender) (v : Nat) (src : Id) (to : Party) (r : Right) : Act :=
+  { id := aid s v, sender := s, place := .part r.part,
+    starts := [{ id := mid s v, kind := .lent, holder := to, payload := .body (.right r),
+                 src := some src, hangs := true }], standsOn := [src] }
+def row (s : Sender) (v part cell : Nat) (src : Id) : Act :=
+  { id := aid s v, sender := s, place := .part part,
+    starts := [{ id := mid s v, kind := .row, holder := s.who, payload := .body (.row (.value 1)),
+                 slot := some (1, cell), src := some src }], standsOn := [src] }
+def control (s : Sender) (v : Nat) (seat : Id) (part : Nat) (k : Kind) (b : Body) : Act :=
+  { id := aid s v, sender := s, place := .part part,
+    starts := [{ id := mid s v, kind := k, holder := s.who, payload := .body b, slot := some (0, 0) }],
+    standsOn := [seat] }
+/-- What the core's runner sends for reaction `r`, fired by `cause`. -/
+def react (r : Nat) (cause : Act) (part : Nat) (src : Id) : Act :=
+  let i : ActId := .caused (.reaction r) cause.id
+  { id := i, sender := rx r, place := .part part,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .reaction r,
+                 payload := .body (.row (.value 1)), slot := some (2, 1), src := some src }],
+    standsOn := [src], cause := some ⟨cause.id, some cause.place, 1⟩ }
+
+def wOf (t : Table) (h : List Act) : Whole := Whole.run t (Whole.begin eD [5]) (h.map (.lane 5))
+def ok (t : Table) (h : List Act) : Bool :=
+  eD.ok && Whole.pointsExist t (Whole.begin eD [5]) (h.map (.lane 5))
+def lineOf (t : Table) (h : List Act) : Line := ((wOf t h).lanes.line 5).getD ⟨{}, []⟩
+def bOf (t : Table) (h : List Act) : BaseRecord := (wOf t h).base.2
+def vs (t : Table) (h : List Act) : List Verdict := (lineOf t h).verdicts
+def point (t : Table) (h : List Act) (a : Act) : Bool :=
+  ok t h && decide ((judgingPoint t (lineOf t h).state a).base < (bOf t h).length)
+def tables : List Table := [Table.v3, Table.v5]
+
+def full : Right := ⟨5, true, true, true⟩
+def h0 : List Act := [mk (pers 1) 10 1]
+def G : Id := mid (pers 1) 20
+def hG : List Act := h0 ++ [give (pers 1) 20 S (.person 4) full]
+
+-- aPersonIsNeverHeldBack: person 4's row on G is taken, person 5's (no right)
+-- refused; each gets the answer it would get with no check of a cause
+def r4 := row (pers 4) 40 5 1 G
+def r5 := row (pers 5) 40 5 1 G
+#guard tables.all fun t => point t hG r4 && vs t (hG ++ [r4]) == [.taken, .taken, .taken]
+#guard tables.all fun t => vs t (hG ++ [r5]) == [.taken, .taken, .refused .live]
+#guard [r4, r5].all fun a =>
+  (lineOf .v5 hG).answer .v5 (bOf .v5 hG) a ==
+    (lineOf .v5 hG).answer { Table.v5 with causes := false } (bOf .v5 hG) a
+#guard (lineOf .v5 hG).answer .v5 (bOf .v5 hG) r4 == .judged .taken
+
+-- oneCountAppliesToEveryParty: person 1 sets a limit of 1 on part 5; person
+-- 4's first row is taken, her second refused by the limit
+def lim := control (pers 1) 30 S 5 .limit (.num 1)
+def hL : List Act := hG ++ [lim]
+def r4b := row (pers 4) 41 5 2 G
+#guard tables.all fun t => ok t (hL ++ [r4, r4b]) &&
+  vs t (hL ++ [r4, r4b]) == [.taken, .taken, .taken, .taken, .refused .limit]
+-- the hypotheses hold together: the next act is at a reached line, taken,
+-- starts one counted thing in a part, the limit in force is 1, her count 0
+#guard point .v5 hL r4 && (lineOf .v5 hL).answer .v5 (bOf .v5 hL) r4 == .judged .taken &&
+  limitInForce (viewOf Table.v5 (lineOf .v5 hL).state r4
+      ((bOf .v5 hL).at (judgingPoint Table.v5 (lineOf .v5 hL).state r4).base).agents).limit
+    (policyFor (bOf .v5 hL) (lineOf .v5 hL).state r4).cap == some 1 &&
+  heldCount (lineOf .v5 hL).state (.part 5) (.person 4) == 0
+#guard point .v5 (hL ++ [r4]) r4b &&
+  heldCount (lineOf .v5 (hL ++ [r4])).state (.part 5) (.person 4) == 1
+
+-- aChainOfLendsHasAMaximum: person 4 lends person 5 from G; taken under a
+-- ceiling of 8, refused under a ceiling of 0
+def l45 := lend (pers 4) 50 G (.person 5) full
+#guard point (v5WithMaxChain 8) hG l45 && vs (v5WithMaxChain 8) (hG ++ [l45]) == [.taken, .taken, .taken]
+#guard vs (v5WithMaxChain 0) (hG ++ [l45]) == [.taken, .taken, .refused .backed]
+#guard chainLength (lineOf (v5WithMaxChain 8) hG).state.started G + 1 ≤ 8
+
+-- storedCodeWritesOnlyWhereItsCauseSat: person 1 lends reaction 1 see and
+-- write on part 5 and writes a row there; the reaction's row in part 5 on its
+-- lend is taken; one fired by a row the line does not hold, and one into
+-- part 6 (no release), are refused
+def cause := row (pers 1) 61 5 1 S
+def hR : List Act := h0 ++ [lend (pers 1) 60 S (.reaction 1) ⟨5, true, true, false⟩, cause]
+def rOk := react 1 cause 5 (mid (pers 1) 60)
+#guard tables.all fun t => point t hR rOk && vs t (hR ++ [rOk]) == [.taken, .taken, .taken, .taken]
+#guard tables.all fun t =>
+  (vs t (hR ++ [react 1 (row (pers 1) 62 5 1 S) 5 (mid (pers 1) 60)])).getLast? == some (.refused .code)
+#guard tables.all fun t =>
+  (vs t (hR ++ [{ react 1 cause 6 (mid (pers 1) 60) with place := .part 6 }])).getLast? ==
+    some (.refused .backed)
+-- the hypotheses hold together: a cause, taken, at a reached line
+#guard rOk.cause.isSome && (lineOf .v5 hR).answer .v5 (bOf .v5 hR) rOk == .judged .taken &&
+  ((lineOf .v5 hR).held cause.id).any (·.verdict == .taken)
+
+end Machine.LawsPairs.H4
+
+/-! ### Run 4, stage 3, second mend: the breaker's two histories, now caught
+
+On `Reached.lean`'s deploy `d1`, under `Table.v5`, the histories of
+`.lake/scratch/H_Reactions/Break4.lean`. -/
+
+namespace Machine.LawsPairs.H4b
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def seat1 : Id := seatOf (pers 1) 10
+def ag49 : Party := .agent ⟨4, 9⟩
+
+-- oneCountAppliesToEveryParty: owner 1 lends write on part 5 to agent
+-- ⟨4, 9⟩, of whom the base says nothing; the agent's row is taken and the
+-- core counts it to the agent. `lawRoots` now gives the agent, not person 1.
+def lendId : Id := ⟨.picked (.person 1) 0 30, 0⟩
+def lendAg : Act :=
+  { id := .picked (.person 1) 0 30, sender := pers 1, place := .part 5,
+    starts := [{ id := lendId, kind := .lent, holder := ag49,
+                 payload := .body (.right ⟨5, false, true, false⟩), src := some seat1,
+                 hangs := true }],
+    standsOn := [seat1] }
+def agRow : Act := wr ag9 40 lendId
+def hist : List Arrival := [.lane 5 (mk (pers 1) 10 1), .lane 5 lendAg]
+def w0 : Whole := Whole.run Table.v5 (Whole.begin d1 [5]) hist
+def b0 : BaseRecord := w0.base.2
+def l0 : Line := (w0.lanes.line 5).getD ⟨{}, []⟩
+
+#guard l0.record.map (·.verdict) == [.taken, .taken]
+#guard l0.answer Table.v5 b0 agRow == .judged .taken
+#guard lawRoots agRow l0.state.started (b0.at (judgingPoint Table.v5 l0.state agRow).base).agents
+  == [ag49]
+#guard ((l0.step Table.v5 b0 agRow).state.started.drop l0.state.started.length).map (·.root)
+  == [ag49]
+
+-- storedCodeWritesOnlyWhereItsCauseSat: owner 1 lends reaction 7 see and
+-- write on part 6; the reaction's row into part 6 with no cause and no
+-- release. The core refuses it; the new first clause forbids an answer that
+-- takes it (a stored reaction's act with no cause).
+def lendR : Id := ⟨.picked (.person 1) 0 31, 0⟩
+def install7 : Act :=
+  { id := .picked (.person 1) 0 31, sender := pers 1, place := .part 6,
+    starts := [{ id := lendR, kind := .lent, holder := .reaction 7,
+                 payload := .body (.right ⟨6, true, true, false⟩), src := some seat1,
+                 hangs := true }],
+    standsOn := [seat1] }
+def uncaused : Act :=
+  { id := .picked (.reaction 7) 0 60, sender := { who := .reaction 7 }, place := .part 6,
+    starts := [{ id := ⟨.picked (.reaction 7) 0 60, 0⟩, kind := .row, holder := .reaction 7,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some lendR }],
+    standsOn := [lendR] }
+def histR : List Arrival := [.lane 5 (mk (pers 1) 10 1), .lane 5 install7]
+def wR : Whole := Whole.run Table.v5 (Whole.begin d1 [5]) histR
+def bR : BaseRecord := wR.base.2
+def lR : Line := (wR.lanes.line 5).getD ⟨{}, []⟩
+
+#guard lR.record.map (·.verdict) == [.taken, .taken]
+#guard lR.answer Table.v5 bR uncaused == .judged (.refused .backed)
+-- the first clause, as a Bool: false of this act, so a taking of it breaks
+-- the statement
+#guard (!uncaused.sender.who.isReaction || uncaused.cause.isSome) == false
+
+end Machine.LawsPairs.H4b
+
+/-! After neon (break 5, checked in Lean). storedCodeWritesOnlyWhereItsCauseSat:
+owner 1 gives reaction 7 a release on part 5 and lends it write on part 6,
+narrows the release to one exact act of part 5, and writes a row on part 5
+(the cause). Reaction 7's row into part 6, caused by that row, stands on the
+narrowed release. The core refuses it (`released` asks `seesPart`). The
+release clause as it now reads is false of it (the narrowed release does not
+see part 5 whole), so an answer that takes it (neon's `answerM_H_B7`) breaks
+the statement; under the old words (`.see` alone) it held. -/
+namespace Machine.LawsPairs.HAfterNeon
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def s1G : Id := seatOf (pers 1) 10
+def rel7Id : Id := ⟨.picked (.person 1) 0 40, 0⟩
+def lend7P6Id : Id := ⟨.picked (.person 1) 0 41, 0⟩
+def causeRowAct : Act :=
+  let i : ActId := .picked (.person 1) 0 43
+  { id := i, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 77) none), slot := some (1, 1), src := some s1G }],
+    standsOn := [s1G] }
+def giveRel7 : Act :=
+  { id := .picked (.person 1) 0 40, sender := pers 1, place := .part 5,
+    starts := [{ id := rel7Id, kind := .release, holder := .reaction 7,
+                 payload := .body (.right ⟨.part 5, true, false, false⟩),
+                 src := some s1G, hangs := true }],
+    standsOn := [s1G] }
+def lend7P6 : Act :=
+  { id := .picked (.person 1) 0 41, sender := pers 1, place := .part 6,
+    starts := [{ id := lend7P6Id, kind := .lent, holder := .reaction 7,
+                 payload := .body (.right ⟨.part 6, false, true, false⟩),
+                 src := some s1G, hangs := true }],
+    standsOn := [s1G] }
+def narRel7Exact : Act :=
+  let i : ActId := .picked (.person 1) 0 42
+  { id := i, sender := pers 1, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .narrowing, holder := .reaction 7,
+                 payload := .body (.right ⟨.exact 5 ⟨[999]⟩, true, false, false⟩),
+                 src := some rel7Id }],
+    standsOn := [s1G] }
+def hRelB7 : List Arrival :=
+  [.lane 5 (mk (pers 1) 10 1), .lane 5 giveRel7, .lane 5 lend7P6, .lane 5 narRel7Exact,
+   .lane 5 causeRowAct]
+def bRelB7 : BaseRecord := (wOf Table.v5 hRelB7).base.2
+def lRelB7 : Line := laneOf Table.v5 hRelB7
+def exfilAct : Act :=
+  let i : ActId := .caused (.reaction 7) causeRowAct.id
+  { id := i, sender := { who := .reaction 7, verifier := 0 }, place := .part 6,
+    cause := some { act := causeRowAct.id, place := some (.part 5), depth := 1 },
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .reaction 7,
+                 payload := .body (.row (.value 77) none), slot := some (1, 1),
+                 src := some lend7P6Id }],
+    standsOn := [lend7P6Id, rel7Id] }
+
+#guard ok Table.v5 hRelB7 && allTaken lRelB7
+#guard lRelB7.answer Table.v5 bRelB7 exfilAct == .judged (.refused .backed)
+-- the release it stands on, as its narrowing leaves it: `see` still true (the
+-- old words held), but it no longer sees part 5 whole (the new words fail)
+#guard ((find lRelB7.state.started rel7Id).map (fun it =>
+  match it.payload with
+  | .body (.right r) =>
+    ((narrowedTo lRelB7.state.started it r).see, seesPart (narrowedTo lRelB7.state.started it r))
+  | _ => (false, false))) == some (true, false)
+-- and it is the only release the act stands on; the act is not in its cause's place
+#guard (lRelB7.state.started.filter (fun it => exfilAct.standsOn.contains it.id &&
+  it.kind == .release)).map (·.id) == [rel7Id]
+#guard exfilAct.place != .part 5
+
+end Machine.LawsPairs.HAfterNeon

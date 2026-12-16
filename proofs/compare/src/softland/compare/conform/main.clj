@@ -248,17 +248,31 @@
         ;; and the histories of run 3's `_false` theorems (`f-`), each counted on its own
         ;; and edition 3's guards (`e3-`, Edition3Pairs.lean; `e3v5-`, those stated
         ;; under Table.v5, here judged under Table.v3 as every case is)
-        kind-of #(cond (re-find #"^(pairs/)?g-" (:name %)) :guards (re-find #"^(pairs/)?f-" (:name %)) :false
+        ;; run 5: edition 4's guards (`e4-`, Edition4Pairs.lean; `e4v5-` under
+        ;; Table.v5; `e4b-` on the base's own line from the empty base, road (b))
+        ;; and the histories of run 5's stage-3 `_false` theorems (`f5-`)
+        kind-of #(cond (re-find #"^(pairs/)?g-" (:name %)) :guards (re-find #"^(pairs/)?f5-" (:name %)) :false5
+                       (re-find #"^(pairs/)?f-" (:name %)) :false
                        (re-find #"^(pairs/)?e3v5-" (:name %)) :edition3v5
-                       (re-find #"^(pairs/)?e3-" (:name %)) :edition3 :else :pairs)
+                       (re-find #"^(pairs/)?e3-" (:name %)) :edition3
+                       (re-find #"^(pairs/)?e4v5-" (:name %)) :edition4v5
+                       (re-find #"^(pairs/)?e4b-" (:name %)) :edition4base
+                       (re-find #"^(pairs/)?e4-" (:name %)) :edition4 :else :pairs)
         by (group-by kind-of pc)
         rs (for [[k label] [[:pairs "the histories of Pairs.lean on Table.v3 (run 3's)"]
                             [:guards "guards: the histories of Edition2Pairs.lean's guards"]
                             [:false "_false: the histories of run 3's _false theorems"]
                             [:edition3 "edition 3: the histories of Edition3Pairs.lean's guards"]
-                            [:edition3v5 "edition 3, stated under Table.v5: judged here under Table.v3"]]
+                            [:edition3v5 "edition 3, stated under Table.v5: judged here under Table.v3"]
+                            [:edition4 "edition 4: the histories of Edition4Pairs.lean's guards"]
+                            [:edition4v5 "edition 4, stated under Table.v5: judged here under Table.v3"]
+                            [:false5 "_false: the histories of run 5's stage-3 _false theorems"]]
                  :when (seq (by k))]
-             (let [r (l2/run-all (by k))] (print-level-2 r label) r))]
+             (let [r (l2/run-all (by k))] (print-level-2 r label) r))
+        ;; road (b): the step has no base line yet (`join/policy-at` reads the
+        ;; case's `policy` lines), so these are counted, not compared
+        _ (println (str "  edition 4, the base's own line from the empty base (road (b)): "
+                        (count (by :edition4base)) " histories, not built in the step (not compared)"))]
     (sentence! 8 (every? (comp empty? :firsts) rs)
                "On every history of Pairs.lean that is stated for Table.v3, the step put together from the builds says what the Lean says after every act, and reaches the same state."))
   (let [gc (l2/generated-cases seed 10000)

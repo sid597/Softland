@@ -97,20 +97,30 @@ def Deploy.ok (d : Deploy) : Bool :=
 
 /-! ## The one definition -/
 
-/-- The machine as a deploy leaves it: the base in its first state, with the
-one point of its record, and the lanes `ns`, each an empty line. -/
+/-- **(Edition 4, D1)** The machine before any act: the base an empty line
+that says it is the base, with the one point of its record (no way, no key,
+nobody signed in), and the lanes `ns`, each an empty line that says its
+number (D2); a lane numbered as the base is dropped. The base's first acts
+are the first arrivals of a history, judged as any act is (answer B, road
+(b)): nothing reached begins from a written state. -/
+def Whole.empty (t : Table) (ns : List Nat) : Whole :=
+  { base := (⟨{ line := .base }, []⟩, [policyOf { line := .base }]),
+    lanes := (ns.filter (· != t.code.baseLane)).map (fun n => (n, ⟨{ line := .lane n }, []⟩)) }
+
+/-- The machine begun from a written deploy (`Deploy.state`), its lines not
+saying which they are: what the pairs written before edition 4 run beside.
+**Not a reached start** from edition 4 on (D1): no act made its items. -/
 def Whole.begin (d : Deploy) (ns : List Nat) : Whole :=
   { base := (⟨d.state, []⟩, [policyOf d.state]),
     lanes := ns.map (fun n => (n, ⟨{}, []⟩)) }
 
 /-- A whole the machine reaches under the table `t` (laws 3, 5, 7, 23, 55):
-from what a deploy writes, by any history of arrivals at the base and at the
-lanes, in which every act at a lane finds its base point in the base's record
-as it then stands. -/
+**(edition 4, D1)** from the empty machine, by any history of arrivals at the
+base and at the lanes, the base's first acts among them, in which every act
+at a lane finds its base point in the base's record as it then stands. -/
 def ReachedWhole (t : Table) (w : Whole) : Prop :=
-  ∃ (d : Deploy) (ns : List Nat) (h : List Arrival),
-    d.ok = true ∧ Whole.pointsExist t (Whole.begin d ns) h = true ∧
-    w = Whole.run t (Whole.begin d ns) h
+  ∃ (ns : List Nat) (h : List Arrival),
+    Whole.pointsExist t (Whole.empty t ns) h = true ∧ w = Whole.run t (Whole.empty t ns) h
 
 /-- A reached line of the base, with its record. The next act at the base is
 judged at its own position, `b.length` (law 7: `Act.atBasePoint`). -/
@@ -127,11 +137,36 @@ lane. -/
 def Reached (t : Table) (s : State) : Prop :=
   ∃ b l, (ReachedBase t b l ∨ ReachedLane t b l) ∧ l.state = s
 
+/-- The world of the lane `n` before any act: its empty line, which says its
+number (D2), with no bytes beside it, and the index `i`. -/
+def World.emptyLane {ι : Type} (n : Nat) (i : ι) : World ι :=
+  ⟨⟨{ line := .lane n }, []⟩, [], i⟩
+
+/-- **(Edition 4, D15, K331) A reached world** (laws 46 to 48): a lane's line
+with the bytes beside it, run by the world's step (`World.step`) from the
+lane before any act and no bytes, under the base's record `b`, each act the
+next act at the line it arrives at: that line is a reached line of a lane
+under `b`, and the act is judged at a base point that exists in `b` (the
+lane's half of `nextActAt`, `NextAct.lean`, K330, said here since
+`NextAct.lean` imports this file). The bytes come only by the world's steps
+from none, and the line it ends at is a reached line of a lane. -/
+def ReachedWorld {ι : Type} (t : Table) (b : BaseRecord) (fold : ι → Judged → ι)
+    (w : World ι) : Prop :=
+  ∃ (n : Nat) (i : ι) (h : List (Act × List Nat)),
+    w = World.run t b fold (World.emptyLane n i) h ∧
+    ReachedLane t b w.line ∧
+    ∀ (k : Nat) (hk : k < h.length),
+      ReachedLane t b (World.run t b fold (World.emptyLane n i) (h.take k)).line ∧
+      (judgingPoint t (World.run t b fold (World.emptyLane n i) (h.take k)).line.state
+        (h[k]'hk).1).base < b.length
+
 /-- The kinds the base's policy and its record of the persons are read from
 (`policyOf`): run 3's `isPolicyKind`. -/
 def Kind.readByPolicy (k : Kind) : Bool :=
   k == .signInWay || k == .key || k == .lendMax || k == .vault || k == .cap ||
-    k == .globalRule || k == .lanesBy || k == .agentOf || k == .maker
+    k == .globalRule || k == .lanesBy || k == .agentOf || k == .maker ||
+    -- edition 4 (D8)
+    k == .lanesPace || k == .doorDistances
 
 /-- Every item the policy is read from sits in the policy or in a person's
 record (run 3's `BaseStart`, as a check). -/
@@ -148,7 +183,7 @@ that a run under the base's newest record gives from the empty line. Each act
 read the base at a point that existed when it arrived (law 5), and the base's
 record only grows, so that point reads the same in the newest record. -/
 def aLaneRunsUnderItsBaseRecord (t : Table) : Prop :=
-  ∀ b l, ReachedLane t b l → ∃ h : List Act, l = run t b {} h
+  ∀ b l, ReachedLane t b l → ∃ (n : Nat) (h : List Act), l = run t b { line := .lane n } h
 
 /-- Laws 17 and 34 (§11: an ownership sits on the fixed path; no right
 reaches it, law 28). Every ownership of a reached state sits on the fixed
@@ -188,20 +223,64 @@ who owns, one seat a person). Every reached state is well made: D's
 def everyReachedStateIsWellMade (t : Table) : Prop :=
   ∀ s, Reached t s → s.wellMade = true
 
+/-! ### Stated in run 5, stage 1, change 2 (what the ten tries' proofs lack)
+
+Each is a part of a well-made state, or a fact of the record, said on its own
+so that a prover can ask for it by name. Their proofs, where given, are in
+`Proofs/Ed4/`; `R5/contract-report.md` says which. -/
+
+/-- (J, laws 2 and 54) The ids of a reached state's started items differ. -/
+def startedIdsDiffer (t : Table) : Prop :=
+  ∀ s, Reached t s → distinct (s.started.map (·.id)) = true
+
+/-- (J, laws 39 and 53) Every ended id of a reached state is the id of a
+started item, and that item is not a row: a row is replaced, never ended. -/
+def everyEndedIdIsOfAStartedItemNotARow (t : Table) : Prop :=
+  ∀ s, Reached t s → ∀ e ∈ s.ended, ∃ it ∈ s.started, it.id = e ∧ it.kind ≠ .row
+
+/-- (T, laws 1, 2, 54) Every item a reached line has started was started by an
+act its record keeps as taken. -/
+def everyStartedItemHasItsTakenAct (t : Table) : Prop :=
+  ∀ b l, (ReachedBase t b l ∨ ReachedLane t b l) → ∀ it ∈ l.state.started,
+    ∃ j ∈ l.record, j.verdict = .taken ∧ j.act.starts.any (·.id == it.id) = true
+
+/-- (D, law 25, C2, C3) What hangs in a reached state hangs on an item started
+before it, and that item is an ownership, a given, a lent, a hand (for a lent
+piece) or a right to make lanes (`hangsOnEarlier`); claimed for `Table.v5`. -/
+def whatHangsHangsOnAnEarlierSource (t : Table) : Prop :=
+  ∀ s, Reached t s → hangsOnEarlier s.started [] = true
+
+/-- (Laws 17, 18) The owner state of a reached state says who owns: its seats
+are the live ownerships (`State.ownersAsSaid`), a theorem where
+`everyReachedStateIsWellMade` holds. -/
+def everyReachedStateHasItsOwnersAsSaid (t : Table) : Prop :=
+  ∀ s, Reached t s → s.ownersAsSaid = true
+
+/-- (Laws 17, 55) An ownership started in a reached state sits beside an owner
+state: the act that starts the first ownership starts its owner state. -/
+def anOwnershipSitsBesideAnOwnerState (t : Table) : Prop :=
+  ∀ s, Reached t s → s.started.any (·.kind == .ownership) = true →
+    (ownerState s.started).isSome = true
+
+/-- (§7, law 59; K339) A voice of a reached state sits in no slot. -/
+def voicesSitInNoSlot (t : Table) : Prop :=
+  ∀ s, Reached t s → ∀ it ∈ s.started, it.kind = .voice → it.slot = none
+
 /-! ## Proved: the first states are reached -/
 
-theorem Deploy.reachedBase {t : Table} {d : Deploy} (hd : d.ok = true) :
-    ReachedBase t [policyOf d.state] ⟨d.state, []⟩ :=
-  ⟨_, ⟨d, [], [], hd, rfl, rfl⟩, rfl⟩
+/-- **(Edition 4)** The empty base is reached. -/
+theorem reachedEmptyBase {t : Table} :
+    ReachedBase t [policyOf { line := .base }] ⟨{ line := .base }, []⟩ :=
+  ⟨_, ⟨[], [], rfl, rfl⟩, rfl⟩
 
-theorem Deploy.reached {t : Table} {d : Deploy} (hd : d.ok = true) : Reached t d.state :=
-  ⟨_, _, Or.inl (Deploy.reachedBase hd), rfl⟩
+theorem reachedEmptyBaseState {t : Table} : Reached t { line := .base } :=
+  ⟨_, _, Or.inl reachedEmptyBase, rfl⟩
 
-/-- A lane's empty line is reached beside any deploy. -/
-theorem Deploy.reachedEmptyLane {t : Table} {d : Deploy} (hd : d.ok = true) (n : Nat) :
-    ReachedLane t [policyOf d.state] ⟨{}, []⟩ := by
-  refine ⟨_, n, ⟨d, [n], [], hd, rfl, rfl⟩, rfl, ?_⟩
-  simp [Whole.begin, Whole.run, Store.line]
+/-- A lane's empty line, saying its number, is reached beside the empty base. -/
+theorem reachedEmptyLane {t : Table} (n : Nat) (hn : (n != t.code.baseLane) = true) :
+    ReachedLane t [policyOf { line := .base }] ⟨{ line := .lane n }, []⟩ := by
+  refine ⟨_, n, ⟨[n], [], rfl, rfl⟩, rfl, ?_⟩
+  simp [Whole.empty, Whole.run, Store.line, List.filter_cons, hn]
 
 end Machine
 
@@ -335,9 +414,105 @@ def tables : List Table := [Table.v3, Table.v5]
   [laneOf t hWrite, laneOf t hDraft, (wOf t hKey).base.1, (wOf t hDraft).base.1].all
     (fun l => l.state.wellMade)
 
-/-- Proved: the empty line, and the base as deployed, are reached under every
-table. -/
-example (t : Table) : Reached t {} := ⟨_, _, Or.inr (Deploy.reachedEmptyLane d1_ok 5), rfl⟩
-example (t : Table) : Reached t d1.state := Deploy.reached d1_ok
+/-! ### Edition 4 (D1, D2): the reached definition, from the empty machine
+
+The examples above run beside a written deploy (`Whole.begin d1`), as the
+pairs do; they are kept for the pairs. These run the definition itself. The
+base's first acts by road (b) (answer B; laws 16, 23, 31, 56): person 1's
+first key (11), unsigned, with the deploy's outcome; her seat and the base's
+first owner state, signed with it; her voice; the act that adds sign-in way 7
+on it; then the door's vault entries for persons 1 and 4, through way 7. Ids
+are the ones the gate makes, picked at the base (lane `Code.baseLane`, 0); a
+lane's acts pick theirs at lane 5. -/
+
+def p1 (v : Nat) : ActId := .picked (.person 1) 0 v
+def atDeploy (key : Option Nat := none) : Sender := { who := .person 1, key := key, deploy := true }
+
+def firstKey1 : Act :=
+  { id := p1 1, sender := atDeploy, place := .person 1,
+    starts := [{ id := ⟨p1 1, 0⟩, kind := .key, holder := .person 1, payload := .body (.num 11) }] }
+
+def seat1 : Id := ⟨p1 2, 0⟩
+def state1 : Id := ⟨p1 2, 1⟩
+
+def seated1 : Act :=
+  { id := p1 2, sender := atDeploy (some 11), place := .fixed,
+    starts := [{ id := seat1, kind := .ownership, holder := .person 1, payload := .body .none },
+               { id := state1, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨seat1, 1, 1⟩], T := 1, signatures := true }),
+                 slot := some (0, 0) }] }
+
+def way7 (v : List Id) : Act :=
+  { id := p1 4, sender := atDeploy, place := .policy,
+    starts := [{ id := ⟨p1 4, 0⟩, kind := .signInWay, holder := .person 1,
+                 payload := .body (.num 7) }],
+    standsOn := v }
+
+def voiceFor7 : Act :=
+  { id := p1 3, sender := atDeploy (some 11), place := .fixed,
+    starts := [{ id := ⟨p1 3, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (way7 [])) (some state1), src := some seat1,
+                 hangs := true }],
+    standsOn := [seat1] }
+
+def door (p v : Nat) : Act :=
+  let i : ActId := .picked .system 0 v
+  { id := i, sender := { who := .system, verifier := 7 }, place := .person p,
+    starts := [{ id := ⟨i, 0⟩, kind := .vault, holder := .person p, payload := .body .none }] }
+
+def firstActs : List Arrival :=
+  [.base firstKey1, .base seated1, .base voiceFor7, .base (way7 [⟨p1 3, 0⟩]), .base (door 1 5),
+   .base (door 4 6)]
+
+def wE (t : Table) (h : List Arrival) : Whole := Whole.run t (Whole.empty t [5]) (firstActs ++ h)
+def okE (t : Table) (h : List Arrival) : Bool :=
+  Whole.pointsExist t (Whole.empty t [5]) (firstActs ++ h)
+def laneE (t : Table) (h : List Arrival) : Line := ((wE t h).lanes.line 5).getD ⟨{}, []⟩
+
+/-- A making act at lane 5, its id picked at lane 5, at the base's point `b`. -/
+def mk5 (s : Sender) (v owner b : Nat) : Act :=
+  let i : ActId := .picked s.who 5 v
+  { id := i, sender := s, place := .fixed, stamp := { base := b },
+    starts := [{ id := ⟨i, 0⟩, kind := .lane, holder := .person owner, payload := .body .none },
+               { id := ⟨i, 1⟩, kind := .ownership, holder := .person owner,
+                 payload := .body .none },
+               { id := ⟨i, 2⟩, kind := .ownerState, holder := s.who,
+                 payload := .body (.owners { seats := [⟨⟨i, 1⟩, owner, 1⟩], T := 1 }),
+                 slot := some (0, 0) }] }
+
+def wr5 (s : Sender) (v : Nat) (src : Id) : Act :=
+  let i : ActId := .picked s.who 5 v
+  { id := i, sender := s, place := .part 5,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := s.who,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some src }],
+    standsOn := [src] }
+
+-- the base's first acts are taken from the empty base under both tables, and
+-- leave her key, way 7 and both persons signed in; no item is `:system`'s
+#guard tables.all fun t =>
+  okE t [] && allTaken (wE t []).base.1 && (wE t []).base.1.record.length == 6 &&
+    (wE t []).base.2.getLast?.any (fun p =>
+      p.ways == [7] && p.keys == [(1, 11)] && p.signedIn == [1, 4]) &&
+    !(wE t []).base.1.state.started.any (·.holder == .system)
+
+-- (D10) the base's six acts are kept at points that existed: 0, 1, 1, 1, 2, 3
+#guard tables.all fun t => (wE t []).base.1.record.map (·.point.base) == [0, 1, 1, 1, 2, 3]
+
+-- a lane made at lane 5 at the base's newest point, and one write there: both
+-- taken
+#guard tables.all fun t =>
+  let h : List Arrival :=
+    [.lane 5 (mk5 (pers 1) 10 1 4),
+     .lane 5 { wr5 (pers 1) 20 ⟨.picked (.person 1) 5 10, 1⟩ with stamp := { base := 4 } }]
+  okE t h && allTaken (laneE t h) && (laneE t h).record.length == 2
+
+-- (D2) the same making act with its id picked at lane 0 is refused at lane 5
+#guard tables.all fun t =>
+  (laneE t [.lane 5 { mk5 (pers 1) 10 1 4 with id := .picked (.person 1) 0 10 }]).verdicts ==
+    [.refused .code]
+
+/-- Proved: the empty base, and an empty lane, are reached. -/
+example (t : Table) : Reached t { line := .base } := reachedEmptyBaseState
+example : Reached Table.v5 { line := .lane 5 } := ⟨_, _, Or.inr (reachedEmptyLane 5 rfl), rfl⟩
 
 end Machine.ReachedExamples

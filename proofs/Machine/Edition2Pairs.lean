@@ -740,7 +740,7 @@ def f022Guard : Bool :=
   verdicts .v3 b0 lane3 [f022Row 500 .hide, f022Row 501 .inherit] == [T, T] &&
   (stateOf [f022Row 500 .hide, f022Row 501 .inherit]).started.filterMap (fun it =>
     match it.payload with
-    | .body (.row v _ _) => some v
+    | .body (.row v _) => some v
     | _ => none) == ([.hide, .inherit] : List RowVal) &&
   (readLayers [.hide, .value 3]).shown == none &&
   (readLayers [.inherit, .value 3]).shown == some 3
@@ -1065,14 +1065,16 @@ def f030TimerOff (v : List Id) : Act := ownerAct 372 (me 1) 100 { seats := three
 -- that switches the timer off.
 def f030Twin : Bool :=
   allTaken (verdicts .v3 b0 lane3 (f030Pass f030TimerOn)) &&
+  -- edition 4 (D4), law 20: "A closed lane takes any voice": the two voices
+  -- are taken, and the owner act they are for is refused
   shape (verdicts .v3 b0 lane3 (f030Shut ++ f030Pass (raiseT 110)))
-    [true, true, true, false, false, false] &&
+    [true, true, true, true, true, false] &&
   shape (verdicts .v3 b0 lane3 (f030Shut ++ f030Pass f030TimerAndT))
-    [true, true, true, false, false, false] &&
+    [true, true, true, true, true, false] &&
   shape (verdicts .v3 b0 lane3 (f030Shut ++ f030Pass f030TimerAndSigns))
-    [true, true, true, false, false, false] &&
+    [true, true, true, true, true, false] &&
   shape (verdicts .v3 b0 lane3t (f030Shut ++ f030Pass f030TimerOff))
-    [true, true, true, false, false, false]
+    [true, true, true, true, true, false]
 #guard f030Twin
 
 /-! ## F110 (not said; taken as the core's). Laws 35, 36, 40

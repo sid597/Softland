@@ -31,14 +31,19 @@
 ;; ------------------------------------------------------------------ words
 
 (defn party-text [p]
-  (if (= :system p)
-    "sys"
+  (cond
+    (= :system p) "sys"
+    ;; edition 4 (D6, law 24): everyone, as the holder of a give
+    (= :everyone p) "all"
+    :else
     (let [[_ kind n] (re-matches #"(person|agent|reaction)\.(\d+(?:_\d+)?)" (name p))]
       (str ({"person" "p" "agent" "a" "reaction" "r"} kind) n))))
 
 (defn parse-party [s]
-  (if (= "sys" s)
-    :system
+  (cond
+    (= "sys" s) :system
+    (= "all" s) :everyone
+    :else
     (let [[_ k n] (re-matches #"([par])(\d+(?:_\d+)?)" s)]
       (when k (keyword (str ({"p" "person" "a" "agent" "r" "reaction"} k) "." n))))))
 
@@ -170,7 +175,9 @@
                                  :give (= \g (nth f 2))}
                           ex (assoc :exact (parse-long ex))
                           dg (assoc :digest dg))])
-      "row" (let [[v d b] xs] [:row (parse-row-val v) (parse-opt d) (parse-opt b)])
+      ;; edition 4 (D5, law 39): the machine writes `row/<v>/<digest>`, the
+      ;; based-on is the act's (`based=`); a third word, if any, is still read
+      "row" (let [[v d b] xs] [:row (parse-row-val v) (parse-opt d) (when b (parse-opt b))])
       "owners" [:owners (parse-owners xs)]
       "rule" [:rule (parse-rule (first xs))]
       "num" [:num (parse-long (first xs))]
@@ -243,13 +250,20 @@
           (:items c))
      (map #(str "ended " %) (:ended c))
      (map (fn [[pl st]] (str "reached " (place-text pl) " " (stamp-text st))) (:reached c))
+     (when (:line c) [(str "line " (:line c))])
      (map policy-text (:policies c))
      (mapcat (fn [a]
                (cons (str "act " (:n a) " id=" (act-id-text (:id a)) " who=" (party-text (:who a))
                           " way=" (or (:way a) 0) " at=" (or (:at a) 0) " key=" (opt-text (:key a))
                           " place=" (place-text (:place a)) " stamp=" (stamp-text (or (:stamp a) stamp0))
                           " stands=" (nats-text (:stands a)) " ends=" (nats-text (:ends a))
-                          " cause=" (cause-text (:cause a)))
+                          " cause=" (cause-text (:cause a))
+                          ;; edition 4: the deploy's outcome (D1), the base's own
+                          ;; acts (road (b)), `:based-on` once per act (D5, K348)
+                          (when (:deploy a) " deploy=1")
+                          (when (= :base (:line a)) " line=base")
+                          (when (seq (:based-on a))
+                            (str " based=" (str/join "," (map (fn [[i k]] (str i ":" k)) (:based-on a))))))
                      (map #(str "astart " (:n a) " " (start-fields pay %)) (:starts a))))
              (:acts c))
      (map (fn [{:keys [act verdict point root]}]
@@ -332,7 +346,14 @@
                           :key (parse-opt (get fs "key" "-")) :place (parse-place (fs "place"))
                           :stamp (parse-stamp (get fs "stamp" "0.0.0")) :stands (parse-nats (get fs "stands" "-"))
                           :ends (parse-nats (get fs "ends" "-")) :cause (parse-cause (get fs "cause" "-"))
+                          :deploy (= "1" (get fs "deploy" "0"))
+                          :line (when (= "base" (get fs "line")) :base)
+                          :based-on (if (= "-" (get fs "based" "-")) []
+                                        (mapv #(let [[i k] (str/split % #":")] [(parse-id i) (parse-long k)])
+                                              (str/split (fs "based") #",")))
                           :starts []}))
+         ;; edition 4 (D2, law 54): which line the case's state is
+         "line" (assoc c :line (first rest))
          "astart" (let [n (parse-long (first rest))]
                     (update c :acts (fn [as] (mapv #(if (= n (:n %)) (update % :starts conj (parse-start pay (fields (next rest)))) %) as))))
          "judged" (let [[n v p r] rest]

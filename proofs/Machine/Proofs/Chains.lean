@@ -201,11 +201,12 @@ theorem sound_parts {s : State} (h : s.sound = true) :
     (∀ e ∈ s.ended, e ∈ s.started.map (·.id)) ∧
     (∀ it ∈ s.started, it.hangs = true → ∃ j, it.src = some j ∧ (find s.started j).isSome) ∧
     (∀ it ∈ s.started, it.slot = none ∨
-      (it.hangs = false ∧ it.kind ≠ .given ∧ it.kind ≠ .lent)) := by
+      (it.hangs = false ∧ it.kind ≠ .given ∧ it.kind ≠ .lent)) ∧
+    hangsOnEarlier s.started [] = true := by
   simp only [State.sound, Bool.and_eq_true, distinct_iff, List.all_eq_true,
     List.contains_iff_mem] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine ⟨h1, h2, ?_, ?_⟩
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+  refine ⟨h1, h2, ?_, ?_, h4⟩
   · intro it hit hh
     have := (h3 it hit).1
     cases hs : it.src with
@@ -222,10 +223,11 @@ theorem sound_of_parts {s : State}
     (h2 : ∀ e ∈ s.ended, e ∈ s.started.map (·.id))
     (h3 : ∀ it ∈ s.started, it.hangs = true → ∃ j, it.src = some j ∧ (find s.started j).isSome)
     (h4 : ∀ it ∈ s.started, it.slot = none ∨
-      (it.hangs = false ∧ it.kind ≠ .given ∧ it.kind ≠ .lent)) : s.sound = true := by
+      (it.hangs = false ∧ it.kind ≠ .given ∧ it.kind ≠ .lent))
+    (h5 : hangsOnEarlier s.started [] = true) : s.sound = true := by
   simp only [State.sound, Bool.and_eq_true, distinct_iff, List.all_eq_true,
     List.contains_iff_mem]
-  refine ⟨⟨h1, h2⟩, fun it hit => ⟨?_, ?_⟩⟩
+  refine ⟨⟨⟨h1, h2⟩, fun it hit => ⟨?_, ?_⟩⟩, h5⟩
   · cases hh : it.hangs with
     | false => rfl
     | true =>
@@ -272,9 +274,9 @@ structure Sourced (a : Act) (started : List Item) (st : Start) (it : Item) (r q 
   covers : rightNow started it a.place = some q
   within : r.within q = true
 
-theorem startBacked_parts {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id}
+theorem startBacked_parts {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
     {now : Stamp} {si : SignIns} {st : Start}
-    (h : startBacked t a started sent ended now si st outside = true) :
+    (h : startBacked t a started sent ended now si st outside roots = true) :
     (match (t.entry st.kind).lasts with
      | .whileSource => st.hangs && st.src.isSome && st.slot.isNone
      | .untilReplaced => !st.hangs && st.slot.isSome
@@ -283,17 +285,17 @@ theorem startBacked_parts {t : Table} {a : Act} {started : List Item} {ended : L
   simp only [startBacked, Bool.and_eq_true] at h
   exact ⟨h.1.1.1.2, h.1.2⟩
 
-theorem nobody_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id}
+theorem nobody_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
     {now : Stamp} {si : SignIns} {st : Start} (e : (t.entry st.kind).startedBy = .nobody)
     (hc : codeStarter t st.kind .nobody = .nobody)
-    (h : startBacked t a started sent ended now si st outside = true) : False := by
+    (h : startBacked t a started sent ended now si st outside roots = true) : False := by
   simp [startBacked, e, hc] at h
 
-theorem give_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {now : Stamp}
+theorem give_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp}
     {si : SignIns} {st : Start} (e1 : (t.entry st.kind).startedBy = .give)
     (e2 : (t.entry st.kind).lasts = .once)
     (hc : codeStarter t st.kind .give = .give)
-    (h : startBacked t a started sent ended now si st outside = true) :
+    (h : startBacked t a started sent ended now si st outside roots = true) :
     st.hangs = false ∧ st.slot = none ∧
       (∃ it r q, Sourced a started st it r q ∧ it.hangs = false) ∧
       (t.noSelfGive = true → st.holder ≠ a.sender.who) := by
@@ -315,12 +317,12 @@ theorem give_start {t : Table} {a : Act} {started : List Item} {ended : List Id}
       simp [hn, he] at g5
   · cases h5
 
-theorem lend_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {now : Stamp}
+theorem lend_start {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp}
     {si : SignIns} {st : Start} (e1 : (t.entry st.kind).startedBy = .lend)
     (e2 : (t.entry st.kind).lasts = .whileSource)
     (hc : codeStarter t st.kind .lend = .lend)
-    (hnp : ∀ k, st.payload ≠ .body (.piece k))
-    (h : startBacked t a started sent ended now si st outside = true) :
+    (hnp : ∀ k, st.payload ≠ .body (.piece k)) (hnn : st.payload ≠ .body .none)
+    (h : startBacked t a started sent ended now si st outside roots = true) :
     st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
   simp only [startBacked, e1, e2, hc, Bool.and_eq_true] at h
   obtain ⟨⟨⟨⟨-, h2⟩, -⟩, -⟩, h5⟩ := h
@@ -338,6 +340,8 @@ theorem lend_start {t : Table} {a : Act} {started : List Item} {ended : List Id}
       exact ⟨it, r, q, ⟨hs, h2, h3, h4, hp, hq, h5.1.1⟩⟩
   · rename_i k it _ hp _
     exact absurd hp (hnp _)
+  · rename_i it _ hp _
+    exact absurd hp hnn
   · cases h5
 
 theorem codeStarter_kind {t : Table} (ht : t ∈ Two) {k : Kind}
@@ -347,8 +351,8 @@ theorem codeStarter_kind {t : Table} (ht : t ∈ Two) {k : Kind}
   rcases ht with rfl | rfl <;> rcases hk with rfl | rfl | rfl <;> rfl
 
 theorem given_start {t : Table} (ht : t ∈ Two) {a : Act}
-    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {now : Stamp} {si : SignIns} {st : Start}
-    (hk : st.kind = .given) (h : startBacked t a started sent ended now si st outside = true) :
+    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp} {si : SignIns} {st : Start}
+    (hk : st.kind = .given) (h : startBacked t a started sent ended now si st outside roots = true) :
     st.hangs = false ∧ st.slot = none ∧
       ∃ it r q, Sourced a started st it r q ∧ it.hangs = false := by
   obtain ⟨e1, e2⟩ := entry_given ht
@@ -357,21 +361,23 @@ theorem given_start {t : Table} (ht : t ∈ Two) {a : Act}
   exact ⟨h1, h2, h3⟩
 
 theorem lent_start {t : Table} (ht : t ∈ Two) {a : Act}
-    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {now : Stamp} {si : SignIns} {st : Start}
-    (hk : st.kind = .lent) (hnp : ∀ k, st.payload ≠ .body (.piece k)) (h : startBacked t a started sent ended now si st outside = true) :
+    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp} {si : SignIns} {st : Start}
+    (hk : st.kind = .lent) (hnp : ∀ k, st.payload ≠ .body (.piece k))
+    (hnn : st.payload ≠ .body .none) (h : startBacked t a started sent ended now si st outside roots = true) :
     st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
   obtain ⟨e1, e2⟩ := entry_lent ht
   rw [← hk] at e1 e2
-  exact lend_start e1 e2 (by rw [codeStarter_kind ht (.inr (.inl hk))]) hnp h
+  exact lend_start e1 e2 (by rw [codeStarter_kind ht (.inr (.inl hk))]) hnp hnn h
 
 /-- A release that is started is lent from a right, as a lent right is. -/
 theorem release_start {t : Table} (ht : t ∈ Two) {a : Act}
-    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {now : Stamp} {si : SignIns} {st : Start}
-    (hk : st.kind = .release) (hnp : ∀ k, st.payload ≠ .body (.piece k)) (h : startBacked t a started sent ended now si st outside = true) :
+    {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)} {now : Stamp} {si : SignIns} {st : Start}
+    (hk : st.kind = .release) (hnp : ∀ k, st.payload ≠ .body (.piece k))
+    (hnn : st.payload ≠ .body .none) (h : startBacked t a started sent ended now si st outside roots = true) :
     st.hangs = true ∧ st.slot = none ∧ ∃ it r q, Sourced a started st it r q := by
   rcases entry_release ht with ⟨e1, e2⟩ | e
   · rw [← hk] at e1 e2
-    exact lend_start e1 e2 (by rw [codeStarter_kind ht (.inr (.inr hk))]) hnp h
+    exact lend_start e1 e2 (by rw [codeStarter_kind ht (.inr (.inr hk))]) hnp hnn h
   · rw [← hk] at e
     exact (nobody_start e (by rw [codeStarter_kind ht (.inr (.inr hk))]) h).elim
 
@@ -400,21 +406,20 @@ theorem voice_payload {t : Table} {a : Act} {started : List Item} {ended : List 
       | some _ => rfl
 
 /-- `Backed`, taken apart. -/
-theorem backed_all {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id}
-    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside = true) :
+theorem backed_all {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
+    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots = true) :
     placed t a started = true ∧
     (a.sender.who = .system ∨ (t.causes = true ∧ a.sender.who.isReaction = true) ∨
       a.sender.verifier ∈ si.ways) ∧
     (mustSign t a started = true → signed a si = true) ∧
     (t.causes = true → caused t a started = true) ∧
-    (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside = true) ∧
+    (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots = true) ∧
     (∀ e ∈ a.ends, endBacked t a started sent ended now e = true) := by
   simp only [Backed, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, -⟩, h4⟩, -⟩, h6⟩, h7⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, -⟩, h2⟩, h3⟩, -⟩, h4⟩, -⟩, h6⟩, h7⟩ := h
   refine ⟨h1, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, List.contains_iff_mem] at h2
-    rcases h2 with (h2 | h2) | h2
-    · exact .inl h2
+    rcases h2 with h2 | h2
     · exact .inr (.inl h2)
     · exact .inr (.inr h2)
   · intro hm
@@ -424,40 +429,88 @@ theorem backed_all {t : Table} {a : Act} {started : List Item} {ended : List Id}
   · simpa [List.all_eq_true] using h6
   · simpa [List.all_eq_true] using h7
 
-theorem backed_parts {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id}
-    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside = true) :
+theorem backed_parts {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
+    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots = true) :
     (a.sender.who = .system ∨ (t.causes = true ∧ a.sender.who.isReaction = true) ∨
       a.sender.verifier ∈ si.ways) ∧
-    (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside = true) ∧
+    (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots = true) ∧
     (∀ e ∈ a.ends, endBacked t a started sent ended now e = true) := by
   obtain ⟨-, h2, -, -, h5, h6⟩ := backed_all h
   exact ⟨h2, h5, h6⟩
 
 /-! ## Where an act sits -/
 
-theorem backed_placed {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id}
-    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside = true) :
+theorem backed_placed {t : Table} {a : Act} {started : List Item} {ended : List Id} {sent : List Sent} {outside : List Id} {roots : List (Id × Nat)}
+    {now : Stamp} {si : SignIns} (h : Backed a started sent ended now si t outside roots = true) :
     placed t a started = true :=
   (backed_all h).1
+
+theorem placed_lend_parts {t : Table} {a : Act} {started : List Item} (st : Start) (hst : st ∈ a.starts)
+    (h : placed t a started = true) :
+      ((st.kind = .lent ∧ ∀ r, st.payload ≠ .body (.right r)) →
+        st.src.any (fun j => (find started j).any (·.place == a.place)) = true) ∧
+      (¬(st.kind = .lent ∧ ∀ r, st.payload ≠ .body (.right r)) →
+        ((t.entry st.kind).sits.admits a.place = true ∨
+          (st.hangs && st.src.any (fun j => (find started j).any (·.place == a.place))) = true)) := by
+  unfold placed at h
+  rw [Bool.and_eq_true, List.all_eq_true] at h
+  have h1 := (h.1 st hst)
+  rw [Bool.and_eq_true, Bool.and_eq_true] at h1
+  have h1 := h1.1.1
+  have key : ∀ (c : Bool), (if c = true then
+        st.src.any (fun j => (find started j).any (·.place == a.place)) else
+        (t.entry st.kind).sits.admits a.place ||
+          (st.kind == .lent || st.kind == .release) && st.hangs &&
+            st.src.any (fun j => (find started j).any (·.place == a.place))) = true →
+      (c = true → st.src.any (fun j => (find started j).any (·.place == a.place)) = true) ∧
+      (c = false → ((t.entry st.kind).sits.admits a.place = true ∨
+          (st.hangs && st.src.any (fun j => (find started j).any (·.place == a.place))) = true)) := by
+    intro c hc
+    cases c with
+    | true => exact ⟨fun _ => by simpa using hc, fun h => (by cases h)⟩
+    | false =>
+      refine ⟨fun h => (by cases h), fun _ => ?_⟩
+      simp only [Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, Bool.and_eq_true] at hc
+      rcases hc with h1 | ⟨⟨_, h1⟩, h1'⟩
+      · exact .inl h1
+      · exact .inr (by simp [h1, h1'])
+  have k := key _ h1
+  refine ⟨fun hl => k.1 ?_, fun hn => k.2 ?_⟩
+  · cases hp : st.payload with
+    | body b => cases b <;> first | (simp [hl.1]; done) | exact absurd hp (hl.2 _)
+    | _ => simp [hl.1]
+  · cases hp : st.payload with
+    | body b =>
+      cases b <;> first | (simp; intro hk; exact absurd ⟨hk, by intro r; simp [hp]⟩ hn) | simp
+    | _ => simp; intro hk; exact absurd ⟨hk, by intro r; simp [hp]⟩ hn
 
 theorem placed_parts {t : Table} {a : Act} {started : List Item}
     (h : placed t a started = true) :
     (∀ st ∈ a.starts,
-      ((t.entry st.kind).sits.admits a.place = true ∨
-        (st.hangs && st.src.any (fun j => (find started j).any (·.place == a.place))) = true) ∧
+      ((st.kind = .lent ∧ ∀ r, st.payload ≠ .body (.right r)) →
+        st.src.any (fun j => (find started j).any (·.place == a.place)) = true) ∧
+      (¬(st.kind = .lent ∧ ∀ r, st.payload ≠ .body (.right r)) →
+        ((t.entry st.kind).sits.admits a.place = true ∨
+          (st.hangs && st.src.any (fun j => (find started j).any (·.place == a.place))) = true)) ∧
+      (st.kind = .narrowing →
+        st.src.any (fun j => (find started j).any (·.place == a.place)) = true) ∧
       ((t.entry st.kind).sits = .person →
-        a.place.owner? = some (if st.holder.isPerson = true then st.holder else a.sender.who))) ∧
+        a.place.owner? = some (if st.kind = .agentOf then a.sender.who else st.holder))) ∧
     (∀ e ∈ a.ends, ∃ it, find started e = some it ∧
       ((t.entry it.kind).sits = .anywhere ∨ it.place = a.place)) := by
-  simp only [placed, Bool.and_eq_true, List.all_eq_true] at h
+  have hp := h
   refine ⟨fun st hst => ?_, fun e he => ?_⟩
-  · have := h.1 st hst
-    simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at this
-    refine ⟨this.1, fun hp => ?_⟩
-    rcases this.2 with h' | h'
-    · exact absurd hp h'
-    · exact h'
-  · have := h.2 e he
+  · obtain ⟨k1, k2⟩ := placed_lend_parts st hst h
+    simp only [placed, Bool.and_eq_true, List.all_eq_true] at hp
+    obtain ⟨⟨⟨-, h2⟩, h3⟩, -⟩ := (⟨hp.1 st hst, hp.2⟩ : _ ∧ _)
+    refine ⟨k1, k2, fun hn => ?_, fun hp' => ?_⟩
+    · simpa [hn] using h2
+    · simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at h3
+      rcases h3 with h' | h'
+      · exact absurd hp' h'
+      · simpa using h'
+  · simp only [placed, Bool.and_eq_true, List.all_eq_true] at hp
+    have := hp.2 e he
     cases hf : find started e with
     | none => simp [hf] at this
     | some it => exact ⟨it, rfl, by simpa [hf] using this⟩

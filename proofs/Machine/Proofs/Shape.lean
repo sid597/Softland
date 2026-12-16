@@ -22,7 +22,7 @@ theorem refusedChangesNothingWithAgents :
       (l.step t base a).state = l.state ∧
       ((l.step t base a).record = l.record ∨
         ∃ w, (l.step t base a).record =
-          l.record ++ [⟨a, .refused w, judgingPoint t l.state a,
+          l.record ++ [⟨t.idsOf a, .refused w, judgingPoint t l.state a,
             actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩]) := by
   intro t base l a h
   have hs : (l.step t base a).state = l.state := by
@@ -77,9 +77,9 @@ theorem theStateOnlyGrows : Machine.theStateOnlyGrows := by
     intro pl
     by_cases hp : pl = a.place
     · subst hp
-      rw [reachedOf_take_self]
+      rw [← Contract.idsOf_place t a, reachedOf_take_self]
       exact Stamp.le_later_right _ _
-    · rw [reachedOf_take_ne _ _ _ hp]
+    · rw [reachedOf_take_ne _ _ _ (by rw [Contract.idsOf_place]; exact hp)]
       exact Stamp.le_refl _
   · rw [step_refused h]
     exact ⟨⟨[], by simp⟩, ⟨[], by simp⟩, fun _ => Stamp.le_refl _⟩
@@ -87,8 +87,7 @@ theorem theStateOnlyGrows : Machine.theStateOnlyGrows := by
 /-- Laws 26, 27. -/
 theorem theGateEndsOnlyWhatIsNamed : Machine.theGateEndsOnlyWhatIsNamed := by
   intro t base s a h
-  rw [step_taken h]
-  rfl
+  rw [step_taken h, take_ended, Contract.idsOf_ends]
 
 /-- Laws 13, 14, 46. -/
 theorem verdictsIgnoreBytesAndIndexes : Machine.verdictsIgnoreBytesAndIndexes := by
@@ -182,7 +181,7 @@ theorem aTakenActIsNotTakenAgainWithoutIds :
   unfold verdictAfter at h1 h2
   rw [List.append_assoc, run_append, List.singleton_append, runL_cons] at h2
   generalize hl : run t base s h = l at h1 h2
-  have hst : (l.step t base a).state = l.state.take a (judgingPoint t l.state a)
+  have hst : (l.step t base a).state = l.state.take (t.idsOf a) (judgingPoint t l.state a)
       (actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents) := by
     rw [lineStep_state, step_taken h1]
     simp [answer_of_not_idsOnce hid, h1]
@@ -191,11 +190,17 @@ theorem aTakenActIsNotTakenAgainWithoutIds :
   obtain ⟨l1, -, l3, -, -⟩ := live_parts hl'
   rw [hst] at g1 g2
   rcases hne with hne | hne
-  · obtain ⟨st, hst'⟩ := List.exists_mem_of_ne_nil _ hne
+  · have hne' : (t.idsOf a).starts ≠ [] := by
+      intro e; apply hne
+      have := idsOf_starts_length t a
+      rw [e] at this
+      exact List.eq_nil_of_length_eq_zero this.symm
+    obtain ⟨st, hst'⟩ := List.exists_mem_of_ne_nil _ hne'
     refine l1 st hst' (g1 _ ?_)
     rw [take_started, List.map_append, newItems_ids]
     exact List.mem_append_right _ (List.mem_map.2 ⟨st, hst', rfl⟩)
-  · obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil _ hne
+  · rw [← Contract.idsOf_ends t a] at hne
+    obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil _ hne
     refine (l3 e he).2 (g2 _ ?_)
     rw [take_ended]
     exact List.mem_append_right _ he
@@ -247,12 +252,12 @@ theorem passed_step {t : Table} {base : BaseRecord} {x : Id} {s : State} (a : Ac
     rw [step_taken ht]
     refine ⟨it, find_append hf, ?_⟩
     rw [take_started]
-    have hn : it.id ∉ (newItems a (judgingPoint t s a) (actRoot a s.started (base.at (judgingPoint t s a).base).agents)).map (·.id) := by
+    have hn : it.id ∉ (newItems (t.idsOf a) (judgingPoint t s a) (actRoot a s.started (base.at (judgingPoint t s a).base).agents)).map (·.id) := by
       rw [newItems_ids]
       intro hm
       obtain ⟨st, hst, e⟩ := List.mem_map.1 hm
       exact l1 st hst (e ▸ List.mem_map.2 ⟨it, find_mem hf, rfl⟩)
-    cases hc : isLatest (s.started ++ newItems a (judgingPoint t s a)
+    cases hc : isLatest (s.started ++ newItems (t.idsOf a) (judgingPoint t s a)
         (actRoot a s.started (base.at (judgingPoint t s a).base).agents)) it with
     | false => rfl
     | true => rw [(isLatest_append hn hc).1] at hl; cases hl
@@ -264,7 +269,7 @@ def ownerActOn (x : Id) (a : Act) : Bool :=
   a.starts.any (fun st => st.kind == .ownerState && st.replaces == some x)
 
 theorem ownerActOn_spec {t : Table} {base : BaseRecord} {x : Id} {s : State} {a : Act}
-    (hx : ownerActOn x a = true) (ht : judge t base s a = .taken) :
+    (hx : ownerActOn x (t.idsOf a) = true) (ht : judge t base s a = .taken) :
     ¬ Passed x s ∧ Passed x (step t base s a).1 := by
   obtain ⟨st, hst, hk⟩ := List.any_eq_true.1 hx
   simp only [Bool.and_eq_true, beq_iff_eq] at hk
@@ -287,21 +292,21 @@ theorem ownerActOn_spec {t : Table} {base : BaseRecord} {x : Id} {s : State} {a 
     · rw [step_taken ht]
       refine ⟨it, find_append hf, ?_⟩
       rw [take_started]
-      have hni : it.id ∉ (newItems a (judgingPoint t s a) (actRoot a s.started (base.at (judgingPoint t s a).base).agents)).map (·.id) := by
+      have hni : it.id ∉ (newItems (t.idsOf a) (judgingPoint t s a) (actRoot a s.started (base.at (judgingPoint t s a).base).agents)).map (·.id) := by
         rw [newItems_ids]
         intro hm
         obtain ⟨st', hst', e⟩ := List.mem_map.1 hm
         exact l1 st' hst' (e ▸ List.mem_map.2 ⟨it, find_mem hf, rfl⟩)
-      cases hc : isLatest (s.started ++ newItems a (judgingPoint t s a)
+      cases hc : isLatest (s.started ++ newItems (t.idsOf a) (judgingPoint t s a)
         (actRoot a s.started (base.at (judgingPoint t s a).base).agents)) it with
       | false => rfl
       | true =>
         have he := (isLatest_append hni hc).2
-        obtain ⟨y, hy, hyk, hyp, hys⟩ : ∃ y ∈ newItems a (judgingPoint t s a)
+        obtain ⟨y, hy, hyk, hyp, hys⟩ : ∃ y ∈ newItems (t.idsOf a) (judgingPoint t s a)
             (actRoot a s.started (base.at (judgingPoint t s a).base).agents),
-            y.kind = st.kind ∧ y.place = a.place ∧ y.slot = st.slot :=
+            y.kind = st.kind ∧ y.place = (t.idsOf a).place ∧ y.slot = st.slot :=
           ⟨_, List.mem_map.2 ⟨st, hst, rfl⟩, rfl, rfl, rfl⟩
-        have : y ∈ slotItems (newItems a (judgingPoint t s a)
+        have : y ∈ slotItems (newItems (t.idsOf a) (judgingPoint t s a)
             (actRoot a s.started (base.at (judgingPoint t s a).base).agents)) it.kind it.place it.slot :=
           mem_slotItems.2 ⟨hy, by rw [hyk, h1]; exact hk, by rw [hyp]; exact h2.symm,
             by rw [hys]; exact h3.symm⟩
@@ -323,7 +328,7 @@ after which `x` has passed. -/
 theorem lineStep_onX {t : Table} {base : BaseRecord} {x : Id} (l : Line) (a : Act) :
     ((l.step t base a).record.filter (onX x) = l.record.filter (onX x)) ∨
       ((l.step t base a).record.filter (onX x) =
-          l.record.filter (onX x) ++ [⟨a, .taken, judgingPoint t l.state a,
+          l.record.filter (onX x) ++ [⟨t.idsOf a, .taken, judgingPoint t l.state a,
             actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩] ∧
         ¬ Passed x l.state ∧ Passed x (l.step t base a).state) := by
   rw [lineStep_record]
@@ -334,7 +339,7 @@ theorem lineStep_onX {t : Table} {base : BaseRecord} {x : Id} (l : Line) (a : Ac
   | judged v =>
     intro hs ht
     rw [List.filter_append]
-    by_cases hv : onX x ⟨a, v, judgingPoint t l.state a,
+    by_cases hv : onX x ⟨t.idsOf a, v, judgingPoint t l.state a,
         actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩ = true
     · have hv' := hv
       simp only [onX, Bool.and_eq_true, beq_iff_eq] at hv'

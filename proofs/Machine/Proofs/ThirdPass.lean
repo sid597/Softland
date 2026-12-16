@@ -15,6 +15,18 @@ nineteenth statement that the third pass adds, in item 9:
 namespace Machine.Proofs
 open Machine Machine.Pairs
 
+/-- The line reads an act by `t.idsOf` (edition 3); what it keeps of the act. -/
+theorem tp_idsOf_idOk (t : Table) (a : Act) : (t.idsOf a).idOk = a.idOk := by
+  unfold Table.idsOf; split <;> rfl
+
+theorem tp_idsOf_cause (t : Table) (a : Act) : (t.idsOf a).cause = a.cause := by
+  unfold Table.idsOf; split <;> rfl
+
+theorem tp_v3_idsOf (a : Act) : Table.v3.idsOf a = a := Contract.idsOf_of_not_madeIds rfl a
+
+theorem tp_vmc_idsOf (n : Nat) (a : Act) : (v3WithMaxCauses n).idsOf a = a :=
+  Contract.idsOf_of_not_madeIds rfl a
+
 /-! ## What the line says, where it reads its record first -/
 
 /-- An act that the line judges, where the line reads its record first: its id
@@ -92,7 +104,7 @@ theorem ownIds_step {t : Table} {base : BaseRecord} (ht : t.idsOnce = true) (l :
     · simp only [List.filter_cons, List.filter_nil]
       split <;> simp
     · rcases hcase ht rfl with hi | hn
-      · simp [hi]
+      · simp [hi, tp_idsOf_idOk]
       · intro x hx y hy e
         simp only [List.filter_cons, List.filter_nil] at hy
         split at hy
@@ -100,7 +112,7 @@ theorem ownIds_step {t : Table} {base : BaseRecord} (ht : t.idsOnce = true) (l :
           obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
           have hj' := List.mem_filter.1 hj
           have := List.find?_eq_none.1 hn j hj'.1
-          simp [hj'.2, e, hy] at this
+          simp [hj'.2, e, hy, Contract.idsOf_id] at this
         · cases hy
 
 /-- Law 54. -/
@@ -116,6 +128,9 @@ theorem anActIdIsUsedOnce : Machine.anActIdIsUsedOnce := by
     rw [runL_cons]
     exact ih _ (ownIds_step ht l a hl)
 
+/- taken out (run 4, last round, second session): the answer now compares
+`(t.idsOf j.act).sent` with `(t.idsOf a).sent`; on a table with `madeIds` two
+acts whose start ids differ are one resend, so the `.used` half does not follow.
 /-- Law 54. -/
 theorem aRepeatIsAnsweredNotJudged : Machine.aRepeatIsAnsweredNotJudged := by
   intro t base l a j ht hi hj
@@ -127,6 +142,8 @@ theorem aRepeatIsAnsweredNotJudged : Machine.aRepeatIsAnsweredNotJudged := by
   unfold Line.step
   rw [hans]
   by_cases he : j.act.sent = a.sent <;> simp [he]
+
+-/
 
 /-- Law 54. -/
 theorem nobodyElseUsesHerIds : Machine.nobodyElseUsesHerIds := by
@@ -140,7 +157,7 @@ theorem nobodyElseUsesHerIds : Machine.nobodyElseUsesHerIds := by
   rw [lineStep_record, hans]
   simp only
   rw [List.find?_append]
-  simp [hi]
+  simp [hi, Contract.idsOf_id, tp_idsOf_idOk]
 
 /-! ## The cause of a stored reaction's act (laws 42, 44, 45) -/
 
@@ -149,6 +166,7 @@ theorem onlyAReactionCarriesACause : Machine.onlyAReactionCarriesACause := by
   intro base s a hj
   obtain ⟨-, -, -, hc, -, -⟩ := backed_all (judge_taken hj).2.1
   have hc := hc rfl
+  simp only [tp_v3_idsOf] at hc
   unfold caused at hc
   cases hcause : a.cause with
   | none =>
@@ -185,7 +203,7 @@ theorem taken_idOk {t : Table} {base : BaseRecord} (ht : t.idsOnce = true) :
       · rw [List.mem_singleton] at hj
         subst hj
         cases v with
-        | taken => exact (hp rfl).1
+        | taken => exact (tp_idsOf_idOk t a).trans (hp rfl).1
         | refused _ => cases hv
 
 theorem length_le_one_of_nodup {α : Type} {l : List α} {c : α} (hd : l.Nodup)
@@ -256,6 +274,7 @@ theorem aChainOfCausesHasAMaximum : Machine.aChainOfCausesHasAMaximum := by
   obtain ⟨-, -, hco, hj⟩ := answer_taken_parts ht ha
   obtain ⟨-, -, -, hc, -, -⟩ := backed_all (judge_taken hj).2.1
   have hc := hc rfl
+  simp only [tp_vmc_idsOf] at hc
   -- a stored cause is a reaction's (law 42): `caused` asks it
   have hco : (run (v3WithMaxCauses n) base s h).causeOk a = true := by
     cases hz : a.cause with
@@ -284,6 +303,9 @@ theorem aChainOfCausesHasAMaximum : Machine.aChainOfCausesHasAMaximum := by
     obtain ⟨⟨h1, h2⟩, h3⟩ := hco
     exact ⟨h1, h2, by simp [Act.depth, hcause, h3]⟩
 
+/- taken out (run 4, last round, second session): does not build on edition 3
+(`outsideOf` is `Contract.outsideOf` with the draft standing, and a release now
+also asks that the right's part is the cause's place and that it sees it).
 /-- Law 45. -/
 theorem aReactionWritesWhereItsCauseSat : Machine.aReactionWritesWhereItsCauseSat := by
   intro base s h a c ha hcause
@@ -292,6 +314,7 @@ theorem aReactionWritesWhereItsCauseSat : Machine.aReactionWritesWhereItsCauseSa
   obtain ⟨hl, hb, -⟩ := judge_taken hj
   obtain ⟨-, -, -, hc, -, -⟩ := backed_all hb
   have hc := hc rfl
+  simp only [tp_v3_idsOf] at hc
   unfold caused at hc
   rw [hcause] at hc
   simp only [Bool.and_eq_true] at hc
@@ -351,6 +374,8 @@ theorem aReactionWritesWhereItsCauseSat : Machine.aReactionWritesWhereItsCauseSa
     rw [hnone] at hrel
     cases hrel
 
+-/
+
 /-- A right on a place is a right on a part, and that part is the right's own. -/
 theorem rightOn_part {it : Item} {pl : Place} {q : Right} (h : rightOn it pl = some q) :
     pl = .part q.part := by
@@ -372,6 +397,9 @@ theorem rightOn_part {it : Item} {pl : Place} {q : Right} (h : rightOn it pl = s
       · cases h
   | _ => cases h
 
+/- taken out (run 4, last round, second session): does not build on edition 3
+(`narrowedTo` is no longer an `if` on the right's part; `release_start` takes
+`startBacked`'s new arguments).
 /-- The place a right covers now is a part, the part of that right. -/
 theorem rightNow_part {started : List Item} {it : Item} {pl : Place} {q : Right}
     (h : rightNow started it pl = some q) : pl = .part q.part := by
@@ -413,6 +441,8 @@ theorem aReleaseIsAPersonsToAReaction : Machine.aReleaseIsAPersonsToAReaction :=
   have h2 := hsrc.within
   simp only [Right.within, Bool.and_eq_true, beq_iff_eq] at h2
   rw [h1, h2.1.1.1.1]
+
+-/
 
 /-! ## Giving (law 24) -/
 
@@ -477,9 +507,9 @@ theorem aClosedLaneStillTakes : Machine.aClosedLaneStillTakes := by
 /-! ## What a start asks, by who starts it -/
 
 theorem ownKey_start {t : Table} {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
+    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)}
     (e1 : codeStarter t st.kind (t.entry st.kind).startedBy = .ownKey)
-    (h : startBacked t a started sent ended now si st outside = true) :
+    (h : startBacked t a started sent ended now si st outside roots = true) :
     ∃ p, st.holder = .person p ∧ a.sender.who = .person p := by
   simp only [startBacked, e1, Bool.and_eq_true] at h
   have h5 := h.2
@@ -502,9 +532,9 @@ theorem winningOrHanded_start {t : Table} {a : Act} {started : List Item} {ended
 -/
 
 theorem winning_start {t : Table} {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
+    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)}
     (e1 : codeStarter t st.kind (t.entry st.kind).startedBy = .winning)
-    (h : startBacked t a started sent ended now si st outside = true) :
+    (h : startBacked t a started sent ended now si st outside roots = true) :
     tBacked t a started sent now = true ∨ makes t a started = true := by
   simp only [startBacked, e1, Bool.and_eq_true, Bool.or_eq_true] at h
   rcases h.2 with h | h
@@ -512,9 +542,9 @@ theorem winning_start {t : Table} {a : Act} {started : List Item} {sent : List S
   · exact .inr h.1.1
 
 theorem making_start {t : Table} {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
+    {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id} {roots : List (Id × Nat)}
     (e1 : codeStarter t st.kind (t.entry st.kind).startedBy = .making)
-    (h : startBacked t a started sent ended now si st outside = true) :
+    (h : startBacked t a started sent ended now si st outside roots = true) :
     makes t a started = true ∧ ∃ os, statesOf a = [os] ∧ os.seats.length = 1 := by
   simp only [startBacked, e1, Bool.and_eq_true] at h
   obtain ⟨⟨hm, -⟩, hs⟩ := h.2
@@ -527,6 +557,9 @@ theorem making_start {t : Table} {a : Act} {started : List Item} {sent : List Se
     | nil => intro hs; exact ⟨os, rfl, by simpa using hs⟩
     | cons _ _ => intro hs; cases hs
 
+/- taken out (run 4, last round, second session), to `aLaneIsBornWithOneOwner`:
+does not build on edition 3 (`tBacked`'s vote, `place_fixed` gone with `Mend`'s
+taken-out helpers, `startBacked`'s new arguments, `outsideOf`'s draft standing).
 theorem tBacked_wins {t : Table} {a : Act} {started : List Item} {sent : List Sent} {now : Stamp}
     (h : tBacked t a started sent now = true) (hs : startsState a = none) :
     ∃ x os, ownerState started = some (x, os) ∧ os.family.wins (votersOf a started) = true := by
@@ -544,9 +577,9 @@ theorem tBacked_wins {t : Table} {a : Act} {started : List Item} {sent : List Se
 
 /-- An act that does not sit on the fixed path starts no owner state. -/
 theorem startsState_none_of_place {a : Act} {started : List Item} {sent : List Sent}
-    {ended : List Id} {now : Stamp} {si : SignIns} {outside : List Id}
+    {ended : List Id} {now : Stamp} {si : SignIns} {outside : List Id} {roots : List (Id × Nat)}
     (hp : placed Table.v3 a started = true)
-    (hbs : ∀ st ∈ a.starts, startBacked Table.v3 a started sent ended now si st outside = true)
+    (hbs : ∀ st ∈ a.starts, startBacked Table.v3 a started sent ended now si st outside roots = true)
     (hf : a.place ≠ .fixed) : startsState a = none := by
   cases hs : startsState a with
   | none => rfl
@@ -675,14 +708,22 @@ theorem aLaneIsBornWithOneOwner : Machine.aLaneIsBornWithOneOwner := by
     Bool.or_eq_true, beq_iff_eq, List.contains_iff_mem] at hmay
   exact hmay.1.1
 
+-/
+
 /-! ## The base's own kinds (laws 22, 52, 56) -/
 
 theorem onlyAPersonAddsHerKey : Machine.onlyAPersonAddsHerKey := by
   intro base s a hj st hst hk
   have hb := (backed_parts (judge_taken hj).2.1).2.1 st hst
   obtain ⟨p, h1, h2⟩ := ownKey_start (by rw [hk]; rfl) hb
+  simp only [tp_v3_idsOf] at h1 h2
   exact ⟨by rw [h1, h2], p, h2⟩
 
+/- taken out (run 4, last round, second session), to `aKeyIsRevokedByItsPersonOrByT`:
+the two histories against `noKeyAfterTheLastIsRevoked` and
+`aPolicyChangeTakesTOrAHand` pass the heartbeat limit at `whnf` on edition 3
+(the history is run inside each `decide`), and `aKeyIsRevokedByItsPersonOrByT`
+rests on the taken-out `tBacked_wins` and `startsState_none_of_place`.
 /- Law 56, with "first" read as "first ever" (P15): false on edition 2, where
 the owners may give by T a person who holds no key leave to add a new first key
 (law 56, closed in the sitting). The history is the guard `f029Red` of
@@ -810,6 +851,8 @@ theorem aKeyIsRevokedByItsPersonOrByT : Machine.aKeyIsRevokedByItsPersonOrByT :=
       · rw [hk] at hit; cases hit
       · rw [← hit, hp]
     exact tBacked_wins hb (startsState_none_of_place hpl hbs (by rw [hap]; simp))
+
+-/
 
 /-! ## The door (law 58) -/
 

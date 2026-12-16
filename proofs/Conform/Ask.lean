@@ -277,6 +277,39 @@ def ask (c : Case) (tag : String) (q : List String) : List String :=
     | none => bad
   -- the whole run (level 2): every act of the case in the order of its number
   | ["run"] =>
+    -- **(edition 4, road (b))** a case whose state is the base's line is run
+    -- as `runBase` runs it: each act through `baseStep`, the base record made
+    -- as it goes from `[policyOf s]`; its `policy` lines are not read
+    if c.state.line == .base then
+      let go := fun (x : (Line × BaseRecord) × List String × Nat) (a : Act) =>
+        let a' := if tbl.baseAtOwnPosition then
+                    { a with stamp := { a.stamp with base := x.1.2.length - 1 } } else a
+        let ans := x.1.1.answer tbl x.1.2 a'
+        let y := baseStep tbl x.1 a
+        (y, x.2.1 ++ [s!"a {tag}.{x.2.2 + 1} {answerText ans} | {stateDigest y.1.state}"],
+         x.2.2 + 1)
+      (c.acts.foldl (fun x (n, a) => let _ := n; go x a)
+        ((lineOfCase c, [policyOf c.state]), [], 0)).2.1
+    -- acts marked `line=base` go to the base's own line, begun empty; the
+    -- record they make is the base every other act of the case reads
+    else if !c.baseActs.isEmpty then
+      let b0 : State := { line := .base }
+      let go := fun (x : (Line × BaseRecord) × Line × List String × Nat) (na : Nat × Act) =>
+        let (n, a) := na
+        if c.baseActs.contains n then
+          let a' := if tbl.baseAtOwnPosition then
+                      { a with stamp := { a.stamp with base := x.1.2.length - 1 } } else a
+          let ans := x.1.1.answer tbl x.1.2 a'
+          let y := baseStep tbl x.1 a
+          (y, x.2.1, x.2.2.1 ++ [s!"a {tag}.{x.2.2.2 + 1} {answerText ans} | {stateDigest y.1.state}"],
+           x.2.2.2 + 1)
+        else
+          let ans := x.2.1.answer tbl x.1.2 a
+          let l := x.2.1.step tbl x.1.2 a
+          (x.1, l, x.2.2.1 ++ [s!"a {tag}.{x.2.2.2 + 1} {answerText ans} | {stateDigest l.state}"],
+           x.2.2.2 + 1)
+      (c.acts.foldl go ((⟨b0, []⟩, [policyOf b0]), lineOfCase c, [], 0)).2.2.1
+    else
     let acts := c.acts.map (·.2)
     let go := fun (x : Line × List String × Nat) (a : Act) =>
       let ans := x.1.answer tbl c.base a
