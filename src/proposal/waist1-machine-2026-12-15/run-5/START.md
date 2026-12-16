@@ -532,3 +532,40 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   brought to the builds as pinned, with what `harness-2.md` left that the
   step reaches; page `harness-3.md`. The builds' second rounds wait on
   it, and go only to a build it shows a difference of.
+- 20:13 Stage 3's workflow returned (19:27 to 20:13; 54 agents, 53 done,
+  1 skipped: the fable `stuck2` the runner stopped; 8,241,852 subagent
+  tokens, 2,426 tool rounds, as its notice gives them). `git status`: the
+  sections' `Laws/`, `LawsPairs/`, `Proofs/Ed4/`, the older tier's
+  `Proofs/*.lean`, `sections/`, `older-report.md`, `next-edition.md`;
+  `Stuck_Proofs2.lean` (tier 2, still writing) and the other sessions'
+  two paths left. Runner's `lake build Machine.Laws Machine.LawsPairs`
+  and every `Proofs/Ed4/` module but `Stuck_Proofs2`: "Build completed
+  successfully (153 jobs)" (20:14). Committed `26da9259` (62 paths by
+  name). Started: LawsCheck brought up to date (sonnet, high;
+  `3-lawscheck.md`), counting tier 2's four as stuck until it returns.
+- 20:17 The stuck tier's tier 2 (opus, max) returned (`sections/stuck2.md`;
+  20:09 to 20:17, its 35 tool rounds spent): none of the four closed;
+  `ownerSlot_reached` and `ownerAct_refusal_none` proved through the
+  contract; each of the four with what it needs. Runner's `lake build
+  Machine.Proofs.Ed4.Stuck_Proofs2`: "Build completed successfully (21
+  jobs)". Committed `00b621e9`; LawsCheck's session told to import it.
+- 20:19 LawsCheck returned (`lawscheck-report.md`; 20:15 to 20:19; one
+  python one-liner on its report, rule 11). **Runner's `lake build
+  Machine`: "Build completed successfully (170 jobs)"; `LawsCheck.lean:66`:
+  "98 statements of the laws proved, 9 proved false, 18 stuck, of 125";
+  `Check.lean:22`: "46 statements proved, 29 stuck or false, of 75".**
+  Targets missed: proved false 9 (target 0; 7 of the core by their
+  `next-edition.md` lines, 2 the statement's), stuck 18 (target under
+  8), the older 75 at 46 (target 64; run 4's 53). As it reports: rule 1,
+  of run 4's 10 false 3 proved (K339, K340, K341), 2 proved false again
+  (K336's two, now by D6), 5 stuck; of the 16 stuck 6 proved, 1 false, 9
+  stuck. Rule 4: 0 of 9 only at an unreached state. Rule 5: 79 of 98
+  proofs (80.6%) use a constant of `Machine.Contract`, counted in Lean.
+  Change 3: 11 sections full, 2 contract (C 7 of 7, S 5 of 5 brought
+  back unchanged). Change 6: every stuck one with what it needs; four
+  name one invariant, `whatHangsHangsOnAnEarlierSource Table.v5`. The
+  older 75 (`older-report.md`): none died by evaluation this run, none
+  came back another way; seven taken out on edition 4's D6 and D7, each
+  with what it needs. By Sid's word on tokens, no further tier is
+  started for the older 75 or the stuck; both misses go to the page with
+  their reasons.
