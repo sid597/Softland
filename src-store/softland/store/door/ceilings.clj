@@ -49,8 +49,10 @@
   `:id-text` 256 characters, today's (`max-id-text`): the text of a keyword
   outside a value, an id or a word of the form. `:token-text` 65,536
   characters, today's (`max-token-text`): a keyword inside a value. Inside
-  a value is under a row's `:v`, a payload's `:value` or the act's
-  `:based-on`.
+  a value is under a row's `:v` or the act's `:based-on`. A setting's or a
+  piece's `:value` is not: in edition 1 each holds ids, words of the form
+  and numbers (`softland.store.act/setting-values`, `piece-values`), so a
+  marked key there is held to the length of a row's key.
 
   `:number-bits` 217,706, the branch's bound
   (`softland.store.act/max-number-bits`).
@@ -105,8 +107,9 @@
 (def ^:private value-slots
   "The keys under which a value sits: a keyword inside is a value's token,
   held to `:token-text`; any other keyword is an id or a word of the form,
-  held to `:id-text`."
-  #{:v :value :based-on})
+  held to `:id-text`. A setting's and a piece's `:value` is not one of them
+  (`ceilings`, `:id-text`)."
+  #{:v :based-on})
 
 ;; ------------------------------------------------------------------ the counts
 

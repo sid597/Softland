@@ -327,6 +327,19 @@
         (into {} (map (fn [c] [c (:refuse (declaration/check (stamped (first (get each c)))))])) ceilings/ceiling-order)))
     (into {} (map (fn [c] [c (get ceilings/refusal-words c)])) ceilings/ceiling-order)]
 
+   ["An id or a word in a setting's or a piece's value is held to the length of an id, as a row's key is: a marked key of 256 letters, or of 60,000, in a setting's value, and a sign-in way of 256 letters in a piece's, are turned away by :id-text, and a marked key of 255 letters is appended. A keyword of 300 letters in a row's value or in :based-on is a value's, held to :token-text, and is appended."
+    (fn []
+      (let [kw (fn [n] (keyword (apply str (repeat n "k"))))
+            marked (fn [n] (assoc her-act :place [:fixed-path] :facts [{:softland.store/setting {:name :marked-keys :value #{(kw n)}}}]))]
+        (mapv #(word-of (through-the-door %))
+              [(marked 256) (marked 60000)
+               (assoc her-act :lane ids/base-lane :place [:policy] :facts [{:softland.store/piece {:piece :sign-in-way :value (kw 256)}}])
+               (marked 255)
+               (assoc-in her-act [:facts 0 :v] (kw 300))
+               (assoc her-act :based-on {(u 61) (kw 300)})])))
+    [{:could-not :fit-the-ceilings :ceiling :id-text} {:could-not :fit-the-ceilings :ceiling :id-text}
+     {:could-not :fit-the-ceilings :ceiling :id-text} :appended :appended :appended]]
+
    ["the counts are read before the walk, each with a count that stops one past its ceiling, so a list with no end is turned away by its count"
     (fn [] [(word-of (through-the-door (assoc her-act :facts (repeat {:e :n :k :t :v 1}))))
             (word-of (through-the-door (assoc her-act :stands-on (map u (range)))))
