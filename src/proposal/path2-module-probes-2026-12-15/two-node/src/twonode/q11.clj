@@ -134,9 +134,13 @@
 
 (defn leaders
   "Sends one act with :ack to a lane of its own on every task and reads the
-  workers' files: task -> the node whose worker ran it."
+  workers' files: task -> the node whose worker ran it. `round` must be a
+  name that no earlier run used: the files of earlier runs stay in the
+  folders, and a lane's name is all that tells their lines apart (the first
+  two runs of 16 December named these lanes alike, and their lines on who
+  leads are wrong)."
   [m round]
-  (let [prefix (str "who" round "-")
+  (let [prefix (str "who-" round "-")
         lanes (lanes-by-task m prefix 1)]
     (doseq [[_ [lane]] lanes]
       (h/append-act! m {:lane lane :id (str lane "/1") :stamp 0 :key "k-00"} :ack 600))
@@ -194,7 +198,8 @@
 (defn -main [tasks scenario seconds label & [module-options]]
   (let [tasks (Long/parseLong tasks) seconds (Long/parseLong seconds)
         module-name (get-module-name mod/Q11)
-        prefix (str "q-" label "-")
+        run-id (str label "-" (System/currentTimeMillis))
+        prefix (str "q-" run-id "-")
         one-leader? (contains? #{"fp" "fk"} scenario)
         sup2 (supervisor-id node-2)]
     (h/run-probe!
@@ -213,9 +218,10 @@
                           (str/trim (last (str/split-lines (h/rama! "disallowLeaders" sup2)))))
                    (or (h/wait-until 120000 2000
                                      (let [round (atom 0)]
-                                       #(every? #{node-1} (vals (leaders m (swap! round inc))))))
+                                       #(let [led (leaders m (str run-id "-" (swap! round inc)))]
+                                          (and (= tasks (count led)) (every? #{node-1} (vals led))))))
                        (throw (ex-info "the leaders did not all move to the first node" {}))))
-               led (leaders m "a")
+               led (leaders m (str run-id "-before"))
                _ (h/say "   Which node leads each task before the fault:" (pr-str (frequencies (vals led))) "; in full:" (pr-str led))
                lanes (lanes-by-task m prefix 2)
                all-lanes (vec (mapcat val lanes))
@@ -247,7 +253,7 @@
                                               all-lanes))
                _ (Thread/sleep 1500)
                pids-after (h/all-workers)
-               led-after (leaders m "b")
+               led-after (leaders m (str run-id "-after"))
                depot (depot-by-lane m prefix)
                atts (group-by :lane (attempts prefix))
                rows (mapv #(read-lane m % (get depot % []) (get atts % [])) all-lanes)
