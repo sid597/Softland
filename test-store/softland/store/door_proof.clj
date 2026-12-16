@@ -709,7 +709,7 @@
             making (assoc her-act :place [:fixed-path] :facts [{:softland.store/open {}}])
             plain her-act
             paces [{:acts 0 :lanes-made 0} {:acts 10 :lanes-made 0} {:acts 10 :lanes-made 2} {:acts 1000000 :lanes-made 1000000}]
-            flood {:acts 1000000 :lanes-made 2}
+            flood {:acts 1000000 :lanes-made 2 :takes-away 0 :i-am-here 0}
             sent {:acts 10 :lanes-made 2}]
         [(mapv pacing/kind-of-act [ending here making plain])
          (mapv #(pacing/room? ending flood %) paces)
@@ -751,6 +751,62 @@
          (mapv pacing/kind-of-act [(assoc ending :ends (mapv #(u (+ 100 %)) (range 100)))
                                    (assoc ending :signature {:key (u 71) :bytes (apply str (repeat 128 "a"))})])]))
     [(vec (repeat 7 :other)) (vec (repeat 7 false)) [:takes-away :takes-away]]]
+
+   ["The number of its own is room for the two kinds, not a ceiling on them (law 58; RA2, Break 3): the 65th taking away in a window, and the 65th \"I am here\", have room when her other acts have room, as one of them; at a pace of zero for her other acts they have none; the 64th has room under its own number at any pace. room-under names the counts that an act takes up: its kind's under its own number, :acts when that is used up, :acts and :lanes-made for a making act."
+    (fn []
+      (let [ending (assoc her-act :facts [] :ends [(u 5)] :based-on {})
+            here (assoc her-act :place [:fixed-path] :facts [{:softland.store/i-am-here {}}] :based-on {})]
+        [(pacing/room? ending {:acts 3 :takes-away 64 :i-am-here 0} {:acts 1000})
+         (pacing/room? here {:acts 3 :takes-away 0 :i-am-here 64} {:acts 1000})
+         (pacing/room? ending {:acts 999 :takes-away 64} {:acts 1000})
+         (pacing/room? ending {:acts 1000 :takes-away 64} {:acts 1000})
+         (pacing/room? ending {:acts 0 :takes-away 64} {:acts 0})
+         (pacing/room? here {:acts 0 :i-am-here 64} {:acts 0})
+         (pacing/room? ending {:acts 1000000 :takes-away 63} {:acts 0})
+         (pacing/room? here {:acts 1000000 :i-am-here 63} {:acts 0})
+         [(pacing/room-under ending {:acts 3 :takes-away 63} {:acts 1000})
+          (pacing/room-under ending {:acts 3 :takes-away 64} {:acts 1000})
+          (pacing/room-under here {:acts 3 :i-am-here 64} {:acts 1000})
+          (pacing/room-under (assoc her-act :place [:fixed-path] :facts [{:softland.store/open {}}]) {:acts 0 :lanes-made 0} {:acts 1 :lanes-made 1})
+          (pacing/room-under her-act {:acts 0} {:acts 1})
+          (pacing/room-under her-act {:acts 1} {:acts 1})]]))
+    [true true true false false false true true
+     [[:takes-away] [:acts] [:acts] [:acts :lanes-made] [:acts] nil]]]
+
+   ["A pace or a count that cannot be read gives no room, never room (RA2, Break 3): a count of the kind, or of her other acts, that is not there where it is read; a number of the pace, or a count, that is there and is no whole number of fixed width not below zero, 64.0, 64N, a text, -5 or nil; a pace or a sent that is no map. A count or a pace of an Integer is a whole number of fixed width."
+    (fn []
+      (let [ending (assoc her-act :facts [] :ends [(u 5)] :based-on {})
+            zero {:acts 0 :lanes-made 0}
+            none {:acts 0 :lanes-made 0 :takes-away 0 :i-am-here 0}]
+        [(pacing/room? ending {:acts 1000000} zero)
+         (pacing/room? ending {:acts 0 :takes-away 64} {})
+         (pacing/room? her-act {:acts 1000000} {})
+         (pacing/room? ending {:takes-away 1000000} {:acts 0 :takes-away 64.0})
+         (pacing/room? ending {:takes-away 1000000} {:acts 0 :takes-away 64N})
+         (pacing/room? ending {:takes-away 1000000} {:acts 0 :takes-away "64"})
+         (pacing/room? her-act {:acts 1000000} {:acts 10.0})
+         (pacing/room? her-act {:acts 1000000} {:acts 10N})
+         (pacing/room? ending (assoc none :takes-away -5) zero)
+         (pacing/room? ending (assoc none :takes-away "0") zero)
+         (pacing/room? ending (assoc none :takes-away 1.5) zero)
+         (pacing/room? her-act {:acts 0} {:acts 10 :takes-away 64.0})
+         (pacing/room? ending none (assoc zero :lanes-made nil))
+         (pacing/room? ending nil zero)
+         (pacing/room? ending none "a pace")
+         (pacing/room? ending none nil)
+         (pacing/room? ending (assoc none :takes-away (int 63)) zero)
+         (pacing/room? her-act {:acts (short 9)} {:acts (int 10)})]))
+    [false false false false false false false false false false false false false false false false true true]]
+
+   ["A thing with a :signature of another form than her signature's, an id and hex, is none of the two kinds, so nothing rides beside them (RA2, Break 3): a taking away with 7,600 bytes under :signature, as a map or as a text, and an \"I am here\" with such a text, are paced as any act; a taking away with her signature of 64 bytes is one."
+    (fn []
+      (let [ending (assoc her-act :facts [] :ends [(u 5)] :based-on {})
+            here (assoc her-act :place [:fixed-path] :facts [{:softland.store/i-am-here {}}] :based-on {})
+            junk (apply str (repeat 7600 "x"))]
+        (mapv pacing/kind-of-act [(assoc ending :signature {:junk junk}) (assoc ending :signature junk)
+                                  (assoc here :signature junk) (assoc ending :signature {:key (u 71) :bytes junk})
+                                  (assoc ending :signature {:key (u 71) :bytes (apply str (repeat 128 "a"))})])))
+    [:other :other :other :other :takes-away]]
 
    ["an \"I am here\" with another start beside it is paced as any act; so is a thing that is no act"
     (fn [] [(pacing/kind-of-act (update her-act :facts conj {:softland.store/i-am-here {}}))
