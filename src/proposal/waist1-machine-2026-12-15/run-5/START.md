@@ -401,3 +401,134 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   T1 to T7 and others listed in `harness.md`.
 - 19:39 Started: change 7 (opus, high; `briefs/5-table.md`), A pinned at
   `c65e9157`, the generator's base line next if T1 to T7 fit.
+- 19:47 Change 7 returned (`harness-table.md`; 9 min, 62 tool rounds
+  against 60; one `sed -i` on a comment of `Ask.lean` in the worktree, a
+  breach of rule 11). Commit `65fbfa12` on `path2/conformance`; its
+  `git status`: only `proofs/pairs.err`. Runner's grep of its run
+  (`.lake/scratch/r5table/conform-run.txt`): PASSED 1, 2, 3, 4, 5, 6, 10,
+  11; FAILED 7, 8, 9. Sentences 3 to 7 hold their build under `.v5`
+  (`.v3` counted apart); T1 to T4 and T7 done, T5 (through A's JVM) and
+  T6 not; 8 and 9 still under `.v3` and crash at `join/policy-at` as at
+  `26d21f7c`. The generator's base line not started. Committed
+  `3d1947b7`.
+- 19:48 Started, stage 5's round 1 of each build, each in run 4's
+  worktree on its branch (`path2/store` does not exist), opus at high,
+  `briefs/5-build.md`: B, C, D, E (green under `.v5`: their list's rows
+  and edition 4's causes the cases may not reach), F (3,086 under
+  `.v5`). Beside them, the harness's round 2 (opus, high; the step's
+  base line, F's table names, the generator's base line in 8 and 9
+  only; page `harness-2.md`). In stage 3 at 19:47: every section past
+  its first mend; A, E, G, J, T, U past the break; E, J, T, U past the
+  second mend; C+S's two tiers done.
+- 19:52 Every section's text settled; the workflow's haiku wrote
+  `neon-4-list.md`: 59 names over nine pipelines (D 17, I+H 8, G 7, E 7,
+  B 6, F 5, A 4, T+U 3, J 2; new among them `onlyAnOwnerGivesToEveryone`,
+  `theDeployIsTakenOnlyFromTheFirstOwnerBeforeAWay`,
+  `aReadGivesBasedOnBack`, `aRaisedCeilingChangesNoVerdictUnderTheOld`,
+  `votedAsSaid` and helper definitions). The older 75's changed
+  statements, if any, are not on it (its tier was still running).
+  `agy usage` before: Gemini's week 5%. Started: neon's check (agy,
+  `gemini-4-neon-xhigh`, `briefs/neon-check.md`; log
+  `agy-neon-check.log`), beside the provers and the stuck tier (change 5).
+  An interactive `agy` of 11:34 from `/home/sid` runs too; not this
+  run's.
+- 19:52 Build E's round 1 returned (`E-round1.md` on its branch; commit
+  `41fe4d02`; its worktree clean as the runner read it). As it reports:
+  sentence 6 0 under `.v5` and `.v3` before and after; D12 shown reached
+  by a scratch addition to the cases (a copy of E with edition 3's
+  receipt differs on 3,000 of 3,000); 16 of 17 rows; K329 left (the core
+  has no read of one exact act, `next-edition.md` line 10). The harness's
+  gap: E's generator draws no stored reaction or run as a sender and no
+  `all` holder. Its breach: the frozen `Core.lean` written by `git show >`
+  into the session's scratchpad (outside the tree, rule 11). Runner's
+  `proofs/compare/run build E <its worktree>` (19:53): "PASSED 6", exit 0.
+- 19:53 Build C's round 1 returned (`C-round1.md`; commit `f14ff2d7`;
+  worktree clean). As it reports: sentence 4 0 under `.v5` before and
+  after; under `.v3` 376 to 0. The 376 were C's (D9/K347: the content's
+  holder of a kind that names none is `:system`; C kept the sender),
+  not the two tables' as change 7's page assumed; they were hidden under
+  `.v5` by a fault of the harness (T2 renames an act's start but not the
+  same start inside a voice's content, so no generated voice agrees to an
+  act that starts anything). Sent to the harness's round 2. Left for its
+  round 2: K293/K341, K321, K346/K324 (waiting on T2), K319, F1, the
+  deploy stamp.
+- 19:54 Build B's round 1 returned (`B-round1.md`; commit `8f81a9b2`
+  after `fc587a88`). As it reports: sentence 3 0 of 138,053 under `.v5`
+  and `.v3` before and after; 30 list entries dealt with, 7 done (K175,
+  K267, K294, K295, K317, "Exact cover" by a `used-by`, "Everyone");
+  none left. The harness's: everyone written `:everyone` where B names
+  `:anyone`; the cases hand B the machine's `ended`, so `used-by` is
+  never tested. Sent to the harness's round 2, with E's gap. Its breach:
+  the frozen `Core.lean` written into the session's scratchpad (rule 11).
+  The runner's runs of B's and C's sentences started.
+- 19:54 **Sid: "its taking tooo much tokens ... yes switch to
+  opus-max"**, to the runner's question whether the two steps not yet
+  started that rule 12 gives to fable (the stuck tier's second try, the
+  arbiter) go to opus. The arbiter goes to opus at max. The stuck tier's
+  second try is inside the running workflow: an agent there takes no
+  message, and a resume would run again every agent in flight (the
+  opus-max tier 1 among them). So the runner watches for it and stops it
+  by its id the moment it starts (the workflow takes it as empty), and
+  starts tier 2 itself on opus at max from tier 1's report. Every
+  section's breaker (fable) had already run. To spend less, B and E (each
+  with nothing left) get no round 2 unless the harness's round 2 shows
+  them a difference.
+- 19:55 Build F's round 1 returned (`F-round1.md`; commit `8e06c82a`;
+  worktree clean). As it reports: sentence 7 3,086 to 0 of 60,000 under
+  `.v5` and `.v3`, 0 table fields, but the four name fields only through
+  the harness session's uncommitted mapping in `f.clj`. Mended: D4 (a
+  voice and a narrowing at level 0), K340, K334 (`count-for` counts what
+  stands), K348; 29 rows accounted. The harness's: the step's
+  `join.clj:386` calls `count-for` without its new inputs (a lifetime
+  total in sentence 8). Sent to the harness's round 2.
+- 19:55 Build D's round 1 returned (`D-round1.md`; commit `97595be7`;
+  worktree clean). As it reports: sentence 5 0 before and after under
+  both tables; the generated cases never run a base line, so D1, D2, D10
+  and D6 were mended from the frozen core and shown by D's own proof (19
+  of 19, 41 copies red); 7 rows done, 12 already so, 3 left, 4 through
+  the harness. Two faults of `d.clj` reached once the step runs a base
+  line; sent to the harness's round 2.
+- 19:55 Runner's `proofs/compare/run build B|C <worktree>` at `8f81a9b2`
+  and `f14ff2d7`: "PASSED 3", "PASSED 4", exit 0 each (D and F after
+  the harness's round 2 commits its name mapping).
+- 20:00 The harness's round 2 returned (`harness-2.md`; 19:48 to 20:00,
+  91 tool rounds against 60; it edited `v5.clj` while a builder's run was
+  going). Commit `92e79434`. Runner's grep of its run
+  (`.lake/scratch/r5harness2/conform-run.txt`): PASSED 1 to 6, 10, 11;
+  FAILED 7, 8, 9; no crash at `join/policy-at`. As it reports: the step
+  runs the base's own line and compares the 17 `e4b-` (11 differ); 400
+  drawn base-line histories counted apart; sentence 7's table at 2 fields
+  (F's levels); C's T2 item mended in `v5.clj`. Its sort of 8 and 9 on
+  the base line: the largest group D's (D refuses the first owner state,
+  which replaces none), 98 the harness's order of checks, 3 `e4b-` not
+  sorted, none the core's. That run held every build at its pin of
+  before round 1 (`builds.edn`). Left: D's two `d.clj` items, F's
+  `count-for` inputs, B's two, E's, 8 and 9 under `.v5`, T5, T6.
+- 20:01 The runner pins B to F in `builds.edn` (conformance worktree) at
+  their round 1 commits (`8f81a9b2`, `f14ff2d7`, `97595be7`, `41fe4d02`,
+  `8e06c82a`), each changed file's SHA-256 read from `git show`; every
+  file a round changed was already listed. Started: the whole harness on
+  those pins (`.lake/scratch/r5runner/conform-round1-pins.txt`).
+- 20:05 That run gave the old numbers (7: the same 2,627 voice levels).
+  The cause, the harness's: `main` loads the builds' namespaces from
+  `out/builds/<X>` at start and only then writes the stale copies
+  (sentence 2), so a run after a pin moves judges the old code once.
+  Runner's `run build F <its worktree>`: "PASSED 7", 0 table fields
+  under `.v5` and `.v3`. The whole harness started again on the fresh
+  copies (`conform-round1-pins-2.txt`).
+- 20:08 The stuck tier's tier 1 returned (`sections/stuck.md`; 19:51 to
+  20:07): 1 of 5 proved (`theOwnerStateSaysWhoOwns`, through the
+  contract). The workflow's fable tier 2 started at 20:08:00 and the
+  runner stopped it by its id at once (Sid's word at 19:54). Started:
+  the stuck tier's tier 2 on opus at max (`3-stuck.md`, "Tier 2. Only:"
+  the other four), outside the workflow.
+- 20:08 The whole harness on the fresh copies
+  (`conform-round1-pins-2.txt`), runner's run: PASSED 1 to 7 (3 to 6 at
+  0, 7 at 0 of 60,000 with 0 table fields under `.v5` and `.v3`); the
+  step (8 and 9) crashes, "Wrong number of args (4) passed to:
+  softland.store.gate.editions/code-fault" at `join.clj:545` (D's round 1
+  changed its inputs). Pins committed in the conformance worktree,
+  `0881cd91`. Started: the harness's round 3 (opus, high): the step
+  brought to the builds as pinned, with what `harness-2.md` left that the
+  step reaches; page `harness-3.md`. The builds' second rounds wait on
+  it, and go only to a build it shows a difference of.
