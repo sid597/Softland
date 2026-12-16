@@ -495,3 +495,29 @@ By the session that wrote the brief, 16 December.
 - **Checks.** `npm run typecheck`, `npm run lint` and `npm run build` each exit 0. One shot,
   `shots/r3-lanes-D-law21-sections.png`, from a fresh room, has no console error: 212 cards, 22 arcs,
   83%.
+
+## The data taken off the branch
+
+16 December, on Sid's word: the laws are not to go into the oasis repository, but he looks at them
+locally.
+
+- **The branch holds the canvas code only.** The three data commits (`1f1103d`, `24660b8`,
+  `198610f`) were dropped by rebase, and no commit of the branch touches `data/waist1.jsonld` or
+  `web/public/graphs/`. The tree differs from the old head only by those three files. The branch has
+  16 commits on `4c27c59`.
+- **The commits after the first data commit have new ids:**
+
+  | Old | New |
+  |---|---|
+  | `6ae675e` | `1431d3f` |
+  | `c6ad4e0` | `3e3a2b1` |
+  | `2deed6c` | `30edcfc` |
+  | `78b1952` | `b9024b5` |
+  | `816fce6` | `205962b` |
+  | `6d139d0` | `091bb2c` |
+- **The laws stay on disk only.** They live in the checkout as three files that the clone's own
+  ignore list (`.git/info/exclude`) keeps out of git. `make/to-canvas.sh [checkout]` writes them,
+  from view.py through the converter and the importer, and adds the three paths to that list.
+- **Commit messages.** Five code commits (`f564dbc`, `61e71a7`, `240e23f`, `bc717ad`, `3e3a2b1`)
+  name the laws graph in their bodies, as the example behind a change. They hold none of the
+  laws' text.
