@@ -36,6 +36,28 @@
   the items the act it agrees to starts, by index alone (`Id.inAct`)."
   "C.sys.P.sys.0")
 
+(defn content-names
+  "Harness round 4: how the machine's `contentOf` names an act's own starts
+  inside a content (`Start.inAct`, `ActId.inContent`): the i-th start of the
+  content (its body starts, as `gen/content-of` keeps them) is
+  `<inContent>#<i>`, as `carry-payload` writes a voice's content. Only ids
+  the table made (`.v5`, text) are named so; under `.v3` a voice's content
+  names the drawn numbers, as the act does, and the map is empty."
+  [a]
+  (into {} (keep-indexed (fn [i st] (when (string? (:id st)) [(:id st) (str in-content "#" i)])))
+        (filter #(= :body (first (:payload %))) (:starts a))))
+
+(defn in-content-naming
+  "`x`, an act's content or an act's form with `:starts` and `:ends`, with
+  every name of the act's own starts (`content-names` of the case act `a`)
+  written in the machine's naming."
+  [a x]
+  (let [m (content-names a)]
+    (if (empty? m)
+      x
+      (cond-> (update x :starts #(walk/postwalk-replace m %))
+        (contains? x :ends) (update :ends (fn [es] (into (empty es) (map #(carry m %)) es)))))))
+
 (declare carry-seats)
 
 (defn- carry-payload [m [k & more :as p]]

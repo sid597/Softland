@@ -46,6 +46,7 @@
             [softland.compare.conform.f :as f]
             [softland.compare.conform.gen :as g]
             [softland.compare.conform.text :as t]
+            [softland.compare.conform.v5 :as v5]
             [softland.store.gate.allowed :as allowed]
             [softland.store.gate.editions :as editions]
             [softland.store.gate.kinds :as kinds]
@@ -354,7 +355,43 @@
   [cs a id]
   (let [it (g/by-id (:items cs) id)]
     (or (nil? it) (not= :voice (:kind it)) (= (:who a) (:holder it))
-        (and (= :names (first (:payload it))) (= (g/content-of a) (second (:payload it)))))))
+        ;; harness round 4: in the machine's naming (`contentOf`), a content
+        ;; names the act's own starts `<inContent>#<i>` (`v5/content-names`)
+        ;; and a start of the sender's own, of a kind that does not name its
+        ;; holder, is held by `:system` (`Start.forContent`, D9, K347; C's
+        ;; `for-content`)
+        (and (= :names (first (:payload it)))
+             (= (update (v5/in-content-naming a (g/content-of a)) :starts
+                        (fn [ss] (mapv #(if (and (= (:who a) (:holder %))
+                                                 (not (contains? voices/names-its-holder (get c/c-kind (:kind %) (:kind %)))))
+                                          (assoc % :holder :system) %)
+                                       ss)))
+                (second (:payload it)))))))
+
+(defn used-up
+  "Harness round 4: the ids a taken act uses up, which the line ends with it
+  (the core's `usedBy`, D7), each read from the line before the act: (a) C's
+  `used-by`, the voices among the ids it stands on that agree to its content
+  (law 53), on `c/judged` and C's act (`c/c-act`, its `:stands` as the act
+  names them, its starts in the machine's naming); (b) B's `used-by`, on a
+  part, the covers of one exact act its writes stand on (laws 26, 29)."
+  [line a policies point]
+  (let [cs (case-of line policies)
+        policy (policy-at policies point)
+        items (:items cs)
+        ca (v5/in-content-naming a (c/c-act a items))
+        by-c (voices/used-by (c/judged cs) ca)
+        part (part-of (:place a))
+        writes (filter #(= :write (:started-by (get kinds/table (f/fk (:kind %))))) (:starts a))
+        by-b (when part
+               (stands/used-by (b/seen cs)
+                               {:who (:who a) :stands (:stands a) :ends (:ends a)
+                                :digest (b/act-content a) :content (g/content-of a)
+                                :srcs (vec (keep :src writes))}
+                               part
+                               {:max-chain (:maxlends policy) :chain-ceiling 8 :one-owner-may {:give true :end-ordinary true}
+                                :outside (g/draft-standing policy items (:who a)) :own-agent? (b/own-agent? policy)}))]
+    (vec (distinct (concat by-c by-b)))))
 
 (def ^:private not-built-starts
   {:upload "an upload: a hold on bytes" :the-making "the making of a lane" :the-door "a vault entry"})
@@ -689,6 +726,12 @@
                                       (allowed/level (f-inputs line policies {:base 0}) (f/f-act a)))}]
                     (swap! taken into (map #(assoc e :kind (f/fk (:kind %)) :id (:id %) :slot (:slot %) :replaces (:replaces %)) (:starts a)))))
               took? (= [:judged :taken] [(first ans) (second ans)])
+              ;; harness round 4: a taken act ends what it uses up (`usedBy`,
+              ;; D7): C's voices (law 53) and B's covers of one exact act
+              line' (if took?
+                      (let [u (used-up line a policies (:judged-at (last (:record line'))))]
+                        (if (seq u) (update line' :ended (fnil into #{}) u) line'))
+                      line')
               pl (:place a)
               ;; harness round 3: a point is D's (`adds-a-point?`, D10); the
               ;; step keeps the policy of each point D adds
