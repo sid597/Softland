@@ -68,30 +68,29 @@
           c2 (client/open ipc mod-name)
           P1 (UUID/randomUUID)
           L1 (UUID/randomUUID)
-          M1 (UUID/randomUUID)
           acc1 [:google "says-user-1"]
           acc-refused [:google "says-refused-user"]
           email1 "says1@example.com"
           ;; 1. Refused enter leaves $$accounts[acc-refused] == nil
           r-refused (client/enter c1 {:account acc-refused :says {"x" "no"} :email-hash (email-hash "missing@example.com")
-                                      :code-hash nil :own-lane L1 :making-uuid M1 :at 500})
+                                      :code-hash nil :own-lane-pick L1 :at 500})
           row-refused (read-account-row ipc mod-name acc-refused)
           ;; 2. Invite + first enter at t=200
           r-inv (client/invite c1 {:person P1 :claim {:by :email :hash (email-hash email1)} :invited-by :system :at 10 :ends 1000000 :op-id (UUID/randomUUID)})
           r-e1 (client/enter c1 {:account acc1 :says {"name" "v200"} :email-hash (email-hash email1) :code-hash nil
-                                 :own-lane L1 :making-uuid M1 :at 200})
+                                 :own-lane-pick L1 :at 200})
           row-1 (read-account-row ipc mod-name acc1)
           ;; 3. Returning enter at equal t=200 -> leaves :says untouched!
           _ (client/enter c2 {:account acc1 :says {"name" "v200-tie"} :email-hash nil :code-hash nil
-                              :own-lane (UUID/randomUUID) :making-uuid M1 :at 200})
+                              :own-lane-pick (UUID/randomUUID) :at 200})
           row-tie (read-account-row ipc mod-name acc1)
           ;; 4. Returning enter at earlier t=100 -> leaves :says untouched!
           _ (client/enter c1 {:account acc1 :says {"name" "v100-old"} :email-hash nil :code-hash nil
-                              :own-lane (UUID/randomUUID) :making-uuid M1 :at 100})
+                              :own-lane-pick (UUID/randomUUID) :at 100})
           row-old (read-account-row ipc mod-name acc1)
           ;; 5. Returning enter at later t=350 -> replaces :says!
           _ (client/enter c2 {:account acc1 :says {"name" "v350-new"} :email-hash nil :code-hash nil
-                              :own-lane (UUID/randomUUID) :making-uuid M1 :at 350})
+                              :own-lane-pick (UUID/randomUUID) :at 350})
           row-new (read-account-row ipc mod-name acc1)
           ;; 6. Four concurrent returning enters (t = 400, 700, 500, 600) -> settles on t=700!
           pool (Executors/newFixedThreadPool 4)
@@ -101,7 +100,7 @@
                                 (fn []
                                   (.await barrier 10 TimeUnit/SECONDS)
                                   (client/enter c1 {:account acc1 :says {"name" lbl} :email-hash nil :code-hash nil
-                                                    :own-lane L1 :making-uuid M1 :at t}))))
+                                                    :own-lane-pick L1 :at t}))))
                      [[400 "v400"] [700 "v700-max"] [500 "v500"] [600 "v600"]])
           _ (doseq [f futs] (.get ^java.util.concurrent.Future f 15 TimeUnit/SECONDS))
           _ (.shutdownNow pool)
@@ -143,8 +142,9 @@
   carbon's file stays as the audit left it: an ask is given an asking hash
   made from its code; an invite's email claim becomes the hash of the
   address, and the invite an end far off and an op made from the call; an
-  enter's `:email` becomes `:email-hash`, and its `:making`, the two ids of
-  before 15 December, becomes `:making-uuid`, the first of them. Carbon's
+  enter's `:email` becomes `:email-hash`, and its `:own-lane` and
+  `:making`, the ids of before 15 December, become `:own-lane-pick`, the
+  lane's id taken as the pick (16 December). Carbon's
   checker holds the results against the reference, which takes the rules
   of today."
   [scenario]
@@ -161,9 +161,9 @@
                                       (assoc :ends 1000000000)
                                       (assoc :op-id (UUID/nameUUIDFromBytes (.getBytes (pr-str call) "UTF-8"))))]
                     :enter [kind (-> input
-                                     (dissoc :email :making)
+                                     (dissoc :email :making :own-lane)
                                      (assoc :email-hash (some-> (:email input) email-hash)
-                                            :making-uuid (:uuid (:making input))))]
+                                            :own-lane-pick (:own-lane input)))]
                     call)))]
     (-> scenario
         (update :seeds (fn [calls] (mapv given calls)))
@@ -232,7 +232,6 @@
         h (fn [n] (format "%064x" n))
         P (UUID/randomUUID)
         L (UUID/randomUUID)
-        M (UUID/randomUUID)
         As (vec (repeatedly 33 #(UUID/randomUUID)))
         G-early (UUID/randomUUID)
         G-exp (UUID/randomUUID)
@@ -247,7 +246,7 @@
                 [[:invite {:person P :claim {:by :email :hash (email-hash "sliceb@example.com")} :invited-by :system :at 10
                            :ends 1000000 :op-id (UUID/randomUUID)}]
                  [:enter {:account [:google "sb-1"] :says {"k" "v"} :email-hash (email-hash "sliceb@example.com")
-                          :code-hash nil :own-lane L :making-uuid M :at 20}]
+                          :code-hash nil :own-lane-pick L :at 20}]
                  ;; Sign-in begun BEFORE own-lane-made (tests who-is fallback path!)
                  [:begin-sign-in {:root P :actor P :sign-in G-early :kind :browser :hash (h 1)
                                   :until 5000 :label "early" :at 25}]
@@ -336,7 +335,6 @@
           c2 (client/open ipc mod-name)
           P (UUID/randomUUID)
           L (UUID/randomUUID)
-          M (UUID/randomUUID)
           G1 (UUID/randomUUID)
           G2 (UUID/randomUUID)
           S1 (UUID/randomUUID)
@@ -345,7 +343,7 @@
           _ (client/invite c1 {:person P :claim {:by :email :hash (email-hash "watch@example.com")} :invited-by :system
                                :at 10 :ends 1000000 :op-id (UUID/randomUUID)})
           _ (client/enter c1 {:account [:google "watch-1"] :says {} :email-hash (email-hash "watch@example.com")
-                              :code-hash nil :own-lane L :making-uuid M :at 20})
+                              :code-hash nil :own-lane-pick L :at 20})
           _ (client/own-lane-made c1 {:person P :at 25})
           ;; 1. Throwing callback + sibling watcher + re-entrant stop watcher
           throw-calls (atom 0)
@@ -428,7 +426,7 @@
   (client/invite c {:person P :claim {:by :email :hash (email-hash (str tag "@example.com"))} :invited-by :system
                     :at 10 :ends 1000000 :op-id (UUID/randomUUID)})
   (client/enter c {:account [:google tag] :says {} :email-hash (email-hash (str tag "@example.com")) :code-hash nil
-                   :own-lane (UUID/randomUUID) :making-uuid (UUID/randomUUID) :at 20})
+                   :own-lane-pick (UUID/randomUUID) :at 20})
   (client/own-lane-made c {:person P :at 25})
   (client/begin-sign-in c {:root P :actor P :sign-in G :kind :browser :hash (format "%064x" 777)
                            :until 999999999 :label nil :at 30}))
@@ -618,8 +616,7 @@
                                                  ["not" "a" "map"] (email-hash "unfit-2@example.com") nil (UUID/randomUUID)
                                                  (UUID/randomUUID) 70))
           w5 (client/enter c {:account [:google "unfit-2"] :says {} :email-hash (email-hash "unfit-2@example.com") :code-hash nil
-                              :own-lane (UUID/randomUUID)
-                              :making-uuid (UUID/randomUUID) :at 80})
+                              :own-lane-pick (UUID/randomUUID) :at 80})
           ;; *asks: an ask whose :ends is nil, on the code's partition.
           r6 (appended "*asks" (s/->AskEvent "UNFIT001" (format "%064x" 6) (format "%064x" 7) "a program" nil 90))
           w6 (client/ask c {:code "UNFIT001" :hash (format "%064x" 6) :asking-hash (format "%064x" 7)
@@ -750,7 +747,7 @@
           ent (fn ent
                 ([cl account C at] (ent cl account C at {"name" "Asha"}))
                 ([cl account C at says] (client/enter cl {:account account :says says :email-hash (:hash C)
-                                                          :code-hash nil :own-lane (UUID/randomUUID) :making-uuid (UUID/randomUUID) :at at})))
+                                                          :code-hash nil :own-lane-pick (UUID/randomUUID) :at at})))
           ;; What a provider says holds her address, as Google's does.
           her-says {"name" "Asha Erasable" "email" "asha@example.org"}
           scenarios
@@ -1011,13 +1008,12 @@
         A2 (s/account-key :github "a")
         [i1 i2 i3 e1 e2 x f u h1 h2] (map #(UUID. 2 %) (range 10))
         lane (UUID. 3 1)
-        mk (UUID. 3 2)
         invite (fn [op who ck at] (s/->InviteEvent op who ck :system nil (+ at 100000) at))
         ;; She invites herself, as she adds an account: beside her links,
         ;; only this is written.
         her-invite (fn [op who ck at] (s/->InviteEvent op who ck :actor who (+ at 100000) at))
         enter (fn [op ak at & {:keys [email code]}]
-                (s/->EnterEvent op ak (if (= ak A2) :github :google) "a" {"name" "A"} email code lane mk at))
+                (s/->EnterEvent op ak (if (= ak A2) :github :google) "a" {"name" "A"} email code lane at))
         unlink (fn [ak L who at] (s/->UnlinkEvent ak L who at))
         t0 no-tables
         ;; P invited under C, and her account A linked by e1.

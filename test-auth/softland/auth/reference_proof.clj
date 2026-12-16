@@ -30,7 +30,8 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [softland.auth.histories :refer [h text-of new-world next-call sign-ins-of sessions-of]]
-            [softland.auth.reference :as r])
+            [softland.auth.reference :as r]
+            [softland.auth.schema])
   (:import [java.util Random UUID]
            [java.util.concurrent CountDownLatch]))
 
@@ -86,10 +87,8 @@
 (def ^:private sign-in-3 (id 23))
 (def ^:private session-1 (id 31))
 (def ^:private session-2 (id 32))
-(def ^:private lane-1 (id 41))
-(def ^:private lane-2 (id 42))
-(def ^:private making-1 (id 51))
-(def ^:private making-2 (id 53))
+(def ^:private pick-1 (id 41))
+(def ^:private pick-2 (id 42))
 (def ^:private asha-google [:google "108200000000000000001"])
 (def ^:private bo-google [:google "208300000000000000002"])
 (def ^:private asha-code {:by :code :hash (h 1)})
@@ -120,7 +119,7 @@
   at 140, as a new agent."
   {:invite {:person asha :claim asha-code :invited-by :system :at 100 :ends 100000}
    :enter {:account asha-google :says {"name" "Asha"} :email-hash nil :code-hash (h 1)
-           :own-lane lane-1 :making-uuid making-1 :at 110}
+           :own-lane-pick pick-1 :at 110}
    :own-lane-made {:person asha :at 120}
    :begin-sign-in {:root asha :actor asha :sign-in sign-in-1 :kind :browser :hash (h 101)
                    :until 100000 :label nil :at 130}
@@ -197,12 +196,40 @@
   "What a call whose input does not fit gives."
   {:could-not :read-the-event})
 
+(def ^:private fields-of-a-pick
+  "The names of a field that may name a person's own lane: its pick, and
+  the flags of whether it is made."
+  #{"own-lane-pick" "own-lane-made?" "own-lane-made-at-begin?"})
+
+(defn- records-of
+  "The record classes that the namespace `ns` defines, by their basis: the
+  class's name to the names of its fields."
+  [ns]
+  (let [prefix (str (munge (name ns)) ".")]
+    (into (sorted-map)
+          (comp (filter #(and (class? %) (.startsWith (.getName ^Class %) prefix)
+                              (.isAssignableFrom clojure.lang.IRecord %)))
+                (map (fn [^Class cls]
+                       [(.getSimpleName cls)
+                        (mapv name (clojure.lang.Reflector/invokeStaticMethod cls "getBasis" (object-array 0)))])))
+          (vals (ns-imports ns)))))
+
+(defn- fields-of-lanes-and-acts
+  "What holds an id of a lane or of an act: each field of `records` and
+  each key of the reference's `state` whose name says lane, making or act
+  id, but for `fields-of-a-pick`. Empty when none does."
+  [records state]
+  (let [named? (fn [n] (and (re-find #"lane|making|act-id" n) (not (fields-of-a-pick n))))]
+    (into (vec (for [[record fields] records f fields :when (named? f)] [record f]))
+          (for [x (tree-seq coll? seq state) :when (map? x) k (keys x)
+                :when (and (keyword? k) (named? (name k)))]
+            [:reference k]))))
+
 (def ^:private asha-waits [(c :invite)])
 (def ^:private asha-in [(c :invite) (c :enter)])
 (def ^:private bo-in
   [(c :invite :person bo :claim bo-email :at 101)
-   (c :enter :account bo-google :email-hash (h 2) :code-hash nil :own-lane lane-2
-      :making-uuid making-2 :at 111)])
+   (c :enter :account bo-google :email-hash (h 2) :code-hash nil :own-lane-pick pick-2 :at 111)])
 (def ^:private signed-in (conj asha-in (c :begin-sign-in)))
 (def ^:private sitting (conj signed-in (c :open-session)))
 (def ^:private with-agent (conj asha-in (c :make-actor)))
@@ -354,24 +381,40 @@
          (every? #(= unfit (last-of (conj asha-waits (c :enter :account %))))
                  [["google" "1082"] [:google] [:google "1082" "more"] (list :google "1082")]))
 
-  (check "A provider is a keyword whose name is at most 256 characters, and :own-lane is a UUID: forms, which Auth checks (a session's default of 22 November, Sid's to turn). An enter whose provider's name has 257 characters, its namespace counted, or whose :own-lane is no UUID or nil, does not fit; a provider's name of 256 characters fits."
+  (check "A provider is a keyword whose name is at most 256 characters, and :own-lane-pick is a UUID: forms, which Auth checks (a session's default of 22 November, Sid's to turn). An enter whose provider's name has 257 characters, its namespace counted, or whose :own-lane-pick is no UUID or nil, does not fit; a provider's name of 256 characters fits."
          (and (every? #(= unfit (last-of (conj asha-waits %)))
                       [(c :enter :account [(keyword (text-of 257)) "1"])
                        (c :enter :account [(keyword "g" (text-of 255)) "1"])
-                       (c :enter :own-lane "a lane") (c :enter :own-lane (str lane-1)) (c :enter :own-lane nil)])
+                       (c :enter :own-lane-pick "a lane") (c :enter :own-lane-pick (str pick-1)) (c :enter :own-lane-pick nil)])
               (= asha (:person (last-of (conj asha-waits (c :enter :account [(keyword (text-of 256)) "1"])))))))
 
-  (check "enter takes one id of the act that makes her own lane, :making-uuid, a UUID, and no session of that act, which names none (Sid, 15 December 2026; QUESTIONS.md, 4): an enter without it, with its text or nil in its place, with a session beside it, or with the form of before, {:uuid U :session M} under :making, does not fit; and what an enter gives, and what the state keeps of her and of her link, hold the UUID and no session."
+  (check "enter takes one pick of the act that makes her own lane, :own-lane-pick, a UUID, and no id of the lane or of the act: the store makes the lane's id from her and the pick, and the act's id from her, the lane and the pick (brief C of run 5, 16 December 2026; R4/shapes.md, line 7). So an enter without it, with its text or nil or a map in its place, with the ids of before, :own-lane and :making-uuid, in its place or beside it, with a session beside it, or with {:uuid U :session M} under :making, does not fit (Sid, 15 December 2026, kept: no session; QUESTIONS.md, 4); and what an enter gives, and what the state keeps of her and of her link, hold the pick and no session."
          (let [{:keys [state last]} (run asha-in)
                before {:uuid (id 51) :session (id 52)}
+               bare (second (without :enter :own-lane-pick))
                names-a-session? (fn [x] (some #(= :session %) (tree-seq coll? seq x)))]
            (and (every? #(= unfit (last-of (conj asha-waits %)))
-                        [(without :enter :making-uuid)
-                         (c :enter :making-uuid (str (id 51))) (c :enter :making-uuid nil) (c :enter :making-uuid before)
+                        [[:enter bare]
+                         (c :enter :own-lane-pick before)
+                         [:enter (assoc bare :own-lane pick-1 :making-uuid (id 51))]
+                         [:enter (assoc bare :own-lane pick-1)]
+                         [:enter (assoc bare :making-uuid (id 51))]
+                         (c :enter :own-lane pick-1)
+                         (c :enter :making-uuid (id 51))
                          (c :enter :making-session (id 52))
-                         [:enter (assoc (second (without :enter :making-uuid)) :making before)]])
-                (= making-1 (:making-uuid last) (get-in state [:persons asha :making-uuid]))
+                         [:enter (assoc bare :making before)]])
+                (= pick-1 (:own-lane-pick last) (get-in state [:persons asha :own-lane-pick]))
                 (not (names-a-session? [last (get-in state [:persons asha]) (get-in state [:links asha-google])])))))
+
+  (let [{:keys [state]} (run (conj asha-in (c :own-lane-made) (c :begin-sign-in) (c :open-session)
+                                   (c :invite :person bo :claim bo-email :at 112)
+                                   (c :enter :account bo-google :email-hash (h 2) :code-hash nil
+                                      :own-lane-pick pick-2 :at 130)))
+        found (fields-of-lanes-and-acts (records-of 'softland.auth.schema) state)]
+    (check "No record of Auth holds a lane's id or an act's id that it did not make from a pick: of every record of the module (its events, what its PStates keep, in softland.auth.schema) and of the reference's state after two persons entered, one with her lane marked as made, signed in, a session open, each field that names a lane or a making act is the pick of her own lane, own-lane-pick, or a flag of whether her lane is made; and the pick that each person's first enter offered is the one that is kept."
+           (and (empty? found)
+                (= [pick-1 pick-2] [(get-in state [:persons asha :own-lane-pick]) (get-in state [:persons bo :own-lane-pick])]))
+           found))
 
   (check "A :driven-by, optional on open-session, is nil or either {:kind :person} or {:kind :model :model text}: each fits, and a model of 257 characters, a model without its text, a person with a model, another kind and a string do not."
          (and (every? #(= {:open session-1} (last-of (conj signed-in %)))
@@ -443,7 +486,7 @@
         other (r/open cl "Another")]
     (check "open takes what stands for the cluster and a module's name, and gives a client that a program can write through and read through: clients opened under one name share one Auth, and another name is another Auth. A name that the cluster does not hold, a cluster that holds none, and a thing that stands for no cluster, a client among them, give {:could-not :find-the-module}."
            (and (= {:invited asha} (r/invite a (second (c :invite))))
-                (= lane-1 (:own-lane (r/enter b (second (c :enter)))))
+                (= pick-1 (:own-lane-pick (r/enter b (second (c :enter)))))
                 (= {:refused :not-invited} (r/enter other (second (c :enter))))
                 (= {:could-not :find-the-module} (r/open cl "Auth2"))
                 (= {:could-not :find-the-module} (r/open (r/cluster) auth-name))
@@ -482,15 +525,15 @@
                 (= :invited (get-in after [:invite-ops (:op-id (second call))])))))
 
   (let [{:keys [state results]} (run (conj asha-in (c :invite :invited-by asha :at 200)
-                                           (c :enter :account bo-google :at 210 :own-lane lane-2 :making-uuid making-2)))]
-    (check "A person who has entered may be invited again under a claim of hers, beside her link: that is how she adds an account. Another account that proves it becomes one more of hers, with her own lane and :making-uuid as they were fixed."
+                                           (c :enter :account bo-google :at 210 :own-lane-pick pick-2)))]
+    (check "A person who has entered may be invited again under a claim of hers, beside her link: that is how she adds an account. Another account that proves it becomes one more of hers, with the pick of her own lane as it was fixed."
            (and (= {:invited asha} (nth results 2))
-                (= {:person asha :own-lane lane-1 :making-uuid making-1 :own-lane-made? false} (nth results 3))
+                (= {:person asha :own-lane-pick pick-1 :own-lane-made? false} (nth results 3))
                 (= [asha-google bo-google] (map :account (:accounts (r/accounts-of state asha))))
                 (= 2 (:links (r/invitation-of state asha-code))))))
 
   (let [by-another (fn [by] (run (conj asha-in (c :invite :invited-by by :at 200)
-                                       (c :enter :account bo-google :at 210 :own-lane lane-2 :making-uuid making-2))))
+                                       (c :enter :account bo-google :at 210 :own-lane-pick pick-2))))
         {:keys [state results]} (by-another bo)
         by-system (by-another :system)]
     (check "Nobody but she invites a person who has entered beside her links (a session's reading, QUESTIONS.md, 41): an invite of her under the claim of her link by another, or by the system, gives {:invited P}, writes no invitation, and lets no other account of the claim in as her."
@@ -502,7 +545,7 @@
            [results (:results by-system)]))
 
   (let [{:keys [results]} (run (conj asha-in (c :unlink) (c :invite :at 200)
-                                     (c :enter :account bo-google :at 210 :own-lane lane-2 :making-uuid making-2)))]
+                                     (c :enter :account bo-google :at 210 :own-lane-pick pick-2)))]
     (check "After she unlinked every account, an invite of her by another than her under the claim is written again: she waits, and the account that proves it enters as her."
            (= [{:unlinked asha} {:invited asha} asha] [(nth results 2) (nth results 3) (:person (nth results 4))])
            results))
@@ -546,7 +589,7 @@
   (let [{:keys [state results]} (run (conj asha-waits (c :begin-sign-in) (c :make-actor)))]
     (check "A person who waits has no sign-in and is no actor yet: a sign-in for her is :no-such-actor, an agent made by her is :no-such-maker, and who-is gives her no own lane."
            (and (= [{:refused :no-such-actor} {:refused :no-such-maker}] (take-last 2 results))
-                (= {:sign-in nil :session nil :own-lane nil :own-lane-made? false} (who state sign-in-1)))))
+                (= {:sign-in nil :session nil :own-lane-pick nil :own-lane-made? false} (who state sign-in-1)))))
 
   (let [state (:state (run [(c :invite)]))]
     (check "invitation-of gives whom the claim names, the invitation that waits with its op, who invited, when and its end, and how many links stand under it; nil for a claim that has no record; and judges no time."
@@ -560,8 +603,8 @@
 (defn- enter-checks
   "The checks of enter and own-lane-made."
   []
-  (check "enter of an account that proves an invitation gives {:person P :own-lane L :making-uuid M :own-lane-made? false}, with the own lane and the :making-uuid that it offered."
-         (= {:person asha :own-lane lane-1 :making-uuid making-1 :own-lane-made? false} (last-of asha-in)))
+  (check "enter of an account that proves an invitation gives {:person P :own-lane-pick K :own-lane-made? false}, with the pick of her own lane that it offered."
+         (= {:person asha :own-lane-pick pick-1 :own-lane-made? false} (last-of asha-in)))
 
   (check "enter of an account that has no link and proves no claim is refused with :not-invited, and nothing of it is kept."
          (unchanged? asha-waits (c :enter :code-hash (h 9) :email-hash (h 999)) {:refused :not-invited}))
@@ -569,7 +612,7 @@
   (let [{:keys [results]} (run (conj asha-in (c :invite :person bo :claim bo-email :at 112)
                                      (c :enter :email-hash (h 2) :code-hash nil :at 120)
                                      (c :enter :account bo-google :email-hash (h 2) :code-hash nil
-                                        :own-lane lane-2 :making-uuid making-2 :at 130)))]
+                                        :own-lane-pick pick-2 :at 130)))]
     (check "An account that has a link gives its person, whatever claim came with it: an enter of Asha's account with the email of Bo, who waits, gives Asha, and Bo's claim still waits for Bo."
            (and (= asha (:person (nth results 3))) (= bo (:person (nth results 4))))))
 
@@ -588,9 +631,9 @@
            (and (= asha (:person (nth results 2))) (= {:refused :not-invited} (nth results 3))
                 (= [{:begun sign-in-1} {:made agent-1}] (take-last 2 results)))))
 
-  (check "The first enter that makes her an actor fixes :own-lane and :making-uuid; a later enter gives the fixed ones, and its own offer is dropped."
-         (= {:person asha :own-lane lane-1 :making-uuid making-1 :own-lane-made? false}
-            (last-of (conj asha-in (c :enter :own-lane lane-2 :making-uuid making-2 :at 120)))))
+  (check "The first enter that makes her an actor fixes :own-lane-pick; a later enter gives the fixed one, and its own offer is dropped."
+         (= {:person asha :own-lane-pick pick-1 :own-lane-made? false}
+            (last-of (conj asha-in (c :enter :own-lane-pick pick-2 :at 120)))))
 
   (let [{:keys [state]} (run (conj asha-in (c :enter :says {"name" "Asha K"} :at 300)
                                    (c :enter :says {"name" "Asha, from a clock behind"} :at 250)
@@ -599,9 +642,9 @@
            (= {:person asha :says {"name" "Asha K"} :said-at 300}
               (select-keys (get-in state [:links asha-google]) [:person :says :said-at]))))
 
-  (check "A copy of an enter, sent again after a later enter of the account, gives its person, own lane and :making-uuid, and leaves :says as the later enter left it: nothing changes (a session's default of 22 November, Sid's to turn)."
+  (check "A copy of an enter, sent again after a later enter of the account, gives its person and the pick of her own lane, and leaves :says as the later enter left it: nothing changes (a session's default of 22 November, Sid's to turn)."
          (unchanged? (conj asha-in (c :enter :says {"name" "Asha K"} :at 300)) (c :enter)
-                     {:person asha :own-lane lane-1 :making-uuid making-1 :own-lane-made? false}))
+                     {:person asha :own-lane-pick pick-1 :own-lane-made? false}))
 
   (let [{:keys [state]} (run (into asha-in (map (fn [i] (c :enter :says {"n" (str i)} :at (+ 200 i)))) (range 100)))]
     (check "The link keeps no memory of each enter: after a hundred enters of one account, its link holds the person, one :says and one :at, its claim, its id and the :at of its making, and nothing more (a session's default of 22 November, Sid's to turn)."
@@ -609,7 +652,7 @@
               (get-in state [:links asha-google]))))
 
   (let [{:keys [results]} (run (conj asha-in (c :enter :at 115)))]
-    (check "An enter that is run again after a failure, while its link stands, gives the person, the own lane and the :making-uuid that it gave, and :own-lane-made? as it stands."
+    (check "An enter that is run again after a failure, while its link stands, gives the person and the pick of her own lane that it gave, and :own-lane-made? as it stands."
            (= (nth results 1) (nth results 2))))
 
   (let [{:keys [results]} (run (conj asha-in (c :unlink) (c :invite :person bo :at 200) (c :enter)))
@@ -636,7 +679,7 @@
            (and (= {:refused :not-invited} (last results))
                 (= {:sign-in {:actor asha :kind :browser :hash (h 101) :until 100000 :previous nil :ended? false :actor-ended? false}
                     :session {:sign-in sign-in-1 :until 50000 :closed? false :driven-by nil}
-                    :own-lane lane-1 :own-lane-made? false}
+                    :own-lane-pick pick-1 :own-lane-made? false}
                    (who state sign-in-1 session-1)))))
 
   (let [waits-too (c :invite :claim {:by :code :hash (h 5)} :invited-by asha :at 230)
@@ -671,14 +714,14 @@
            (= [false false true] (map :own-lane-made? [(nth results 1) (nth results 2) (nth results 4)]))))
 
   (let [{:keys [results]} (run (conj asha-in (c :own-lane-made) (c :enter)))]
-    (check "A copy of the first enter, sent again after own-lane-made, gives the person, the own lane and the :making-uuid that the first gave, and :own-lane-made? true: an enter says the flag as it stands at that enter (a session's default of 22 November, Sid's to turn)."
-           (and (= {:person asha :own-lane lane-1 :making-uuid making-1 :own-lane-made? false} (nth results 1))
-                (= {:person asha :own-lane lane-1 :making-uuid making-1 :own-lane-made? true} (nth results 3)))))
+    (check "A copy of the first enter, sent again after own-lane-made, gives the person and the pick of her own lane that the first gave, and :own-lane-made? true: an enter says the flag as it stands at that enter (a session's default of 22 November, Sid's to turn)."
+           (and (= {:person asha :own-lane-pick pick-1 :own-lane-made? false} (nth results 1))
+                (= {:person asha :own-lane-pick pick-1 :own-lane-made? true} (nth results 3)))))
 
   (let [{:keys [state last]} (run (conj asha-in (c :own-lane-made)))]
     (check "own-lane-made of a person who has entered gives {:made P}, and who-is then says :own-lane-made? true, with her own lane."
            (and (= {:made asha} last)
-                (= {:own-lane lane-1 :own-lane-made? true} (select-keys (who state sign-in-1) [:own-lane :own-lane-made?])))))
+                (= {:own-lane-pick pick-1 :own-lane-made? true} (select-keys (who state sign-in-1) [:own-lane-pick :own-lane-made?])))))
 
   (check "own-lane-made of a person who waits, or of an id that is no person, is refused with :no-such-person."
          (= [{:refused :no-such-person} {:refused :no-such-person}]
@@ -1165,7 +1208,7 @@
   "The checks of the reads."
   []
   (check "who-is of a root that has nothing gives no sign-in, no session, no own lane, and :own-lane-made? false."
-         (= {:sign-in nil :session nil :own-lane nil :own-lane-made? false}
+         (= {:sign-in nil :session nil :own-lane-pick nil :own-lane-made? false}
             (r/who-is r/empty-state {:root cy :sign-in sign-in-1 :session session-1})))
 
   (let [state (:state (run asha-in))]
@@ -1346,14 +1389,14 @@
     (r/invite a (second (c :invite)))
     (check "A write returns when its effect can be read by any copy of the runtime: what one client wrote, another over the same atom reads at once."
            (and (= asha (:person (r/enter b (second (c :enter)))))
-                (= lane-1 (:own-lane (r/who-is a {:root asha :sign-in sign-in-1 :session nil}))))))
+                (= pick-1 (:own-lane-pick (r/who-is a {:root asha :sign-in sign-in-1 :session nil}))))))
 
   (let [runs (vec (for [_ (range 100)]
                     (let [[a b] (two-clients)]
                       (r/invite a (second (c :invite)))
                       (at-once [#(r/enter a (second (c :enter)))
-                                #(r/enter b (second (c :enter :own-lane lane-2 :making-uuid making-2)))]))))]
-    (check "Two enters of one new account through two copies of the runtime at one moment give one person, one own lane and one :making-uuid: so in 100 tries."
+                                #(r/enter b (second (c :enter :own-lane-pick pick-2)))]))))]
+    (check "Two enters of one new account through two copies of the runtime at one moment give one person and one pick of her own lane: so in 100 tries."
            (every? (fn [[x y]] (and (= x y) (= asha (:person x)))) runs)))
 
   (let [runs (vec (for [_ (range 100)]
@@ -1645,7 +1688,7 @@
   "The parts of a result that a repeat must give again: all of it, but for
   enter, whose :own-lane-made? says how the flag stands at the repeat."
   [kind result]
-  (if (= kind :enter) (select-keys result [:person :own-lane :making-uuid]) result))
+  (if (= kind :enter) (select-keys result [:person :own-lane-pick]) result))
 
 (defn- repeat-violations
   "Checks a repeat of the taken call `j` of the world: it gives the first

@@ -143,7 +143,7 @@
   {:invite         {:person id? :claim claim? :invited-by invited-by? :at time-val? :ends time-val?
                     :op-id id?}
    :enter          {:account account? :says says? :email-hash (or-nil hash-str?) :code-hash (or-nil hash-str?)
-                    :own-lane id? :making-uuid id? :at time-val?}
+                    :own-lane-pick id? :at time-val?}
    :take-back      {:person id? :claim claim? :invite id? :at time-val?}
    :unlink         {:account account? :link id? :person id? :at time-val?}
    :own-lane-made {:person id? :at time-val?}

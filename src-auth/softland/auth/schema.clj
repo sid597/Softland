@@ -79,7 +79,7 @@
 
 ;; *enters (partitioned by :account-key String)
 (defrecord EnterEvent [op-id account-key provider subject says email-hash code-hash
-                       own-lane making-uuid at]
+                       own-lane-pick at]
   IEnterEvent)
 (defrecord UnlinkEvent [account-key link-op person at] IEnterEvent)
 
@@ -106,7 +106,7 @@
 ;; `PersonAccount` of its own, under `k-account`, keyed by the link: one
 ;; account can have a late entry and a new one at once, and each step
 ;; writes or removes the entry of its own link alone.
-(defrecord RootEntered [invited-by-kind invited-by-id invited-at own-lane making-uuid
+(defrecord RootEntered [invited-by-kind invited-by-id invited-at own-lane-pick
                         own-lane-made? next-actor-seq next-sign-in-seq]
   IRootDatum)
 ;; `link-op` is the op of the enter that made the link: the link's id.
@@ -117,7 +117,7 @@
 (defrecord ActorOrderRec [actor made-by ends-with depth label ended? seq]
   IRootDatum)
 (defrecord SignInRec [sign-in actor kind initial-hash hash until prev-hash prev-until
-                      ended? begun label seq own-lane own-lane-made-at-begin?]
+                      ended? begun label seq own-lane-pick own-lane-made-at-begin?]
   IRootDatum)
 (defrecord SessionRec [session sign-in until closed? driven-by]
   IRootDatum)
@@ -132,7 +132,7 @@
 
 ;; $$live {String -> ILiveEntry} (partitioned by |hash root-UUID)
 (defrecord LiveSignIn [sign-in actor kind initial-hash hash until prev-hash prev-until
-                       begun label seq own-lane own-lane-made-at-begin?]
+                       begun label seq own-lane-pick own-lane-made-at-begin?]
   ILiveEntry)
 ;; `actor` is the actor of the session's sign-in, which never changes: by it
 ;; `end-actor` finds the watched sessions of an agent whose sign-in is not
@@ -149,11 +149,11 @@
 ;; `round` is raised at each reset to `:probing`; a step of a chain that
 ;; left in an earlier round changes no status.
 (defrecord AccountLinking [op-id account-key provider subject code-claim-key email-claim-key
-                           own-lane making-uuid says at status chosen round]
+                           own-lane-pick says at status chosen round]
   IAccountState)
 ;; `claim-key` is the claim that the link was made by proving, `link-op` the
 ;; op of the enter that made it.
-(defrecord AccountLinked [person own-lane making-uuid says says-at claim-key link-op]
+(defrecord AccountLinked [person own-lane-pick says says-at claim-key link-op]
   IAccountState)
 ;; The mark of an unlink that is under way. It holds no `:says`.
 (defrecord AccountUnlinking [person claim-key link-op]
@@ -389,7 +389,7 @@
      (instance? EnterEvent ev)
      (and (uuid? (:op-id ev)) (string? (:account-key ev)) (keyword? (:provider ev)) (string? (:subject ev))
           (said? (:says ev)) (text-or-nil? (:email-hash ev)) (text-or-nil? (:code-hash ev))
-          (uuid? (:own-lane ev)) (uuid? (:making-uuid ev)) (long-val? (:at ev)))
+          (uuid? (:own-lane-pick ev)) (long-val? (:at ev)))
 
      (instance? UnlinkEvent ev)
      (and (string? (:account-key ev)) (uuid? (:link-op ev)) (uuid? (:person ev)) (long-val? (:at ev)))
@@ -624,8 +624,7 @@
    :subject (:subject acc)
    :code-claim-key (:code-claim-key acc)
    :email-claim-key (:email-claim-key acc)
-   :own-lane (:own-lane acc)
-   :making-uuid (:making-uuid acc)
+   :own-lane-pick (:own-lane-pick acc)
    :says (:says acc)
    :at (:at acc)
    :status (:status acc)
@@ -666,8 +665,7 @@
       (instance? AccountLinked acc)
       (let [prev-at (long (:says-at acc))
             link-info {:linked-person (:person acc)
-                       :linked-lane (:own-lane acc)
-                       :linked-making-uuid (:making-uuid acc)}]
+                       :linked-lane-pick (:own-lane-pick acc)}]
         (if (> (long (:at ev)) prev-at)
           {:hop-key self-op
            :next-step :enter/step-1a-check-op-returning
@@ -687,7 +685,7 @@
          :next-step :enter/step-2c-mark-failed-direct
          :next-st {}}
         (let [linking (->AccountLinking self-op ak (:provider ev) (:subject ev)
-                                        cc ec (:own-lane ev) (:making-uuid ev)
+                                        cc ec (:own-lane-pick ev)
                                         (:says ev) (:at ev)
                                         :probing nil 0)]
           (assoc (enter-route-linking linking)
@@ -742,8 +740,7 @@
   [st r]
   {:done? true
    :result {:person (:linked-person st)
-            :own-lane (:linked-lane st)
-            :making-uuid (:linked-making-uuid st)
+            :own-lane-pick (:linked-lane-pick st)
             :own-lane-made? (boolean (when (instance? RootEntered r) (:own-lane-made? r)))}})
 
 (defn enter-step-2-probe
@@ -921,7 +918,7 @@
         r' (if entered-already?
              r
              (->RootEntered (:won-by-kind target) (:won-by-id target) (:won-at target)
-                            (:own-lane target) (:making-uuid target)
+                            (:own-lane-pick target)
                             false 0 0))
         entry (->PersonAccount (:provider target) (:subject target) (:at target) (:op-id target))]
     {:writes (cond-> [[(k-account P ak (:op-id target)) entry]]
@@ -929,8 +926,7 @@
      :hop-key ak
      :next-step :enter/step-5-link
      :next-st {:target (assoc target
-                              :fixed-lane (:own-lane r')
-                              :fixed-making-uuid (:making-uuid r')
+                              :fixed-lane-pick (:own-lane-pick r')
                               :present-flag (boolean (:own-lane-made? r')))}}))
 
 (defn enter-step-5-link
@@ -947,15 +943,14 @@
         self-op (:op-id ev)
         ak (:account-key ev)
         P (:won-person target)
-        fl (:fixed-lane target)
-        fmu (:fixed-making-uuid target)
+        fl (:fixed-lane-pick target)
         flag (boolean (:present-flag target))
         helping? (not= op self-op)
         linking-this? (and (instance? AccountLinking acc) (= (:op-id acc) op)
                            (not= :failing (:status acc)))
         linked-base (cond
                       linking-this?
-                      (->AccountLinked P fl fmu (:says target) (:at target) (:won-claim-key target) op)
+                      (->AccountLinked P fl (:says target) (:at target) (:won-claim-key target) op)
                       (and (instance? AccountLinked acc) (= (:link-op acc) op))
                       acc
                       :else nil)
@@ -971,19 +966,18 @@
       (cond-> {:hop-key self-op
                :next-step :enter/step-1a-check-op-returning
                :next-st {:linked-person P
-                         :linked-lane fl
-                         :linked-making-uuid fmu}}
+                         :linked-lane-pick fl}}
         linking-this? (assoc :write-k ak :write-v linked-base))
 
       (and (not helping?) need-self-says?)
       {:write-k ak
        :write-v (assoc linked-base :says (:says ev) :says-at (:at ev))
        :done? true
-       :result {:person P :own-lane fl :making-uuid fmu :own-lane-made? flag}}
+       :result {:person P :own-lane-pick fl :own-lane-made? flag}}
 
       :else
       (cond-> {:done? true
-               :result {:person P :own-lane fl :making-uuid fmu :own-lane-made? flag}}
+               :result {:person P :own-lane-pick fl :own-lane-made? flag}}
         linking-this? (assoc :write-k ak :write-v linked-base)))))
 
 (defn enter-step-5r-claim
@@ -1106,14 +1100,14 @@
   [^SignInRec g]
   (->LiveSignIn (:sign-in g) (:actor g) (:kind g) (:initial-hash g) (:hash g)
                 (:until g) (:prev-hash g) (:prev-until g) (:begun g) (:label g)
-                (:seq g) (:own-lane g) (:own-lane-made-at-begin? g)))
+                (:seq g) (:own-lane-pick g) (:own-lane-made-at-begin? g)))
 
 (defn live-signin->ended-rec
   "From the live entry alone: 0 point seeks on `g:`."
   [^LiveSignIn g]
   (->SignInRec (:sign-in g) (:actor g) (:kind g) (:initial-hash g) (:hash g)
                (:until g) (:prev-hash g) (:prev-until g) true (:begun g)
-               (:label g) (:seq g) (:own-lane g) (:own-lane-made-at-begin? g)))
+               (:label g) (:seq g) (:own-lane-pick g) (:own-lane-made-at-begin? g)))
 
 (defn live-session->closed-rec
   "From the live entry alone, `:driven-by` too: 0 point seeks on `s:`."
@@ -1204,9 +1198,9 @@
       :else
       (let [seq-n (long (:next-sign-in-seq r))
             watched? (> until at)
-            own-lane (:own-lane r)
+            own-lane-pick (:own-lane-pick r)
             made-at-begin? (boolean (:own-lane-made? r))
-            rec (->SignInRec G A kind h h until nil nil false at lbl seq-n own-lane made-at-begin?)
+            rec (->SignInRec G A kind h h until nil nil false at lbl seq-n own-lane-pick made-at-begin?)
             r' (assoc r :next-sign-in-seq (inc seq-n))]
         {:rd-upserts (cond-> [[(k-root P) r']
                               [(k-signin P G) rec]]
@@ -1611,10 +1605,10 @@
           :else
           (let [g-seq (long (:next-sign-in-seq r))
                 watched? (> (long until) (long at))
-                own-lane (:own-lane r)
+                own-lane-pick (:own-lane-pick r)
                 made-at-begin? (boolean (:own-lane-made? r))
                 srec (->SignInRec sign-in actor :program hash hash until nil nil
-                                  false at asks g-seq own-lane made-at-begin?)
+                                  false at asks g-seq own-lane-pick made-at-begin?)
                 out (->AskOutcomeYes root actor sign-in)]
             {:rd-upserts (cond-> [[(k-root root) (assoc r :next-sign-in-seq (inc g-seq))]
                                   [(k-signin root sign-in) srec]
@@ -1633,12 +1627,12 @@
           (let [a-seq (long (:next-actor-seq r))
                 g-seq (long (:next-sign-in-seq r))
                 watched? (> (long until) (long at))
-                own-lane (:own-lane r)
+                own-lane-pick (:own-lane-pick r)
                 made-at-begin? (boolean (:own-lane-made? r))
                 arec (->ActorRec actor root root 1 new-agent-label false a-seq)
                 aorec (->ActorOrderRec actor root root 1 new-agent-label false a-seq)
                 srec (->SignInRec sign-in actor :program hash hash until nil nil
-                                  false at asks g-seq own-lane made-at-begin?)
+                                  false at asks g-seq own-lane-pick made-at-begin?)
                 out (->AskOutcomeYes root actor sign-in)]
             {:rd-upserts (cond-> [[(k-root root) (assoc r :next-actor-seq (inc a-seq) :next-sign-in-seq (inc g-seq))]
                                   [(k-actor root actor) arec]
@@ -1740,8 +1734,8 @@
   (let [fast? (signin-fast-path? sig)
         entered? (or fast? (instance? RootEntered r))]
     (if-not entered?
-      {:sign-in nil :session nil :own-lane nil :own-lane-made? false}
-      (let [own-lane (if fast? (:own-lane sig) (:own-lane r))
+      {:sign-in nil :session nil :own-lane-pick nil :own-lane-made? false}
+      (let [own-lane-pick (if fast? (:own-lane-pick sig) (:own-lane-pick r))
             made? (if fast? true (boolean (:own-lane-made? r)))]
         {:sign-in (when (instance? SignInRec sig)
                     {:actor (:actor sig)
@@ -1757,7 +1751,7 @@
                      :until (:until sess)
                      :closed? (boolean (or (:closed? sess) (signin-ended? root sess-sig sess-actor-rec)))
                      :driven-by (from-driven-by (:driven-by sess))})
-         :own-lane own-lane
+         :own-lane-pick own-lane-pick
          :own-lane-made? made?}))))
 
 (defn root-has-actors?

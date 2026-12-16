@@ -473,20 +473,22 @@
 
 (defn enter
   "`{:account [provider subject] :says {...} :email-hash H-or-nil
-  :code-hash H-or-nil :own-lane L :making-uuid U :at t}` gives
-  `{:person P :own-lane L' :making-uuid U' :own-lane-made? bool}` or
-  `{:refused :not-invited}`. `U` is the UUID of the act that makes her own
-  lane; the ones that her first enter offered come back at every enter. The op of the call,
+  :code-hash H-or-nil :own-lane-pick K :at t}` gives
+  `{:person P :own-lane-pick K' :own-lane-made? bool}` or
+  `{:refused :not-invited}`. `K` is the pick of the act that makes her own
+  lane: the store makes the lane's id from her and it, and the act's id
+  from her, the lane and it, so Auth keeps no id of either. The pick that
+  her first enter offered comes back at every enter. The op of the call,
   made here, is the id of the link that it makes, which `accounts-of`
   gives as `:link`."
   [client input]
   (guarded-write
    client :enter input #(.-d-enters ^Client %)
-   (fn [{:keys [account says email-hash code-hash own-lane making-uuid at]}]
+   (fn [{:keys [account says email-hash code-hash own-lane-pick at]}]
      (let [[provider subject] account
            ak (s/account-key provider subject)]
        (s/->EnterEvent (UUID/randomUUID) ak provider subject says email-hash code-hash
-                       own-lane making-uuid at)))))
+                       own-lane-pick at)))))
 
 (defn unlink
   "`{:account [provider subject] :link L :person P :at t}` gives
