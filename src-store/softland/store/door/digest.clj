@@ -17,11 +17,12 @@
 
   The content digest, `content-digest` and `content-hex`, is of what an
   act does: its version, its place, what it starts and what it ends, in
-  their one form (`softland.store.act/content`). Not its sender, her pick,
-  its lane, what it stands on or what she had seen (`R4/shapes.md`, line 4).
-  It is what a voice agrees to (law 53) and what a permission for one exact
-  act covers (law 29), so a voice counts for that act whoever sends it
-  (Q13). 32 bytes and not 16: its proposer chooses the content, and could
+  their one form, with an item that the act itself starts named by its
+  place in the act (`softland.store.act/content`). Not its sender, her
+  pick, its lane, what it stands on or what she had seen (`R4/shapes.md`,
+  line 4). It is what a voice agrees to (law 53) and what a permission for
+  one exact act covers (law 29), so a voice counts for that act whoever
+  sends it (Q13). 32 bytes and not 16: its proposer chooses the content, and could
   look for two contents of one digest, at about 2^64 tries for 16 bytes and
   2^128 for 32 (line 5).
 
@@ -95,8 +96,9 @@
 (defn content-hex
   "The content digest as hex text, as a voice's `:agrees-to` and a cover of
   one exact act hold it; nil where `content-digest` is. A maker makes it
-  before the act is sent, and before its sender is known; the gate makes the
-  same of the act that arrives, whoever sends it."
+  before the act is sent, with any sender, lane and pick in place of the
+  ones that will send it; the gate makes the same of the act that arrives,
+  whoever sends it."
   [x]
   (some-> (content-digest x) text/hex))
 

@@ -788,6 +788,10 @@
           :else [:no :store-key-not-known])
         (conform declared row x seen)))))
 
+(def ^:private id-leaves
+  "The leaves that hold an id of an item, an entity or a part."
+  #{:uuid :id})
+
 (defn- conform
   "The engine. `seen` is the count of each named shape that is around this
   place. The leaves and the nesting limits are this namespace's own,
@@ -795,12 +799,21 @@
   names none; the part that holds the place then gives its own. A shape
   that the engine does not know fits nothing.
 
+  When the map holds `::own-items`, a map from an id to a whole number, an
+  id that fits a leaf of `id-leaves` and is a key of it comes out as that
+  number (`content`). A `:value` is a leaf of its own, so nothing inside a
+  value is renamed.
+
   It can throw, for a thing that throws when it is read. `parse` and
   `has-shape?` turn each throw into a refusal."
   [declared shape x seen]
   (if (keyword? shape)
     (if-let [leaf (get leaves shape)]
-      (or (leaf x) [:no nil])
+      (let [[verdict normal :as got] (or (leaf x) [:no nil])
+            own (get declared ::own-items)]
+        (if (and own (= :ok verdict) (contains? id-leaves shape) (contains? own normal))
+          [:ok (get own normal)]
+          got))
       (let [times (inc (get seen shape 0))]
         (if (and (contains? declared shape) (<= times (get nesting shape 1)))
           (conform declared (get declared shape) x (assoc seen shape times))
@@ -1017,17 +1030,46 @@
   (try (parse* x)
        (catch Throwable _ {:refuse :malformed})))
 
+(defn- own-item-places
+  "The id of each item of x's own, made from its `:who`, `:lane` and
+  `:pick`, to its place in `:facts`; nil when those three make no act id or
+  `:facts` is no list."
+  [x]
+  (let [facts (get x :facts)]
+    (when (sequential? facts)
+      (when-let [act-id (ids/act-id (get x :who) (get x :lane) (get x :pick))]
+        (into {} (map-indexed (fn [i id] [id i])) (ids/item-ids act-id (count facts)))))))
+
 (defn content
   "What an act does, in its one form: its version, its place, what it
-  starts and what it ends (`content-parts`), as `parse` gives them; nil
-  when those four are no act's. The other parts of x are not read, so the
-  content of an act can be made before its sender, her pick or its lane is
-  known: a voice agrees to it whoever sends it (law 53, Q13). It holds no
-  rule that reads another part. It never throws."
+  starts and what it ends (`content-parts`), as `parse` gives them, with
+  each id of an item that the act itself starts written as its place in
+  `:facts`, a whole number; nil when those four are no act's. A voice
+  agrees to it, and a cover of one exact act names it (laws 29, 53).
+
+  Why the place (sitting 3, line 4; B1 of `R4/night/act-door-review.md`).
+  An item's id is made from the act's id, which is made from its sender,
+  its lane and her pick (R2). A voice agrees to an act whoever sends it
+  (law 53, Q13), and a refused act uses up its id, so a content that held
+  those ids would fit one sender with one pick, and a refusal of that one
+  act would end every voice given for it. So `content` reads `:who`,
+  `:lane` and `:pick` only to know the ids of the act's own items, and
+  holds none of the three: a proposer makes it with any sender, lane and
+  pick in place of the ones that will send it, and gets the digest that the
+  act will have whoever sends it. The act as she sends it keeps the ids
+  (R2). The core names an own item by its place too (`Id.inAct`).
+
+  Where the form holds an id, in an item's payload, a row's entity, the
+  place and `:ends`, an own item's id is renamed; a number stands where
+  the form takes only an id, so a content that names a place is never one
+  that names an id. Inside a value nothing is renamed: the store reads
+  nothing of a tool's value. It holds no rule that reads another part. It
+  never throws."
   [x]
   (try
     (when (plain-map? x)
       (let [parts (into [:parts] (filter (fn [[part]] (some #{part} content-parts))) (rest (get shapes :act)))
-            [verdict got] (conform (assoc shapes ::content parts) ::content (select-keys x content-parts) {})]
+            declared (assoc shapes ::content parts ::own-items (or (own-item-places x) {}))
+            [verdict got] (conform declared ::content (select-keys x content-parts) {})]
         (when (= :ok verdict) got)))
     (catch Throwable _ nil)))

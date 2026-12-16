@@ -174,7 +174,36 @@
          (digest/content-hex (assoc her-act :version 2))
          (alength ^bytes (digest/content-digest her-act))
          (= c (digest/content-hex (assoc her-act :ends [] :facts (list (first (:facts her-act))))))]))
-    [(vec (repeat 6 true)) (vec (repeat 4 false)) nil 32 true]]])
+    [(vec (repeat 6 true)) (vec (repeat 4 false)) nil 32 true]]
+
+   ["An item that the act itself starts is named in its content by its place in the act, not by its id (sitting 3, line 4): an owner act that seats Ben by the ownership it starts has one content digest from Asha with pick 2, from Asha with pick 3 and from Zed with pick 2, and its content names that ownership 0; a lend from a permission the same act gives names it 0 too. The act as she sends it keeps the hash id. Zed sending her facts as she wrote them has another content digest: that seat names no item of his act."
+    (fn []
+      (let [x (u 33)
+            state (u 34)
+            owner-act (fn [who pick]
+                        (let [own (ids/item-id (ids/act-id who lane pick) 0)]
+                          {:version 1 :who who :lane lane :pick pick :place [:fixed-path] :stands-on [x state]
+                           :facts [{:softland.store/ownership {:person :person.ben}}
+                                   {:softland.store/owner-state
+                                    {:seats [{:ownership x :person asha :weight 1} {:ownership own :person :person.ben :weight 1}]
+                                     :T 2 :counting :weights :signatures false
+                                     :voice {:dies-with-state true :taken-back true :lent false}
+                                     :stops-clock :any-taken-act-on-the-fixed-path}}]}))
+            lending (fn [who pick]
+                      (let [own (ids/item-id (ids/act-id who lane pick) 0)]
+                        (assoc her-act :who who :pick pick
+                               :facts [{:softland.store/given {:holder :person.ben :covers [:part :notes] :see true :from (u 30)}}
+                                       {:softland.store/lent {:holder (ids/party :agent (ids/agent-id who (u 7)))
+                                                              :covers [:part :notes] :see true :from own}}])))
+            a1 (owner-act asha (u 2))
+            seat-of (fn [x i] (get-in x [:facts 1 :softland.store/owner-state :seats i :ownership]))]
+        [(count (set (map digest/content-hex [a1 (owner-act asha (u 3)) (owner-act zed (u 2))])))
+         [(seat-of (act/content a1) 1) (seat-of (act/content a1) 0)]
+         (= (seat-of a1 1) (ids/item-id (ids/act-id asha lane (u 2)) 0))
+         (= (digest/content-hex a1) (digest/content-hex (assoc (owner-act zed (u 2)) :facts (:facts a1))))
+         (get-in (act/content (lending asha (u 2))) [:facts 1 :softland.store/lent :from])
+         (= (digest/content-hex (lending asha (u 2))) (digest/content-hex (lending asha (u 5))))]))
+    [1 [0 (u 33)] true false 0 true]]])
 
 ;; ---------------------------------------------------------------- the stamps
 
