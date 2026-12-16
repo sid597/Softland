@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Starts one session of run 5's first steps with settings for that session
+# alone: a question nobody answers is refused (denyInsteadOfPrompting), and
+# the folders it works in are among its working directories. Sid's own
+# settings are not changed. Made after run-4/track-s/launch; every worktree
+# it names exists already, so it makes none.
+#
+#   launch A2a|A2b|V            start the session
+#   launch A2a|A2b|V --print    show what would run, and start nothing
+#   launch A2b --wait [hours]   wait here until A2b can start, then start it
+#                               (checks every minute; gives up after 12
+#                               hours, or the hours given)
+#
+# A2a and V wait on nothing and can run at once, each in its own terminal.
+# A2b waits on two things: run-5/sitting-3-answers.md committed on main, and
+# a last commit on path2/act-door whose message begins "A2 part 1 done:".
+set -euo pipefail
+
+ROOT=/mnt/data/projects/Softland
+R5=src/proposal/waist1-machine-2026-12-15/run-5
+ACT_DOOR=/mnt/data/projects/Softland-path2-act-door
+VOICES=/mnt/data/projects/Softland-path2-voices
+CONFORM=/mnt/data/projects/Softland-path2-conformance
+
+usage() { echo "usage: launch A2a|A2b|V [--print]   or   launch A2b --wait [hours]" >&2; exit 2; }
+S="${1:-}"
+MODE="${2:-}"
+HOURS="${3:-12}"
+case "$MODE" in
+  ""|--print) [ $# -le 2 ] || usage ;;
+  --wait) [ "$S" = A2b ] && [[ "$HOURS" =~ ^[0-9]+$ ]] || usage ;;
+  *) usage ;;
+esac
+case "$S" in
+  A2a) MODEL=opus; EFFORT=xhigh; PROMPT=A2-act-door-changes.md;  PART=", part 1"; DIRS=("$ACT_DOOR") ;;
+  A2b) MODEL=opus; EFFORT=xhigh; PROMPT=A2-act-door-changes.md;  PART=", part 2"; DIRS=("$ACT_DOOR") ;;
+  V)   MODEL=opus; EFFORT=high;  PROMPT=V-voices-two-checks.md;  PART="";         DIRS=("$VOICES" "$CONFORM") ;;
+  *) usage ;;
+esac
+LINE="Read and execute $R5/$PROMPT$PART"
+cd "$ROOT"
+
+[ -f "$R5/$PROMPT" ] || { echo "missing prompt: $R5/$PROMPT" >&2; exit 1; }
+for d in "${DIRS[@]}"; do
+  [ -d "$d" ] || { echo "missing folder: $d" >&2; exit 1; }
+done
+
+# A2b waits on Sid's answers on main and on part 1's last commit.
+pending() {
+  WAITING=()
+  [ "$S" = A2b ] || return 0
+  git cat-file -e "main:$R5/sitting-3-answers.md" 2>/dev/null \
+    || WAITING+=("sitting-3-answers.md on main")
+  case "$(git log -1 --format=%s path2/act-door)" in
+    "A2 part 1 done:"*) ;;
+    *) WAITING+=("part 1's last commit on path2/act-door") ;;
+  esac
+}
+pending
+
+SETTINGS=$(python3 -c '
+import json, sys
+print(json.dumps({"permissions": {"defaultMode": "auto",
+                                  "denyInsteadOfPrompting": True,
+                                  "additionalDirectories": sys.argv[1:]}}))
+' "${DIRS[@]}")
+
+# --add-dir takes several folders, so it comes first: the next option ends it.
+CMD=(claude --add-dir "${DIRS[@]}" --model "$MODEL" --effort "$EFFORT"
+     --permission-mode auto -n "$S" --settings "$SETTINGS" "$LINE")
+
+if [ "$MODE" = --print ]; then
+  printf 'cd %s\n' "$ROOT"
+  printf 'claude'
+  for a in "${CMD[@]:1}"; do
+    case "$a" in -*) printf ' %s' "$a" ;; *) printf " '%s'" "$a" ;; esac
+  done
+  printf '\n'
+  if [ ${#WAITING[@]} -gt 0 ]; then
+    printf '\n%s would not start now. It waits on:\n' "$S"
+    printf '  %s\n' "${WAITING[@]}"
+  fi
+  exit 0
+fi
+
+if [ "$MODE" = --wait ]; then
+  deadline=$(( $(date +%s) + HOURS * 3600 ))
+  last=""
+  while [ ${#WAITING[@]} -gt 0 ]; do
+    if [ "${WAITING[*]}" != "$last" ]; then
+      echo "$(date +%H:%M) $S waits on: ${WAITING[*]}"
+      last="${WAITING[*]}"
+    fi
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "$(date +%H:%M) gave up after $HOURS h; $S not started" >&2
+      exit 1
+    fi
+    sleep 60
+    pending
+  done
+  printf '\a%s both are there; starting %s\n' "$(date +%H:%M)" "$S"
+fi
+
+if [ ${#WAITING[@]} -gt 0 ]; then
+  echo "$S waits on:" >&2
+  printf '  %s\n' "${WAITING[@]}" >&2
+  echo "To start it now and let it wait: launch $S --wait" >&2
+  exit 1
+fi
+
+exec "${CMD[@]}"
