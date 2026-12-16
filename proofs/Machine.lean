@@ -20,4 +20,8 @@ import Machine.Laws
 import Machine.LawsPairs
 import Machine.Edition2Pairs
 import Machine.Edition3Pairs
+import Machine.Edition4Pairs
+import Machine.Contract
+import Machine.Reached
+import Machine.NextAct
 import Machine.Proofs.LawsCheck

@@ -178,3 +178,61 @@ only; the runner widened the brief to allow this),
 `proofs/Machine/Proofs/Ed4/Reached_Proofs.lean`,
 `proofs/Machine/Proofs/Ed4/Invariants.lean`, this page. Nothing was staged
 or committed.
+
+## Round 2 (after the second mend, `b580ee4b`)
+
+The mender's changes to `Core.lean` left four places in `Contract.lean` whose
+copied text lagged the core. I brought each in line with the core under its
+own name:
+
+- `starterOk`, `.making`: now `makes t a started ln` (neon B12). So
+  `startBacked_eq` (by `rfl`) and `startBacked_iff` build again.
+  `starterOk_making` is **restated** over every `ln`.
+- `startBacked_eq`, `startBacked_iff` **restated**: their fourth conjunct is
+  now `st.holder != .everyone || st.kind == .given || st.kind == .narrowing`.
+  A give to everyone can be narrowed by its giver (neon B8, law 26).
+- `enderOk`, `.giverById`: now `x.heldBy a.sender.who` (neon B6). So
+  `endBacked_iff` builds again, its statement unchanged.
+- `refusedLive`, the contract's copy of the judge's first test: now with
+  `voiced := tBacked t a s.started s.sent (nowOf t s a₀)`. A voiced act skips
+  `namesHers` and D13's ends test (fable R3, neon B11). So `judge_eq` (by
+  `rfl`) builds again.
+- `refusedLive_eq_false_iff` **restated** to match: `tBacked … = true ∨
+  namesHers … = true`, and the `hiddenIsMissing` clause holds only where
+  `tBacked … = false`. Its proof is a case split on `hiddenIsMissing` and
+  `tBacked`.
+
+No other lemma was touched. Everything listed above still holds as marked.
+
+**The judge.** Run from `proofs/` after these edits,
+`timeout 900 lake build Machine.Contract Machine.Proofs.Ed4.Reached_Proofs Machine.Proofs.Ed4.Invariants Machine.Laws Machine.Edition4Pairs`
+printed `Build completed successfully (51 jobs).` This was a real rebuild:
+the Ed4 files were rebuilt against the new `Contract`. No proof in the Ed4
+files needed a change.
+
+**The seven stated invariants, by evaluation.**
+`proofs/.lake/scratch/contract5/inv7.lean` (`lake env lean`, no error) says
+each invariant as a `Bool`. The checks:
+
+- `startedIdsDiffer`
+- `everyEndedIdIsOfAStartedItemNotARow`
+- `everyStartedItemHasItsTakenAct`, by started id in the record's acts
+- `whatHangsHangsOnAnEarlierSource`
+- `everyReachedStateHasItsOwnersAsSaid`
+- `anOwnershipSitsBesideAnOwnerState`
+- `voicesSitInNoSlot`
+
+It ran them on every reached line within reach:
+
+- Edition4Pairs' base runs from the empty base: `rb first2` (2 acts),
+  `rb withWay` (4), `rb wayGone` (6).
+- `ReachedExamples`' `firstActs` base, under v3 and v5 (6 acts).
+- The lane-5 making plus a write after `firstActs`, under v3 and v5 (2 acts).
+
+Output: `true` for all seven on all seven lines. **None is shown false.** The
+histories are thin, and that limits what this shows. No reached lane in them
+holds a voice, a lend, a give or an ended row, so J's "not a row" clause, D
+and the voice invariant are barely exercised. Most of Edition4Pairs' lane
+guards run from hand-written states (`lane3`, `oldStart`), which are not
+reached, so I did not use them. `judgeReadsOnlyWhatSheSees` is not decidable
+as stated and was not evaluated.
