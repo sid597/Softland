@@ -285,11 +285,12 @@
         [(mapv #(first (:facts (:ok (act/parse (act :facts [%]))))) rows)
          (verdicts-of [(act :facts [{:e :n :k :t}]) (act :facts [{:e :n :k :t :v nil}])
                        (act :facts [{:e :n :k :t :v "x" :is :hide}]) (act :facts [{:e :n :k :t :v "x" :is :inherit}])
+                       (act :facts [{:e :n :k :t :v nil :is :hide}]) (act :facts [{:e :n :k :t :v nil :is :inherit}])
                        (act :facts [{:e :n :k :t :is :gone}])])]))
     [[{:e :n :k :t :v "x"} {:e :n :k :t :is :hide} {:e :n :k :t :is :inherit}
       {:e :n :k :t :v {:a [1 2]} :replaces (u 50)} {:e :n :k :t :is :hide :replaces (u 50)}]
      [:row-says-no-state :row-says-no-state :row-says-two-states :row-says-two-states
-      :row-slot-not-hide-or-inherit]]]
+      :row-says-two-states :row-says-two-states :row-slot-not-hide-or-inherit]]]
 
    ["a row's key is a plain key: one in the store's namespace is refused; a store key that names no kind is refused; a part that a row does not name is refused"
     (fn [] (verdicts-of [(act :facts [{:e :n :k :softland.store/title :v 1}])

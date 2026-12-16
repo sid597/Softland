@@ -503,8 +503,10 @@
   list of another edition can name the part.
 
   An `:optional` part can be absent or nil; the one form then holds nil for
-  it, or its `:default`, or, when it is `:left-out`, nothing. A part with
-  no `:reason` is refused `:malformed`. `:never` in place of a shape is a
+  it, or its `:default`, or, when it is `:left-out`, nothing. A part that
+  is also `:nil-kept` and that she gave as nil holds nil in the one form,
+  so that a rule can tell it from a part she left out. A part with no
+  `:reason` is refused `:malformed`. `:never` in place of a shape is a
   part that the thing does not carry at all: its reason says why.
 
   `[:entry kinds waits row]` is an entry of `:facts`: a map of one entry
@@ -540,12 +542,14 @@
 
    ;; A row's three states (law 38, Q11 row 1): a value, or the slot `:is`,
    ;; never both and never neither (the rules). `:replaces` names a row by
-   ;; its 16-byte id (law 39). A nil `:v` is no value.
+   ;; its 16-byte id (law 39). A nil `:v` is no value; a row that gives
+   ;; `:v` nil and the slot says two states, and is not read as the slot
+   ;; alone (B9 of `R4/night/act-door-review.md`).
    :row
    [:parts
     [:e        :id]
     [:k        :plain-key                {:reason :row-key-in-the-stores-namespace}]
-    [:v        :value                    {:optional true :left-out true}]
+    [:v        :value                    {:optional true :left-out true :nil-kept true}]
     [:is       [:enum :hide :inherit]    {:optional true :left-out true :reason :row-slot-not-hide-or-inherit}]
     [:replaces :uuid                     {:optional true :left-out true :reason :replaces-not-16-bytes}]
     [:digest   :never                    {:reason :waits-for-a-later-edition}]]
@@ -740,6 +744,7 @@
                  (nil? given)
                  (cond
                    (not (:optional opts)) (reduced [:no (:absent opts reason)])
+                   (and (:nil-kept opts) (contains? x part)) [:ok (assoc out part nil)]
                    (:left-out opts) [:ok out]
                    :else [:ok (assoc out part (:default opts))])
 
@@ -917,8 +922,9 @@
    :does-something
    (fn [act] (or (seq (:facts act)) (seq (:ends act))))
 
+   ;; A nil `:v` is no value, though it is there (`:nil-kept`).
    :each-row-says-a-state
-   (fn [act] (every? (fn [r] (or (contains? r :v) (contains? r :is))) (filter row? (:facts act))))
+   (fn [act] (every? (fn [r] (or (some? (:v r)) (contains? r :is))) (filter row? (:facts act))))
 
    :each-row-says-one-state
    (fn [act] (not-any? (fn [r] (and (contains? r :v) (contains? r :is))) (filter row? (:facts act))))
