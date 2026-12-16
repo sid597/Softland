@@ -164,7 +164,7 @@ def starterOk (t : Table) (a : Act) (started : List Item) (sent : List Sent)
    | .door => a.sender.who == .system
    | .nobody => false
    | .making =>
-     makes t a started && (a.starts.filter (fun x => x.kind == .lane)).length == 1 &&
+     makes t a started ln && (a.starts.filter (fun x => x.kind == .lane)).length == 1 &&
        (match statesOf a with
         | [os] => os.seats.length == 1
         | _ => false)
@@ -210,7 +210,8 @@ theorem startBacked_eq {t : Table} {a : Act} {started : List Item} {sent : List 
     {roots : List (Id × Nat)} {ln : LineOf} :
     startBacked t a started sent ended now si st outside roots ln =
       ((!(t.entry st.kind).baseOnly || inBase t started ln) && shapeOk t st &&
-        namingOk t a started st si ln && (st.holder != .everyone || st.kind == .given) &&
+        namingOk t a started st si ln &&
+        (st.holder != .everyone || st.kind == .given || st.kind == .narrowing) &&
         payloadOk t a started ended si st ln &&
         starterOk t a started sent ended now si st outside roots ln) := rfl
 
@@ -222,7 +223,7 @@ theorem startBacked_iff {t : Table} {a : Act} {started : List Item} {sent : List
     startBacked t a started sent ended now si st outside roots ln = true ↔
       (!(t.entry st.kind).baseOnly || inBase t started ln) = true ∧ shapeOk t st = true ∧
         namingOk t a started st si ln = true ∧
-        (st.holder != .everyone || st.kind == .given) = true ∧
+        (st.holder != .everyone || st.kind == .given || st.kind == .narrowing) = true ∧
         payloadOk t a started ended si st ln = true ∧
         starterOk t a started sent ended now si st outside roots ln = true := by
   rw [startBacked_eq]; simp only [Bool.and_eq_true, and_assoc]
@@ -349,10 +350,10 @@ theorem starterOk_nobody {t : Table} {a : Act} {started : List Item} {sent : Lis
 
 theorem starterOk_making {t : Table} {a : Act} {started : List Item} {sent : List Sent}
     {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
-    {roots : List (Id × Nat)}
+    {roots : List (Id × Nat)} {ln : LineOf}
     (hc : codeStarter t st.kind (t.entry st.kind).startedBy = .making) :
-    starterOk t a started sent ended now si st outside roots =
-      (makes t a started && (a.starts.filter (fun x => x.kind == .lane)).length == 1 &&
+    starterOk t a started sent ended now si st outside roots ln =
+      (makes t a started ln && (a.starts.filter (fun x => x.kind == .lane)).length == 1 &&
         (match statesOf a with
          | [os] => os.seats.length == 1
          | _ => false)) := by
@@ -370,7 +371,7 @@ def enderOk (t : Table) (a : Act) (started : List Item) (sent : List Sent) (ende
   | .giverById =>
     it.src.any (fun g =>
       a.standsOn.contains g &&
-        (find started g).any (fun x => x.holder == a.sender.who) && stands started ended g)
+        (find started g).any (fun x => x.heldBy a.sender.who) && stands started ended g)
   | .giverByName =>
     it.src.any (fun g => (find started g).any (fun x => x.holder == a.sender.who)) &&
       started.any (fun r =>
@@ -747,13 +748,15 @@ def outsideOf (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : List Id
 def refusedLive (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : Bool :=
   let a := t.idsOf a₀
   let outside := outsideOf t base s a₀
-  !liveWith t.staleInLive a s.started s.ended outside || !namesHers s a outside ||
+  -- (after the read: fable R3, neon B11) an act the owners' voices pass
+  let voiced := tBacked t a s.started s.sent (nowOf t s a₀)
+  !liveWith t.staleInLive a s.started s.ended outside || (!voiced && !namesHers s a outside) ||
     !a.standsOn.all (fun i => (find s.started i).all (fun it =>
       it.kind != .voice || it.holder == a.sender.who ||
         (match it.payload with
          | .names c _ => c == contentOf a
          | _ => false))) ||
-    (t.hiddenIsMissing &&
+    (t.hiddenIsMissing && !voiced &&
       !a.ends.all (fun e => (find s.started e).all (namesSee s a)))
 
 /-- The judge's second test. -/
@@ -849,19 +852,18 @@ theorem judge_refused_rule_iff {t : Table} {base : BaseRecord} {s : State} {a : 
 theorem refusedLive_eq_false_iff {t : Table} {base : BaseRecord} {s : State} {a : Act} :
     refusedLive t base s a = false ↔
       liveWith t.staleInLive (t.idsOf a) s.started s.ended (outsideOf t base s a) = true ∧
-      namesHers s (t.idsOf a) (outsideOf t base s a) = true ∧
+      (tBacked t (t.idsOf a) s.started s.sent (nowOf t s a) = true ∨
+        namesHers s (t.idsOf a) (outsideOf t base s a) = true) ∧
       (∀ i ∈ a.standsOn, (find s.started i).all (fun it =>
         it.kind != .voice || it.holder == a.sender.who ||
           (match it.payload with
            | .names c _ => c == contentOf (t.idsOf a)
            | _ => false)) = true) ∧
-      (t.hiddenIsMissing = true →
+      (t.hiddenIsMissing = true → tBacked t (t.idsOf a) s.started s.sent (nowOf t s a) = false →
         ∀ e ∈ a.ends, (find s.started e).all (namesSee s (t.idsOf a)) = true) := by
   simp only [refusedLive, idsOf_standsOn, idsOf_ends, idsOf_sender]
-  cases t.hiddenIsMissing <;>
-    simp only [Bool.or_eq_false_iff, Bool.not_eq_false', List.all_eq_true, Bool.false_and,
-      Bool.true_and, Bool.false_eq_true, forall_const, and_true, and_assoc, Bool.not_eq_true,
-      false_implies, true_implies]
+  cases t.hiddenIsMissing <;> cases tBacked t (t.idsOf a) s.started s.sent (nowOf t s a) <;>
+    simp [List.all_eq_true, and_assoc]
 
 /-- What a taken act has passed: every test of `liveWith`, and `Backed` on the
 act with the ids the gate makes. -/
