@@ -36,6 +36,45 @@
   (when (and (string? x) (= (* 2 (long n)) (count x)) (re-matches #"[0-9a-f]*" x))
     (.parseHex (HexFormat/of) ^String x)))
 
+(def ^:private small-order-ys
+  "The y of each point of Ed25519 of small order, 32 bytes little-endian
+  with the sign bit clear: 0, 1, the prime p less one, the two y of the
+  points of order 8, and p and p + 1, which name 0 and 1 past the prime
+  (libsodium's list, `has_small_order`). The eight points of small order
+  have these y and no others.
+
+  Why. With a public key of small order, a signature can be made without
+  the private key: for the key 01 and 31 zero bytes, the identity, the key's
+  own 32 bytes and 32 zero bytes are a signature that holds for every
+  digest, and the JDK takes the key (B7 of `R4/night/act-door-review.md`). No key that a
+  key generator makes is of small order."
+  (mapv #(.parseHex (HexFormat/of) ^String %)
+        ["0000000000000000000000000000000000000000000000000000000000000000"
+         "0100000000000000000000000000000000000000000000000000000000000000"
+         "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+         "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05"
+         "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"
+         "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+         "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"]))
+
+(defn- small-order?
+  "True for the 32 bytes of an Ed25519 public key whose y, with the sign bit
+  left out, is one of `small-order-ys`."
+  [^bytes public]
+  (let [y (Arrays/copyOf public 32)]
+    (aset-byte y 31 (unchecked-byte (bit-and 0x7f (aget y 31))))
+    (boolean (some #(Arrays/equals y ^bytes %) small-order-ys))))
+
+(defn ed25519-public-key?
+  "True for a lower-case hex text of 32 bytes that is no public key of small
+  order: the form of an Ed25519 key's `:public`
+  (`softland.store.act`, `:key-hex`). It does not decode the point, so a
+  text of 32 bytes that names no point of the curve is taken: no signature
+  holds for such a key. It never throws."
+  [x]
+  (boolean (when-let [b (try (bytes-of x 32) (catch Throwable _ nil))]
+             (not (small-order? b)))))
+
 (defn- ed25519-key
   ^PublicKey [^bytes public]
   (.generatePublic (KeyFactory/getInstance "Ed25519")
@@ -47,8 +86,9 @@
   "nil when `signature` is a signature over `digest` by `key`; or the word of
   what is wrong: `:scheme-not-known` for a key of a scheme that edition 1
   does not know, `:key-malformed` for a public key that is not one of its
-  scheme, `:signature-does-not-hold` for any other key, any other digest
-  or bytes that are no signature.
+  scheme or is of small order (`ed25519-public-key?`),
+  `:signature-does-not-hold` for any other key, any other digest or bytes
+  that are no signature.
 
   `key` is the key's payload, `{:scheme :public}`. `digest` is law 54's, 32
   bytes. `signature` is her signature, `{:key :bytes}`; its `:key` is the
@@ -63,7 +103,7 @@
         (let [public-bytes (bytes-of public (:public-bytes sizes))
               signature-bytes (bytes-of (:bytes signature) (:signature-bytes sizes))]
           (cond
-            (nil? public-bytes) :key-malformed
+            (or (nil? public-bytes) (small-order? public-bytes)) :key-malformed
             (not (and (bytes? digest) (= 32 (alength ^bytes digest)) signature-bytes))
             :signature-does-not-hold
             :else

@@ -29,7 +29,8 @@
   rows, and items of the store's own kinds. What it ends is a list of item
   ids, `:ends`. An item's id is a hash of the act's id and its index in
   `:facts` (R2), made and never sent."
-  (:require [softland.store.door.ids :as ids])
+  (:require [softland.store.door.ids :as ids]
+            [softland.store.door.signature :as signature])
   (:import [clojure.lang BigInt]
            [java.math BigDecimal BigInteger]
            [java.util ArrayList]))
@@ -701,8 +702,10 @@
    :borrower-party (fn [x] (when (borrower? x) [:ok x]))
    ;; 32 bytes as 64 lower-case hex digits: a content digest.
    :digest-hex (fn [x] (when (and (string? x) (= 64 (count x)) (re-matches hex-pattern x)) [:ok x]))
-   ;; An Ed25519 public key: 32 bytes, 64 hex digits (RFC 8032).
-   :key-hex    (fn [x] (when (and (string? x) (= 64 (count x)) (re-matches hex-pattern x)) [:ok x]))
+   ;; An Ed25519 public key: 32 bytes, 64 hex digits (RFC 8032), and no
+   ;; key of small order, for which a signature can be made without the
+   ;; private key (`softland.store.door.signature/ed25519-public-key?`).
+   :key-hex    (fn [x] (when (signature/ed25519-public-key? x) [:ok x]))
    ;; A run of bytes of any scheme, up to 512 of them: a signature.
    :hex        (fn [x] (when (and (string? x) (<= 2 (count x) 1024) (re-matches hex-pattern x)) [:ok x]))})
 

@@ -414,6 +414,28 @@
     [nil :signature-does-not-hold :signature-does-not-hold :signature-does-not-hold nil
      :scheme-not-known :key-malformed :signature-does-not-hold :signature-does-not-hold]]
 
+   ["A key of small order is no key: the fourteen texts of 32 bytes whose y, with the sign bit 0 or 1, is the y of one of Ed25519's eight points of small order, or one of the two such y past the field's prime, are refused by the act's form in a key, and the check of a signature says :key-malformed for each; for the key 01 and 31 zero bytes, one signature no longer holds for every digest. A key of the JDK is taken."
+    (fn []
+      (let [small ["0000000000000000000000000000000000000000000000000000000000000000"
+                   "0100000000000000000000000000000000000000000000000000000000000000"
+                   "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05"
+                   "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"
+                   "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+                   "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+                   "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"]
+            with-sign (fn [^String h] (str (subs h 0 62) (format "%02x" (bit-or 0x80 (Integer/parseInt (subs h 62) 16)))))
+            keys (mapv (fn [h] {:scheme :ed25519 :public h}) (concat small (map with-sign small)))
+            in-a-key (fn [k] (:refuse (act/parse (assoc her-act :lane ids/base-lane :place [:person asha]
+                                                        :facts [{:softland.store/key k}])) :ok))
+            identity-key (first (drop 1 keys))
+            zeros-sig {:key (u 71) :bytes (str (:public identity-key) (apply str (repeat 64 "0")))}]
+        [(set (map in-a-key keys))
+         (set (map #(signature/fault % (digest/digest her-act) zeros-sig) keys))
+         (mapv #(signature/fault identity-key (digest/digest %) zeros-sig)
+               [her-act (assoc her-act :pick (u 9)) (assoc her-act :facts [{:softland.store/i-am-here {}}] :place [:fixed-path])])
+         (in-a-key public-1)]))
+    [#{:payload-not-of-its-kind} #{:key-malformed} [:key-malformed :key-malformed :key-malformed] :ok]]
+
    ["a key's public bytes, as her tool records them, are the 32 bytes of RFC 8032 as hex, and the act's form takes them in a key"
     (fn [] [(count (:public public-1))
             (contains? (act/parse (assoc her-act :lane ids/base-lane :place [:person asha] :facts [{:softland.store/key public-1}])) :ok)])
