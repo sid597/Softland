@@ -380,6 +380,7 @@ def main():
         "made_from": {"commit": made.get("commit"), "by": "src/proposal/waist1-laws-graph-2026-12-16/part-2/make/view.py", "graph": "part-1/graph.mira.jsonld"},
         "lanes": LANES,
         "unit": {"kind": "Law", "label": "law"},
+        "group": {"label": "section", "plural": "sections"},
         "overview": {"kind": "SectionQuestion", "label": "Sections of the laws"},
         "groups": groups,
         "kinds": KINDS,
