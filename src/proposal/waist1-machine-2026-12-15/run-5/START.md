@@ -599,3 +599,27 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   store's two pages differ (`first_act.clj` on the old fields, the
   lane's open, settings with no number, a hand held by everyone,
   `:because-of`): the store sessions' finding, reported.
+- 20:30 Build C's round 2 returned (`C-round2.md`; 20:24 to 20:30;
+  commit `6872e21e`; worktree clean; one python one-liner on its proof
+  file, rule 11; one `rm -f` refused before it ran). As it reports:
+  sentence 4 0 before and after under both tables; proof 17 of 17, 51
+  reds; a closed lane takes any voice and the narrowing of a permission
+  (K293, K341, K321); `voices/used-by` names the voices a taken act uses
+  up (law 53), for the step to call; "voice on nothing" done. For a
+  third round: K319, the deploy stamp, F1. The runner pins C at
+  `6872e21e` (`528d6091` in the conformance worktree). Started: the
+  harness's round 4 (opus, high; the step calls C's and B's `used-by`,
+  `voice-counts?` in the machine's naming; page `harness-4.md`).
+- 20:34 Neon's check returned (agy, 19:52 to 20:34, exit 0;
+  `check-neon-4.md`, 3,175 lines; scratch `proofs/.lake/scratch/neon-4/`).
+  `agy usage` after: Gemini's week 4% (5% before). As it counts: 54
+  statements read (59 names, 5 of them helper definitions); weak 22, all
+  checked in Lean (40.7%; target under 20%, missed), 17 of them already
+  proved in stage 3; core wrong 2, both checked in Lean (U's two, by two
+  causes it calls new: `countFor`/`liveRows` lets a hidden `:replaces`
+  write drop a blind writer's count, and `actRoot` reads
+  `(stood a started).head?` across parts); settled 5; holds 25, by hand.
+  By section of the 24 breaks: D 9, B 4, A 2, E 2, F 2, G 2, U 2, T 1,
+  H 1. To spend less (Sid, 19:54), the runner sends the returns after neon
+  to three fresh sessions, not nine: A+B+F+G, D, E+H+T+U (each section's
+  report its own), then one prover for each of the three.
