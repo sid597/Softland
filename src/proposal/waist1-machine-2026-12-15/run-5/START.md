@@ -587,3 +587,15 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   used voice placed in C, which holds voices, by `builds-lists.md`'s
   placing: the runner's call). B, D, E and F take no round 2: the step
   shows no difference of theirs.
+- 20:25 The forms returned (`forms.md`, 100 lines; 20:20 to 20:25; all
+  worked by hand, none in Lean). `path2/act-door` read at `c65e9157`.
+  As it reports: 38 fields of `Act` the core reads; against `act.clj`
+  and against `shapes.md` alike 18 kept, 15 kept otherwise, 5 not kept;
+  55 laws statable, 4 not (8, 14, 15, 41). New gap V1: the core's
+  `Kind.vault`, the base's first acts 5 and 6, has no kind in `act.clj`.
+  Runner's check: `Reached.lean:461` starts `kind := .vault`; `git show
+  c65e9157:src-store/softland/store/act.clj | grep -i vault`: nothing;
+  `grep -c ':deploy'`: 0. Closed since run 4: G1, D1, D2, D3. The
+  store's two pages differ (`first_act.clj` on the old fields, the
+  lane's open, settings with no number, a hand held by everyone,
+  `:because-of`): the store sessions' finding, reported.
