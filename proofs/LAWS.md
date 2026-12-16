@@ -14,6 +14,9 @@ which sorted every point that run 2 left for him into fifteen questions.
 Changed once more on 15 December in a fifth pass, from his replies to the
 two points that run 3 left for him
 ([replies-after-run-3.md](../src/proposal/waist1-machine-2026-12-15/run-3/replies-after-run-3.md)).
+Changed on 16 December in a sixth pass, from his answers at a third sitting
+([sitting-3-answers.md](../src/proposal/waist1-machine-2026-12-15/run-5/sitting-3-answers.md)),
+on the stored form before the first kept act.
 Waist 1 is what the compiled code holds whatever any data says. Waist 2, what the base holds on day one as data, is not
 on this page: Sid deferred it on 14 December.
 
@@ -45,15 +48,20 @@ on each law names what stands behind it:
   listed at the end with his words;
 - **R n** is his reply n after run 3 (15 December), listed at the end with
   his words;
-- **forced** is a line of the fourth or fifth pass that other laws or his
-  answers leave one way. A session wrote it, and it is his to stop. The end
-  of this page lists them.
+- **3rd** is his third sitting (16 December). **3rd A**, **3rd B** and
+  **3rd C** are his three answers there. **3rd line n** is one of seven
+  lines that were put to him with no choice to make, as forced or as a
+  default; he let each stand, and each is his to turn. The end of this page
+  lists them with his words;
+- **forced** is a line of the fourth, fifth or sixth pass that other laws or
+  his answers leave one way. A session wrote it, and it is his to stop. The
+  end of this page lists them.
 
 **Numbers.** A law keeps the number it had in the first writing. Law 10 is
 removed and its number is not reused. Law 52 was added in the second pass and
 sits in section D. Laws 53 to 58 were added in the third pass and sit in
 sections B, D, F, G and J. Laws 59 and 60 were added in the fourth pass and
-sit in sections B and F. The fifth pass added no law.
+sit in sections B and F. The fifth and sixth passes added no law.
 
 Nothing here is built. Section L says what is not proved and what is not
 verified.
@@ -163,9 +171,10 @@ Added in the fourth pass:
 ## D. Owners — the fixed path
 
 16. Only a person is an owner. She must have signed in first; the base's first
-    owner, named at deploy (law 23), is the one exception. In the base, and in
-    a lane that has opted in to signatures, she must hold a key when she is
-    seated. *(FP5, lock 6, list, Q14)*
+    owner, named at deploy (law 23), is the one exception: she adds her first
+    key and is seated at deploy, before the base holds a sign-in way. In the
+    base, and in a lane that has opted in to signatures, she must hold a key
+    when she is seated. *(FP5, lock 6, list, Q14, 3rd B)*
 17. Each owner's voice has a weight of at least 1, and each lane has a number
     T of at least 1. Two acts pass only when the voices behind them reach T:
     *(lock 3, call 1)*
@@ -210,11 +219,14 @@ Added in the fourth pass:
     sign-in check and, where signatures are on, the signature check still
     apply. *(lock 3, list, list 3, answer 6)*
 20. Closing takes T. A closed lane stays readable, and still takes acts that
-    only take away: the ending of a permission and the erasing of bytes beside
-    the line, with the voices that an erase by T needs (law 47). Removal by
-    silence (law 21) still works in it, and its owners may still switch the
-    silence timer on, by T; nothing else changes its owners. The base never
-    closes. *(lock 3, S72, S50, call 8, answer 12, Q15)*
+    only take away: the ending or the narrowing of a permission and the
+    erasing of bytes beside the line, with the voices that an erase by T
+    needs (law 47). Removal by silence (law 21) still works in it, and its
+    owners may still switch the silence timer on, by T; nothing else changes
+    its owners. A closed lane takes any voice: a voice by itself changes
+    nothing, and the act it is for is what is judged when it lands. The base
+    never closes. *(lock 3, S72, S50, call 8, answer 12, Q15, 3rd line 6,
+    forced)*
 21. By T, a lane's owners may switch on a silence timer with a set time. It is
     off by default. *(lock 4, FP6, call 3, list, answer 2, list 3, stated)*
     - Any one owner may challenge another. Nobody else may. A challenge
@@ -241,9 +253,17 @@ Added in the fourth pass:
     that piece, given by T. It is ended by its holder or, by default, by any
     one of the base's owners (law 52); law 28 does not reach it (law 56).
     *(lock 3, S45, answer 4, Q3, Q16)*
-23. Whoever deploys names the base's first owner, with her key. `:system` owns
-    nothing and holds nothing; it is only the name the software writes under,
-    and it never writes a fact into a part. *(FP9, S71, list)*
+23. Whoever deploys names the base's first owner, with her key. She sends the
+    base's first acts herself, at deploy: her first key, unsigned as any
+    first key is (law 32), and then her seat and the base's first owner
+    state, signed with that key. Until the base's policy first holds a sign-in
+    way, her acts in the base carry a sign-in outcome that names the deploy
+    in place of a sign-in way (law 31). The gate takes that outcome only in
+    the base, only from the base's first owner, and only until its policy has
+    ever held a sign-in way: once one is added, the deploy's outcome is
+    refused for good. `:system` owns nothing and
+    holds nothing; it is only the name the software writes under, and it
+    never writes a fact into a part. *(FP9, S71, list, 3rd B)*
 
 Added in the second pass:
 
@@ -263,8 +283,10 @@ Added in the third pass:
 
 53. Every act that takes T passes in one way. *(answer 1, stated)*
     - A voice is an act of its own, by one owner. It lands before the act it
-      is for, and says what she agrees to: which act, with what content. An
-      act is judged once (law 2), so it cannot wait for voices.
+      is for, and says what she agrees to: which act, with what content.
+      Inside that content an act's own items are named by their place in the
+      act, so the content holds neither its sender nor her pick. An act is
+      judged once (law 2), so it cannot wait for voices. *(3rd line 4)*
     - The act itself lands after. It is taken only if the live voices that
       name it reach T, or the lower number of law 21 for a removal by
       silence.
@@ -298,7 +320,10 @@ Added in the third pass:
 24. A permission comes only from someone who holds it. Nobody raises her own
     standing. Passing a right to another person needs the right to give it,
     which a permission carries or not; lending what one holds to one's own
-    agent or run (law 60) comes with holding it. *(S29, S31, Nov 3, Q5)*
+    agent or run (law 60) comes with holding it. The right to give reaches
+    named parties. Giving to everyone is apart from it: until a permission
+    can carry that, only an owner gives to everyone.
+    *(S29, S31, Nov 3, Q5, 3rd line 7)*
 25. What is lent only narrows, is capped by what its lenders hold now, and
     falls when a lender ends. Agents, runs and stored reactions only borrow.
     What a borrower passes on is lent from her borrow. Nothing lent can end
@@ -334,7 +359,9 @@ Added in the third pass:
     permission by itself; those are ended by acts of their own.
     *(lock 6, list, list 3)*
 31. A provider's token or an email never enters a line. Only the outcome does:
-    person id, which verifier, base point. *(lock 6)*
+    the id of who signed in, which verifier, base point. An act sent at
+    deploy names the deploy in place of a verifier (law 23).
+    *(lock 6, 3rd B, forced)*
 32. A key signature, checked by fixed code, is required for every act on the
     fixed path (a voice, an "I am here" and a challenge among them) in the
     base, and in lanes that opt in, which takes T (law 17), and for every act
@@ -356,10 +383,10 @@ Added in the third pass:
     and not parts, so law 28 does not reach them. *(answer 4, stated)*
     - Only a person adds a key for herself. What more that takes is a rule of
       the base, as data. Until stored rules run, the code's default is: her
-      first key by signing in, and any further key signed by a key she
-      already has. A person who holds no key may add a new first key once the
+      first key by signing in (the base's first owner's at deploy, law 23),
+      and any further key signed by a key she already has. A person who holds no key may add a new first key once the
       base's owners allow it, by T; a key she set aside in advance needs
-      nobody. *(Q14)*
+      nobody. *(Q14, 3rd B)*
     - A key is revoked by its person, or by the base's owners by T.
 
 Added in the fourth pass:
@@ -409,9 +436,11 @@ Added in the fourth pass:
     holds this default only until stored rules run. Without `:replaces`, both
     writes are kept and the conflict is raised, to the part's readers only;
     which one shows as newest is worked out at read, as a default that can
-    change. `:based-on` is kept on every act, points inside the part, and a
-    read can give it back. The code does not check it, and a part's rule may
-    read it. *(lock 10, 27 Nov, 13 Oct, list, answer 3, list 3)*
+    change. `:based-on` is kept on every act, and a read can give it
+    back. It is a map from an id to a whole number and holds nothing else;
+    what an id names and what a number counts is the tool's. The code checks
+    that form and holds it against nothing, and a part's rule may read it.
+    *(lock 10, 27 Nov, 13 Oct, list, answer 3, list 3, 3rd line 2)*
 40. A refused act is read by its sender, the lane's owners and, for an
     agent's act, the person whose agent it is (law 60), and by nobody else.
     Her receipt shows no hidden count, and she can raise it.
@@ -420,8 +449,10 @@ Added in the fourth pass:
 Added in the third pass:
 
 57. An act has one place: one part of its lane or the lane's fixed path,
-    and in the base also the base's policy or one person's keys. Each is
-    judged at its own place. *(answer 5, Q2)*
+    and in the base also the base's policy or one person's record, which
+    holds her keys (law 56), whose agents are hers (law 60) and her right to
+    make lanes (law 55). Each is judged at its own place.
+    *(answer 5, Q2, forced)*
 
 ## H. Reactions
 
@@ -462,10 +493,11 @@ Added in the third pass:
     resend by the same sender, and the time is data.
     *(lock 9, list, list 3)*
 47. The writer can erase her own bytes, and the lane's owners can erase
-    anyone's by T (law 52). The writer of bytes that an agent or a run
-    uploaded is the person at the root of its lend. The digest stays. Erasing
-    one hold never removes another, in another part or in another lane.
-    *(lock 9, call 7, list 3)*
+    anyone's by T (law 52). The writer of bytes that an agent uploaded is the
+    person whose agent it is (law 60); of bytes that a run uploaded, the
+    person at the root of its lend. The digest stays. Erasing one hold never
+    removes another, in another part or in another lane.
+    *(lock 9, call 7, list 3, 3rd A)*
 48. Two stores can erase: this one and the email vault. Nothing else can. A
     person erases her own entry in the vault, and the base's owners can erase
     another's by T. *(locks 6, 9, call 7)*
@@ -473,8 +505,11 @@ Added in the third pass:
 ## J. Limits
 
 49. The code holds ceilings on one act and one turn. The door turns a flood
-    away before the depot, and what it turns away is not an act.
-    *(as built, lock 9, list)*
+    away before the depot, and what it turns away is not an act. The ceilings
+    on one act are set so that the door's work on one thing is about a tenth
+    of a second. A ceiling is raised by a new release of the code, and is
+    never lowered while an edition that took more is read.
+    *(as built, lock 9, list, 3rd line 3)*
 50. Any one owner sets the lane's limits, under a cap from the base's policy
     (law 52). The limit in force is the lower of the lane's limit and the
     base's cap at the point the act is judged at. A setting above the cap is
@@ -521,6 +556,13 @@ Added in the third pass:
   is never taken over (law 55, Q8).
 - 20–21 and 26–28 Nov: a permission for one exact act, and everyone as a
   holder (Q11).
+- 26–28 Nov (entry 3): inviting named people is apart from publishing to
+  everyone, his option b (law 24, 3rd line 7).
+- 6 Oct (entries 11 and 12): `:based-on` is a map from a fact id to a carried
+  stamp, a whole number. The sixth pass reads the key as any id, and the
+  number as whatever its tool counts (law 39, 3rd line 2).
+- 13 Oct (entry 4): a copy of the base's rows on every task, for those who
+  read the base. It is built after the first build (3rd C2).
 
 **Retired:**
 
@@ -554,6 +596,10 @@ Added in the third pass:
   agent's lend in the base (law 55, Q6).
 - Law 43: an agent's acts count against the person whose agent it is, not
   the person at the root of the lend (Q12).
+- Law 47: the writer of bytes that an agent uploaded is the person whose
+  agent it is, not the person at the root of its lend (3rd A).
+- Law 39's "points inside the part" is dropped: the code never checked it
+  (3rd line 2).
 - F1 gains two erasable stores beside the lines.
 - S46 stands as it was: law 10, which narrowed it, is removed.
 - Lock 3's five acts are one owner act and the close (call 1).
@@ -568,8 +614,9 @@ Added in the third pass:
 - **Waist 2.**
 - **Inside the Path-2 calls, which are answered** (answers 8 to 11,
   [../NOW.md](../NOW.md)):
-  - the number of tasks. Rama cannot change it after launch. Brief H takes it
-    from Rama's guidance and shows it to Sid before launch;
+  - the number of tasks: 32, as a setting of the launch (3rd C1). Rama cannot
+    change it after launch; the road to another number is a second run into
+    a new module;
   - how a lane changes its speed after it is made (28 Nov, not built);
   - a root in the policy with a proof on the act, in place of each task
     holding the people's standing and keys, as a later edition.
@@ -613,9 +660,24 @@ Added in the third pass:
     officer (Q3);
   - whether a release is a value of a lend or a kind of its own (law 45);
   - whose count a run's or a stored reaction's acts go to when the person at
-    the root of its lend is not the one it acts for, and whose bytes an
-    agent uploaded (laws 43, 47; Q12 settled it for an agent's count and
-    refusals).
+    the root of its lend is not the one it acts for (law 43; Q12 settled it
+    for an agent's count and refusals, and 3rd A for an agent's bytes).
+- **Later, from the sixth pass.** Each is due before a second person, can be
+  designed now, and is listed with what it waits on in
+  [later.md](../src/proposal/waist1-machine-2026-12-15/run-5/later.md):
+  - the size of one act as a number of the base and of a lane (laws 9, 49,
+    50). The first list of fields has one word for what a limit counts,
+    items started. When the numbers arrive, the code's ceiling is raised in
+    that release and the number of law 49 becomes the base's default;
+  - the place in a permission that lets someone who is not an owner give to
+    everyone (law 24), once the machine holds a party that is everyone;
+  - the copy of the base's rows on every task, for readers (13 Oct);
+  - a piece of the policy by which the base's owners hold a rules edition
+    back. Today a new edition applies when its code is deployed;
+  - the stored form of a hold on bytes: it keeps its act's sender and what
+    the act stood on, and who may erase alone is read from those (law 47);
+  - a door's signature on a record, and a void by T, before a second program
+    appends to a depot (law 58).
 - **Not proved yet:** weights, the two after-state rules, parts, and every
   change of the second pass. The math so far covers equal voices and removal
   only, on toy models ([MATH-ARC.md](MATH-ARC.md), T11). In the second pass
@@ -877,3 +939,67 @@ and one wording that held no pick (K250). His replies are kept whole in
   and the policy can hold two persons for one agent. Both are on the list
   for the core's next edition
   ([next-edition.md](../src/proposal/waist1-machine-2026-12-15/run-3/next-edition.md)).
+
+## The sixth pass, 16 December
+
+Eleven questions on the stored form stood before the first kept act
+([START-sitting-3.md](../src/proposal/waist1-machine-2026-12-15/run-5/START-sitting-3.md)).
+His words are kept beside what he was shown in
+[sitting-3-answers.md](../src/proposal/waist1-machine-2026-12-15/run-5/sitting-3-answers.md).
+
+| | What he chose, or let stand | His words | Laws |
+|---|---|---|---|
+| 3rd A | The writer of bytes that an agent uploads is the person whose agent it is (K318) | "person" | 47 |
+| 3rd B | Road (b): the base's first owner sends its first acts herself, at deploy | "road b" | 16, 23, 31, 56 |
+| 3rd C1 | 32 tasks | "c1: 32" | section L |
+| 3rd C2 | The readers' copy of the base is built later | "c2: later" | section K |
+| 3rd C3 | Yes to brief H's design, with its note of 16 December | "c3: yes" | none |
+| 3rd line 1 | The lend rule of `fix/store-confirmed-bugs` is not carried into the new gate | "okk approved" | none: laws 24 and 60 already say it |
+| 3rd line 2 | `:based-on` holds pairs of an id and a whole number, and nothing else | "yessss" | 39 |
+| 3rd line 3 | The code's ceilings are set for about a tenth of a second a thing | "its fine for us to agree on this and i do" | 49 |
+| 3rd line 4 | Inside what a voice agrees to, an act's own items are named by their place | "okk" | 53 |
+| 3rd line 5 | A lane's size numbers come later, as data | "okk" | section L |
+| 3rd line 6 | A closed lane takes any voice; a voice gains no field | "okk" | 20 |
+| 3rd line 7 | Option b stands; in the first list of fields the right to give reaches named parties, and only an owner gives to everyone | "yeah seems correct" | 24 |
+
+- **How they were put.** Both `decision-sitting` and `design-pitfalls` were
+  run over all eleven first, his earlier lines were searched, and each was
+  held against the ten statements that Lean proved false of the frozen core.
+  Seven were then put as lines with no choice to make, and three as
+  questions, one at a time. The sign-in stamp of the base's first acts was
+  put inside 3rd B.
+- **He asked back on lines 1, 2, 3 and 7.** Line 2 had been grounded on his
+  ruling of 6 October, which he did not remember the reason for. It was put
+  again from the problem: the field must hold no free content, since no
+  limit, rule or voice covers it. Lines 3 and 5 were put again as one range:
+  the size of one act at three levels, of which the first list of fields has
+  only the code's.
+- **Forced, a session's, his to stop:** in law 20, that a closed lane takes
+  the narrowing of a permission, as it takes its ending (laws 19 and 25;
+  ledger K321); in law 31, "the id of who signed in" for "person id", since
+  for an agent's act no person is in the outcome (law 60; `shapes.md`, F3);
+  in law 57, "one person's record" for "one person's keys", since the record
+  of whose agents are hers and her right to make lanes sit there too (laws
+  55 and 60; `shapes.md`, F2).
+- **A session's, inside the laws:** every wording; in law 23, "only in
+  the base" for the deploy's sign-in outcome, which he was shown under
+  3rd B; in law 24,
+  "named parties" for the people, agents and runs a right is passed to; in
+  law 39, that "points inside the part" is dropped; in law 47, that a run's
+  bytes stay with the person at the root of its lend, which 3rd A did not
+  ask; in law 49, "never lowered while an edition that took more is read".
+- **After the table of answers** he pasted a reply with no words of his own
+  beside it; the record could not yet say who wrote it. It took the table,
+  five lines a session had added while writing (three of them are the
+  forced wordings above; that law 39 drops "points inside the part"; that a
+  cover of one exact act is used up by the act it lets through), 60 agents
+  for the core's fourth edition, and `path2/store` for his merges. It
+  turned one line: the deploy's sign-in outcome was written as taken "while
+  the base's policy holds no sign-in way", and is now a lock that closes
+  once: "only until the base's policy has ever held a sign-in way (once one
+  is added, :deploy is refused forever), and only for the first owner"
+  (law 23).
+- **Not built and not proved.** The frozen core (edition 3, `af839ec6`)
+  starts the base from a given state, holds no party that is everyone, and
+  takes a voice in a closed lane by the level of what it is for. Each is a
+  line for its fourth edition.

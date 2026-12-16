@@ -7,6 +7,13 @@ from `proofs/LAWS.md` at its fifth pass, his answers of the second sitting
 `src-store/README.md` (cited by day and entry). `R3` and `R2` are
 `src/proposal/waist1-machine-2026-12-15/run-3` and `run-2`.
 
+**Changed on 16 December 2026, after sitting 3**
+(`src/proposal/waist1-machine-2026-12-15/run-5/sitting-3-answers.md`, cited
+"3rd"): F1 is answered; `:based-on`, the sign-in outcome, the content digest
+and the right to give are as his answers have them; and three lines follow
+A2's first part (`run-5/A2-report.md` on `path2/act-door`). Each changed line
+says so.
+
 Every line is a session's. An answer is cited by its id and not retold.
 `R2/shapes.md` stays as the page of what each form is **today** in the
 code and of what each road cost; this page says only what the forms now
@@ -82,7 +89,15 @@ The roads:
   software writes under"), so that every gate knows the base without a
   read.
 
-**Position: (b).** Every act on a fixed path stays signed, `:system` sends
+**Answered on 16 December: road (b)** (3rd B; his words: "road b"). Laws 16,
+23, 31 and 56 hold it at the sixth pass. Until the base's policy holds a
+sign-in way, her acts in the base carry the sign-in outcome of section 3
+with `:deploy` as its verifier; the gate takes it only in the base, only
+from the first owner, and only until the policy has ever held a sign-in
+way: once one is added, `:deploy` is refused for good. The setup step makes her person id and her
+keys, a spare among them by default.
+
+**Position, as it was put: (b).** Every act on a fixed path stays signed, `:system` sends
 nothing, and deploy proves that she holds the key the base is rooted in.
 This needs his word before act 1 is kept, not before brief A: brief A
 builds the form, the id functions and the signature check, which hold
@@ -98,7 +113,7 @@ person's right to make lanes (`Sits.person`, Core.lean:526; `Table.v3`).
 Law 57 names no other place in the base for them. On the form: the fourth
 kind of place names the person and not "keys" (section 1), so its bytes
 hold whichever wording lands. A wording for the next pass of the laws:
-"one person's record".
+"one person's record". **Landed in the sixth pass** (law 57).
 
 **F3. Law 31 says the sign-in outcome is "person id, which verifier, base
 point". For an agent's act there is no person in it.** The door stamps no
@@ -106,7 +121,7 @@ person behind an agent: the gate reads whose agent it is from the base
 (law 60, Q5's turn; `R2/shapes.md` §2a, form B, refused because the gate
 would believe a door's word). On the form: the outcome names the party
 who signed in (section 3). A wording for the next pass: "the id of who
-signed in".
+signed in". **Landed in the sixth pass** (law 31).
 
 ### Forms that wait by their nature
 
@@ -130,8 +145,12 @@ its form, and a later list of fields adds it.
   form of a line. No brief builds it; the act that erases an entry is an
   act on the base's line that only takes away, added with it.
 - **The number of tasks** (answer 9; K044). Not a form of a record, and
-  the one door here that Rama cannot reopen. Brief H measures it (S3) and
-  Sid is shown one number before launch.
+  the one door here that Rama cannot reopen. **His number is 32** (3rd
+  C1), as a setting of the launch.
+- **The size of one act as a number of the base or of a lane** (laws 9,
+  50; 3rd lines 3 and 5), and **the place that lets someone who is not an
+  owner give to everyone** (law 24; 3rd line 7). Both are due before a
+  second person: `run-5/later.md`.
 
 ### A session's lines inside a form, each his to stop
 
@@ -183,8 +202,9 @@ its form, and a later list of fields adds it.
    `:verifier` is the id of a piece of the base's policy, the sign-in way.
    Until sign-in ways are stored code, that piece names a way the runtime
    holds (section 6). The act keeps its sender's `:who` and the outcome's
-   party apart, since each has its own writer; the gate refuses an act in
-   which they differ.
+   party apart, since each has its own writer; a thing in which they
+   differ is a stray, answered under no id (A2's first part, N5). For an
+   act sent at deploy the verifier is the word `:deploy` (3rd B).
 9. **A run's id is made as an agent's.** The core models an outside run as
    an agent (`Party.agent`, Core.lean:92). R1 is said of agents only.
 10. **Ed25519 is the one scheme of the first edition.** Q10 left which one;
@@ -228,7 +248,7 @@ Edition 1's fields. Each is hers, and law 54's digest covers each.
 | `:pick` | 16 bytes she chooses; the same act sent again carries the same pick | 54 | Q9 | A |
 | `:place` | one of four kinds, one field: a part of the lane, the lane's fixed path, and in the base also the base's policy or one person's record | 7, 34, 36, 56, 57 | Q2; F2 | A |
 | `:stands-on` | a list of item ids, each once: the permission or hand it uses, her ownership, the owner state it was written against, the voices it counts | 17, 53, 59 | Q1 | A (the form); H (the verdict) |
-| `:based-on` | what she had seen, as she sent it; no form of it is checked below the code's ceilings | 39, 49 | 6 Oct, entries 11 and 12; list 3 (L11) | A |
+| `:based-on` | a map from a 16-byte id to a whole number from 0 up to 2^62 − 1, at most 4,096 entries, and nothing else. What an id names and what a number counts is the tool's; the code holds it against nothing | 39, 49 | 6 Oct, entries 11 and 12; list 3 (L11); 3rd line 2 | A |
 | `:facts` | what the act starts, in order: rows and other items (section 6) | 26, 34, 38, 54 | 6 Oct, entry 6; Q11 rows 1, 3, 4, 5; R2 | A (each kind's form); H (the verdict) |
 | `:ends` | a list of item ids that the act ends by name | 17, 26, 28, 56 | his rulings of 26 to 28 Nov, entries 1, 4, 5 | A |
 
@@ -310,7 +330,7 @@ sent is changed.
 | `:door-time` | a whole number, the door's clock in milliseconds | 5, 21, 58 | 13 Oct, entry 1; 14 Oct, entries 3, 4 | A |
 | `:rules-edition` | a whole number; only one every gate holds (K030) | 5, 6 | lock 2 | A (the stamp); H (the editions) |
 | `:base-point` | a whole number: how many of the base's taken acts changed its policy or a person's record. Only a point the lane's own task already holds | 5, 7, 36 | Q11 row 2; lock 2 | A (the stamp, from a function it is given); H (the function) |
-| `:signed-in` | `{:who <party> :verifier <item id> :at <base point>}`: who signed in, through which sign-in way, as of which point. No token and no email | 30, 31 | lock 6; Q8; F3 | A (the stamp, from its caller); the runtime and Auth (the sign-in) |
+| `:signed-in` | `{:who <party> :verifier <item id, or :deploy> :at <base point>}`: who signed in, through which sign-in way, as of which point; `:deploy` for an act sent at deploy, before the base holds a sign-in way. No token and no email | 23, 30, 31 | lock 6; Q8; F3; 3rd B | A (the stamp, from its caller); the runtime and Auth (the sign-in); H (when `:deploy` is good) |
 
 "A base point that exists" is read as one that the lane's own task holds,
 so that no gate needs a point it does not have (`R2/shapes.md` §2, a
@@ -343,7 +363,7 @@ unverified (section L); brief H shows it.
 | Digest | Of | Kept | Laws | Answer | Brief |
 |---|---|---|---|---|---|
 | What was sent | every field of section 1, in the one text the store has for a thing. Not the signature, not its key, not a stamp of the door | beside the act's id in the line's record of ids (section 7); rebuilt | 54 | Q9; line 6 | A |
-| The content | `:version`, `:place`, `:facts`, `:ends`. Not `:who`, `:pick`, `:lane`, `:stands-on`, `:based-on` | inside what holds it, for good: a voice's `:agrees-to`, a permission's cover of one exact act | 29, 53 | Q11 row 4 (the cover); Q13 (any sender); lines 4, 5 | A |
+| The content | `:version`, `:place`, `:facts`, `:ends`, with an item of the act's own written by its place in the act and not by its id. Not `:who`, `:pick`, `:lane`, `:stands-on`, `:based-on` | inside what holds it, for good: a voice's `:agrees-to`, a permission's cover of one exact act | 29, 53 | Q11 row 4 (the cover); Q13 (any sender); lines 4, 5; 3rd line 4 | A |
 
 Both are SHA-256 over the UTF-8 of the one text (`door/text.clj`). The
 first is the whole 32 bytes, as today. The content digest is the whole 32
@@ -360,19 +380,19 @@ payload.
 | Kind | Sits | Payload | Laws | Answer | Brief |
 |---|---|---|---|---|---|
 | Row | a part | `{:e <id> :k <key> :v <value>}`, or in place of `:v` the slot `:is :hide` or `:is :inherit`. A fact with neither, or with both, is refused. `:replaces <row id>` is optional | 34, 38, 39 | 6 Oct, entry 6; Q11 row 1 | A |
-| Permission, given or lent | a part | `{:holder <party, or everyone, or everyone signed in> :covers <cover> :see :write :give :from <permission id>}`. Given or lent is the kind. A cover is one value: `[:part <id>]` by default, or `[:exact <part id> <content digest>]` | 24, 25, 26, 28, 29 | Q11 rows 4, 5; 26 to 28 Nov, entries 1, 3, 4, 5, 7; 20 and 21 Nov, entry 5 | A |
+| Permission, given or lent | a part | `{:holder <party, or everyone, or everyone signed in> :covers <cover> :see :write :give :from <permission id>}`. Given or lent is the kind. A cover is one value: `[:part <id>]` by default, or `[:exact <part id> <content digest>]`. `:give` passes a right to a named party, for good; a permission whose holder is everyone is started only by an owner (the gate's rule), and the place that lets someone else publish waits for a later list of fields | 24, 25, 26, 28, 29 | Q11 rows 4, 5; 26 to 28 Nov, entries 1, 3, 4, 5, 7; 20 and 21 Nov, entry 5; 3rd line 7 | A |
 | Narrowing | a part | `{:of <permission id> :to {:covers :see :write :give}}`: the right left. The permission keeps its id | 25, 26 | Q11 row 5 | A |
 | Ownership | the fixed path | `{:person <id>}`; started only inside an owner act or a making act | 17, 18, 28 | lock 3; call 1 | A |
 | Owner state | the fixed path | `{:seats [{:ownership <id> :person <id> :weight n}…] :T n :counting :weights :timer <nil, or set time> :signatures <bool> :voice {:dies-with-state true :taken-back true :lent false} :stops-clock :any-taken-act-on-the-fixed-path}`; the state it was written against is in `:stands-on` | 17, 18, 21, 53, 59 | Q11 row 3; Q4; Q16 line 6; call 1 | A |
 | The lane's "open" | the fixed path | `{}` and the lane's settings, if the making act says them. Ending it by T is the close; the base has none | 20, 55 | answer 6; Q6; Q15 | A |
-| Voice | the fixed path | `{:agrees-to <content digest> :under <owner state id>}`; ending it is taking it back | 53 | answer 1; Q13; Q16 line 6 | A |
+| Voice | the fixed path | `{:agrees-to <content digest> :under <owner state id>}`; ending it is taking it back. It says nothing of what kind of act it is for: a closed lane takes any voice | 20, 53 | answer 1; Q13; Q16 line 6; 3rd line 6 | A |
 | Challenge | the fixed path | `{:against <ownership id>}` | 21 | answer 2; K032 | A |
 | "I am here" | the fixed path | `{}` | 21 | answer 2 | A |
-| Setting | a part, or the fixed path | `{:name <keyword> :value <value>}`; a slot by name | 17, 36, 52 | — (law 36's controls; today's depot, builds-on and marked keys become settings by name) | A |
-| Limit | a part | `{:counts <what> :at-most n}`; by default it counts items started (K218, K228, K258) | 43, 50 | call 7 | A |
-| A piece of the policy | the base's policy | `{:piece <name> :value <value>}`; a slot by name. Pieces of edition 1: a cap, the longest chain of lends, who may make a lane, the pace of making lanes, the door's distances, a sign-in way. A sign-in way's value names a way the runtime holds, until ways are stored code | 9, 22, 30, 44, 49, 50, 55, 58 | answers 4, 6; Q16 lines 3, 4 | A |
+| Setting | a part, or the fixed path | `{:name <keyword> :value <value>}`; a slot by name. A keyword in the value is held to the length of an id (A2's first part) | 17, 36, 52 | — (law 36's controls; today's depot, builds-on and marked keys become settings by name) | A |
+| Limit | a part | `{:counts <what> :at-most n}`; by default it counts items started (K218, K228, K258). Edition 1 has that one word; a size of one act is a further word, in a later list of fields | 43, 50 | call 7; 3rd line 5 | A |
+| A piece of the policy | the base's policy | `{:piece <name> :value <value>}`; a slot by name. Pieces of edition 1: a cap, the longest chain of lends, who may make a lane, the pace of making lanes, the door's distances, a sign-in way. A sign-in way's value names a way the runtime holds, until ways are stored code. A keyword in the value is held to the length of an id (A2's first part) | 9, 22, 30, 44, 49, 50, 55, 58 | answers 4, 6; Q16 lines 3, 4 | A |
 | Hand | the base's policy | `{:holder <party> :piece <name>}` | 22, 52 | answer 4; Q3; Q16 line 4 | A |
-| Key | a person's record | `{:public <bytes> :scheme :ed25519}` | 32, 33, 56 | answer 4; Q10; Q14; line 10 | A |
+| Key | a person's record | `{:public <bytes> :scheme :ed25519}`; a key of small order is no key (A2's first part, N7) | 32, 33, 56 | answer 4; Q10; Q14; line 10 | A |
 | Leave for a new first key | a person's record | `{}`; started by the base's owners by T | 56 | Q14 | A |
 | Whose agent | a person's record | `{:agent <agent id> :pick <16 bytes>}` | 3, 60 | Q5; R1; R3 | A |
 | A right to make lanes | a person's record | `{:holder <party>}`, and `:from <right id>` when it is her lend of her own right to her agent; it is what her agent's draft stands on (Q6) | 3, 52, 55 | answer 6; Q6 | A |
