@@ -119,3 +119,34 @@
 - `ReachedWorld` runs the world under one record, the final `b`, because `World.step` takes one. Each act's judging point is required to exist in `b`, but nothing proves that the world's line is the whole's lane line at each step (`R5/next-edition.md`).
 - I_Beside's three statements are still said of every world. Saying them of a reached world is stage 3's work (the map, "The two roads").
 - The mend's D15 line in `next-edition.md` is closed by this section (a line there says so).
+
+## After the read (opus, max; a fresh session, 18:59 to 19:25 IST)
+
+The breaks the two reads checked in Lean (fable: 4, by 5 guards; neon: 13, by 17 guards) came back once, each held against `proofs/LAWS.md` at its sixth pass before the core changed. Their guards and twins are in `Edition4Pairs.lean`, "After the read", keyed `read-fable-1` to `-4` and `read-neon-1` to `-12`, in two namespaces (`AfterRead.Fable`, `AfterRead.Neon`) that keep the readers' fixtures as written. Before the change (`lake env lean Machine/Edition4Pairs.lean`, 19:16): the 21 reds failed (5 fable, 16 neon); every twin and the 40 earlier guards passed. After it: the judge clean (below). Each item closed at the first try.
+
+| Break | Cause | The change (`Core.lean`) | Law |
+|---|---|---|---|
+| fable R1, neon B9 | D7 | `usedBy`: a cover is used only by a start that writes (not a permission, not a narrowing) in an act the cover reaches (`r.reaches a`) | 24, 26, 29 |
+| neon B10 (fable's H1) | D7 | `usedBy`: the rights above a used lend are read as narrowed (`rightNow`), not as given (`rightOn`) | 26, 29 |
+| fable R2, neon B3 | D9, K347 | `payloadOk`: a row's holder is its sender | 23; the map's D9 |
+| neon B1, B2 | D9 | `Start.forContent`: the placeholder only where the kind's holder is the sender's own; a holder the act names for someone is kept (`Kind.namesItsHolder`: a permission, narrowing, release, hand, ownership, key, leave, agent's record, vault entry, maker, hold) | 53 |
+| fable R3, neon B11 | D13 | `namesSee` loses "any voice it stands on"; `judge` asks `namesHers` and the ends test only where the owners' voices do not pass the act (`tBacked`) | 59, 53 |
+| fable R4, neon B6 (first), B7 | D6 | `Item.heldBy`: what everyone holds, a person holds; `stood` reads it, so agents, runs and stored reactions stand only on what they borrow | 25, 43, 44 |
+| neon B6 (second) | D6 | `endBacked`'s `.giverById` and `Line.rightsSeenBy` read `Item.heldBy`: who gave from what everyone holds ends and sees what she gave | 28 |
+| neon B8 | D6 | `startBacked`: everyone may hold a narrowing of its give; `Line.rightsSeenBy` shows the give to every person | 26, 28 |
+| neon B4, B5 | D11 | `countFor`: a row counts while it is a live row of its cell (`liveRows`), not only while it is the latest | 39, 36, 43, 50 |
+| neon B12 | D1, D2 | `startBacked`'s `.making` passes `ln` to `makes`; `openOf` answers `.unmade` for a lane line with no "open" | 23; the map's D1, D2 |
+
+**Held wrong, in part (to the arbiter).**
+- fable R2's third conjunct (the content of owner A's row held by `:system` differs from that of her row held by herself). Law 53 asks one content "whoever sends that act"; with a row's holder its sender (law 23, K347) an act whose row is `:system`'s is refused, so the content it shares is that of no act that can be taken. The other three conjuncts are kept (`readFable2Red`).
+- fable R4's twin, first conjunct (the stored reactions that stand on the give to everyone are taken). Law 25: "Agents, runs and stored reactions only borrow"; law 43: a stored reaction counts against "the person at the root of its lend". A give to everyone is no lend, so the reading that refuses is kept (`readFable4Red`); fable's read names it as one of two.
+- fable R1's twin, second conjunct (`ended == [coverId]` after the lend) states the break itself; its own comment says the lend ends nothing, which `readFable1LendTwin` keeps.
+- neon B13 as written (`firstSeat` of an act's ids as sent): the judge gives `firstSeat` only `t.idsOf a`. The fault it points to is `LawsDefs.takesT`, not the core: left, a line in `next-edition.md`, and its own guard, `readNeon13TakesTRed` (that `takesT` says what the judge does), kept red as `#guard !` in the section's last part.
+
+**Older guard changed.** `LawsPairs/I_Beside.lean:89` (`histI (os3 2)`): `R .backed` to `R .live`, law 59 (the map's D13: "a pair that expects `.backed` for an owner who names no ownership turns"): her voices are dead and she names no ownership, so D's hold is answered as one that is not there. No forced syntax. No new field of `State`, `Item`, `Policy`, `Act` or `Table`; two new definitions, `Item.heldBy` and `Kind.namesItsHolder`.
+
+**Contract lemmas touched** (`Contract.lean` not edited; `lake env lean Machine/Contract.lean`, 19:19: errors at 208, 215, 405, 408, 769, 778): `startBacked_eq` (its `starterOk` text: `.making` with `ln`, everyone holding a narrowing), `endBacked_iff` (`enderOk`'s `.giverById` with `Item.heldBy`), `judge_eq` (`refusedLive` with `voiced`). Their definitions are to be restated to the core's text and the proofs go back to change 2's prover.
+
+**The readers' scratch files again** (19:19). Fable's `Breaks.lean`: `r1LendRed`, `r1GiveRed`, `r3Red`, `r4Red` now pass; `r2Red`, `r1LendTwin`, `r4Twin` fail, each on the conjunct held wrong above. Neon's `FailingGuards.lean`: 16 of 17 pass; `readNeon5_d1_firstSeatRawIds` fails (B13).
+
+**Recorded (rule 3; change 2).** Fable: 4 checked, 4 mended (two of them with a conjunct held wrong), 0 left. Neon: 13 checked, 12 mended, 1 not the core's and left (B13). The contract's session and the ten tries brought no break of the core to this return.

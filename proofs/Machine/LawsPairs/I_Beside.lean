@@ -86,7 +86,9 @@ def histI (os : OwnerState) : List Act :=
    voice 613 2 102 (keepI os []) (some 100), voice 614 3 103 (keepI os []) (some 100),
    keepI os [613, 614]]
 #guard verdicts .v3 b0 lane3 (histI osKeepI ++ [erI [421, 422]]) == List.replicate 8 T
-#guard (verdicts .v3 b0 lane3 (histI (os3 2) ++ [erI [421, 422]])).getLast? == some (R .backed)
+-- (run 5, after the read: law 59, D13) her dead voices count for nothing and
+-- she names no ownership, so D's hold is answered as one that is not there
+#guard (verdicts .v3 b0 lane3 (histI (os3 2) ++ [erI [421, 422]])).getLast? == some (R .live)
 #guard (stateOf (histI osKeepI)).wellMade == true
 
 end Machine.LawsPairs

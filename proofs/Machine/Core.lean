@@ -114,8 +114,10 @@ inductive Party where
   | system
   | reaction (n : Nat)
   /-- **(D6, edition 4)** Law 24: everyone, as the holder of a give. It never
-  sends, holds nothing but a give, and nothing is lent to it or from what it
-  holds. -/
+  sends, holds nothing but a give (and, **after the read**, its narrowings:
+  law 26), and nothing is lent to it or from what it holds. What it holds
+  reaches persons only: agents, runs and stored reactions only borrow (law 25,
+  `Item.heldBy`). -/
   | everyone
 deriving DecidableEq, Repr, Inhabited
 
@@ -994,11 +996,17 @@ def rightNow (started : List Item) (it : Item) (pl : Place) : Option Right :=
          | none => acc)
       | none => acc) (narrowedTo started it r))
 
-/-- The rights the act stands on and its sender holds, **(D6)** or everyone
-holds (law 24). -/
+/-- **(after the read: fable R4, neon B6, B7)** An item a party holds: her own
+or, for a person, one everyone holds (law 24). Agents, runs and stored
+reactions only borrow (law 25), so a give to everyone does not reach them,
+and nothing is counted to everyone (laws 43, 44). -/
+def Item.heldBy (it : Item) (who : Party) : Bool :=
+  it.holder == who || (it.holder == .everyone && who.isPerson)
+
+/-- The rights the act stands on and its sender holds, **(D6)** or, for a
+person, everyone holds (law 24; `Item.heldBy`). -/
 def stood (a : Act) (started : List Item) : List Item :=
-  (a.standsOn.filterMap (find started)).filter (fun it =>
-    it.holder == a.sender.who || it.holder == .everyone)
+  (a.standsOn.filterMap (find started)).filter (fun it => it.heldBy a.sender.who)
 
 /-- **(C12)** The party an act is counted to (laws 40, 43): a person herself;
 an agent, the person the base keeps it for (law 60), else the agent itself ("a
@@ -1165,14 +1173,13 @@ def namesSee (s : State) (a : Act) (it : Item) : Bool :=
   let who := a.sender.who
   let mine := stood a s.started
   mine.any (fun o => o.kind == .ownership) ||
-  -- an act on the owners' voices stands as the owners stand (laws 52, 53): a
-  -- voice it names is hers, or one of another that agrees to it (the judge
-  -- answers any other `.live` in the same test)
-  a.standsOn.any (fun i => (find s.started i).any (fun x => x.kind == .voice)) ||
+  -- **(after the read: fable R3, neon B11)** an act the owners' voices pass
+  -- names what they agreed to: the judge reads that (`tBacked`), not a voice
+  -- named here
   it.holder == who || it.holder == .everyone ||
   (if it.kind == .given || it.kind == .lent || it.kind == .release then
     (!it.hangs && it.src.any (fun g =>
-      a.standsOn.contains g && (find s.started g).any (fun x => x.holder == who) &&
+      a.standsOn.contains g && (find s.started g).any (fun x => x.heldBy who) &&
         stands s.started s.ended g)) ||
     (ancestors s.started true (s.started.length + 1) it.id).any (fun j =>
       a.standsOn.contains j && (find s.started j).any (fun x => x.holder == who) &&
@@ -1364,12 +1371,25 @@ def bodyAll (st : Start) : StartOf Body :=
                 | .names c u => .voiceFor c.digest u),
     slot := st.slot, src := st.src, hangs := st.hangs, replaces := st.replaces }
 
+/-- **(after the read: neon B1, B2)** The kinds whose holder is what the act
+gives or records for someone, and so part of what a voice agrees to (law 53):
+a permission, its narrowing or release, a hand, an ownership, a key or a leave
+for one, an agent's record, a vault entry, a right to make lanes, and a hold,
+whose holder is its writer (law 47). -/
+def Kind.namesItsHolder : Kind → Bool
+  | .given | .lent | .narrowing | .release | .hand | .ownership | .key | .keyLeave
+  | .agentOf | .vault | .maker | .hold => true
+  | _ => false
+
 /-- **(D9, edition 4)** The holder a content writes for a start held by the
 act's own sender: one fixed placeholder, so that a voice agrees to an act
-"whoever sends that act" (law 53). `:system` holds nothing (law 23), so no
-start held by anyone else is written so. -/
+"whoever sends that act" (law 53). **(after the read)** Only where the holder
+is the sender's own by its kind (a row, K347; an owner state; a control); a
+holder the act names for someone is kept even when it is the sender
+(`Kind.namesItsHolder`). -/
 def Start.forContent (a : Act) (st : Start) : Start :=
-  if st.holder == a.sender.who then { st with holder := .system } else st
+  if st.holder == a.sender.who && !st.kind.namesItsHolder then { st with holder := .system }
+  else st
 
 /-- The content of an act (§8): what a voice for it agrees to. **(C16)** Every
 start is kept, a voice among them, so two voice acts are two contents
@@ -1755,7 +1775,9 @@ def leaveFor (started : List Item) (ended : List Id) (p : Nat) : Bool :=
 def payloadOk (t : Table) (a : Act) (started : List Item) (ended : List Id) (si : SignIns)
     (st : Start) (ln : LineOf := .notSaid) : Bool :=
   match st.kind, st.payload with
-  | .row, .body (.row _ _) => true
+  -- **(after the read: fable R2, neon B3; K347)** a row's holder is its
+  -- sender (the map's D9; law 23: `:system` holds nothing)
+  | .row, .body (.row _ _) => st.holder == a.sender.who
   -- law 23: `:system` holds nothing
   | .given, .body (.right _) => st.holder != .system
   | .lent, .body (.right _) => st.holder != .system
@@ -1835,9 +1857,11 @@ def endBacked (t : Table) (a : Act) (started : List Item) (sent : List Sent)
           (it.kind != .voice || (ownerState started).all (·.2.voiceTakenBack))
       -- law 59: her standing is read from the ids the act names
       | .giverById =>
+        -- **(after the read: neon B6)** given from what everyone holds, by a
+        -- person (law 28)
         it.src.any (fun g =>
           a.standsOn.contains g &&
-            (find started g).any (fun x => x.holder == a.sender.who) && stands started ended g)
+            (find started g).any (fun x => x.heldBy a.sender.who) && stands started ended g)
       | .giverByName =>
         it.src.any (fun g => (find started g).any (fun x => x.holder == a.sender.who)) &&
           started.any (fun r =>
@@ -1925,8 +1949,9 @@ def startBacked (t : Table) (a : Act) (started : List Item) (sent : List Sent)
    | .mustUnlessEmpty =>
      st.replaces.isSome || (slotItems started st.kind a.place st.slot).isEmpty
    | .may => st.replaces.isNone || seeOk) &&
-  -- **(D6)** law 24: everyone holds a give, and nothing else
-  (st.holder != .everyone || st.kind == .given) &&
+  -- **(D6)** law 24: everyone holds a give, and nothing else; **(after the
+  -- read: neon B8)** but a narrowing of it, which its giver makes (law 26)
+  (st.holder != .everyone || st.kind == .given || st.kind == .narrowing) &&
   payloadOk t a started ended si st ln &&
   (match codeStarter t st.kind e.startedBy with
    | .write => writeOk && a.sender.who != .system
@@ -1993,7 +2018,8 @@ def startBacked (t : Table) (a : Act) (started : List Item) (sent : List Sent)
    | .making =>
      -- a lane is born with one owner (law 55): the act starts one "open" and
      -- says one owner state, of one seat
-     makes t a started && (a.starts.filter (fun x => x.kind == .lane)).length == 1 &&
+     -- (**after the read: neon B12**) in the line it is (D2)
+     makes t a started ln && (a.starts.filter (fun x => x.kind == .lane)).length == 1 &&
        (match statesOf a with
         | [os] => os.seats.length == 1
         | _ => false)
@@ -2366,7 +2392,13 @@ def countFor (t : Table) (s : State) (a : Act) (agents : List (AgentId × Nat) :
   (s.started.filter (fun it =>
     it.place == a.place && it.kind.counted &&
     it.root == root &&
-    (!t.countHeld || stands s.started s.ended it.id))).length
+    (!t.countHeld ||
+      -- **(after the read: neon B4, B5)** a row counts while it is a live row
+      -- of its cell: without `:replaces` both writes are kept (law 39), so
+      -- another's write into the cell does not move her count (laws 36, 43)
+      (if it.kind == .row then
+         (liveRows (slotItems s.started .row it.place it.slot)).any (·.id == it.id)
+       else stands s.started s.ended it.id)))).length
 
 /-- The rules of a place: its latest stored rules and, where "stale" is a rule
 of the part (law 39), the code's default for it unless the part stores its
@@ -2392,6 +2424,9 @@ def openOf (s : State) : Open :=
   match s.line, s.started.find? (fun it => it.kind == .lane) with
   -- **(D2)** a line that says it is the base is the base
   | .base, _ => .base
+  -- **(after the read: neon B12)** a line that says it is a lane and holds no
+  -- "open" is a lane not made yet, not the base (D2)
+  | .lane _, none => .unmade
   | _, none => .base
   | _, some it => if s.ended.contains it.id then .closed else .open
 
@@ -2460,7 +2495,11 @@ def judge (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : Verdict :=
   let si := (base.at (if t.signInAtJudging then now.base else a.stamp.base)).toSignIns.atDeploy s
   let roots := if t.lanesAreMade then draftPairs pol s a else []
   let outside := roots.map (·.1)
-  if !liveWith t.staleInLive a s.started s.ended outside || !namesHers s a outside ||
+  -- **(after the read: fable R3, neon B11)** an act the owners' voices pass
+  -- (`tBacked`; laws 52, 53: "whoever sends that act") names what they agreed
+  -- to; any other names only what the ids it names let her (law 59)
+  let voiced := tBacked t a s.started s.sent now
+  if !liveWith t.staleInLive a s.started s.ended outside || (!voiced && !namesHers s a outside) ||
       -- **(last round, neon's B6c)** a voice of another that it names is one
       -- it counts: one that agrees to this act (law 59: "the voices it
       -- counts"); any other is answered as an id that is not there
@@ -2471,7 +2510,7 @@ def judge (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : Verdict :=
            | _ => false))) ||
       -- **(D13, edition 4)** what she may end is read from the ids it names
       -- (law 59)
-      (t.hiddenIsMissing &&
+      (t.hiddenIsMissing && !voiced &&
         !a.ends.all (fun e => (find s.started e).all (namesSee s a))) then
     .refused .live
   else if !Backed a s.started s.sent s.ended now si t outside roots s.line then
@@ -2519,7 +2558,12 @@ def usedBy (s : State) (a : Act) : List Id :=
       (match it.payload with
        | .names c _ => c == contentOf a
        | _ => false)))
-  let covers := ((a.starts.filterMap (·.src)).filter (fun i => a.standsOn.contains i)).flatMap
+  -- **(after the read: fable R1, neon B9, B10)** a cover is used by a start
+  -- it backs as a write, in the act it reaches (law 29): a lend, a give or a
+  -- narrowing made from it is not its use (laws 24, 26); a right above it is
+  -- read as it stands now, narrowed (law 26)
+  let writes := a.starts.filter (fun st => !isPermission st.kind && st.kind != .narrowing)
+  let covers := ((writes.filterMap (·.src)).filter (fun i => a.standsOn.contains i)).flatMap
     (fun i =>
       match find s.started i with
       | some it =>
@@ -2527,9 +2571,11 @@ def usedBy (s : State) (a : Act) : List Id :=
          | some r =>
            (match r.covers with
             | .exact _ _ =>
-              i :: (ancestors s.started true (s.started.length + 1) i).filter (fun j =>
-                (find s.started j).any (fun x =>
-                  (rightOn x a.place).any (fun xr => xr.covers == r.covers)))
+              if r.reaches a then
+                i :: (ancestors s.started true (s.started.length + 1) i).filter (fun j =>
+                  (find s.started j).any (fun x =>
+                    (rightNow s.started x a.place).any (fun xr => xr.covers == r.covers)))
+              else []
             | .part _ => [])
          | none => [])
       | none => [])
@@ -2808,9 +2854,11 @@ def Line.rightsSeenBy (l : Line) (who : Party) : List Item :=
     it.kind == .ownership && it.holder == who && !s.ended.contains it.id)
   s.started.filter (fun it =>
     (it.kind == .given || it.kind == .lent || it.kind == .release) &&
-      (owner || it.holder == who ||
+      -- **(after the read: neon B6, B8)** what everyone holds, a person holds
+      -- (law 28: its holder and its giver see it)
+      (owner || it.heldBy who ||
         (!it.hangs && it.src.any (fun g =>
-          (find s.started g).any (fun x => x.holder == who) && stands s.started s.ended g)) ||
+          (find s.started g).any (fun x => x.heldBy who) && stands s.started s.ended g)) ||
         (ancestors s.started true (s.started.length + 1) it.id).any (fun j =>
           (find s.started j).any (fun x => x.holder == who) && stands s.started s.ended j)))
 
