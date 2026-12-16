@@ -51,17 +51,17 @@
  ;; her ownership among the ids the act names); its report is
  ;; run-5/V-report.md on main, and :report stays the branch's last report
  :C {:branch "path2/voices"
-     :commit "f14ff2d775ffe9e5a1f577c609ad53010c5e6445"
-     :report "f14ff2d775ffe9e5a1f577c609ad53010c5e6445"
+     :commit "6872e21e3e66ecf273339be2b7d884fc659f1c2f"
+     :report "6872e21e3e66ecf273339be2b7d884fc659f1c2f"
      :files {
              "src-store/softland/store/gate/voices.clj"
-             "4ec9694e3e98f7e250133b17b2022acd45f3e3618c20f8ce8086eb1d8d84a3b9"
+             "565851accb2e4b14bc940487c5d5b09334b22018a2a5e3eeeca2a5453f7f421a"
              "src-store/softland/store/gate/silence.clj"
              "6561a37181f3dd1cd1bcf005311b6b6fad3f47aea74bd2bc5b4bb9bf3ede9a98"
              "src-store/softland/store/gate/signing_keys.clj"
              "8e769b04d9413ebcb7c870493cc80279c86d47fef5f2f8c1dece83984743248d"
              "test-store/softland/store/voices_proof.clj"
-             "ad3613a0a147a9f9776a3a92c2a61634be6a323988699b83c725bce75a55a714"}}
+             "381289941f192d9db7979c1898ad6cb82ecc2a13906d02d022b61fecdd175524"}}
  :D {:branch "path2/line-editions"
      :commit "97595be77297aa4831d733683500ba70d1a50480"
      :report "97595be77297aa4831d733683500ba70d1a50480"
