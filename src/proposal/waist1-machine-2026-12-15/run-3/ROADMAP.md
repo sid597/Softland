@@ -5,6 +5,86 @@ evening after Sid answered three questions on the road itself. Every line
 is a session's but for his words, which are quoted. Each count is copied
 from the file named in the last section; none was run again.
 
+## 16 December: the gate cut in two
+
+Every line of this section is a session's but for his words. It stands
+where the rest of the page differs from it; the drawing below is as it
+stood on the evening of 15 December.
+
+**His words** (16 December, to a session's proposal put to him in chat):
+"ok and can't both be done parallely?? so i accept your proposal lets go".
+
+**What he was shown.** What stands before act 1 is what cannot be mended
+after it. What a later rules edition or a rebuild can mend stands before
+the second person.
+
+```
+   CANNOT BE MENDED AFTER ACT 1            CAN BE MENDED AFTER ACT 1
+   ─────────────────────────────           ───────────────────────────────────
+   the act's form, ids, digests            the judge's rules (the statements)
+   the base's first acts                   the tables (rebuilt from the depots)
+   the door's ceilings                     the read path
+   the number of tasks                     the fusion proof
+
+   = BEFORE ACT 1                          = BEFORE THE SECOND PERSON
+```
+
+He was also shown what it costs: an act wrongly taken under the first
+rules edition stays taken, and until a second person arrives those acts
+are only his; the faults that one person reaches and that wrongly take an
+act are still mended before act 1; and the cut rests on law 6 (every
+shipped edition stays runnable), which `run-4/H-design.md` says is held by
+a check and not by a proof.
+
+**What this changes on the drawing** (a session's reading of his yes):
+
+- Gate 2's machine line ("no statement proved false of the core"), the
+  fusion and the final red team stand before the second person. The
+  machine's track (the core's fourth edition) runs beside the store's and
+  holds nothing on act 1's road.
+- Gate 2's forms line stays before act 1: that the stored act keeps
+  every field the judge reads is what lets a later edition mend the
+  judge.
+- The question open since run 3, whether a fault found after the freeze
+  holds act 1: only if one person and her agents reach it and it wrongly
+  takes an act or touches a stored form. Which of run 4's rows meet that
+  is not yet listed.
+
+**The road to act 1 now.**
+
+1. [YOU] Sitting 3, on the stored form: the review's questions
+   (`run-4/night/act-door-review.md`, "What comes to Sid"), the base's
+   first owner (`run-4/shapes.md`, F1), H's design with the number of
+   tasks and the readers' copy (`run-4/H-design.md`), and the lend rule
+   of `fix/store-confirmed-bugs`.
+2. His answers written down: `run-5/sitting-3-answers.md`, the laws'
+   sixth pass, `run-4/shapes.md`, and a dated note on H's design.
+3. The review's changes to the act and its door (`run-5/A2`, in two
+   parts) and build C's two checks (`run-5/V`). A2's first part and V
+   wait on nothing.
+4. [YOU] The merges: `fix/auth-before-first-act`,
+   `fix/store-confirmed-bugs`, builds B to F, and A.
+5. Run 5: brief H built (`run-4/builds/H.md`), and the callers (the
+   runtime, the wire, the command line and Auth brought to the new act).
+   No prompt of either is on disk yet.
+6. The store against the machine through the module's own step, and a
+   second run of the gates giving the same tables (both are sentences of
+   brief H).
+7. The deploy, rehearsed on a cluster that is thrown away; then [YOU]
+   the deploy, and act 1.
+
+**What ran since the drawing.**
+
+- The store track's four sessions (15 December): `run-4/shapes.md`,
+  `run-4/review-fix-branches.md`, brief A built on `path2/act-door`,
+  `run-4/H-design.md` with its probes and `run-4/builds/H-tasks.md`.
+- The night of 16 December, `run-4/night/`: a review of brief A's build
+  (ready after eight named changes; six questions for him); the sign-in
+  in the harness's whole step (sentence 8 passes; one history of
+  sentence 9 is left, build C's); the number of tasks on two nodes with
+  two copies (32 stands; the deploy must set
+  `worker.max.direct.memory.size`).
+
 **His three answers** (15 December, to three questions a session put to
 him with the road drawn in two tracks): "1. yes 2. hold 2nd person 3. yes
 workflow up to 60 agents", and "I agree with what you proposed so we can
