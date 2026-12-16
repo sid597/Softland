@@ -14,8 +14,8 @@
   `{:give true :end-ordinary true}` (`ownerGive` is one owner; a given or lent
   right is ended by one owner). `:covered-by?` and `:own-agent?` have no field
   in the machine and keep their defaults (equality; always her own), which is
-  what the machine does: it has no holder that is everyone and keeps no record
-  of whose an agent is.
+  what the machine does: it keeps no record of whose an agent is. Edition 4's
+  everyone (`all`, D6) is B's `:anyone` (`b-holder`).
 
   The machine's right has one bit for the right to give; B's `:give` is a set.
   A right with that bit is `#{:see :write :give}` here, one without it `#{}`."
@@ -28,6 +28,11 @@
 
 (defn b-place [pl] (if (= :fixed pl) :fixed-path pl))
 
+(defn b-holder
+  "Harness round 3, B round 1 (D6, law 24): the machine's everyone (`all`,
+  `:everyone`) is B's `:anyone` (`act/everyone`)."
+  [h] (if (= :everyone h) :anyone h))
+
 (defn act-content
   "What an act says, as the machine's `contentOf` holds it (C16): its place,
   its starts, its ends. Two acts that say the same have one digest; here the
@@ -38,7 +43,7 @@
                              (if (and (= :body pk) (= :right bk)) [:body [:right (dissoc r :exact-content)]] p)))]
     {:place (:place a)
      :starts (mapv #(-> (select-keys % [:id :kind :holder :payload :slot :src :hangs :replaces])
-                        (update :payload as-written))
+                        (update :payload as-written) (update :holder b-holder))
                    (:starts a))
      :ends (vec (:ends a))}))
 
@@ -74,7 +79,7 @@
       (= :names pk) {:names pv})))
 
 (defn b-item [items it]
-  (cond-> {:id (:id it) :kind (:kind it) :holder (:holder it) :place (b-place (:place it))
+  (cond-> {:id (:id it) :kind (:kind it) :holder (b-holder (:holder it)) :place (b-place (:place it))
            :from (:src it) :hangs? (:hangs it)
            :given-by (some-> (g/by-id items (:src it)) :holder)}
     (b-holds it) (assoc :holds (b-holds it))))
@@ -111,7 +116,7 @@
   (assoc (opts c) :outside (g/draft-standing (first (:policies c)) (:items c) (:who a))))
 
 (defn b-start [act st]
-  (cond-> {:id (:id st) :kind (:kind st) :holder (:holder st) :place (b-place (:place act))
+  (cond-> {:id (:id st) :kind (:kind st) :holder (b-holder (:holder st)) :place (b-place (:place act))
            :from (:src st) :hangs? (:hangs st) :given-by (:who act)}
     (= :right (first (second (:payload st))))
     (assoc :holds (b-holds st))))

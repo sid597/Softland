@@ -20,8 +20,9 @@
   `staleIsARule`); `:kinds` is each entry's `sits` and `naming` from the
   machine's own table (`machine table`). `:made-by?` has no default in D: here
   it is the machine's `Act.idOk`, its sender's half and its form, and
-  `:made-from-cause?` the second half of it; `:made-by?` also holds the lane
-  of a picked id against the line's (`Line.answer`, C1, K249: `lane-ok?`).
+  `:made-from-cause?` the second half of it. The lane of a picked id is D's
+  own since D's round 1 of run 5 (D2, `lane-fault?`, asked after the record
+  as `Line.answer` does): the harness gives `:id-lane` (harness round 3).
   What the judge's Live reads beside `liveWith` is passed as two inputs that
   D's next round may read (harness round 4; D ignores them at df887584):
   `:names-hers?`, fn of line, act and outside ids, the machine's `namesHers`
@@ -66,7 +67,7 @@
 (defn sent
   "What was sent: the act without what the door stamps (`Act.sent`)."
   [a]
-  (dissoc a :n :stamp :way :at :key))
+  (dissoc a :n :stamp :way :at :key :deploy))
 
 (defn digest [a] (pr-str (sent a)))
 
@@ -140,7 +141,8 @@
     {:outside (fn [_ _ _] outside) :outside-ids outside
      ;; D round 3 (a04803cb, C6): whose record a place is
      :record-of whose-record
-     :made-by? (fn [da] (and (id-ok? da) (or (nil? line) (lane-ok? line da))))
+     ;; harness round 3, D round 1 (D2): the lane is D's own, asked after the record
+     :made-by? (fn [da] (id-ok? da)) :id-lane id-lane
      :names-hers? (fn [_ _ _] (not= "false" (get lean (str "xh" n))))
      :voice-counts? (fn [_ _ id] (not= "false" (get lean (str "xv" n "_" id))))
      :made-from-cause? made-from-cause? :reaction? t/reaction? :max-causes 8

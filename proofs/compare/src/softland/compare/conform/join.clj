@@ -82,6 +82,12 @@
 
 ;; ------------------------------------------- the base's own line (road (b))
 
+(def ^:dynamic *lane*
+  "Harness round 3: the lane a case's line says it is (`line lane<n>`, the
+  machine's `.lane n`), given to D as `:lane` (D2); nil for the base and for a
+  line that does not say."
+  nil)
+
 (def ^:dynamic *base-line*
   "Run 5, harness round 2: true while the step runs a case whose line is the
   base (`line base`), from the base the case gives (often the empty one). The
@@ -502,7 +508,8 @@
     {:open? (not (voices/closed? j))
      :limit (some (fn [it] (let [[_ [k n]] (:holds it)] (when (= :num k) n))) (latest-of line :limit dpl))
      :cap (:cap policy)
-     :count (allowed/count-for taken root (:place a))
+     ;; harness round 3, F round 1 (K334, D11): what stands now, by B
+     :count (allowed/count-for taken (fn [e] (boolean (and (:id e) (stands/stands? seen (:id e) {})))) root (:place a))
      :rules (vec (concat (map f/f-rule (remove #(= :stale (first %)) rules)) (map f/f-rule (rest stale))))
      :stale (if (seq stale) (f/f-stale (second (first stale))) :latest)
      :global (mapv f/f-rule (:global policy))
@@ -533,16 +540,19 @@
   gathers what the step needs to know of the act: its level, its root, and
   whether it was not built. `lean-verdict` is the machine's verdict on the
   act, used only for an act that is not built."
-  [policies taken out lean-verdict]
+  [policies taken out lean-verdict in]
   (fn [line a point]
-    (let [s (if (d/lane-ok? line a) (standing line (:harness a) policies point) [:refused :lane])]
+    ;; harness round 3: the lane is D's own (D2, round 1: `lane-fault?`, asked
+    ;; in `arrive` after the record), from `:id-lane` in `opts`
+    (let [s (standing line (:harness a) policies point)]
       (cond
         (and (vector? s) (= :not-built (first s)))
         (do (swap! out assoc :not-built (second s)) lean-verdict)
         (vector? s) s
         ;; K225 (ii): the machine asks the code's own checks before the
-        ;; refusers; D's `code-fault`, as D's `verdict` asks it
-        (editions/code-fault line a @d-kinds true) [:refused (editions/code-fault line a @d-kinds true)]
+        ;; refusers; D's `code-fault`, as D's `verdict` asks it (D round 1:
+        ;; it takes D's inputs, `:base?` and `:kind-words` for the first seat)
+        (editions/code-fault line a in) [:refused (editions/code-fault line a in)]
         :else
         (let [in (f-inputs line policies point)
               fa (f/f-act (:harness a))
@@ -560,7 +570,12 @@
     ;; reads its record, as `Line.answer` reads a held id before the lane; so
     ;; an act refused for its lane is kept and answered `again` when resent
     ;; (e3-readNeon10Red)
+    (let [o
     {:made-by? (fn [da] (d/id-ok? da))
+     ;; harness round 3, D round 1 (D2): the lane a picked id holds; the line's
+     ;; own lane is D's default (the first act it took under a picked id; the
+     ;; base's constant 0)
+     :id-lane d/id-lane :lane *lane*
      :made-from-cause? d/made-from-cause? :reaction? t/reaction? :max-causes 8
      ;; what the judge's Live reads beside `liveWith`, for D's next round:
      ;; `namesHers` (with `hiddenIsMissing`) and B6c, as the step reads them
@@ -582,8 +597,14 @@
      :refuse-an-act-that-does-nothing? true
      :kinds @d-kinds
      :stands? (fn [_ id] (stands/stands? seen id {}))
-     :stale-in-live? false :base? false
-     :editions (into {} (for [e (range 0 32)] [e (edition policies taken out lean-verdict)]))}))
+     :stale-in-live? false
+     ;; harness round 3, D round 1 (D1, D10): D holds the base itself, its
+     ;; deploy's lock and first seat, and its own point (`:points`); the step
+     ;; gives the machine's B2a, a taken act that changed the policy
+     :base? (boolean *base-line*)
+     :changes-the-policy? (fn [before after _] (not= (policy-of after) (policy-of before)))}]
+      (assoc o :editions (let [f (edition policies taken out lean-verdict (editions/inputs o))]
+                           (into {} (for [e (range 0 32)] [e f])))))))
 
 (defn answer-text
   "The step's answer in the machine's words. An act answered again carries the
@@ -635,7 +656,8 @@
         seen0 (b/seen hc)
         taken (atom (vec (for [it (:items hc)
                                :when (and (#{:row :given :lent :release} (:kind it)) (part-of (:place it)))]
-                           {:root (or (some-> (:src it) (#(stands/root-person seen0 % {}))) (:holder it))
+                           {:id (:id it) :slot (:slot it) :replaces (:replaces it)
+                            :root (or (some-> (:src it) (#(stands/root-person seen0 % {}))) (:holder it))
                             :place (:place it) :kind (f/fk (:kind it)) :level (if (= :row (:kind it)) 3 2)})))
         said (atom {})
         ;; harness round 2, road (b): a case on the base's own line gives no
@@ -644,7 +666,8 @@
         ;; a person's record or that changes the policy, and each act judged
         ;; at the newest point (law 5, D10)
         base? (= "base" (some-> (:line hc) name))]
-    (binding [*base-line* base?]
+    (binding [*base-line* base?
+              *lane* (some->> (:line hc) name (re-matches #"lane(\d+)") second parse-long)]
      (loop [line line0 [a & more] (sort-by :n (:acts hc)) out []
             policies (if base? [(policy-of line0)] policies)]
       (if (nil? a)
@@ -664,12 +687,12 @@
                   (let [e {:root (root-of (policy-at policies (:judged-at (last (:record line'))) ) (:items (case-of line policies)) a) :place (:place a)
                            :level (or (:level @note)
                                       (allowed/level (f-inputs line policies {:base 0}) (f/f-act a)))}]
-                    (swap! taken into (map #(assoc e :kind (f/fk (:kind %))) (:starts a)))))
+                    (swap! taken into (map #(assoc e :kind (f/fk (:kind %)) :id (:id %) :slot (:slot %) :replaces (:replaces %)) (:starts a)))))
               took? (= [:judged :taken] [(first ans) (second ans)])
               pl (:place a)
-              policies' (if (and base? took?
-                                 (or (= :policy pl) (and (vector? pl) (= :rec (first pl)))
-                                     (not= (policy-of line') (policy-of line))))
+              ;; harness round 3: a point is D's (`adds-a-point?`, D10); the
+              ;; step keeps the policy of each point D adds
+              policies' (if (and base? (> (or (:points line') 0) (or (:points line) 0)))
                           (conj policies (policy-of line'))
                           policies)]
           (recur line' more
