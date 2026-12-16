@@ -39,9 +39,16 @@ a check and not by a proof.
 **What this changes on the drawing** (a session's reading of his yes):
 
 - Gate 2's machine line ("no statement proved false of the core"), the
-  fusion and the final red team stand before the second person. The
-  machine's track (the core's fourth edition) runs beside the store's and
-  holds nothing on act 1's road.
+  fusion and most of the final red team stand before the second person
+  (he was shown "most of the red team"). The machine's track (the core's
+  fourth edition) runs beside the store's and holds nothing on act 1's
+  road.
+- What of the red team stays before act 1 (a session's line, his to
+  turn): each part of brief H's build is read by a fresh session of
+  another model; and what lets someone other than him send an act is
+  attacked from the frame in, the sign-in, the door and its ceilings.
+  The cut rests on the acts before a second person being only his, and
+  a ceiling cannot be lowered after act 1.
 - Gate 2's forms line stays before act 1: that the stored act keeps
   every field the judge reads is what lets a later edition mend the
   judge.
@@ -55,8 +62,11 @@ a check and not by a proof.
 1. [YOU] Sitting 3, on the stored form: the review's questions
    (`run-4/night/act-door-review.md`, "What comes to Sid"), the base's
    first owner (`run-4/shapes.md`, F1), H's design with the number of
-   tasks and the readers' copy (`run-4/H-design.md`), and the lend rule
-   of `fix/store-confirmed-bugs`.
+   tasks and the readers' copy (`run-4/H-design.md`), the lend rule of
+   `fix/store-confirmed-bugs`, a voice in a closed lane (law 20: the
+   review says take it, ledger row K341 says refuse it), and K318 (whose
+   bytes an agent's upload on a lend erases; the core's fourth edition
+   waits on it and on the first owner).
 2. His answers written down: `run-5/sitting-3-answers.md`, the laws'
    sixth pass, `run-4/shapes.md`, and a dated note on H's design.
 3. The review's changes to the act and its door (`run-5/A2`, in two

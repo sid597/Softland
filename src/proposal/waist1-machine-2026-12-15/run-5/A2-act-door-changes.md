@@ -48,8 +48,12 @@ Part 1 ends with a commit whose message begins `A2 part 1 done:`.
 
 ## Part 2: what follows from Sid's answers
 
-Read `R5/sitting-3-answers.md` first. A change whose answer is not there
-is left out and named in your report; it is not built on a guess.
+Read `R5/sitting-3-answers.md` first, whole. Its section "For A2, part
+2" names every change to brief A's files that his answers call for, and
+stands where it and the list below differ: it can drop a line of the
+list or add one. If that section is not there, stop and say so. A change
+whose answer is not there is left out and named in your report; it is
+not built on a guess.
 
 1. **N1** (his answer on the review's question 2). `act/content` writes
    an item of the act's own by its place in the act (B1).
@@ -65,9 +69,16 @@ is left out and named in your report; it is not built on a guess.
 5. **The place for "everyone"** in a permission (question 3), and **the
    sign-in stamp of the base's first acts** (question 6), as his answers
    have them.
-6. **N4, last.** Both proofs hold literals: the base's id, one id of
-   each kind, both digests of one fixed act, one signature (B4). Last,
-   because every change above can move a byte they pin.
+6. **Only if his answers say so:** a lane's size numbers as a piece of
+   the policy in this list of fields (question 4), and a field on a
+   voice that says what it is for (a voice in a closed lane: law 20,
+   ledger row K341, the review's "What the judge reads", last rows).
+   Each as the answers page gives its form.
+7. **N4, last.** Both proofs hold literals: the base's id, one id of
+   each kind, law 54's digest and the content digest of one fixed act
+   that holds a value of each class, and one signature. The store
+   writes a double's text itself, or its page names the JVMs (B4).
+   Last, because every change above can move a byte the literals pin.
 
 ## How each change is made
 
