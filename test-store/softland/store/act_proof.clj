@@ -166,11 +166,17 @@
                   (ids/run-id asha (u 2)) (ids/item-id (u 9) 0)]))
     (vec (repeat 5 [true 8 2]))]
 
-   ["the ids of this edition, fixed for good: an act's, a lane's, an agent's, a run's and an item's from fixed inputs, and the base's"
-    (fn [] (mapv str [(ids/act-id asha (u 1) (u 2)) (ids/lane-id asha (u 2)) (ids/agent-id asha (u 2))
-                      (ids/run-id asha (u 2)) (ids/item-id (u 9) 0) ids/base-lane]))
-    (mapv str [(ids/id-of :act asha (u 1) (u 2)) (ids/id-of :lane asha (u 2)) (ids/id-of :agent asha (u 2))
-               (ids/id-of :run asha (u 2)) (ids/id-of :item (u 9) 0) (ids/id-of :lane :system (u 0))])]
+   ["the ids of this edition, fixed for good: an act's, a lane's, an agent's, a run's and an item's from fixed inputs, the base's, and an agent's party, each held to its literal (B4), and each made by id-of as its kind's own function makes it. A change to the words an id is made from, to its hash or to the text of its inputs fails here."
+    (fn [] (let [made [(ids/act-id asha (u 1) (u 2)) (ids/lane-id asha (u 2)) (ids/agent-id asha (u 2))
+                       (ids/run-id asha (u 2)) (ids/item-id (u 9) 0) ids/base-lane]]
+             [(mapv str made)
+              (= made [(ids/id-of :act asha (u 1) (u 2)) (ids/id-of :lane asha (u 2)) (ids/id-of :agent asha (u 2))
+                       (ids/id-of :run asha (u 2)) (ids/id-of :item (u 9) 0) (ids/id-of :lane :system (u 0))])
+              (ids/party :agent (ids/agent-id asha (u 7)))]))
+    [["fbd04ec6-9179-811c-9e2b-811cd930d015" "c58643d7-79d1-80d9-b8a6-9a94f035bc28" "1790dff4-8810-8de5-8dca-f1ebf74de516"
+      "ba73d5d0-e649-8207-a368-0b92ab849fd0" "ae6893a6-20a5-8751-850e-2f0a1d6200c7" "854baadd-043a-8101-a02d-6512de3ba73c"]
+     true
+     :agent.2e451d7b-5ea9-8bf5-ba9a-ba23109245f8]]
 
    ["[A 2] An id of one kind is never equal to an id of another kind made from the same inputs: a lane's, an agent's and a run's from one person and one pick."
     (fn [] (let [made [(ids/lane-id asha (u 2)) (ids/agent-id asha (u 2)) (ids/run-id asha (u 2))]]

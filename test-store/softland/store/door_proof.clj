@@ -38,7 +38,8 @@
             [softland.store.door.text :as text]
             [softland.store.door.words :as words])
   (:import [java.math BigDecimal BigInteger]
-           [java.security KeyPairGenerator Signature]
+           [java.security KeyFactory KeyPairGenerator Signature]
+           [java.security.spec PKCS8EncodedKeySpec]
            [java.util HexFormat UUID]))
 
 (defonce ^{:private true
@@ -137,8 +138,63 @@
 
 ;; ---------------------------------------------------------------- digests
 
+(def ^:private fixed-act
+  "An act that holds a value of each class the form takes, for the
+  literals that pin the bytes kept for good (B4)."
+  {:version 1 :who asha :lane lane :pick (u 2) :place [:part :notes]
+   :stands-on [(u 3)] :based-on {(u 61) 41}
+   :facts [{:e :note-17 :k :title :v "Groceries, \"Friday\"\n日本 😀" :replaces (u 60)}
+           {:e :note-17 :k :each
+            :v [nil true false "" :word :ns/word (u 7) -42 Long/MAX_VALUE 12345678901234567890N
+                (biginteger -98765432109876543210N) 2.0E23 -0.5 0.1 1.500M -2E+70M #{2 1 "b" "a"} {:b [2] :a {nil 1}}]}]
+   :ends []})
+
+(def ^:private rfc-8032-key
+  "The secret key of RFC 8032's first test of Ed25519 (section 7.1), as the
+  JDK takes it, and its public key as the RFC gives it."
+  {:private (.generatePrivate (KeyFactory/getInstance "Ed25519")
+                              (PKCS8EncodedKeySpec.
+                               (.parseHex (HexFormat/of) (str "302e020100300506032b657004220420"
+                                                              "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"))))
+   :public {:scheme :ed25519 :public "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"}})
+
+(defn- rfc-8032-signature
+  [^bytes message]
+  (hex (.sign (doto (Signature/getInstance "Ed25519")
+                (.initSign (:private rfc-8032-key))
+                (.update message)))))
+
 (def ^:private digest-cases
-  [["[A 12] Law 54's digest is of what she sent: the same act through two doors, at two times, at two base points, and signed by two of her keys, has one digest; a changed field or a changed pick has another."
+  [["The bytes kept for good are held to literals (B4): the base's id; her act's id; the one text of a fixed act that holds a value of each class, its law 54 digest and its content digest; the signature of RFC 8032's first test, by the JDK; and the signature of that act's digest by the RFC's first key, which the door's check takes under the RFC's public key. A change to the words an id is made from, to the hash, to the text of a part, or to the JVM's Ed25519 fails here."
+    (fn []
+      (let [ready (through-the-door fixed-act)
+            sig (rfc-8032-signature (digest/digest fixed-act))]
+        [(str ids/base-lane)
+         (str (:act-id (through-the-door her-act)))
+         (text/text (digest/what-was-sent fixed-act))
+         (:digest ready)
+         (digest/content-hex fixed-act)
+         (rfc-8032-signature (byte-array 0))
+         sig
+         (signature/fault (:public rfc-8032-key) (digest/digest fixed-act) {:key (u 71) :bytes sig})]))
+    ["854baadd-043a-8101-a02d-6512de3ba73c"
+     "e2a6cc9a-965b-8c4f-a6f2-6b4fcc1ba36f"
+     "{:based-on {#uuid \"00000000-0000-0000-0000-00000000003d\" 41} :ends [] :facts [{:e :note-17 :k :title :replaces #uuid \"00000000-0000-0000-0000-00000000003c\" :v \"Groceries, \\\"Friday\\\"\\n日本 😀\"} {:e :note-17 :k :each :v [nil true false \"\" :word :ns/word #uuid \"00000000-0000-0000-0000-000000000007\" -42 9223372036854775807 12345678901234567890N -98765432109876543210N 2.0E23 -0.5 0.1 1.5M -2E+70M #{\"a\" \"b\" 1 2} {:a {nil 1} :b [2]}]}] :lane #uuid \"85548ac1-603d-83f5-adba-c8e0ca195662\" :pick #uuid \"00000000-0000-0000-0000-000000000002\" :place [:part :notes] :stands-on [#uuid \"00000000-0000-0000-0000-000000000003\"] :version 1 :who :person.asha}"
+     "3f699f332e84c1991b8421d746d5337c36eb949c4b834c32ba9b7be4666bfcd4"
+     "65c3cbb3500f35f82df06f86dc8e7c5eee281b67f9b199a293fe3307724d430d"
+     "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+     "ac339e2a8b5763beb3ab6389d95c93791f53b5c47063bebd76cea89be8ef61767e4f021721637ea7a21c226dd55ead223a3cc8e64e60c5c29940faaa5174e000"
+     nil]]
+
+   ["The text of a double is the JVM's Double/toString, which since JDK 19 is the shortest text that reads back as the same double; the store requires JDK 21 or later (src-store/README.md), this JVM is one, and these texts are pinned (sitting 3, A2's line 8): 2.0E23, which a JDK before 19 writes 1.9999999999999998E23; 8.41E21; the least double and the least normal one; the greatest; 2^63 and 2^53 + 1, which reads as 2^53; and negative zero, which the text writes as 0.0."
+    (fn []
+      [(<= 21 (.feature (Runtime/version)))
+       (mapv text/text [2.0E23 1.0E23 8.41E21 0.1 (/ 1.0 3) 1.0E-7 1.0E7 123456.789 -1.5E-300 4.9E-324
+                        2.2250738585072014E-308 Double/MAX_VALUE 9.223372036854776E18 9.007199254740993E15 -0.0])])
+    [true ["2.0E23" "1.0E23" "8.41E21" "0.1" "0.3333333333333333" "1.0E-7" "1.0E7" "123456.789" "-1.5E-300" "4.9E-324"
+           "2.2250738585072014E-308" "1.7976931348623157E308" "9.223372036854776E18" "9.007199254740992E15" "0.0"]]]
+
+   ["[A 12] Law 54's digest is of what she sent: the same act through two doors, at two times, at two base points, and signed by two of her keys, has one digest; a changed field or a changed pick has another."
     (fn []
       (let [one (through-the-door (assoc her-act :signature (signed her-act key-1 (u 71)))
                                   (given 1797300000123 (fn [_] 4812)))

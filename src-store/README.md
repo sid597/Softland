@@ -73,6 +73,15 @@ require of any of them from here fails at load.
   addition to `:store`: with Rama in `:store`, the guard above would be gone.
   Rama's helper library is left out; the module uses none of it.
 
+The store requires JDK 21 or later, on every JVM that runs a door or a gate.
+The one text writes a double with the JDK's `Double/toString`, which since JDK
+19 gives the shortest text that reads back as the same double; an older JDK
+writes some doubles otherwise (2e23 as `1.9999999999999998E23`, not `2.0E23`),
+so two JVMs would take two digests of one act, and her signature signs one of
+them. The door's proof pins those texts, and the bytes of the ids, both
+digests and a signature, as literals (sitting 3, A2's line 8). The store
+writes no text of a double of its own.
+
 Follow folder map → namespace docstring → function docstring, and read only the
 branch that the question needs. A folder map explains its immediate children.
 What a function takes, gives and does not handle is in its docstring. The

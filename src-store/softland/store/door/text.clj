@@ -120,6 +120,10 @@
     (.toString sb)))
 
 (defn- double-text
+  "The JDK's `Double/toString`, which since JDK 19 is the shortest text
+  that reads back as the same double: the store requires JDK 21 or later
+  (`src-store/README.md`), and the door's proof pins the texts of fifteen
+  doubles, 2e23 among them. Zero of either sign is `0.0`."
   [x]
   (let [d (double x)]
     (cond
