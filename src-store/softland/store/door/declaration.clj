@@ -87,9 +87,13 @@
 
 (def time-part
   "The part of an arrived thing that holds the time on the act: the clock of
-  the door's server, in milliseconds since 1970 (13 October, entry 1). The
-  time is a label: no rule of the code reads it, no stamp of a lane holds
-  it, and no digest covers it."
+  the door's server, in milliseconds since 1970 (13 October, entry 1). No
+  digest covers it. One rule of the laws reads it, the silence clock of law
+  21: the fixed path's clock moves forward by the taken acts, a challenge
+  starts at the later of that clock and its own door time, and a removal
+  counts the later of the two as now. That rule is the gate's (brief H);
+  law 58 bounds how far a door's time stands from the time the act reaches
+  the depot, by distances that are data."
   :door-time)
 
 (def beside-parts
