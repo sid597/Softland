@@ -491,6 +491,9 @@ theorem nextAct_line {b : BaseRecord} {l : Line} {a : Act} (h : nextActAt Table.
   · exact Or.inl (Reached.aReachedBaseSaysItIsTheBase hb)
   · exact Or.inr (Reached.aReachedLaneIsALane hl)
 
+/- Taken out after neon (run 5, stage 4): the statement's words changed
+(`R5/sections/B_Judging-after-neon.md`); mended in `B_Judging_Proofs3.lean`.
+
 /-- Law 9. -/
 theorem aGlobalRuleLooksOnlyAtTheAct : Machine.Laws.aGlobalRuleLooksOnlyAtTheAct := by
   intro b l a hn
@@ -547,7 +550,7 @@ theorem aGlobalRuleLooksOnlyAtTheAct : Machine.Laws.aGlobalRuleLooksOnlyAtTheAct
     rw [idsOf_starts] at hst'
     obtain ⟨st, hst, hk⟩ := madeStarts_bwd a.id a.starts 0 st' hst'
     exact ⟨st, hst, by rw [← hk]; exact hk'.1⟩
-
+-/
 
 /-! ## A property of every reached line (the tool of `Reached_Proofs`, on lines) -/
 

@@ -684,3 +684,64 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   0 of 82, 0 of 98. By `harness-4.md`'s sort: none the core's; the rest
   the harness's (`order`; `.v5` still judged under `.v3`, T5 and T6),
   one D's by label, a few not sorted.
+- 20:50 (about; the times of this line and the next two were first
+  written as 20:57, 21:00 and 21:01, guessed ahead of the clock, and are
+  corrected here from the files' times) D's prover after neon returned
+  (`sections/D_Owners-prove-after-neon.md`; from 20:43;
+  `Proofs/Ed4/D_Owners_Proofs3.lean`). As it reports: 6 of
+  9 proved, all through the contract; 3 stuck as before neon
+  (`anOwnerActIsJudgedByTheStateItLeaves`, `aRemovalBySilenceIsTaken`,
+  `aClosedLaneStaysReadable`); 0 false; six earlier proofs taken out of
+  D's parts' files, each named; LawsCheck imports its file. `lake build
+  Machine` red, as expected, in B's, F's and G's earlier proof files,
+  which A+B+F+G's prover (still running) is taking up.
+- 20:50 (about) A+B+F+G's prover after neon returned
+  (`sections/{A,B,F,G}-prove-after-neon.md`, written 20:48). As it reports: of ten, 4 proved (3 through the
+  contract), 2 proved false (`anActComesThroughALiveSignInWay`, the D1
+  line; `aTakenWriteIsWithinTheLimitInForce`, neon's `actRoot` across
+  parts, one line "after neon B" in `next-edition.md`), 4 not closed;
+  earlier proofs wrapped in marked comments, each named; `lake build
+  Machine` green at its end: "93 statements of the laws proved, 12 proved
+  false, 20 stuck, of 125" (186 jobs).
+- 20:52 (about) The arbiter (opus, max) returned (`arbiter.md`, written
+  20:51). Rulings: U's
+  first cause the core's (neon right; laws 39 and 51 do not force it, law
+  43 counts what her own agents, runs and reactions do), a line in
+  `next-edition.md`; D's `maxLends`: neon right, the statement weak,
+  mended; D's `distances`: both wrong, a third part of the statement.
+  Rule 7: 1 core, 2 weak. Sid's: none. Theirs (a ledger row for stage
+  6): whether another's superseding write in a part she may see takes her
+  row off her count; the default, only a write counted to her own root.
+  Its judge on D: "19 jobs", clean, as it reports. Its change to D's
+  statement breaks D's new proof of it: D's prover resumed for it.
+- 20:55 D's prover, resumed, returned (an "After the arbiter" section in
+  `sections/D_Owners-prove-after-neon.md`). As it reports: the arbiter's
+  wording not proved in the budget; parts 1 and 3 proved through the
+  contract (`D_Owners3.onlyTheMakingOfALaneIsJudgedByThePolicy_first`,
+  `_third`: no verdict reads `distances`); part 2 (`maxLends`) open:
+  `Backed`'s `underMax` reads `maxLends` for an act that starts a lend,
+  and `placed` lets such a lend through on the fixed path when its source
+  sits at `.fixed`, at a state no lane may reach; it needs a `Backed`
+  congruence plus either "no fixed act starts a lend" or the part stated
+  over reached lines. The whole statement listed stuck in LawsCheck. D: 5
+  proved. `lake build Machine` green (186 jobs): "92 statements of the
+  laws proved, 12 proved false, 21 stuck, of 125"; "46 statements proved,
+  29 stuck or false, of 75". E+H+T+U's prover still running its last
+  build.
+- 20:55 E+H+T+U's prover after neon returned (`sections/{E,H,T,U}*-prove-after-neon.md`).
+  As it reports: E's two proved through the contract (`give_src`); H's
+  `oneCountAppliesToEveryParty` proved false at a reached line (`actRoot`
+  across parts, neon's history); T's `nonEscalation` still stuck, its
+  line updated; U's two proved false by each of neon's causes apart from
+  D6 (LawsCheck keeps D6's witnesses, names the new ones); three lines
+  in `next-edition.md` ("after neon H", "after neon U" twice).
+- 20:55 **The machine's line, the runner's own run:** `timeout 1500 lake
+  build Machine` from `proofs/`, exit 0, "Build completed successfully
+  (186 jobs)"; "92 statements of the laws proved, 12 proved false, 21
+  stuck, of 125"; "46 statements proved, 29 stuck or false, of 75". The
+  six frozen files: no change against `28c5f962`. Written with the
+  harness's line in `gate.md`.
+- 20:58 Started the ledger's rows (opus, high; `briefs/6-ledger.md`) at
+  20:53. Not as the page asked: the runner corrected three lines of
+  `gate.md` with a Python heredoc, against rule 11 (the runner writes with
+  the Write or Edit tool); the result was read back and is as meant.

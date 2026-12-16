@@ -807,50 +807,6 @@ theorem signaturesOn_of' {s : State} (hnl : NoLaneInBase s) (hunm : unmade s.sta
   | lane n => simp [isBase, hl] at h; simp [h]
   | notSaid => simp [isBase, hl] at h; simpa [isBase] using h
 
-theorem anIAmHereIsTakenWhileSheOwns_holds : anIAmHereIsTakenWhileSheOwns := by
-  intro b l p o a i hnext hunm hfind hkind hholder hstands hnew hwho hplace hcause hstarts hends
-    hsOn hdep hways hsig
-  have hnl := noLaneInBase_reached _ (reached_of_next hnext)
-  have hunm' := unmade_ln l.state.line hunm
-  have hnotin : ∀ it ∈ l.state.started, it.id ≠ ⟨a.id, 0⟩ := hnew
-  have hids : Table.v5.idsOf a =
-      { a with starts := [{ id := ⟨a.id, 0⟩, kind := .here, holder := .person p,
-                             payload := .body .none }] } := by
-    simp [Table.idsOf, v5_madeIds, hstarts, madeStarts]
-  have hlev : levelAt Table.v5 l.state (nowOf Table.v5 l.state a) (Table.v5.idsOf a) = 0 := by
-    have h1 := levelAt_le Table.v5 l.state (nowOf Table.v5 l.state a) (Table.v5.idsOf a)
-    have h2 : (Table.v5.idsOf a).level Table.v5 l.state.started = 0 := by
-      rw [hids]; simp [Act.level, hends, v5_entry_here, maxOf]
-    omega
-  rw [judge_taken_iff]
-  refine ⟨?_, ?_, ?_⟩
-  · unfold refusedLive
-    rw [hids]
-    simpa [liveWith, namesHers, hsOn, hends, hfind, hstands, hkind, hholder, hwho, distinct,
-      namesOk] using hnotin
-  · unfold backedOk
-    rw [siOf_v5, hids, Backed_iff]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simp [placed, hplace, v5_entry_here, Sits.admits, hends]
-    · simp [hwho]
-    · simp [hwho]
-    · simp [hwho, hways, hdep, SignIns.atDeploy]
-    · cases hc : (isBase l.state.started l.state.line ||
-          (ownerState l.state.started).any (fun x => x.2.signatures)) with
-      | false => simp [mustSign, hunm', hplace, hc]
-      | true =>
-        obtain ⟨k, hk, hkm⟩ := hsig (signaturesOn_of' hnl hunm hc)
-        simp [signed, hwho, hk, hkm, SignIns.atDeploy, Policy.atDeploy]
-    · simp [onKeys, hplace]
-    · simp [caused, hcause, hwho, Party.isReaction]
-    · simp
-    · simp [startBacked, v5_entry_here, payloadOk, v5_cs_here, ownsNow, stood, hsOn,
-        hfind, hholder, hwho, hkind, v5_stopsBySetting]
-      simp [Item.heldBy, hholder]
-    · simp [hends]
-  · unfold refusal
-    rw [hlev, hids]
-    simp [refuser, v5_maxAct, hends, hsOn, oncePerSlot, statesOf, startsState]
 
 /-! ## Law 55: a person who has signed in makes a lane -/
 

@@ -118,6 +118,16 @@ leave for a new first key takes T (law 56). Five parts, each of a taken act.
    reaches named parties; a give to everyone comes only from an owner, from
    her own live ownership. A lend to everyone is not said: the law is silent
    on it (the cause map refuses it, its ledger row 1).
+   **(Run 5, stage 4, after neon, W11, checked in Lean)** Two holes, each a
+   judge that passed the statement: (a) person 4 gave herself, `hangs =
+   false`, from a lend that carried no right to give, and the give outlived
+   the lend: "Nobody raises her own standing" and "What a borrower passes on
+   is lent from her borrow" (laws 24, 25), so a give, to herself as to
+   anyone, comes from what does not hang and carries the right to give; (b)
+   person 4, no owner, lent part 5 to everyone: a lend passes a right as a
+   give does, so "the right to give reaches named parties" refuses it, and
+   what goes to everyone comes from her own ownership, given or lent (as
+   `onlyAnOwnerGivesToEveryone` reads law 24; the line above is taken back).
 5. Nobody puts off a removal by silence: at every reached line, once an
    owner's time has run out, under any setting of the timer and at any point,
    it has still run out after the next act, if that act starts no owner state
@@ -159,8 +169,8 @@ def nonEscalation : Prop :=
           rightNow l.state.started it a.place = some q ∧
           st.payload = .body (.right r) ∧ r.within q = true ∧
           (st.holder ≠ a.sender.who → toHerOwnAgent b l.state a st = false → q.give = true) ∧
-          (st.kind = .given → st.holder = .everyone →
-            it.kind = .ownership ∧ it.holder = a.sender.who)) ∧
+          (st.kind = .given → it.hangs = false ∧ q.give = true) ∧
+          (st.holder = .everyone → it.kind = .ownership ∧ it.holder = a.sender.who)) ∧
       (∀ st ∈ a.starts, st.kind = .lent → st.payload = .body .none →
         lendsHerMakerRight b l.state a st = true)) ∧
     ((∀ st ∈ a.starts, st.kind ≠ .ownerState) →

@@ -189,7 +189,18 @@ The words stay but for the hiding's reading of law 24 (D6,
 `State.rightHiddenUnder`). Law 39 at the sixth pass: `:based-on` sits on the
 act, outside its content (D5), and no verdict reads it; a read gives it back
 only with the act, so it is hers where the act's receipt is (law 40), and
-nothing more is asked here. -/
+nothing more is asked here.
+**False on the frozen core (neon, checked in Lean**,
+`proofs/.lake/scratch/neon-4/CoreBugs.lean`; run 5, stage 4): two causes
+beside D6's `rightsSeenBy` (her reads are the same in both lines). (1)
+`countFor` counts her row while it is a live row of its cell (`liveRows`,
+D11), so an owner's hidden write with `:replaces` on her row, in a part she
+writes and may not see, takes one off her count, and her next row is taken
+where it was refused by the limit (`Bug1_LiveRows`). (2) `actRoot` counts a
+stored reaction's act to the root of the first item it stands on, whatever
+its part, so a reaction's hidden lend on part 5, standing first on her lend on
+part 6, is counted to her, and her first row on part 5 is refused by the limit
+where it was taken (`Bug2_ActRootHijack`). The words stay. -/
 def nonInterference : Prop :=
   ∀ (b : BaseRecord) (l₁ l₂ : Line) (p : Nat),
     twoReachedLinesOfOnePlace Table.v5 b l₁ l₂ →
@@ -245,7 +256,12 @@ False on edition 3 (breaker, checked in Lean):
 the first conclusion, `seenBy`, failed (law 40). **(Run 5)** The core's, D12;
 the history no longer breaks it on edition 4
 (`R5/tries/nonInterferenceForNamesNotHidden.md`, checked in Lean). The words
-stay but for the hiding's reading of law 24 (D6), as `nonInterference`. -/
+stay but for the hiding's reading of law 24 (D6), as `nonInterference`.
+**False on the frozen core (neon, checked in Lean**,
+`proofs/.lake/scratch/neon-4/CoreBugs.lean`; run 5, stage 4): the two causes
+of `nonInterference`'s comment (`countFor`/`liveRows`; `actRoot`'s first
+item across parts), each with a next act of hers that names nothing hidden.
+The words stay. -/
 def nonInterferenceForNamesNotHidden : Prop :=
   ∀ (b : BaseRecord) (l₁ l₂ : Line) (p : Nat),
     twoReachedLinesOfOnePlace Table.v5 b l₁ l₂ →

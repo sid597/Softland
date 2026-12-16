@@ -685,3 +685,58 @@ def revoke11 : Act :=
 #guard lvE made5 == some [.taken]
 
 end Machine.LawsPairs.F5
+
+/-! ## F, after neon (run 5, stage 4)
+
+Neon's histories (`proofs/.lake/scratch/neon-4/WeakABEFG.lean`,
+`WeakExtra.lean`), at the reached base. -/
+
+namespace Machine.LawsPairs.F5N
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+-- anActOnAPartOrThePolicyIsUnsigned (W8): person 4's first key, on her keys
+-- (the old words left it out), is taken whatever key it carries; neon's judge
+-- refusing it unless it carries key 99 now fails the statement
+def wBase : Whole := Whole.run Table.v5 (Whole.empty Table.v5 [5]) firstActs
+def bBase : BaseRecord := wBase.base.2
+def lBase : Line := wBase.base.1
+def p4FirstKey : Act := { addKey 4 650 44 with stamp := { base := bBase.length - 1 } }
+#guard onKeys p4FirstKey lBase.state.started &&
+  p4FirstKey.ends.isEmpty && p4FirstKey.starts.length == 1 &&
+  p4FirstKey.place.owner? == some p4FirstKey.sender.who &&
+  !lBase.state.started.any (fun it => it.kind == .key && it.holder == .person 4)
+#guard judge Table.v5 bBase lBase.state p4FirstKey == .taken &&
+  judge Table.v5 bBase lBase.state
+    { p4FirstKey with sender := { p4FirstKey.sender with key := some 99 } } == .taken
+
+-- aRevokedKeyStopsWorkingWithinTheDoorsLag (W19): person 1 adds key 22
+-- signed with 11, then ends key 11 signed with 22; a new key of hers in her
+-- own record (not on the fixed path, not her first key) signed with the
+-- revoked 11 is refused; neon's judge taking it now fails the statement
+def nAddKey22 : Act :=
+  { id := .picked (.person 1) 0 50, sender := { who := .person 1, verifier := 7, key := some 11 },
+    place := .person 1, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 0 50, 0⟩, kind := .key, holder := .person 1,
+                 payload := .body (.num 22) }] }
+def nRevokeKey11 : Act :=
+  { id := .picked (.person 1) 0 51, sender := { who := .person 1, verifier := 7, key := some 22 },
+    place := .person 1, stamp := { base := 5 }, ends := [⟨.picked (.person 1) 0 1, 0⟩] }
+def wRev : Whole :=
+  Whole.run Table.v5 (Whole.empty Table.v5 []) (firstActs ++ [.base nAddKey22, .base nRevokeKey11])
+def bRev : BaseRecord := wRev.base.2
+def lRev : Line := wRev.base.1
+def addKey33WithRevoked11 : Act :=
+  { id := .picked (.person 1) 0 52, sender := { who := .person 1, verifier := 7, key := some 11 },
+    place := .person 1, stamp := { base := bRev.length - 1 },
+    starts := [{ id := ⟨.picked (.person 1) 0 52, 0⟩, kind := .key, holder := .person 1,
+                 payload := .body (.num 33) }] }
+#guard Whole.pointsExist Table.v5 (Whole.empty Table.v5 []) (firstActs ++ [.base nAddKey22, .base nRevokeKey11])
+#guard lRev.verdicts == List.replicate 8 .taken
+#guard !((bRev.at (bRev.length - 1)).keys.contains (1, 11)) &&
+  onKeys addKey33WithRevoked11 lRev.state.started &&
+  lRev.state.started.any (fun it => it.kind == .key && it.holder == .person 1 &&
+    !lRev.state.ended.contains it.id)
+#guard judge Table.v5 bRev lRev.state addKey33WithRevoked11 == .refused .backed
+
+end Machine.LawsPairs.F5N

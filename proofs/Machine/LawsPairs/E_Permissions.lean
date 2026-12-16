@@ -736,3 +736,72 @@ def end5 := eEnd (pers 5) 34 (.part 5) [G56] [All]
 
 end Machine.LawsPairs.E5
 
+/-! ### Run 5, stage 4, after neon: W6 and W7 (neon's histories,
+`proofs/.lake/scratch/neon-4/WeakABEFG.lean`), at lane 5 after the base's
+first acts. -/
+
+namespace Machine.LawsPairs.E6N
+
+open Machine Machine.Laws
+
+def S5 : Id := ⟨.picked (.person 1) 5 10, 1⟩
+def mkLane5 : Act := ReachedExamples.mk5 (ReachedExamples.pers 1) 10 1 4
+def wL5 : Whole :=
+  Whole.run Table.v5 (Whole.empty Table.v5 [5]) (ReachedExamples.firstActs ++ [.lane 5 mkLane5])
+def bL5 : BaseRecord := wL5.base.2
+def lL5 : Line := (wL5.lanes.line 5).getD ⟨{}, []⟩
+#guard lL5.verdicts == [.taken]
+
+-- agentsRunsAndReactionsOnlyBorrow (W6): owner 1 lends part 5, with the
+-- right to give, to agent ⟨4, 9⟩; the agent gives person 4 from that lend,
+-- `hangs = false`. The core refuses it; had it been taken, the clause the
+-- mend adds (what a give comes from does not hang) fails on it, while the
+-- clauses before the mend hold of it.
+def lendAg : Act :=
+  { id := .picked (.person 1) 5 30, sender := ReachedExamples.pers 1, place := .part 5,
+    stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 30, 0⟩, kind := .lent, holder := .agent ⟨4, 9⟩,
+                 payload := .body (.right ⟨5, true, true, true⟩), src := some S5, hangs := true }],
+    standsOn := [S5] }
+def srcL : Id := ⟨.picked (.person 1) 5 30, 0⟩
+def agEscalatesGive : Act :=
+  { id := .picked (.agent ⟨4, 9⟩) 5 31, sender := ReachedExamples.ag9, place := .part 5,
+    stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.agent ⟨4, 9⟩) 5 31, 0⟩, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨5, true, true, false⟩), src := some srcL,
+                 hangs := false }],
+    standsOn := [srcL] }
+def lAfterLend : Line := lL5.step Table.v5 bL5 lendAg
+def givesFromNoBorrow (s : State) (a : Act) : Bool :=
+  a.starts.all (fun st => st.kind != .given ||
+    st.src.all (fun g => (find s.started g).all (fun x => !x.hangs)))
+#guard lAfterLend.verdicts == [.taken, .taken]
+#guard judge Table.v5 bL5 lAfterLend.state agEscalatesGive == .refused .backed
+#guard !givesFromNoBorrow lAfterLend.state agEscalatesGive
+#guard agEscalatesGive.starts.all (fun st => st.kind != .given || st.holder.isPerson)
+
+-- eachOfTheFourCanEndAPermission (W7): owner 1 releases see on part 5 to the
+-- stored reaction 3; she, a lender above it and an owner, ends it: backed, and
+-- she may name it. An `endBacked` that refused every release passed the
+-- statement before the mend; the release is now among what it reads.
+def relId : Id := ⟨.picked (.person 1) 5 40, 0⟩
+def relAct : Act :=
+  { id := .picked (.person 1) 5 40, sender := ReachedExamples.pers 1, place := .part 5,
+    stamp := { base := 4 },
+    starts := [{ id := relId, kind := .release, holder := .reaction 3,
+                 payload := .body (.right ⟨5, true, false, false⟩), src := some S5,
+                 hangs := true }],
+    standsOn := [S5] }
+def lRel : Line := lL5.step Table.v5 bL5 relAct
+def endRel : Act :=
+  { id := .picked (.person 1) 5 41, sender := ReachedExamples.pers 1, place := .part 5,
+    stamp := { base := 4 }, ends := [relId], standsOn := [S5] }
+#guard lRel.verdicts == [.taken, .taken]
+#guard (find lRel.state.started relId).any (·.kind == .release)
+#guard endBacked Table.v5 endRel lRel.state.started lRel.state.sent lRel.state.ended
+  { base := 4 } relId
+#guard (find lRel.state.started relId).any (fun it => namesSee lRel.state endRel it)
+#guard (lRel.step Table.v5 bL5 endRel).verdicts == [.taken, .taken, .taken]
+
+end Machine.LawsPairs.E6N
+

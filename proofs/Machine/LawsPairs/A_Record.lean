@@ -789,3 +789,59 @@ def bL : BaseRecord := (wE Table.v5 hL).base.2
     judge Table.v5 bN lL.state rowL != .taken
 
 end Machine.LawsPairs.A5
+
+/-! ## A, after neon (run 5, stage 4)
+
+Neon's histories (`proofs/.lake/scratch/neon-4/WeakABEFG.lean`), at lane 5
+after the base's first acts and person 1's making of the lane. -/
+
+namespace Machine.LawsPairs.A5N
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def nMk5 : Act := mk5 (pers 1) 10 1 4
+def nW : Whole := Whole.run Table.v5 (Whole.empty Table.v5 [5]) (firstActs ++ [.lane 5 nMk5])
+def nB : BaseRecord := nW.base.2
+def nL : Line := (nW.lanes.line 5).getD ⟨{}, []⟩
+
+#guard Whole.pointsExist Table.v5 (Whole.empty Table.v5 [5]) (firstActs ++ [.lane 5 nMk5])
+#guard nL.verdicts == [.taken]
+
+-- everyJudgedActIsKept (W1): a stranger's row with a cause the record does
+-- not hold sat where the old words asked nothing (new id, her own, a person's,
+-- cause not true); the mended second clause asks the line's answer to be the
+-- judge's, a refusal, where neon's line took it unjudged
+def strangerFakeCause : Act :=
+  let fake : ActId := .picked (.person 9) 5 777
+  let i : ActId := .caused (.person 9) fake
+  { id := i, sender := { who := .person 9, verifier := 0 }, place := .part 5,
+    stamp := { base := 4 }, cause := some ⟨fake, some (.part 5), 1⟩,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .person 9,
+                 payload := .body (.row (.value 999)), slot := some (1, 1) }] }
+#guard Table.v5.idsOnce && strangerFakeCause.idOk && (nL.held strangerFakeCause.id).isNone &&
+  !strangerFakeCause.sender.who.isReaction && !nL.causeOk strangerFakeCause
+#guard nL.answer Table.v5 nB strangerFakeCause ==
+    .judged (judge Table.v5 nB nL.state strangerFakeCause) &&
+  judge Table.v5 nB nL.state strangerFakeCause == .refused .backed
+
+-- aVerdictReadsOnlyThePersonsItNames (W2): agent ⟨4, 9⟩'s act on the fixed
+-- path of a lane person 1 made; two bases that differ only in a right to make
+-- lanes the agent holds now agree by law 3 (the old relation, the frozen
+-- `Policy.sameFor`, did not), and the core's verdict is the same; neon's
+-- judge refusing it for that right differs, so it now fails the statement
+def agFixedAct : Act :=
+  { id := .picked (.agent ⟨4, 9⟩) 5 88, sender := ag9, place := .fixed, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.agent ⟨4, 9⟩) 5 88, 0⟩, kind := .here,
+                 holder := .agent ⟨4, 9⟩, payload := .body .none }] }
+def bWithMaker : BaseRecord :=
+  nB.map (fun p => { p with makers := (⟨.picked (.person 4) 0 99, 0⟩, .agent ⟨4, 9⟩, 4) :: p.makers })
+#guard decide (Policy.sameByLaw3 nL.state agFixedAct
+    (policyFor nB nL.state agFixedAct) (policyFor bWithMaker nL.state agFixedAct)) &&
+  !decide (Policy.sameFor nL.state agFixedAct
+    (policyFor nB nL.state agFixedAct) (policyFor bWithMaker nL.state agFixedAct))
+#guard judge Table.v5 nB nL.state agFixedAct == judge Table.v5 bWithMaker nL.state agFixedAct
+-- an agent in a lane not yet made, its making act, still reads its rights
+#guard Act.readsItsMakersByLaw3 {} agFixedAct &&
+  !Act.readsItsMakersByLaw3 nL.state agFixedAct
+
+end Machine.LawsPairs.A5N

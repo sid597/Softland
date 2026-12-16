@@ -66,7 +66,13 @@ before (law 54, "nobody else can use her ids").
 `refusedChangesNothing` lets a refused act leave the record as it was; this
 does not. Said of every line and every table (rule 4): law 2's "every act is
 judged once ... and is kept" is the line's own step, whatever the line holds;
-nothing here reads what a lane can reach. -/
+nothing here reads what a lane can reach. **(Run 5, after neon, W1)** Neon
+(checked in Lean, `WeakABEFG.lean`, `W1_A_EveryJudged`): "judged by the state
+before it" was asked only of an act whose cause is true to the record, and
+"refused" only of a stored reaction's, so an act of a person or an agent with
+a cause the record does not hold fell between them: a line that took it
+without judging passed. Every act the code's own checks let through is now
+judged: only a stored reaction's cause is the code's to refuse (L26). -/
 def everyJudgedActIsKept : Prop :=
   ∀ (t : Table) (base : BaseRecord) (l : Line) (a : Act),
     (∀ v : Verdict, l.answer t base a = .judged v →
@@ -75,7 +81,7 @@ def everyJudgedActIsKept : Prop :=
           actRoot a l.state.started (base.at (judgingPoint t l.state a).base).agents⟩]) ∧
     ((t.idsOnce = false ∨ (a.idOk = true ∧ l.held a.id = none ∧
         (∀ x, a.id.lane? = some x → ∀ y, ownLaneOf t l = some y → x = y) ∧
-        l.causeOk a = true)) →
+        (t.causes = false ∨ a.sender.who.isReaction = false ∨ l.causeOk a = true))) →
       l.answer t base a = .judged (judge t base l.state a)) ∧
     (t.idsOnce = true → a.idOk = true → l.held a.id ≠ none → l.step t base a = l) ∧
     ((t.idsOnce = false ∨ a.idOk = false ∨ l.held a.id = none) →
@@ -293,9 +299,31 @@ rights at any place, since the relation did not see the lane; it now reads
 the state. Edition 3's `Policy.sameFor` asked the whole record of agents to
 agree; law 3 asks only the agents the act names. **(Edition 4, D15, K335)**
 The definition moved to `LawsDefs.lean` as `Policy.sameFor`; the name is kept
-so that A's statement reads as it did. -/
+so that A's statement reads as it did. **(Run 5, after neon, W2)** Neon
+(checked in Lean, `WeakABEFG.lean`, `W2_A_Law3Makers`): `Act.readsItsMakers`
+reads the rights to make lanes of any sender off a part, so an agent's act on
+the fixed path of a lane a person made had its rights asked to agree, and a
+judge refusing it for such a right passed. Law 3 names them for "a person who
+signs or is named on the fixed path" and, for an agent, only "in a lane it
+made while the lane is a draft (law 55)": `Act.readsItsMakersByLaw3`. The
+frozen `Policy.sameFor` is left as it is; this relation is its copy with that
+one test. -/
+def Act.readsItsMakersByLaw3 (s : State) (a : Act) : Bool :=
+  if a.sender.who.isPerson then !a.place.isPart
+  else
+    (s.started.filter (fun it => it.kind == .ownerState)).head?.all
+      (fun it => it.holder == a.sender.who)
+
 def Policy.sameByLaw3 (s : State) (a : Act) (x y : Policy) : Prop :=
-  Policy.sameFor s a x y
+  x.ways = y.ways ∧ x.maxLends = y.maxLends ∧ x.cap = y.cap ∧ x.globalRules = y.globalRules ∧
+  x.lanesByRight = y.lanesByRight ∧
+  (∀ p ∈ (if a.place.isPart then [] else a.persons),
+    x.signedIn.contains p = y.signedIn.contains p ∧
+    x.keys.filter (fun k => k.1 == p) = y.keys.filter (fun k => k.1 == p) ∧
+    x.makers.filter (fun m => m.2.2 == p) = y.makers.filter (fun m => m.2.2 == p)) ∧
+  (∀ n ∈ Act.agentsNamed a, x.agents.filter (fun m => m.1 == n) = y.agents.filter (fun m => m.1 == n)) ∧
+  (Act.readsItsMakersByLaw3 s a = true →
+    x.makers.filter (fun m => m.2.1 == a.sender.who) = y.makers.filter (fun m => m.2.1 == a.sender.who))
 
 /-- Law 3 (fifth pass, K250). "… and, for a person who signs or is named on
 the fixed path, her sign-in standing, her keys and any right to make lanes,

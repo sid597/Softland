@@ -65,12 +65,19 @@ law 24): a give may go to everyone, which reaches persons only
 (`Item.heldBy`: agents, runs and stored reactions do not hold it), so a give
 goes to a person or to everyone. Law 16 at the sixth pass: the base's first
 acts are judged (D1), so the base's first ownership is among what this reads.
-Claimed for `Table.v5`. -/
+Run 5, stage 4, after neon (W6, checked in Lean: a judge that lets an agent
+give a person, `hangs = false`, from the lend it borrows passed the
+statement, and the give outlived the lend): law 25, "What a borrower passes
+on is lent from her borrow", so what a give comes from does not hang; a
+borrow is passed on only as a lend, and falls with it. Claimed for
+`Table.v5`. -/
 def agentsRunsAndReactionsOnlyBorrow : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
     ∀ st ∈ a.starts,
       (st.kind = .given → st.holder.isPerson = true ∨ st.holder = .everyone) ∧
+      (st.kind = .given → ∀ g x, st.src = some g → find l.state.started g = some x →
+        x.hangs = false) ∧
       ((st.kind = .ownership ∨ st.kind = .hand ∨ st.kind = .maker) →
         st.holder.isPerson = true) ∧
       ((st.kind = .lent ∨ st.kind = .release) → st.hangs = true ∧ st.src.isSome = true)
@@ -155,10 +162,15 @@ giver's line refused every giver's end while the statement stood. Run 5
 (D13): the judge now reads what an act may name from the ids it names
 (`namesSee`), not `seesItem`, so the see half is said of `namesSee`. Run 5
 (D6): the giver is the one the line keeps (`it.giver`), who held what she gave
-from, alone or as one of everyone (`Item.heldBy`). Claimed for `Table.v5`. -/
+from, alone or as one of everyone (`Item.heldBy`). Run 5, stage 4, after
+neon (W7, checked in Lean: an `endBacked` that refused every end of a release
+passed the statement): a release is a permission and is lent (law 45), so it
+is read with the give and the lend, as `aPermissionIsEndedByOneOfFour` reads
+it. Claimed for `Table.v5`. -/
 def eachOfTheFourCanEndAPermission : Prop :=
   ∀ (s : State) (a : Act) (sent : List Sent) (now : Stamp) (e : Id) (it : Item),
-    Reached Table.v5 s → find s.started e = some it → (it.kind = .given ∨ it.kind = .lent) →
+    Reached Table.v5 s → find s.started e = some it →
+    (it.kind = .given ∨ it.kind = .lent ∨ it.kind = .release) →
     (it.holder = a.sender.who ∨
       (it.kind = .given ∧ it.giver = some a.sender.who ∧ ∃ g x, it.src = some g ∧
         g ∈ a.standsOn ∧ find s.started g = some x ∧ x.heldBy a.sender.who = true ∧

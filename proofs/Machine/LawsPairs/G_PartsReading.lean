@@ -1107,3 +1107,67 @@ def hOld := h0 ++ [gSee, rG2, gFull]
   (l.step Table.v5 b a').state == (l.step Table.v5 b rG).state
 
 end Machine.LawsPairs.G5R
+
+/-! ## G, after neon (run 5, stage 4)
+
+Neon's histories (`proofs/.lake/scratch/neon-4/WeakABEFG.lean`), at lane 5
+after the base's first acts and person 1's making of the lane. -/
+
+namespace Machine.LawsPairs.G5N
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+def nS5 : Id := ⟨.picked (.person 1) 5 10, 1⟩
+def nMk5 : Act := mk5 (pers 1) 10 1 4
+def nW : Whole := Whole.run Table.v5 (Whole.empty Table.v5 [5]) (firstActs ++ [.lane 5 nMk5])
+def nB : BaseRecord := nW.base.2
+def nL : Line := (nW.lanes.line 5).getD ⟨{}, []⟩
+#guard nL.verdicts == [.taken]
+
+-- replacesNamesARowOfItsCellAndNeedsSee (W9): person 1 gives person 4 a live
+-- see and write (g1) and a see (g2), writes row r0, ends g2; person 4's
+-- replacing row naming only the ended g2 is refused (she may see through
+-- g1); the named right does not stand, so neon's judge taking it fails now
+def g1 : Act :=
+  { id := .picked (.person 1) 5 50, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 50, 0⟩, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨5, true, true, false⟩), src := some nS5 }],
+    standsOn := [nS5] }
+def g2 : Act :=
+  { id := .picked (.person 1) 5 51, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 51, 0⟩, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨5, true, false, false⟩), src := some nS5 }],
+    standsOn := [nS5] }
+def r0 : Act :=
+  { id := .picked (.person 1) 5 52, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 52, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some nS5 }],
+    standsOn := [nS5] }
+def endG2 : Act :=
+  { id := .picked (.person 1) 5 53, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    ends := [⟨.picked (.person 1) 5 51, 0⟩], standsOn := [nS5] }
+def lG : Line := [g1, g2, r0, endG2].foldl (Line.step Table.v5 nB) nL
+def repOnDeadSee : Act :=
+  { id := .picked (.person 4) 5 54, sender := pers 4, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 4) 5 54, 0⟩, kind := .row, holder := .person 4,
+                 payload := .body (.row (.value 2)), slot := some (1, 1),
+                 src := some ⟨.picked (.person 1) 5 50, 0⟩,
+                 replaces := some ⟨.picked (.person 1) 5 52, 0⟩ }],
+    standsOn := [⟨.picked (.person 1) 5 51, 0⟩] }
+#guard lG.verdicts == List.replicate 5 .taken
+#guard maySee lG.state (.person 4) (.part 5) &&
+  !stands lG.state.started lG.state.ended ⟨.picked (.person 1) 5 51, 0⟩
+#guard judge Table.v5 nB lG.state repOnDeadSee == .refused .live
+
+-- anActHasOnePlace (W10): a sign-in way at the policy, sent in lane 5, is
+-- refused (neon's line took it); the point kept is read from its own place
+def policyActInLane : Act :=
+  { id := .picked (.person 1) 5 60, sender := pers 1, place := .policy, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 60, 0⟩, kind := .signInWay, holder := .person 1,
+                 payload := .body (.num 99) }] }
+#guard nL.state.line != .base &&
+  (nL.step Table.v5 nB policyActInLane).verdicts == [.taken, .refused .backed]
+#guard ((nL.step Table.v5 nB policyActInLane).record.getLast?.map (·.point)).any (fun p =>
+  p == policyActInLane.stamp.later (reachedOf nL.state .policy) || p == policyActInLane.stamp)
+
+end Machine.LawsPairs.G5N

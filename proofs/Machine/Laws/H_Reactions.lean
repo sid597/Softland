@@ -39,7 +39,14 @@ the person at the root of a lend it stands on and holds. Which lend, when it
 stands on several, law 43 leaves to section L ("finer counts stay open"), so
 each is offered and none is pinned. Run 4's second mend: run 3's `lawRoot`
 took the lend's root for an agent of whom the base says nothing (the break of
-stage 3, checked in Lean). -/
+stage 3, checked in Lean). Run 5, stage 4, after neon (W20, checked in Lean:
+an answer that counted a stored reaction's write into part 5 to person 4, by a
+lend of hers on part 6 the act also stood on, passed the statement, so owner
+1's limit was passed and person 4's drained): "its lend" is a lend the act
+writes under, so what is offered is a lend that sits on the act's place, or a
+release (law 45: a release lets it write into another part); a lend on
+another part is not its lend, and law 44 has no shared pool. Only when it
+stands on none of those is everything it stands on offered. -/
 def lawRoots (a : Act) (started : List Item) (agents : List (AgentId × Nat)) : List Party :=
   match a.sender.who with
   | .person p => [.person p]
@@ -48,7 +55,8 @@ def lawRoots (a : Act) (started : List Item) (agents : List (AgentId × Nat)) : 
      | some (_, p) => [.person p]
      | none => [.agent n])
   | w =>
-    (match stood a started with
+    let its := (stood a started).filter (fun it => it.place == a.place || it.kind == .release)
+    (match (if its.isEmpty then stood a started else its) with
      | [] => [w]
      | xs => xs.map (fun it => (rootHolder started (started.length + 1) it.id).getD w))
 
@@ -94,8 +102,14 @@ counts, mended in edition 3) and at the end of run 4 (K340: the refuser added
 every start; the core's, D11 of `R5/cause-map.md`). Run 5: the words are kept;
 the count it reads (`heldCount`) is said again of what still counts, law 51,
 since D11 turns the core's count to what stands and the old `heldCount` held
-a lifetime total (checked in Lean by the try of K340). Claimed for
-`Table.v5`. -/
+a lifetime total (checked in Lean by the try of K340). Run 5, stage 4,
+after neon (W20): `lawRoots` offers only the lends the act writes under (see
+there); false on the frozen core (neon, checked in Lean,
+`proofs/.lake/scratch/neon-4/WeakExtra.lean`, `rxWriteP4First`): `actRoot`
+reads the head of what a stored reaction stands on, whatever its part, so the
+reaction's write into part 5 is counted to person 4 by her lend on part 6, and
+taken while owner 1, whose lend it writes under, holds 3 under a limit of 1.
+Claimed for `Table.v5`. -/
 def oneCountAppliesToEveryParty : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     let agents := (b.at (judgingPoint Table.v5 l.state a).base).agents

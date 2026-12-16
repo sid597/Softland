@@ -226,6 +226,9 @@ theorem firstKeyInv_reached : ∀ b l, ReachedBase Table.v5 b l → FirstKeyInv 
     dsimp only
     exact ite_eq_or _ _ _
 
+/- Taken out after neon (run 5, stage 4): the statement's words changed and it is
+false on the frozen core (`B_Judging_Proofs3.anActComesThroughALiveSignInWay_false`).
+
 /-- Laws 9, 23 (edition 4, D1). -/
 theorem anActComesThroughALiveSignInWay : Machine.Laws.anActComesThroughALiveSignInWay := by
   intro b l a hnext hj
@@ -296,5 +299,6 @@ theorem anActComesThroughALiveSignInWay : Machine.Laws.anActComesThroughALiveSig
     revert this
     generalize st'.kind = k
     cases k <;> decide
+-/
 
 end Machine.Proofs.Ed4.B_Judging2

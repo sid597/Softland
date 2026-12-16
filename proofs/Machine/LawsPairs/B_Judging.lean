@@ -699,3 +699,120 @@ def ownAdded : Item :=
     judge t5 b { l.state with started := l.state.started ++ [ownAdded] } seatK != .taken
 
 end Machine.LawsPairs.B5
+
+/-! ## B, after neon (run 5, stage 4)
+
+Neon's histories (`proofs/.lake/scratch/neon-4/WeakABEFG.lean`,
+`WeakExtra.lean`), at lane 5 after the base's first acts. -/
+
+namespace Machine.LawsPairs.B5N
+
+open Machine Machine.ReachedExamples
+
+def nS5 : Id := ⟨.picked (.person 1) 5 10, 1⟩
+def nMk5 : Act := mk5 (pers 1) 10 1 4
+def nW : Whole := Whole.run Table.v5 (Whole.empty Table.v5 [5]) (firstActs ++ [.lane 5 nMk5])
+def nB : BaseRecord := nW.base.2
+def nL : Line := (nW.lanes.line 5).getD ⟨{}, []⟩
+#guard nL.verdicts == [.taken]
+
+-- anActComesThroughALiveSignInWay (W3): a stored reaction's act naming the
+-- deploy, in a lane: none of the three cases holds of it now, so a judge
+-- taking it fails the statement; the core refuses it here
+def rogueRxDeploy : Act :=
+  { id := .picked (.reaction 3) 5 99, sender := { who := .reaction 3, deploy := true },
+    place := .part 5, stamp := { base := 4 }, starts := [] }
+#guard rogueRxDeploy.sender.who.isReaction && rogueRxDeploy.sender.deploy &&
+  nL.state.line != .base
+#guard judge Table.v5 nB nL.state rogueRxDeploy == .refused .backed
+
+-- aGlobalRuleLooksOnlyAtTheAct (W4): person 1's give starts no row, and the
+-- base's global rules change nothing of its verdict (taken with none and with
+-- one); neon's judge refusing it in the code's name when a rule exists differs
+def giveP4 : Act :=
+  { id := .picked (.person 1) 5 20, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 20, 0⟩, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨5, true, false, false⟩), src := some nS5 }],
+    standsOn := [nS5] }
+#guard judge Table.v5 (nB.map (fun p => { p with globalRules := [.valueAtMost 10] })) nL.state giveP4 ==
+    judge Table.v5 nB nL.state giveP4 &&
+  judge Table.v5 (nB.map (fun p => { p with globalRules := [] })) nL.state giveP4 == .taken
+
+-- aVerdictReadsHerStandingOnlyFromTheIdsItNames (W5): a give to everyone of
+-- write, which person 4 holds (`heldBy`) and the old words never added (its
+-- holder is not her); added unnamed, her row naming nothing is refused as
+-- before; neon's judge taking it whenever such a right exists differs
+def evItem : Item :=
+  { id := ⟨.picked (.person 1) 5 25, 0⟩, kind := .given, holder := .everyone, place := .part 5,
+    payload := .body (.right ⟨5, false, true, false⟩), src := some nS5 }
+def p4BlindNoStand : Act :=
+  { id := .picked (.person 4) 5 26, sender := pers 4, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 4) 5 26, 0⟩, kind := .row, holder := .person 4,
+                 payload := .body (.row (.value 7)), slot := some (1, 1) }],
+    standsOn := [] }
+#guard evItem.heldBy (.person 4) && evItem.holder != (.person 4 : Party)
+#guard judge Table.v5 nB { nL.state with started := nL.state.started ++ [evItem] } p4BlindNoStand ==
+    judge Table.v5 nB nL.state p4BlindNoStand &&
+  judge Table.v5 nB nL.state p4BlindNoStand == .refused .backed
+
+-- aTakenWriteIsWithinTheLimitInForce (W21): reaction 3 writes in part 5 from
+-- owner 1's lend there, naming person 4's lend on part 6 first; `countedTo`
+-- now counts it to owner 1, who holds three counted writes on part 5 under a
+-- limit of 1, and the core takes it: the statement is false on the frozen
+-- core (`actRoot`, neon's `Bug2_ActRootHijack`), for the prover to show
+def giveP4_p6 : Act :=
+  { id := .picked (.person 1) 5 20, sender := pers 1, place := .part 6, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 20, 0⟩, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨6, false, true, true⟩), src := some nS5 }],
+    standsOn := [nS5] }
+def idGiveP4_p6 : Id := ⟨.picked (.person 1) 5 20, 0⟩
+def lendP4ToRx_p6 : Act :=
+  { id := .picked (.person 4) 5 21, sender := pers 4, place := .part 6, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 4) 5 21, 0⟩, kind := .lent, holder := .reaction 3,
+                 payload := .body (.right ⟨6, false, true, false⟩), src := some idGiveP4_p6, hangs := true }],
+    standsOn := [idGiveP4_p6] }
+def idLendP4ToRx_p6 : Id := ⟨.picked (.person 4) 5 21, 0⟩
+def giveP4_p5 : Act :=
+  { id := .picked (.person 1) 5 22, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 22, 0⟩, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨5, false, true, false⟩), src := some nS5 }],
+    standsOn := [nS5] }
+def lendP1ToRx_p5 : Act :=
+  { id := .picked (.person 1) 5 23, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 23, 0⟩, kind := .lent, holder := .reaction 3,
+                 payload := .body (.right ⟨5, false, true, false⟩), src := some nS5, hangs := true }],
+    standsOn := [nS5] }
+def idLendP1ToRx_p5 : Id := ⟨.picked (.person 1) 5 23, 0⟩
+def trigRow_p5 : Act :=
+  { id := .picked (.person 1) 5 24, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 24, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some nS5 }],
+    standsOn := [nS5] }
+def idTrig : ActId := .picked (.person 1) 5 24
+def lim1_p5 : Act :=
+  { id := .picked (.person 1) 5 25, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 25, 0⟩, kind := .limit, holder := .person 1,
+                 payload := .body (.num 1), slot := some (0, 0) }],
+    standsOn := [nS5] }
+def hSetup : List Arrival :=
+  firstActs ++ [.lane 5 nMk5, .lane 5 giveP4_p6, .lane 5 lendP4ToRx_p6,
+                .lane 5 giveP4_p5, .lane 5 lendP1ToRx_p5, .lane 5 trigRow_p5, .lane 5 lim1_p5]
+def wSetup : Whole := Whole.run Table.v5 (Whole.empty Table.v5 [5]) hSetup
+def bSetup : BaseRecord := wSetup.base.2
+def lSetup : Line := (wSetup.lanes.line 5).getD ⟨{}, []⟩
+def rxWriteP4First : Act :=
+  let i : ActId := .caused (.reaction 3) idTrig
+  { id := i, sender := { who := .reaction 3 }, place := .part 5, stamp := { base := 4 },
+    cause := some ⟨idTrig, some (.part 5), 1⟩,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .reaction 3,
+                 payload := .body (.row (.value 2)), slot := some (1, 2), src := some idLendP1ToRx_p5 }],
+    standsOn := [idLendP4ToRx_p6, idLendP1ToRx_p5] }
+#guard Whole.pointsExist Table.v5 (Whole.empty Table.v5 [5]) hSetup
+#guard lSetup.verdicts == List.replicate 7 .taken
+#guard Laws.countedTo (policyFor bSetup lSetup.state rxWriteP4First) lSetup.state.started rxWriteP4First ==
+    .person 1 &&
+  Laws.writesCountedTo bSetup lSetup (.part 5) (.person 1) == 3 &&
+  lSetup.state.limitOf (.part 5) == some 1
+#guard lSetup.answer Table.v5 bSetup rxWriteP4First == .judged .taken
+
+end Machine.LawsPairs.B5N

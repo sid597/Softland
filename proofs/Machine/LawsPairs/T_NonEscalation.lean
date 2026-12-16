@@ -455,3 +455,84 @@ def seatMade : Act := { seated1 with stamp := { base := b1.length - 1 } }
   !takesT l1.state (Table.v5.idsOf seatMade)
 
 end Machine.LawsPairs.T7
+
+/-! ### Run 5, stage 4, after neon: W11 (neon's histories,
+`proofs/.lake/scratch/neon-4/WeakTD.lean`), at lane 5 after the base's first
+acts. Part 4's two new clauses, each as a `Bool` of a start and the item it
+comes from, fail on neon's acts; the core refuses both. -/
+
+namespace Machine.LawsPairs.T8N
+
+open Machine Machine.Laws
+
+def S5 : Id := ⟨.picked (.person 1) 5 10, 1⟩
+def P1 := ReachedExamples.pers 1
+def P4 := ReachedExamples.pers 4
+def mkLane5 : Act := ReachedExamples.mk5 P1 10 1 4
+def wL5 : Whole :=
+  Whole.run Table.v5 (Whole.empty Table.v5 [5]) (ReachedExamples.firstActs ++ [.lane 5 mkLane5])
+def bL5 : BaseRecord := wL5.base.2
+def lL5 : Line := (wL5.lanes.line 5).getD ⟨{}, []⟩
+#guard lL5.verdicts == [.taken]
+
+/-- Part 4's new clauses, for every start a give or a lend of a right, with
+the item it comes from: a give comes from what does not hang, whose right now
+carries the right to give; what goes to everyone comes from her ownership. -/
+def newClauses (s : State) (a : Act) : Bool :=
+  a.starts.all (fun st =>
+    (st.kind != .given && st.kind != .lent) ||
+    st.src.all (fun g => (find s.started g).all (fun it =>
+      (st.kind != .given ||
+        (!it.hangs && (rightNow s.started it a.place).any (·.give))) &&
+      (st.holder != .everyone || (it.kind == .ownership && it.holder == a.sender.who)))))
+
+-- (a) owner 1 lends person 4 see and write on part 5, no right to give;
+-- person 4 gives it to herself, `hangs = false`
+def lendNoGive4 : Act :=
+  { id := .picked (.person 1) 5 20, sender := P1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 20, 0⟩, kind := .lent, holder := .person 4,
+                 payload := .body (.right ⟨5, true, true, false⟩), src := some S5, hangs := true }],
+    standsOn := [S5] }
+def srcL : Id := ⟨.picked (.person 1) 5 20, 0⟩
+def p4SelfGiveFromLend : Act :=
+  { id := .picked (.person 4) 5 21, sender := P4, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 4) 5 21, 0⟩, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨5, true, true, false⟩), src := some srcL,
+                 hangs := false }],
+    standsOn := [srcL] }
+def lAfterLend : Line := lL5.step Table.v5 bL5 lendNoGive4
+#guard lAfterLend.verdicts == [.taken, .taken]
+#guard lAfterLend.answer Table.v5 bL5 p4SelfGiveFromLend == .judged (.refused .backed)
+#guard !newClauses lAfterLend.state p4SelfGiveFromLend
+
+-- (b) owner 1 gives person 4 see, write and give on part 5; person 4, no
+-- owner, lends see on part 5 to everyone
+def giveFull4 : Act :=
+  { id := .picked (.person 1) 5 25, sender := P1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 25, 0⟩, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨5, true, true, true⟩), src := some S5 }],
+    standsOn := [S5] }
+def srcG : Id := ⟨.picked (.person 1) 5 25, 0⟩
+def p4LendEveryone : Act :=
+  { id := .picked (.person 4) 5 26, sender := P4, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 4) 5 26, 0⟩, kind := .lent, holder := .everyone,
+                 payload := .body (.right ⟨5, true, false, false⟩), src := some srcG,
+                 hangs := true }],
+    standsOn := [srcG] }
+def lAfterGive4 : Line := lL5.step Table.v5 bL5 giveFull4
+#guard lAfterGive4.verdicts == [.taken, .taken]
+#guard lAfterGive4.answer Table.v5 bL5 p4LendEveryone == .judged (.refused .backed)
+#guard !newClauses lAfterGive4.state p4LendEveryone
+
+-- the clauses hold of what the core takes: owner 1's give to person 4, and
+-- person 4's give to person 6 from the give that carries the right to give
+def p4GivesOn : Act :=
+  { id := .picked (.person 4) 5 27, sender := P4, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 4) 5 27, 0⟩, kind := .given, holder := .person 6,
+                 payload := .body (.right ⟨5, true, false, false⟩), src := some srcG }],
+    standsOn := [srcG] }
+#guard newClauses lL5.state giveFull4
+#guard lAfterGive4.answer Table.v5 bL5 p4GivesOn == .judged .taken
+#guard newClauses lAfterGive4.state p4GivesOn
+
+end Machine.LawsPairs.T8N

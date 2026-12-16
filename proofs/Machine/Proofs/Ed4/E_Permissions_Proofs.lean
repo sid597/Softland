@@ -289,31 +289,9 @@ theorem hangs_of_taken_lasts {b : BaseRecord} {s : State} {a : Act}
 
 /-! ## Statement 2 -/
 
-theorem agentsRunsAndReactionsOnlyBorrow : Machine.Laws.agentsRunsAndReactionsOnlyBorrow := by
-  intro b l a _ hj st hst
-  obtain ⟨j, hsb⟩ := taken_start hj hst
-  refine ⟨fun hk => ?_, ?_⟩
-  · exact given_person (st := { st with id := ⟨a.id, j⟩ }) hk (startBacked_starterOk hsb)
-  constructor
-  · intro hk
-    rcases hk with hk | hk | hk
-    · exact ownership_person (st := { st with id := ⟨a.id, j⟩ }) hk (startBacked_starterOk hsb)
-    · have h := startBacked_payloadOk hsb
-      unfold payloadOk at h
-      simp only [hk] at h
-      first | exact h | (split at h <;> simp_all [Party.isPerson])
-    · have h := startBacked_payloadOk hsb
-      unfold payloadOk at h
-      simp only [hk] at h
-      first | exact h | (split at h <;> simp_all [Party.isPerson])
-  · intro hk
-    have hs := shapeOk_iff.mp (startBacked_shapeOk hsb)
-    have hl : (Table.v5.entry st.kind).lasts = .whileSource := by
-      rcases hk with hk | hk <;> rw [hk] <;> decide
-    rcases hs with h1 | h1 | h1
-    · exact ⟨h1.2.1, h1.2.2.1⟩
-    · simp [hl] at h1
-    · simp [hl] at h1
+/- Run 5, stage 4, after neon: `agentsRunsAndReactionsOnlyBorrow`'s words changed (W6);
+its proof of the old words is taken out; the proof of the new words is in
+`E_Permissions_Proofs3.lean`. -/
 
 /-! ## Ends -/
 
@@ -810,33 +788,9 @@ theorem four_see {s : State} {a : Act} {e : Id} {it : Item}
     unfold ownsNow at this
     simpa using this
 
-theorem eachOfTheFourCanEndAPermission : Machine.Laws.eachOfTheFourCanEndAPermission := by
-  intro s a sent now e it hr hf hk hcase
-  have hd := distinct_reached s hr
-  refine ⟨?_, four_see hr hf hk hcase⟩
-  rw [endBacked_iff]
-  refine ⟨it, hf, ?_⟩
-  have hv : (it.kind != .voice) = true := by rcases hk with hk | hk <;> simp [hk]
-  rcases hk with hk | hk
-  · rw [codeEnders_given hk]
-    rcases hcase with h1 | ⟨-, -, g, x, hsrc, hgs, hfx, hxh, hst⟩ | ⟨j, hj, hjs, hjst, x, hfx, hxh⟩ | hown
-    · exact ⟨.holder, by simp, by simp [enderOk, h1, hv]⟩
-    · exact ⟨.giverById, by simp, by simp [enderOk, hsrc, hgs, hfx, hxh, hst]⟩
-    · exfalso
-      have hh := given_hangs_false' hr (find_mem hf) hk
-      have : ancestors s.started true (s.started.length + 1) e = [] := by
-        unfold ancestors; rw [hf]; simp [hh]
-      rw [this] at hj; cases hj
-    · exact ⟨.oneOwner, by simp, by simpa [enderOk] using ownsNow_of_ownsLive hd hown⟩
-  · rw [codeEnders_lent (Or.inl hk)]
-    rcases hcase with h1 | ⟨hg, -⟩ | ⟨j, hj, hjs, hjst, x, hfx, hxh⟩ | hown
-    · exact ⟨.holder, by simp, by simp [enderOk, h1, hv]⟩
-    · rw [hk] at hg; cases hg
-    · exact ⟨.lenderAbove, by simp, by
-      simp only [enderOk, List.any_eq_true, Bool.and_eq_true, List.contains_iff_mem,
-        Option.any_eq_true, beq_iff_eq]
-      exact ⟨j, hj, hjs, x, hfx, hxh⟩⟩
-    · exact ⟨.oneOwner, by simp, by simpa [enderOk] using ownsNow_of_ownsLive hd hown⟩
+/- Run 5, stage 4, after neon: `eachOfTheFourCanEndAPermission`'s words changed (W7,
+a release as well); its proof of the old words is taken out; the proof of the
+new words is in `E_Permissions_Proofs3.lean`. -/
 
 /-! ## Statement 10 -/
 

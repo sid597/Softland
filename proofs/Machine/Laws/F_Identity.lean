@@ -26,6 +26,16 @@ from which line it is (D2); a reached line says it. -/
 def signaturesAreOnAt (s : State) : Bool :=
   s.line == .base || (ownerState s.started).any (fun x => x.2.signatures)
 
+/-- Law 32, "her first key apart (law 56)": the act ends nothing and starts
+one thing, a key of its sender's, in her own record, and she holds no live
+key. The same test `anActOnHerKeysIsSigned` spells out. **(Run 5, after
+neon)** Named so that the unsigned acts and a revoked key's acts read it. -/
+def isHerFirstKey (s : State) (a : Act) : Prop :=
+  a.ends = [] ∧
+    (∃ st, a.starts = [st] ∧ st.kind = .key ∧ st.holder = a.sender.who) ∧
+    a.place.owner? = some a.sender.who ∧
+    ¬ ∃ it ∈ s.started, it.kind = .key ∧ it.holder = a.sender.who ∧ it.id ∉ s.ended
+
 /-- Laws 21, 32, 53. "A key signature, checked by fixed code, is required for
 every act on the fixed path (a voice, an 'I am here' and a challenge among
 them) in the base, and in lanes that opt in … the gate checks a signature
@@ -87,12 +97,17 @@ false on the frozen core at the base's second act (checked in Lean, `F5`
 below): after her first key, her seat with an owner state that leaves
 signatures off is taken signed with key 11 and refused unsigned, as law 32
 asks ("in the base"), and run 4's text called it unsigned. Claimed for
-`Table.v5`. -/
+`Table.v5`. **(Run 5, after neon, W8)** Neon (checked in Lean,
+`WeakABEFG.lean`, `W8_F_FirstKeyUnsigned`): every act on a person's keys was
+left out, her first key with them, so a judge refusing her first key unless
+it carried key 99 passed. Law 32 sets her first key apart from the signed
+acts ("her first key apart (law 56). Every other act is unsigned"): it is
+among the unsigned. -/
 def anActOnAPartOrThePolicyIsUnsigned : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act) (k : Option Nat), nextActAt Table.v5 b l a →
     ¬ (a.place = .fixed ∧ (signaturesAreOnAt l.state = true ∨
         (unmade l.state.started l.state.line = true ∧ ∃ os ∈ statesOf a, os.signatures = true))) →
-    onKeys a l.state.started = false →
+    (onKeys a l.state.started = false ∨ isHerFirstKey l.state a) →
     judge Table.v5 b l.state { a with sender := { a.sender with key := k } } =
       judge Table.v5 b l.state a
 
@@ -142,14 +157,23 @@ them, and a statement for every value says no less). **Run 5** (D1, D2):
 "where signatures are on" is read from which line it is
 (`signaturesAreOnAt`), as in `everyActOnTheFixedPathIsSigned`; run 4's text
 let off the base before its first owner act, where her key can already be
-revoked (`F5` below). Claimed for `Table.v5`. -/
+revoked (`F5` below). Claimed for `Table.v5`. **(Run 5, after neon, W19)**
+Neon (checked in Lean, `WeakExtra.lean`, `W19_F_RevokedKeyOnKeys`): only acts
+on the fixed path were asked, so a judge taking person 1's new key signed
+with her revoked key passed. Law 32: a revoked key "stops working in every
+lane", for every act a signature is required of: on the fixed path where
+signatures are on, the making of a lane born with them, and every act on a
+person's keys, her first key apart (as `everyActOnTheFixedPathIsSigned` and
+`anActOnHerKeysIsSigned` read them). -/
 def aRevokedKeyStopsWorkingWithinTheDoorsLag : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act) (p k n : Nat) (d : Door), nextActAt Table.v5 b l a →
     (∀ m, n ≤ m → (p, k) ∉ (b.at m).keys) →
     b.length - 1 ≤ a.stamp.base + d.lag →
     n + d.lag ≤ b.length - 1 →
     a.sender.who = .person p → a.sender.key = some k →
-    a.place = .fixed → signaturesAreOnAt l.state = true →
+    ((a.place = .fixed ∧ (signaturesAreOnAt l.state = true ∨
+        (unmade l.state.started l.state.line = true ∧ ∃ os ∈ statesOf a, os.signatures = true))) ∨
+      (onKeys a l.state.started = true ∧ ¬ isHerFirstKey l.state a)) →
     judge Table.v5 b l.state a ≠ .taken
 
 /-- Laws 5, 7, 30, 32, 56, 60. "A key revoked in the base stops working in

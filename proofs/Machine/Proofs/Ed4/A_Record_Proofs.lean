@@ -204,6 +204,9 @@ theorem reachedOf_take_ne (s : State) (a : Act) (now : Stamp) (root : Party) (pl
 
 /-! ## Laws 2, 54: every judged act is kept -/
 
+/- Taken out after neon (run 5, stage 4): the statement's words changed
+(`R5/sections/A_Record-after-neon.md`); mended in `A_Record_Proofs3.lean`.
+
 /-- Laws 2, 54. **(Run 5, D2)** the lane a picked id is held against is
 `ownLaneOf`. -/
 theorem everyJudgedActIsKept : Machine.Laws.everyJudgedActIsKept := by
@@ -283,6 +286,7 @@ theorem everyJudgedActIsKept : Machine.Laws.everyJudgedActIsKept := by
     rw [hstep]
     have hb' : (t.idsOf b).idOk = false := by rw [idsOf_idOk]; exact hb
     exact answer_congr t base a rfl (held_append_bad l _ hb') (laneOf_append_bad l _ hb')
+-/
 
 /-! ## Laws 1, 2, 4: the state is a fold of the taken acts -/
 
@@ -908,11 +912,14 @@ theorem readsItsMakers_idsOf (s : State) (a : Act) :
   unfold Act.readsItsMakers
   rw [idsOf_place, idsOf_sender]
 
+/- Taken out after neon: `Policy.sameByLaw3` has its own body now; mended in
+`A_Record_Proofs3.lean`.
 theorem sameByLaw3_idsOf {s : State} {a : Act} {x y : Policy} (h : Policy.sameByLaw3 s a x y) :
     Policy.sameByLaw3 s (Table.v5.idsOf a) x y := by
   unfold Policy.sameByLaw3 Policy.sameFor at h ⊢
   rw [persons_idsOf, agentsNamed_idsOf, idsOf_place, idsOf_sender, readsItsMakers_idsOf]
   exact h
+-/
 
 /-! ### Who an act names -/
 
@@ -1149,6 +1156,9 @@ theorem actRoot_congr {a : Act} {started : List Item} {ag ag' : List (AgentId ×
 
 /-! ### The judge reads of the base only what law 3 names -/
 
+/- Taken out after neon (`judge_reads` and `aVerdictReadsOnlyThePersonsItNames`):
+the statement's words changed; mended in `A_Record_Proofs3.lean`.
+
 theorem judge_reads (base base' : BaseRecord) (s : State) (a : Act)
     (h : Policy.sameByLaw3 s (Table.v5.idsOf a) (polOf Table.v5 base s a)
       (polOf Table.v5 base' s a)) :
@@ -1297,5 +1307,6 @@ theorem aVerdictReadsOnlyThePersonsItNames :
       (polOf Table.v5 base' l.state a) := by
     rw [hp, hp]; exact h
   exact judge_reads base base' l.state a (sameByLaw3_idsOf h')
+-/
 
 end Machine.Proofs.Ed4.A_Record

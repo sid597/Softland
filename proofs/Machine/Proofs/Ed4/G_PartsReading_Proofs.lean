@@ -372,6 +372,8 @@ theorem reachedOf_take (s : State) (a : Act) (now : Stamp) (root : Party) (pl : 
   simp only [Bool.false_eq_true, ite_false]
   rw [key]
 
+/- Taken out after neon (run 5, stage 4): the statement's words changed
+(`R5/sections/G_PartsReading-after-neon.md`); see `G_PartsReading_Proofs3.lean`.
 theorem anActHasOnePlace : Machine.Laws.anActHasOnePlace := by
   refine ⟨fun pl => ?_, fun b l a pl _ hne => ?_⟩
   · cases pl <;> simp
@@ -379,6 +381,7 @@ theorem anActHasOnePlace : Machine.Laws.anActHasOnePlace := by
     · rw [h]
     · rw [h]
       exact reachedOf_take _ _ _ _ _ (by rw [idsOf_place]; exact hne)
+-/
 
 
 /-! ## Law 40: receipts -/
@@ -1100,6 +1103,8 @@ theorem stands_of_taken {b : BaseRecord} {s : State} {a : Act}
   · simp [hf] at h1
   · simp only [Bool.and_eq_true] at h1; exact h1.1.1
 
+/- Taken out after neon (run 5, stage 4): the statement's words changed; mended
+in `G_PartsReading_Proofs3.lean`.
 /-- Law 39: not false on the frozen core (C3 is mended: a draft's standing is
 not an item of the lane, so it is not among the items she stands on). -/
 theorem replacesNamesARowOfItsCellAndNeedsSee :
@@ -1142,6 +1147,7 @@ theorem replacesNamesARowOfItsCellAndNeedsSee :
       | some q =>
         rw [hr] at hs
         exact ⟨it.id, hon, it, q, hfind, hh, hr, by simpa using hs⟩
+-/
 
 theorem aVerdictNeverReadsThroughLayers_2 :
     ∀ (t : Table) (s : State) (a : Act) (agents : List (AgentId × Nat)) (rs : List Item),

@@ -153,6 +153,16 @@ def anActThatTakesTPassesInOneWay : Prop :=
 def Line.after (b : BaseRecord) (l : Line) (h : List Act) : Line :=
   h.foldl (Line.step Table.v5 b) l
 
+/-- The line after `h`, with the base's record the next act there reads
+(laws 3, 5, 7): at the base each act runs by the base's own step, which adds
+a point for an act that changes the policy or a person's record; at a lane
+each act runs at the same record `b` (`Line.after`). Run 5, after neon's
+W12: at the base the record does not stay `b`. -/
+def Line.afterAt (b : BaseRecord) (l : Line) (h : List Act) : Line × BaseRecord :=
+  match l.state.line with
+  | .base => h.foldl (baseStep Table.v5) (l, b)
+  | _ => (Line.after b l h, b)
+
 /-- Law 53 (Q13). "A voice is used up by the one act it lets through, whoever
 sends that act: once that act is taken, the voice counts for nothing more."
 Said of the voices an act is let through by (K339, run 5, as the map says
@@ -165,15 +175,20 @@ two rows of the same content, which cite no voice, broke it (the map's
 **[Lean]**, item 2): a content no voice names is not "used up". "Agrees to
 it" is needed: an act may cite its own voice for another content, which it
 does not use. "Taken" is the line's answer (`Line.answer`: the record is read
-before the judge, laws 2, 54), not the judge's verdict alone. -/
+before the judge, laws 2, 54), not the judge's verdict alone. Run 5, after
+neon's W12 (checked in Lean): the later act is read at the record the line
+then has (`Line.afterAt`); said at the old record `b`, no later act at the
+base followed a taken act on the policy or a person's record, so a core that
+let one voice through twice there (way 7 under two picks) kept it. -/
 def aVoiceIsUsedUpByTheActItLetsThrough : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a c : Act) (h : List Act), nextActAt Table.v5 b l a →
     l.answer Table.v5 b a = .judged .taken →
     ∀ v ∈ citedVoices a l.state.started,
       (∃ u, v.payload = .names (contentOf (Table.v5.idsOf a)) u) →
       v.id ∈ c.standsOn →
-      nextActAt Table.v5 b (Line.after b (l.step Table.v5 b a) h) c →
-      (Line.after b (l.step Table.v5 b a) h).answer Table.v5 b c ≠ .judged .taken
+      nextActAt Table.v5 (Line.afterAt b l (a :: h)).2 (Line.afterAt b l (a :: h)).1 c →
+      (Line.afterAt b l (a :: h)).1.answer Table.v5 (Line.afterAt b l (a :: h)).2 c ≠
+        .judged .taken
 
 /-- Laws 21, 53 (law 53's three defaults by Q11 and Q16, "stands on" by Q1).
 "A voice is an act of its own, by one owner … A voice is kept with the owner
@@ -210,12 +225,25 @@ def onlyItsOwnerTakesAVoiceBack : Prop :=
     judge Table.v5 b l.state a = .taken → e ∈ a.ends → find l.state.started e = some it →
     it.kind = .voice → it.holder = a.sender.who
 
+/-- Laws 23, 31. The sign-in an act comes through, as the laws say it: her
+outcome names a sign-in way live at the act's point; or, in the base, until
+the base's policy has ever held a sign-in way (a lock that closes once:
+`started` keeps an ended way), it names the deploy, and she is the base's
+first owner, whose first key is the base's first item ("the base's first
+owner sends the base's first acts herself, at deploy"). Run 5, after neon's
+W17 (checked in Lean): said as a live way alone, the statements that read it
+were silent in the deploy's window, where the base takes her acts. -/
+def comesThroughASignIn (base : BaseRecord) (s : State) (a : Act) : Prop :=
+  (a.sender.deploy = false ∧ a.sender.verifier ∈ (policyFor base s a).ways) ∨
+  (a.sender.deploy = true ∧ s.line = .base ∧ (∀ it ∈ s.started, it.kind ≠ .signInWay) ∧
+    ∃ k, s.started.head? = some k ∧ k.kind = .key ∧ k.holder = a.sender.who)
+
 /-- Law 53, the other half. "Its owner can take it back before the act lands."
 Where the owner state says so (the default), the next act at a reached line,
 a person's act on the fixed path that only ends a live voice of hers, through
-a live sign-in way (her outcome names a way, not the deploy: D1, law 31) and
-signed where signatures are on, is taken: in an open lane and a closed one,
-whatever the rules and limits. -/
+a sign-in as laws 23 and 31 say it (`comesThroughASignIn`: a live way, or the
+deploy's outcome in the base's window) and signed where signatures are on, is
+taken: in an open lane and a closed one, whatever the rules and limits. -/
 def herVoiceIsTakenBack : Prop :=
   ∀ (b : BaseRecord) (l : Line) (p : Nat) (v : Item) (a : Act) (x : Id) (os : OwnerState),
     nextActAt Table.v5 b l a →
@@ -224,7 +252,7 @@ def herVoiceIsTakenBack : Prop :=
     v.holder = .person p → stands l.state.started l.state.ended v.id = true →
     a.sender.who = .person p → a.place = .fixed → a.cause = none →
     a.starts = [] → a.ends = [v.id] → a.standsOn = [] →
-    a.sender.deploy = false → a.sender.verifier ∈ (policyFor b l.state a).ways →
+    comesThroughASignIn b l.state a →
     (signaturesOn Table.v5 l.state = true →
       ∃ k, a.sender.key = some k ∧ (p, k) ∈ (policyFor b l.state a).keys) →
     judge Table.v5 b l.state a = .taken
@@ -253,8 +281,8 @@ def anOwnerActAsSaid (s : State) (a : Act) (x : Id) (os' : OwnerState) : Prop :=
 
 /-- The voices behind an act on the fixed path, as law 53 says them, and its
 sender as laws 30 and 32 ask: a person who holds a seat of the owner state
-`os` (id `x`), through a live sign-in way (not the deploy's outcome: D1, law
-31), signed where signatures are on;
+`os` (id `x`), through a sign-in as laws 23 and 31 say it
+(`comesThroughASignIn`; after neon's W17), signed where signatures are on;
 the act stands on `x` and on voices only, each live, held by a seat's person,
 hanging on that seat's ownership, and agreeing to this act's content (as the
 gate reads it) under `x`. Said without `Backed`. -/
@@ -263,7 +291,7 @@ def votedAsSaid (base : BaseRecord) (s : State) (a : Act) (x : Id) (os : OwnerSt
   (∃ p, a.sender.who = .person p ∧ (∃ seat ∈ os.seats, seat.person = p) ∧
     (signaturesOn Table.v5 s = true →
       ∃ k, a.sender.key = some k ∧ (p, k) ∈ (policyFor base s a).keys)) ∧
-  a.sender.deploy = false ∧ a.sender.verifier ∈ (policyFor base s a).ways ∧
+  comesThroughASignIn base s a ∧
   ∃ vs, a.standsOn = x :: vs ∧ (x :: vs).Nodup ∧
     ∀ v ∈ vs, ∃ it, find s.started v = some it ∧ it.kind = .voice ∧
       stands s.started s.ended v = true ∧ it.hangs = true ∧
@@ -324,15 +352,31 @@ alike. The second half is said of every state: "nothing else … is [judged by
 the policy]" speaks of what the verdict reads, whatever the state. (The
 sign-in ways, keys and persons are law 19's own exception.) "Not made yet" is
 read by the line (D1, D2: the base is never a lane waiting to be made, also
-before its first owner act). -/
+before its first owner act). Run 5, after neon's W13 (checked in Lean): the
+door's pace of making lanes (`lanesPace`, law 55) is varied too, since a core
+that refused an "I am here" at a pace of 0 kept the statement. The arbiter
+(run 5, stage 4, `R5/arbiter.md`, on neon's W13): the maximum chain of lends
+(`maxLends`, laws 9, 44) is varied too, since law 44 caps a chain of lends
+and no act on the fixed path starts one (law 55: the making act "lends
+nothing"; the core's lends sit on a part); and the door's distances
+(`distances`, laws 9, 58) are varied for every act on the fixed path but a
+lane's making and a removal by silence (`isRemovalBySilence`, at the act's
+judging point), the one act whose verdict law 21 has read them ("the set
+time, plus the two distances"; K017, `next-edition.md`). -/
 def onlyTheMakingOfALaneIsJudgedByThePolicy : Prop :=
   (∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .refused .policy →
     unmade l.state.started l.state.line = true ∧ ∃ st ∈ a.starts, st.kind = .lane) ∧
   (∀ (base base' : BaseRecord) (s : State) (a : Act),
     a.place = .fixed → ¬ (unmade s.started s.line = true ∧ ∃ st ∈ a.starts, st.kind = .lane) →
-    (∀ n, ∃ c g l, base'.at n =
-      { base.at n with cap := c, globalRules := g, lanesByRight := l }) →
+    (∀ n, ∃ c g l p m, base'.at n =
+      { base.at n with
+          cap := c, globalRules := g, lanesByRight := l, lanesPace := p, maxLends := m }) →
+    judge Table.v5 base' s a = judge Table.v5 base s a) ∧
+  (∀ (base base' : BaseRecord) (s : State) (a : Act),
+    a.place = .fixed → ¬ (unmade s.started s.line = true ∧ ∃ st ∈ a.starts, st.kind = .lane) →
+    ¬ isRemovalBySilence s (judgingPoint Table.v5 s a) a →
+    (∀ n, ∃ d, base'.at n = { base.at n with distances := d }) →
     judge Table.v5 base' s a = judge Table.v5 base s a)
 
 /-- Laws 19, 20, 21 (L24 answered by the fourth pass of laws 22 and 52; L28 is
@@ -349,13 +393,23 @@ by what they do ("only takes away", "a voice by itself changes nothing"), not
 by where they arrive. An end takes away only a thing that is there: the end
 of an id the state does not hold does not only take away (the core's mend
 B12b). Run 4 let a voice in only for an act that takes away; the sixth pass
-lets in any voice and the narrowing (run 5). -/
+lets in any voice and the narrowing (run 5). And what the law asks of the
+verdict (run 5, after neon's W14, checked in Lean: said of the level alone, a
+core that refused every voice in a closed lane in the close's name kept it):
+the next act of that kind at a reached closed lane is not refused in the
+close's name ("a closed lane … still takes", "takes any voice"). -/
 def whatOnlyTakesAwayIsAtLevelZero : Prop :=
-  ∀ (s : State) (now : Stamp) (a : Act),
+  (∀ (s : State) (now : Stamp) (a : Act),
     (∀ st ∈ a.starts, st.kind = .here ∨ st.kind = .challenge ∨ st.kind = .voice ∨
       st.kind = .narrowing) →
     (∀ e ∈ a.ends, ∃ it, find s.started e = some it ∧ it.kind.endsFreely = true) →
-    a.level Table.v5 s.started = 0 ∧ levelAt Table.v5 s now a = 0
+    a.level Table.v5 s.started = 0 ∧ levelAt Table.v5 s now a = 0) ∧
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
+    openOf l.state = .closed →
+    (∀ st ∈ a.starts, st.kind = .here ∨ st.kind = .challenge ∨ st.kind = .voice ∨
+      st.kind = .narrowing) →
+    (∀ e ∈ a.ends, ∃ it, find l.state.started e = some it ∧ it.kind.endsFreely = true) →
+    judge Table.v5 b l.state a ≠ .refused .close
 
 /-- Law 20. "The base never closes." Every reached line of the base says it is
 the base, reads as the base (`openOf`: neither closed nor a lane waiting to
@@ -391,7 +445,12 @@ narrowings; or an owner state, if it is itself a removal by silence or
 switches the timer on. It ends no "open", and no ownership unless it is a
 removal by silence. K341, run 5, as the map says it (by sitting 3's line 6,
 on D4): run 4 let in a voice only for an act that takes away, a removal by
-silence or the timer, and a voice for an "I am here" broke it. -/
+silence or the timer, and a voice for an "I am here" broke it. What it ends
+is a thing whose ending only takes away (`Kind.endsFreely`: a permission, a
+release, a hold on bytes, a voice, and the base's kinds), or an ownership in
+a removal by silence (run 5, after neon's W15, checked in Lean: said as "no
+'open', and no ownership but by silence", a core that took the ending of a
+row in a closed lane kept it). -/
 def whatAClosedLaneTakes : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     openOf l.state = .closed → judge Table.v5 b l.state a = .taken →
@@ -401,19 +460,24 @@ def whatAClosedLaneTakes : Prop :=
         (isRemovalBySilence l.state (judgingPoint Table.v5 l.state a) a ∨
           timerOnShape l.state.started (contentOf a) = true))) ∧
     (∀ e ∈ a.ends, ∀ it, find l.state.started e = some it →
-      it.kind ≠ .lane ∧
-      (it.kind = .ownership → isRemovalBySilence l.state (judgingPoint Table.v5 l.state a) a))
+      it.kind.endsFreely = true ∨
+      (it.kind = .ownership ∧ isRemovalBySilence l.state (judgingPoint Table.v5 l.state a) a))
 
 /-- Law 20. "A closed lane stays readable." The next act at a reached line
 that only closes a lane changes nobody's read: every person reads the rows she
 read before. Said of `Table.v5` (K342, run 5, as the map says it): of every
 table it is false, since a table that lets a right hang on the lane's "open"
-loses that right's read at the close (run 4's history, under such a table). -/
+loses that right's read at the close (run 4's history, under such a table).
+Every party, an agent and a stored reaction among them, reads the rows it read
+before (`Line.seenByParty`, law 40; run 5, after neon's W18, checked in Lean:
+said of persons alone, a core that hid the rows from an agent that holds a
+lend of see at the close kept it). -/
 def aClosedLaneStaysReadable : Prop :=
-  ∀ (b : BaseRecord) (l : Line) (a : Act) (p : Nat), nextActAt Table.v5 b l a →
+  ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     a.starts = [] →
     (∀ e ∈ a.ends, (find l.state.started e).any (fun it => it.kind == .lane) = true) →
-    ((l.step Table.v5 b a).seenBy p).rows = (l.seenBy p).rows
+    (∀ p : Nat, ((l.step Table.v5 b a).seenBy p).rows = (l.seenBy p).rows) ∧
+    ∀ who : Party, ((l.step Table.v5 b a).seenByParty who).rows = (l.seenByParty who).rows
 
 /-- Laws 20, 21 (L23 answered by the fourth pass of law 20). "Once her time
 has run out, an owner act may remove her, and any other owner whose time has
@@ -533,8 +597,8 @@ def herAnswerStopsHerClock : Prop :=
 on). "An 'I am here', which nothing can refuse while she is an owner"; "an
 owner may send an 'I am here' whether the timer is on or off". At a reached
 line that is made, while her ownership stands, an "I am here" of hers whose
-made id is new to the line, through a live sign-in way (not the deploy's
-outcome: D1, law 31), signed with a key the base holds for her where
+made id is new to the line, through a sign-in as laws 23 and 31 say it
+(`comesThroughASignIn`; after neon's W17), signed with a key the base holds for her where
 signatures are on, is taken: in an open lane and a
 closed one, whatever the timer, the rules and the limits. -/
 def anIAmHereIsTakenWhileSheOwns : Prop :=
@@ -546,7 +610,7 @@ def anIAmHereIsTakenWhileSheOwns : Prop :=
     a.sender.who = .person p → a.place = .fixed → a.cause = none →
     a.starts = [{ id := i, kind := .here, holder := .person p, payload := .body .none }] →
     a.ends = [] → a.standsOn = [o.id] →
-    a.sender.deploy = false → a.sender.verifier ∈ (policyFor b l.state a).ways →
+    comesThroughASignIn b l.state a →
     (signaturesOn Table.v5 l.state = true →
       ∃ k, a.sender.key = some k ∧ (p, k) ∈ (policyFor b l.state a).keys) →
     judge Table.v5 b l.state a = .taken

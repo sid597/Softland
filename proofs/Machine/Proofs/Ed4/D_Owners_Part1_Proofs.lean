@@ -555,88 +555,6 @@ theorem signaturesOn_of {b : BaseRecord} {l : Line} {a : Act} (hn : nextActAt Ta
     · rw [hl] at h; simp [isBase] at h
   · simp [h]
 
-theorem herVoiceIsTakenBack : Machine.Laws.herVoiceIsTakenBack := by
-  intro b l p v a x os hn hos htb hfv hvk hvpl hvh hst hsw hapl hac has hae haso hdep hway hsig
-  have hid : Table.v5.idsOf a = a := idsOf_of_starts_nil _ _ has
-  have hvmem := find_mem' hfv
-  have hsh := everyItemHasItsShape_v5 l.state (reached_of_next hn) v hvmem
-  have hslot : v.slot = none := by
-    have e : (Table.v3.entry Kind.voice).lasts = .whileSource := by decide
-    simp [Item.shaped, hvk, e] at hsh
-    exact hsh.2
-  have hne : v.id ∉ l.state.ended := by
-    have hcl := hst
-    simp [stands, hfv, hslot, chainLive] at hcl
-    exact hcl.1
-  have hun := not_unmade_of_ownerState hos
-  have hsi : siOf Table.v5 b l.state a =
-      (policyFor b l.state a).toSignIns.atDeploy l.state := by
-    have e : Table.v5.signInAtJudging = true := rfl
-    simp only [siOf, nowOf, hid, e, ↓reduceIte, policyFor, judgingPoint_v5_v3]
-  -- the end of a voice only takes away: level 0, so a closed lane takes it
-  have hlev : ∀ now, levelAt Table.v5 l.state now a = 0 := by
-    intro now
-    have e : (Table.v5.entry Kind.voice).endLevel = 0 := by decide
-    have ef : Kind.voice.endsFreely = true := rfl
-    unfold levelAt
-    split
-    · rfl
-    · simp [Act.level, has, hae, endLevel, hfv, hvk, e, ef, maxOf]
-  apply judge_taken_iff.2
-  refine ⟨?_, ?_, ?_⟩
-  · apply refusedLive_eq_false_iff.2
-    rw [hid]
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · simp [liveWith, has, hae, haso, hne, distinct]
-      exact ⟨v, hvmem, rfl⟩
-    · simp [namesHers, has]
-    · simp [haso]
-    · intro _ _ e he
-      rw [hae] at he
-      simp only [List.mem_singleton] at he
-      subst he
-      simp [hfv, namesSee, hvh, hsw]
-  · unfold backedOk
-    rw [hid, hsi]
-    apply Backed_iff.2
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simp [placed, has, hae, hfv, hvpl, hapl]
-    · simp [hsw]
-    · simp [hsw]
-    · have hw : a.sender.verifier ∈ (policyFor b l.state a).toSignIns.ways := hway
-      simp [hdep, hw, SignIns.atDeploy]
-    · cases hm : mustSign Table.v5 a l.state.started l.state.line
-      · rfl
-      · have hon : signaturesOn Table.v5 l.state = true := by
-          simp only [mustSign, hun, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true,
-            Bool.or_eq_true] at hm
-          exact signaturesOn_of hn hos hm.2
-        obtain ⟨k, hk, hpk⟩ := hsig hon
-        simp [signed, hsw, hk, hpk, SignIns.atDeploy]
-    · simp [onKeys, hapl]
-    · simp [caused, hac, hsw, Party.isReaction]
-    · simp [has]
-    · simp [has]
-    · intro e he
-      rw [hae] at he
-      simp only [List.mem_singleton] at he
-      subst he
-      have e1 : (Table.v5.entry Kind.voice).endedBy = [.holder] := by decide
-      have e2 : isPiece Table.v5 Kind.voice = false := by decide
-      have e3 : Table.v5.tInCode = true := rfl
-      simp [endBacked, hfv, codeEnders, e1, e2, e3, hvk, hvh, hsw, hos, htb]
-  · unfold refusal
-    rw [hid, hlev]
-    apply refuser_none_iff.2
-    have e1 : Table.v5.code.maxAct = 16 := rfl
-    have e2 : Table.v5.code.refuseEmpty = true := rfl
-    have e3 : Table.v5.code.eachStart = true := rfl
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · simp [codeObjects, has, hae, haso, statesOf, oncePerSlot, e1, e2, e3]
-    · simp [policyObjects, has]
-    · simp [closeObjects]
-    · simp [limitObjects]
-    · simp [ruleObjects]
 
 
 /-! ## Law 53: a voice is used up by the act it lets through (K339, restated)
@@ -719,45 +637,6 @@ theorem voice_used {s : State} {a : Act} {v : Item} {u : Option Id}
   refine ⟨hs, ?_⟩
   simp [hf, hk, hp]
 
-theorem aVoiceIsUsedUpByTheActItLetsThrough : Machine.Laws.aVoiceIsUsedUpByTheActItLetsThrough := by
-  intro b l a c h hna hans v hv ⟨u, hu⟩ hvc hnc hct
-  simp only [citedVoices, List.mem_filter, List.mem_filterMap] at hv
-  obtain ⟨⟨i, hi, hfi⟩, hkind⟩ := hv
-  have hid : v.id = i := by
-    have := List.find?_some hfi
-    simpa [find] using this
-  have hfv : find l.state.started v.id = some v := by rw [hid]; exact hfi
-  have hk : v.kind = .voice := by simpa using hkind
-  have hmem : v ∈ l.state.started := (List.mem_of_find?_eq_some hfi)
-  have hslv : v.slot = none := voicesSlotless b l a hna v hmem hk
-  have hst := step_taken' hans
-  have hend : v.id ∈ (l.step Table.v5 b a).state.ended := by
-    rw [hst]
-    show v.id ∈ l.state.ended ++ (Table.v5.idsOf a).ends ++ usedBy l.state (Table.v5.idsOf a)
-    rcases voice_used (a := Table.v5.idsOf a) hfv hk hu
-        (by rw [idsOf_standsOn, hid]; exact hi) with h1 | h1 | h1
-    · simp [h1]
-    · simp [h1]
-    · simp [h1]
-  obtain ⟨⟨e1, he1⟩, hm⟩ := after_mono b h (l.step Table.v5 b a)
-  have hend2 := hm _ hend
-  have hfind2 : find (Line.after b (l.step Table.v5 b a) h).state.started v.id = some v := by
-    rw [he1]
-    have h0 : find (l.step Table.v5 b a).state.started v.id = some v := by
-      rw [hst]
-      show find (l.state.started ++ _) v.id = some v
-      exact find_prefix hfv
-    exact find_prefix h0
-  have hj := Line.answer_taken hct
-  have hlw := judge_taken_live hj
-  simp only [liveWith, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true] at hlw
-  have hc := hlw.1.2 v.id (by rw [idsOf_standsOn]; exact hvc)
-  rcases hc with hc | hc
-  · simp [hfind2] at hc
-  · simp only [stands, hfind2, hslv] at hc
-    have := hc.1.1
-    simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, chainLive, hfind2] at this
-    simp [hend2] at this
 
 /-! ## Laws 21, 53: a voice is its owner's own act
 

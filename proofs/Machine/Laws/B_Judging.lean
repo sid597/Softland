@@ -52,11 +52,18 @@ base, whose line has never started a sign-in way (an ended way is still
 started), and its sender is the base's first owner: the holder of the first
 item the base's line started, a key, or, in the empty base, the act is her
 first key (one start, a key held by her, unsigned as any first key, law 32).
-Claimed for `Table.v5`. -/
+Claimed for `Table.v5`. **(Run 5, after neon, W3)** Neon (checked in Lean,
+`WeakABEFG.lean`, `W3_B_SignInDeployReaction`): the stored reaction's case
+did not ask that its outcome names no deploy, so a judge taking any stored
+reaction's act that names the deploy passed. Law 23 takes that outcome "only
+in the base, only from the base's first owner": a stored reaction's act is
+let through only when it does not name the deploy. False on the frozen core
+by the cause already in `R5/next-edition.md` ("prove F tier 1": `Backed`
+reads `isReaction` before `deploy`; `Ed4.F_Identity.theDeployIsTakenOnlyFromTheFirstOwnerBeforeAWay_false`). -/
 def anActComesThroughALiveSignInWay : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
-    (a.sender.who.isReaction = true ∨
+    ((a.sender.who.isReaction = true ∧ a.sender.deploy = false) ∨
       (a.sender.deploy = false ∧ a.sender.verifier ∈ (policyFor b l.state a).ways) ∨
       (a.sender.deploy = true ∧ l.state.line = .base ∧
         (∀ it ∈ l.state.started, it.kind ≠ .signInWay) ∧
@@ -111,10 +118,20 @@ it uses (law 43: "for an agent she is the person whose agent it is (law 60),
 not the person at the root of a lend it uses"; run 4's break, checked in Lean:
 an agent kept for nobody, on person 1's lend, was counted to person 1); a run
 or a stored reaction, the person at the root of its lend, the first right it
-stands on and holds; failing that, itself. -/
+stands on and holds; failing that, itself. **(Run 5, after neon, W21)** Neon
+(checked in Lean, `WeakExtra.lean`, `W21_B_LimitCrossPartDrain`): "its lend"
+was read as the first right it stands on and holds, on any part, as the
+core's `actRoot` reads it, so a stored reaction writing into part 5 from
+owner 1's lend, naming first person 4's lend on part 6, was counted to person
+4: owner 1's limit is passed by and person 4's is drained (law 44, "no shared
+pool exists that one party can drain for the others"). Its lend is now one
+on the part the act writes in. Among several of its lends on that part the
+first named is taken: law 43 leaves that choice to section L ("finer counts
+stay open"). -/
 def countedTo (pol : Policy) (started : List Item) (a : Act) : Party :=
   let byLend : Party :=
-    match ((a.standsOn.filterMap (find started)).filter (·.holder == a.sender.who)).head? with
+    match ((a.standsOn.filterMap (find started)).filter
+        (fun it => it.holder == a.sender.who && it.place == a.place)).head? with
     | some it => (rootOfLend started (started.length + 1) it.id).getD a.sender.who
     | none => a.sender.who
   match a.sender.who with
@@ -157,7 +174,14 @@ permissions, not its other starts), within the base's cap at the point it is
 judged at, whatever the lane's limit says, and within the limit that was set
 last in its own place. Run 5 (D10, D11): the count reads what stands and the
 act's counted starts; the stamp of a base act is a point that exists.
-Claimed for `Table.v5`. -/
+Claimed for `Table.v5`. **(Run 5, after neon, W21)** The words are kept;
+`countedTo` now counts a run's or a stored reaction's act to the root of its
+lend on the part it writes in (see there). Expected false on the frozen core
+(neon, checked in Lean, `CoreBugs.lean` `Bug2_ActRootHijack` and
+`WeakExtra.lean` `rxWriteP4First`): the core's `actRoot` reads the first
+right named on any part, so reaction 3's row in part 5 from owner 1's lend,
+naming person 4's part 6 lend first, is taken while owner 1 holds three
+counted writes there under a limit of 1. -/
 def aTakenWriteIsWithinTheLimitInForce : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     l.answer Table.v5 b a = .judged .taken →
@@ -177,14 +201,22 @@ rule's name. That a taken row meets every global rule given no rows is in
 `aTakenRowMeetsEveryRule`. **(Run 5, D2)** "into the base's policy" is read
 from the line, which now says it is the base (`l.state.line = .base`), not
 from what it started (`inBase` read edition 3's way). Claimed for
-`Table.v5`. -/
+`Table.v5`. **(Run 5, after neon, W4)** Neon (checked in Lean,
+`WeakABEFG.lean`, `W4_B_GlobalRuleNonRow`): only a refusal in a rule's name
+was held to a row, so a judge refusing a give in the code's name whenever
+the policy holds a global rule passed. "Judges rows only": the global rules
+the base holds change no verdict on an act that starts no row, whatever
+they are. -/
 def aGlobalRuleLooksOnlyAtTheAct : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     (judge Table.v5 b l.state a = .taken →
       ∀ st ∈ a.starts, st.kind = .globalRule →
         l.state.line = .base ∧ a.place = .policy ∧
           ∃ r, st.payload = .body (.rule r) ∧ r.actOnly = true) ∧
-    (judge Table.v5 b l.state a = .refused .rule → ∃ st ∈ a.starts, st.kind = .row)
+    (judge Table.v5 b l.state a = .refused .rule → ∃ st ∈ a.starts, st.kind = .row) ∧
+    (∀ rs : List Rule, (∀ st ∈ a.starts, st.kind ≠ .row) →
+      judge Table.v5 (b.map (fun p => { p with globalRules := rs })) l.state a =
+        judge Table.v5 b l.state a)
 
 /-- Laws 42, 54 (**pending L26**, what the cause that the core stamps holds,
 and **L30**, a reaction that sends two acts for one cause). "An act's id is
@@ -387,10 +419,16 @@ path, where no reached state holds one, turns the base's first seat act from
 path"), so the added item now sits where the table says its kind sits; (2) by
 hand: "not on the fixed path" left out every act on the fixed path, a voice or
 a challenge among them, so the carve-out is now only an act that starts an
-owner state. Claimed for `Table.v5`. -/
+owner state. Claimed for `Table.v5`. **(Run 5, after neon, W5)** Neon
+(checked in Lean, `WeakABEFG.lean`, `W5_B_UnnamedEveryone`): the added right
+was one whose holder is her, so a right everyone holds (D6, law 24), which
+a person stands on as hers, was never added: a judge letting her write,
+naming nothing, while such a right of write exists passed. The added right is
+now one she holds (`Item.heldBy`), as `passingARightToAPersonNeedsTheRightToGive`
+reads it. -/
 def aVerdictReadsHerStandingOnlyFromTheIdsItNames : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act) (it : Item), nextActAt Table.v5 b l a →
-    it.holder = a.sender.who →
+    it.heldBy a.sender.who = true →
     (it.kind = .ownership ∨ it.kind = .given ∨ it.kind = .lent ∨ it.kind = .release ∨
       it.kind = .hand) →
     (Table.v5.entry it.kind).sits.admits it.place = true →

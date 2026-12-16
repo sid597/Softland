@@ -80,19 +80,6 @@ theorem level_zero_kind {k : Kind}
     (Table.v5.entry k).level = .is 0 := by
   rcases h with rfl | rfl | rfl | rfl <;> rfl
 
-/-- Laws 19, 20, 21. Through the contract: no (it unfolds `Act.level` only). -/
-theorem whatOnlyTakesAwayIsAtLevelZero : Machine.Laws.whatOnlyTakesAwayIsAtLevelZero := by
-  intro s now a hs he
-  have hl : a.level Table.v5 s.started = 0 := by
-    refine Nat.le_zero.1 (maxOf_le fun n hn => ?_)
-    rcases List.mem_append.1 hn with hn | hn
-    · obtain ⟨st, hst, rfl⟩ := List.mem_map.1 hn
-      rw [level_zero_kind (hs st hst)]; exact Nat.le_refl 0
-    · obtain ⟨e, he', rfl⟩ := List.mem_map.1 hn
-      rw [endLevel_free (he e he')]; exact Nat.le_refl 0
-  refine ⟨hl, ?_⟩
-  have := levelAt_le Table.v5 s now a
-  omega
 
 /-! ## Placing: what sits where -/
 
@@ -274,65 +261,6 @@ theorem refuser_congr_pol (a : Act) (v : View) (o : Open) (P : Policy) (c : Opti
     rw [this, h']
   rw [h1, h2, h2', h4, h5]
 
-/-- Laws 19, 55. Through the contract: yes (`judge_refused_policy_iff`,
-`refuser_policy_iff`; for the second half `judge_eq`, `Backed_placed`). -/
-theorem onlyTheMakingOfALaneIsJudgedByThePolicy :
-    Machine.Laws.onlyTheMakingOfALaneIsJudgedByThePolicy := by
-  refine ⟨?_, ?_⟩
-  · intro b l a _ hj
-    rw [judge_refused_policy_iff] at hj
-    obtain ⟨-, hB, hr⟩ := hj
-    unfold refusal at hr
-    obtain ⟨-, hp⟩ := refuser_policy_iff.1 hr
-    unfold policyObjects at hp
-    simp only [Bool.and_eq_true, beq_iff_eq, List.any_eq_true] at hp
-    obtain ⟨⟨-, st, hst, hk⟩, -⟩ := hp
-    obtain ⟨st0, hst0, hk0⟩ := mem_idsOf_starts hst
-    exact ⟨(lane_start_backed hB hst (by simpa using hk)).1, st0, hst0, hk0 ▸ hk⟩
-  · intro base base' s a hfix hnot hb
-    have e_pol : ∃ c g l, polOf Table.v5 base' s a =
-        { polOf Table.v5 base s a with cap := c, globalRules := g, lanesByRight := l } := by
-      obtain ⟨c, g, l, h⟩ := hb (nowOf Table.v5 s a).base
-      exact ⟨c, g, l, by unfold polOf; rw [h] <;> rfl⟩
-    have e_si : siOf Table.v5 base' s a = siOf Table.v5 base s a := by
-      unfold siOf
-      obtain ⟨c, g, l, h⟩ := hb (if Table.v5.signInAtJudging then (nowOf Table.v5 s a).base
-        else (Table.v5.idsOf a).stamp.base)
-      rw [h]
-    have e_roots : rootsOf Table.v5 base' s a = rootsOf Table.v5 base s a := by
-      unfold rootsOf
-      obtain ⟨c, g, l, h⟩ := e_pol
-      rw [h]; rfl
-    have e_out : outsideOf Table.v5 base' s a = outsideOf Table.v5 base s a := by
-      unfold outsideOf; rw [e_roots]
-    have e_live : refusedLive Table.v5 base' s a = refusedLive Table.v5 base s a := by
-      unfold refusedLive; rw [e_out]
-    have e_back : backedOk Table.v5 base' s a = backedOk Table.v5 base s a := by
-      unfold backedOk; rw [e_si, e_out, e_roots]
-    rw [judge_eq, judge_eq, e_live, e_back]
-    by_cases hB : backedOk Table.v5 base s a = true
-    · have hlane : (openFor Table.v5 s == .unmade &&
-          (Table.v5.idsOf a).starts.any (fun st => st.kind == .lane)) = false := by
-        cases hl : (openFor Table.v5 s == .unmade &&
-            (Table.v5.idsOf a).starts.any (fun st => st.kind == .lane))
-        · rfl
-        · simp only [Bool.and_eq_true, beq_iff_eq, List.any_eq_true] at hl
-          obtain ⟨-, st, hst, hk⟩ := hl
-          have hu := (lane_start_backed hB hst (by simpa using hk)).1
-          obtain ⟨st0, hst0, hk0⟩ := mem_idsOf_starts hst
-          exact absurd ⟨hu, st0, hst0, hk0 ▸ (by simpa using hk)⟩ hnot
-      have hpl : placed Table.v5 (Table.v5.idsOf a) s.started = true := Backed_placed hB
-      have hfix' : (Table.v5.idsOf a).place = .fixed := by rw [idsOf_place]; exact hfix
-      have hrow : ∀ st ∈ (Table.v5.idsOf a).starts, st.kind ≠ .row :=
-        fun st hst => no_row_in_fixed rfl hpl hfix' hst
-      have : refusal Table.v5 base' s a = refusal Table.v5 base s a := by
-        obtain ⟨c, g, l, h⟩ := e_pol
-        unfold refusal
-        rw [h]
-        exact refuser_congr_pol _ _ _ _ c g l _ _ hfix' hlane hrow
-      rw [this]
-    · simp only [Bool.not_eq_true] at hB ⊢
-      simp [hB]
 
 /-! ## Law 20: the base never closes; a closed lane stays closed -/
 

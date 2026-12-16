@@ -546,3 +546,92 @@ def hOther : List Act := [mkL, giveG, lim 2, row4 60 1, row4 61 2, row1]
   countFor Table.v5 (laneE Table.v5 (lanes hOther)).state (row4 62 3) == 2
 
 end Machine.LawsPairs.H5
+
+/-! ### Run 5, stage 4, after neon: W20 (neon's history,
+`proofs/.lake/scratch/neon-4/WeakExtra.lean`), at lane 5 after the base's
+first acts. Owner 1 gives person 4 write and give on part 6, person 4 lends
+part 6 to the stored reaction 3; owner 1 gives person 4 write on part 5, lends
+write on part 5 to reaction 3, writes a row and sets a limit of 1 on part 5.
+Reaction 3 writes into part 5 under owner 1's lend, standing first on person
+4's lend on part 6. -/
+
+namespace Machine.LawsPairs.H6N
+
+open Machine Machine.Laws
+
+def S5 : Id := ⟨.picked (.person 1) 5 10, 1⟩
+def P1 := ReachedExamples.pers 1
+def P4 := ReachedExamples.pers 4
+def mkLane5 : Act := ReachedExamples.mk5 P1 10 1 4
+def idGiveP4_p6 : Id := ⟨.picked (.person 1) 5 20, 0⟩
+def giveP4_p6 : Act :=
+  { id := .picked (.person 1) 5 20, sender := P1, place := .part 6, stamp := { base := 4 },
+    starts := [{ id := idGiveP4_p6, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨6, false, true, true⟩), src := some S5 }],
+    standsOn := [S5] }
+def idLendP4ToRx_p6 : Id := ⟨.picked (.person 4) 5 21, 0⟩
+def lendP4ToRx_p6 : Act :=
+  { id := .picked (.person 4) 5 21, sender := P4, place := .part 6, stamp := { base := 4 },
+    starts := [{ id := idLendP4ToRx_p6, kind := .lent, holder := .reaction 3,
+                 payload := .body (.right ⟨6, false, true, false⟩), src := some idGiveP4_p6,
+                 hangs := true }],
+    standsOn := [idGiveP4_p6] }
+def idGiveP4_p5 : Id := ⟨.picked (.person 1) 5 22, 0⟩
+def giveP4_p5 : Act :=
+  { id := .picked (.person 1) 5 22, sender := P1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := idGiveP4_p5, kind := .given, holder := .person 4,
+                 payload := .body (.right ⟨5, false, true, false⟩), src := some S5 }],
+    standsOn := [S5] }
+def idLendP1ToRx_p5 : Id := ⟨.picked (.person 1) 5 23, 0⟩
+def lendP1ToRx_p5 : Act :=
+  { id := .picked (.person 1) 5 23, sender := P1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := idLendP1ToRx_p5, kind := .lent, holder := .reaction 3,
+                 payload := .body (.right ⟨5, false, true, false⟩), src := some S5, hangs := true }],
+    standsOn := [S5] }
+def idTrig : ActId := .picked (.person 1) 5 24
+def trigRow_p5 : Act :=
+  { id := idTrig, sender := P1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨idTrig, 0⟩, kind := .row, holder := .person 1,
+                 payload := .body (.row (.value 1)), slot := some (1, 1), src := some S5 }],
+    standsOn := [S5] }
+def lim1_p5 : Act :=
+  { id := .picked (.person 1) 5 25, sender := P1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 25, 0⟩, kind := .limit, holder := .person 1,
+                 payload := .body (.num 1), slot := some (0, 0) }],
+    standsOn := [S5] }
+def hSetup : List Arrival :=
+  ReachedExamples.firstActs ++ [.lane 5 mkLane5, .lane 5 giveP4_p6, .lane 5 lendP4ToRx_p6,
+    .lane 5 giveP4_p5, .lane 5 lendP1ToRx_p5, .lane 5 trigRow_p5, .lane 5 lim1_p5]
+def wSetup : Whole := Whole.run Table.v5 (Whole.empty Table.v5 [5]) hSetup
+def bSetup : BaseRecord := wSetup.base.2
+def lSetup : Line := (wSetup.lanes.line 5).getD ⟨{}, []⟩
+def rxWriteP4First : Act :=
+  let i : ActId := .caused (.reaction 3) idTrig
+  { id := i, sender := { who := .reaction 3 }, place := .part 5, stamp := { base := 4 },
+    cause := some ⟨idTrig, some (.part 5), 1⟩,
+    starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .reaction 3,
+                 payload := .body (.row (.value 2)), slot := some (1, 2),
+                 src := some idLendP1ToRx_p5 }],
+    standsOn := [idLendP4ToRx_p6, idLendP1ToRx_p5] }
+def rxWriteP4Last : Act := { rxWriteP4First with standsOn := [idLendP1ToRx_p5, idLendP4ToRx_p6] }
+def agentsAt (a : Act) : List (AgentId × Nat) :=
+  (bSetup.at (judgingPoint Table.v5 lSetup.state a).base).agents
+
+#guard Whole.pointsExist Table.v5 (Whole.empty Table.v5 [5]) hSetup
+#guard lSetup.verdicts == List.replicate 7 .taken
+-- the mend: only owner 1's lend on part 5 is the act's lend, in either order;
+-- before it, person 4 was offered too, and an answer counting the write to her
+-- passed (neon's `W20_H_OneCountCrossPartDrain.mutant_passes`)
+#guard lawRoots rxWriteP4First lSetup.state.started (agentsAt rxWriteP4First) == [.person 1]
+#guard lawRoots rxWriteP4Last lSetup.state.started (agentsAt rxWriteP4Last) == [.person 1]
+#guard (stood rxWriteP4First lSetup.state.started).length == 2
+-- what owner 1 holds counted on part 5 is 3, over the limit of 1 with the row
+#guard heldCount lSetup.state (.part 5) (.person 1) == 3
+#guard lSetup.answer Table.v5 bSetup rxWriteP4Last == .judged (.refused .limit)
+-- the frozen core takes the write when person 4's lend stands first and counts
+-- it to her (`actRoot`): the mended statement is false of the core here
+#guard lSetup.answer Table.v5 bSetup rxWriteP4First == .judged .taken
+#guard (((lSetup.step Table.v5 bSetup rxWriteP4First).state.started.drop
+    lSetup.state.started.length).map (·.root)) == [.person 4]
+
+end Machine.LawsPairs.H6N

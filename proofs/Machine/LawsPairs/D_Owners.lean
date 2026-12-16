@@ -1045,3 +1045,167 @@ def hClosed : List Arrival := hOpen ++ [.lane 5 (vcx 40 clx), .lane 5 clx]
 #guard (laneE Table.v5 (hOpen ++ [.lane 5 clx])).verdicts == [T, T, R .live]
 
 end Machine.LawsPairs.D5
+
+/-! ## D after neon (run 5, stage 4): neon's histories (`check-neon-4.md`,
+W12 to W18), each where the mended statement now reads it -/
+
+namespace Machine.LawsPairs.D5n
+
+open Machine Machine.Laws Machine.ReachedExamples
+
+abbrev T := Verdict.taken
+abbrev R := Verdict.refused
+
+def S5 : Id := ⟨.picked (.person 1) 5 10, 1⟩
+def L5 : Id := ⟨.picked (.person 1) 5 10, 0⟩
+def OS5 : Id := ⟨.picked (.person 1) 5 10, 2⟩
+def wL5 : Whole :=
+  Whole.run Table.v5 (Whole.empty Table.v5 [5]) (firstActs ++ [.lane 5 (mk5 (pers 1) 10 1 4)])
+def bL5 : BaseRecord := wL5.base.2
+def lL5 : Line := (wL5.lanes.line 5).getD ⟨{}, []⟩
+
+#guard lL5.verdicts == [T]
+
+-- aVoiceIsUsedUpByTheActItLetsThrough (W12): at the base, A's voice lets way 7
+-- through; after a door's act, way 7 again on the same voice, read at the
+-- record the base then has (`Line.afterAt`, a point more for each act), is
+-- refused. At the old record the statement reached no later act here.
+def wB3 : Whole :=
+  Whole.run Table.v5 (Whole.empty Table.v5 []) [.base firstKey1, .base seated1, .base voiceFor7]
+def lB3 : Line := wB3.base.1
+def bB3 : BaseRecord := wB3.base.2
+def wayA : Act := { way7 [⟨p1 3, 0⟩] with stamp := { base := bB3.length - 1 } }
+def afterW : Line × BaseRecord := Line.afterAt bB3 lB3 [wayA, door 1 5]
+def wayAgain : Act :=
+  { way7 [⟨p1 3, 0⟩] with id := p1 44, sender := pers 1, stamp := { base := afterW.2.length - 1 } }
+
+#guard lB3.verdicts == [T, T, T] && lB3.state.line == .base
+#guard lB3.answer Table.v5 bB3 wayA == .judged T
+#guard afterW.2.length == bB3.length + 2 && afterW.1.verdicts == [T, T, T, T, T]
+#guard afterW.1.answer Table.v5 afterW.2 wayAgain == .judged (R .live)
+
+-- onlyTheMakingOfALaneIsJudgedByThePolicy (W13): an "I am here" at lane 5 is
+-- taken whatever the door's pace of making lanes, and (the arbiter, run 5)
+-- whatever the longest chain of lends and the door's distances
+def here1 : Act :=
+  { id := .picked (.person 1) 5 70, sender := pers 1, place := .fixed, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 70, 0⟩, kind := .here, holder := .person 1,
+                 payload := .body .none }],
+    standsOn := [S5] }
+def bPace0 : BaseRecord := bL5.map (fun p => { p with lanesPace := some 0 })
+def bLends0W13 : BaseRecord := bL5.map (fun p => { p with maxLends := some 0 })
+def bDistW13 : BaseRecord := bL5.map (fun p => { p with distances := some (1000, 1000, 1000) })
+
+#guard judge Table.v5 bL5 lL5.state here1 == T && judge Table.v5 bPace0 lL5.state here1 == T
+#guard judge Table.v5 bLends0W13 lL5.state here1 == T && judge Table.v5 bDistW13 lL5.state here1 == T
+
+-- the arbiter, run 5: a lend sent on the fixed path is judged alike whatever
+-- the longest chain of lends (law 44 caps a chain of lends; none sits there)
+def lendFixedW13 : Act :=
+  { id := .picked (.person 1) 5 71, sender := pers 1, place := .fixed, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 71, 0⟩, kind := .lent, holder := .person 4,
+                 payload := .body (.right ⟨5, true, false, false⟩), src := some S5,
+                 hangs := true }],
+    standsOn := [S5] }
+
+#guard judge Table.v5 bL5 lL5.state lendFixedW13 == judge Table.v5 bLends0W13 lL5.state lendFixedW13
+
+-- whatOnlyTakesAwayIsAtLevelZero (W14): at a closed lane 5, a voice for a row
+-- is at level 0 and is not refused in the close's name: taken
+def closeAct : Act :=
+  { id := .picked (.person 1) 5 71, sender := pers 1, place := .fixed, stamp := { base := 4 },
+    ends := [L5], standsOn := [⟨.picked (.person 1) 5 72, 0⟩] }
+def voiceClose : Act :=
+  { id := .picked (.person 1) 5 72, sender := pers 1, place := .fixed, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 72, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf closeAct) (some OS5), src := some S5, hangs := true }],
+    standsOn := [S5] }
+def lClosed : Line := [voiceClose, closeAct].foldl (Line.step Table.v5 bL5) lL5
+def voiceInClosed : Act :=
+  { id := .picked (.person 1) 5 73, sender := pers 1, place := .fixed, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 73, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (wr5 (pers 1) 99 S5)) (some OS5),
+                 src := some S5, hangs := true }],
+    standsOn := [S5] }
+
+#guard lClosed.verdicts == [T, T, T] && openOf lClosed.state == .closed
+#guard judge Table.v5 bL5 lClosed.state voiceInClosed == T
+
+-- whatAClosedLaneTakes (W15): at a closed lane 5, the ending of a row (not a
+-- thing whose ending only takes away) is refused
+def rowBeforeClose : Act := { wr5 (pers 1) 74 S5 with stamp := { base := 4 } }
+def lClosedWithRow : Line :=
+  [rowBeforeClose, voiceClose, closeAct].foldl (Line.step Table.v5 bL5) lL5
+def endRowAct : Act :=
+  { id := .picked (.person 1) 5 75, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    ends := [⟨.picked (.person 1) 5 74, 0⟩], standsOn := [S5] }
+
+#guard lClosedWithRow.verdicts == [T, T, T, T] && openOf lClosedWithRow.state == .closed
+#guard (find lClosedWithRow.state.started ⟨.picked (.person 1) 5 74, 0⟩).any
+  (fun it => it.kind == .row && !it.kind.endsFreely)
+#guard judge Table.v5 bL5 lClosedWithRow.state endRowAct == R .backed
+
+-- herVoiceIsTakenBack, anIAmHereIsTakenWhileSheOwns,
+-- anOwnerActIsJudgedByTheStateItLeaves (W17): in the base's deploy window (no
+-- sign-in way ever held, her first key the base's first item), her taking back
+-- of a voice, her "I am here" and her owner act, each with the deploy's
+-- outcome, are taken
+def wDeploy : Whole :=
+  Whole.run Table.v5 (Whole.empty Table.v5 []) [.base firstKey1, .base seated1, .base voiceFor7]
+def bDep : BaseRecord := wDeploy.base.2
+def lDep : Line := wDeploy.base.1
+def takeBackDep : Act :=
+  { id := p1 10, sender := atDeploy (some 11), place := .fixed,
+    stamp := { base := bDep.length - 1 }, ends := [⟨p1 3, 0⟩] }
+def hereDep : Act :=
+  { id := p1 11, sender := atDeploy (some 11), place := .fixed,
+    stamp := { base := bDep.length - 1 },
+    starts := [{ id := ⟨p1 11, 0⟩, kind := .here, holder := .person 1, payload := .body .none }],
+    standsOn := [seat1] }
+def oaDep (vs : List Id) : Act :=
+  { id := p1 13, sender := atDeploy (some 11), place := .fixed,
+    stamp := { base := bDep.length - 1 },
+    starts := [{ id := ⟨p1 13, 0⟩, kind := .ownerState, holder := .person 1,
+                 payload := .body (.owners { seats := [⟨seat1, 1, 1⟩], T := 1, timer := some 10,
+                                             signatures := true }),
+                 slot := some (0, 0), replaces := some state1 }],
+    standsOn := state1 :: vs }
+def voiceOADep : Act :=
+  { id := p1 12, sender := atDeploy (some 11), place := .fixed,
+    stamp := { base := bDep.length - 1 },
+    starts := [{ id := ⟨p1 12, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (oaDep [])) (some state1), src := some seat1,
+                 hangs := true }],
+    standsOn := [seat1] }
+def lDepV : Line := lDep.step Table.v5 bDep voiceOADep
+
+#guard lDep.verdicts == [T, T, T] && lDep.state.line == .base &&
+  lDep.state.started.all (·.kind != .signInWay) &&
+  lDep.state.started.head?.any (fun k => k.kind == .key && k.holder == .person 1)
+#guard (bDep.at (bDep.length - 1)).ways.isEmpty
+#guard judge Table.v5 bDep lDep.state takeBackDep == T
+#guard judge Table.v5 bDep lDep.state hereDep == T
+#guard lDepV.verdicts == [T, T, T, T] &&
+  judge Table.v5 bDep lDepV.state (oaDep [⟨p1 12, 0⟩]) == T
+-- and with the deploy's outcome from someone not the base's first owner: refused
+#guard judge Table.v5 bDep lDep.state { hereDep with sender := { atDeploy (some 11) with who := .person 2 } } != T
+
+-- aClosedLaneStaysReadable (W18): agent 9 of person 4, holding a lend of see on
+-- part 5, reads the same row before the close and after it
+def lendSeeAg : Act :=
+  { id := .picked (.person 1) 5 90, sender := pers 1, place := .part 5, stamp := { base := 4 },
+    starts := [{ id := ⟨.picked (.person 1) 5 90, 0⟩, kind := .lent, holder := .agent ⟨4, 9⟩,
+                 payload := .body (.right ⟨5, true, false, false⟩), src := some S5,
+                 hangs := true }],
+    standsOn := [S5] }
+def rowForAg : Act := { wr5 (pers 1) 91 S5 with stamp := { base := 4 } }
+def lBeforeClose : Line :=
+  [lendSeeAg, rowForAg, voiceClose].foldl (Line.step Table.v5 bL5) lL5
+def lAfterClose : Line := lBeforeClose.step Table.v5 bL5 closeAct
+
+#guard lAfterClose.verdicts == List.replicate 5 T && openOf lAfterClose.state == .closed
+#guard (lBeforeClose.seenByParty (.agent ⟨4, 9⟩)).rows.length == 1 &&
+  (lAfterClose.seenByParty (.agent ⟨4, 9⟩)).rows ==
+    (lBeforeClose.seenByParty (.agent ⟨4, 9⟩)).rows
+
+end Machine.LawsPairs.D5n

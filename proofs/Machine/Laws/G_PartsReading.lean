@@ -162,7 +162,12 @@ see on another give). Run 3 found it false where a draft lane's standing was
 let through whole (cause C3 of `R4/cause-map.md`, row 31); the core was
 mended, and the words are kept. Run 5 (D6, law 24): a right she holds is
 hers or, for a person, one everyone holds (`Item.heldBy`); an owner's give to
-everyone of see and write lets any person name a row. Claimed for `Table.v5`. -/
+everyone of see and write lets any person name a row. Claimed for `Table.v5`.
+**(Run 5, after neon, W9)** Neon (checked in Lean, `WeakABEFG.lean`,
+`W9_G_EndedSeeReplaces`): the right named for the see was not asked to
+stand, so a judge taking a replacing row that names only an ended see, while
+she holds another live see she does not name, passed. "Needs see" is a see
+she has now: the named right stands. -/
 def replacesNamesARowOfItsCellAndNeedsSee : Prop :=
   ∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
@@ -171,6 +176,7 @@ def replacesNamesARowOfItsCellAndNeedsSee : Prop :=
         it.slot = st.slot) ∧
       maySee l.state a.sender.who a.place = true ∧
       (∃ i ∈ a.standsOn, ∃ it q, find l.state.started i = some it ∧
+        stands l.state.started l.state.ended i = true ∧
         it.heldBy a.sender.who = true ∧
         rightNow l.state.started it a.place = some q ∧ seesPart q = true)
 
@@ -503,13 +509,28 @@ the lane's fixed path, and in the base also the base's policy or one person's
 record, which holds her keys (law 56), whose agents are hers (law 60) and her
 right to make lanes (law 55). Each is judged at its own place." The record is
 `.person p`; which kinds sit there is F's (`everyKindSitsWhereTheTableSays`).
-A place is one of the four kinds (said of every place: it reads no state); and the next act at a reached line moves the clock
+The next act at a reached line moves the clock
 of its own place only, taken or not, so the point an act is judged at reads no
-other place's clock. Claimed for `Table.v5`. -/
+other place's clock. Claimed for `Table.v5`. **(Run 5, after neon, W10)**
+Neon (checked in Lean, `WeakABEFG.lean`, `W10_G_OnePlace`): the first half
+was true of every place, whatever a line takes, and the second asked only
+that other clocks stand still, so a line taking a sign-in way at the policy
+in a lane, kept at the fixed path's clock, passed. Now: at a line that is not
+the base, an act the line takes is on a part or the fixed path ("in the base
+also the base's policy or one person's record"); and the point the line
+keeps for a judged act is read from its own place's clock, the later of its
+stamp and that clock, or its own stamp (a writer who may not see, law 7;
+"each is judged at its own place"). -/
 def anActHasOnePlace : Prop :=
-  (∀ pl : Place, (∃ n, pl = .part n) ∨ pl = .fixed ∨ pl = .policy ∨ ∃ p, pl = .person p) ∧
+  (∀ (b : BaseRecord) (l : Line) (a : Act) (j : Judged),
+    nextActAt Table.v5 b l a → (l.step Table.v5 b a).record = l.record ++ [j] →
+    j.verdict = .taken → l.state.line ≠ .base →
+    (∃ n, a.place = .part n) ∨ a.place = .fixed) ∧
   (∀ (b : BaseRecord) (l : Line) (a : Act) (pl : Place),
     nextActAt Table.v5 b l a → pl ≠ a.place →
-    reachedOf (l.step Table.v5 b a).state pl = reachedOf l.state pl)
+    reachedOf (l.step Table.v5 b a).state pl = reachedOf l.state pl) ∧
+  (∀ (b : BaseRecord) (l : Line) (a : Act) (j : Judged),
+    nextActAt Table.v5 b l a → (l.step Table.v5 b a).record = l.record ++ [j] →
+    j.point = a.stamp.later (reachedOf l.state a.place) ∨ j.point = a.stamp)
 
 end Machine.Laws

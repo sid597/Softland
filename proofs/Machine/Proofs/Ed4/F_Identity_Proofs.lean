@@ -203,6 +203,8 @@ theorem anActOnHerKeysIsSigned : Machine.Laws.anActOnHerKeysIsSigned := by
   rw [siOf_keys] at h3
   exact ⟨p, k, h1, h2, h3⟩
 
+/- Taken out after neon (run 5, stage 4): the statement's words changed
+(`R5/sections/F_Identity-after-neon.md`); mended in `F_Identity_Proofs3.lean`.
 /-- Laws 32, 58. -/
 theorem aRevokedKeyStopsWorkingWithinTheDoorsLag :
     Machine.Laws.aRevokedKeyStopsWorkingWithinTheDoorsLag := by
@@ -214,6 +216,7 @@ theorem aRevokedKeyStopsWorkingWithinTheDoorsLag :
   rw [hk] at h2'; cases h2'
   have hjp := stamp_base_le_judgingPoint Table.v3 l.state a
   exact hrev _ (by omega) h3'
+-/
 
 /-! ## Which key signs -/
 
@@ -991,6 +994,8 @@ theorem no_key_start {a : Act} {started : List Item}
     left; exact ⟨st, hst, hkey⟩
   rw [this] at hk; exact Bool.noConfusion hk
 
+/- Taken out after neon (run 5, stage 4): the statement's words changed (her
+first key added to the acts claimed unsigned); not closed in `F_Identity_Proofs3.lean`.
 /-- Law 32. -/
 theorem anActOnAPartOrThePolicyIsUnsigned : Machine.Laws.anActOnAPartOrThePolicyIsUnsigned := by
   intro b l a k hn hno hk
@@ -1020,6 +1025,7 @@ theorem anActOnAPartOrThePolicyIsUnsigned : Machine.Laws.anActOnAPartOrThePolicy
   show judge Table.v5 b l.state (withKey a k) = _
   rw [judge_eq, judge_eq, hB]
   rfl
+-/
 
 /-! ## Halves of the three the stuck tier handed to F's prover
 

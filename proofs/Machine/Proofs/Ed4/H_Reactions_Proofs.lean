@@ -292,25 +292,8 @@ theorem not_levelZero_counted {s : State} {now : Stamp} {a : Act} {st : Start} (
       cases hc
   simp [h1, h2]
 
-theorem actRoot_mem (a : Act) (started : List Item) (agents : List (AgentId × Nat)) :
-    actRoot a started agents ∈ lawRoots a started agents := by
-  unfold actRoot lawRoots
-  cases hw : a.sender.who with
-  | person p => simp
-  | agent n =>
-    rcases hf : agents.find? (·.1 == n) with _ | ⟨x1, x2⟩ <;> simp [hf]
-  | reaction n =>
-    cases hs : stood a started with
-    | nil => simp
-    | cons it rest => simp [List.mem_map]
-  | system =>
-    cases hs : stood a started with
-    | nil => simp
-    | cons it rest => simp [List.mem_map]
-  | everyone =>
-    cases hs : stood a started with
-    | nil => simp
-    | cons it rest => simp [List.mem_map]
+/- Run 5, stage 4, after neon: `actRoot_mem` (the core's root is among `lawRoots`) no longer
+holds of the mended `lawRoots` (W20) and is taken out with the proof it served. -/
 
 theorem madeStarts_kinds (x : ActId) : ∀ (i : Nat) (l : List Start),
     (madeStarts x i l).map (·.kind) = l.map (·.kind)
@@ -364,95 +347,9 @@ theorem limit_eq (l : Line) (a : Act) (ag ag' : List (AgentId × Nat)) :
   rw [Contract.idsOf_place]
   rfl
 
-theorem oneCountAppliesToEveryParty : Machine.Laws.oneCountAppliesToEveryParty := by
-  intro b l a hna agents
-  refine ⟨actRoot a l.state.started agents, actRoot_mem _ _ _, ?_⟩
-  intro k inForce
-  have hag : (Contract.polOf Table.v5 b l.state a).agents = agents := by
-    show ((b.at (judgingPoint Table.v5 l.state (Table.v5.idsOf a)).base).atDeploy l.state).agents = _
-    rw [Contract.judgingPoint_idsOf]; rfl
-  have hcap : (Contract.polOf Table.v5 b l.state a).cap = (policyFor b l.state a).cap := by
-    show ((b.at (judgingPoint Table.v5 l.state (Table.v5.idsOf a)).base).atDeploy l.state).cap = _
-    rw [Contract.judgingPoint_idsOf]; rfl
-  have hk : ((Table.v5.idsOf a).starts.filter (fun st => st.kind.counted)).length = k := by
-    show _ = (a.starts.filter (fun st => countedKind st.kind)).length
-    have := filter_len_kinds countedKind (Table.v5.idsOf a).starts a.starts (idsOf_kinds a)
-    rw [← this]
-    congr 1
-    apply List.filter_congr
-    intro st _
-    exact counted_eq _
-  have hlim : (viewOf Table.v5 l.state (Table.v5.idsOf a) (Contract.polOf Table.v5 b l.state a).agents).limit
-      = (viewOf Table.v5 l.state a agents).limit := limit_eq _ _ _ _
-  have hcnt : (viewOf Table.v5 l.state (Table.v5.idsOf a) (Contract.polOf Table.v5 b l.state a).agents).count
-      = heldCount l.state a.place (actRoot a l.state.started agents) := by
-    rw [hag]; exact heldCount_eq _ _ _
-  have hInF : limitInForce (viewOf Table.v5 l.state (Table.v5.idsOf a) (Contract.polOf Table.v5 b l.state a).agents).limit
-      (Contract.polOf Table.v5 b l.state a).cap = inForce := by
-    rw [hlim, hcap]
-  constructor
-  · intro hT
-    have hj := answer_taken hT
-    have href := (judge_taken hj).2.2
-    rw [Contract.refuser_none_iff] at href
-    obtain ⟨-, -, -, hlo, -⟩ := href
-    unfold Contract.limitObjects at hlo
-    refine ⟨?_, ?_⟩
-    · intro n hpart hk0 hn
-      obtain ⟨st, hst, hstc⟩ : ∃ st ∈ a.starts, countedKind st.kind = true := by
-        have hk0' : 0 < (a.starts.filter (fun st => countedKind st.kind)).length := hk0
-        have : (a.starts.filter (fun st => countedKind st.kind)) ≠ [] := by
-          intro h; rw [h] at hk0'; simp at hk0'
-        obtain ⟨st, hst⟩ := List.exists_mem_of_ne_nil _ this
-        exact ⟨st, (List.mem_filter.1 hst).1, (List.mem_filter.1 hst).2⟩
-      obtain ⟨st', hst', hst'e⟩ := idsOf_starts_of_mem (t := Table.v5) hst
-      have hkind : st'.kind = st.kind := by rw [hst'e]
-      have hc' : st'.kind.counted = true := by rw [hkind, counted_eq]; exact hstc
-      have hlz := not_levelZero_counted (s := l.state) (now := judgingPoint Table.v5 l.state (Table.v5.idsOf a)) hst' hc'
-      have hlv : 2 ≤ levelAt Table.v5 l.state (judgingPoint Table.v5 l.state a) (Table.v5.idsOf a) := by
-        rw [← Contract.judgingPoint_idsOf Table.v5 l.state a]
-        rw [Contract.levelAt_of_not_levelZero hlz]
-        exact countedStart_level hst' hc'
-      rw [hInF.symm] at hn
-      rw [hn, hcnt, hk] at hlo
-      have hpl : (Table.v5.idsOf a).place = a.place := Contract.idsOf_place _ _
-      simp only [hpl, hpart, hlv, decide_true, Bool.true_and] at hlo
-      obtain ⟨m, hm⟩ : ∃ m, a.place = .part m := by
-        revert hpart
-        cases h : a.place with
-        | part m => intro _; exact ⟨m, rfl⟩
-        | _ => intro h'; exact absurd h' (by simp [Place.isPart])
-      simp only [hm, Bool.true_and] at hlo ⊢
-      have := of_decide_eq_false hlo
-      omega
-    · have hs := lineStep_state Table.v5 b l a
-      rw [if_pos hT, step_taken hj] at hs
-      have hs2 := congrArg State.started hs
-      rw [take_started] at hs2
-      rw [hs2, List.drop_left]
-      simp only [List.all_eq_true]
-      intro it hit
-      simp only [newItems, List.mem_map] at hit
-      obtain ⟨st, _, rfl⟩ := hit
-      simp only [Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq]
-      exact Or.inr rfl
-  · intro hR
-    have hj := Line.answer_limit hR
-    have href := (Contract.judge_refused_limit_iff.1 hj).2.2
-    unfold Contract.refusal at href
-    rw [Contract.refuser_limit_iff] at href
-    obtain ⟨-, -, -, hlo⟩ := href
-    unfold Contract.limitObjects at hlo
-    simp only [Bool.and_eq_true] at hlo
-    obtain ⟨-, h3⟩ := hlo
-    generalize hI : limitInForce (viewOf Table.v5 l.state (Table.v5.idsOf a) (polOf Table.v5 b l.state a).agents).limit (polOf Table.v5 b l.state a).cap = I at h3
-    cases I with
-    | none => cases h3
-    | some n =>
-      refine ⟨n, hI ▸ hInF.symm, ?_⟩
-      have := of_decide_eq_true h3
-      rw [hcnt, hk] at this
-      exact this
+/- Run 5, stage 4, after neon: `oneCountAppliesToEveryParty`'s words changed (W20, through
+`lawRoots`); its proof of the old words is taken out; it is proved false in
+`H_Reactions_Proofs3.lean` (`actRoot` across parts). -/
 
 theorem payloadOk_release {t : Table} {a : Act} {s : List Item} {ended : List Id} {si : SignIns}
     {st : Start} {ln : LineOf} (hk : st.kind = .release)
