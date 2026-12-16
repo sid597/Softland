@@ -1167,3 +1167,333 @@ since that folder does not last.
 ```
 
 </details>
+
+## Part 3: RA2's six named changes
+
+Done on 16 December 2026 by one session (Opus 5.5, no subagent), on the brief
+`R5/A2c-review-changes.md` on `main`, after `RA2`'s read of
+`git diff 945f0dda..path2/act-door` (`R5/A2-read.md`, verdict "Merge after
+the named changes"). From `c65e9157` ("A2 part 2 done:"). Sid's answers of
+16 December to that read's questions 1 to 3 hold here: `:thing-bytes` stays
+at 25,165,824 (24 MiB); `:parts` 65,536 and `:number-bits` 256; the pacing's
+64 a window and 8,192 bytes, with change 3. All six changes are made, in
+`RA2`'s order. None was found wrong. Each was shown red once before its code
+changed, and its code and its sentence went in one commit.
+
+A session does not judge its own build. A fresh session should read
+`git diff c65e9157..path2/act-door` before brief H stands on it or Sid
+merges it.
+
+### The changes
+
+| | Change | Proof and sentence | Red line: what the proof printed before the change | Commit |
+|---|---|---|---|---|
+| 1 | No code. The door proof's fixed act gains a set of two vectors, a set of two sets, a set of two maps of two keys, and a map keyed by two vectors and two maps. Each part's text is longer than 64 characters and alike to another's past the 64th (a stem of 68 UTF-16 units with a quote, a new line and 😀 in it). One pair ends in U+1F600 and U+FF61, so UTF-16 order and code-point order disagree. A second fixed thing, which no gate takes, holds a list, a symbol, a ratio, bytes, NaN, −Infinity and two keywords that do not read back. Each sits where the walk writes it as it meets it, and again inside a set or a key. Its text and law 54 digest are pinned, and the door's word, `:read-the-act`. One new sentence holds the eleven ceilings, `ceiling-order`, `:value-bytes`, `:act-bytes`, `free-pace` and `free-bytes` to literals. The bytes sentence gains 64 doubles of 24 characters each. | Door proof: "The bytes kept for good are held to literals (B4) …", written again with new literals; new: "The numbers are held to literals …"; "The bytes that the ceilings count are never fewer …", with one thing more. | `RA2`'s `mutate.py` on scratch copies. At `c65e9157`, 17 one-line changes pass both proofs, 42 and 40, as `RA2` found. With change 1's proof, 16 of them fail the door's proof. The first try left [26] passing, a map inside a set left unsorted: its maps had one key each. They have two now. The 17th, [37], a row's key renamed, is change 4's. | `e874bc98` |
+| 2 | `text/compare-by-pieces`: where a piece of each text meets, the run both still hold is compared by `String.regionMatches`, and the walk goes past it when alike. Where they differ, the order is `String.compareTo` of the two runs, which are of one length. A substring that is a whole piece is that piece, not a copy. Sentence 19 now says it holds a thing over a ceiling, turned away before any digest. A thing turned away after its digest costs the whole step, which the next sentence times. | Door proof: "The door's whole step on the heaviest things within every ceiling …" gains a set of 32,718 vectors of one string, a map of 21,812 such vectors as keys, and the 17 rows a gate takes. The rows' gate's check is `:ok` and held under the same 250 ms. "[A 19] The door turns away a thing over a ceiling …", words only. | On the code before: vectors 787.8 ms, map 752.0 ms, 17 rows 382.0 ms, the gate's check 403.0 ms, each over 250. `got … [:appended false] [:appended false] [:appended false] [:ok false]`. (The load was 13.9 to 15.7 then, from my own mutation runs. The timings below were taken at 2 to 5.) | `6a2e5f3b` |
+| 3 | `pacing/room-under`, new, names the counts that an act takes up, or nil. A taking away or an "I am here" has room under its own number, `[kind]`, or else under `:acts`, `[:acts]`, where the caller counts it. A making act takes up `[:acts :lanes-made]`, any other act `[:acts]`. `room?` is `(some? (room-under …))`. A pace or a sent that is no map, or that holds one of the four as anything but a whole number of fixed width not below zero, gives no room. So does a count or a number that the test reads and that is not there. `of-its-kind?` reads a `:signature` to its form (`declaration/shapes`, `:signature`). | Door proof, three new: "The number of its own is room for the two kinds, not a ceiling on them …"; "A pace or a count that cannot be read gives no room, never room …"; "A thing with a :signature of another form …". `[A 22]`'s flood now holds a count of 0 for each kind. | `got [false false false false false false true true]` where the 65th taking away and the 65th "I am here", with room under `:acts`, were to be `true`. Of 16 paces and counts that cannot be read, 14 gave room: `[true false true true true true true true true false true true true true true true …]`. Four things with junk under `:signature` were `:takes-away` or `:i-am-here`. | `9d0934e7` |
+| 4 | The act's form marks each part that holds an item's id, or an id that the sender chooses and that can be one, `:names-an-item`. The marked parts: a seat's `:ownership`, a permission's and a right's `:from`, a narrowing's `:of`, a voice's `:under`, a challenge's `:against`, a row's `:replaces`, `:e` and `:k`, the place, a cover, and `:ends`. `conform` renames an own item's id only inside such a part. Each part says it again for what is inside it, and `:plain-key` joins the id leaves. `whose-agent`'s `:pick` is not marked. `parse` is unchanged: the mark is read only when `content` declares its own items. | Door proof, new: "An own item is renamed by the part that holds it, as the form declares …". Ten places from three senders, and the pick. | `got … [3 #uuid "3c1a9faa-…"] …` for a row's `:k`, where `[1 0]` was expected; the pick's three acts had two contents, and the pick was written 0. | `3d25fdb0` |
+| 5 | `declaration/check` calls `stray-reason` first and gives `{:stray word}`, apart from `{:refuse reason}`. Then it walks the ceilings over the record without the door's five stamps, which is what the door walked. The stray test has held the act id to a UUID and the sign-in's party to the walked `:who`. The shape holds the other stamps to their form next. | Door proof, two new: "The gate's check gives a stray's word itself, first …"; "The door and the gate's check hold one thing to one ceiling …". The sentence on the record's check says the stray's word is no refusal. | Zed's thing under Asha's `:who`, and her act bit for bit sent by Zed: `{:ok …}`. At the edge: `[[:appended :too-many-parts-for-the-store] … [:appended :thing-too-large-for-the-store] …]`, where `:ok` and `:value-too-large-for-the-store` were expected. | `df973fd7` |
+| 6 | `text/check-double-text!` throws an `ex-info` naming the text written and JDK 21 when its function writes 2e23 as other than `2.0E23`. The namespace calls it with `Double/toString` as it loads. `src-store/README.md`'s JDK paragraph says so. | Door proof, new: "The store does not load on a JVM that writes a double as another text …". | The proof did not compile: `No such var: text/check-double-text!`. Not run on JDK 17 or 18, which this machine lacks. The sentence gives the test JDK 17's text of 2e23 in place of the JVM's. | `1679f930` |
+
+### `git diff --stat c65e9157..HEAD`
+
+At the last commit of code, `1679f930`:
+
+```
+ src-store/README.md                           |   4 +-
+ src-store/softland/store/act.clj              |  65 ++++---
+ src-store/softland/store/door/README.md       |   2 +-
+ src-store/softland/store/door/declaration.clj |  56 ++++--
+ src-store/softland/store/door/pacing.clj      | 109 +++++++----
+ src-store/softland/store/door/text.clj        |  44 ++++-
+ test-store/softland/store/door_proof.clj      | 262 +++++++++++++++++++++++---
+ 7 files changed, 423 insertions(+), 119 deletions(-)
+```
+
+The commit "A2c done:" adds this part to `R5/A2-report.md` and nothing else.
+
+### The proofs at the last commit
+
+Both run in the worktree at `1679f930`, the code of the last commit, at a
+load of 4.2 of 24, each exiting 0:
+
+- `clojure -M:store -m softland.store.act-proof`: "Checks: 42 passed, 0
+  failed, 0 errors, in 12 groups." No sentence of it changed.
+- `clojure -M:store -m softland.store.door-proof`: "Checks: 48 passed, 0
+  failed, 0 errors, in 8 groups." Part 2 ended at 40. Eight sentences were
+  added: the numbers (change 1); the room of the two kinds, a pace or a
+  count that cannot be read, a signature of another form (change 3); an own
+  item by the part that holds it (change 4); a stray's word from the check,
+  one ceiling for the door and the check (change 5); the JVM's double at
+  load (change 6). Written again: the literals and the bytes counted (change
+  1), the heaviest within and `[A 19]`'s words (change 2), `[A 22]`'s flood
+  (change 3), the record's check, words only (change 5).
+- Both again under JDK 24.0.1: 42 and 48, each whole.
+
+Every new sentence printed `FAILED`, or for change 6 did not compile, on
+the code before its change (the table above). The heaviest within, at
+`1679f930`, middle of three: numbers 74.6, decimals 76.8, the string 99.3,
+the set of strings 154.4, the vectors 183.5, the map 157.2, the 17 rows
+107.0 ms, and their gate's check 125.6 ms.
+
+### Change 2: the door and the gate's check, before and after
+
+One thing in one JVM (`m2.clj`, below), on a scratch copy of the tree at
+`e874bc98` (before) and at change 2 (after): the door's whole step
+(`additions/prepared`) three runs after one to warm, then the gate's check
+of the record (`declaration/check`) three runs after one to warm, a full GC
+before each. The one-minute load beside each, on 24 threads. Sid's desktop,
+JDK 21.0.13.1, `-Xmx4g`, 16 December. Chrome was running beside it.
+
+| A thing within every ceiling, in one row's `:v` | Door before, ms | Door after, ms | Gate's check before, ms | Gate's check after, ms | Load before / after |
+|---|---|---|---|---|---|
+| A set of 65,436 strings of 381 letters alike but for the last six | 143, 139, 137 | 149, 140, 147 | 186, 188, 184 (refused, value over 1 MiB) | 187, 194, 193 (refused) | 2.16 / 2.99 |
+| A set of 32,718 vectors, each of one string of 761 letters alike | 674, 670, 670 | 181, 159, 154 | 747, 694, 733 (refused) | 213, 196, 185 (refused) | 2.15 / 3.63 |
+| The same, 190 letters outside the first plane | 455, 438, 429 | 198, 173, 170 | 469, 441, 430 (refused) | 173, 175, 165 (refused) | 2.70 / 3.50 |
+| A map of 21,812 keys, each a vector of one string of 1,141 letters alike, to 1 | 662, 683, 653 | 155, 136, 127 | 710, 709, 690 (refused) | 203, 163, 157 (refused) | 2.98 / 3.50 |
+| What a gate takes: 17 rows, each a set of 1,900 vectors of one string of 539 letters | 346, 338, 350 | 97, 103, 87 | 381, 360, 361, `:ok` | 118, 139, 124, `:ok` | 3.54 / 4.98 |
+
+**The worst door step: 683 ms before (the map), 198 ms after (the vectors
+of letters outside the first plane).** The door proof's own run after,
+middle of three at load 3.2: 188.8, 166.3 and 109.8 ms, and the gate's
+check of the 17 rows 136.2 ms. A set of strings (no collection inside a
+set) did not move. Its parts are compared by the JDK already. What a gate
+takes now meets the store's "about 100 ms of a gate's work"
+(`declaration/text-ceilings`) within its factor of two, for the check
+alone. A gate that takes the digest again adds the door's step.
+
+**No byte moved.** Change 1's literals hold on the new code. `RA2`'s r7
+writes the same 3,000 lines on the code before and after, whose SHA-256 is
+`7963d1bdaf5e46508fa825d47218bae16db5d31052819ff04c9b4354f0574670` on both
+and on `RA2`'s run: 3,000 collections whose texts go past the 64th
+character, of strings, keywords, vectors, sets, maps and lists, with
+escapes and letters outside the first plane.
+
+### Zero bytes moved for act 1 or an id
+
+- **The tip's own proofs on the final code.** On a scratch copy with
+  `test-store` from `c65e9157` and `src-store` from the last commit, the
+  act proof passes 42 of 42. That includes its sentence of the ids of this
+  edition, fixed for good. The door proof passes 39 of 40, and its literals
+  sentence is among the 39: the base's id, her act's id, the old fixed act's
+  one text, its law 54 digest, its content digest and both signatures. The
+  one that fails is `[A 22]`, whose flood of a million acts holds no count
+  of either kind. Change 3 reads that as no room, by design.
+- **`RA2`'s r6, 17,093 lines** (texts, digests, contents, parses, checks,
+  kinds and room of a corpus of every kind of act), at `c65e9157` and at
+  the last commit. No text, digest, content, parse, door word or kind
+  moves. 25 lines of `check` move: each is a stray (Zed under Asha's
+  `:who`, a sign-in that is missing or names another, no act id), which
+  `check` now gives `{:stray word}` (change 5). 7,086 lines of `room`
+  move, all change 3's. 6,907 are r6's fourth pace, `nil` and `nil`, which
+  gave room. 177 are a making act under a pace or a sent with no
+  `:lanes-made`. 2 are the taking away and the "I am here", whose 65th now
+  has room under `:acts`.
+- **Change 4 moves the content digest of exactly two kinds of act.** `RA2`'s
+  r1, before and after: of its 30 lines, two differ. A row whose key is an
+  own item now has one content from every sender, `0` in the key. A
+  "whose agent" whose `:pick` equals an own item's id keeps the id. The
+  fixed act's content literal does not move. Neither act is in r6's corpus.
+
+### Every change beyond the brief
+
+- **`room-under` is new.** Change 3 says the caller counts a free kind
+  under `:acts` when it is taken that way. A caller needs to know which way
+  it was taken. `room-under` says, as the counts to add one to, and `room?`
+  is its boolean. Nothing calls either yet.
+- **A pace that bounds nothing is now a number.** Before, `:acts` or
+  `:lanes-made` left out of a pace bounded nothing. Now a number that the
+  test reads and that is not there gives no room, as the brief asks ("a
+  missing pace/count where required"). A pace that is no map, `nil`
+  included, gives no room, even for a free kind whose own number has a
+  default. A caller that means no bound gives `Long/MAX_VALUE`. Two
+  defaults stay: a kind left out of the pace is `free-pace`'s, and a count
+  that is not read need not be there. `[A 22]`'s flood gains a count of 0
+  for each kind to match.
+- **Which parts are marked in change 4, and why the place and a cover
+  are.** By its role, a part's id in the place and in a cover is an id
+  "as an entity's is" (`act.clj`, `:place`). A row's entity can be an item,
+  so both are marked as `:e` is. That keeps the place, a cover and
+  `:ends` renamed as they were, so no content moves for them. The core
+  renames fewer: a start's `src` and `replaces` and a seat's id, nothing in
+  `ends`, a voice's `under` or a place (`RA2`, Break 6, from
+  `Core.lean:1250-1277` at `af839ec6`). Each difference is on an act that no
+  gate takes. Making the store rename what the core does and no more is a
+  further change, which no one has asked for.
+- **Change 5's word for a stray is the stray test's own**, one of the first
+  four `stray-reasons`. `:lane-of-the-other-gate` stays the gate's, which
+  needs a read of its record.
+- **Notes changed with the code:** the docstrings of `pacing` (its
+  namespace, `free-pace`, `free-bytes`, `of-its-kind?`), `act/shapes`,
+  `conform`, `id-leaves`, `content`, `declaration` (its namespace, `check`),
+  `text/double-text`; the line for `declaration.clj` in
+  `src-store/softland/store/door/README.md`; the JDK paragraph of
+  `src-store/README.md`, which is above every "Decisions of …" section.
+  `free-pace` and `free-bytes` say that Sid said yes on 16 December, where
+  they said "Sid's to stop".
+- **Mutations of the new code** (`mutate.py`'s list, extended; below):
+  thirteen one-line changes to changes 2 to 6. Each fails a proof at the last commit. That counts [48], whose door proof
+loops without end and was stopped at 900 s. Of `RA2`'s 47, every one that
+still applies fails a proof there. [37], a row's key renamed by adding
+`:plain-key` to the id leaves, no longer applies: its line is gone, and [53]
+to [55] stand in its place.
+
+| | One-line change | What failed |
+|---|---|---|
+| 47 | change 2: the order of two runs that differ, reversed | the literals |
+| 48 | change 2: the walk skips one unit past a run that is alike | the door's proof did not end in 900 s |
+| 49 | change 3: no room under `:acts` once the number of its own is used | the room of the two kinds |
+| 50 | change 3: a count that is not there is none sent | a pace or a count that cannot be read |
+| 51 | change 3: a pace or a sent is read without the test of its four | the same |
+| 52 | change 3: her signature is not read to its form | a signature of another form |
+| 53 | change 4: a row's key is not marked | an own item by the part that holds it |
+| 54 | change 4: whose-agent's pick is marked | the same |
+| 55 | change 4: every part renames, as before | the same |
+| 56 | change 5: the check tests for no stray | a stray's word from the check |
+| 57 | change 5: the check walks the stamps too | one ceiling for the door and the check |
+| 58 | change 6: the load test asks for JDK 17's text | the door's proof does not load (the act's proof does not load `text.clj`, and passes) |
+| 59 | change 6: the load test takes any text | the JVM's double at load |
+
+### What comes to Sid from part 3
+
+Nothing to decide. The three numbers he confirmed are as he said and are
+now held by literals. The door's worst step on a thing within every ceiling
+is under 0.2 s, where it was 0.68 s.
+
+### For brief H and the callers, not for Sid
+
+- **`declaration/check` gives a third form, `{:stray word}`**, with
+  neither `:ok` nor `:refuse`. A gate keeps a stray's digest under that
+  word and answers nothing. `gate/walk.clj` on this branch still reads
+  `{:ok …}` or `{:refuse …}`. It also calls `declaration/held-to`, which this
+  branch's declaration no longer has. That is H's to wire, as it was before
+  part 3.
+- **The pacing's callers** give `room-under` a count for every kind it
+  reads, give a pace as a map, and add one to each count it names.
+- **Two digests of one act.** After change 2, the gate's check of the
+  heaviest act a gate takes is 118 to 139 ms. A gate that takes the digest
+  again, as today's does, adds the door's 87 to 103 ms.
+
+### `R4/shapes.md` §5, once read against change 4 (not edited here)
+
+§5's row for the content says: "with an item of the act's own written by
+its place in the act and not by its id". After change 4 it could say: "with
+the id of an item of the act's own written as its place in the act, where
+the form says a part holds an item's id: a seat, a permission's or a
+right's `:from`, a narrowing's `:of`, a voice's `:under`, a challenge's
+`:against`, a row's `:replaces`, entity and key, the place, a cover and
+`:ends`; not in a pick, and nothing inside a value". That file is another
+session's.
+
+### What was run, read and assumed
+
+- **Run.** Both proofs in the worktree after each change, and at the last
+  commit at low load and on JDK 24.0.1 (`~/.jdks/openjdk-24.0.1`).
+  `RA2`'s `mutate.py`, 47 changes, on scratch copies at `c65e9157` (the 17
+  that passed, again), at change 1 and at the last commit. Thirteen more
+  of mine at the last commit. `RA2`'s r1 and r7 before and after, r4 after,
+  r6 at `c65e9157` and after change 4 and at the last commit. My `m2.clj`
+  before and after change 2. Every scratch copy was made with `tar` from
+  the worktree or `git archive c65e9157`. No cluster, no lock, no `rm`.
+- **Read whole:** `R5/A2-read.md`'s "What comes to Sid", the breaks, "The
+  named changes", the scripts I ran; `text.clj`, `ceilings.clj`,
+  `pacing.clj`, `declaration.clj`, the door's proof; of `act.clj`, its
+  shapes, its engine and `content`; `src-store/CLAUDE.md`; `R4/shapes.md`
+  §§4 to 6. **Not read:** the core (`RA2`'s lines on it are cited as
+  theirs); brief H's gate past the lines that call `check`.
+- **Assumed.** That `RA2`'s 17 surviving mutations were the right list to
+  close; the new code has its own thirteen. That the load, the one-minute
+  figure the JVM gives, is the measure the brief means. Some lines were
+  taken while Chrome and my own runs kept it at 2 to 5 of 24.
+
+### The scratch scripts
+
+`RA2`'s scripts are in `R5/A2-read.md`: r1, r4, r6, r7 and `mutate.py` ran
+as they are there, with `<scratch>` filled in and, for `mutate.py`, the
+copy and its folder read from the environment (`TIP`, `TAG`).
+
+<details><summary>m2.clj: the door and the gate's check on one heavy thing</summary>
+
+```clojure
+;; A2c, change 2: the door's whole step and the gate's check on one heavy thing, each three times after
+;; one to warm, a full GC before each, with the one-minute load beside them. `(def only :k)` before the
+;; load names the thing; one thing a JVM.
+(require '[softland.store.door.additions :as additions]
+         '[softland.store.door.ceilings :as ceilings]
+         '[softland.store.door.declaration :as declaration]
+         '[softland.store.door.ids :as ids])
+(import '[java.util UUID] '[java.math BigDecimal BigInteger])
+(defn u [n] (UUID. 0 n))
+(def asha :person.asha)
+(def base {:version 1 :who asha :lane (ids/lane-id asha (u 1)) :pick (u 2) :place [:part :notes] :stands-on [(u 3)]
+           :facts [{:e :n :k :t :v 1}]})
+(defn one [v] (assoc base :facts [{:e :n :k :t :v v}]))
+(defn through [thing] (additions/prepared thing {:door-time 5 :base-point (fn [_] 1) :signed-in {:who asha :verifier (u 40) :at 0}}))
+(defn ms [f] (System/gc) (let [t0 (System/nanoTime) got (f)] [(/ (- (System/nanoTime) t0) 1e6) got]))
+(defn load1 [] (format "%.2f" (.getSystemLoadAverage (java.lang.management.ManagementFactory/getOperatingSystemMXBean))))
+(def P (- (long (:parts ceilings/ceilings)) 100))
+(def B (- (long (:thing-bytes ceilings/ceilings)) 4000))
+(defn alike [c n i] (str (apply str (repeat (- n 6) c)) (format "%06d" i)))
+(def things
+  {:strings [(str "a set of " P " strings of " (- (quot B P) 3) " letters alike but for the last six")
+             #(one (into #{} (map (fn [i] (alike "s" (- (quot B P) 3) i))) (range P)))]
+   :vectors [(str "a set of " (quot P 2) " vectors, each of one string of " (- (quot B (quot P 2)) 8) " letters alike")
+             #(one (into #{} (map (fn [i] [(alike "s" (- (quot B (quot P 2)) 8) i)])) (range (quot P 2))))]
+   :vectors-4 [(str "a set of " (quot P 2) " vectors, each of one string of " (quot (- (quot B (quot P 2)) 8) 4) " letters outside the first plane alike")
+               #(one (into #{} (map (fn [i] [(alike "😀" (quot (- (quot B (quot P 2)) 8) 4) i)])) (range (quot P 2))))]
+   :map [(str "a map of " (quot P 3) " keys, each a vector of one string of " (- (quot B (quot P 3)) 12) " letters alike, to 1")
+         #(one (into {} (map (fn [i] [[(alike "s" (- (quot B (quot P 3)) 12) i)] 1])) (range (quot P 3))))]
+   :rows [(str "17 rows, each a set of 1900 vectors of one string of " (- (quot 1040000 1900) 8) " letters alike")
+          #(assoc base :facts (mapv (fn [r] {:e (keyword (str "n" r)) :k :t :v (into #{} (map (fn [i] [(alike "s" (- (quot 1040000 1900) 8) i)])) (range 1900))}) (range 17)))]})
+(let [k @(resolve 'user/only)
+      [label make] (get things k)
+      thing (make)
+      _ (ms #(through thing))
+      door (mapv (fn [_] (first (ms #(through thing)))) (range 3))
+      ready (through thing)
+      record (:thing ready)
+      _ (ms #(declaration/check record))
+      gate (mapv (fn [_] (ms #(declaration/check record))) (range 3))
+      word (let [c (second (first gate))] (if (contains? c :ok) :ok (:refuse c)))]
+  (println (format "%-96s | door %s ms %s | gate's check %s ms %s | load %s"
+                   label (pr-str (mapv #(Math/round (double %)) door)) (if (:could-not ready) (pr-str ready) ":appended")
+                   (pr-str (mapv #(Math/round (double (first %))) gate)) word (load1))))
+(shutdown-agents)
+```
+
+</details>
+
+<details><summary>The thirteen mutations of the new code, appended to mutate.py's list</summary>
+
+```python
+ ("A2c 2: the order of two runs that differ, reversed", D+"door/text.clj", '(.compareTo (.substring pa (int ia) (int (+ ia n)))\n                              (.substring pb (int ib) (int (+ ib n))))', '(.compareTo (.substring pb (int ib) (int (+ ib n)))\n                              (.substring pa (int ia) (int (+ ia n))))'),
+ ("A2c 2: the walk skips one unit past a run that is alike", D+"door/text.clj", '(recur pa (+ ia n) pb (+ ib n))', '(recur pa (+ ia n 1) pb (+ ib n 1))'),
+ ("A2c 3: no room under :acts once the number of its own is used", D+"door/pacing.clj", "(under? :acts (get pace :acts)) [:acts]\n                                     :else nil)", ":else nil)"),
+ ("A2c 3: a count that is not there is none sent", D+"door/pacing.clj", "(let [n (get sent k)]", "(let [n (get sent k 0)]"),
+ ("A2c 3: a pace or a sent is read without the test of its four", D+"door/pacing.clj", "(when (and (readable? sent) (readable? pace))", "(when true"),
+ ("A2c 3: her signature beside it is not read to its form", D+"door/pacing.clj", "(or (nil? (get thing :signature))", "(or true"),
+ ("A2c 4: a row's key is not marked", D+"act.clj", ":row-key-in-the-stores-namespace :names-an-item true}", ":row-key-in-the-stores-namespace}"),
+ ("A2c 4: whose-agent's pick is marked", D+"act.clj", ":whose-agent [:parts [:agent :borrower-party] [:pick :uuid]]", ":whose-agent [:parts [:agent :borrower-party] [:pick :uuid {:names-an-item true}]]"),
+ ("A2c 4: every part renames, as before", D+"act.clj", "(get declared ::names-an-item) (contains? id-leaves shape)", "(contains? id-leaves shape)"),
+ ("A2c 5: the check tests for no stray", D+"door/declaration.clj", "(if-let [stray (stray-reason thing)]", "(if-let [stray nil]"),
+ ("A2c 5: the check walks the stamps too", D+"door/declaration.clj", "(ceilings/over (apply dissoc thing stamp-parts))", "(ceilings/over thing)"),
+ ("A2c 6: the load test asks for JDK 17's text", D+"door/text.clj", '(when-not (= "2.0E23" written)', '(when-not (= "1.9999999999999998E23" written)'),
+ ("A2c 6: the load test takes any text", D+"door/text.clj", '(when-not (= "2.0E23" written)', '(when-not true'),
+```
+
+</details>
+
+<details><summary>lit.clj: the values of one case of the door's proof, printed as literals</summary>
+
+```clojure
+;; prints the got of one case of the door's proof, as literals, one per line
+(require 'softland.store.door-proof)
+(let [cases @(resolve (symbol "softland.store.door-proof" (first *command-line-args*)))
+      i (Long/parseLong (second *command-line-args*))
+      [_ f _] (nth cases i)]
+  (doseq [x (f)] (println (pr-str x))))
+(shutdown-agents)
+;; run: clojure -M:store lit.clj digest-cases 0
+```
+
+</details>
