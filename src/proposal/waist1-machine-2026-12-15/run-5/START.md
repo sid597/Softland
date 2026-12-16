@@ -623,3 +623,64 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   H 1. To spend less (Sid, 19:54), the runner sends the returns after neon
   to three fresh sessions, not nine: A+B+F+G, D, E+H+T+U (each section's
   report its own), then one prover for each of the three.
+- 20:35 Started the three returns after neon (opus, high, fresh;
+  `4-after-neon.md`). Runner's `lake env lean
+  .lake/scratch/neon-4/CoreBugs.lean`: no error, exit 0; five theorems,
+  each `[propext]`: `Bug1_LiveRows` and `Bug2_ActRootHijack` each prove
+  `nonInterference` and `nonInterferenceForNamesNotHidden` false, and a
+  third, `Bug3_DeployReaction.theDeployIsTakenOnlyFromTheFirstOwnerBeforeAWay_false`
+  (F's new statement), which neon's summary does not count among its two.
+  Sent to the A+B+F+G session.
+- 20:41 The return after neon for E, H, T, U returned (20:35 to 20:41;
+  `sections/{E,H,T,U}-after-neon.md`). As it reports, of neon's six
+  checked there: settled 0, core wrong 2 (U's two: `countFor`/`liveRows`
+  with a hidden `:replaces`, and `actRoot` across parts; on neither the
+  map nor `next-edition.md`), weak 4 (E's two, H's one, T's one, each
+  mended with a pair; H's mended statement false on the frozen core by
+  `actRoot`), neon wrong 0. For the arbiter: U's first cause may be two
+  laws pulling apart (39 and 51 against 36 and 43; K218). Its judge's
+  build of the eight modules: "31 jobs", clean, as it reports. Started:
+  its prover (opus, high; "After neon. Only:"), which also takes out of
+  the earlier Ed4 files the proofs of statements whose words changed and
+  brings LawsCheck to its files.
+- 20:43 D's return after neon returned (`sections/D_Owners-after-neon.md`;
+  20:35 to 20:43). As it reports, of neon's nine checked in D: weak 9, all
+  mended (W13 in part); settled, core wrong, neon wrong 0; the deploy's
+  lock window said once in a new `comesThroughASignIn`; two lines for the
+  arbiter on W13 (`maxLends`, `distances` kept fixed, laws 44, 21, 58).
+  Its judge: "19 jobs", clean, as it reports. Started: D's prover after
+  neon (opus, high), with the same change to the brief.
+- 20:47 The harness's round 4 returned (`harness-4.md`; 20:30 to 20:44;
+  commit `c31fb0e5`; one run more than asked, C's four copies written by
+  hand from `git show`). As it reports: 8's groups down (run 3's 5 of
+  222, guards 4, `_false` 1, edition 3 0, edition 4 3, `.v5` 15, `e4b-`
+  6), 9 at 18 of 906 (96), new kinds 3 of 255 (22); law 53's used voice
+  and C's closed lane: none left; the rest the harness's (`order`,
+  `e4b-readNeon5_d9`, `.v5` under `.v3`), one D's by label, a few not
+  sorted, the core's none. Started: the runner's own whole run
+  (`.lake/scratch/r5runner/conform-final.txt`, conformance worktree).
+- 20:48 The return after neon for A, B, F, G returned (20:35 to 20:48;
+  `sections/{A,B,F,G}-after-neon.md`). As it reports: A 0/0/2/0, B
+  0/0/4/0, F 1/0/2/0 (the settled one neon's `Bug3`, the D1 line), G
+  0/0/2/0 (settled/core/weak/neon wrong); all weak mended with pairs; B's
+  `aTakenWriteIsWithinTheLimitInForce` to prove false by `actRoot` across
+  parts (neon's second cause); no line for the arbiter. Its judge: "33
+  jobs", clean, as it reports. Started: its prover (opus, high).
+- 20:50 The runner wrote `arbiter-page.md`: three disagreements, all of
+  stage 4 (U's first cause, two laws or the core; D's W13, `maxLends` and
+  `distances`). Runner's grep of every `sections/*-remend.md`: each says
+  0 for the arbiter. Started: the arbiter, opus at max (Sid's word),
+  `4-arbiter.md`.
+- 20:44 **The harness's line, the runner's own run** (`proofs/compare/run
+  conform 20261215` at `c31fb0e5`, B `8f81a9b2`, C `6872e21e`, D
+  `97595be7`, E `41fe4d02`, F `8e06c82a`, A `c65e9157`; output
+  `.lake/scratch/r5runner/conform-final.txt` in the conformance worktree;
+  no copy rewritten): PASSED 1, 2, 3, 4, 5, 6, 7, 10, 11; FAILED 8, 9.
+  Sentence 8, histories that differ: run 3's 5 of 222, edition 2's guards
+  4 of 99, run 3's `_false` 1 of 40, edition 3 0 of 96, edition 3 under
+  `.v5` 0 of 6, edition 4 3 of 29, edition 4 under `.v5` 15 of 41, the
+  base's line (`e4b-`) 6 of 17. Sentence 9: 18 of 906, new kinds 3 of
+  255. The drawn base-line histories, counted apart: 0 of 111, 0 of 109,
+  0 of 82, 0 of 98. By `harness-4.md`'s sort: none the core's; the rest
+  the harness's (`order`; `.v5` still judged under `.v3`, T5 and T6),
+  one D's by label, a few not sorted.
