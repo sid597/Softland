@@ -24,11 +24,11 @@ where a right that the act names, and its sender holds, sees the part, and
 nothing otherwise. "What the act's sender may see" is read, as every part of a
 verdict is, from the ids the act names and nowhere else (law 59, the core's
 C4): a see right she holds and does not name gives a rule nothing. Run 3's
-`State.rowsFor` asked every right she holds. -/
+`State.rowsFor` asked every right she holds. **(Edition 4, D15, K333)** The
+definition moved to `LawsDefs.lean` as `State.rowsFor`, which now takes the
+act; the name is kept so that C's statements read as they did. -/
 def rowsNamed (s : State) (a : Act) : Option (List Item) :=
-  if (stood a s.started).any (fun it => (rightNow s.started it a.place).any seesPart) then
-    some (s.started.filter (fun it => it.kind == .row && it.place == a.place))
-  else none
+  s.rowsFor a
 
 end StoredCode
 

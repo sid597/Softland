@@ -55,11 +55,11 @@ def aTakenRowMeetsEveryRule : Prop :=
     ∀ st ∈ a.starts, st.kind = .row →
       (∀ it ∈ l.state.started, ∀ r, it.kind = .rule → it.place = a.place →
         isLatest l.state.started it = true → it.payload = .body (.rule r) →
-        r.objects true st (l.state.rowsFor a.sender.who a.place) = false) ∧
+        r.objects true st (l.state.rowsFor a) = false) ∧
       ((∀ it ∈ l.state.started, ∀ r, it.kind = .rule → it.place = a.place →
           isLatest l.state.started it = true → it.payload = .body (.rule r) →
           r.isStale = false) →
-        (Rule.stale .latest).objects true st (l.state.rowsFor a.sender.who a.place) = false) ∧
+        (Rule.stale .latest).objects true st (l.state.rowsFor a) = false) ∧
       (∀ r ∈ (policyFor b l.state a).globalRules, r.objects true st none = false)
 
 /-- The person at the root of a right: the holder of the right at the top of

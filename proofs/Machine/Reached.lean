@@ -137,6 +137,29 @@ lane. -/
 def Reached (t : Table) (s : State) : Prop :=
   ∃ b l, (ReachedBase t b l ∨ ReachedLane t b l) ∧ l.state = s
 
+/-- The world of the lane `n` before any act: its empty line, which says its
+number (D2), with no bytes beside it, and the index `i`. -/
+def World.emptyLane {ι : Type} (n : Nat) (i : ι) : World ι :=
+  ⟨⟨{ line := .lane n }, []⟩, [], i⟩
+
+/-- **(Edition 4, D15, K331) A reached world** (laws 46 to 48): a lane's line
+with the bytes beside it, run by the world's step (`World.step`) from the
+lane before any act and no bytes, under the base's record `b`, each act the
+next act at the line it arrives at: that line is a reached line of a lane
+under `b`, and the act is judged at a base point that exists in `b` (the
+lane's half of `nextActAt`, `NextAct.lean`, K330, said here since
+`NextAct.lean` imports this file). The bytes come only by the world's steps
+from none, and the line it ends at is a reached line of a lane. -/
+def ReachedWorld {ι : Type} (t : Table) (b : BaseRecord) (fold : ι → Judged → ι)
+    (w : World ι) : Prop :=
+  ∃ (n : Nat) (i : ι) (h : List (Act × List Nat)),
+    w = World.run t b fold (World.emptyLane n i) h ∧
+    ReachedLane t b w.line ∧
+    ∀ (k : Nat) (hk : k < h.length),
+      ReachedLane t b (World.run t b fold (World.emptyLane n i) (h.take k)).line ∧
+      (judgingPoint t (World.run t b fold (World.emptyLane n i) (h.take k)).line.state
+        (h[k]'hk).1).base < b.length
+
 /-- The kinds the base's policy and its record of the persons are read from
 (`policyOf`): run 3's `isPolicyKind`. -/
 def Kind.readByPolicy (k : Kind) : Bool :=

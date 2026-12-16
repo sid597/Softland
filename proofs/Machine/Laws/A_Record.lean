@@ -189,28 +189,8 @@ def aVerdictReadsTheBaseAtItsJudgingPoint : Prop :=
     policyFor base s a = policyFor base' s a →
     judge Table.v5 base s a = judge Table.v5 base' s a
 
-/-- The agents an act names (law 3, fifth pass): its sender, if it is an
-agent, and each agent it starts something for (a lend to an agent, law 60). -/
-def Act.agentsNamed (a : Act) : List AgentId :=
-  (match a.sender.who with
-   | .agent n => [n]
-   | _ => []) ++
-  a.starts.filterMap (fun st =>
-    match st.holder with
-    | .agent n => some n
-    | _ => none)
-
-/-- Where law 3 lets a verdict on `a` in the state `s` read the rights to make
-lanes its sender holds: off a part ("signs or is named on the fixed path"),
-and for a sender who is not a person, only in a lane it made while the lane
-is a draft (law 55: "an agent in a lane it made while the lane is a draft …
-its lend in the base"), that is, a lane whose first owner state is the
-sender's own, or a lane not yet made (its making act, law 55). -/
-def Act.readsItsMakers (s : State) (a : Act) : Bool :=
-  !a.place.isPart ||
-    (!a.sender.who.isPerson &&
-      (s.started.filter (fun it => it.kind == .ownerState)).head?.all
-        (fun it => it.holder == a.sender.who))
+/- **(Edition 4, D15)** `Act.agentsNamed` and `Act.readsItsMakers` moved,
+unchanged, to `LawsDefs.lean` (namespace `Machine`), beside `Policy.sameFor`. -/
 
 /-- Two policies agree on what law 3 lets a verdict on `a` in the state `s`
 read of the base: the policy itself (the sign-in ways, the longest chain of
@@ -225,18 +205,12 @@ every act. After neon (break 12, checked in Lean: `judgeM_A`, a judge
 refusing an agent's row on a part of a lane a person made, for a right to
 make lanes the agent holds in the base): the stage 3 remend asked an agent's
 rights at any place, since the relation did not see the lane; it now reads
-the state. `Policy.sameFor` (frozen) asks the whole record of agents to
-agree; law 3 asks only the agents the act names. -/
+the state. Edition 3's `Policy.sameFor` asked the whole record of agents to
+agree; law 3 asks only the agents the act names. **(Edition 4, D15, K335)**
+The definition moved to `LawsDefs.lean` as `Policy.sameFor`; the name is kept
+so that A's statement reads as it did. -/
 def Policy.sameByLaw3 (s : State) (a : Act) (x y : Policy) : Prop :=
-  x.ways = y.ways ∧ x.maxLends = y.maxLends ∧ x.cap = y.cap ∧ x.globalRules = y.globalRules ∧
-  x.lanesByRight = y.lanesByRight ∧
-  (∀ p ∈ (if a.place.isPart then [] else a.persons),
-    x.signedIn.contains p = y.signedIn.contains p ∧
-    x.keys.filter (fun k => k.1 == p) = y.keys.filter (fun k => k.1 == p) ∧
-    x.makers.filter (fun m => m.2.2 == p) = y.makers.filter (fun m => m.2.2 == p)) ∧
-  (∀ n ∈ Act.agentsNamed a, x.agents.filter (fun m => m.1 == n) = y.agents.filter (fun m => m.1 == n)) ∧
-  (Act.readsItsMakers s a = true →
-    x.makers.filter (fun m => m.2.1 == a.sender.who) = y.makers.filter (fun m => m.2.1 == a.sender.who))
+  Policy.sameFor s a x y
 
 /-- Law 3 (fifth pass, K250). "… and, for a person who signs or is named on
 the fixed path, her sign-in standing, her keys and any right to make lanes,

@@ -57,7 +57,7 @@ def agentIsHers (id : Id) (p : Nat) (n : AgentId) (s : Sender := me p) (at_ : Na
   { id := own s id, sender := s, place := .person at_,
     starts := [{ id := id, kind := .agentOf, holder := .agent n, payload := .body .none }] }
 
-instance (ps : List Nat) (x y : Policy) : Decidable (Policy.sameFor ps x y) := by
+instance (s : State) (a : Act) (x y : Policy) : Decidable (Policy.sameFor s a x y) := by
   unfold Policy.sameFor; exact inferInstance
 
 /-- A narrowing of the right `src` to `r`, held by `holder`. -/
@@ -308,13 +308,23 @@ def k273Twin : Bool := verdicts .v3 b0 lane3 [limit2, install 330 7 5, install 3
 Law 3 (fifth pass): a verdict reads the base's record of whose agent an agent
 is, so two policies that differ in it are not the same for her. -/
 
--- Red: a policy that keeps agent 9 as D's is not the same for D as one that
--- keeps it for nobody.
-def k275Red : Bool := !decide (Policy.sameFor [4] pol0 { pol0 with agents := [(9, 4)] })
+-- Edition 4 (D15, K335), turned by law 3 at the sixth pass: "for an agent,
+-- whose agent it is" is read only of the agents the act names, so
+-- `Policy.sameFor` takes the state and the act. Edition 3's red said that a
+-- policy keeping agent 9 as D's is not the same for D as one keeping it for
+-- nobody, whatever D's act; law 3 says so only of an act that names agent 9.
+
+-- Red: a policy that keeps agent 9 as D's is not the same, for agent 9's row,
+-- as one that keeps it for nobody.
+def k275Red : Bool := !decide (Policy.sameFor x255St x255Run pol0 { pol0 with agents := [(9, 4)] })
 #guard k275Red
 
--- Twin: a policy that differs only in another person's keys is the same for D.
-def k275Twin : Bool := decide (Policy.sameFor [4] pol0 { pol0 with keys := pol0.keys ++ [(1, 99)] })
+-- Twin: the same two policies are the same for D's own row, which names no
+-- agent; and a policy that differs only in another person's keys is the same
+-- for it.
+def k275Twin : Bool :=
+  decide (Policy.sameFor x255St x255D pol0 { pol0 with agents := [(9, 4)] }) &&
+  decide (Policy.sameFor x255St x255D pol0 { pol0 with keys := pol0.keys ++ [(1, 99)] })
 #guard k275Twin
 
 /-! ## K276. Laws 5, 23, 54, 59
@@ -1369,10 +1379,13 @@ def readNeon8Twin : Bool :=
 
 -- Red: policies that differ in whose agent agent 9 is, or in an agent's
 -- right to make lanes, are not the same for agent 9's act or agent 1's.
+-- (Edition 4, D15: `Policy.sameFor` takes the state and the act, not the
+-- persons; agent 1's write is read in a lane not yet made, where law 55 lets a
+-- verdict read its lend in the base.)
 def readNeon9Red : Bool :=
-  !decide (Policy.sameFor (Act.persons x255Run) { ways := [7], cap := some 1 }
+  !decide (Policy.sameFor x255St x255Run { ways := [7], cap := some 1 }
     { ways := [7], cap := some 1, agents := [(9, 4)] }) &&
-  !decide (Policy.sameFor (Act.persons (x307Write [777]))
+  !decide (Policy.sameFor {} (x307Write [777])
     { ways := [7], signedIn := [1], makers := [(777, .agent 1, 1)] }
     { ways := [7], signedIn := [1], makers := [] })
 #guard readNeon9Red
@@ -1380,7 +1393,7 @@ def readNeon9Red : Bool :=
 -- Twin: policies that differ only in another person's key are the same for
 -- D's row.
 def readNeon9Twin : Bool :=
-  decide (Policy.sameFor (Act.persons x255D) { ways := [7], cap := some 1, keys := [(5, 1)] }
+  decide (Policy.sameFor x255St x255D { ways := [7], cap := some 1, keys := [(5, 1)] }
     { ways := [7], cap := some 1 })
 #guard readNeon9Twin
 

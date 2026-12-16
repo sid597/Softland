@@ -174,20 +174,20 @@ def row10 : Act := rowIn 530 (me 1) 5 101 1 10
 #guard verdicts .v3 b0 lane3 [at5, at100, row10] == [T, T, T]
 #guard let s := (run .v3 b0 lane3 [at5]).state
   (find s.started 560).any (isLatest s.started) &&
-    (Rule.valueAtMost 5).objects true (firstStart row10) (s.rowsFor (.person 1) (.part 5))
+    (Rule.valueAtMost 5).objects true (firstStart row10) (s.rowsFor row10)
 #guard let s := (run .v3 b0 lane3 [at5, at100]).state
   (find s.started 560).any (fun it => !isLatest s.started it) &&
-    (Rule.valueAtMost 5).objects true (firstStart row10) (s.rowsFor (.person 1) (.part 5))
+    (Rule.valueAtMost 5).objects true (firstStart row10) (s.rowsFor row10)
 -- the code's default on a stale write refuses only where the part stores no
 -- rule on a stale write: refused without one, taken under its own `never`
 #guard verdicts .v3 b0 lane3 [r1, r2, r3 501] == [T, T, R .rule]
 #guard partVerdicts .never [r1, r2, r3 501] == [T, T, T]
 #guard !storesStale sStale (.part 5) &&
   (Rule.stale Table.v3.stale).objects true (firstStart (r3 501))
-    (sStale.rowsFor (.person 1) (.part 5))
+    (sStale.rowsFor (r3 501))
 #guard storesStale sNever (.part 5) &&
   (Rule.stale Table.v3.stale).objects true (firstStart (r3 501))
-    (sNever.rowsFor (.person 1) (.part 5))
+    (sNever.rowsFor (r3 501))
 
 /-- A row of value `v` as an act starts it. -/
 def rowOf (v : Nat) : Start := firstStart (rowIn 520 (me 4) 5 372 1 v)
@@ -227,7 +227,7 @@ def rule10 : Act := control 512 (me 1) 101 5 .rule (.rule (.bigRowsAtMost 10 1))
 -- taken; her row of 3, to which no rule objects, is
 #guard let s := (run .v3 b0 lane3 [dWrite, bigRule]).state
   (find s.started 511).any (isLatest s.started) &&
-    (Rule.bigRowsAtMost 5 0).objects true (rowOf 9) (s.rowsFor (.person 4) (.part 5)) &&
+    (Rule.bigRowsAtMost 5 0).objects true (rowOf 9) (s.rowsFor (row 521 (me 4) 5 372 9)) &&
     judge .v3 b0 s (row 521 (me 4) 5 372 9) == R .rule &&
     judge .v3 b0 s (row 520 (me 4) 5 372 3) == T
 #guard verdicts .v3 b0 lane3 ([dWrite, bigRule] ++ dRows) == [T, T, T, R .rule]
@@ -443,17 +443,21 @@ def hV : List Act := h0 ++ [gW, gS, cRule (pers 1) 23 S 5 0 (.valueAtMost 5)]
   jv hV (her 65 3 [GW]) == T && jv hV (her 66 3 [GW, GS]) == T
 -- why run 3's `State.rowsFor` (every see right she holds) gave way to
 -- `rowsNamed` (C4, law 59): her row of 1 naming only GW is refused by
--- `rowsAtMost 5`, which says nothing of `rowsFor`'s rows and objects on what
--- she names; the judge's rows are not `rowsFor`'s
+-- `rowsAtMost 5`, which objects on what she names.
+-- Edition 4 (D15, K333), turned by law 59 ("from those ids and nowhere
+-- else"): edition 3's guard showed that `rowsFor` gave the rule the part's
+-- rows (none, `some []`) by the see right she holds and does not name, and so
+-- differed from the judge's rows. `State.rowsFor` now takes the act and is
+-- `rowsNamed`: she may still see the part, the rule is given nothing, objects,
+-- and the judge's rows are `rowsFor`'s.
 def hM : List Act := h0 ++ [gW, gS, cRule (pers 1) 24 S 5 0 (.rowsAtMost 5)]
 #guard ok hM && next hM (her 67 1 [GW]) && jv hM (her 67 1 [GW]) == R .rule
 #guard let s := (lineOf hM).state
   let a := her 67 1 [GW]
-  s.rowsFor (.person 4) (.part 5) == some [] &&
-    !(Rule.rowsAtMost 5).objects true (Machine.LawsPairs.firstStart a)
-      (s.rowsFor (.person 4) (.part 5)) &&
-    (Rule.rowsAtMost 5).objects true (Machine.LawsPairs.firstStart a) (rowsNamed s a) &&
-    (viewOf Table.v5 s (Table.v5.idsOf a) []).rows != s.rowsFor (.person 4) (.part 5)
+  maySee s (.person 4) (.part 5) &&
+    s.rowsFor a == none && s.rowsFor a == rowsNamed s a &&
+    (Rule.rowsAtMost 5).objects true (Machine.LawsPairs.firstStart a) (s.rowsFor a) &&
+    (viewOf Table.v5 s (Table.v5.idsOf a) []).rows == s.rowsFor a
 
 /-! Part (6), the breaker's history (`C_StoredCode-break.md`, checked in Lean
 in `.lake/scratch/C_StoredCode/Mutant4.lean`): the owner ends the see she gave

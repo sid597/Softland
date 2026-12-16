@@ -77,3 +77,45 @@
   - **D13:** `namesSee` lets an act name a voice it stands on. The map does not say this; without it, owners' acts on voices are refused.
   - **D14:** under `stopsBySetting`, an item is read by its holder only if the state began with it (`timedOut`, `Core.lean:1497`); taken acts are read by their sender in `sent`.
 - Each of these is a line in `R5/next-edition.md`.
+
+## D15, a second session (opus, 18:47 to 18:56 IST)
+
+**D15 is closed; the judge is clean.** From `proofs/`, the judge's `lake build` gave "Build completed successfully (71 jobs)" at 18:53:25. Its only `info` lines are `Edition3Pairs.lean:1492, 1503`, K270's and K271's `#check_failure`, 13 lines lower than before. `lake env lean Machine/Edition4Pairs.lean` printed nothing (exit 0): 40 of 40 guards pass. `k275Red`/`k275Twin` pass as restated. So rule 1 is now 15 of 15. Nothing staged or committed.
+
+**What shows the turn.** `proofs/.lake/scratch/mend5/D15.lean` holds edition 3's `sameFor` and `rowsFor`, copied beside the new ones. Run with `lake env lean` at 18:53, it printed:
+- K275's twin. For D's row `x255D`, with agent 9 kept as D's, edition 3 says `false` and edition 4 says `true`.
+- K335's history. For agent 9's row `x255Run`, against a base that adds agent ⟨3, 9⟩, edition 3 says `false` and edition 4 says `true`.
+- `k275Red` and `k275Twin` are both `true`.
+
+**The four parts.**
+1. **`State.rowsFor`** (`LawsDefs.lean`, K333, law 59) is now `State.rowsFor (s : State) (a : Act)`. It is C's `rowsNamed`, moved: the part's rows by a see right the act names. In `Laws/C_StoredCode.lean`, `rowsNamed s a := s.rowsFor a`; the name is kept, so C's statements read as before.
+2. **`Policy.sameFor`** (K335, law 3) is now `Policy.sameFor (s : State) (a : Act) (x y : Policy)`. It is A's `sameByLaw3`, moved, with a `Decidable` instance. `Act.agentsNamed` and `Act.readsItsMakers` moved unchanged from `Laws/A_Record.lean` to `LawsDefs.lean` (namespace `Machine`). In A, `Policy.sameByLaw3 s a x y := Policy.sameFor s a x y`; the name is kept, so A's statement reads as before.
+3. **A reached world** (`Reached.lean`, K331, laws 46 to 48). It has two new definitions:
+   - `World.emptyLane n i`: the lane's empty line, no bytes.
+   - `ReachedWorld t b fold w`: `w` is `World.run t b fold (World.emptyLane n i) h`, and its line is a reached lane line under `b`. Each act of `h` arrives at a reached lane line under `b`, at a judging point below `b.length`. This is the lane's half of `nextActAt`, said inline because `NextAct.lean` imports `Reached.lean`.
+
+   No proof was written.
+4. **`NextAct.lean`** (K330): a docstring only. It was already in the judge's build and on `COMMON.md`'s frozen list, and D10 had restated it.
+
+**Changes forced by the new signatures.** No hypothesis or conclusion changed; the meaning moves through the definition, which is D15's point.
+- **`Laws/B_Judging.lean` 58, 62** (`aTakenRowMeetsEveryRule`): `l.state.rowsFor a.sender.who a.place` became `l.state.rowsFor a`.
+- **`LawsPairs/C_StoredCode.lean` 177, 180, 187, 190, 230**: a person and a part became the act judged (`row10`; `r3 501`; `row 521 (me 4) 5 372 9`).
+- **`Edition3Pairs.lean` 60** (the instance's arguments), and `readNeon9Red`/`readNeon9Twin` (1385 to 1398), where the persons became a state and the act. Neither value changed. One pick here is mine: agent 1's write is read at `{}`, a lane not yet made, where law 55 lets the verdict read its lend.
+
+**Guards turned, with their laws.**
+- **`Edition3Pairs` `k275Red`/`k275Twin`** (313 to 328), law 3 at the sixth pass (K335).
+  - Red: for agent 9's row, a policy that keeps agent 9 as D's is not the same as one that keeps it for nobody.
+  - Twin: the same two policies *are* the same for D's own row, which names no agent. The old twin (another person's keys) is kept as a second conjunct.
+- **`LawsPairs/C_StoredCode`, the `hM` guard (~457)**, law 59 (K333). It showed that the old `rowsFor` differed from the judge's rows. Now she may see the part, `rowsFor` is `none` and equals `rowsNamed`, the rule objects, and `viewOf`'s rows equal `rowsFor`'s.
+- **`LawsPairs/G_PartsReading`, B2 (~752)**, law 59 (K333): `rulesQuiet … rowsFor` became `!rulesQuiet h2 w2 ((stOf h2).rowsFor w2)`.
+
+**The contract.** `Contract.lean` imports only `Machine.Core`, and D15 changes nothing it unfolds, so no lemma was restated. `lake env lean Machine/Contract.lean` at 18:53 gives errors at the same six places as before (240, 246, 456, 462, 468, 815).
+
+**`Proofs/`, not built.** These files name a changed definition and may go red:
+- On `sameFor`'s side: `Ed3/A_Record_Proofs2`, `Ed3/A_Record_Proofs3`. Their `unfold Policy.sameByLaw3` now meets `Policy.sameFor`.
+- On `rowsFor`'s side: `Ed3/B_Judging_Proofs2`, `Ed3/C_StoredCode_Proofs`, and under `Laws/`: `ADCode`, `ADRecord`, `B_Judging_Proofs`, `C_StoredCode_Proofs`, `C_StoredCode_Proofs2`, `EZWrite`, `G_PartsReading_Proofs3`, `G_PartsReading_Proofs4`.
+
+**To read again.**
+- `ReachedWorld` runs the world under one record, the final `b`, because `World.step` takes one. Each act's judging point is required to exist in `b`, but nothing proves that the world's line is the whole's lane line at each step (`R5/next-edition.md`).
+- I_Beside's three statements are still said of every world. Saying them of a reached world is stage 3's work (the map, "The two roads").
+- The mend's D15 line in `next-edition.md` is closed by this section (a line there says so).

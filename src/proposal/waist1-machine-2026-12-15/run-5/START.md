@@ -86,4 +86,105 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   second half out (a lane's id made from its maker would change every
   history that makes a lane; `faults-before-act-1.md` had placed it in
   edition 4, a session's placement, not Sid's; it goes to `next-edition.md`
-  and to the page).
+  and to the page). Committed `9926fde6`.
+- 18:13 Started: the mend (opus, max, 60 minutes; `briefs/1-mend.md`),
+  told that red first's guards are keyed by ledger row, that the causes red
+  first left without a guard (K336, K349, K344, K332) get one seen to fail
+  before the change, and that the voice not used up and the cover taken
+  twice are the core's to close here, each with a guard.
+- 18:46 The mend returned (33 minutes, 223 tool rounds;
+  `mend-report.md`, `next-edition.md` with the map's ten lines and six of
+  its own). 14 of 15 causes closed; D15 (the statements' shared
+  definitions) not begun. Runner's `lake build` of the core, the pairs,
+  `Laws` and `LawsPairs`: all built but `Machine.Contract`, six "Type
+  mismatch" errors (lines 240, 246, 456, 462, 468, 815), for change 2;
+  `Edition3Pairs.lean` keeps C21 and C22 as `#check_failure`, as the map
+  leaves them out. `lake env lean Machine/Edition4Pairs.lean`: no error,
+  40 `#guard` lines (red first's 32 and the mender's 8: d7Voice, d10, d12,
+  d14, each a red and a twin). Its readings, not the map's: D13, an act may
+  name a voice it stands on; D14, under `stopsBySetting` the clock reads an
+  item by its holder only if the state began with it. Its cost: the 13
+  `Whole.begin` deploys in `LawsPairs/` no longer witness `ReachedWhole`.
+  `git status`: the mend's 20 files, and other sessions' paths
+  (`waist1-laws-graph-2026-12-16/part-2/make/view.py`,
+  `canvas-report.md`), left. Committed `3a9bda3b`.
+- 18:47 Started, side by side: D15 alone (opus, max, 25 minutes;
+  `1-mend.md` for one cause); fable's read (high; `1-read-fable.md`) and
+  neon's read (agy; `neon-read.md`, log `agy-neon-read.log`; `agy usage`
+  before: Gemini's week 5%), both told to read `git diff af839ec6
+  3a9bda3b`, not the tree D15 is changing; and change 2's ten tries
+  (sonnet, high, 15 minutes each; `1-try-false.md`), one for each of run
+  4's ten false. The contract (`1-contract.md`) waits on D15, since both
+  write `Reached.lean`.
+- Tries returned (each with `R5/tries/<name>.md`):
+  - `nonInterferenceForNamesNotHidden` (U, K336): open, not false. Run
+    4's history is refused on the mended core (D12's `seenBy` drops the
+    reaction's receipt; its `#guard` passes in Lean); no other break found;
+    a proof needs two lemmas the contract lacks (`maySee`/`rightsSeenBy`
+    read only items not hidden; `judge` of a person's act reads only those,
+    `hersToLearn` and `reachedOf`). Importing
+    `Machine.Proofs.Ed3.U_NonInterference_Proofs` died with exit 139. It
+    wrote its scratch through a shell heredoc once (rule 11; scratch only).
+  - `oneCountAppliesToEveryParty` (H, K340): still false, of the
+    statement, by a new history (run 4's is now taken, D11). The
+    statement's `heldCount` counts what the root started in the part,
+    ended or not; the core counts what stands (law 51). A give ended, then
+    a limit of 1, then one row: taken, while `heldCount + k ≤ n` reads
+    `1 + 1 ≤ 1`. Restatement: `stands s.started s.ended it.id` in
+    `heldCount`'s filter (only this statement reads it); for stage 3's
+    mender. Runner's `lake env lean` of
+    `.lake/scratch/try5/oneCountAppliesToEveryParty.lean`: no error;
+    `oneCountAppliesToEveryParty_false` depends on `[propext, Quot.sound]`.
+    The map had "the statement stands": a miss of the map, not of the core.
+  - `theCodeHoldsNoLifetimeTotal` (J, K334): open, not false. Run 4's
+    history is now all taken (D11); it holds by evaluation for n = 0, 1,
+    3, 12. A proof needs an invariant of `Reached.lean`: started ids are
+    distinct, and every ended id is of a started item that is not a row
+    (a name for the contract's session).
+  - `nonEscalation` (T, K337): the old text is false again on the mended
+    core (`nonEscalation_false_still`, by `decide +kernel`, in its
+    scratch); the map's restatement `nonEscalation'` is not broken by run
+    4's history (translated to start from the base's first acts); not
+    proved. A proof needs an invariant (every started item has a taken
+    act in the record that started it), `tBacked_iff` in the contract, and
+    the clock's items followed through `Line.step`; parts 2 and 3a go
+    through the contract as in run 4. Rule 11 slips (a python heredoc,
+    `sed -i`) in scratch only.
+  - `nonInterference` (U, K336): open, not false. Run 4's history no
+    longer breaks it (D12), also rebuilt from the base's first acts with
+    both lines reached; a proof needs a lemma that the judge of a person's
+    act reads only what is not hidden from her (the same lemma as its twin
+    above). `#eval` only. One `sed -i` in scratch.
+  - `aClosedLaneStaysReadable` (D, K342): open, not false. Run 4's
+    history rebuilt from the base's first acts: under `Table.v5` the lend
+    hung on the lane's "open" is refused (`.backed`), so it does not
+    arise; under a table that lets any owner start the lend it still
+    breaks (as the map says, the statement is said of `Table.v5`). A proof
+    needs an invariant of `Table.v5`'s reached states (a given or lent
+    that hangs has a source that is an ownership, given, lent, hand or
+    maker), then run 3's `stands_end_lanes` carries over.
+  - `aVerdictReadsHerStandingOnlyFromTheIdsItNames` (B, K338): run 4's
+    history no longer breaks it (D13), but it is still false by a new
+    history at a state no lane reaches: one more live ownership of hers
+    that the act does not name (law 17's `seatsAccount` reads every
+    ownership in the state) turns a taken owner act to `.refused .backed`.
+    `_false` in its scratch, `#print axioms`: `[propext]`. Of the
+    statement, not the core: said of reached states, or without
+    `.ownership` among the kinds (its line, not tried); for stage 3's
+    mender. The map had "the statement stands".
+  - `whatAClosedLaneTakes` (D, K341): the old text is still false, as the
+    map and his law 20 say (a voice in a closed lane is taken):
+    `whatAClosedLaneTakes_false` from the empty base in its scratch
+    (`fromEmpty.lean`, `[propext]`). The restatement ("any voice") is not
+    broken; not proved. A proof needs two invariants of `Reached.lean` (a
+    reached lane line carries `.lane n` and a reached base line is never
+    closed; `State.ownersAsSaid` of a reached state as a theorem, today
+    `everyReachedStateIsWellMade` is a `def`, `Reached.lean:200`).
+  - `anActThatTakesTPassesInOneWay` (D, K343): open, not false. Run 4's
+    history is now refused at its close (`[taken, taken, refused backed]`,
+    D9's `payloadOk`); `payloadOk_names` and `taken_nonvoice_body` checked
+    in its scratch with no `sorry`, so run 4's "has a body" and the map's
+    restatement say the same of a taken act. A proof needs `takesT_tBacked`
+    redone on `Table.v5` and an invariant (an ownership in `started` sits
+    beside an owner state), for `Proofs/Ed4/`. Rule slips (`cp`, one
+    `sed -i`) in scratch only.

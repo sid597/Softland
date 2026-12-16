@@ -742,12 +742,14 @@ def h1b : List Act := h0 ++ [gFull, lend (pers 4) 32 G (.agent ⟨4, 9⟩) full,
 
 -- B2: her row on G3 (write alone), see by G2, part 5 stores rowsAtMost 5. The
 -- old hypothesis (rows by `State.rowsFor`) held; the mended one gives the rule
--- no rows, since G3 sees nothing, and the rule objects, as the judge says
+-- no rows, since G3 sees nothing, and the rule objects, as the judge says.
+-- Edition 4 (D15, K333), turned by law 59: `State.rowsFor` now takes the act
+-- and gives what she names, so it too gives the rule nothing here.
 def ruleRows : Act := gControl (pers 1) 30 S 5 .rule (.rule (.rowsAtMost 5))
 def h2 : List Act := h0 ++ [gWr, gSee, ruleRows]
 def w2 : Act := gRow (pers 4) 61 5 G3
 #guard vs Table.v5 h2 == [T, T, T, T] &&
-  rulesQuiet h2 w2 ((stOf h2).rowsFor w2.sender.who w2.place) &&
+  !rulesQuiet h2 w2 ((stOf h2).rowsFor w2) &&
   !seesNow h2 w2 G3 &&
   !rulesQuiet h2 w2 (if seesNow h2 w2 G3 then some (partRows h2 w2) else none) &&
   jv h2 w2 == .refused .rule
