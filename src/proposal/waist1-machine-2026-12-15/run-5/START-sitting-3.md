@@ -22,14 +22,19 @@ after act 1 stands before it; what a later rules edition or a rebuild
 can mend stands before the second person. Read that section first.
 `NOW.md` holds the state, in its last block before section 1.
 
-## What is running
+## What is running (updated 16 December, 15:43 IST)
 
-- `A2a` and `V`, started by Sid on 16 December (`R5/A2-act-door-changes.md`,
-  part 1; `R5/V-voices-two-checks.md`). V leaves `R5/V-report.md`.
-- `launch A2b --wait` may be waiting in a terminal. It starts part 2 the
-  minute `R5/sitting-3-answers.md` is on `main` and part 1 is done. So
-  that page is committed once, complete, with its section "For A2, part
-  2": part 2 stops without that section.
+- `A2a` is **done** (`path2/act-door` at `48550e64`, `A2 part 1 done:`; report
+  `R5/A2-report.md` on that branch; `act-proof` 40/40, `door-proof` 32/32;
+  three lines of `R4/shapes.md` to update are listed in `A2-report.md`).
+- `V` is **done** (`path2/voices` at `5a4b4dac`, `path2/conformance` at
+  `aef61567`, report `R5/V-report.md` on `main` at `3f9ca716`; sentence 9
+  PASSED, 0 of 906 and 0 of 255; notes that a voice standing on nothing
+  differs the same way, not mended).
+- `launch A2b --wait` may be waiting in a terminal. Because part 1's commit is
+  now on `path2/act-door`, `A2b` will start the minute
+  `R5/sitting-3-answers.md` is committed on `main`. Commit that page once,
+  complete, with its section "For A2, part 2": part 2 stops without it.
 
 ## The questions
 
@@ -112,7 +117,7 @@ take:
 ## The road, as it stands
 
 ```
- NOW      A2a, V running          |  [YOU] sitting 3 (this session)
+ NOW      A2a, V done             |  [YOU] sitting 3 (this session)
  then     the answers written down, the prompts made ready (this session)
  then     A2b  |  M1 then M2 (the core's edition 4: beside, holds nothing)
  then     [YOU] the merges: the two fix branches, A to G
