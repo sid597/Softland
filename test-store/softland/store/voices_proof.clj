@@ -1,7 +1,8 @@
 (ns softland.store.voices-proof
   "The proof of what the owners of a lane do together
   (`softland.store.gate.voices`, `.silence` and `.signing-keys`): the
-  fourteen sentences of brief C of run 2. It needs no cluster. One command,
+  fourteen sentences of brief C of run 2, and two of brief V of run 5
+  (15, 16). It needs no cluster. One command,
   from the repository root:
 
     clojure -M:store -m softland.store.voices-proof
@@ -660,6 +661,64 @@
           (some #(<= (+ (get-in % [:judged-at :time]) (:set-time timer)) (:time now))
                 (silence/open-challenges opts started ownership person))))))
 
+;; ------------------------- 15 and 16. a mark stands on her own ownership
+
+(defn- standing-on
+  "The act as sent, naming `ids` in `:stands` and nothing else: her tool
+  does not fill it in."
+  [act & ids]
+  (assoc act :stands (set ids)))
+
+(def ^:private cy-removed
+  "The lane of `h3t` after an owner act that removed cy: :oc is ended and
+  the current owner state :s1 has no seat for it."
+  (-> (lane h3t)
+      (with-items {:id :s1 :kind :owner-state :place :fixed-path :replaces :s0 :judged-at (at 5)
+                   :holds (silence/after-removal h3t #{:oc})})
+      (update :ended conj :oc)))
+
+(defn- check-15 []
+  (let [L (lane h3t)
+        h (here :h cy 1)]
+    (and
+     ;; h326 of the harness: she holds a seat and names nothing
+     (= :not-an-owner (v/judge {} L (standing-on h)))
+     ;; the owner state alone, or another's ownership
+     (= :not-an-owner (v/judge {} L (standing-on h :s0)))
+     (= :not-an-owner (v/judge {} L (standing-on h :oa)))
+     (= :not-an-owner (v/judge {} L (standing-on h :s0 :oa :ob)))
+     ;; someone with no seat who names an owner's ownership
+     (= :not-an-owner (v/judge {} L (standing-on (here :h dee 1) :oc)))
+     ;; an ownership of hers that the current owner state no longer seats
+     (= :not-an-owner (v/judge {} cy-removed (standing-on h :oc)))
+     ;; her own, alone or beside the owner state
+     (= :taken (v/judge {} L (standing-on h :oc)))
+     (= :taken (v/judge {} L (standing-on h :s0 :oc))))))
+
+(defn- check-16 []
+  (let [L (lane h3t)
+        c (challenge :c ana :oc 1)]
+    (and
+     (= :not-an-owner (v/judge {} L (standing-on c)))
+     (= :not-an-owner (v/judge {} L (standing-on c :s0)))
+     (= :not-an-owner (v/judge {} L (standing-on c :ob)))
+     (= :not-an-owner (v/judge {} L (standing-on c :s0 :ob :oc)))
+     (= :not-an-owner (v/judge {} L (standing-on (challenge :c dee :oc 1) :oa)))
+     ;; removed, she names the ownership she held; ana stays an owner
+     (= :not-an-owner (v/judge {} cy-removed (standing-on (challenge :c cy :oa 6) :oc)))
+     (= :taken (v/judge {} cy-removed (standing-on (challenge :c ana :ob 6) :oa)))
+     (= :taken (v/judge {} L (standing-on c :oa)))
+     (= :taken (v/judge {} L (standing-on c :s0 :oa))))))
+
+(defn- seat-read-from-the-owner-state
+  "The check as build C had it before run 5: her seat in the current owner
+  state, whatever the act names."
+  [{:keys [act holds]}]
+  (some? (silence/seat-of-person holds (:sender act))))
+
+(defn- with-the-check [a-var word f]
+  {a-var (mapv (fn [[w c :as rule]] (if (= w word) [w f] rule)) @a-var)})
+
 ;; ----------------------------------------------------------------- the run
 
 (defn- the-sentences []
@@ -731,7 +790,17 @@
              ["another's key revoked only by T" (dropping #'v/last-checks :not-backed)]])
   (sentence 14 "With the margin set, no owner is removed without enough voices before the set time and the margin have passed on the stamps; with the margin at 0 the rule is the law as written."
             check-14
-            [["the margin" {#'silence/timed-out? timed-out-without-margin}]]))
+            [["the margin" {#'silence/timed-out? timed-out-without-margin}]])
+  (sentence 15 "An \"I am here\" is taken only when it stands on an ownership of her own that the current owner state seats, among the ids the act names (laws 21, 59): a seat of hers that the act does not name stands for nothing."
+            check-15
+            [["the ownership she stands on" (dropping #'silence/here-checks :not-an-owner)]
+             ["read from what the act names, not from her seat"
+              (with-the-check #'silence/here-checks :not-an-owner seat-read-from-the-owner-state)]])
+  (sentence 16 "A challenge is taken only when it stands on an ownership of its sender's own that the current owner state seats, among the ids the act names (laws 21, 59): a seat of hers that the act does not name stands for nothing."
+            check-16
+            [["the ownership she stands on" (dropping #'silence/challenge-checks :not-an-owner)]
+             ["read from what the act names, not from her seat"
+              (with-the-check #'silence/challenge-checks :not-an-owner seat-read-from-the-owner-state)]]))
 
 (defn -main
   "Runs the proof and exits: status 0 when every sentence passed and every
@@ -739,7 +808,7 @@
   [& _]
   (the-sentences)
   (println)
-  (println (str @passed " of 14 sentences PASSED; " @reds " red copies shown RED; "
+  (println (str @passed " of 16 sentences PASSED; " @reds " red copies shown RED; "
                 @failures " failures."))
   (shutdown-agents)
-  (System/exit (if (and (zero? @failures) (= 14 @passed)) 0 1)))
+  (System/exit (if (and (zero? @failures) (= 16 @passed)) 0 1)))
