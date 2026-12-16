@@ -139,6 +139,53 @@ In one line each:
 Nothing of edition 3 is proved; the judge's build and the guards of
 `Machine/Edition3Pairs.lean` pass.
 
+**Brought in line with the core's edition 4, 16 December 2026 (run 5, frozen
+at `28c5f962`).** The fifteen causes of
+[the cause map](../src/proposal/waist1-machine-2026-12-15/run-5/cause-map.md)
+and the readers' sixteen checked breaks were mended;
+[the mend report](../src/proposal/waist1-machine-2026-12-15/run-5/mend-report.md)
+goes cause by cause. Only the passages that edition 4 made wrong were changed.
+In one line each:
+
+- the machine begins empty: the base's first acts are judged as any act, the
+  deploy's outcome standing in for a sign-in way while the deploy's lock is
+  open (laws 16, 23, 31, 56; §4, §5 "The base's first acts", §11, §16);
+- a state says which line it is, and a picked id is held against that line's
+  own number, the base's being one constant of the code (law 54; §3, §5);
+- everyone holds a give, made by an owner from her own ownership, and its
+  narrowings; a person stands on it and sees it, an agent, a run or a stored
+  reaction stands on it not; everyone sends nothing, and nothing is lent to it
+  or from what it holds (laws 24, 25, 26, 28; §2, §5, §10, §11);
+- a voice and a narrowing are at level 0: a closed lane takes any voice and
+  the narrowing of a permission (law 20; §6, §8, §11);
+- a taken act ends what it used: each voice it stands on that agrees to it,
+  and a right of one exact act that its write used, with the rights above it
+  on that act (laws 26, 29, 53; §8, §18);
+- `:based-on` is kept on the act, outside what it says (law 39; §4, §8);
+- in an act's content a start held by its own sender is written with one
+  placeholder holder, unless its kind names its holder (law 53; §8);
+- a row's holder is its sender; the writer of an agent's bytes is the person
+  the base keeps it for (laws 23, 47; §5, §11);
+- the door's pace of making lanes and its distances are numbers of the base's
+  policy that no verdict reads (laws 55, 58; §11, §13, §18);
+- a limit counts what stands, a row while it is a live row of its cell, and
+  the act adds its counted starts only (laws 19, 39, 43, 51; §5, §6, §18);
+- what an act may name or end is read only from the ids it names; an act the
+  owners' voices pass is not asked it (law 59; §5, §10, §18);
+- her clock is stopped by a taken act she sent; an item counts as her answer
+  only among those a state began with (law 21; §9);
+- she reads the receipts of the acts she sent and of her agents' acts, an
+  owner all (law 40; §10, §18);
+- an act of the base is stamped at the newest point its record holds (law 5;
+  §2, §18);
+- `Policy.sameFor` and `State.rowsFor` take the state and the act (laws 3,
+  59); `Reached.lean` begins from the empty machine; `Edition4Pairs.lean`
+  holds the guards (§16).
+
+Nothing of edition 4 is proved; at the freeze the judge's build and the 79
+guards of `Machine/Edition4Pairs.lean` pass (the freeze's commit message; not
+run for this page).
+
 ## 1. The machine in one paragraph
 
 A line is a growing list of acts. An act that arrives under an id the line
@@ -172,8 +219,9 @@ changes nothing else **(L25)**. All the rest is one table of kinds.
 - **Stamp.** (base point, rules edition); on the fixed path also the door's
   time. "Later of" is taken coordinate by coordinate.
 - **Judging point.** The later of what the act's place has reached and the
-  act's own stamp. In the base, its base point is the act's own position
-  (law 7). The base makes a new point only for a taken act placed in its
+  act's own stamp. In the base, its base point is, since edition 4, the
+  newest point the base's record holds when the act arrives (laws 5, 7);
+  edition 3 stamped one past it, which reads the same policy. The base makes a new point only for a taken act placed in its
   policy or in a person's record.
 - **Slot.** A place that holds one value at a time: the lane's owner state, a
   cell `[part entity key]`, a rule, a limit, a setting, a number of the
@@ -186,6 +234,10 @@ changes nothing else **(L25)**. All the rest is one table of kinds.
   it is the person the base records the agent as hers (law 60); where it
   records none, the agent itself (edition 3). In `Table.v5` an agent's id
   carries its person, and "agent n is hers" is refused from anyone else.
+- **Everyone** (since edition 4, law 24). A holder of a give and of the
+  narrowings of it, and of nothing else. It sends nothing, and nothing is lent
+  to it or from what it holds. What it holds, every person holds; agents, runs
+  and stored reactions only borrow, so they do not stand on it (law 25).
 - **Cause.** What the core's runner stamps on an act it sends for a stored
   reaction (§4).
 - **Release.** A lend from a person to a stored reaction, made from her see on
@@ -219,6 +271,12 @@ The fifth is new with law 54:
   sent, and the verdict. The Lean keeps the act itself in place of its digest,
   with the ids the state started (in `Table.v5`, the made ones).
 
+Since edition 4 a state also says which line it is: the base, lane n, or not
+said (law 54, `LineOf`). A reached line says it; not said is a state written
+by hand, read as edition 3 read every line. The step keeps it. The deploy's
+lock and the base's first owner are read from the state (§5, "The base's
+first acts"); nothing new is stored.
+
 The step reads the record before any of the three functions (§5). The three
 functions read only started, ended, reached and sent, and the base at the
 judging point.
@@ -241,9 +299,15 @@ lane that is not made yet.
 - **The sender**, with her sign-in outcome (person, verifier, base point:
   law 31) and the key she signs with where the place asks. No check reads the
   sign-in outcome's own base point: §5 reads the base at the judging point.
+  Since edition 4 the outcome may name the deploy in place of a sign-in way
+  (laws 23, 31); §5 takes it only in the base, while the deploy's lock is
+  open.
 - **One place** (law 57).
 - **The stamp.**
 - **The items it starts, the ids it ends by name, the ids it stands on.**
+- **Its `:based-on`** (since edition 4, law 39): a map from an id to a whole
+  number, kept on every act and outside what it says (§8). No check of the
+  judge reads it; in edition 3 it was a field of a row.
 - **A cause**, only when the core's runner sends the act for a stored
   reaction (law 42). The stamp holds three things: the id of the act that
   fired the reaction; the place that act sat in, or that it sat in another
@@ -267,7 +331,9 @@ reading.
 - An act under an id the line holds is not judged (asked before the lane).
   Since edition 3 an act under a picked id whose lane is not the lane of the
   first act the line took under a picked id is refused in the code's name
-  (law 54).
+  (law 54). Since edition 4 a line that says which it is holds the lane of a
+  picked id against its own number, the base's being one constant of the code
+  (`Code.baseLane`); only a line that does not say reads its first taken id.
 - Of an act under an id the line holds, the same act is answered
   with the verdict that was kept. Another thing gets a word of its own and
   changes nothing.
@@ -288,8 +354,8 @@ reading.
 - Each id it stands on is started and not ended, and so is every id it hangs
   on, up its chain. A slot item it stands on is live while it is the latest of
   its slot. An id that is a row is refused as missing (law 59). Since edition
-  3 each id it stands on is hers: she holds it, an owner state or a voice
-  apart. In a draft (a
+  3 each id it stands on is hers: she holds it (or, since edition 4,
+  everyone does), an owner state or a voice apart. In a draft (a
   lane whose first owner state the agent that made it holds) the agent also
   stands on the ids of its lends in the base to make lanes (law 55), as the
   base's record holds them at the judging point (`draftPairs`).
@@ -299,6 +365,13 @@ reading.
   the act is refused as one that names an id that is not there.
 - Each id it ends that she may not see is refused as one that does not exist
   (laws 35, 36, 40).
+- Since edition 4 "she may see" in the two checks above is read only from
+  the ids the act names (law 59, `namesSee`): an owner's item, if it stands on
+  her ownership; her own item, or everyone's; a permission, as its giver or a
+  lender above, only by an id it stands on that still stands; a row or a
+  hold, by a right it stands on that sees the part; a person's record, that
+  person's. An act that the owners' voices pass (§8) is asked neither check:
+  it names what they agreed to (laws 52, 53).
 - If it names an item of a slot, the item is of that slot. An owner state it
   names is still the latest. A row it names with `:replaces` only has to be a
   row of its own cell (law 39): whether the write is stale is asked in Allowed.
@@ -318,7 +391,10 @@ at it; the ids of a draft; the table)
   the judging point (laws 3, 30, 32). The acts the core sends for a stored
   reaction carry no sign-in. Since edition 3 `:system` comes through a live
   way too, and sends only the kinds the table gives the door, standing on
-  nothing and ending nothing (law 23).
+  nothing and ending nothing (law 23). Since edition 4 the deploy's outcome
+  stands in for a way while the deploy's lock is open: before the base has a
+  first owner, only for her first key; then only from her (laws 23, 31).
+  Everyone never sends (law 24).
 - **Her key signs where the place asks**: on the fixed path, wherever
   signatures are on (law 32), which is in the base and in a lane that opted
   in. That is every voice, "I am here" and challenge, and the owner act and
@@ -332,7 +408,8 @@ at it; the ids of a draft; the table)
   the act sits in the place of its cause, or stands on a live release from
   that place. An act whose cause sat in another lane is refused, release or
   not: law 45 has a write into another lane go as an intent.
-- **She holds each right she stands on.** What a right gives is what all its
+- **She holds each right she stands on**, or, a person, one everyone holds
+  (law 24, edition 4). What a right gives is what all its
   narrowings leave of it, each met with the rest (edition 3), and a lend is
   capped by what is left of each permission above it (laws 25, 26). A right
   on one exact act gives no see of its part (law 35).
@@ -341,14 +418,18 @@ at it; the ids of a draft; the table)
 - **What she stands on covers what she does:**
   - a write stands on a write right for its part that reaches the act: a
     right covers a part, or one exact act of it by the digest of what the act
-    says (law 29); `:system` writes nothing (law 23);
+    says (law 29); `:system` writes nothing (law 23), and since edition 4 a
+    row's holder is its sender;
   - a started right is no wider than the id it comes from; giving to a person
-    needs the right to give, and nobody gives to herself (law 24); it hangs if
+    needs the right to give, and nobody gives to herself (law 24); since
+    edition 4 only an owner gives to everyone, from her own ownership, and
+    everyone holds nothing else but the narrowings of that give; it hangs if
     its source hangs; its chain of lends is no longer than the lower of the
     code's ceiling and the number in the base's policy (law 44). A lend to
     her own agent, as the base records it (law 60), comes with holding the
     right; to another's agent or to a stored reaction it needs the right to
-    give; to `:system` nothing is given or lent (law 23). A hand goes to a
+    give; to `:system` nothing is given or lent (law 23), and since edition 4
+    nothing is lent to everyone or from what it holds. A hand goes to a
     person only, and is lent as a piece only to her own agent, under the
     longest chain of lends (laws 22, 24, 44);
   - giving from an ownership takes one owner, or T where the table says so
@@ -378,7 +459,9 @@ at it; the ids of a draft; the table)
   - "agent n is hers" sits in her record and is started and ended by her only
     (law 60);
   - the making of a lane: the line is not made yet, and the act starts one
-    "open", one ownership, and one owner state of that one seat (law 55).
+    "open", one ownership, and one owner state of that one seat (law 55);
+    since edition 4, not made in the line the state says it is. The base's
+    first owner act has the same shape at deploy (below).
 
 **Allowed** (the act; its level; what the refusers are given of its place for
 this sender; the lane's "open"; the policy at the judging point; the base's
@@ -392,10 +475,38 @@ constants)
 - What the refusers are given of the place: the part's rows when she may see
   it; and, whether she sees or not, its rules, its limit, and the count of her
   root person there: the rows and permissions, releases among them, whose
-  item keeps that root (law 43; one list since edition 3, `Kind.counted`). This is the judge's input. Of it law 36 makes hers to
+  item keeps that root (law 43; one list since edition 3, `Kind.counted`).
+  Since edition 4 an item counts while it stands, a row while it is a live
+  row of its cell (laws 39, 51), and the act adds only its counted starts
+  (law 19). This is the judge's input. Of it law 36 makes hers to
   learn the limit, the rules that look only at the act, and the point she was
   judged at. The count is not on law 36's list: that the judge holds it for
   her is this page's, and it says nothing of who may read it.
+- Since edition 4, law 16's one exception: the base's first owner passes as
+  signed in while the deploy's lock is open (law 23).
+
+**The base's first acts** (edition 4; answer B, road (b); laws 16, 23, 31,
+56). The machine begins empty: the base is an empty line that says it is the
+base, with one point of its record and no way, no key, nobody signed in; each
+lane is an empty line that says its number (`Whole.empty`). Nothing reached
+begins from a written state: a written deploy (`Whole.begin`) is kept for the
+older pairs and is not reached. **The deploy's lock** is open while the base's
+line has never started a sign-in way (an ended way still counts as started);
+the judge reads it from the state, never from the base's record. The base's
+first owner is the holder of the first item the line started, if that item is
+a key. On `Reached.lean`'s example (`firstActs`) both tables take, in order:
+
+1. her first key, sent by person 1 on the deploy's outcome, unsigned: there is
+   no first owner yet, and it is her first key;
+2. her ownership and the base's first owner state, of her one seat, sent by
+   her on the deploy's outcome and signed with that key (`firstSeat`);
+3. her voice for the act that adds a sign-in way, sent the same way, signed;
+4. that act, on the voice: it adds way 7, and the lock closes;
+5. and 6. the door's vault entries for persons 1 and 4, sent as `:system`
+   through way 7.
+
+The base then holds way 7, her key, and persons 1 and 4 signed in, and
+`:system` holds no item; the record keeps the six at points 0, 1, 1, 1, 2, 3.
 
 ## 6. Refusers and levels
 
@@ -404,13 +515,13 @@ constants)
 | The code: ceilings on any act (law 49); an act starts or ends something **(L20)**; at most one item into a slot (§7); on every owner state an act starts, laws 16, 17 and 18, counted per person (law 18). Law 21's "changes nothing else" is in Backed (§5): only there is it known that an owner act rests on silence. The place (§11) is asked in Backed too; an act refused for its place is refused in the code's name | every level; fixed, not data |
 | The base's policy on who may make a lane (law 55) | the making of a lane, and nothing else on a fixed path (law 19) |
 | Close | 1–3 |
-| Limits: the lower of the lane's limit and the base's cap (law 50), against the count of the root person in the part (law 43). A setting above the cap is kept | 2–3, and only acts in a part (law 19) |
+| Limits: the lower of the lane's limit and the base's cap (law 50), against the count of the root person in the part (law 43), since edition 4 of what stands (law 51). A setting above the cap is kept | 2–3, and only acts in a part (law 19) |
 | Rules: the part's stored rules, the rule on a stale write among them (law 39), each run on what the sender may see (law 13); and the base's global rules, which are given the act alone (law 9) | 3 |
 
 | Level | An act that |
 |---|---|
-| 0 | only ends ids (a permission, a release, a hold on bytes, a voice, a key, a hand, a right to make lanes, a vault entry), or leaves a mark on the fixed path that nothing guards: an "I am here", a challenge, a voice for a level-0 act or for a removal by silence. An owner act that rests on silence is at level 0 too, and so are an owner act that only switches the timer on and its voices (law 20) |
-| 1 | changes a control: a rule, a limit, a setting, the owner state, close, the making of a lane, a piece of the base's policy, a hand given, a key added, a leave for a new first key, "agent n is hers", a right to make lanes given, the end of a sign-in way; since edition 3 a narrowing (under every limit, and refused by close: narrowing is not ending, law 26), the end of a thing whose ending does not only take away, and the end of an id that is not there |
+| 0 | only ends ids (a permission, a release, a hold on bytes, a voice, a key, a hand, a right to make lanes, a vault entry), or leaves a mark on the fixed path that nothing guards: an "I am here", a challenge, and since edition 4 any voice and a narrowing (law 20: a closed lane takes them). An owner act that rests on silence is at level 0 too, and so are an owner act that only switches the timer on and its voices (law 20) |
+| 1 | changes a control: a rule, a limit, a setting, the owner state, close, the making of a lane, a piece of the base's policy, a hand given, a key added, a leave for a new first key, "agent n is hers", a right to make lanes given, the end of a sign-in way; since edition 4 the door's pace or distances; since edition 3 the end of a thing whose ending does not only take away, and the end of an id that is not there |
 | 2 | starts a right: given, lent, or a release |
 | 3 | starts a row, with or without a hold on bytes |
 
@@ -418,8 +529,9 @@ constants)
   that only take away, the voices for an erase by T and the erase, and removal
   by silence. For the last to work, close does not refuse a challenge, an "I
   am here", a voice for a removal by silence, or the removal itself. That is
-  why a challenge is at level 0, a voice for an owner act that has the shape
-  of a removal by silence is at level 0, and an owner act that rests on
+  why a challenge is at level 0, a voice is at level 0 (since edition 4 every
+  voice: a closed lane takes any voice, and the act it is for is judged at
+  its own level), and an owner act that rests on
   silence is at level 0. A closed lane also takes an owner act that only
   switches the timer on, and its voices, so a lane whose timer was off at
   close can still reach silence (law 20). Every other owner act is at level
@@ -442,7 +554,10 @@ constants)
   act. For a key it holds because "her first key" is first ever: if signing in
   gave a key whenever she holds none, revoking her last key would let a
   refused act through **(P15)**. Law 56's new first key comes only on a leave
-  of the owners, which is itself at level 1.
+  of the owners, which is itself at level 1. Since edition 4 `Table.v3`
+  counts what stands (law 51), so the third of the four does not hold of it:
+  ending a permission can free room under a limit (this page's reading, not
+  checked in Lean).
 
 ## 7. Slots
 
@@ -492,12 +607,19 @@ for each power is open (section L).
 **Every act that takes T passes in one way** (law 53). A voice is an act of
 one owner. It has to be a separate act that lands first: an act carries one
 signed-in person, and an act is judged once (law 2). It hangs on her
-ownership. It takes the level of the act it names. Where the owner state says
+ownership. Since edition 4 it is at level 0, and the act it lets through is
+judged at its own level (law 20: a closed lane takes any voice). Once that act
+is taken the voice is used up: the act ends each voice it stands on that
+agrees to it (law 53, `usedBy`), and so each right of one exact act that a
+write of it used, with each right above it on that act (laws 26, 29). Where the owner state says
 a voice can be lent, an agent standing on a lend of her ownership may send it
 for her.
 
 **A voice holds two things, apart** (law 53): what it agrees to, which is the
-act's place, what it starts and what it ends; and the owner state it is given
+act's place, what it starts and what it ends (since edition 4 a start held by
+the act's own sender is written with one placeholder holder, "whoever sends
+that act", unless its kind names its holder, and `:based-on` is not in it);
+and the owner state it is given
 under. The voice says that state, and the gate asks only that it names an
 owner state: a voice that is dead is kept, not refused (law 53). A T-act
 counts it only under the state it names, where the lane says a voice dies
@@ -540,9 +662,11 @@ voices are in (section L).
   since edition 3, any other taken act of hers on the fixed path (law 21's
   "any taken act of hers"; `other` goes only to an act of none of the six
   kinds). The clock reads them from `sent` (§3), which keeps the kinds of
-  each taken act and whose. In a state begun with items and no `sent`, an
-  answer of hers that the state holds as an item after the challenge counts
-  too. A voice sent for her on a lend, and taken
+  each taken act and whose; since edition 4 an act of hers is one she sent,
+  and its items' holder is not read. In a state begun with items and no
+  `sent`, an answer of hers that the state began with, after the challenge,
+  counts too; an item a taken act started is read by that act's sender, in
+  `sent`. A voice sent for her on a lend, and taken
   back by the agent, does not stop it: the sender is not her. An answer counts
   once it is taken: ending the voice later does not open the challenge again.
   Without this the level-0 lemma fails.
@@ -564,8 +688,10 @@ inherit". Which row of a cell shows as newest is a default worked out at read.
 A conflict is shown to the part's readers only (law 39). No read is an input
 of §5.
 
-- **A receipt** carries the point the act was judged at. The machine gives it
-  to the root person the act is counted to, and to the lane's owners. Law 40
+- **A receipt** carries the point the act was judged at. Since edition 4 the
+  machine gives it to its sender, to the person an agent's act is counted to,
+  and to the lane's owners (law 40); a run's or a stored reaction's act goes
+  to no person but the owners. Law 40
   says "its sender": for an agent's act the machine gives it to the person
   behind the agent (the one the base records as its person, law 60), which is
   wider than the law's word and is the first session's choice. An agent the
@@ -579,8 +705,9 @@ of §5.
   owner, by any one owner (law 28). The same four may end it. A hand of the
   base's policy is seen by its holder and the base's owners (law 22). An id
   she may not see is, to an act that ends it or names it, an id that does not
-  exist (laws 35, 36, 40, 59). Who may see an item in those checks
-  (`seesItem`) is a session's reading.
+  exist (laws 35, 36, 40, 59). Who may see an item in those checks is a
+  session's reading: since edition 4 it is read only from the ids the act
+  names (`namesSee`, §5). What everyone holds is seen by every person.
 
 ## 11. The table of kinds
 
@@ -599,23 +726,23 @@ bytes.
 
 | Kind | Sits | Started by · level | Lasts | Ended by · level |
 |---|---|---|---|---|
-| Row | its part | sender's write on the part · 3 | until replaced, in its cell | superseded by a replacing write (§7) |
-| Right, given | the part it is on | sender's right, with the right to give; to another person; from an ownership, one owner **(step 0: law 52)** · 2 | once | holder; giver, standing on the id she gave from while it is live (laws 26, 28, 59); any one owner · 0 |
-| Right, lent (agent, run, reaction, or a person) | where what it is lent from sits | sender's right; to her own agent (law 60), without the right to give; to a person, another's agent or a reaction, with it; never to `:system` · 2 | while its source | holder; a lender above, standing on that id (law 59); any one owner · 0 |
-| Narrowing (law 26) | where the permission it narrows sits | one who may end the permission it names, which stands · 1 | for good: what is left of the permission is the meet of all its narrowings | - |
+| Row | its part | sender's write on the part; its holder is its sender (edition 4) · 3 | until replaced, in its cell | superseded by a replacing write (§7) |
+| Right, given | the part it is on | sender's right, with the right to give; to another person; from an ownership, one owner **(step 0: law 52)**; to everyone, only an owner from her own ownership (edition 4) · 2 | once | holder; giver, standing on the id she gave from while it is live (laws 26, 28, 59); any one owner · 0 |
+| Right, lent (agent, run, reaction, or a person) | where what it is lent from sits | sender's right; to her own agent (law 60), without the right to give; to a person, another's agent or a reaction, with it; never to `:system` or everyone, nor from what everyone holds (edition 4) · 2 | while its source | holder; a lender above, standing on that id (law 59); any one owner · 0 |
+| Narrowing (law 26) | where the permission it narrows sits | one who may end the permission it names, which stands; everyone may hold one of its give · 0 (edition 4: a closed lane takes it, law 20) | for good: what is left of the permission is the meet of all its narrowings | - |
 | Release | the part it is from | a person, from her see on that part, to a stored reaction (law 45) · 2 | while its source | holder; a lender above; any one owner · 0 |
-| Hold on bytes | the part of its row | the upload, with its row; its holder is the root person (law 47) · 3 | once | its writer; W for another's · 0 |
+| Hold on bytes | the part of its row | the upload, with its row; its holder is its writer: a person herself; since edition 4, for an agent the base keeps for a person, that person; else the root person of the lend its row is written under (law 47) · 3 | once | its writer; W for another's · 0 |
 | Rule, limit, setting | the part it governs | any one owner · 1 | until replaced | setting or lifting is a new value · 1 |
-| Ownership | fixed path | only inside an owner act or the making act · 1 | once | only inside an owner act · 1 |
-| Owner state | fixed path | W of the state it names, held by its sender; the first, its lane's making act · 1 | until replaced | the next owner act; the reduced sets after silence |
+| Ownership | fixed path | only inside an owner act, the making act or, since edition 4, the base's first owner act · 1 | once | only inside an owner act · 1 |
+| Owner state | fixed path | W of the state it names, held by its sender; the first, its lane's making act, or in the base its first owner's act at deploy (edition 4) · 1 | until replaced | the next owner act; the reduced sets after silence |
 | Lane ("open") | fixed path | the making act: a person, or her agent, as the base's policy allows; one owner at birth (law 55) **(step 0: law 55)** · 1 | once | close, by W · 1; never the base |
-| Voice | fixed path | the owner herself, or one on a lend of her ownership where the owner state lets a voice be lent · the level of the act it names | while her ownership and, where the owner state says so (the default), while the owner state it was given under | herself, where the owner state lets a voice be taken back · 0 |
+| Voice | fixed path | the owner herself, or one on a lend of her ownership where the owner state lets a voice be lent · 0 (edition 4; it was the level of the act it names) | while her ownership and, where the owner state says so (the default), while the owner state it was given under | herself, where the owner state lets a voice be taken back · 0 |
 | Challenge | fixed path | any one owner against another · 0 | until answered (§9) | never |
 | "I am here" | fixed path | the owner herself, with the timer on or off (law 21) · 0 | a mark | never |
-| Global rule, cap, longest chain of lends, who may make a lane (base) | the policy | W, or whoever W handed that piece to (law 22) · 1 | until replaced | a new value |
+| Global rule, cap, longest chain of lends, who may make a lane; since edition 4 the door's pace of making lanes and its distances, which no verdict reads (laws 55, 58) (base) | the policy | W, or whoever W handed that piece to (law 22) · 1 | until replaced | a new value |
 | Sign-in way (base) | the policy | W, or whoever W handed it to · 1 | once | W, or whoever W handed it to · 1 |
 | Hand of a piece of the policy (base) | the policy | W, to a person; lent as a piece only to her own agent · 1 | once | its holder; any one owner of the base **(L24)** · 0 |
-| Key (base) | its person's record | the person herself: her first by signing in, a further one signed by a key she has, or a new first key on a leave of the owners (law 56) **(P15)** · 1 | once | its person; W of the base · 0 |
+| Key (base) | its person's record | the person herself: her first by signing in (since edition 4 the base's first owner's on the deploy's outcome), a further one signed by a key she has, or a new first key on a leave of the owners (law 56) **(P15)** · 1 | once | its person; W of the base · 0 |
 | Leave for a new first key (base) | its person's record | W of the base · 1 | until a key of hers uses it | W of the base |
 | "Agent n is hers" (base) | the sender's record (its holder is the agent) | the person herself (law 60); in `Table.v5` only the person the agent's id is made from · 1 | once | herself |
 | Right to make lanes (base) | its person's record | any one owner of the base. Law 55 does not say who gives it. Lent to her own agent, it sits in her record and the policy lists it (law 55) · 1 | once | its holder; any one owner · 0 |
@@ -627,7 +754,9 @@ place, so it is not in the rows.
 
 A vault entry stands in the model for "she has signed in" (law 16). Law 48's
 vault is a store of its own beside the lines; that it sits in her record here
-is the session's choice.
+is the session's choice. Since edition 4 the base's first owner holds her seat
+before any vault entry: law 16's exception is read from the deploy's lock and
+her being the first owner, not from her record (§5).
 
 ## 12. Shape, theorem, parameter
 
@@ -665,7 +794,9 @@ answers live here): 16, 17, 18's second rule, 20, 21, 22, 23, 28, 29, 30–33,
 ## 13. What the machine assumes of the door
 
 Law 58 assumes four things of a door. No gate can check what a door stamps, so
-no verdict reads them and no table holds them. Each statement about time or
+no verdict reads them. Since edition 4 the base's policy holds the distances
+as data (`doorDistances`, law 58), beside the door's pace of making lanes
+(law 55); no verdict reads either. Each statement about time or
 freshness carries the assumption it uses as a hypothesis, with the distances
 as numbers (`Door` in the Lean). The distances are data, and none is chosen
 (section L).
@@ -789,7 +920,7 @@ Nothing of this section is built.
 `proofs/` is a Lake project on Lean 4.36.0. The machine is a library of its
 own, `Machine`, beside `Softland`.
 
-**Core, computable** (`proofs/Machine/Core.lean`, about 2,400 lines).
+**Core, computable** (`proofs/Machine/Core.lean`, about 3,200 lines).
 Stamps; winning families with the weighted instance, the silence operation and
 the blockers; act ids; items and the three components; an act with its cause;
 the table as data; Live, Backed, Allowed; the line with its record, the answer
@@ -805,11 +936,14 @@ edition 2's six flags on for the fourth pass (`tInCode`, `pointsOnChange`,
 from its act's id and index, checks that an agent's id carries the person who
 records it, and compares a resend with the made ids (laws 54, 60, fifth
 pass). An act `Table.v5` takes is not always one `Table.v3` takes; the core
-does not claim it. `Machine/Reached.lean` defines a reached state (the base
-from a deploy and its lanes from empty, run together), of which the
+does not claim it. `Machine/Reached.lean` defines a reached state (since edition 4
+the whole machine from empty, the base's first acts judged as any act, §5), of which the
 statements are said from run 4 on, for `Table.v3` and `Table.v5`.
 `Machine/Edition3Pairs.lean` holds the guards of edition 3; every one passes
 at `af839ec6`, but for three kept as left out (C21, C22, row L1).
+`Machine/Edition4Pairs.lean` holds those of edition 4 and of the readers'
+breaks after its mend; at `28c5f962`, 79 pass (the freeze's commit message).
+`Machine/Contract.lean` and `Machine/NextAct.lean` are frozen with the core.
 `Table.page` is the laws before the third pass, unchanged:
 every field added for the third pass is off in it. Where the third pass leaves
 a thing to data or calls it a default, it is a field of the table or of the
@@ -924,10 +1058,10 @@ ARRIVAL   answer(ℓ, a) =                                                      
           c true to ρ ⇔ held(act c) = (b, taken) ∧ place(c) = p_b ∧ depth(c) = depth(b) + 1
                         or  held(act c) = none ∧ place(c) = "another lane"
 
-JUDGED AT j(a) = cₐ ⊔ r(pₐ)       in the base: base point of cₐ = position of a     judgingPoint, baseStep
+JUDGED AT j(a) = cₐ ⊔ r(pₐ)       in the base: base point of cₐ = position of a − 1 (ed. 4)   judgingPoint, baseStep
 VERDICT   judge(σ, a) = taken ⇔ Live(a) ∧ Backed(a) ∧ Allowed(a)                   judge
 STEP      judged and taken:    S ← S ⧺ starts of ids(a) (at pₐ, stamped j(a))               State.take, Line.step
-                               E ← E ⧺ endsₐ,   r(pₐ) ← j(a),   ρ ← ρ ⧺ (ids a, taken)
+                               E ← E ⧺ endsₐ ⧺ used(a) (ed. 4),   r(pₐ) ← j(a),   ρ ← ρ ⧺ (ids a, taken)
                                each x of startsₐ keeps root(a), and for a permission
                                its giver and what it is given or lent from
                                pₐ = fixed path:  F ← F ⧺ (who a, endsₐ, |S| before)
@@ -940,9 +1074,9 @@ LIVE      live(i)   ⇔ i ∈ S ∧ i ∉ E ∧ (hangs(i) ⇒ live(from i))     
           Live(a)   ⇔ the ids of startsₐ are new and differ                        liveWith, Live
                       ∧ ∀e ∈ endsₐ.  e ∈ S ∧ e ∉ E
                       ∧ ∀i ∈ standsₐ.  stands(i) ∧ i is not a row
-                            ∧ (who(a) holds i, or i is an owner state or a voice),
+                            ∧ (who(a) or everyone holds i, or i is an owner state or a voice),
                             or i is an id of the base a draft stands on            draftStanding
-                      ∧ ∀e ∈ endsₐ.  who(a) may see e                              seesItem
+                      ∧ ∀e ∈ endsₐ.  the ids a names let who(a) see e, unless T(a)  namesSee
                       ∧ each source and each replaced slot item (a row apart)     namesHers
                             a start names is one who(a) may see
                       ∧ each voice of another a names is one it counts
@@ -957,6 +1091,8 @@ BACKED    Backed(a) ⇔ placed ∧ who ∧ signs ∧ caused ∧ holds           
             hand or a right to make lanes, and a narrowing, sit only where their
             source sits;  each e ∈ endsₐ sits at pₐ
   who     who(a) is a stored reaction  or  wayₐ ∈ ways(π(j));
+          or (ed. 4) a is on the deploy's outcome, the lock open: first key      deployOpen, firstOwner
+          before a first owner, then only from her;  who(a) ≠ everyone
           who(a) = system ⇒ a starts only the door's kinds, stands on and ends nothing
   voice   a starts a voice ⇒ it starts that alone and ends nothing
   signs   pₐ = fixed path ∧ signatures on  ⇒  (who a, keyₐ) ∈ keys(π(j))            mustSign, signed
@@ -1036,16 +1172,16 @@ ALLOWED   Allowed(a) ⇔ no refuser objects                                     
                            person agents(π) keeps it for;  she has signed in;
                            where the policy says so, she holds the right
      close   lvl ≥ 1       the lane is closed                                       openFor
-     limit   lvl ≥ 2,      count(root a, pₐ) + |startsₐ| > min(limit(pₐ), cap(π(j)))   limitInForce, countFor
-             pₐ a part     count: the rows and permissions whose kept root is      Kind.counted
+     limit   lvl ≥ 2,      count(root a, pₐ) + |counted startsₐ| > min(limit(pₐ), cap(π(j)))   limitInForce, countFor
+             pₐ a part     count: the rows and permissions that stand (a row: live in its cell, ed. 4) whose kept root is      Kind.counted
                            root(a);  root(agent) = agents(π) of it, else itself     actRoot
      rule    lvl = 3       a rule of pₐ objects to a row, run on what who(a)        Rule.objects, rulesOf
                            may see;  or a global rule does, on the act alone
      lvl(a)  = the highest level of what a starts and ends:                         Act.level, levelAt
-               takes away, or a mark nothing guards 0 · control, narrowing 1 ·
+               takes away, a mark nothing guards, a voice, a narrowing 0 · control 1 ·
                right 2 · row 3;  the end of a kind not in endsFreely, or of an   endLevel
                id not there: at least 1
-               a voice: the level of what it agrees to                              contentLevel
+               (ed. 4: a voice no longer takes the level of what it agrees to)      contentLevel unread
                an owner act that rests on silence, and a voice for one: 0           restsOnSilence, silentShape
                an owner act that only switches the timer on, and a voice for one: 0   timerOnShape
      stale   the default rule of a part: a row that names y is refused              staleUnder
@@ -1071,10 +1207,11 @@ BASE      π = one policy after each act of the base;  π(n) is the newest for n
           or one that changed what the policy holds, wherever it sits
           policy = (ways, keys, agents, maxLends, signedIn, cap, global rules,      Policy
                     lanes by right, makers as (id, holder, root person), lends
-                    of a right to make lanes to one's own agent among them)
+                    of a right to make lanes to one's own agent among them;
+                    since ed. 4 the door's pace and distances, read by no verdict)
 
 READS     rows(x)    = the rows of the parts x may see now                          Line.seenBy
-          receipts(x)= the entries of ρ counted to x;  all of ρ for an owner
+          receipts(x)= the entries of ρ x sent, or of an agent counted to x (ed. 4);  all of ρ for an owner
           learn(p)   = (limit(p), the rules of p that look only at the act,        Line.hersToLearnAt
                         and the base's cap and global rules at its newest point)
           rights(x)  = held by x · given by x while its source stands                Line.rightsSeenBy

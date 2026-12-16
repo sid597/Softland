@@ -340,3 +340,49 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   told.
 - 19:24 M1 ends. Its own cost is read by M2's stage 6 from this
   session's transcript.
+- 19:25 M2 starts (opus 5.5, `claude-opus-5-5`, high), on `Frozen:
+  28c5f962`. `git log --oneline -1`: `47f162bb` (another session's, the
+  laws graph). `git status --short`: `?? proofs/All.lean`,
+  `?? proofs/Softland/M1/Scratch.lean` (other sessions'). No `lake` or
+  `lean` process running. `agy usage`: Gemini's week 5% (to
+  2026-12-17T09:31:47Z), five-hour 99%. `path2/act-door` at `c65e9157`
+  ("A2 part 2 done"); `path2/store` does not exist; `path2/conformance`
+  at `aef61567`. Memory 62 GB, 24 cores.
+- 19:26 The roads, from `cause-map.md` §3: contract for C and S; full
+  for the rest. The runner splits the pipeline S+J of the briefs into C+S
+  (contract road, one pipeline) and J alone (full), so that S is not
+  mended or broken for J's sake (change 3); count at the worst case: eight
+  full pipelines of five (A, B, E, F, G, H+I, J, T+U) 40, D's mend, break,
+  remend 3 and its three parts' two tiers 6, C+S's two tiers 2, the stuck
+  tier 2, the older 75 two tiers 2, a marker when every statement's text
+  is settled (so neon starts beside the provers, change 5) 1: 56, under
+  60. Stuck routes from §2: B, E, F (three), G, H, I (two), J's go to
+  their section's prover, D's `anIAmHereIsTakenWhileSheOwns` to part 3;
+  the stuck tier takes C's `aStoredRuleCanOnlyRefuse` and D's other four.
+- 19:26 Started beside stage 3: stage 2, the pages (opus, medium;
+  `briefs/2-pages.md`); stage 5, the harness on the frozen core (opus,
+  high; `briefs/5-harness-frozen.md`).
+- 19:27 Started: stage 3, the workflow `wf_27a14282-dd3`
+  (`stage3-workflow.js`, its script as run). The pilot is E's mend,
+  alone (rule 10); beside it, at once, C+S on the contract road and the
+  older 75's tier 1; the other mends start when the pilot returns. D's
+  three parts and the stuck tier start when D's text is settled. When
+  every section's text is settled, a haiku agent writes `neon-4-list.md`
+  from the menders' `changed`, and the runner starts neon beside the
+  provers (change 5).
+- 19:32 Stage 2 returned (`pages-report.md`; 5 min, 87 tool rounds).
+  `proofs/MACHINE.md`: a dated paragraph of edition 4's changes and a
+  passage on the base's first acts (read in `Reached.lean`'s `firstActs`
+  and its guards: four acts of person 1 on the deploy's outcome, two vault
+  entries of `:system` through way 7); `statements.md`: 12 rows' words
+  marked "[edition 4]". F099 settled in the core, F100 and F101 open.
+  Its three findings: the first (`maySee` lets an agent see what everyone
+  holds) is already line 25 of `next-edition.md`; the other two (law 8's
+  level-zero lemma under `Table.v3`'s `countHeld`, worked by hand; the
+  doc comment of `ReachedBase` behind D10) appended there by the runner.
+  No Lean judge for a page; `git diff --stat`: `MACHINE.md` +241 −…,
+  `statements.md` +52 −…. In `git status` besides the run's files: the
+  workflow's E mend (`Laws/E_Permissions.lean`, `LawsPairs/`), the older
+  tier's `Proofs/{Basic,Chains,Floor,Shape}.lean`, C+S's `Proofs/Ed4/`
+  files (not committed until their steps return), and the other
+  sessions' two paths.
