@@ -176,6 +176,13 @@
          (= c (digest/content-hex (assoc her-act :ends [] :facts (list (first (:facts her-act))))))]))
     [(vec (repeat 6 true)) (vec (repeat 4 false)) nil 32 true]]
 
+   ["the text of a string is the string as Clojure prints it to be read back: escape-of gives char-escape-string for each of the 65,536 UTF-16 units, and the text of a string that holds each of them, and of strings that start or end with an escaped character, is pr-str's"
+    (fn []
+      (let [every-unit (apply str (map char (range 65536)))]
+        [(every? (fn [c] (= (text/escape-of c) (char-escape-string (char c)))) (range 65536))
+         (mapv #(= (text/text %) (pr-str %)) [every-unit "" "\"" "a\\" "\nb\n" "\b\f\r\t" "plain" "日本\"語"])]))
+    [true (vec (repeat 8 true))]]
+
    ["An item that the act itself starts is named in its content by its place in the act, not by its id (sitting 3, line 4): an owner act that seats Ben by the ownership it starts has one content digest from Asha with pick 2, from Asha with pick 3 and from Zed with pick 2, and its content names that ownership 0; a lend from a permission the same act gives names it 0 too. The act as she sends it keeps the hash id. Zed sending her facts as she wrote them has another content digest: that seat names no item of his act."
     (fn []
       (let [x (u 33)
@@ -336,14 +343,16 @@
                       (assoc her-act :facts [{:e (keyword (apply str (repeat 255 "e"))) :k :t :v 1}])]
      :token-text     [(assoc her-act :facts [(row (keyword (apply str (repeat 65536 "v"))))])
                       (assoc her-act :facts [(row (keyword (apply str (repeat 65535 "v"))))])]
-     :number-bits    [(assoc her-act :facts [(row (.shiftLeft BigInteger/ONE (inc act/max-number-bits)))])
-                      (assoc her-act :facts [(row (.shiftLeft BigInteger/ONE (dec act/max-number-bits)))])]
+     :number-bits    [(assoc her-act :facts [(row (.shiftLeft BigInteger/ONE (int (:number-bits ceilings/ceilings))))])
+                      (assoc her-act :facts [(row (.shiftLeft BigInteger/ONE (int (dec (:number-bits ceilings/ceilings)))))])]
      :trailing-zeros [(assoc her-act :facts [(row (zeros 65))]) (assoc her-act :facts [(row (zeros 64))])]
+     :parts          [(assoc her-act :facts [(row (vec (repeat (:parts ceilings/ceilings) 0)))])
+                      (assoc her-act :facts [(row (vec (repeat (- (:parts ceilings/ceilings) 100) 0)))])]
      :thing-bytes    [(assoc her-act :facts [(row (apply str (repeat (:thing-bytes ceilings/ceilings) "b")))])
                       (assoc her-act :facts [(row (apply str (repeat (- (:thing-bytes ceilings/ceilings) 1000) "b")))])]}))
 
 (def ^:private ceiling-cases
-  [["[A 18] A thing over a ceiling (bytes, depth, entries of :facts, :stands-on, :ends or :based-on, id length, bits of a number) is turned away with nothing appended and no digest taken."
+  [["[A 18] A thing over a ceiling (bytes, parts, depth, entries of :facts, :stands-on, :ends or :based-on, id length, the length of a keyword in a value, bits of a number, zeros of a decimal) is turned away with nothing appended and no digest taken."
     (fn []
       (let [each (over-each)]
         (into {}
@@ -386,7 +395,7 @@
     (fn [] (word-of (through-the-door (assoc her-act :facts [{:e :n :k :t :v (.stripTrailingZeros (BigDecimal. (.pow BigInteger/TEN 10000)))}]))))
     :appended]
 
-   ["[A 19] The door turns away the heaviest thing that fits in a frame in less than the time bound that the proof prints: an act of 800 decimals of 10,000 zeros, which took 32 seconds to refuse on 15 December, and a value 600 sets deep."
+   ["[A 19] The door turns away the heaviest thing that fits in a frame in less than the time bound that the proof prints: an act of 800 decimals of 10,000 zeros, which took 32 seconds to refuse on 15 December and is now over the bits of a number; a value 600 sets deep; and the two that the review of 16 December found over the bound, a frame's worth of one-digit numbers and as many empty vectors as fit, which the count of parts now turns away."
     (fn []
       (let [bound-ms 100
             ten-k (.pow BigInteger/TEN 10000)
@@ -394,19 +403,71 @@
             as-rows (assoc her-act :facts (vec (map-indexed (fn [i d] {:e (keyword (str "n" i)) :k :t :v d}) decimals)))
             as-one (assoc her-act :facts [{:e :n :k :t :v decimals}])
             sets (assoc her-act :facts [{:e :n :k :t :v (nth (iterate hash-set 1) 600)}])
+            digits (assoc her-act :facts [{:e :n :k :t :v (vec (repeat 14900000 7))}])
+            empties (assoc her-act :facts [{:e :n :k :t :v (vec (repeat 9900000 []))}])
             timed (mapv (fn [[what thing]]
+                          (through-the-door thing)
                           (let [[ms ready] (ms-of #(through-the-door thing))]
                             (shown what "turned away in" (format "%.3f" ms) "ms, the bound" bound-ms "ms:" (pr-str (word-of ready)))
                             [(word-of ready) (< ms bound-ms)]))
                         [["800 decimals of a 1 and 10,000 zeros, one in each of 800 rows," as-rows]
                          ["800 decimals of a 1 and 10,000 zeros, in one row's value," as-one]
-                         ["a value 600 sets deep" sets]])]
+                         ["a value 600 sets deep" sets]
+                         ["14,900,000 one-digit numbers in one value, a frame's worth," digits]
+                         ["9,900,000 empty vectors in one value" empties]])]
         (shown "800 such decimals as EDN:" (count (pr-str decimals)) "characters; a signed-in frame is"
                29884416 "bytes at most (softland.wire.words/max-frame-bytes)")
         timed))
-    [[{:could-not :fit-the-ceilings :ceiling :trailing-zeros} true]
-     [{:could-not :fit-the-ceilings :ceiling :trailing-zeros} true]
-     [{:could-not :fit-the-ceilings :ceiling :depth} true]]]])
+    [[{:could-not :fit-the-ceilings :ceiling :number-bits} true]
+     [{:could-not :fit-the-ceilings :ceiling :number-bits} true]
+     [{:could-not :fit-the-ceilings :ceiling :depth} true]
+     [{:could-not :fit-the-ceilings :ceiling :parts} true]
+     [{:could-not :fit-the-ceilings :ceiling :parts} true]]]
+
+   ["The door's whole step on the heaviest things within every ceiling takes about a tenth of a second (law 49; sitting 3, N3); the proof prints each time, the middle of three, and holds it under 250 ms: a set of whole numbers of the bits of a number, the parts' worth; a set of decimals of those bits that end in 64 zeros; a string of the bytes ceiling's worth; and a set of strings alike but for their last six letters, which fills the bytes and the parts together and is over the tenth of a second by the bytes, which are not lowered (A2's report, part 2)."
+    (fn []
+      (let [bound-ms 250
+            P (- (long (:parts ceilings/ceilings)) 100)
+            B (- (long (:thing-bytes ceilings/ceilings)) 4000)
+            NB (long (:number-bits ceilings/ceilings))
+            n (min P (quot B (+ 5 (long (* NB 0.30103)))))
+            ten-64 (.pow BigInteger/TEN 64)
+            one (fn [v] (assoc her-act :facts [{:e :n :k :t :v v}]))
+            S (- (quot B P) 3)
+            things [[(str "a set of " n " whole numbers of " NB " bits")
+                     (one (into #{} (map (fn [i] (.add (.shiftLeft BigInteger/ONE (int (dec NB))) (BigInteger/valueOf (inc (* 2 i)))))) (range n)))]
+                    [(str "a set of " n " decimals of " NB " bits that end in 64 zeros")
+                     (one (into #{} (map (fn [i] (BigDecimal. (.multiply ten-64 (.add (.shiftLeft BigInteger/ONE (int (- NB 215))) (BigInteger/valueOf (inc (* 10 i)))))))) (range n)))]
+                    [(str "a string of " B " letters") (one (apply str (repeat B "b")))]
+                    [(str "a set of " P " strings of " S " letters alike but for their last six")
+                     (one (into #{} (map (fn [i] (str (apply str (repeat (- S 6) "s")) (format "%06d" i)))) (range P)))]]]
+        (mapv (fn [[what thing]]
+                (through-the-door thing)
+                (let [runs (mapv (fn [_] (ms-of #(through-the-door thing))) (range 3))
+                      ms (nth (sort (map first runs)) 1)]
+                  (shown what "went through the door in" (format "%.1f" ms) "ms, the middle of"
+                         (pr-str (mapv #(Double/parseDouble (format "%.1f" (first %))) runs)) "; the bound" bound-ms "ms")
+                  [(word-of (second (first runs))) (< ms bound-ms)]))
+              things)))
+    (vec (repeat 4 [:appended true]))]
+
+   ["The bytes that the ceilings count are never fewer than the bytes of the thing's one text, so a thing within the bytes ceiling has a text within it: with the ceiling set one byte below the text, each of these is over it. A double, written in up to 24 characters; a decimal, counted by its digits before its zeros go; a big whole number; a text of quotes and new lines, each written as two; false; a keyword of letters of three bytes; a map, a set and a vector; a ratio and a symbol, which the text writes as #other and the name of their class."
+    (fn []
+      (let [one (fn [v] (assoc her-act :facts [{:e :n :k :t :v v}]))
+            things [(one [-2.2250738585072014E-308 1.0E-300 -1.7976931348623157E308])
+                    (one [(BigDecimal. (.pow BigInteger/TEN 64)) -1.5E-2147483000M 123456789.987654321M])
+                    (one (.negate (.shiftLeft BigInteger/ONE 200)))
+                    (one (apply str (repeat 1000 "\"\n")))
+                    (one [false false false nil true])
+                    (one (keyword (apply str (repeat 100 "任"))))
+                    (one {:a {} :b #{} :c [] :d #{1 2 3} :e [[] [] []]})
+                    (one [1/3 'a-symbol])]
+            over-one-below (fn [x]
+                             (let [text-bytes (text/utf8-count (text/text x))]
+                               (with-redefs [ceilings/ceilings (assoc ceilings/ceilings :thing-bytes (dec text-bytes))]
+                                 (ceilings/over x))))]
+        (mapv over-one-below things)))
+    (vec (repeat 8 :thing-bytes))]])
 
 ;; ---------------------------------------------------------------- standing
 

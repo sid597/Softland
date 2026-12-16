@@ -12,13 +12,13 @@
   walked for them. Then one walk of the whole thing, which stops at the
   first part over a ceiling: how deep its collections go, the length of
   each id and of each keyword of a value, the bits of each number, the
-  trailing zeros of each decimal, and its bytes. The walk also stops at a
-  keyword that does not read back as itself (`over`). Each part that the
-  walk meets counts one byte at least, so the walk is bounded by the bytes
-  ceiling whatever the thing holds, a thing with no end too. The walk keeps
-  a stack of its own, hashes no part and makes no text: a number is read
-  from the length of its bits, and a decimal's zeros from its lowest bit
-  set before any division.
+  trailing zeros of each decimal, its parts and its bytes. The walk also
+  stops at a keyword that does not read back as itself (`over`). Each part
+  that the walk meets counts one in `:parts`, so the walk stops after 65,536
+  parts whatever the thing holds, a thing with no end too. The walk keeps a
+  stack of its own, hashes no part and makes no text: a number is read from
+  the length of its bits, and a decimal's zeros from its lowest bit set
+  before any division.
 
   What it does not check: the form. A thing within every ceiling can still
   be refused for its form, or for its sender, by a gate."
@@ -55,8 +55,16 @@
   (`softland.store.act/setting-values`, `piece-values`), so a marked key
   there is held to the length of a row's key.
 
-  `:number-bits` 217,706, the branch's bound
-  (`softland.store.act/max-number-bits`).
+  `:number-bits` 256, new with A2 (sitting 3, N3): the most bits of a whole
+  number, or of a decimal's digits before its zeros go; 77 digits, so a
+  hash of 256 bits, an amount of money and a measurement each fit. It was
+  217,706, the act's form's bound (`softland.store.act/max-number-bits`),
+  which stays the form's: a release can raise this ceiling up to it and
+  change no form. The door writes the digits of each number in the thing's
+  text, and sorts a set by them, so the bits and the parts together set its
+  time: at 65,536 parts a set of numbers of 256 bits took the door 86 to 92
+  ms on 16 December, and the time grows faster than the bits (A2's report,
+  part 2).
 
   `:trailing-zeros` 64, new: the most zeros at the end of a decimal's
   digits. Clojure's hash of a decimal strips its zeros with the JDK, in
@@ -66,11 +74,25 @@
   form, `1E+10000M` for a 1 and 10,000 zeros, has none and passes, so
   nothing that can be said is turned away.
 
+  `:parts` 65,536, new with A2 (sitting 3, N3): each collection of the
+  thing and each part that is no collection counts one, and a map's entry
+  its key and its value. The door's time grows with the parts more than
+  with the bytes: a set's parts are sorted by their texts, and a number's
+  digits are made one by one. At 131,072 a set of as many decimals took the
+  door 206 to 210 ms on 16 December; at 65,536, 100 to 118 ms (A2's report,
+  part 2). That is 64 parts for each fact at the count of facts' ceiling.
+  Before this count, a frame's worth of one-digit numbers, 14.9 million,
+  took the door some 260 ms to turn away; now some 10 ms.
+
   `:thing-bytes` 25,165,824, new: 18 MiB, the store's ceiling on the text
   of an act's values (`:act-bytes`), and 6 MiB for the form around them, as
   the wire's frame counts it (`softland.wire.words/max-frame-bytes`). The
-  bytes are counted as the thing's one text has them or fewer, so a thing
-  in its normal form that passes today's other ceilings passes this one."
+  bytes are counted as the thing's one text will cost them, or more, and
+  never fewer (sitting 3, N3): a double counts 24, the most that its text
+  has; a string its quotes, and each character that its text escapes as
+  two; a number the most digits of its bits; a map's entry two, for the
+  spaces around its value. So the text of a thing that passes
+  is within the ceiling, and the time of the step that writes it with it."
   {:facts          1024
    :stands-on      1024
    :ends           1024
@@ -78,14 +100,15 @@
    :depth          (+ act/max-depth 4)
    :id-text        256
    :token-text     65536
-   :number-bits    act/max-number-bits
+   :number-bits    256
    :trailing-zeros 64
+   :parts          65536
    :thing-bytes    (+ 18874368 (* 6 1024 1024))})
 
 (def ceiling-order
   "The order of the checks, which is the order of `ceilings` above: the
   four counts, then what the walk meets."
-  [:facts :stands-on :ends :based-on :depth :id-text :token-text :number-bits :trailing-zeros :thing-bytes])
+  [:facts :stands-on :ends :based-on :depth :id-text :token-text :number-bits :trailing-zeros :parts :thing-bytes])
 
 (def refusal-words
   "The word of each ceiling when a gate meets a thing over it that reached
@@ -102,6 +125,7 @@
    :token-text     :number-or-keyword-too-long
    :number-bits    :number-or-keyword-too-long
    :trailing-zeros :decimal-with-too-many-zeros
+   :parts          :too-many-parts-for-the-store
    :thing-bytes    :thing-too-large-for-the-store
    :unreadable     :malformed})
 
@@ -148,12 +172,23 @@
 
 (def ^:private digits-in-a-bit 0.30102999566398120)
 
-(defn- fewest-digits
-  "The fewest decimal digits that a whole number of these bits has."
+(defn- most-digits
+  "The most decimal digits that a whole number of these bits has, and one
+  more."
   ^long [^long bits]
-  (if (<= bits 1) 1 (max 1 (long (Math/floor (* (dec bits) digits-in-a-bit))))))
+  (+ 2 (long (Math/floor (* bits digits-in-a-bit)))))
 
-(defn- text-bytes
+(defn- bits-of
+  "The bits of a big whole number, or of a decimal's unscaled value, read
+  from their length; 0 for anything else."
+  ^long [x]
+  (cond
+    (instance? BigInt x) (.bitLength (.toBigInteger ^BigInt x))
+    (instance? BigInteger x) (.bitLength ^BigInteger x)
+    (instance? BigDecimal x) (.bitLength (.unscaledValue ^BigDecimal x))
+    :else 0))
+
+(defn- utf8-bytes
   "The bytes of a string's UTF-8, or one more than what is left when its
   length alone passes that."
   ^long [^String s ^long left]
@@ -163,22 +198,36 @@
 
 (defn- scalar-bytes
   "As many bytes as the one text writes for a part that is no collection, or
-  fewer; nil for a part of a class that the text does not know, which is
-  weighed (`softland.store.door.weight`)."
+  more: never fewer. nil for a part of a class that the text does not know.
+  A string counts its quotes and each character that is escaped as two; a
+  double counts 24, the longest text of a double; a big whole number counts
+  the most digits of its bits, a sign and N; a decimal the most digits of
+  its unscaled value, before its zeros go, and 16 for a sign, a point, an
+  exponent and M (A2, N3)."
   [x ^long left]
   (cond
     (nil? x) 3
-    (boolean? x) 4
-    (string? x) (+ 2 (text-bytes x left))
-    (keyword? x) (+ 1 (count (name x)) (if-let [n (namespace x)] (inc (count n)) 0))
+    (boolean? x) (if x 4 5)
+    (string? x) (if (> (.length ^String x) left) (inc left) (long (text/quoted-count x)))
+    (keyword? x) (+ 1 (utf8-bytes (name x) left) (if-let [n (namespace x)] (inc (utf8-bytes n left)) 0))
     (uuid? x) 44
     (int? x) (count (Long/toString (long x)))
-    (instance? Double x) 3
-    (instance? BigInt x) (inc (fewest-digits (.bitLength (.toBigInteger ^BigInt x))))
-    (instance? BigInteger x) (inc (fewest-digits (.bitLength ^BigInteger x)))
-    (decimal? x) (inc (max 1 (- (fewest-digits (.bitLength (.unscaledValue ^BigDecimal x)))
-                                (long (:trailing-zeros ceilings)))))
+    (instance? Double x) 24
+    (or (instance? BigInt x) (instance? BigInteger x)) (+ 2 (most-digits (bits-of x)))
+    (decimal? x) (+ 16 (most-digits (bits-of x)))
+    (bytes? x) (+ 30 (* 2 (alength ^bytes x)))
     :else nil))
+
+(defn- other-bytes
+  "A part of a class that the text does not know: the text writes it
+  `#other` and the name of its class, and what it holds is weighed
+  (`softland.store.door.weight`); the larger of the two, or the weight's
+  word."
+  [x ^long left]
+  (let [w (weight/weight-of x left)]
+    (if (keyword? w)
+      w
+      (max (long w) (+ 7 (count (.getName (class x))))))))
 
 (defn- keyword-fault
   "The characters of a keyword's printed text, its colon among them, as
@@ -192,7 +241,7 @@
 (defn- number-fault
   [x]
   (cond
-    (act/too-long-a-number? x) :number-bits
+    (< (long (:number-bits ceilings)) (bits-of x)) :number-bits
     (and (decimal? x) (too-many-zeros? x)) :trailing-zeros
     :else nil))
 
@@ -203,18 +252,29 @@
 ;; The parts of a collection still to come, read one at a time from its
 ;; iterator, so no collection is copied onto the stack whole.
 
+(defn- open-bytes
+  "What a collection's text writes around its parts: `#{` and `}` at most,
+  and for a record the name of its class, which the text writes in its
+  place."
+  ^long [x]
+  (if (record? x) (+ 10 (count (.getName (class x)))) 3))
+
 (defn- walk
   "The first ceiling that a part breaks, in the order in which the walk
   meets it, or `:unreadable` for a keyword that does not read back as
-  itself (`over`), or nil. A collection counts two bytes and each of its
-  parts one more, besides its own."
+  itself (`over`), or nil. Each part counts one in `:parts`, a collection
+  and each key and value of a map among them. A collection counts the
+  bytes of its brackets, and one more for each of its parts, two for each
+  entry of a map: the spaces between them."
   [thing]
   (let [most-bytes (long (:thing-bytes ceilings))
+        most-parts (long (:parts ceilings))
         most-depth (long (:depth ceilings))
         stack (ArrayList.)]
     (.add stack (Part. thing 0 false))
-    (loop [total 0]
+    (loop [total 0 parts 0]
       (cond
+        (< most-parts parts) :parts
         (< most-bytes total) :thing-bytes
         (.isEmpty stack) nil
         :else
@@ -230,35 +290,39 @@
                   (if (.-map? r)
                     (let [k (key e)]
                       (.add stack (Part. (val e) depth (or in-value? (and (keyword? k) (contains? value-slots k)))))
-                      (.add stack (Part. k depth in-value?)))
-                    (.add stack (Part. e depth in-value?)))
-                  (recur (inc total)))
-                (recur total)))
+                      (.add stack (Part. k depth in-value?))
+                      (recur (+ total 2) parts))
+                    (do (.add stack (Part. e depth in-value?))
+                        (recur (inc total) parts))))
+                (recur total parts)))
             (let [^Part p top
                   x (.-x p)
                   depth (.-depth p)
                   in-value? (.-in-value? p)
-                  left (- most-bytes total)]
+                  left (- most-bytes total)
+                  parts (inc parts)]
               (cond
                 (or (map? x) (vector? x) (set? x) (sequential? x))
                 (if (<= most-depth depth)
                   :depth
                   (do (.add stack (Rest. (.iterator ^Iterable x) (inc depth) in-value? (map? x)))
-                      (recur (+ total 2))))
+                      (recur (+ total (open-bytes x)) parts)))
 
                 (keyword? x)
                 (or (keyword-fault x in-value?)
                     (when-not (act/readable-keyword? x) :unreadable)
-                    (recur (+ total (long (scalar-bytes x left)))))
+                    (recur (+ total (long (scalar-bytes x left))) parts))
 
                 (number? x)
-                (or (number-fault x) (recur (+ total (long (or (scalar-bytes x left) (weight/weight-of x left))))))
+                (or (number-fault x)
+                    (let [b (or (scalar-bytes x left) (other-bytes x left))]
+                      (if (keyword? b) :thing-bytes (recur (+ total (long b)) parts))))
 
                 :else
-                (let [b (or (scalar-bytes x left) (weight/weight-of x left))]
+                (let [b (or (scalar-bytes x left) (other-bytes x left))]
                   (if (keyword? b)
                     :thing-bytes
-                    (recur (+ total (max 1 (long b))))))))))))))
+                    (recur (+ total (max 1 (long b))) parts)))))))))))
 
 (defn over
   "nil for a thing within every ceiling, or the name of the first ceiling

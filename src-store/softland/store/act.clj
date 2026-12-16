@@ -98,12 +98,55 @@
   2026, entry 2)."
   #"[\p{L}*+!_?$%&=<>.\-][\p{L}\p{N}*+!_?$%&=<>.\-'#]*")
 
+(defn- ascii-table
+  "For each of the 128 ASCII codes, whether `token-pattern` takes s-of the
+  code: made by the pattern itself, so the two cannot differ below U+0080."
+  ^booleans [s-of]
+  (let [t (boolean-array 128)]
+    (dotimes [c 128] (aset t c (boolean (re-matches token-pattern (s-of (char c))))))
+    t))
+
+(def ^:private token-first
+  "Whether the pattern takes an ASCII character first in a name."
+  (ascii-table str))
+
+(def ^:private token-rest
+  "Whether the pattern takes an ASCII character after the first: an `a`, which
+  it takes first, then that character."
+  (ascii-table #(str "a" %)))
+
+(defn- token?
+  "True when s fits `token-pattern`. A name of ASCII characters alone is
+  read against `token-first` and `token-rest`, which the pattern made; a
+  name with any other character is read by the pattern. The act's proof
+  holds the two to one answer. The tables are some five times as fast as
+  the pattern, and a keyword is read at the door three times: as the act is
+  read, as the ceilings count it and as its text is written (A2, N3)."
+  [^String s]
+  (let [n (.length s)
+        ^booleans first-t token-first
+        ^booleans rest-t token-rest]
+    (if (zero? n)
+      false
+      (let [c (int (.charAt s 0))]
+        (cond
+          (>= c 128) (boolean (re-matches token-pattern s))
+          (not (aget first-t c)) false
+          :else (loop [i 1]
+                  (if (== i n)
+                    true
+                    (let [c (int (.charAt s i))]
+                      (cond
+                        (>= c 128) (boolean (re-matches token-pattern s))
+                        (aget rest-t c) (recur (inc i))
+                        :else false)))))))))
+
 (defn readable-keyword?
   "True for a keyword whose printed form reads back as the same keyword."
   [x]
   (boolean (and (keyword? x)
-                (re-matches token-pattern (name x))
-                (let [ns (namespace x)] (or (nil? ns) (re-matches token-pattern ns))))))
+                (token? (name x))
+                (let [ns (namespace x)] (or (nil? ns) (token? ns))))))
 
 (defn- below-u+d800?
   [^String s]
@@ -213,11 +256,18 @@
   for 65,533 of them where this takes 4 ms (JDK 21, Sid's desktop, 13
   December 2026). Here the zeros go out by powers of ten that double, up
   while the number divides and then down, so a number is divided some
-  thirty times at most, and a number that ends in no zero once, by ten. A
-  small number is the JDK's."
+  thirty times at most, and a number that ends in no zero once, by ten.
+
+  A number whose lowest bit set is below the eighth ends in fewer than
+  eight zeros, since each zero is a factor of two too: it is the JDK's,
+  which divides it eight times at most; so is zero. Every other number
+  takes the powers, whatever its size: for a 1 and 64 zeros the JDK's 65
+  divisions took 2.0 µs, the powers 0.43 µs (A2, N3; JDK 21, 16 December
+  2026). The two give one unscaled value and one scale, which the act's
+  proof holds."
   ^BigDecimal [^BigDecimal x]
   (let [u (.unscaledValue x)]
-    (if (< (.bitLength u) 256)
+    (if (< (.getLowestSetBit u) 8)
       (.stripTrailingZeros x)
       (let [divided (fn [^BigInteger u k]
                       (let [p (power-of-ten k)]

@@ -53,9 +53,10 @@
   JVM makes a number of n digits in time that grows faster than n.
 
   A number is held as it arrived too, before any text of it is made: a
-  thing that holds a big whole number or a decimal over
+  thing that holds a big whole number or a decimal of more bits than the
+  door's `:number-bits`, 256, is over that ceiling. The form's own bound,
   `softland.store.act/max-number-bits`, the bits of a number of this many
-  digits, is over a ceiling of the door's (`:number-bits`)."
+  digits, is higher, and a release can raise the door's up to it."
   (:token-text ceilings/ceilings))
 
 (def text-ceilings

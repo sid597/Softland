@@ -78,19 +78,44 @@
         (.append sb (.charAt ^String hex-digits (bit-and v 0xf)))))
     (.toString sb)))
 
+(defn escape-of
+  "The text that stands for a character in a string as Clojure prints it to
+  be read back, `clojure.core/char-escape-string`: seven characters, each
+  of them ASCII, are written as two; nil for every other. A test of the
+  character's code, so that a string is read with no lookup for each of its
+  characters (the door's proof holds it to `char-escape-string` for every
+  UTF-16 unit)."
+  ^String [^long c]
+  (cond
+    (== c 34) "\\\""
+    (== c 92) "\\\\"
+    (>= c 32) nil
+    (== c 10) "\\n"
+    (== c 9) "\\t"
+    (== c 13) "\\r"
+    (== c 12) "\\f"
+    (== c 8) "\\b"
+    :else nil))
+
 (defn- quoted
   "In double quotes, escaped as Clojure prints a string that is to be read
   back. It does not use the printer, so no binding of a print var changes
-  the text."
+  the text. The runs between two characters that are escaped are copied
+  whole: the text of a string of 24 MiB is made in some tens of
+  milliseconds, where a lookup for each character took 400 (A2, N3)."
   [x]
   (let [^String s x
-        sb (StringBuilder. (+ 2 (.length s)))]
+        n (.length s)
+        sb (StringBuilder. (+ 2 n))]
     (.append sb \")
-    (dotimes [i (.length s)]
-      (let [c (.charAt s i)]
-        (if-let [escaped (char-escape-string c)]
-          (.append sb ^String escaped)
-          (.append sb c))))
+    (loop [i 0 from 0]
+      (if (< i n)
+        (if-let [escaped (escape-of (int (.charAt s i)))]
+          (do (.append sb s (int from) (int i))
+              (.append sb escaped)
+              (recur (inc i) (inc i)))
+          (recur (inc i) from))
+        (.append sb s (int from) (int n))))
     (.append sb \")
     (.toString sb)))
 
@@ -732,21 +757,18 @@
   [x]
   (.getBytes ^String (text x) StandardCharsets/UTF_8))
 
-(defn utf8-count
-  "How many bytes the UTF-8 of a string has, the length of what
-  `String.getBytes` gives for UTF-8, with no array made. Half of a surrogate
-  pair that stands alone counts 1: the JVM writes it as `?`. What must
-  hold: x is a String."
-  [x]
-  (let [^String s x
-        n (.length s)]
+(defn- utf8-count*
+  "The bytes of the UTF-8 of s, and one more for each character that
+  `escape-of` writes as two when `escapes?`."
+  ^long [^String s escapes?]
+  (let [n (.length s)]
     (loop [i 0 total 0]
       (if (>= i n)
         total
         (let [c (.charAt s i)
               code (int c)]
           (cond
-            (< code 0x80) (recur (inc i) (inc total))
+            (< code 0x80) (recur (inc i) (if (and escapes? (escape-of code)) (+ total 2) (inc total)))
             (< code 0x800) (recur (inc i) (+ total 2))
             (Character/isHighSurrogate c)
             (if (and (< (inc i) n) (Character/isLowSurrogate (.charAt s (inc i))))
@@ -754,3 +776,19 @@
               (recur (inc i) (inc total)))
             (Character/isLowSurrogate c) (recur (inc i) (inc total))
             :else (recur (inc i) (+ total 3))))))))
+
+(defn utf8-count
+  "How many bytes the UTF-8 of a string has, the length of what
+  `String.getBytes` gives for UTF-8, with no array made. Half of a surrogate
+  pair that stands alone counts 1: the JVM writes it as `?`. What must
+  hold: x is a String."
+  [x]
+  (utf8-count* x false))
+
+(defn quoted-count
+  "How many bytes the UTF-8 of a string's text has, in its quotes and with
+  each character that is escaped written as two, with no text made: the
+  door's ceilings count a string by it (`softland.store.door.ceilings`).
+  What must hold: x is a String."
+  [x]
+  (+ 2 (utf8-count* x true)))

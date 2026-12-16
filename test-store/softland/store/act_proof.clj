@@ -514,6 +514,31 @@
                          (act :facts [{:e :n :k (keyword (str "x" deseret)) :v 1}])
                          (act :facts [{:e :任务/一 :k :项目/状态 :v "进行中"}])]))
     [:malformed :row-key-in-the-stores-namespace :ok]]
+   ["a keyword reads back by the same test, by its table for ASCII or by its pattern: each name of one or two characters below U+0180 and the pattern of the form agree on it, and so do names with a letter beyond ASCII"
+    (fn []
+      (let [pattern #"[\p{L}*+!_?$%&=<>.\-][\p{L}\p{N}*+!_?$%&=<>.\-'#]*"
+            by-pattern? (fn [s] (boolean (re-matches pattern s)))
+            names (concat (map str (map char (range 0x180)))
+                          (for [a (range 0x180) b (range 0x180)] (str (char a) (char b)))
+                          ["" "a1" "1a" "a'b" "'a" "#a" "a#" "क" "कि" "任务" "aé" "a b" "a/b" "ü"])]
+        [(count names)
+         (every? (fn [n] (= (by-pattern? n) (act/readable-keyword? (keyword nil n)))) names)
+         (every? (fn [n] (= (and (by-pattern? n) (by-pattern? "ns")) (act/readable-keyword? (keyword "ns" n)))) (take 2000 names))]))
+    [(+ 384 (* 384 384) 14) true true]]
+
+   ["a decimal's zeros go out as the JDK's stripTrailingZeros takes them, the same unscaled value and the same scale, by the JDK for a number that ends in fewer than eight zeros and by powers of ten for any other: zero, odd and even numbers of 1 to 700 bits that end in 0 to 200 zeros, of either sign, at scales from -40 to 40"
+    (fn []
+      (let [r (java.util.Random. 11)
+            xs (concat [0M 0.000M (BigDecimal. BigInteger/ZERO 7) 1M -1M 10M 100000000M 1E+64M (BigDecimal. (.pow BigInteger/TEN 64))
+                        (BigDecimal. (.pow BigInteger/TEN 200) -40) (BigDecimal. (.negate (.pow BigInteger/TEN 77)) 40)]
+                       (for [bits [1 7 8 63 64 200 255 256 700] zeros [0 1 7 8 9 63 64 65 200] sign [1 -1] scale [-40 0 3 40]]
+                         (BigDecimal. (.multiply (.multiply (BigInteger. (int bits) r) (.pow BigInteger/TEN (int zeros))) (BigInteger/valueOf sign))
+                                      (int scale))))
+            same? (fn [^BigDecimal x] (let [a (act/stripped x) b (.stripTrailingZeros x)]
+                                        (and (= (.unscaledValue a) (.unscaledValue b)) (= (.scale a) (.scale b)))))]
+        [(count xs) (every? same? xs)]))
+    [(+ 11 (* 9 9 2 4)) true]]
+
    ["a number over the bits of 65,536 digits is refused for the length of its bits; its normal form is kept in the one form"
     (fn [] [(verdict (act/parse (act :facts [{:e :n :k :t :v (.shiftLeft BigInteger/ONE (inc act/max-number-bits))}])))
             (:v (first (:facts (:ok (act/parse (act :facts [{:e :n :k :t :v 1.500M}]))))))])
