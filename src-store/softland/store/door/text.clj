@@ -351,6 +351,17 @@
           (do (.remove stack (int top-index)) top))))))
 
 (defn- compare-by-pieces
+  "The two texts compared as `compare-texts` says, walked piece by piece.
+  Where a piece of each meets, the run of UTF-16 units that both still
+  hold is compared at once by the JDK, and the walk goes past it when the
+  two are alike; where they differ, the JDK's `String.compareTo` of the two
+  runs, which are of one length, gives the order of the first unit that
+  differs. A substring that is a whole piece is that piece, and is not
+  copied. So two texts alike for a long run cost a few calls of the JDK for
+  each piece, not a step of this loop for each unit: a set of 32,718
+  vectors of one string alike but for the last six of 761 letters took the
+  door 0.67 s with a step for each unit, and 0.15 to 0.18 s with this (RA2, Break 1;
+  A2's report, part 3)."
   [a b]
   (let [sa (doto (ArrayList.) (.add a))
         sb (doto (ArrayList.) (.add b))]
@@ -361,11 +372,11 @@
         (and pb (== ib (.length pb))) (recur pa ia (next-piece! sb) 0)
         (nil? pa) (if (nil? pb) 0 -1)
         (nil? pb) 1
-        :else (let [ca (.charAt pa ia)
-                    cb (.charAt pb ib)]
-                (if (= ca cb)
-                  (recur pa (inc ia) pb (inc ib))
-                  (- (int ca) (int cb))))))))
+        :else (let [n (min (- (.length pa) ia) (- (.length pb) ib))]
+                (if (.regionMatches pa (int ia) pb (int ib) (int n))
+                  (recur pa (+ ia n) pb (+ ib n))
+                  (.compareTo (.substring pa (int ia) (int (+ ia n)))
+                              (.substring pb (int ib) (int (+ ib n))))))))))
 
 (defn- compare-texts
   "The texts of two made texts compared as two strings are: by their UTF-16

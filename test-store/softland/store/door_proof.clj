@@ -506,7 +506,7 @@
     (fn [] (word-of (through-the-door (assoc her-act :facts [{:e :n :k :t :v (.stripTrailingZeros (BigDecimal. (.pow BigInteger/TEN 10000)))}]))))
     :appended]
 
-   ["[A 19] The door turns away the heaviest thing that fits in a frame in less than the time bound that the proof prints: an act of 800 decimals of 10,000 zeros, which took 32 seconds to refuse on 15 December and is now over the bits of a number; a value 600 sets deep; and the two that the review of 16 December found over the bound, a frame's worth of one-digit numbers and as many empty vectors as fit, which the count of parts now turns away."
+   ["[A 19] The door turns away a thing over a ceiling in less than the time bound that the proof prints, before any digest, whatever the thing holds: an act of 800 decimals of 10,000 zeros, which took 32 seconds to refuse on 15 December and is now over the bits of a number; a value 600 sets deep; and the two that the review of 16 December found over the bound, a frame's worth of one-digit numbers and as many empty vectors as fit, which the count of parts now turns away. A thing within every ceiling that the door turns away after its digest, for half of a surrogate pair or a base point it cannot stamp, is not among these: it costs the door's whole step, which the next sentence times."
     (fn []
       (let [bound-ms 100
             ten-k (.pow BigInteger/TEN 10000)
@@ -535,7 +535,7 @@
      [{:could-not :fit-the-ceilings :ceiling :parts} true]
      [{:could-not :fit-the-ceilings :ceiling :parts} true]]]
 
-   ["The door's whole step on the heaviest things within every ceiling takes about a tenth of a second (law 49; sitting 3, N3); the proof prints each time, the middle of three, and holds it under 250 ms: a set of whole numbers of the bits of a number, the parts' worth; a set of decimals of those bits that end in 64 zeros; a string of the bytes ceiling's worth; and a set of strings alike but for their last six letters, which fills the bytes and the parts together and is over the tenth of a second by the bytes, which are not lowered (A2's report, part 2)."
+   ["The door's whole step on the heaviest things within every ceiling takes about a tenth of a second (law 49; sitting 3, N3); the proof prints each time, the middle of three after one to warm, and holds it under 250 ms: a set of whole numbers of the bits of a number, the parts' worth; a set of decimals of those bits that end in 64 zeros; a string of the bytes ceiling's worth; a set of strings alike but for their last six letters, which fills the bytes and the parts together; a set of 32,718 vectors, each of one string alike but for its last six letters, and a map of 21,812 such vectors as keys, whose order is read past the 64th character of each text (RA2, Break 1: 0.63 to 0.69 s before change 2); and the 17 rows that a gate takes, each a set of 1,900 such vectors under 1 MiB, whose gate's check is :ok and is held under the same bound."
     (fn []
       (let [bound-ms 250
             P (- (long (:parts ceilings/ceilings)) 100)
@@ -545,22 +545,43 @@
             ten-64 (.pow BigInteger/TEN 64)
             one (fn [v] (assoc her-act :facts [{:e :n :k :t :v v}]))
             S (- (quot B P) 3)
+            alike (fn [n i] (str (apply str (repeat (- n 6) "s")) (format "%06d" i)))
+            nv (quot P 2)
+            Sv (- (quot B nv) 8)
+            nm (quot P 3)
+            Sm (- (quot B nm) 12)
+            Sg (- (quot 1040000 1900) 8)
+            rows (assoc her-act :facts (mapv (fn [r] {:e (keyword (str "n" r)) :k :t :v (into #{} (map (fn [i] [(alike Sg i)])) (range 1900))})
+                                             (range 17)))
+            middle (fn [f]
+                     (f)
+                     (let [runs (mapv (fn [_] (ms-of f)) (range 3))]
+                       [(nth (sort (map first runs)) 1) runs]))
             things [[(str "a set of " n " whole numbers of " NB " bits")
                      (one (into #{} (map (fn [i] (.add (.shiftLeft BigInteger/ONE (int (dec NB))) (BigInteger/valueOf (inc (* 2 i)))))) (range n)))]
                     [(str "a set of " n " decimals of " NB " bits that end in 64 zeros")
                      (one (into #{} (map (fn [i] (BigDecimal. (.multiply ten-64 (.add (.shiftLeft BigInteger/ONE (int (- NB 215))) (BigInteger/valueOf (inc (* 10 i)))))))) (range n)))]
                     [(str "a string of " B " letters") (one (apply str (repeat B "b")))]
                     [(str "a set of " P " strings of " S " letters alike but for their last six")
-                     (one (into #{} (map (fn [i] (str (apply str (repeat (- S 6) "s")) (format "%06d" i)))) (range P)))]]]
-        (mapv (fn [[what thing]]
-                (through-the-door thing)
-                (let [runs (mapv (fn [_] (ms-of #(through-the-door thing))) (range 3))
-                      ms (nth (sort (map first runs)) 1)]
-                  (shown what "went through the door in" (format "%.1f" ms) "ms, the middle of"
-                         (pr-str (mapv #(Double/parseDouble (format "%.1f" (first %))) runs)) "; the bound" bound-ms "ms")
-                  [(word-of (second (first runs))) (< ms bound-ms)]))
-              things)))
-    (vec (repeat 4 [:appended true]))]
+                     (one (into #{} (map (fn [i] (alike S i))) (range P)))]
+                    [(str "a set of " nv " vectors, each of one string of " Sv " letters alike but for the last six")
+                     (one (into #{} (map (fn [i] [(alike Sv i)])) (range nv)))]
+                    [(str "a map of " nm " keys, each a vector of one string of " Sm " letters alike but for the last six, to 1")
+                     (one (into {} (map (fn [i] [[(alike Sm i)] 1])) (range nm)))]
+                    [(str "17 rows, each a set of 1900 vectors of one string of " Sg " letters alike but for the last six")
+                     rows]]
+            timed (mapv (fn [[what thing]]
+                          (let [[ms runs] (middle #(through-the-door thing))]
+                            (shown what "went through the door in" (format "%.1f" ms) "ms, the middle of"
+                                   (pr-str (mapv #(Double/parseDouble (format "%.1f" (first %))) runs)) "; the bound" bound-ms "ms")
+                            [(word-of (second (first runs))) (< ms bound-ms)]))
+                        things)
+            record (:thing (through-the-door rows))
+            [gate-ms gate-runs] (middle #(declaration/check record))]
+        (shown "the gate's check of the record of the 17 rows took" (format "%.1f" gate-ms) "ms, the middle of"
+               (pr-str (mapv #(Double/parseDouble (format "%.1f" (first %))) gate-runs)) "; the bound" bound-ms "ms")
+        (conj timed [(if (contains? (second (first gate-runs)) :ok) :ok (second (first gate-runs))) (< gate-ms bound-ms)])))
+    (conj (vec (repeat 7 [:appended true])) [:ok true])]
 
    ["The bytes that the ceilings count are never fewer than the bytes of the thing's one text, so a thing within the bytes ceiling has a text within it: with the ceiling set one byte below the text, each of these is over it. A double, written in up to 24 characters, and 64 doubles of 24 characters each, more than the spaces and brackets that the walk counts beside them, so a double counted 23 fails here; a decimal, counted by its digits before its zeros go; a big whole number; a text of quotes and new lines, each written as two; false; a keyword of letters of three bytes; a map, a set and a vector; a ratio and a symbol, which the text writes as #other and the name of their class."
     (fn []
