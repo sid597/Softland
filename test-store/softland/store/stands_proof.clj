@@ -613,7 +613,10 @@
 
 (def extra
   {:holds "What a party holds on a part is what her standing permissions on it hold, and all of it on every part for an owner."
-   :two-ids "The form with two ids reads as the form with one: it comes from what it is lent from when it is lent, else from what it was given from, and hangs exactly when it is lent."})
+   :two-ids "The form with two ids reads as the form with one: it comes from what it is lent from when it is lent, else from what it was given from, and hangs exactly when it is lent."
+   :exact "A cover of one exact act lets that act through once: the act uses it up, and a second act under it is refused (laws 26, 29)."
+   :everyone "Only an owner gives to everyone, from her ownership; everyone holds only a give, nothing is lent from it, and what it holds reaches persons alone (laws 24, 25)."
+   :sees "A permission is seen by its holder, its giver while what she gave from stands, a lender above while her lend stands, and an owner (law 28)."})
 
 (def ^:private all {:see true :write true :give #{:see :write :give}})
 (def ^:private nothing {:see false :write false :give #{}})
@@ -640,6 +643,64 @@
     {:id 3 :from 8 :hangs? true}]
    ["given and lent from two ids: it hangs on the lent one" #(stands/from-two-ids {:id 4 :given-from 9 :lent-from 8})
     {:id 4 :from 8 :hangs? true}]])
+
+;; run 5, round 1: the exact cover used up (laws 26, 29), everyone (law 24),
+;; and who may see a permission (law 28, K175, K267)
+
+(def ^:private o101 {:id 101 :kind :ownership :holder A :place [:part 5]})
+
+(def ^:private exact-cases
+  (let [ln {:id 2 :kind :lent :holder ag9 :place [:part 5] :from 101 :hangs? true :given-by A
+            :holds {:part 5 :write true :exact :d1}}
+        gv {:id 3 :kind :given :holder B :place [:part 5] :from 101 :hangs? false :given-by A
+            :holds {:part 5 :see true :write true :give #{:write} :exact :d1}}
+        l4 {:id 4 :kind :lent :holder ag9 :place [:part 5] :from 3 :hangs? true :given-by B
+            :holds {:part 5 :write true :exact :d1}}
+        s {:started [o101 ln] :ended #{}}
+        act {:who ag9 :stands [2] :src 2 :digest :d1}]
+    [["the act a cover of one exact act names is let through" #(stands/may-write s act 5) {:answer :yes}]
+     ["it uses the cover up" #(stands/used-by s act 5) [2]]
+     ["another act uses nothing" #(stands/used-by s (assoc act :digest :d2) 5) []]
+     ["a second act under the used cover is refused"
+      #(stands/may-write (assoc s :ended #{2}) act 5) {:answer :no :why :names-what-does-not-stand}]
+     ["a cover above it on the same act is used too"
+      #(stands/used-by {:started [o101 gv l4] :ended #{}} {:who ag9 :stands [4] :srcs [4] :digest :d1} 5) [4 3]]
+     ["a part-wide cover is not used"
+      #(stands/used-by {:started [o101 (assoc ln :holds {:part 5 :write true})] :ended #{}} act 5) []]]))
+
+(def ^:private everyone-cases
+  (let [all-give {:id 600 :kind :given :holder :anyone :place [:part 5] :from 101 :hangs? false
+                  :given-by A :holds {:part 5 :see true}}
+        g4 {:id 4 :kind :given :holder B :place [:part 5] :from 101 :hangs? false :given-by A
+            :holds {:part 5 :see true :write true :give #{:see :write :give}}}
+        a5 (assoc all-give :id 5 :holds {:part 5 :see true :write true :give #{:see :write :give}})]
+    [["an owner gives to everyone from her ownership"
+      #(stands/may-start {:started [o101] :ended #{}} {:who A :stands [101]} all-give) {:answer :yes}]
+     ["the right to give does not reach everyone"
+      #(stands/may-start {:started [o101 g4] :ended #{}} {:who B :stands [4]} (assoc all-give :from 4 :given-by B))
+      {:answer :no :why :only-an-owner-gives-to-everyone}]
+     ["nothing is lent to everyone"
+      #(stands/may-start {:started [o101] :ended #{}} {:who A :stands [101]} (assoc all-give :kind :lent :hangs? true))
+      {:answer :no :why :everyone-holds-only-a-give}]
+     ["nothing is lent from what everyone holds"
+      #(stands/may-start {:started [o101 a5] :ended #{}} {:who C :stands [5]}
+                         {:id 600 :kind :lent :holder ag9 :place [:part 5] :from 5 :hangs? true :given-by C :holds {:part 5 :see true}})
+      {:answer :no :why :lent-from-what-everyone-holds}]
+     ["a person holds what everyone holds" #(stands/holds {:started [o101 a5] :ended #{}} C 5) all]
+     ["an agent does not" #(stands/holds {:started [o101 a5] :ended #{}} ag9 5) nothing]]))
+
+(def ^:private sees-cases
+  (let [g6 {:id 6 :kind :given :holder B :place [:part 5] :from 101 :hangs? false :given-by A :holds {:part 5 :see true :give #{:see}}}
+        l7 {:id 7 :kind :lent :holder C :place [:part 5] :from 6 :hangs? true :given-by B :holds {:part 5 :see true :give #{:see}}}
+        l8 {:id 8 :kind :lent :holder D :place [:part 5] :from 7 :hangs? true :given-by C :holds {:part 5 :see true}}
+        s {:started [o101 g6 l7 l8] :ended #{}}]
+    [["a lender above sees what she lent while her lend stands" #(stands/sees-item? s C 8) true]
+     ["and not once it has ended" #(stands/sees-item? (assoc s :ended #{7}) C 8) false]
+     ["its holder sees it" #(stands/sees-item? s D 8) true]
+     ["an owner sees it" #(stands/sees-item? s A 8) true]
+     ["someone else does not" #(stands/sees-item? s E 8) false]
+     ["by an act, the giver sees it only naming what she gave from"
+      #(vector (stands/sees-item? s {:who B :stands []} 7) (stands/sees-item? s {:who B :stands [6]} 7)) [false true]]]))
 
 (defn- check-cases [cases]
   (some (fn [[what f expected]]
@@ -768,7 +829,8 @@
                                    (println (if found "FAILED" "PASSED") (extra k))
                                    (when found (println "       found:" (pr-str found)))
                                    (nil? found))))
-                          [[:holds holds-cases] [:two-ids two-id-cases]])
+                          [[:holds holds-cases] [:two-ids two-id-cases] [:exact exact-cases]
+                           [:everyone everyone-cases] [:sees sees-cases]])
                     (into (map red) (range 1 13)))
         failed (count (remove true? results))]
     (println (if (zero? failed) "All held." (str failed " failed.")))

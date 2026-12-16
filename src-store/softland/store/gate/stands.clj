@@ -28,6 +28,8 @@
   cannot make it go round or run long."
   32)
 
+(declare held-by?)
+
 (def defaults
   "What the laws leave open, as inputs of every function here, with the
   value each takes when the caller names none. None of them is decided."
@@ -38,16 +40,19 @@
    ;; law 52 calls both a default of one owner, law 28 says them as a rule.
    ;; An entry that is false answers :needs-owners-voices.
    :one-owner-may {:give true :end-ordinary true}
-   ;; whether a holder covers a party: everyone as a holder (`:anyone`,
-   ;; `:anyone-signed-in`) is in a ruling of 26 to 28 November, in no law
-   :covered-by?   =
+   ;; whether a holder covers a party (law 24, the core's `Item.heldBy`):
+   ;; her own, or for a person what everyone (`:anyone`, `:anyone-signed-in`)
+   ;; holds; agents, runs and stored reactions only borrow (law 25)
+   :covered-by?   (fn [holder party] (held-by? holder party))
    ;; whether an agent or a run is the person's own: law 60 reads it from
    ;; the base's "agent n is person p", which the caller gives; with none
    ;; given, none is hers
    :own-agent?    (constantly false)
    ;; law 55: in a draft lane, the ids of the base the act stands on, which
    ;; the lane has not started (the machine's `outside`); the caller gives
-   ;; them, and outside a draft there are none
+   ;; them, only those whose lend in the base still stands (K294, law 25:
+   ;; it falls when a lender ends), and outside a draft there are none. They
+   ;; carry write and no see (K317, laws 29, 55)
    :outside       #{}})
 
 (defn- inputs
@@ -90,6 +95,13 @@
   (and (keyword? p) (nil? (namespace p)) (boolean (re-matches #"reaction\..+" (name p)))))
 
 (defn- actor? [p] (or (person? p) (borrower? p)))
+
+(defn- held-by?
+  "An item's holder covers the party (law 24, the core's `Item.heldBy`): her
+  own, or, for a person, one everyone holds. Agents, runs and stored
+  reactions only borrow (law 25), so a give to everyone does not reach them."
+  [holder party]
+  (or (= holder party) (and (everyone? holder) (person? party))))
 
 (defn- holder? [p] (or (actor? p) (everyone? p)))
 
@@ -208,13 +220,18 @@
   as standing on. A bare party is an act that names nothing. When the caller
   gives them: `:content`, what the act says (a voice of another counts only
   if it names this), `:digest`, the act's digest (a right on one exact act
-  lets only that act through, law 29), `:src`, the id its write stands on."
+  lets only that act through, law 29), `:src`, the id its write stands on,
+  `:srcs`, the ids each of its writes stands on (`used-by`), `:replaces`, the
+  row its write replaces (law 39), `:ends`, the ids it ends by name."
   [x]
   (if (map? x)
     (cond-> {:who (:who x) :stands (if (coll? (:stands x)) (vec (:stands x)) [])}
       (contains? x :content) (assoc :content (:content x))
       (contains? x :digest) (assoc :digest (:digest x))
-      (contains? x :src) (assoc :src (:src x)))
+      (contains? x :src) (assoc :src (:src x))
+      (coll? (:srcs x)) (assoc :srcs (vec (:srcs x)))
+      (some? (:replaces x)) (assoc :replaces (:replaces x))
+      (coll? (:ends x)) (assoc :ends (vec (:ends x))))
     {:who x :stands []}))
 
 (defn- covers? [ctx holder party] (boolean ((:covered-by? (:o ctx)) holder party)))
@@ -385,8 +402,47 @@
      (cond
        (not (actor? (:who act))) {:answer :no :why :sender-cannot-act}
        (names-why ctx act) {:answer :no :why (names-why ctx act)}
+       ;; K295, K317 (laws 29, 39, 55): a write that replaces a row needs
+       ;; see of the part from what it names; a draft's base ids carry none
+       (and (contains? act :replaces)
+            (not (some #(and (#{:ownership :given :lent} (:kind %))
+                             (or (= :ownership (:kind %)) (= pl (right-place %)))
+                             (sees-part? (right-now ctx % pl)))
+                       (stood ctx act))))
+       {:answer :no :why :replaces-unseen}
        (some writes? ids) {:answer :yes}
        :else {:answer :no :why :no-write-here}))))
+
+(defn used-by
+  "What a taken act uses up, which the record ends with it (laws 26, 29; the
+  core's `usedBy`, D7): a cover of one exact act lets that act through once.
+  For each write of the act (`:srcs`, or `:src`; a give, lend, release, hand
+  or narrowing made from a cover is not its use), the right it stands on,
+  among the ids the act names, when that right now covers one exact act and
+  reaches this act (`:digest`); and each right above it in its chain of
+  lends whose own cover now is that act. Ids the act ends by name (`:ends`)
+  and ids already ended are left out. A voice used up (law 53) is not B's.
+  A second act under a used cover then names what does not stand."
+  ([seen act part] (used-by seen act part {}))
+  ([seen act part opts]
+   (let [ctx (context seen opts)
+         act (act-in act)
+         pl [:part part]
+         srcs (filter (set (:stands act)) (or (:srcs act) (when (contains? act :src) [(:src act)])))
+         on-pl (fn [x] (and x (#{:ownership :given :lent} (:kind x))
+                            (or (= :ownership (:kind x)) (= pl (right-place x)))))
+         used (mapcat (fn [i]
+                        (let [it (get (:idx ctx) i)]
+                          (when (on-pl it)
+                            (let [r (right-now ctx it pl)]
+                              (when (and (some? (:exact r)) (reaches? r (:digest act)))
+                                (cons i (filter (fn [j]
+                                                  (let [x (get (:idx ctx) j)]
+                                                    (and (on-pl x) (not= :ownership (:kind x))
+                                                         (= (:exact r) (:exact (right-now ctx x pl))))))
+                                                (rest (:ids (climb ctx i))))))))))
+                      srcs)]
+     (vec (distinct (remove #(or (some #{%} (:ends act)) (ended-in? ctx %)) used))))))
 
 (defn- stood
   "The items the act names that its sender holds (law 59): her standing,
@@ -421,7 +477,10 @@
                    (not (and (map? (:holds it)) (contains? (:holds it) :names)
                              (= (:content act) (:names (:holds it))))))
               :names-what-is-not-there
+              ;; what everyone holds passes here for any sender, as the
+              ;; core's `liveWith`; whether it is hers is `stood`'s (law 24)
               (and (not (#{:ownerstate :voice} (:kind it)))
+                   (not (everyone? (:holder it)))
                    (not (covers? ctx (:holder it) who))) :names-what-is-not-there)))
         stands))
 
@@ -429,6 +488,72 @@
   "She names a standing ownership of her own (laws 28, 59)."
   [ctx act]
   (boolean (some #(and (= :ownership (:kind %)) (stands-in? ctx (:id %))) (stood ctx act))))
+
+;; ------------------------------------------------------- who may see an item
+
+(defn- may-see-part?
+  "A party may see a part now (law 35; the core's `maySee`): she, or
+  everyone, holds a standing right that sees the part whole."
+  [ctx who pl]
+  (boolean (some #(and (or (= who (:holder %)) (everyone? (:holder %)))
+                       (#{:ownership :given :lent} (:kind %))
+                       (or (= :ownership (:kind %)) (= pl (right-place %)))
+                       (stands-in? ctx (:id %))
+                       (sees-part? (right-now ctx % pl)))
+                 (vals (:idx ctx)))))
+
+(defn- person-place
+  "The person a place of a person's record names (`[:person p]`), or nil.
+  Missing shape: no page of B writes this place; this is its assumed form."
+  [pl]
+  (when (and (vector? pl) (= 2 (count pl)) (= :person (first pl))) (second pl)))
+
+(defn sees-item?
+  "Who may see an item (laws 28, 35, 36; K175, K267): an owner sees all; a
+  holder her own (what everyone holds, everyone); a permission, the same
+  four that may end it, its owners apart: its giver while the permission
+  she gave it from stands, and a lender above it while her own lend stands
+  (law 25); a row or any other item of a part, who may see the part; a
+  person's record, that person; a hand, its holder and the owners (law 22).
+  Given an act (`{:who :stands}`) instead of a bare party, only the ids it
+  names are read (law 59, the core's `namesSee`)."
+  ([seen party id] (sees-item? seen party id {}))
+  ([seen party id opts]
+   (let [ctx (context seen opts)
+         it (get (:idx ctx) id)
+         act (when (map? party) (act-in party))
+         who (if act (:who act) party)
+         named? (fn [j] (or (nil? act) (some #{j} (:stands act))))
+         mine (when act (set (map :id (stood ctx act))))]
+     (boolean
+      (and it
+           (or (if act
+                 (owner? ctx act)
+                 (some #(and (= :ownership (:kind %)) (= who (:holder %)) (stands-in? ctx (:id %)))
+                       (vals (:idx ctx))))
+               (= who (:holder it)) (everyone? (:holder it))
+               (if (#{:given :lent :release} (:kind it))
+                 (or (and (not (:hangs? it)) (some? (:from it)) (named? (:from it))
+                          ;; by the act, what she gave from may be one everyone
+                          ;; holds (the core's `namesSee`); as a party, her own
+                          (when-let [g (get (:idx ctx) (:from it))]
+                            (if act (covers? ctx (:holder g) who) (= who (:holder g))))
+                          (stands-in? ctx (:from it)))
+                     (some #(and (named? %)
+                                 (= who (:holder (get (:idx ctx) %)))
+                                 (stands-in? ctx %))
+                           (rest (:ids (climb ctx id)))))
+                 (let [pl (:place it)]
+                   (cond
+                     (and (vector? pl) (= :part (first pl)))
+                     (if act
+                       (some #(and (contains? mine (:id %)) (#{:ownership :given :lent} (:kind %))
+                                   (or (= :ownership (:kind %)) (= pl (right-place %)))
+                                   (sees-part? (right-now ctx % pl)))
+                             (stood ctx act))
+                       (may-see-part? ctx who pl))
+                     (person-place pl) (= who (person-place pl))
+                     :else (not= :hand (:kind it)))))))))))
 
 ;; ------------------------------------------------------------------ starting
 
@@ -469,6 +594,9 @@
    [:names-why            (fn [f] (nil? (names-why (:ctx f) (:act f))))]
    ;; law 23: `:system` holds nothing
    [:cannot-hold          (fn [f] (holder? (:holder f)))]
+   ;; law 24 (D6): everyone holds a give and nothing else; nothing is lent
+   ;; to it, and a release is to a stored reaction
+   [:everyone-holds-only-a-give (fn [f] (or (not (everyone? (:holder f))) (= :given (:kind f))))]
    ;; law 26: it keeps the name of who gave it
    [:given-by-not-sender  (fn [f] (= (:given-by (:start f)) (:sender f)))]
    ;; law 24: nobody raises her own standing. A give to herself would; a lend
@@ -482,6 +610,16 @@
    ;; law 24: a permission comes only from someone who holds it
    [:source-not-hers      (fn [f] (covers? (:ctx f) (:holder (:src f)) (:sender f)))]
    [:source-does-not-stand (fn [f] (stands-in? (:ctx f) (:id (:src f))))]
+   ;; law 24 (D6): giving to everyone is apart from the right to give; until
+   ;; a permission can carry it, only an owner gives to everyone, from her
+   ;; own ownership
+   [:only-an-owner-gives-to-everyone
+    (fn [f] (or (not (everyone? (:holder f)))
+                (and (= :ownership (:kind (:src f))) (= (:sender f) (:holder (:src f))))))]
+   ;; law 25 (D6): nothing is lent from what everyone holds (its borrowers
+   ;; would share one root)
+   [:lent-from-what-everyone-holds
+    (fn [f] (or (= :given (:kind f)) (not (everyone? (:holder (:src f))))))]
    ;; law 29: rights are per part; an ownership reaches every part. The
    ;; right passed is on the part the act sits in, and so is its source's.
    ;; (C2) the lend of a hand sits where its source sits
