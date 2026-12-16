@@ -172,7 +172,9 @@ def heavyA (t : Nat) (v : List Id) : Act :=
   (endOf 662 (me 4) .policy [660]) == 0
 -- the close, an owner act, a voice for a close and the end of a sign-in way
 -- are not
-#guard [cl [], raiseT 110 [], voice 351 1 101 (cl []) (some 100)].all
+-- edition 4 (D4), law 20: a voice is at level 0, whatever it is for
+#guard levelAt Table.v3 lane3 {} (voice 351 1 101 (cl []) (some 100)) == 0 &&
+  [cl [], raiseT 110 []].all
   (fun a => levelAt .v3 lane3 {} a == 1)
 #guard levelAt .v3 aBase3 {} (endWay []) == 1
 
@@ -417,7 +419,8 @@ def makeTimed (id : Id) (s : Sender) (owner : Nat) (timer : Option Nat) : Act :=
 -- (law 20, Q15); a voice for adding an owner is refused by close
 #guard (verdicts .v3 b0 lane3 (hClosed ++ passTwo (setTimer 5))).drop 6 == [T, T, T]
 #guard (verdicts .v3 b0 lane3 (hClosed ++
-  [voice 811 1 101 (addOwner 4 false []) (some 100)])).getLast? == some (R .close)
+  -- edition 4 (D4), law 20: "A closed lane takes any voice"
+  [voice 811 1 101 (addOwner 4 false []) (some 100)])).getLast? == some T
 
 -- onlyTheMakingOfALaneIsJudgedByThePolicy: a cap of 0 and a global rule that
 -- refuses every row move no verdict on the fixed path
@@ -752,7 +755,8 @@ def vEmptyR : Act :=
                  payload := .names emptyCR none, src := some S, hangs := true }],
     standsOn := [S] }
 def endsGhostR : Act := endOf (pers 1) 71 .fixed [mid (pers 1) 999] []
-#guard vEmptyR.level Table.v5 [] == 1 && emptyCR.ends.isEmpty &&
+-- edition 4 (D4), law 20: a voice is at level 0
+#guard vEmptyR.level Table.v5 [] == 0 && emptyCR.ends.isEmpty &&
   endsGhostR.level Table.v5 [] == 1 && (find ([] : List Item) (mid (pers 1) 999)).isNone
 #guard
   let s := (lineOf Table.v5 (hO ++ [vc 1 40 S (cl 41 X1 []) X1])).state

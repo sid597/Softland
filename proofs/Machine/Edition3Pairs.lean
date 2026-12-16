@@ -563,7 +563,9 @@ def x293Closed : List Act :=
 def x293VEnd : Act := voice 371 1 101 (endOf 372 (me 1) .fixed [100]) (some 100)
 
 -- Red (c): a closed lane does not take a voice to end the owner state.
-def k293cRed : Bool := judge .v3 b0 (stateOf x293Closed) x293VEnd != .taken
+-- Edition 4 (D4), law 20 at its sixth pass: "A closed lane takes any voice";
+-- the act it is for is judged when it lands.
+def k293cRed : Bool := judge .v3 b0 (stateOf x293Closed) x293VEnd == .taken
 #guard k293cRed
 
 -- Twin (c): the lane closes, and before it closes it takes that voice.
@@ -1390,10 +1392,12 @@ def rVoiceEmpty : Act :=
 
 -- Red: a closed lane takes no narrowing, and no voice for an end of an id
 -- that is not there or for an act that does nothing.
+-- Edition 4 (D4), law 20 at its sixth pass: a closed lane takes "the ending or
+-- the narrowing of a permission" and any voice.
 def readNeon12Red : Bool :=
-  judge .v3 b0 (stateOf ([g1] ++ x293Closed)) x293Nar != .taken &&
-  judge .v3 b0 (stateOf x293Closed) rVoiceEndMissing != .taken &&
-  judge .v3 b0 (stateOf x293Closed) rVoiceEmpty != .taken
+  judge .v3 b0 (stateOf ([g1] ++ x293Closed)) x293Nar == .taken &&
+  judge .v3 b0 (stateOf x293Closed) rVoiceEndMissing == .taken &&
+  judge .v3 b0 (stateOf x293Closed) rVoiceEmpty == .taken
 #guard readNeon12Red
 
 -- Twin: in the open lane the narrowing is taken; the closed lane takes a

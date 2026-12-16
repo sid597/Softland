@@ -395,7 +395,7 @@ def causeRowAct : Act :=
   let i : ActId := .picked (.person 1) 0 43
   { id := i, sender := pers 1, place := .part 5,
     starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .person 1,
-                 payload := .body (.row (.value 77) none none), slot := some (1, 1), src := some s1G }],
+                 payload := .body (.row (.value 77) none), slot := some (1, 1), src := some s1G }],
     standsOn := [s1G] }
 def giveRel7 : Act :=
   { id := .picked (.person 1) 0 40, sender := pers 1, place := .part 5,
@@ -426,7 +426,7 @@ def exfilAct : Act :=
   { id := i, sender := { who := .reaction 7, verifier := 0 }, place := .part 6,
     cause := some { act := causeRowAct.id, place := some (.part 5), depth := 1 },
     starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .reaction 7,
-                 payload := .body (.row (.value 77) none none), slot := some (1, 1),
+                 payload := .body (.row (.value 77) none), slot := some (1, 1),
                  src := some lend7P6Id }],
     standsOn := [lend7P6Id, rel7Id] }
 

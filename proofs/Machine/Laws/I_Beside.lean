@@ -33,7 +33,7 @@ def readingBytesNeedsSee : Prop :=
       hold ∉ w.line.state.ended ∧
       ∃ r row, it.src = some r ∧ find w.line.state.started r = some row ∧
         row.kind = .row ∧ row.place = it.place ∧
-        (∃ v d bo, row.payload = .body (.row v (some d) bo)) ∧
+        (∃ v d, row.payload = .body (.row v (some d))) ∧
         maySee w.line.state who row.place = true) ∧
     -- and she who may see reads what is kept (neon 2, 72)
     (∀ it, find w.line.state.started hold = some it → maySee w.line.state who it.place = true →
@@ -62,7 +62,7 @@ def aHoldIsMadeOnlyByUploading : Prop :=
     judge Table.v5 b l.state a = .taken →
     ∀ st ∈ (Table.v5.idsOf a).starts, st.kind = .hold →
       ∃ row ∈ (Table.v5.idsOf a).starts, row.kind = .row ∧ st.src = some row.id ∧
-        (∃ v d bo, row.payload = .body (.row v (some d) bo)) ∧
+        (∃ v d, row.payload = .body (.row v (some d))) ∧
         st.holder.isPerson = true ∧
         (a.sender.who.isPerson = true → st.holder = a.sender.who) ∧
         (a.sender.who.isPerson = false →
@@ -95,7 +95,7 @@ def bytesAreKeptOnlyForATakenUpload : Prop :=
         ∃ st ∈ (t.idsOf x.1).starts, st.kind = .hold ∧ st.id = b.1 ∧
           (t = Table.v5 →
             ∃ row ∈ (t.idsOf x.1).starts, row.kind = .row ∧ st.src = some row.id ∧
-              ∃ v d bo, row.payload = .body (.row v (some d) bo))))
+              ∃ v d, row.payload = .body (.row v (some d)))))
 
 /-- Law 47. "Erasing one hold never removes another, in another part or in
 another lane", and an erased hold's bytes are gone. The bytes of a hold that

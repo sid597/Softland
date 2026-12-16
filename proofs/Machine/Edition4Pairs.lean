@@ -112,8 +112,9 @@ that is not made yet. -/
 def dep (p : Nat) (key : Option Nat := none) : Sender :=
   { who := .person p, key := key, deploy := true }
 
-/-- The base before any act: nothing. -/
-def emptyBase : State := {}
+/-- The base before any act: nothing, in a line that says it is the base
+(edition 4's shape, D2: `State.line`). -/
+def emptyBase : State := { line := .base }
 
 /-- Person `p`'s key `k` in her own record, act `n` of sender `s`. -/
 def keyAct (s : Sender) (p n k : Nat) : Act :=
@@ -172,7 +173,8 @@ def oldStart : State := State.base3 [seat1] 1 os1Id [] [(mk (me 1) 91, 1, 11)] [
 /-- 0 (compiles on edition 3). The empty base is the base: with nothing in it
 yet, the line where lanes are made by an act. Edition 3 reads it as a lane
 that is not made yet (`unmade`, with `lanesAreMade`). -/
-def roadB0Red : Bool := inBase .v5 emptyBase.started && inBase .v3 emptyBase.started
+def roadB0Red : Bool :=
+  inBase .v5 emptyBase.started emptyBase.line && inBase .v3 emptyBase.started emptyBase.line
 #guard roadB0Red
 
 /-- Twin of 0: the old start is the base, and a lane is not. -/
@@ -475,5 +477,107 @@ def k340Twin : Bool :=
   verdicts .v3 b0 lane3 [g1, k340Lim, rowIn 520 (me 4) 5 301 1, rowIn 522 (me 4) 5 301 2] ==
     [T, T, T, R .limit]
 #guard k340Twin
+
+/-! ## Added by the mend (stage 1), on the runner's word
+
+Each was written first in `proofs/.lake/scratch/mend5/Guards.lean` and seen
+red on edition 3 (twins true) before the core changed: D7's voice (the map's
+item 2), D10 (K344), D12 (K336), D14 (K349). -/
+
+/-! ### D7, the voice (law 53): "A voice is used up by the one act it lets
+through". One owner alone, T of 1, in the base; the act under the pick 660,
+then the same content under the pick 661 on the same voice. -/
+
+def m5Base : State := State.base3 [⟨101, 1, 1⟩] 1 100 [(90, 7)] [(91, 1, 11)] [(94, 1)]
+def m5pid (v : Nat) : ActId := .picked (.person 1) 0 v
+def m5Hand (v : Nat) (voices : List Id) : Act :=
+  { id := m5pid v, sender := me 1, place := .policy,
+    starts := [{ id := ⟨m5pid v, 0⟩, kind := .hand, holder := .person 4,
+                 payload := .body (.piece .cap) }],
+    standsOn := voices }
+def m5Voice (n : Nat) (target : Act) : Act :=
+  { id := m5pid n, sender := me 1 7 (some 11), place := .fixed,
+    starts := [{ id := ⟨m5pid n, 0⟩, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf target) (some 100), src := some 101, hangs := true }],
+    standsOn := [101] }
+def m5VoiceHist : List Act :=
+  [m5Voice 650 (m5Hand 660 []), m5Hand 660 [⟨m5pid 650, 0⟩], m5Hand 661 [⟨m5pid 650, 0⟩]]
+
+def d7VoiceRed : Bool := endsRefused (runBase .v5 m5Base m5VoiceHist).1.verdicts
+#guard d7VoiceRed
+def d7VoiceTwin : Bool := allTaken (runBase .v5 m5Base (m5VoiceHist.take 2)).1.verdicts
+#guard d7VoiceTwin
+
+/-! ### D10 (law 5): "It stamps only a base point that exists". Two keys of
+person 1, each a new point: kept at points 0 and 1. -/
+
+def m5Key (n k : Nat) : Act :=
+  { id := m5pid n, sender := me 1 7 (some 11), place := .person 1,
+    starts := [{ id := ⟨m5pid n, 0⟩, kind := .key, holder := .person 1, payload := .body (.num k) }] }
+def m5Keys : List Act := [m5Key 670 12, m5Key 671 13]
+
+def d10Red : Bool :=
+  allTaken (runBase .v5 m5Base m5Keys).1.verdicts &&
+  (runBase .v5 m5Base m5Keys).1.record.map (·.point.base) == [0, 1]
+#guard d10Red
+def d10Twin : Bool := (runBase .v5 m5Base m5Keys).2.length == 3
+#guard d10Twin
+
+/-! ### D12 (law 40): an act's receipt is read "by its sender, the lane's
+owners and, for an agent's act, the person whose agent it is, and by nobody
+else". D lends write to a stored reaction, which writes; D does not read the
+reaction's receipt. -/
+
+def m5LendR : Act := lend 302 (me 4) 301 (.reaction 1) ⟨5, false, true, false⟩
+def m5Cause : Act := row 520 (me 4) 5 301 1
+def m5React : Act :=
+  { id := .caused (.reaction 1) (own (me 4) 520), sender := reaction 1, place := .part 5,
+    cause := some ⟨own (me 4) 520, some (.part 5), 1⟩,
+    starts := [{ id := 530, kind := .row, holder := .reaction 1,
+                 payload := .body (.row (.value 2)), slot := some (1, 2), src := some 302 }],
+    standsOn := [302] }
+def m5RLine : Line := run .v3 b0 lane3 [g1, m5LendR, m5Cause, m5React]
+
+def d12Red : Bool :=
+  allTaken m5RLine.verdicts &&
+  !(m5RLine.seenBy 4).receipts.any (·.act.sender.who == .reaction 1) &&
+  !(m5RLine.seenByParty (.person 4)).receipts.any (·.act.sender.who == .reaction 1)
+#guard d12Red
+def d12Twin : Bool :=
+  (m5RLine.seenBy 1).receipts.any (·.act.sender.who == .reaction 1) &&
+  (m5RLine.seenByParty (.reaction 1)).receipts.any (·.act.sender.who == .reaction 1) &&
+  (m5RLine.seenBy 4).receipts.any (·.act.id == own (me 4) 520)
+#guard d12Twin
+
+/-! ### D14 (law 21): "Any taken act of hers on the fixed path stops the
+clock": an agent's voice held by her is not an act of hers (the arbiter's
+hand-made lane, voices lent). -/
+
+def m5VlLane : State :=
+  { started := threeOwners.map Item.ownership ++
+      [{ id := 100, kind := .ownerState, holder := .system,
+         payload := .body (.owners { seats := threeOwners, T := 2, timer := some 10,
+                                     voiceLent := true }),
+         slot := some (0, 0), place := .fixed },
+       { id := 200, kind := .lane, holder := .system, payload := .body .none, place := .fixed },
+       { id := 400, kind := .lent, holder := .agent 9, payload := .body .none,
+         place := .fixed, src := some 101, hangs := true }] }
+def m5AgentVoice : Act :=
+  { id := own (agent 9) 811, sender := agent 9, place := .fixed,
+    starts := [{ id := 811, kind := .voice, holder := .person 1,
+                 payload := .names (contentOf (close 41 (me 1) (some 100))) (some 100),
+                 src := some 101, hangs := true }],
+    standsOn := [400] }
+def m5After : Line := run .v3 b0 m5VlLane [challenge 360 2 102 1, m5AgentVoice]
+def m5Hers : Line := run .v3 b0 m5VlLane [challenge 360 2 102 1, here 361 1 101]
+
+def d14Red : Bool :=
+  allTaken m5After.verdicts &&
+  timedOut .v3 m5After.state.started m5After.state.sent (some 10) { time := 20 } 1
+#guard d14Red
+def d14Twin : Bool :=
+  allTaken m5Hers.verdicts &&
+  !timedOut .v3 m5Hers.state.started m5Hers.state.sent (some 10) { time := 20 } 1
+#guard d14Twin
 
 end Machine.Edition4Pairs

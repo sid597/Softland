@@ -134,7 +134,7 @@ every row value (they read no state). -/
 def aRowHasThreeStates : Prop :=
   (∀ (b : BaseRecord) (l : Line) (a : Act), nextActAt Table.v5 b l a →
     judge Table.v5 b l.state a = .taken →
-    ∀ st ∈ a.starts, st.kind = .row → ∃ v d bo, st.payload = .body (.row v d bo)) ∧
+    ∀ st ∈ a.starts, st.kind = .row → ∃ v d, st.payload = .body (.row v d)) ∧
   (∀ v : RowVal, (∃ n, v = .value n) ∨ v = .hide ∨ v = .inherit) ∧
   (∀ n m : Nat,
     (RowVal.over (.value m) (.value n)).shown = some m ∧
@@ -201,7 +201,7 @@ def aStaleWriteIsRefusedByDefault : Prop :=
     a.sender.who ≠ .system → a.sender.who.isReaction = false → a.cause = none →
     a.sender.verifier ∈ (policyFor b s a).ways →
     a.place = .part n → a.starts = [st] → a.ends = [] → a.standsOn = [it.id] →
-    st.kind = .row → st.payload = .body (.row v d bo) → st.slot.isSome = true →
+    st.kind = .row → st.payload = .body (.row v d) → st.slot.isSome = true →
     st.src = some it.id → st.hangs = false → st.replaces = some x →
     (∃ y, find s.started x = some y ∧ y.kind = .row ∧ y.place = a.place ∧ y.slot = st.slot) →
     (∀ y ∈ s.started, y.id ≠ itemId a.id 0) →
@@ -248,7 +248,7 @@ def aWriteThatNamesNoRowIsTaken : Prop :=
     a.sender.who ≠ .system → a.sender.who.isReaction = false → a.cause = none →
     a.sender.verifier ∈ (policyFor b s a).ways →
     a.place = .part n → a.starts = [st] → a.ends = [] → a.standsOn = [it.id] →
-    st.kind = .row → st.payload = .body (.row v d bo) → st.slot.isSome = true →
+    st.kind = .row → st.payload = .body (.row v d) → st.slot.isSome = true →
     st.src = some it.id → st.hangs = false → st.replaces = none →
     (∀ y ∈ s.started, y.id ≠ itemId a.id 0) →
     (∀ c, (policyFor b s a).cap = some c →
@@ -316,7 +316,7 @@ one exact act by its own payload or as it stands now: narrowed to one act, or
 a lend under a permission narrowed so (law 26; `coversExactNow`, break B1).
 Claimed for `Table.v5`. -/
 def theCodeDoesNotCheckBasedOn : Prop :=
-  ∀ (b : BaseRecord) (l : Line) (a : Act) (f : Id → Option Id),
+  ∀ (b : BaseRecord) (l : Line) (a : Act) (f : List (Id × Nat)),
     nextActAt Table.v5 b l a →
     (∀ i ∈ a.standsOn, (find l.state.started i).all (fun it =>
       it.kind != .voice && !givesExactRight it &&

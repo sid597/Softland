@@ -48,7 +48,9 @@ def hGiven : List Act := [g1, g5]
 -- after 301 is ended may not see 306, laws 28, 36)
 #guard verdicts .v3 b0 lane3 (hGiven ++ [endOf 313 (me 4) (.part 5) [306] [301]]) == [T, T, T]
 #guard verdicts .v3 b0 lane3 (hGiven ++ [endOf 313 (me 3) (.part 5) [306] [103]]) == [T, T, T]
-#guard verdicts .v3 b0 lane3 (hGiven ++ [endOf 313 (me 2) (.part 5) [306]]) == [T, T, R .backed]
+-- edition 4 (D13), law 59: naming no ownership, her standing as an owner is
+-- not read: refused as an id not hers, `.live`
+#guard verdicts .v3 b0 lane3 (hGiven ++ [endOf 313 (me 2) (.part 5) [306]]) == [T, T, R .live]
 #guard verdicts .v3 b0 lane3 (hGiven ++ [g2, endOf 313 (agent 9) (.part 5) [306] [302]]) ==
   [T, T, T, R .live]
 #guard verdicts .v3 b0 lane3 (hGiven ++ [endG, endOf 313 (me 4) (.part 5) [306] [301]]) ==
@@ -571,7 +573,7 @@ def draftWriteEnded : Act :=
   { id := .picked (.agent ⟨4, 9⟩) 0 681, sender := ag9, place := .part 5,
     stamp := { base := 3 },
     starts := [{ id := ⟨.picked (.agent ⟨4, 9⟩) 0 681, 0⟩, kind := .row,
-                 holder := .agent ⟨4, 9⟩, payload := .body (.row (.value 7) none none),
+                 holder := .agent ⟨4, 9⟩, payload := .body (.row (.value 7) none),
                  slot := some (1, 1), src := some lendMkId }],
     standsOn := [lendMkId] }
 #guard ok Table.v5 hDraftClash && allTaken lDC

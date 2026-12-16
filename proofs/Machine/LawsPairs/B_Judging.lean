@@ -20,7 +20,8 @@ open Machine.Pairs
 #guard aBase3.sound
 #guard (runBase .v3 aBase3 (passBase endWay ++ [late])).1 ==
   (runBase .v3 aBase3 (passBase endWay)).1.step .v3
-    [policyOf (runBase .v3 aBase3 (passBase endWay)).1.state] (late.atBasePoint 2)
+    -- edition 4 (D10), law 5: stamped at the newest point that exists
+    [policyOf (runBase .v3 aBase3 (passBase endWay)).1.state] (late.atBasePoint 1)
 #guard (runBase .v3 aBase3 (passBase endWay ++ [late])).1.verdicts.getLast? == some (R .backed)
 #guard base3 [late] == [T]
 
@@ -30,8 +31,8 @@ open Machine.Pairs
   [rowIn 502 (me 1 8) 5 101 2, rowIn 503 (me 1 8) 5 101 3 1 { base := 1 }] == [T, R .backed]
 -- `:system` signs in through no way, and writes no row: on A's ownership or on
 -- nothing, refused
-#guard verdicts .v3 b0 lane3 [{ rowIn 550 ⟨.system, 999, 0, none⟩ 5 101 1 with standsOn := [] },
-  { rowIn 551 ⟨.system, 999, 0, none⟩ 5 101 2 with id := .picked .system 0 551 }] ==
+#guard verdicts .v3 b0 lane3 [{ rowIn 550 ⟨.system, 999, 0, none, false⟩ 5 101 1 with standsOn := [] },
+  { rowIn 551 ⟨.system, 999, 0, none, false⟩ 5 101 2 with id := .picked .system 0 551 }] ==
   [R .backed, R .live]  -- edition 3: law 59 (C4: A's ownership is not hers), was R .backed
 
 -- aTakenRowMeetsEveryRule: a rule of the part, and a global rule of the base
@@ -273,14 +274,15 @@ def hK : List Arrival := [.base (addKey 4 40 44)]
 #guard ok hK && bvs hK == [T] && (baseOf hK).length == 2
 #guard [addKey 5 41 45, addKey 5 42 46 4].all (fun a =>
   let x := (wOf hK).base
-  (baseStep t5 x a).1 == x.1.step t5 [policyOf x.1.state] (a.atBasePoint x.2.length))
+  -- edition 4 (D10), law 5: stamped at the newest point that exists
+  (baseStep t5 x a).1 == x.1.step t5 [policyOf x.1.state] (a.atBasePoint (x.2.length - 1)))
 #guard bvs (hK ++ [.base (addKey 5 41 45)]) == [T, T] &&
   bvs (hK ++ [.base (addKey 5 42 46 4)]) == [T, R .backed]
 
 -- anActComesThroughALiveSignInWay: way 7 is the base's, way 8 is none;
 -- `:system` writes no row
 #guard let h := L (h0 ++ [bRow (pers 1) 20 [S], bRow (pers 1 8) 21 [S] 1 2,
-    bRow ⟨.system, 7, 0, none⟩ 22 [S] 1 3])
+    bRow ⟨.system, 7, 0, none, false⟩ 22 [S] 1 3])
   ok h && vs h == [T, T, R .backed, R .live]
 -- the hypotheses hold together: the next act, taken, through way 7
 #guard let a := bRow (pers 1) 20 [S]

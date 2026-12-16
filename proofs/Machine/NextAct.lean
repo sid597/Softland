@@ -10,7 +10,8 @@ which `b` is. `Reached.lean` (frozen) says the line, not the act that arrives
 at it, so the statements of every section say it here, once (rule 4). Written
 by run 4's pilot (E's mend) and moved here by the runner, unchanged. -/
 def nextActAt (t : Table) (b : BaseRecord) (l : Line) (a : Act) : Prop :=
-  (ReachedBase t b l ∧ (t.baseAtOwnPosition = true → a.stamp.base = b.length)) ∨
+  -- edition 4 (D10, law 5): stamped at the newest point that exists
+  (ReachedBase t b l ∧ (t.baseAtOwnPosition = true → a.stamp.base = b.length - 1)) ∨
   (ReachedLane t b l ∧ (judgingPoint t l.state a).base < b.length)
 
 end Machine.Laws

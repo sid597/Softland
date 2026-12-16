@@ -67,6 +67,8 @@ def Kind.onAPart : Kind → Bool
 /-- The pieces of the base's policy, and a hand of one. -/
 def Kind.inThePolicy : Kind → Bool
   | .globalRule | .signInWay | .cap | .lendMax | .lanesBy | .hand => true
+  -- edition 4 (D8): the door's pace of making lanes and its distances
+  | .lanesPace | .doorDistances => true
   | _ => false
 
 /-- The kinds that sit in one person's own record in the base. -/
@@ -133,7 +135,10 @@ handing of a piece (law 22); the revoking of another's key (law 56). The act
 that makes a lane says its first owner state and is not an owner act
 (law 55). -/
 def takesT (s : State) (a : Act) : Bool :=
-  (a.starts.any (fun st => st.kind == .ownerState) && !makes .v3 a s.started) ||
+  -- edition 4 (D1): the base's first owner act at deploy takes no T, as the
+  -- making of a lane does not (laws 16, 23)
+  (a.starts.any (fun st => st.kind == .ownerState) && !makes .v3 a s.started s.line &&
+    !firstSeat (({} : SignIns).atDeploy s) a s.started) ||
   -- edition 3 (C24): the owners' leave for a new first key (law 56)
   a.starts.any (fun st =>
     st.kind == .hand || st.kind == .keyLeave ||
@@ -392,13 +397,11 @@ def Line.countedTo (l : Line) (root : Party) (pl : Place) : Nat :=
     -- edition 3 (C13): one list of what a limit counts, a release among it
     (fun j => (j.act.starts.filter (fun st => st.kind.counted)).length)).foldl (· + ·) 0
 
-/-- The same act, with the `:based-on` of each row it starts set by `f`
-(law 39). -/
-def Act.withBasedOn (a : Act) (f : Id → Option Id) : Act :=
-  { a with starts := a.starts.map (fun st =>
-      match st.payload with
-      | .body (.row v d _) => { st with payload := .body (.row v d (f st.id)) }
-      | _ => st) }
+/-- The same act, with its `:based-on` set to `m` (law 39, sixth pass: one map
+per act, from an id to a whole number, outside what the act says; edition 4,
+D5). -/
+def Act.withBasedOn (a : Act) (m : List (Id × Nat)) : Act :=
+  { a with basedOn := m }
 
 /-! ## The interpreter (laws 11, 12)
 

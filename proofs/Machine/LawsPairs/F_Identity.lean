@@ -146,7 +146,9 @@ def agentIsHers (id : Id) (p : Nat) (n : AgentId) (s : Sender := me p) (at_ : Na
     [agentIsHers 670 1 9, agentIsHers 672 2 9 (me 2) 2]).1.state).agents
   ag.contains (9, 1) && ag.contains (9, 2)
 #guard base3 [agentIsHers 670 1 9, endOf 671 (me 1) (.person 1) [670]] == [T, T]
-#guard base3 [agentIsHers 670 1 9, endOf 671 (me 2) (.person 1) [670]] == [T, R .backed]
+-- edition 4 (D13), law 59: an item of another's record she may not name is
+-- refused as an id that is not there, `.live`
+#guard base3 [agentIsHers 670 1 9, endOf 671 (me 2) (.person 1) [670]] == [T, R .live]
 
 -- theBasesRecordIsItsLinesPolicy, law 60: the fact enters the base's record
 -- at the point of the act that keeps it, and leaves it when she ends it

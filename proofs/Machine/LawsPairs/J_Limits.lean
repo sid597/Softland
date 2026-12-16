@@ -248,7 +248,9 @@ def hLife : List Act :=
 #guard tables.all fun t =>
   let l := lineOf t (lane hLife)
   ok t (lane (hLife ++ [jGive 34])) &&
-    vs t (lane (hLife ++ [jGive 34])) == [T, T, T, T, T, T, .refused .limit] &&
+    -- edition 4 (D11), law 51: "The code holds no lifetime total for a lane":
+    -- the third give is under the limit, as nothing counted stands
+    vs t (lane (hLife ++ [jGive 34])) == [T, T, T, T, T, T, T] &&
     (l.state.started.filter (fun it =>
       it.place == .part 5 && !l.state.ended.contains it.id)).length == 1
 
@@ -357,7 +359,7 @@ def rowP5 : Act :=
   let i : ActId := .picked (.person 1) 0 63
   { id := i, sender := pers 1, place := .part 5,
     starts := [{ id := ⟨i, 0⟩, kind := .row, holder := .person 1,
-                 payload := .body (.row (.value 1) none none), slot := some (1, 1), src := some s1G }],
+                 payload := .body (.row (.value 1) none), slot := some (1, 1), src := some s1G }],
     standsOn := [s1G] }
 def oneOwnerSetsLim : Act :=
   let i : ActId := .picked (.person 1) 0 62

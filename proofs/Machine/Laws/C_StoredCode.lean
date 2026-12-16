@@ -187,7 +187,7 @@ def aRuleReadsItsPartThroughWhatTheSenderMaySee : Prop :=
     nextActAt Table.v5 b l a →
     (viewOf Table.v5 l.state (Table.v5.idsOf a) ag).rows = rowsNamed l.state a) ∧
   (∀ (r : Rule) (st : Start) (v : RowVal) (d : Option Nat) (b : Option Id) (rs : List Item),
-    st.payload = .body (.row v d b) →
+    st.payload = .body (.row v d) →
     r.objects Table.v5.code.rulesBySee st (some rs) = r.says st v rs ∧
     (r.reads st = true → r.objects Table.v5.code.rulesBySee st none = true) ∧
     (r.reads st = false →

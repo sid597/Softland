@@ -70,7 +70,8 @@ theorem liveWith_iff {m : Stale} {a : Act} {started : List Item} {ended : List I
         (outside.contains i && (find started i).isNone) = true ∨
         (stands started ended i && !(find started i).any (·.kind == .row) &&
           (find started i).all (fun it =>
-            it.holder == a.sender.who || it.kind == .ownerState || it.kind == .voice)) = true) ∧
+            it.holder == a.sender.who || it.holder == .everyone || it.kind == .ownerState ||
+              it.kind == .voice)) = true) ∧
       (∀ st ∈ a.starts, namesOk m started a.place st = true) := by
   simp only [liveWith, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true', Bool.or_eq_true,
     and_assoc]
@@ -96,14 +97,15 @@ theorem liveWith_distinct {m : Stale} {a : Act} {started : List Item} {ended : L
 conjunct), as the core writes it. -/
 def starterOk (t : Table) (a : Act) (started : List Item) (sent : List Sent)
     (ended : List Id) (now : Stamp) (si : SignIns) (st : Start) (outside : List Id := [])
-    (roots : List (Id × Nat) := []) : Bool :=
+    (roots : List (Id × Nat) := []) (ln : LineOf := .notSaid) : Bool :=
   let e := t.entry st.kind
   let mine := stood a started
   let srcItem := st.src.bind (fun i => mine.find? (fun it => it.id == i))
   let srcRight := srcItem.bind (fun it => rightNow started it a.place)
   let writeOk := srcRight.any (fun r => r.write && r.reaches a) ||
     st.src.any (fun i => (draftNamed a started outside).contains i)
-  let birth := makes t a started && st.kind == .ownerState && st.slot == some (0, 0)
+  let birth := (makes t a started ln || firstSeat si a started) && st.kind == .ownerState &&
+    st.slot == some (0, 0)
   let ownerGives := fun (it : Item) =>
     it.kind != .ownership || t.ownerGive == .one || tBacked t a started sent now
   let underMax := fun (it : Item) =>
@@ -121,11 +123,14 @@ def starterOk (t : Table) (a : Act) (started : List Item) (sent : List Sent)
       | .person _, .body (.right r), some it, some s =>
         !it.hangs && s.give && r.within s && ownerGives it &&
           !(t.noSelfGive && st.holder == a.sender.who)
+      | .everyone, .body (.right r), some it, some s =>
+        it.kind == .ownership && it.holder == a.sender.who && s.give && r.within s &&
+          ownerGives it
       | _, _, _, _ => false)
    | .lend =>
      (match st.payload, srcItem, srcRight with
       | .body (.right r), some it, some s =>
-        r.within s &&
+        it.holder != .everyone && r.within s &&
           (match st.holder with
            | .person _ => s.give && ownerGives it
            | .agent n =>
@@ -133,7 +138,8 @@ def starterOk (t : Table) (a : Act) (started : List Item) (sent : List Sent)
                         | .person p => si.agents.contains (n, p)
                         | _ => false)
            | .reaction _ => s.give
-           | .system => false) &&
+           | .system => false
+           | .everyone => false) &&
           underMax it
       | .body (.piece k), some it, _ => handOf it == some k && toOwnAgent && underMax it
       | .body .none, some it, _ =>
@@ -143,7 +149,7 @@ def starterOk (t : Table) (a : Act) (started : List Item) (sent : List Sent)
    | .mayEnd => st.src.any (fun i => endBacked t a started sent ended now i)
    | .upload =>
      (holdRow a st).isSome &&
-       st.holder == (if t.holdOfRoot then writerOf a started roots (holdRow a st)
+       st.holder == (if t.holdOfRoot then writerOf a started roots (holdRow a st) si.agents
                      else a.sender.who)
    | .oneOwner => ownsNow a started
    | .ownerAct =>
@@ -185,11 +191,13 @@ def shapeOk (t : Table) (st : Start) : Bool :=
   | _ => !st.hangs && st.slot.isNone
 
 /-- What a start must say of the item it replaces (the third conjunct). -/
-def namingOk (t : Table) (a : Act) (started : List Item) (st : Start) : Bool :=
+def namingOk (t : Table) (a : Act) (started : List Item) (st : Start) (si : SignIns := {})
+    (ln : LineOf := .notSaid) : Bool :=
   let e := t.entry st.kind
   let mine := stood a started
   let seeOk := mine.any (fun it => (rightNow started it a.place).any seesPart)
-  let birth := makes t a started && st.kind == .ownerState && st.slot == some (0, 0)
+  let birth := (makes t a started ln || firstSeat si a started) && st.kind == .ownerState &&
+    st.slot == some (0, 0)
   match e.naming with
   | .never => st.replaces.isNone
   | .must => st.replaces.isSome || birth
@@ -199,20 +207,24 @@ def namingOk (t : Table) (a : Act) (started : List Item) (st : Start) : Bool :=
 
 theorem startBacked_eq {t : Table} {a : Act} {started : List Item} {sent : List Sent}
     {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
-    {roots : List (Id × Nat)} :
-    startBacked t a started sent ended now si st outside roots =
-      ((!(t.entry st.kind).baseOnly || inBase t started) && shapeOk t st &&
-        namingOk t a started st && payloadOk t a started ended si st &&
-        starterOk t a started sent ended now si st outside roots) := rfl
+    {roots : List (Id × Nat)} {ln : LineOf} :
+    startBacked t a started sent ended now si st outside roots ln =
+      ((!(t.entry st.kind).baseOnly || inBase t started ln) && shapeOk t st &&
+        namingOk t a started st si ln && (st.holder != .everyone || st.kind == .given) &&
+        payloadOk t a started ended si st ln &&
+        starterOk t a started sent ended now si st outside roots ln) := rfl
 
-/-- **`startBacked`**: its five conjuncts. -/
+/-- **`startBacked`**: its six conjuncts (edition 4: everyone holds a give
+and nothing else, law 24). -/
 theorem startBacked_iff {t : Table} {a : Act} {started : List Item} {sent : List Sent}
     {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
-    {roots : List (Id × Nat)} :
-    startBacked t a started sent ended now si st outside roots = true ↔
-      (!(t.entry st.kind).baseOnly || inBase t started) = true ∧ shapeOk t st = true ∧
-        namingOk t a started st = true ∧ payloadOk t a started ended si st = true ∧
-        starterOk t a started sent ended now si st outside roots = true := by
+    {roots : List (Id × Nat)} {ln : LineOf} :
+    startBacked t a started sent ended now si st outside roots ln = true ↔
+      (!(t.entry st.kind).baseOnly || inBase t started ln) = true ∧ shapeOk t st = true ∧
+        namingOk t a started st si ln = true ∧
+        (st.holder != .everyone || st.kind == .given) = true ∧
+        payloadOk t a started ended si st ln = true ∧
+        starterOk t a started sent ended now si st outside roots ln = true := by
   rw [startBacked_eq]; simp only [Bool.and_eq_true, and_assoc]
 
 theorem startBacked_shapeOk {t : Table} {a : Act} {started : List Item} {sent : List Sent}
@@ -293,11 +305,12 @@ theorem starterOk_ownerAct {t : Table} {a : Act} {started : List Item} {sent : L
 
 theorem starterOk_winning {t : Table} {a : Act} {started : List Item} {sent : List Sent}
     {ended : List Id} {now : Stamp} {si : SignIns} {st : Start} {outside : List Id}
-    {roots : List (Id × Nat)}
+    {roots : List (Id × Nat)} {ln : LineOf}
     (hc : codeStarter t st.kind (t.entry st.kind).startedBy = .winning) :
-    starterOk t a started sent ended now si st outside roots =
+    starterOk t a started sent ended now si st outside roots ln =
       (tBacked t a started sent now ||
-        (makes t a started && st.kind == .ownerState && st.slot == some (0, 0))) := by
+        ((makes t a started ln || firstSeat si a started) && st.kind == .ownerState &&
+          st.slot == some (0, 0))) := by
   simp only [starterOk, hc]
 
 theorem starterOk_herself {t : Table} {a : Act} {started : List Item} {sent : List Sent}
@@ -403,20 +416,30 @@ theorem endBacked_started {t : Table} {a : Act} {started : List Item} {sent : Li
 
 /-! ## `Backed` -/
 
-/-- **`Backed`**: its nine conjuncts, as the core writes them. -/
+/-- **`Backed`**: its ten conjuncts, as the core writes them (edition 4:
+everyone never sends, law 24; the deploy's outcome in place of a sign-in way
+while the lock is open, laws 23, 31; the line read by `mustSign` and
+`startBacked`, law 54). -/
 theorem Backed_iff {a : Act} {started : List Item} {sent : List Sent} {ended : List Id}
-    {now : Stamp} {si : SignIns} {t : Table} {outside : List Id} {roots : List (Id × Nat)} :
-    Backed a started sent ended now si t outside roots = true ↔
+    {now : Stamp} {si : SignIns} {t : Table} {outside : List Id} {roots : List (Id × Nat)}
+    {ln : LineOf} :
+    Backed a started sent ended now si t outside roots ln = true ↔
       placed t a started = true ∧
+      (a.sender.who != .everyone) = true ∧
       (a.sender.who != .system ||
         (a.ends.isEmpty && a.standsOn.isEmpty &&
           a.starts.all (fun st => (t.entry st.kind).startedBy == .door))) = true ∧
-      ((t.causes && a.sender.who.isReaction) || si.ways.contains a.sender.verifier) = true ∧
-      (!mustSign t a started || signed a si) = true ∧
+      ((t.causes && a.sender.who.isReaction) ||
+        (if a.sender.deploy then
+           si.deployOpen &&
+             ((si.firstOwner.isNone && firstKey a started ended) ||
+               si.firstOwner == some a.sender.who)
+         else si.ways.contains a.sender.verifier)) = true ∧
+      (!mustSign t a started ln || signed a si) = true ∧
       (!(t.signFixed && onKeys a started) || signed a si || firstKey a started ended) = true ∧
       (!t.causes || caused t a started) = true ∧
       (!a.starts.any (·.kind == .voice) || (a.starts.length == 1 && a.ends.isEmpty)) = true ∧
-      (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots = true) ∧
+      (∀ st ∈ a.starts, startBacked t a started sent ended now si st outside roots ln = true) ∧
       (∀ e ∈ a.ends, endBacked t a started sent ended now e = true) := by
   unfold Backed
   simp only [Bool.and_eq_true, List.all_eq_true, and_assoc]
@@ -457,7 +480,7 @@ def codeObjects (a : Act) (o : Open) (pol : Policy) (c : Code) : Bool :=
       st.kind != .ownership ||
         (match st.holder with
          | .person p =>
-           pol.signedIn.contains p &&
+           (pol.signedIn.contains p || (pol.deployOpen && pol.firstOwner == some (.person p))) &&
              (!(o == .base || os.any (·.signatures)) || pol.keys.any (fun k => k.1 == p))
          | _ => false))
 
@@ -476,7 +499,7 @@ def limitObjects (a : Act) (v : View) (pol : Policy) (level : Nat) : Bool :=
      | .part _ => true
      | _ => false) &&
     (match limitInForce v.limit pol.cap with
-     | some n => decide (n < v.count + a.starts.length)
+     | some n => decide (n < v.count + (a.starts.filter (·.kind.counted)).length)
      | none => false)
 
 /-- The rules, which reach level 3. -/
@@ -625,12 +648,13 @@ def nowOf (t : Table) (s : State) (a₀ : Act) : Stamp := judgingPoint t s (t.id
 
 /-- The base's policy at the judging point. -/
 def polOf (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : Policy :=
-  base.at (nowOf t s a₀).base
+  (base.at (nowOf t s a₀).base).atDeploy s
 
-/-- The sign-ins the judge reads. -/
+/-- The sign-ins the judge reads (edition 4: with the deploy's lock and first
+owner, from the state it is given, laws 23, 56). -/
 def siOf (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : SignIns :=
   (base.at (if t.signInAtJudging then (nowOf t s a₀).base
-            else (t.idsOf a₀).stamp.base)).toSignIns
+            else (t.idsOf a₀).stamp.base)).toSignIns.atDeploy s
 
 /-- A draft's standing in the base, with the person at its root. -/
 def rootsOf (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : List (Id × Nat) :=
@@ -650,12 +674,12 @@ def refusedLive (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : Bool 
          | .names c _ => c == contentOf a
          | _ => false))) ||
     (t.hiddenIsMissing &&
-      !a.ends.all (fun e => (find s.started e).all (seesItem s a.sender.who)))
+      !a.ends.all (fun e => (find s.started e).all (namesSee s a)))
 
 /-- The judge's second test. -/
 def backedOk (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : Bool :=
   Backed (t.idsOf a₀) s.started s.sent s.ended (nowOf t s a₀) (siOf t base s a₀) t
-    (outsideOf t base s a₀) (rootsOf t base s a₀)
+    (outsideOf t base s a₀) (rootsOf t base s a₀) s.line
 
 /-- The judge's third test: the first refuser that objects. -/
 def refusal (t : Table) (base : BaseRecord) (s : State) (a₀ : Act) : Option Why :=
@@ -752,7 +776,7 @@ theorem refusedLive_eq_false_iff {t : Table} {base : BaseRecord} {s : State} {a 
            | .names c _ => c == contentOf (t.idsOf a)
            | _ => false)) = true) ∧
       (t.hiddenIsMissing = true →
-        ∀ e ∈ a.ends, (find s.started e).all (seesItem s a.sender.who) = true) := by
+        ∀ e ∈ a.ends, (find s.started e).all (namesSee s (t.idsOf a)) = true) := by
   simp only [refusedLive, idsOf_standsOn, idsOf_ends, idsOf_sender]
   cases t.hiddenIsMissing <;>
     simp only [Bool.or_eq_false_iff, Bool.not_eq_false', List.all_eq_true, Bool.false_and,
@@ -769,7 +793,7 @@ theorem judge_taken_live {t : Table} {base : BaseRecord} {s : State} {a : Act}
 theorem judge_taken_backed {t : Table} {base : BaseRecord} {s : State} {a : Act}
     (h : judge t base s a = .taken) :
     Backed (t.idsOf a) s.started s.sent s.ended (nowOf t s a) (siOf t base s a) t
-      (outsideOf t base s a) (rootsOf t base s a) = true :=
+      (outsideOf t base s a) (rootsOf t base s a) s.line = true :=
   (judge_taken_iff.mp h).2.1
 
 theorem judge_taken_refusal {t : Table} {base : BaseRecord} {s : State} {a : Act}
@@ -821,8 +845,9 @@ theorem take_started (s : State) (a : Act) (now : Stamp) (root : Party) :
                 givenFrom := if isPermission st.kind && !st.hangs then st.src else none,
                 lentFrom := if isPermission st.kind && st.hangs then st.src else none }) := rfl
 
+/-- Edition 4 (D7): with what the act used (laws 53, 29). -/
 theorem take_ended (s : State) (a : Act) (now : Stamp) (root : Party) :
-    (s.take a now root).ended = s.ended ++ a.ends := rfl
+    (s.take a now root).ended = s.ended ++ a.ends ++ usedBy s a := rfl
 
 /-- An item of the state after a taken act is an item of the state before, or
 a start of the act, placed at the act's place. -/

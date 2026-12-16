@@ -403,15 +403,19 @@ def hK : List Arrival := [.base (addKey 4 650 44)]
 #guard tables.all fun t =>
   ok t (hK ++ [.base badKey]) &&
     (wOf t (hK ++ [.base badKey])).base.1.record.map (fun j => (j.verdict, j.point.base)) ==
-      [(.taken, 1), (.refused .code, 2)] &&
+      -- edition 4 (D10), law 5: kept at points that exist
+      [(.taken, 0), (.refused .code, 1)] &&
     baseStep t (wOf t []).base { addKey 4 650 44 with stamp := { base := 7 } } ==
       baseStep t (wOf t []).base (addKey 4 650 44) &&
     baseStep t (wOf t hK).base { badKey with stamp := { base := 0 } } ==
       baseStep t (wOf t hK).base badKey
 #guard tables.all fun t =>
   let x := (wOf t hK).base
-  (judgingPoint t x.1.state ((addKey 4 653 47).atBasePoint x.2.length)).base == x.2.length &&
-    (baseStep t x (addKey 4 653 47)).1 == x.1.step t x.2 ((addKey 4 653 47).atBasePoint x.2.length)
+  -- edition 4 (D10), law 5: the base's act is stamped at its last point that exists
+  (judgingPoint t x.1.state ((addKey 4 653 47).atBasePoint (x.2.length - 1))).base ==
+      x.2.length - 1 &&
+    (baseStep t x (addKey 4 653 47)).1 ==
+      x.1.step t x.2 ((addKey 4 653 47).atBasePoint (x.2.length - 1))
 
 -- aVerdictReadsTheBaseAtItsJudgingPoint: a row through way 8, stamped 1. A
 -- base that holds way 8 at point 1 takes it, whatever it says at point 0; one

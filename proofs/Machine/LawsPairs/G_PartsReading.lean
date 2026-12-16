@@ -113,22 +113,25 @@ def hWhole : List Act := [r1, r2, r3 502, g4]
     (some ((stateOf [r1]).started.filter (fun it => it.kind == .row))))
 
 /-- A's row, with a `:based-on` that names nothing. -/
-def basedOnNothing : Act := aRow.withBasedOn (fun _ => some 999)
+def basedOnNothing : Act := aRow.withBasedOn [(999, 0)]
 
 /-- An erase of D's bytes by T that also writes a row. -/
 def eraseAndWrite (basedOn : Option Id) (v : List Id) : Act :=
+  -- edition 4 (D5), law 39: `:based-on` is the act's, outside its content
   { id := own (me 1) 420, sender := me 1, place := .part 5,
+    basedOn := basedOn.toList.map (fun i => (i, 0)),
     starts := [{ id := 500, kind := .row, holder := .person 1,
-                 payload := .body (.row (.value 3) none basedOn), slot := some (1, 1),
+                 payload := .body (.row (.value 3) none), slot := some (1, 1),
                  src := some 101 }],
     ends := [401], standsOn := 101 :: v }
 
 -- theCodeDoesNotCheckBasedOn: a row whose `:based-on` names nothing is taken
 -- as the row without it, and the row keeps it
-#guard firstStart basedOnNothing != firstStart aRow
+-- edition 4 (D5), law 39: `:based-on` is outside what the act starts
+#guard firstStart basedOnNothing == firstStart aRow
 #guard judge .v3 b0 lane3 basedOnNothing == T && judge .v3 b0 lane3 aRow == T
 #guard (find (stateOf [basedOnNothing]).started 500).map (·.payload) ==
-  some (.body (.row (.value 3) none (some 999)))
+  some (.body (.row (.value 3) none))
 -- the act it leaves out: a voice agrees to an act's whole content, so an act
 -- that takes T is not the act its voices were given for once its `:based-on`
 -- differs
@@ -139,7 +142,9 @@ def eraseAndWrite (basedOn : Option Id) (v : List Id) : Act :=
 #guard verdicts .v3 b0 lane3
   [g1, up, voice 421 1 101 (eraseAndWrite none []) (some 100),
    voice 422 2 102 (eraseAndWrite none []) (some 100), eraseAndWrite (some 9) [421, 422]] ==
-  [T, T, T, T, R .live]  -- run 4, last round: law 59, a voice it does not count is answered as not there; was R .backed
+  -- edition 4 (D5), law 39: `:based-on` is outside the content, so the voices
+  -- agree to the act whatever its `:based-on` (was `R .live`, then `R .backed`)
+  [T, T, T, T, T]
 
 -- aReceiptIsReadByItsSenderAndTheOwners: D reads the receipt of her refused
 -- row; an owner reads it; person 5 does not
@@ -294,7 +299,7 @@ def givesExactRight (it : Item) : Bool :=
 -- on a voice is; on a part-wide right the verdict ignores `:based-on`
 #guard (find (stateOf [brkExact]).started 301).any givesExactRight
 #guard !(find (stateOf [g1]).started 301).any givesExactRight
-#guard judge .v3 b0 (stateOf [g1]) (brkD.withBasedOn (fun _ => some 999)) ==
+#guard judge .v3 b0 (stateOf [g1]) (brkD.withBasedOn [(999, 0)]) ==
   judge .v3 b0 (stateOf [g1]) brkD
 
 -- aVerdictNeverReadsThroughLayers: a row of A's in part 6, which D may not see,
@@ -586,19 +591,21 @@ def hS : List Act := h0 ++ [stR, gFull, a1, a2]
 
 -- theCodeDoesNotCheckBasedOn: on G, a `:based-on` naming nothing leaves the
 -- verdict (taken; and refused on G2); on a right that covers one exact act,
--- the act with another `:based-on` is another act and is refused (K288)
+-- the act with another `:based-on` is another act and is refused (K288).
+-- Edition 4 (D5), law 39: `:based-on` is the act's, outside its content: the
+-- ids it makes are the same, and the exact cover lets it through
 #guard tables.all fun t =>
   let h := h0 ++ [gFull, gSee]
   let s := (lineOf t h).state
-  judge t (bOf t h) s (rG.withBasedOn (fun _ => some 999)) == T &&
-  judge t (bOf t h) s (rG2.withBasedOn (fun _ => some 999)) == judge t (bOf t h) s rG2 &&
-  (Table.v5.idsOf (rG.withBasedOn (fun _ => some 999))).starts != (Table.v5.idsOf rG).starts
+  judge t (bOf t h) s (rG.withBasedOn [(999, 0)]) == T &&
+  judge t (bOf t h) s (rG2.withBasedOn [(999, 0)]) == judge t (bOf t h) s rG2 &&
+  (Table.v5.idsOf (rG.withBasedOn [(999, 0)])).starts == (Table.v5.idsOf rG).starts
 def aX := gRow (pers 4) 57 5 (mid (pers 1) 24)
 def gEx (t : Table) : Act :=
   gGive (pers 1) 24 S (.person 4) ⟨.exact 5 (contentOf (t.idsOf aX)).digest, true, true, false⟩
 #guard tables.all fun t =>
   ok t (h0 ++ [gEx t, aX]) && vs t (h0 ++ [gEx t, aX]) == [T, T, T] &&
-  (vs t (h0 ++ [gEx t, aX.withBasedOn (fun _ => some 999)])).getLast? != some T &&
+  (vs t (h0 ++ [gEx t, aX.withBasedOn [(999, 0)]])).getLast? == some T &&
   (find (lineOf t (h0 ++ [gEx t])).state.started (mid (pers 1) 24)).any Laws.givesExactRight
 
 -- aReceiptIsReadByItsSenderAndTheOwners, herReceiptCarriesThePointSheWasJudgedAt:
@@ -709,15 +716,17 @@ def provisoNew (h : List Act) (a : Act) : Bool :=
       !Laws.coversExactNow (stOf h).started it a.place))
 
 -- B1: G narrowed to the one act aN; the old proviso held, the act with another
--- `:based-on` is refused; the mended proviso does not hold
+-- `:based-on` is refused; the mended proviso does not hold. Edition 4 (D5),
+-- law 39: `:based-on` is outside the content, so the act with another
+-- `:based-on` is the act the cover names, and is taken
 def aN : Act := gRow (pers 4) 60 5 G
 def nEx : Act :=
   nar (pers 1) 26 G (.person 4) ⟨.exact 5 (contentOf (Table.v5.idsOf aN)).digest, true, true, true⟩ [S]
 def h1 : List Act := h0 ++ [gFull, nEx]
-def other : Id → Option Id := fun _ => some 999
+def other : List (Id × Nat) := [(999, 0)]
 #guard ok Table.v5 h1 && vs Table.v5 h1 == [T, T, T] &&
   provisoOld h1 aN && !provisoNew h1 aN &&
-  jv h1 aN == T && jv h1 (aN.withBasedOn other) == .refused .backed
+  jv h1 aN == T && jv h1 (aN.withBasedOn other) == T
 -- B1b: the same through a lend under G, narrowed above it
 def L : Id := mid (pers 4) 32
 def aA : Act := gRow ag9 63 5 L
@@ -726,7 +735,7 @@ def nExA : Act :=
 def h1b : List Act := h0 ++ [gFull, lend (pers 4) 32 G (.agent ⟨4, 9⟩) full, nExA]
 #guard ok Table.v5 h1b && vs Table.v5 h1b == [T, T, T, T] &&
   provisoOld h1b aA && !provisoNew h1b aA &&
-  jv h1b aA == T && jv h1b (aA.withBasedOn other) == .refused .backed
+  jv h1b aA == T && jv h1b (aA.withBasedOn other) == T
 -- and on G unnarrowed the mended proviso holds and the verdict stays
 #guard provisoNew (h0 ++ [gFull]) aN &&
   jv (h0 ++ [gFull]) aN == T && jv (h0 ++ [gFull]) (aN.withBasedOn other) == T
@@ -827,7 +836,7 @@ def nGive (v : Nat) (r : Right) : Act :=
 def nWriteR0 : Act :=
   { id := .picked (.person 1) 0 13, sender := pers 1, place := .part 5,
     starts := [{ id := nR0, kind := .row, holder := .person 1,
-                 payload := .body (.row (.value 1) none none), slot := some (1, 1),
+                 payload := .body (.row (.value 1) none), slot := some (1, 1),
                  src := some nS1 }],
     standsOn := [nS1] }
 def nRuleNever : Act :=
@@ -838,7 +847,7 @@ def nRuleNever : Act :=
 def nRep (on : List Id) : Act :=
   { id := .picked (.person 4) 0 14, sender := pers 4, place := .part 5,
     starts := [{ id := ⟨.picked (.person 4) 0 14, 0⟩, kind := .row, holder := .person 4,
-                 payload := .body (.row (.value 2) none none), slot := some (1, 1),
+                 payload := .body (.row (.value 2) none), slot := some (1, 1),
                  src := some nWr, replaces := some nR0 }],
     standsOn := on }
 def hRep : List Arrival :=
@@ -877,7 +886,7 @@ def nLend : Act :=
 def nAgRow : Act :=
   { id := .picked (.agent ⟨4, 9⟩) 0 22, sender := ag9, place := .part 5,
     starts := [{ id := ⟨.picked (.agent ⟨4, 9⟩) 0 22, 0⟩, kind := .row,
-                 holder := .agent ⟨4, 9⟩, payload := .body (.row (.value 9) none none),
+                 holder := .agent ⟨4, 9⟩, payload := .body (.row (.value 9) none),
                  slot := some (1, 1), src := some nL9 }],
     standsOn := [nL9] }
 def hUnrec : List Arrival :=
