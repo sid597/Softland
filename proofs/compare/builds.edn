@@ -43,18 +43,21 @@
              "dd4b31f4d07040cfd2c7e4162fc9e72d0beaa1c92eff29281c2933627c670a74"
              "test-store/softland/store/stands_proof.clj"
              "d60585565fae8124aecd2b32eea3cbafc8d2381714f5556aa930c6f371c94977"}}
+ ;; run 5, brief V: :commit is C's mend (an "I am here" and a challenge stand on
+ ;; her ownership among the ids the act names); its report is
+ ;; run-5/V-report.md on main, and :report stays the branch's last report
  :C {:branch "path2/voices"
-     :commit "e4b58322c82f8e619b6201f0ded3a08daac5a18c"
+     :commit "5a4b4dac0281c65195447c9dcbc82976eda2ccdd"
      :report "e4b58322c82f8e619b6201f0ded3a08daac5a18c"
      :files {
              "src-store/softland/store/gate/voices.clj"
              "af186068fea34b0216bbea20c55730f98deb5af69d05ab75b8ec3c259fb2dc1d"
              "src-store/softland/store/gate/silence.clj"
-             "e848cee6b8abcfc6b43e30699384f654f94e1af36b5cc2751e884194fea4bd4c"
+             "6561a37181f3dd1cd1bcf005311b6b6fad3f47aea74bd2bc5b4bb9bf3ede9a98"
              "src-store/softland/store/gate/signing_keys.clj"
              "8e769b04d9413ebcb7c870493cc80279c86d47fef5f2f8c1dece83984743248d"
              "test-store/softland/store/voices_proof.clj"
-             "bf9cbc84cc17e29fdefd101af724b537bc24eeb61490aef15b72120a25e72850"}}
+             "ad3613a0a147a9f9776a3a92c2a61634be6a323988699b83c725bce75a55a714"}}
  :D {:branch "path2/line-editions"
      :commit "b980d64584664bbba6aabdf5ad0d9701ad4429ec"
      :report "b980d64584664bbba6aabdf5ad0d9701ad4429ec"

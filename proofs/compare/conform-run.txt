@@ -44,18 +44,21 @@ builds.edn (proofs/compare/builds.edn):
              "dd4b31f4d07040cfd2c7e4162fc9e72d0beaa1c92eff29281c2933627c670a74"
              "test-store/softland/store/stands_proof.clj"
              "d60585565fae8124aecd2b32eea3cbafc8d2381714f5556aa930c6f371c94977"}}
+ ;; run 5, brief V: :commit is C's mend (an "I am here" and a challenge stand on
+ ;; her ownership among the ids the act names); its report is
+ ;; run-5/V-report.md on main, and :report stays the branch's last report
  :C {:branch "path2/voices"
-     :commit "e4b58322c82f8e619b6201f0ded3a08daac5a18c"
+     :commit "5a4b4dac0281c65195447c9dcbc82976eda2ccdd"
      :report "e4b58322c82f8e619b6201f0ded3a08daac5a18c"
      :files {
              "src-store/softland/store/gate/voices.clj"
              "af186068fea34b0216bbea20c55730f98deb5af69d05ab75b8ec3c259fb2dc1d"
              "src-store/softland/store/gate/silence.clj"
-             "e848cee6b8abcfc6b43e30699384f654f94e1af36b5cc2751e884194fea4bd4c"
+             "6561a37181f3dd1cd1bcf005311b6b6fad3f47aea74bd2bc5b4bb9bf3ede9a98"
              "src-store/softland/store/gate/signing_keys.clj"
              "8e769b04d9413ebcb7c870493cc80279c86d47fef5f2f8c1dece83984743248d"
              "test-store/softland/store/voices_proof.clj"
-             "bf9cbc84cc17e29fdefd101af724b537bc24eeb61490aef15b72120a25e72850"}}
+             "ad3613a0a147a9f9776a3a92c2a61634be6a323988699b83c725bce75a55a714"}}
  :D {:branch "path2/line-editions"
      :commit "b980d64584664bbba6aabdf5ad0d9701ad4429ec"
      :report "b980d64584664bbba6aabdf5ad0d9701ad4429ec"
@@ -132,42 +135,17 @@ FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean 
   edition 3, stated under Table.v5: judged here under Table.v3: 6 histories, 12 acts; 12 compared, 12 the same; 0 histories differ at an act (0 acts after it, not compared); not built: none
 PASSED 8. On every history of Pairs.lean that is stated for Table.v3, the step put together from the builds says what the Lean says after every act, and reaches the same state.
   generated from seed 20261215: 906 histories; at most 9 items before the first act, 5 parties and 3 parts (not bounded as level 1's cases are)
-  generated histories: 906 histories, 10010 acts; 9687 compared, 9686 the same; 1 histories differ at an act (4 acts after it, not compared); not built: {"an upload: a hold on bytes" 319}
-    1 uncited-ownership: an owner who does not stand on her ownership: the machine reads her standing (one owner, herself, write on a part, the see that `:replaces` needs) only from what the act stands on; B and C read it from the line
-  generated histories, uncited-ownership: [:answer "judged.refused.backed" "judged.taken" [[:here] []]]: 1 history; smallest:
-    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
-      case h326~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0
-      item id=100 kind=ownerstate holder=sys pay=owners/1/8/0/101:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      reached fixed 0.1.1
-      reached part6 1.0.1
-      policy ways=7,8 keys=1:11,2:12,3:13,4:14 maxlends=- signedin=1,2,3,4 cap=0 global=- lanesbyright=0 makers=- agents=-
-      act 1 id=P.p3.907 who=p3 way=7 at=0 key=- place=fixed stamp=0.0.2 stands=- ends=- cause=-
-      astart 1 id=670 kind=here holder=p3 pay=none slot=- src=- hangs=0 replaces=-
-      q run run
-      end
+  generated histories: 906 histories, 10010 acts; 9691 compared, 9691 the same; 0 histories differ at an act (0 acts after it, not compared); not built: {"an upload: a hold on bytes" 319}
   acts not built, by kind: {"an upload: a hold on bytes" 319}
   new kinds: 255 of 906 histories drawn again with them (each kind: {:narrowing 80, :draft 136, :agents 160})
-  generated histories, new kinds: 255 histories, 2787 acts; 2706 compared, 2705 the same; 1 histories differ at an act (4 acts after it, not compared); not built: {"an upload: a hold on bytes" 77}
-    1 uncited-ownership: an owner who does not stand on her ownership: the machine reads her standing (one owner, herself, write on a part, the see that `:replaces` needs) only from what the act stands on; B and C read it from the line
-  generated histories, new kinds, uncited-ownership: [:answer "judged.refused.backed" "judged.taken" [[:here] []]]: 1 history; smallest:
-    at act 1: the machine says "judged.refused.backed", the step says "judged.taken"
-      case n326~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0
-      item id=100 kind=ownerstate holder=a10 pay=owners/1/8/0/101:3:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
-      reached fixed 0.1.1
-      reached part6 1.0.1
-      policy ways=7,8 keys=1:11,2:12,3:13,4:14 maxlends=- signedin=1,2,3,4 cap=0 global=- lanesbyright=0 makers=50:a10:3 agents=10:3
-      act 1 id=P.p3.907 who=p3 way=7 at=0 key=- place=fixed stamp=0.0.2 stands=- ends=- cause=-
-      astart 1 id=670 kind=here holder=p3 pay=none slot=- src=- hangs=0 replaces=-
-      q run run
-      end
+  generated histories, new kinds: 255 histories, 2787 acts; 2710 compared, 2710 the same; 0 histories differ at an act (0 acts after it, not compared); not built: {"an upload: a hold on bytes" 77}
     the new kinds' first differences, by kinds and cause:
-      1 draft / uncited-ownership
   new kinds, acts not built, by kind: {"an upload: a hold on bytes" 77}
-FAILED 9. On generated histories of 10,000 acts in all, the same; and the run prints how many acts were "not built", by kind.
+PASSED 9. On generated histories of 10,000 acts in all, the same; and the run prints how many acts were "not built", by kind.
 
 == What each side reads of the other
   the Lean side: `machine ask`, run with an empty environment in an empty folder with the 7392 lines of the Pairs cases on its standard input, gives the same answers as in the harness; the files it opened: /dev/urandom, /etc/ld.so.cache, /lib/x86_64-linux-gnu/libc.so.6, /lib/x86_64-linux-gnu/libdl.so.2, /lib/x86_64-linux-gnu/libm.so.6, /lib/x86_64-linux-gnu/libpthread.so.0, /lib/x86_64-linux-gnu/librt.so.1, /proc/sys/vm/overcommit_memory, /proc/version_signature, /sys/devices/system/cpu/online, /sys/kernel/mm/transparent_hugepage/enabled, /usr/lib/locale/locale-archive
-  the Clojure side read 29 files in this run: proofs/compare/builds.edn, proofs/compare/histories/f1-she-makes-her-own-lane.txt, proofs/compare/histories/f2-her-lane-made-resting-on-the-base.txt, proofs/compare/histories/f3-a-lend-under-anyone-at-all.txt, proofs/compare/histories/f4-a-lend-and-its-lender-leaves.txt, proofs/compare/histories/f5a-she-makes-a-lane-not-made.txt, proofs/compare/histories/f5b-she-makes-a-lane-another-made.txt, proofs/compare/histories/f6-what-she-gave-after-another-ends-her.txt, proofs/compare/histories/f7-she-hands-her-lane-to-the-system.txt, proofs/compare/histories/g1-make-lane-with-limits.txt, proofs/compare/histories/g2-she-lends-herself-and-leaves.txt, proofs/compare/histories/g3-the-borrower-ends-her-lend.txt, proofs/compare/histories/g4-she-lowers-the-other-owner.txt, proofs/compare/histories/g5-she-leaves-her-lane-to-the-system.txt, proofs/compare/histories/g6-her-read-through-a-lane-she-may-not-see.txt, proofs/compare/histories/h1-system-left-owner.txt, proofs/compare/histories/h1b-system-left-owner-of-her-lane.txt, proofs/compare/histories/h2-agent-ends-its-owner.txt, proofs/compare/histories/h2b-agent-ends-its-owner-alone.txt, proofs/compare/histories/h3-a-yes-for-one-act.txt, proofs/compare/histories/h4-a-lane-made-by-another.txt, proofs/compare/histories/h5-the-systems-limits.txt, proofs/compare/histories/h6-first-person-leaves-the-base.txt, proofs/compare/histories/h7-one-owner-takes-the-lane.txt, proofs/compare/histories/s1-her-lane-and-a-yes.txt, proofs/compare/histories/s2-her-lane-two-owners-and-a-lend.txt, proofs/compare/out/sweep-small-1-from-s1-her-lane-and-a-yes.txt, proofs/compare/out/sweep-small-1.txt, /tmp/machine-alone16258975611862453421/trace
+  the Clojure side read 29 files in this run: proofs/compare/builds.edn, proofs/compare/histories/f1-she-makes-her-own-lane.txt, proofs/compare/histories/f2-her-lane-made-resting-on-the-base.txt, proofs/compare/histories/f3-a-lend-under-anyone-at-all.txt, proofs/compare/histories/f4-a-lend-and-its-lender-leaves.txt, proofs/compare/histories/f5a-she-makes-a-lane-not-made.txt, proofs/compare/histories/f5b-she-makes-a-lane-another-made.txt, proofs/compare/histories/f6-what-she-gave-after-another-ends-her.txt, proofs/compare/histories/f7-she-hands-her-lane-to-the-system.txt, proofs/compare/histories/g1-make-lane-with-limits.txt, proofs/compare/histories/g2-she-lends-herself-and-leaves.txt, proofs/compare/histories/g3-the-borrower-ends-her-lend.txt, proofs/compare/histories/g4-she-lowers-the-other-owner.txt, proofs/compare/histories/g5-she-leaves-her-lane-to-the-system.txt, proofs/compare/histories/g6-her-read-through-a-lane-she-may-not-see.txt, proofs/compare/histories/h1-system-left-owner.txt, proofs/compare/histories/h1b-system-left-owner-of-her-lane.txt, proofs/compare/histories/h2-agent-ends-its-owner.txt, proofs/compare/histories/h2b-agent-ends-its-owner-alone.txt, proofs/compare/histories/h3-a-yes-for-one-act.txt, proofs/compare/histories/h4-a-lane-made-by-another.txt, proofs/compare/histories/h5-the-systems-limits.txt, proofs/compare/histories/h6-first-person-leaves-the-base.txt, proofs/compare/histories/h7-one-owner-takes-the-lane.txt, proofs/compare/histories/s1-her-lane-and-a-yes.txt, proofs/compare/histories/s2-her-lane-two-owners-and-a-lend.txt, proofs/compare/out/sweep-small-1-from-s1-her-lane-and-a-yes.txt, proofs/compare/out/sweep-small-1.txt, /tmp/machine-alone14290806864337492197/trace
   its classpath: proofs/compare/src proofs/compare/out/builds/B/src-store proofs/compare/out/builds/C/src-store proofs/compare/out/builds/D/src-store proofs/compare/out/builds/E/src-store proofs/compare/out/builds/F/src-store src-store test-store /home/sid/.m2/repository/org/clojure/clojure/1.12.4/clojure-1.12.4.jar /home/sid/.m2/repository/org/clojure/core.specs.alpha/0.4.74/core.specs.alpha-0.4.74.jar /home/sid/.m2/repository/org/clojure/spec.alpha/0.5.238/spec.alpha-0.5.238.jar
   it reaches the Lean only through proofs/.lake/build/bin/machine (softland.compare.conform.machine/run-machine): the text of the cases in, the text of the answers out
 PASSED 10. The Lean side's program reads nothing but the text of a case, and the Clojure side reads nothing of the Lean but the text of its answers.
@@ -307,8 +285,7 @@ PASSED 5
 PASSED 6
 FAILED 7
 PASSED 8
-FAILED 9
+PASSED 9
 PASSED 10
 PASSED 11
-proofs/compare/run conform 20261215  224.94s user 3.12s system 173% cpu 2:11.71 total
-exit 1
+proofs/compare/run conform 20261215  204.92s user 2.57s system 176% cpu 1:57.63 total
