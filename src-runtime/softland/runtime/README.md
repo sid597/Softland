@@ -48,8 +48,12 @@ and calls the store's door or its read path. The results go back as they are.
 
 [sign_in.clj](sign_in.clj) is called by [http.clj](http.clj) at a sign-in,
 after [google.clj](google.clj) passed the token, and by [main.clj](main.clj)
-for the setup. It is the one caller of the seam's `send-as-system` and
-`read-as-system`.
+for the setup. It is the one caller of the seam's `send-her-making`, by
+which her own lane's making act is sent for her at her first sign-in, and of
+`read-as-system`. No act of the system's goes out (law 22). Every act that
+the runtime builds is built by the wire's `acts.clj`, with a pick and no act
+id; each send carries the outcome of its who's sign-in, from the function
+that the opener gives the seam (brief C, part C2, fills it).
 
 ## Boundaries
 
