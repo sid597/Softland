@@ -5,6 +5,55 @@ evening after Sid answered three questions on the road itself. Every line
 is a session's but for his words, which are quoted. Each count is copied
 from the file named in the last section; none was run again.
 
+## 16 December: sitting 3 answered, and the road now
+
+Every line of this section is a session's but for his words, which are
+in `run-5/sitting-3-answers.md`. It stands where the sections below
+differ from it.
+
+**What he answered.** The base's first owner sends its first acts
+herself, at deploy (road (b)). 32 tasks. The readers' copy of the base
+is built later. Yes to brief H's design, with `run-5/H-design-note.md`.
+The writer of bytes an agent uploads is the person whose agent it is.
+Seven lines were put to him with no pick, and he let each stand: the
+lend rule comes out; `:based-on` holds pairs of an id and a whole number;
+the code's ceilings are set for about 100 ms a thing; an act's own items
+are named by their place inside what a voice agrees to; a lane's size
+numbers come later; a closed lane takes any voice; and his option b on
+giving to everyone stands. `proofs/LAWS.md` is at its sixth pass.
+
+**What holds act 1.** `run-5/faults-before-act-1.md`: seven rows, each a
+sentence of brief H or a change of A2's second part. Everything else of
+run 4's faults stands before the second person.
+
+**What is later, and when.** `run-5/later.md`: each line with what it
+waits on and when it is due. None is on the road below.
+
+**What to start.** Each is started by `run-5/launch <name>`; `--print`
+after it shows the command and starts nothing.
+
+| What | Prompt | Start | Waits on |
+|---|---|---|---|
+| A2b: the act and its door, part 2 | [A2](../run-5/A2-act-door-changes.md) | `launch A2b` (opus, xhigh) | `run-5/sitting-3-answers.md` on `main` |
+| M1, then M2: the core's fourth edition | [M](../run-5/M-edition-4.md) | `launch M1`, then `launch M2 --wait` (opus, high) | M1: nothing. M2: M1's freeze |
+| H1, H2, H3: brief H built | [S](../run-5/S-brief-H.md) | `launch H1`, then `launch H2 --wait`, `launch H3 --wait` | H1: A2's second part, and his merges onto `path2/store`. Each next part: the part before |
+| C1, then C2: the callers | [C](../run-5/C-callers.md) | `launch C1`, then `launch C2 --wait` (opus, xhigh) | C1: A2's second part, and his merges onto `path2/store`. C2: C1 and H2 |
+
+**His merges** go onto one branch for the store, `path2/store`, made from
+`main` (his word after the table of answers): `fix/auth-before-first-act`,
+`fix/store-confirmed-bugs`, `path2/act-door` once A2's second part is
+done, and builds B to G (`path2/stands`, `path2/voices`,
+`path2/line-editions`, `path2/read-cover-fence`, `path2/allowed-intents`,
+`path2/conformance`). `main` stays as it is until the last merge before
+the deploy. The launcher starts H1 and C1 only when each of the nine is
+an ancestor of `path2/store`. The core's fourth edition runs with a
+workflow of up to 60 agents, on his word.
+
+Not ready, each a draft under `run-5/drafts/`: `L` (the second list of
+fields, designed; it can start after A2's second part), `D` (the deploy
+rehearsed; after H and the callers report), `W` (the fusion and the
+rest of the red team; before the second person).
+
 ## 16 December: the gate cut in two
 
 Every line of this section is a session's but for his words. It stands
@@ -59,7 +108,7 @@ a check and not by a proof.
 
 **The road to act 1 now.**
 
-1. [YOU] Sitting 3, on the stored form: the review's questions
+1. [DONE, 16 December] Sitting 3, on the stored form: the review's questions
    (`run-4/night/act-door-review.md`, "What comes to Sid"), the base's
    first owner (`run-4/shapes.md`, F1), H's design with the number of
    tasks and the readers' copy (`run-4/H-design.md`), the lend rule of
@@ -67,7 +116,7 @@ a check and not by a proof.
    review says take it, ledger row K341 says refuse it), and K318 (whose
    bytes an agent's upload on a lend erases; the core's fourth edition
    waits on it and on the first owner).
-2. His answers written down: `run-5/sitting-3-answers.md`, the laws'
+2. [DONE, 16 December] His answers written down: `run-5/sitting-3-answers.md`, the laws'
    sixth pass, `run-4/shapes.md`, and a dated note on H's design.
 3. The review's changes to the act and its door (`run-5/A2`, in two
    parts) and build C's two checks (`run-5/V`). A2's first part and V
@@ -76,7 +125,7 @@ a check and not by a proof.
    `fix/store-confirmed-bugs`, builds B to F, and A.
 5. Run 5: brief H built (`run-4/builds/H.md`), and the callers (the
    runtime, the wire, the command line and Auth brought to the new act).
-   No prompt of either is on disk yet.
+   Their prompts: `run-5/S-brief-H.md` and `run-5/C-callers.md`.
 6. The store against the machine through the module's own step, and a
    second run of the gates giving the same tables (both are sentences of
    brief H).
@@ -147,7 +196,7 @@ later, and in the store that runs nothing has changed since 9 December.
 
 ```
 ============================================================================================
-  SOFTLAND WAIST-1 ROADMAP   (15 December, after RUN 3, your replies and your three answers)
+  SOFTLAND WAIST-1 ROADMAP   (16 December, after RUN 4, the cut and SITTING 3)
   [DONE] finished  [RED] ran, and its answer is "not yet"  [YOU] yours  [NEXT] not started
 ============================================================================================
 
@@ -211,66 +260,49 @@ later, and in the store that runs nothing has changed since 9 December.
 +------------------------------------------------------------------------------------------+
                     |                                              |
                     v                                              v
++------------------------------------------------------------------------------------------+
+| [DONE] RUN 4: the core's edition 3, FROZEN af839ec6. Statements, 121: 95 proved,         |
+|        10 PROVED FALSE, 16 stuck. Harness: B to E and the act door pass; F on its table. |
+| [DONE] THE STORE'S FOUR SESSIONS (15 Dec) and THE NIGHT'S THREE (16 Dec): the stored     |
+|        forms, brief A built and reviewed, brief H designed, 32 tasks on two nodes        |
+| [DONE] THE GATE CUT IN TWO (16 Dec): what cannot be mended after act 1 stands before     |
+|        it; what a later rules edition or a rebuild can mend, before the second person    |
+| [DONE] SITTING #3 (16 Dec): road (b) for the base's first owner; 32 tasks; yes to H's    |
+|        design; seven lines; LAWS.md at its sixth pass                                    |
++------------------------------------------------------------------------------------------+
+                    |                                              |
+                    v                                              v
 ╔══════════════════════════════════════════╗  ╔════════════════════════════════════════════╗
-║ TRACK M  the machine: RUN 4, RAN         ║  ║ TRACK S  the store: starts now             ║
-║ prompt: run-4/OPENER.md                  ║  ║ prompts: run-4/track-s/                    ║
-║ page:   run-4/MORNING.md                 ║  ║                                            ║
+║ BESIDE: holds nothing on act 1's road    ║  ║ THE ROAD TO ACT 1                          ║
 ╠══════════════════════════════════════════╣  ╠════════════════════════════════════════════╣
-║ [DONE] cause map: 24 causes, 22 mended   ║  ║ [NEXT] S1 shapes.md with your answers,     ║
-║ [DONE] core, edition 3: FROZEN af839ec6  ║  ║        brief A written again opus high     ║
-║ [DONE] read before the freeze: 19 breaks ║  ║ [NEXT] S2 brief A (act + door) built,      ║
-║        (fable 4, neon 15); B8c right     ║  ║        after S1 and S4       opus xhigh    ║
-║ [DONE] one Reached; the judge's lemmas   ║  ║ [NEXT] S3 brief H: the design page, the    ║
-║        ===== FREEZE: one commit =====    ║  ║        four probes, the number of tasks    ║
-║ [RED]  statements, 121: 95 proved,       ║  ║        measured             fable xhigh    ║
-║        10 PROVED FALSE, 16 stuck         ║  ║ [YOU]  S3 ends with one page: you          ║
-║ [DONE] neon: 20/109 weak (18%), mended   ║  ║        approve the design and give the     ║
-║ [DONE] arbiter: B8c ruled, K349 (core)   ║  ║        number of tasks                     ║
-║ [RED]  harness: B to E pass; F fails on  ║  ║ [NEXT] S4 two branches reviewed: store     ║
-║        its table alone (K217)            ║  ║        mends (A builds on it) and auth     ║
-║ [DONE] forms: the list, for your yes     ║  ║        A9, B3a               opus xhigh    ║
-║ [NEXT] edition 4: 27 lines of changes    ║  ║ [YOU]  you merge or turn each branch       ║
-║ [YOU]  K318; do the faults hold act 1?   ║  ║                                            ║
-║                                          ║  ║                                            ║
-║                                          ║  ║                                            ║
+║ [NEXT] M1, M2: the core's edition 4      ║  ║ [DONE] A2a: three changes to the door      ║
+║        run-5/M-edition-4.md              ║  ║ [DONE] V: build C's two checks             ║
+║ [NEXT] L: the second list of fields,     ║  ║ [NEXT] A2b: the act and its door, part 2,  ║
+║        designed (run-5/later.md)         ║  ║        from your answers                   ║
+║ [NEXT] W: the fusion proved on the       ║  ║ [YOU]  the merges onto path2/store: the    ║
+║        edition the store is built from;  ║  ║        two fix branches, builds A to G     ║
+║        the rest of the red team          ║  ║ [NEXT] H1 -> H2 -> H3    beside            ║
+║                                          ║  ║        C1 -> (after H2) C2                 ║
+║                                          ║  ║ [NEXT] each part of H read by another      ║
+║                                          ║  ║        model; what lets someone else send  ║
+║                                          ║  ║        an act attacked from the frame in   ║
+║                                          ║  ║ [NEXT] D: the deploy rehearsed, and        ║
+║                                          ║  ║        thrown away                         ║
+║                                          ║  ║ [YOU]  B8, backups, the last merge, the    ║
+║                                          ║  ║        key, push, deploy                   ║
 ╚══════════════════════════════════════════╝  ╚════════════════════════════════════════════╝
                     |                                              |
-                    +------------------------+---------------------+
-                                             v
-╔══════════════════════════════════════════════════════════════════════════════════════════╗
-║ RUN 5  >>  THE STORE ON RAMA  (no prompt yet)                                            ║
-╠══════════════════════════════════════════════════════════════════════════════════════════╣
-║ Starts when: you approved H's design; A to F are on main; edition 3 is frozen.           ║
-║ [NEXT] Brief H built: the join, the tables, the two gates, the read path                 ║
-║ [NEXT] The whole step run through the real module, not the harness's stand-in            ║
-║ [NEXT] The fusion proved once, on the edition the store is built from                    ║
-║ [NEXT] Final red team (fresh models against the built store)                             ║
-╚══════════════════════════════════════════════════════════════════════════════════════════╝
-                                             |
-                                             v
-=== GATE 2: the line before act 1 is KEPT ==================================================
-   machine   no statement proved false of the core; every stuck one has its reason
-   harness   A to F and the module: no difference, on the counterexample histories too
-             and on generated cases with agents, draft lanes and narrowings
-   forms     every law can be stated on the stored forms as built, and the
-             stored act keeps every field the judge reads of it          [YOU] your yes
-============================================================================================
-   after run 4 (23:48): machine NOT MET (10 false, 16 stuck) | harness NOT MET (F's table,
-   0 of 60,000 differ) | forms: a list for your yes (5 laws and 5 fields not on the forms)
-                                             |
-                                             v
-+------------------------------------------------------------------------------------------+
-| [NEXT] PRE-LAUNCH AND DEPLOY                                                             |
-|    * You approve the number of Rama tasks (S3 measures first), B8, backups               |
-|    * You merge the branches and set SOFTLAND_EMAIL_KEY                                   |
-|    * git push + deploy  --->  ACT 1                                                      |
-+------------------------------------------------------------------------------------------+
-                                             |
-                                             v
-=== BEFORE THE SECOND PERSON ===============================================================
-   breaker   statements found weak at the last round: under 20%
-   and       S34, S50, S73, S74 on the built gate; auth B1, B2, B3b (NOW.md, section 2)
-============================================================================================
+                    v                                              v
+=== BEFORE THE SECOND PERSON ================   === BEFORE ACT 1 ============================
+   machine   no statement proved false          forms     the stored act keeps every field
+   fusion    proved on the built edition                  the judge reads  (run-5/A2, part 2)
+   breaker   weak at the last round: under 20%  faults    the seven rows of
+   later     every line of run-5/later.md                 run-5/faults-before-act-1.md
+   and       S34, S50, S73, S74 on the built    harness   the module's own step against the
+             gate; auth B1, B2, B3b                       machine; a second run, same tables
+                                                           |
+                                                           v
+                                                         ACT 1
 ```
 
 **What to start, and how.** Each session has a launcher, which starts it
