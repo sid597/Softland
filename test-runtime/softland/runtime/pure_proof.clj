@@ -291,7 +291,7 @@
 
 (def ^:private lane-1
   "A lane of hers that is not the base."
-  (UUID. 0x4000 0x8000000000000001))
+  (UUID/fromString "00000000-0000-4000-8000-000000000001"))
 
 (defn- series-run
   "Sends `acts`, each an act with its pick, through the seam's `send-all-now` on a

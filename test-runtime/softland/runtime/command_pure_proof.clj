@@ -1,8 +1,10 @@
 (ns softland.runtime.command-pure-proof
   "The proof of the command line's parts that need no runtime: how each
   command is typed, which plain arguments and flags it takes, under which
-  UUID an act of a file is sent, which permission an act names when none
-  is given, the exit status of a result, and what the
+  pick an act of a file is sent, and that a file sent again after a crash of
+  the command line gets its first answers, what an act stands on when
+  nothing is named, that no caller writes or reads an act id of the form
+  before, the exit status of a result, and what the
   library posts while a program waits to be signed in. One command, from
   the repository root:
 
@@ -15,11 +17,16 @@
   every body that is posted to it.
 
   State. A port of this machine's loopback address, for the stand-in, until
-  the check of the sign-in is done."
-  (:require [clojure.string :as str]
+  the check of the sign-in is done; and a directory of the system's
+  temporary files, with a file of acts and its journal, which the process
+  removes when it ends."
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
             [softland.command.client :as client]
             [softland.command.main]
             [softland.store.act :as act]
+            [softland.store.door.additions :as additions]
+            [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame]
             [softland.wire.proof :refer [check finish]])
@@ -56,7 +63,7 @@
   ["sign-in [--url address] [--agent name]"
    "who"
    "held [--lane id] [--run id]"
-   "write e k v [--lane id] [--permission uuid] [--run id]; a retract is typed with the value nil"
+   "write e k v [--lane id] [--part id] [--stands-on id] [--run id]; a retract is typed with the value nil"
    "read e k [--lane id | --lanes id,id] [--run id]"
    "entity e [--lane id | --lanes id,id] [--run id]"
    "points-at k thing [--lane id | --lanes id,id] [--run id]"
@@ -64,7 +71,7 @@
    "acts start count [--lane id] [--run id]"
    "watch e k [--lane id] [--run id]"
    "send file [--run id]"
-   "give who lane see|act [--permission uuid] [--run id]"
+   "give who lane see|act [--part id] [--stands-on id] [--run id]"
    "invite [--email address]"
    "agent new name [--out file]"
    "agent end uuid"
@@ -72,7 +79,7 @@
    "end-sign-in uuid"
    "replace-secret"
    "new-session [--model name]"
-   "lane new [--builds-on id,id] [--marked-keys key,key] [--limits {:facts n}]"
+   "lane new [--builds-on id,id] [--marked-keys key,key] [--stands-on id] [--run id]"
    "run new [--model name]"
    "run end id"
    "sign-out"])
@@ -97,10 +104,10 @@
                                      (map pop (filter next as-typed))))
            (remove not-read? (concat (map (fn [typed] (conj typed "one-more")) as-typed)
                                      (map pop (filter next as-typed)))))
-    (check "A `--flag value` pair is no plain argument: `write e k v --lane l --permission p` is left to run, and `write e k --lane l` is not."
-           (and (left-to-run? ["write" ":e" ":k" ":v" "--lane" "l" "--permission" "p"])
+    (check "A `--flag value` pair is no plain argument: `write e k v --lane l --stands-on p` is left to run, and `write e k --lane l` is not."
+           (and (left-to-run? ["write" ":e" ":k" ":v" "--lane" "l" "--stands-on" "p"])
                 (not-read? ["write" ":e" ":k" "--lane" "l"]))
-           [(read ["write" ":e" ":k" ":v" "--lane" "l" "--permission" "p"]) (read ["write" ":e" ":k" "--lane" "l"])])
+           [(read ["write" ":e" ":k" ":v" "--lane" "l" "--stands-on" "p"]) (read ["write" ":e" ":k" "--lane" "l"])])
     (check "`write e k` with the value left out is not run, and what it says names how a retract is typed: the value nil."
            (and (not-read? ["write" ":e" ":k"]) (str/includes? (:said (read ["write" ":e" ":k"])) "nil"))
            (read ["write" ":e" ":k"]))
@@ -140,20 +147,20 @@
            (let [[e k v] (:rest (read ["write" ":chair-7" "0b0b0b0b-0000-4000-8000-00000000000b" "oak"]))
                  [_ word _] (:rest (read ["write" ":chair-7" "colour" "oak"]))]
              (and (= (UUID/fromString "0b0b0b0b-0000-4000-8000-00000000000b") k)
-                  (act/has-shape? :fact {:e e :k k :v v})
+                  (act/has-shape? :row {:e e :k k :v v})
                   (= "colour" word)
-                  (not (act/has-shape? :fact {:e e :k word :v v}))))
+                  (not (act/has-shape? :row {:e e :k word :v v}))))
            (read ["write" ":chair-7" "0b0b0b0b-0000-4000-8000-00000000000b" "oak"]))
     (check "A flag whose value is left out is not run, and the result names the flag: `write e k v --lane`, which would be written into her own lane; `new-session --model`; and `write e k v --lane --as file`, where the next thing typed is another flag."
            (= [{:why :flag-with-no-value :at "--lane"} {:why :flag-with-no-value :at "--model"} {:why :flag-with-no-value :at "--lane"}]
               (mapv why [["write" ":e" ":k" ":v" "--lane"] ["new-session" "--model"] ["write" ":e" ":k" ":v" "--lane" "--as" "file"]]))
            (mapv why [["write" ":e" ":k" ":v" "--lane"] ["new-session" "--model"] ["write" ":e" ":k" ":v" "--lane" "--as" "file"]]))
-    (check "A flag that the command does not take is not run, and the result names the flag: one that no command takes, `write e k v --lain l`; one that another command takes, `who --lane l` and `read e k --permission p`; one that the other command of two words takes, `agent end uuid --out file`; and one that stands last with no value after it, `who --help`."
-           (= [{:why :flag-not-known :at "--lain"} {:why :flag-not-known :at "--lane"} {:why :flag-not-known :at "--permission"}
+    (check "A flag that the command does not take is not run, and the result names the flag: one that no command takes, `write e k v --lain l`; one that another command takes, `who --lane l` and `read e k --stands-on p`; one that the other command of two words takes, `agent end uuid --out file`; and one that stands last with no value after it, `who --help`."
+           (= [{:why :flag-not-known :at "--lain"} {:why :flag-not-known :at "--lane"} {:why :flag-not-known :at "--stands-on"}
                {:why :flag-not-known :at "--out"} {:why :flag-not-known :at "--help"}]
-              (mapv why [["write" ":e" ":k" ":v" "--lain" "l"] ["who" "--lane" "l"] ["read" ":e" ":k" "--permission" "p"]
+              (mapv why [["write" ":e" ":k" ":v" "--lain" "l"] ["who" "--lane" "l"] ["read" ":e" ":k" "--stands-on" "p"]
                          ["agent" "end" "a-uuid" "--out" "file"] ["who" "--help"]]))
-           (mapv why [["write" ":e" ":k" ":v" "--lain" "l"] ["who" "--lane" "l"] ["read" ":e" ":k" "--permission" "p"]
+           (mapv why [["write" ":e" ":k" ":v" "--lain" "l"] ["who" "--lane" "l"] ["read" ":e" ":k" "--stands-on" "p"]
                       ["agent" "end" "a-uuid" "--out" "file"] ["who" "--help"]]))
     (check "`give who lane what` with a third argument that is neither `see` nor `act` could not be read, before anything is connected."
            (= {:why :argument-not-known :at "bogus"} (why ["give" "a-who" "a-lane" "bogus"]))
@@ -170,7 +177,7 @@
            (let [names "sign-in, who, held, write, read, entity, points-at, raised, acts, watch, send, give, invite, agent, under, end-sign-in, replace-secret, new-session, lane, run, sign-out"
                  agents "agent new name [--out file] | agent end uuid"
                  runs "run new [--model name] | run end id"
-                 lanes "lane new [--builds-on id,id] [--marked-keys key,key] [--limits {:facts n}]"]
+                 lanes "lane new [--builds-on id,id] [--marked-keys key,key] [--stands-on id] [--run id]"]
              (= [{:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said names}
                  {:could-not :read-the-command :why :command-not-known :said names}
@@ -323,48 +330,178 @@
         act (fn [n] {:version 1 :facts [{:e :shelf :k (keyword (str "slot-" n)) :v n}]})
         acts [(act 0) (act 1) (act 2)]
         first-run (journal her nil acts)
-        uuids (:uuids first-run)
-        whole? (fn [got n] (and (= n (count (:uuids got))) (every? uuid? (:uuids got))))]
-    (check "A file that is sent for the first time gets a UUID for each act, each its own, and the journal keeps for each act who sent it, the act as the file holds it and its UUID, in the file's order."
-           (and (whole? first-run 3) (= 3 (count (set uuids)))
-                (= (:sent first-run) (mapv (fn [a u] {:who her :act a :uuid u}) acts uuids)))
+        picks (:picks first-run)
+        whole? (fn [got n] (and (= n (count (:picks got))) (every? uuid? (:picks got))))]
+    (check "A file that is sent for the first time gets a pick for each act, each its own, and the journal keeps for each act who sent it, the act as the file holds it and its pick, in the file's order."
+           (and (whole? first-run 3) (= 3 (count (set picks)))
+                (= (:sent first-run) (mapv (fn [a u] {:who her :act a :pick u}) acts picks)))
            first-run)
     (let [again (journal her (:sent first-run) acts)]
-      (check "The same file sent again by the same who gives the same UUIDs, and the journal to keep is the one that was kept."
-             (and (whole? again 3) (= uuids (:uuids again)) (= (:sent first-run) (:sent again)))
+      (check "The same file sent again by the same who gives the same picks, and the journal to keep is the one that was kept."
+             (and (whole? again 3) (= picks (:picks again)) (= (:sent first-run) (:sent again)))
              again))
     (let [edited (journal her (:sent first-run) [(act 0) (act 7) (act 2)])]
-      (check "When one act of a file is edited and the count stays, the edited act gets a new UUID, the other acts keep theirs, and the entry of the act that the file holds no more is dropped."
+      (check "When one act of a file is edited and the count stays, the edited act gets a new pick, the other acts keep theirs, and the entry of the act that the file holds no more is dropped."
              (and (whole? edited 3)
-                  (= [(uuids 0) (uuids 2)] [((:uuids edited) 0) ((:uuids edited) 2)])
-                  (not (contains? (set uuids) ((:uuids edited) 1)))
+                  (= [(picks 0) (picks 2)] [((:picks edited) 0) ((:picks edited) 2)])
+                  (not (contains? (set picks) ((:picks edited) 1)))
                   (= [(act 0) (act 7) (act 2)] (mapv :act (:sent edited))))
              edited))
     (let [turned (journal her (:sent first-run) [(act 2) (act 0) (act 1)])]
-      (check "Acts in another order keep their UUIDs: a UUID belongs to its act and not to the act's place in the file."
-             (and (whole? turned 3) (= [(uuids 2) (uuids 0) (uuids 1)] (:uuids turned)))
+      (check "Acts in another order keep their picks: a pick belongs to its act and not to the act's place in the file."
+             (and (whole? turned 3) (= [(picks 2) (picks 0) (picks 1)] (:picks turned)))
              turned))
     (let [twice (journal her nil [(act 0) (act 0)])
           twice-again (journal her (:sent twice) [(act 0) (act 0)])
           thrice (journal her (:sent twice) [(act 0) (act 0) (act 0)])]
-      (check "Two equal acts in one file are two acts and take two UUIDs; sent again they keep the two, and a third equal act gets a new one."
-             (and (whole? twice 2) (= 2 (count (set (:uuids twice))))
-                  (= (:uuids twice) (:uuids twice-again))
-                  (whole? thrice 3) (= (:uuids twice) (subvec (:uuids thrice) 0 2))
-                  (not (contains? (set (:uuids twice)) ((:uuids thrice) 2))))
+      (check "Two equal acts in one file are two acts and take two picks; sent again they keep the two, and a third equal act gets a new one."
+             (and (whole? twice 2) (= 2 (count (set (:picks twice))))
+                  (= (:picks twice) (:picks twice-again))
+                  (whole? thrice 3) (= (:picks twice) (subvec (:picks thrice) 0 2))
+                  (not (contains? (set (:picks twice)) ((:picks thrice) 2))))
              [twice twice-again thrice]))
     (let [as-agent (journal agent (:sent first-run) acts)
           her-again (journal her (:sent as-agent) acts)]
-      (check "The same acts sent by another who get new UUIDs, the journal keeps both whos' entries, and when the first who sends the file again her acts keep their first UUIDs."
-             (and (whole? as-agent 3) (empty? (filter (set uuids) (:uuids as-agent)))
+      (check "The same acts sent by another who get new picks, the journal keeps both whos' entries, and when the first who sends the file again her acts keep their first picks."
+             (and (whole? as-agent 3) (empty? (filter (set picks) (:picks as-agent)))
                   (= #{her agent} (set (map :who (:sent as-agent))))
-                  (= uuids (:uuids her-again)))
+                  (= picks (:picks her-again)))
              [as-agent her-again]))
-    (let [earlier {:uuids uuids :session (UUID/randomUUID)}
+    (let [earlier {:uuids picks :session (UUID/randomUUID)}
           got (journal her (:sent earlier) acts)]
-      (check "A journal in the earlier form, `{:uuids [...] :session s}`, holds no entry under `:sent`, so nothing of it is matched: each act gets a new UUID."
-             (and (whole? got 3) (empty? (filter (set uuids) (:uuids got))))
-             got))))
+      (check "A journal in the earlier form, `{:uuids [...] :session s}`, holds no entry under `:sent`, so nothing of it is matched: each act gets a new pick."
+             (and (whole? got 3) (empty? (filter (set picks) (:picks got))))
+             got))
+    (let [own (UUID/randomUUID)
+          got (journal her nil [(assoc (act 0) :pick own) (act 1)])
+          again (journal her (:sent got) [(assoc (act 0) :pick own) (act 1)])]
+      (check "An act of the file that holds its own pick keeps it, and the journal keeps it; sent again, both acts keep their picks."
+             (and (whole? got 2) (= own (first (:picks got))) (= (:picks got) (:picks again)))
+             [got again]))))
+
+;; ------------------------------------------ a file sent again after a crash
+
+(defn- a-store
+  "A stand-in for the runtime and the store behind it, for the acts of a
+  `:send-all`. Each act is prepared as the door prepares it
+  (`softland.store.door.additions/prepared`), which makes its act id from
+  who, lane and pick, and its digest. The first act under an act id is
+  taken, and its answer says how many acts were taken when it came; an act
+  under an id that is taken gets that first answer, or `:not-mine` when its
+  digest differs. `crash` is :before, :after or nil: whether the command
+  line's process ends before the store took the acts, after it took them
+  and before their answers came back, or not at all."
+  [log crash]
+  (fn [_connection word]
+    (when (= :before crash) (throw (RuntimeException. "the command line's process ends here")))
+    (let [results (mapv (fn [act]
+                          (let [{:keys [act-id digest lane] :as ready}
+                                (additions/prepared act {:signed-in {:who (:who act) :verifier :deploy :at 0}
+                                                         :door-time 1 :base-point (fn [_] 0)})]
+                            (if (:could-not ready)
+                              ready
+                              (let [taken (get (swap! log (fn [l]
+                                                            (if (contains? l act-id)
+                                                              l
+                                                              (assoc l act-id {:digest digest
+                                                                               :answer {:answer :accepted :taken-as (inc (count l))}}))))
+                                               act-id)]
+                                {:lane lane :act-id act-id :digest digest
+                                 :answer (if (= digest (:digest taken)) (:answer taken) {:answer :not-mine})}))))
+                        (:acts word))]
+      (when (= :after crash) (throw (RuntimeException. "the command line's process ends here")))
+      {:results results})))
+
+(defn- crash-and-resend
+  "A file of three acts, sent by the command line's `send` (`send-file!`)
+  through `a-store`: once with the process ending at `crash`, then again,
+  after it starts anew, with no crash. Gives the results of the second
+  sending and how many acts the store took in all."
+  [crash]
+  (let [dir (.toFile (java.nio.file.Files/createTempDirectory "softland-journal" (make-array java.nio.file.attribute.FileAttribute 0)))
+        path (io/file dir "acts.edn")
+        journal (io/file dir "acts.edn.sent.edn")
+        lane (UUID/fromString "00000000-0000-4000-8000-000000000017")
+        hello {:who (keyword (str "agent." (UUID/fromString "00000000-0000-4000-8000-000000000018"))) :root (UUID/randomUUID)
+               :session (UUID/randomUUID) :own-lane lane}
+        log (atom {})]
+    (.deleteOnExit dir)
+    (.deleteOnExit path)
+    (.deleteOnExit journal)
+    (spit path (str/join "\n" (map (fn [n] (pr-str (acts/rows {:lane lane :stands-on [(UUID/fromString (format "00000000-0000-4000-8000-%012x" (+ 0x100 n)))]
+                                                                 :facts [{:e :shelf :k (keyword (str "slot-" n)) :v n}]})))
+                                    (range 3))))
+    (with-redefs [client/say (a-store log crash)]
+      (try (command 'send-file! nil hello {} (.getPath path)) (catch RuntimeException _ :ended)))
+    (let [again (with-redefs [client/say (a-store log nil)]
+                  (command 'send-file! nil hello {} (.getPath path)))]
+      {:results (:results again) :taken (count @log)})))
+
+(defn- crash-checks []
+  (let [after (crash-and-resend :after)
+        before (crash-and-resend :before)
+        first-answers (mapv (fn [n] {:answer :accepted :taken-as n}) [1 2 3])]
+    (check "The same act sent again after a crash of the command line gets the first answer: a file of three acts whose sending ended with the process after the store took them, sent again by a command line that starts anew, is the same three acts, each with its act id and digest, since the journal kept their picks before anything was sent; each gets the answer that the store gave when it first took it, and the store took three acts in all. A sending that ended before the store took any is taken once, at the second sending."
+           (and (= first-answers (mapv :answer (:results after)))
+                (= 3 (:taken after))
+                (every? (fn [r] (and (uuid? (:act-id r)) (re-matches #"[0-9a-f]{64}" (str (:digest r))))) (:results after))
+                (= first-answers (mapv :answer (:results before)))
+                (= 3 (:taken before)))
+           [after before])))
+
+;; ------------------------------------------- no act id of the form before
+
+(def ^:private names-of-before
+  "The names by which a caller made, wrote or read an act's id, or built an
+  act, in the list of fields before brief A: the door's `act-id-for`, a
+  making act's UUID that Auth kept, the system's sends and its
+  `:make-lane`, and the parts of a permission of the form before."
+  #"(?<![\w-])(?:act-ids?-for|permission-key|permission-value|owner-allows|limits-key|limits-value|first-permission-id|first-anyone-id|making-uuid|send-as-system|make-lane-now|making-of-a-lane|:make-lane|:lent-from|:given-by)(?![\w-])")
+
+(defn- before-in
+  "Each place under `root` where a file of the runtime, the command line,
+  Auth or the wire names a thing of `names-of-before`, or sends an act
+  beside an act id, `{:act … :act-id …}`, with its strings and comments
+  left out: [path name]."
+  [root]
+  (let [files (for [tree ["src-runtime" "src-command" "src-auth" "src-wire"]
+                    f (file-seq (io/file root tree))
+                    :when (and (.isFile ^java.io.File f) (str/ends-with? (.getName ^java.io.File f) ".clj"))]
+                f)
+        code (fn [text] (-> text
+                            (str/replace #"\\\"" " ")
+                            (str/replace #"(?s)\"(?:[^\"\\]|\\.)*\"" "\"\"")
+                            (str/replace #"(?m);.*$" "")))]
+    (vec (for [^java.io.File f files
+               :let [text (code (slurp f))
+                     path (str (.relativize (.toPath (io/file root)) (.toPath f)))]
+               found (concat (map (fn [m] (if (string? m) m (first m))) (re-seq names-of-before text))
+                             (map (fn [_] "{:act … :act-id …}") (re-seq #"(?s)\{[^{}]*:act\s[^{}]*:act-id\s|\{[^{}]*:act-id\s[^{}]*:act\s" text)))]
+           [path found]))))
+
+(defn- before-checks []
+  (let [found (before-in ".")
+        her (keyword (str "person." (UUID/randomUUID)))
+        agent (keyword (str "agent." (UUID/randomUUID)))
+        lane (UUID/randomUUID)
+        hello {:who agent :root (UUID/randomUUID) :session (UUID/randomUUID) :own-lane lane}
+        built [(acts/making {:maker her :person her :pick (UUID/randomUUID) :stands-on []})
+               (acts/making {:maker agent :person her :pick (UUID/randomUUID) :stands-on [(UUID/randomUUID)]
+                             :settings {:builds-on [lane] :marked-keys #{:colour}}})
+               (command 'act-of hello {} (UUID/randomUUID) [{:e :chair :k :colour :v "oak"}])
+               (command 'act-of hello {:part :a-part :lane (UUID/randomUUID)} (UUID/randomUUID) [{:e :chair :k :legs :v 4}])
+               (acts/rows {:who her :lane lane :pick (UUID/randomUUID) :stands-on [(UUID/randomUUID)]
+                           :facts [{:e her :k :person/name :v "Asha"}]})
+               (acts/permission {:who her :lane lane :pick (UUID/randomUUID) :holder agent :from (UUID/randomUUID)
+                                 :rights #{:see :write} :lent? true})
+               (acts/permission {:who agent :lane lane :pick (UUID/randomUUID) :holder her :from (UUID/randomUUID)
+                                 :rights #{:see} :lent? false})]
+        parsed (mapv (fn [a] (let [got (act/parse a)] (if (contains? got :ok) :ok got))) built)]
+    (check "No caller writes or reads an act id of the form before: no file of the runtime, the command line, Auth or the wire names the door's act-id-for, a making act's UUID, a send as the system or its :make-lane, or a part of a permission of the form before, and none sends an act beside an act id; and every kind of act that they build, a lane's making by her and by an agent, rows from the command line and her name, a lend and a give, is in the store's list of fields, with a pick and no act id."
+           (and (empty? found)
+                (every? #{:ok} parsed)
+                (every? (fn [a] (and (uuid? (:pick a)) (not (contains? a :act-id)))) built))
+           {:found found :parsed parsed})))
 
 ;; ------------------------------------------- the permission that an act names
 
@@ -386,12 +523,16 @@
         by-default (command 'act-of hello {} both [])
         by-the-run (command 'act-of hello {:run (:session hello)} both [])
         elsewhere (command 'act-of hello {:lane :a-lane} both [])
-        by-flag (command 'permission-for nil hello {:permission named} :a-lane #{:write})]
-    (check "With no `--permission`, an act names a permission that the read of what this program holds gives, the oldest there that allows the act: writing for `write`, seeing for `give … see`, seeing and writing for `give … act`, and none when none allows it. That read is asked as the program itself, of the act's lane, and names no session; the act goes into her own lane unless `--lane` names another, and its who is the program's. With `--run`, the read asks what the run holds, as the run, `:run.<session>` of the session that the command connected in, and the act's who is the run. No act names a session. With the flag, it names the permission that the flag gives, and nothing is read."
+        by-flag (command 'stands-on-for nil hello {:stands-on named} :a-lane #{:write})]
+    (check "With no `--stands-on`, an act stands on a permission that the read of what this program holds gives, the oldest there that allows the act: writing for `write`, seeing for `give … see`, seeing and writing for `give … act`, and none when none allows it. That read is asked as the program itself, of the act's lane, and names no session; the act goes into her own lane unless `--lane` names another, and its who is the program's. With `--run`, the read asks what the run holds, as the run, `:run.<session>` of the session that the command connected in, and the act's who is the run. No act names a session. With the flag, it stands on what the flag gives, and nothing is read. The act is in the store's list of fields, with a pick of its own and no act id, and writes into the tools' default part, the one whose id is the lane's, unless `--part` names another."
            (and (= [writes sees both nil] chosen)
                 (= {:asks [:held who] :asker who :lanes [:a-lane]} query)
                 (= {:asks [:held run] :asker run :lanes [:a-lane]} as-the-run)
-                (= [both (:own-lane hello) who] [(:permission by-default) (:lane by-default) (:who by-default)])
+                (= [[both] (:own-lane hello) who] [(:stands-on by-default) (:lane by-default) (:who by-default)])
+                (= [[:part (:own-lane hello)] [:part :a-lane]] [(:place by-default) (:place elsewhere)])
+                (= [:part :a-part] (:place (command 'act-of hello {:part :a-part} both [])))
+                (every? (fn [a] (and (uuid? (:pick a)) (not (contains? a :act-id)))) [by-default by-the-run elsewhere])
+                (contains? (act/parse (command 'act-of hello {} both [{:e :chair :k :colour :v "oak"}])) :ok)
                 (= run (:who by-the-run))
                 (not-any? (fn [act] (contains? act :session)) [by-default by-the-run elsewhere])
                 (= :a-lane (:lane elsewhere))
@@ -403,7 +544,7 @@
 (defn- status-checks []
   (let [status (fn [result] (command 'status-of result))
         could-not {:could-not :reach-the-runtime :said "the connection was closed"}
-        answer-could-not {:act-id [:lane (UUID/randomUUID)] :ack :gate-ran :answer {:could-not :read-the-answer}}
+        answer-could-not {:lane (UUID/randomUUID) :act-id (UUID/randomUUID) :ack :gate-ran :answer {:could-not :read-the-answer}}
         accepted {:answer {:answer :accepted}}
         refused {:answer {:answer :refused}}]
     (check "A command that could not be read gives 2."
@@ -500,6 +641,8 @@
   (lanes-checks)
   (read-checks)
   (journal-checks)
+  (crash-checks)
+  (before-checks)
   (permission-checks)
   (status-checks)
   (sign-in-checks)
