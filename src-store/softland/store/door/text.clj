@@ -2,11 +2,10 @@
   "The one text of a thing: one function from anything to a string, the same
   in every process. Pure code.
 
-  The digest of a thing is taken over this text
-  (`softland.store.door.digest`), so that the door and a gate get one digest
-  for one thing. A fact's row holds the text of its value, of who wrote it
-  and of the permission that its act named, and the order by value is kept
-  by the digest of the UTF-8 bytes of this text.
+  The digests of an act are taken over this text
+  (`softland.store.door.digest`), so that the door, a gate and a maker get
+  one digest for one thing. A row holds the text of its value, and the
+  order by value is kept by the digest of the UTF-8 bytes of this text.
 
   Two properties. The same thing has the same text everywhere: nothing in
   the text follows the order of a hash map, the identity of an object or the
@@ -26,7 +25,10 @@
   and the text of a decimal leaves out its trailing zeros, whatever its
   digits hold. #number-too-long is a big whole number or a decimal over
   `softland.store.act/max-number-bits`: no check takes one, so two of them
-  have one text, and neither its digits nor its zeros are read. `feed`
+  have one text, and neither its digits nor its zeros are read. Two things
+  that differ only in such a number would have one digest, so the door and
+  the declaration turn such a thing away before any digest is taken
+  (`softland.store.door.ceilings`, `:number-bits`). `feed`
   hands each such part, with its text, to a third function, so that one walk
   that feeds a digest can also weigh the thing
   (`softland.store.door.digest/weighed`); `text` hands them to none.
@@ -56,9 +58,11 @@
 (def max-depth
   "A part inside more collections is written as #too-deep. A value of the
   form is inside `softland.store.act/max-depth` collections at most, and it
-  sits in a fact, in the facts, in the act; so each thing that a check
-  accepts is written out whole."
-  (+ act/max-depth 3))
+  sits in four at most: a kind's payload, an entry, the act's `:facts`, the
+  act. So each thing that a check accepts is written out whole, and so is
+  each thing within the door's ceiling on depth
+  (`softland.store.door.ceilings`)."
+  (+ act/max-depth 4))
 
 (def ^:private hex-digits
   "0123456789abcdef")
@@ -74,23 +78,53 @@
         (.append sb (.charAt ^String hex-digits (bit-and v 0xf)))))
     (.toString sb)))
 
+(defn escape-of
+  "The text that stands for a character in a string as Clojure prints it to
+  be read back, `clojure.core/char-escape-string`: seven characters, each
+  of them ASCII, are written as two; nil for every other. A test of the
+  character's code, so that a string is read with no lookup for each of its
+  characters (the door's proof holds it to `char-escape-string` for every
+  UTF-16 unit)."
+  ^String [^long c]
+  (cond
+    (== c 34) "\\\""
+    (== c 92) "\\\\"
+    (>= c 32) nil
+    (== c 10) "\\n"
+    (== c 9) "\\t"
+    (== c 13) "\\r"
+    (== c 12) "\\f"
+    (== c 8) "\\b"
+    :else nil))
+
 (defn- quoted
   "In double quotes, escaped as Clojure prints a string that is to be read
   back. It does not use the printer, so no binding of a print var changes
-  the text."
+  the text. The runs between two characters that are escaped are copied
+  whole: the text of a string of 24 MiB is made in some tens of
+  milliseconds, where a lookup for each character took 400 (A2, N3)."
   [x]
   (let [^String s x
-        sb (StringBuilder. (+ 2 (.length s)))]
+        n (.length s)
+        sb (StringBuilder. (+ 2 n))]
     (.append sb \")
-    (dotimes [i (.length s)]
-      (let [c (.charAt s i)]
-        (if-let [escaped (char-escape-string c)]
-          (.append sb ^String escaped)
-          (.append sb c))))
+    (loop [i 0 from 0]
+      (if (< i n)
+        (if-let [escaped (escape-of (int (.charAt s i)))]
+          (do (.append sb s (int from) (int i))
+              (.append sb escaped)
+              (recur (inc i) (inc i)))
+          (recur (inc i) from))
+        (.append sb s (int from) (int n))))
     (.append sb \")
     (.toString sb)))
 
 (defn- double-text
+  "The JDK's `Double/toString`, which since JDK 19 is the shortest text
+  that reads back as the same double: the store requires JDK 21 or later
+  (`src-store/README.md`), this namespace does not load where 2e23 is
+  written otherwise (`check-double-text!`), and the door's proof pins the
+  texts of fifteen doubles, 2e23 among them. Zero of either sign is `0.0`."
   [x]
   (let [d (double x)]
     (cond
@@ -98,6 +132,24 @@
       (Double/isInfinite d) (if (pos? d) "#double \"Infinity\"" "#double \"-Infinity\"")
       (zero? d) "0.0"
       :else (Double/toString d))))
+
+(defn check-double-text!
+  "Throws unless `write`, given 2e23, writes `2.0E23`, as `Double/toString`
+  has since JDK 19; nil when it does. A JDK before 19 writes it
+  `1.9999999999999998E23`, another text of the same double, so a store on
+  such a JVM would sign and keep other digests than one on JDK 21. JDK 17
+  and 18 load these files, so this namespace asks the JVM as it loads, and
+  a store on such a JVM does not start (RA2, Break 7). It tests what the
+  JVM writes, not its version's number."
+  [write]
+  (let [written (write 2.0E23)]
+    (when-not (= "2.0E23" written)
+      (throw (ex-info (str "This JVM writes the double 2e23 as " written ", not 2.0E23: the store's one text of "
+                           "a double is the JVM's Double/toString as JDK 19 and later write it, and the store "
+                           "requires JDK 21 or later (src-store/README.md).")
+                      {:written written :java-version (System/getProperty "java.version")})))))
+
+(check-double-text! (fn [d] (Double/toString (double d))))
 
 (defn- scalar-text
   "What must hold: x is no collection and no run of bytes."
@@ -318,6 +370,17 @@
           (do (.remove stack (int top-index)) top))))))
 
 (defn- compare-by-pieces
+  "The two texts compared as `compare-texts` says, walked piece by piece.
+  Where a piece of each meets, the run of UTF-16 units that both still
+  hold is compared at once by the JDK, and the walk goes past it when the
+  two are alike; where they differ, the JDK's `String.compareTo` of the two
+  runs, which are of one length, gives the order of the first unit that
+  differs. A substring that is a whole piece is that piece, and is not
+  copied. So two texts alike for a long run cost a few calls of the JDK for
+  each piece, not a step of this loop for each unit: a set of 32,718
+  vectors of one string alike but for the last six of 761 letters took the
+  door 0.67 s with a step for each unit, and 0.15 to 0.18 s with this (RA2, Break 1;
+  A2's report, part 3)."
   [a b]
   (let [sa (doto (ArrayList.) (.add a))
         sb (doto (ArrayList.) (.add b))]
@@ -328,11 +391,11 @@
         (and pb (== ib (.length pb))) (recur pa ia (next-piece! sb) 0)
         (nil? pa) (if (nil? pb) 0 -1)
         (nil? pb) 1
-        :else (let [ca (.charAt pa ia)
-                    cb (.charAt pb ib)]
-                (if (= ca cb)
-                  (recur pa (inc ia) pb (inc ib))
-                  (- (int ca) (int cb))))))))
+        :else (let [n (min (- (.length pa) ia) (- (.length pb) ib))]
+                (if (.regionMatches pa (int ia) pb (int ib) (int n))
+                  (recur pa (+ ia n) pb (+ ib n))
+                  (.compareTo (.substring pa (int ia) (int (+ ia n)))
+                              (.substring pb (int ib) (int (+ ib n))))))))))
 
 (defn- compare-texts
   "The texts of two made texts compared as two strings are: by their UTF-16
@@ -728,21 +791,18 @@
   [x]
   (.getBytes ^String (text x) StandardCharsets/UTF_8))
 
-(defn utf8-count
-  "How many bytes the UTF-8 of a string has, the length of what
-  `String.getBytes` gives for UTF-8, with no array made. Half of a surrogate
-  pair that stands alone counts 1: the JVM writes it as `?`. What must
-  hold: x is a String."
-  [x]
-  (let [^String s x
-        n (.length s)]
+(defn- utf8-count*
+  "The bytes of the UTF-8 of s, and one more for each character that
+  `escape-of` writes as two when `escapes?`."
+  ^long [^String s escapes?]
+  (let [n (.length s)]
     (loop [i 0 total 0]
       (if (>= i n)
         total
         (let [c (.charAt s i)
               code (int c)]
           (cond
-            (< code 0x80) (recur (inc i) (inc total))
+            (< code 0x80) (recur (inc i) (if (and escapes? (escape-of code)) (+ total 2) (inc total)))
             (< code 0x800) (recur (inc i) (+ total 2))
             (Character/isHighSurrogate c)
             (if (and (< (inc i) n) (Character/isLowSurrogate (.charAt s (inc i))))
@@ -750,3 +810,19 @@
               (recur (inc i) (inc total)))
             (Character/isLowSurrogate c) (recur (inc i) (inc total))
             :else (recur (inc i) (+ total 3))))))))
+
+(defn utf8-count
+  "How many bytes the UTF-8 of a string has, the length of what
+  `String.getBytes` gives for UTF-8, with no array made. Half of a surrogate
+  pair that stands alone counts 1: the JVM writes it as `?`. What must
+  hold: x is a String."
+  [x]
+  (utf8-count* x false))
+
+(defn quoted-count
+  "How many bytes the UTF-8 of a string's text has, in its quotes and with
+  each character that is escaped written as two, with no text made: the
+  door's ceilings count a string by it (`softland.store.door.ceilings`).
+  What must hold: x is a String."
+  [x]
+  (+ 2 (utf8-count* x true)))
