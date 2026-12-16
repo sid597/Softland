@@ -32,3 +32,24 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   `core-digest.md` 561 lines. The worker reports one `rmdir` of its own was
   denied without running. `git status`: only the run's files and the three
   other sessions' paths named at 17:46.
+- 17:51 Started, stage 1: the cause map (fable, xhigh;
+  `briefs/1-cause-map.md`), as soon as it and `briefs/COMMON.md` were on
+  disk (the runner asked the briefs session to write those two first, and
+  not to change them after), while the briefs session writes the rest.
+- 17:57 The briefs returned: 29 briefs and `builds-lists.md`, committed
+  `564a223f`. `git status`: only the run's files and the three other
+  sessions' paths. Its points for the runner, and what the runner does:
+  red first is started now beside the map, keyed by ledger id as in run 4;
+  run 5's proofs go in `proofs/Machine/Proofs/Ed4/`, and `3-lawscheck` may
+  take `Ed3/` out of `proofs/Machine.lean`'s imports; the runner writes
+  `neon-4-list.md`, `arbiter-page.md` and `gate.md`, reruns the digest at
+  the freeze and adds `Edition4Pairs` to `Machine.lean` once it builds;
+  **for M2**: `5-table` needs A's commit, and `builds.edn` pins `945f0dda`
+  while `path2/act-door` stands at `48550e64`; `path2/store` does not exist
+  yet, so no build is known merged onto it (check again before stage 5);
+  Gemini's week has 5% left (run 4's rule: wait if under 3%). Its own
+  rule, kept: a pipeline of two sections takes the full road if either
+  does. Worst case of stage 3: 58 agents; the contract no longer runs in
+  stage 3 (change 2 moves it to stage 1, `1-contract.md`).
+- 17:57 Started: red first (opus, high; `briefs/1-red-first.md`), beside
+  the map.
