@@ -9,28 +9,30 @@
  ;; (softland.compare.conform.a), in a process of its own with these copies.
  ;; Run 5, change 7 (row T7): pinned at c65e9157, "A2 part 2 done", the head of
  ;; path2/act-door as the runner read it (not merged)
+ ;; Run 5, H1 (path2/module): pinned again at decf56db, "A2c done", the last
+ ;; commit of path2/act-door, merged onto path2/store (S-brief-H, part H1)
  :A {:branch "path2/act-door"
-     :commit "c65e9157c5633a8b344939a996787e899e8917ce"
-     :report "c65e9157c5633a8b344939a996787e899e8917ce"
+     :commit "decf56db1e8c8da90a5f45b905dea20e898121fa"
+     :report "decf56db1e8c8da90a5f45b905dea20e898121fa"
      :files {
              "src-store/softland/store/act.clj"
-             "7301028bd1a3da05d0f76190cbfa9a3c06c4f5d273232483c2fafd43c9ee7912"
+             "2d0d158364f6aa2ac881d2a14cc0415006957144805b4669e1f35727d3398634"
              "src-store/softland/store/door/additions.clj"
              "6189bc79385238f606e4bd534f6db5a6c4a022c865bf931cb1f0c98a203717c2"
              "src-store/softland/store/door/ceilings.clj"
              "6deabf84fb351fcc3ea990818e4d41a359a1cac3ce336f59643bbdb7c247509e"
              "src-store/softland/store/door/declaration.clj"
-             "03e28ba560951e0f930a31c52931b272979ce94a328eba9d15ac9d6bddb3645f"
+             "5f0c127b73677c35ace6bf90a1e747be7dc146501f86aa58ddb11b80b262d61c"
              "src-store/softland/store/door/digest.clj"
              "b20e31bad3795acd5a60a31f20a42e556a9e37bc3321e7c5a4c999f74f2af7bd"
              "src-store/softland/store/door/ids.clj"
              "485b9aeee68e0428ea14ad786cc46ebae9ee9d93e9d887676c0746f651b7aae9"
              "src-store/softland/store/door/pacing.clj"
-             "32521dba80bf52370bfe0c68467f5c04eb35c8c7a29c687c16cc068f4d7ee160"
+             "f054b2c068d3e54ad87626257b05dc1d476cd8af0a8f75ee58e1952577f0b2ff"
              "src-store/softland/store/door/signature.clj"
              "46ca51b74101f5878b1c36f8d39ff35841d34c731e861160fd25d8ecda197179"
              "src-store/softland/store/door/text.clj"
-             "523e10cc1de7253d1266121a12bf6f5e0b3c812e26202e77775e70900628ef26"
+             "56673f8e9f20f9f811765087379cf5bd738ffb51f5d655ac94b163e11e973f16"
              "src-store/softland/store/door/wait.clj"
              "0120d74afa4dc7af9b20f6225632aa5faaa04bfed5057c286d9ae834ff984dc8"
              "src-store/softland/store/door/weight.clj"
