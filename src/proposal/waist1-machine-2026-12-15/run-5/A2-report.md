@@ -515,7 +515,655 @@ except case 8, her signature, which was `[nil :unknown-part]`.
 
 </details>
 
-## Part 2
+## Part 2: what sitting 3 answered
 
-Not started. It waits on `R5/sitting-3-answers.md` on `main` and on the
-commit of this part (`launch A2b`).
+Done on 16 December 2026, on the section "For A2, part 2" of
+`R5/sitting-3-answers.md` (`78af95c7` on `main`), which stands over the
+brief's list where they differ. Each change was shown red once. For most,
+a sentence was written into a proof first and seen to fail. For N3 and N4,
+the new proofs were also run on a scratch copy of the tree. N3's copy was
+the branch at `9c88e467`. N4's copy changed the review's three lines.
+The one change with no red is a note on `:give`, which no check holds.
+
+A session does not judge its own build. A fresh session should read the
+diff (`git diff 48550e64..dd521caa`, and the whole of
+`git diff 945f0dda..path2/act-door`) before brief H stands on it or Sid
+merges it.
+
+### The changes
+
+| | Change | Proof and sentence | Red line: what the proof printed before the change | Commit |
+|---|---|---|---|---|
+| N1 | `act/content` writes an item that the act itself starts by its place in the act: its index, a whole number from 0, where an id of the form (`:uuid`, `:id`) names it. Its `:ends` and its place are written so too. A value is not renamed. The act as she sends it keeps the hash ids (line 4). | Door proof, new, after `[A 13]`: "An item that the act itself starts is named in its content by its place in the act, not by its id …" | `got [3 [#uuid "3c1a9faa…" #uuid "…0021"] true true #uuid "3c1a9faa…" false]` where `[1 [0 (u 33)] true false 0 true]` was expected. That is three content digests for one change from Asha with pick 2, Asha with pick 3 and Zed with pick 2, and the seat named Ben's ownership by its hash id. | `78e73e73` |
+| N2 | `:based-on` is a map from a 16-byte id to a whole number from 0 to 2^62 − 1, at most 4,096 entries, left out or empty allowed, nothing else (line 2). The door appends no other: a new word, `:take-its-based-on`. The gate's check refuses it `:based-on-not-ids-to-whole-numbers`. No second ceiling: see "Left out". | Act proof: `[A 9]` written again (4 taken, 12 refused), and a new sentence that its whole numbers are of fixed width. Door proof: `[A 9, the record]` written again; the setting's sentence (a keyword of 300 letters in `:based-on` is now held to `:id-text`); the door's eleven words. | Act proof 38 passed, 2 failed; door proof 30 passed, 3 failed: the sentences named. | `9c88e467` |
+| N3 | The door's whole step takes about a tenth of a second on the heaviest thing within every ceiling, and on turning one away (line 3). The three numbers change: a new count of parts, `:parts` 65,536; the bits of a number at the door, `:number-bits` 256 (it was 217,706); and the bytes counted as the text will cost, never fewer. Faster paths that change no byte make up the rest: see "Every change beyond the page". | Door proof: `[A 18]` with `:parts`; `[A 19]` with the review's two inputs; new: the heaviest things within every ceiling, held under 250 ms with each time printed; new: the bytes counted are never fewer than the text's; new, a guard: a string's text is `pr-str`'s and `escape-of` is `char-escape-string` for all 65,536 units. Act proof, new guards: the keyword tables and the pattern agree on 147,854 names; `stripped` is the JDK's on 659 decimals. | The new proofs on the tree at `9c88e467`: door proof 33 passed, 3 failed. `[A 19]`: 255.6 ms and 188.0 ms to turn away the review's two inputs. The heaviest within: 1,930.9, 2,152.4, 436.9 and 489.2 ms. Bytes never fewer than the text's: `[nil × 8]` where `[:thing-bytes × 8]` was expected. The act proof passed whole there: its two new sentences are guards that hold before and after by design, and so does the door proof's guard on a string's text. | `cea6ac54` |
+| Stamp | The sign-in way of a sign-in is the id of a sign-in way or the word `:deploy` (answer B). The door stamps what its caller gives it; the form takes `:deploy` on any record; whether it is good is a gate's rule. `:stamp-the-sign-in` says so. | Door proof, new: "The sign-in way of a sign-in is the id of a sign-in way or the word :deploy …" | `got [[nil nil] [false false] [4 × {:could-not :stamp-the-sign-in}]]` where `[[:deploy :deploy] [true true] …]` was expected: the door would not stamp `:deploy`, and the gate's check took no record that held it. | `7adbd11c` |
+| `:give` | The `rights` def says what `:give` passes: the holder's rights to a named party, a person, an agent or a run. Giving to everyone is apart from it, and only an owner does it, a gate's rule (law 24; line 7). The permission's form does not change. No other note, README or sentence of brief A's files said what `:give` passes. | None: it is a note. | None | `6bd0edff` |
+| N6 | An act that only takes away and an "I am here" each need room under a number of their own in the window, 64 each when the pace leaves the kind out (`pacing/free-pace`), which her other acts do not use up. A thing is of either kind only when its bytes, as the ceilings count them, are 8,192 at most (`free-bytes`), it carries no `:based-on`, an "I am here" is `{}`, and it is an act of the form with nothing else. Any other thing that looks like one is paced as any act (B6). | Door proof: `[A 22]` written again (the kinds' own numbers, and a flood of a million other acts beside them); new: the review's P1 and its kin. | `[A 22]`: `[true × 7]` for the kinds' own numbers, where `[true false true false true false true]` was expected. P1: every thing got a free kind (`[:takes-away :takes-away :i-am-here :i-am-here :takes-away :takes-away :takes-away]`) and room at a pace of zero, where each was to be `:other` with no room. | `b2987f60` |
+| N4 | Both proofs hold the bytes kept for good as literals. The act proof holds an id of each kind, the base's and an agent's party. The door proof holds the base's id, her act's id, the one text of a fixed act that holds a value of each class, its law 54 digest and its content digest, RFC 8032's first signature by the JDK, and the signature of that act's digest by the RFC's first key. A second sentence pins the texts of fifteen doubles, 2e23 among them, and that the JVM is 21 or later. The store writes no text of a double; its page requires JDK 21 or later and says why. | Act proof: the ids sentence, with literals. Door proof, new: "The bytes kept for good are held to literals (B4) …" and "The text of a double is the JVM's Double/toString …". | On a scratch copy with the review's three lines changed (`softland/ID/`, `SHA-512/256`, `#id`): act proof 41 passed, 1 failed, the base's id `6fd55c97-9108-8652-91f3-3059364a6fc2`; door proof 39 passed, 1 failed, the literals. Before N4 both passed whole there (B4). The doubles' sentence holds on this JVM before and after: this machine has no JDK older than 21, so it was not shown red. | `dd521caa` |
+
+N4 came last, as the brief says, so no later change could move a byte
+that the literals pin.
+
+### The proofs at the last commit
+
+Both were run in the worktree at `dd521caa`, and each exits 0:
+
+- `clojure -M:store -m softland.store.act-proof`: "Checks: 42 passed, 0
+  failed, 0 errors, in 12 groups." Part 1 ended at 40. Three sentences
+  were added (fixed width in `:based-on`, the keyword tables, `stripped`)
+  and one was taken out ("what bounds :based-on is that it is a value the
+  store can hold", which N2 made false).
+- `clojure -M:store -m softland.store.door-proof`: "Checks: 40 passed, 0
+  failed, 0 errors, in 8 groups." Part 1 ended at 32. Eight sentences were
+  added: N1's; the `:deploy` stamp; the heaviest within; bytes never
+  fewer; a string's text; N6's P1; the literals; the doubles.
+
+Sentences `[A 1]` to `[A 22]` each print `PASSED`. Of them, `[A 9]`,
+`[A 9, the record]`, `[A 18]`, `[A 19]` and `[A 22]` say other things than
+at part 1's end, as the table says. The heaviest within printed, at
+`dd521caa`: a set of 65,436 numbers of 256 bits 72.4 ms; a set of as many
+decimals of 256 bits that end in 64 zeros 82.6 ms; a string of 25,161,824
+letters 75.6 ms; a set of 65,436 strings of 381 letters alike but for
+their last six 141.2 ms (each the middle of three).
+
+### N3: the numbers, before and after
+
+Each line is one thing just under the ceilings of its tree, in one row's
+`:v` of an act. "Door" is `additions/prepared`, the door's whole step,
+three runs after one to warm. The gate's check is `declaration/check` of
+the record, once. All on Sid's desktop (Ryzen 9 9900X, JDK 21.0.13.1,
+`-Xmx4g`), in one JVM a script, each run after a full GC. The scripts are
+below.
+
+**Before**, at `9c88e467` (the ceilings: no count of parts, 217,706 bits,
+bytes counted as the text has them or fewer):
+
+| Thing just under a ceiling | Door, ms | Gate's check, ms |
+|---|---|---|
+| 1,024 rows, each a set of 2,990 whole numbers | 866–967 | 1,369 |
+| 32,000 chains of 255 vectors | 707–711 | 1,498 |
+| 1,024 rows with an entity and a key of 255 letters | 5.5–7.3 | 7.3 |
+| a set of 380 keywords of 65,534 letters | 189 | 279 |
+| 383 whole numbers of 217,706 bits | 2,013–2,164 | 6.2 (refused) |
+| 383 decimals of 65,500 digits that end in 64 zeros | 841–897 | 854 |
+| 446,000 decimals of a 1 and 64 zeros, a frame's worth | 996–1,013 | 1,134 |
+| 8,300,000 such decimals, the bytes ceiling's worth | 18,259–18,506 | 20,172 |
+| one string of the bytes ceiling less 1,000 letters | 258–266 | 264 |
+| one string of quotes, as long | 272–276 | 264 |
+| a set of 3,100,000 whole numbers of 7 digits | 2,761–3,003 | 3,504 |
+| a set of 2,890 vectors of 2,890 zeros, alike but for the last | 2,651–2,728 | 3,004 |
+| 6,280,000 doubles | 582–619 | 858 |
+| over: 14,900,000 one-digit numbers, a frame's worth | 258–297 to turn away | |
+| over: 9,900,000 empty vectors | 191–194 to turn away | |
+
+**After**, at `dd521caa` (`:parts` 65,536, `:number-bits` 256, bytes
+counted as the text will cost):
+
+| Thing just under a ceiling | Door, ms | Gate's check, ms |
+|---|---|---|
+| one string of the bytes ceiling's worth | 72–79 | 85 |
+| one string of quotes, half the bytes ceiling's worth | 77–80 | 89 |
+| a vector of whole numbers of 7 digits, the parts' worth | 5–7 | 66 |
+| a set of whole numbers of 7 digits, the parts' worth | 33–35 | 106 |
+| a set of whole numbers of 19 digits, the parts' worth | 31–34 | 54 |
+| a map of whole numbers to whole numbers, the parts' worth | 20–25 | 50 |
+| sets of vectors of 8 to 2,048 zeros, alike but for the last | 8–25 | 12–31 |
+| a map whose keys are vectors of 33 zeros, alike but for the last | 23–24 | 25 |
+| **a set of 65,436 strings of 381 letters, alike but for the last six** | **157–165** | 177 |
+| a vector of doubles, the parts' worth | 7–9 | 33 |
+| a set of doubles, the parts' worth | 39–49 | 57 |
+| a vector of 65,436 whole numbers of 256 bits | 45–66 | 61 |
+| a set of 65,436 whole numbers of 256 bits | 87–96 | 97 |
+| a vector of 65,436 decimals of a 1 and 64 zeros | 40–50 | 50 |
+| a set of 65,436 decimals, i and 64 zeros | 100–107 | 102 |
+| a vector of 65,436 decimals of 256 bits that end in 64 zeros | 53–57 | 49 |
+| a set of as many such decimals | 85–117 | 95 |
+| a set of 380 keywords of 65,534 letters | 99 | 132 |
+| 1,024 rows, each a set of whole numbers, the parts' worth | 15–20 | 30 |
+| chains of 255 vectors, the parts' worth | 6 | 16 |
+| over: 14,900,000 one-digit numbers | 2–7 to turn away (`:parts`) | |
+| over: 9,900,000 empty vectors | 2–3 to turn away (`:parts`) | |
+| over: 800 decimals of a 1 and 10,000 zeros, in 800 rows | 0.1 to turn away (`:number-bits`) | |
+
+**How the numbers were chosen.** At `:parts` 131,072 with 256 bits, the
+sets of numbers and decimals took 150 to 210 ms, and the set of strings
+205; at 65,536, every thing bound by the parts is near 100 ms or under. At
+1,024 bits and 131,072 parts, a set of 80,000 numbers of 1,024 bits took
+322 ms; in the profile, a set of numbers of 512 bits took 240 to 253 ms
+at 131,072, and the time grows faster than the bits. 256 bits is 77
+digits: a hash of 256 bits, an amount of money, a measurement. 65,536
+parts is 64 for each fact at the count of facts' ceiling.
+
+**What stays over the tenth of a second, and what would meet it.** The
+set of strings that are alike but for their last six letters, which fills
+the bytes and the parts together: 157 to 165 ms in the full run, 131 to
+141 alone. Its time is the sort of the set by the texts of its parts,
+which compares their long common start, and grows with the bytes. Bound
+by the bytes of one thing, it is left as it is, since that number is not
+to be lowered. Measured alone at other ceilings, not changed:
+
+| Ceiling tried | Door, ms |
+|---|---|
+| bytes of one thing 25,165,824 (today) | 131–141 |
+| bytes 16,777,216 (16 MiB) | 91–99 |
+| bytes 12,582,912 (12 MiB) | 79–85 |
+| bytes 8,388,608 (8 MiB) | 62–68 |
+| parts 32,768, bytes as today | 102–112 |
+
+So **16 MiB of bytes for one thing would meet the bound; halving the parts
+would not.** A faster sort would be the other road: a sort of Strings by
+the JDK was 10 to 20 % faster on 65,536 texts (3 ms), too little for a
+second order, and was taken out ("Left out"). The decimal sets sit at
+85 to 117 ms, about the bound.
+
+### Every change beyond the page
+
+From `git diff --stat 48550e64..dd521caa`:
+
+```
+ src-store/README.md                           |   9 +
+ src-store/softland/store/act.clj              | 144 +++++++++++++--
+ src-store/softland/store/door.clj             |  16 +-
+ src-store/softland/store/door/README.md       |  26 +--
+ src-store/softland/store/door/additions.clj   |  37 ++--
+ src-store/softland/store/door/ceilings.clj    | 181 ++++++++++++------
+ src-store/softland/store/door/declaration.clj |  12 +-
+ src-store/softland/store/door/digest.clj      |  16 +-
+ src-store/softland/store/door/pacing.clj      |  98 +++++++---
+ src-store/softland/store/door/text.clj        |  74 ++++++--
+ src-store/softland/store/door/words.clj       |  13 +-
+ test-store/softland/store/act_proof.clj       |  88 ++++++---
+ test-store/softland/store/door_proof.clj      | 252 +++++++++++++++++++++++---
+ 13 files changed, 754 insertions(+), 212 deletions(-)
+```
+
+Beyond what the answers name:
+
+1. **Faster paths that change no byte** (N3). The things bound by the
+   bytes, which are not to be lowered, could meet the bound only if the
+   door's step on each byte cost less:
+   - `text/escape-of`, and `quoted`, which copies the runs between escaped
+     characters: the text of a 25 MB string 400 ms → some tens. The
+     door proof holds both to `pr-str` and `char-escape-string`.
+   - `text/quoted-count`: a string's bytes as its text will cost, with no
+     text made.
+   - `act/token?`, two tables of ASCII that `token-pattern` itself makes,
+     and the pattern for any other name: 25 M letters 64 ms → 11. A
+     keyword is read three times in the door's step. The act proof holds
+     the tables to the pattern.
+   - `act/stripped` takes the JDK's way for a number whose lowest bit set
+     is below the eighth (fewer than eight zeros), and the powers for any
+     other, whatever its size. It was by size, under 256 bits. A 1 and 64
+     zeros: JDK 2.0 µs, powers 0.43 µs. The act proof holds it to the
+     JDK's on 659 decimals.
+2. **A new word of the door, `:take-its-based-on`** (N2): "the door
+   appends nothing" needed a word for it. The door has eleven words.
+3. **A new reason of a gate, `:too-many-parts-for-the-store`** (N3): the
+   gate's check of a thing that reached its depot without a door, over the
+   new count.
+4. **`:based-on` is not under `value-slots`** (N2): it holds ids and
+   numbers and no value, so a keyword in it is held to `:id-text`.
+5. **`act/based-on?`**, public, for the door (N2).
+6. **`ceilings/small?`, and the walk takes its bytes ceiling as an
+   argument** (N6): the pacing's test of a thing that is small, at a cost
+   bounded by 8 KiB whatever the thing's size. `pacing.clj` now requires
+   the act and the ceilings.
+7. **The pacing gives no room when its counts cannot be read** (N6). It
+   gave room to the two kinds before. With a number of their own, a count
+   it cannot read is a fault of its caller, and passing it would open the
+   flood that B6 is about.
+8. **The door's `:number-bits` is 256, under the form's bound**
+   (`act/max-number-bits`, 217,706, unchanged). A number between them is
+   of the form, and is turned away at the door and by a gate's check
+   before its form is read. Law 49 says a ceiling is "raised by a new
+   release and never lowered". This one is lowered before any release, on
+   sitting 3's word that the bits of a number change. A later release can
+   raise it up to the form's bound with no change of form.
+
+### Left out, and why
+
+- **A second ceiling on the bytes of `:based-on`.** A run showed no need.
+  4,096 entries, each a random UUID and 2^62 − 1, took the door 7 to 9 ms,
+  and the thing's text is 266,492 bytes. The count bounds the bytes, as
+  sitting 3 said it would.
+- **A sort of Strings by the JDK** (`sort-texts!`, tried in N3). It was
+  10 to 20 % faster on 65,536 texts, 3 ms, too little for a second order
+  to keep beside the text's own. It was taken out before the commit, and
+  I took out the note that said "about half the time", which no run had
+  measured.
+- **Lowering the bytes of one thing, of one act or of one value, or the
+  count of facts.** Sitting 3 forbade it. What would meet the bound is
+  above.
+- **A lane's size numbers, a field on a voice, and the place for
+  "everyone".** Sitting 3: not added, and dropped.
+- **A formatter of a double in the store.** Sitting 3: none.
+- **The doubles' sentence shown red.** This machine has no JDK older than
+  21 (`/usr/lib/jvm` holds 21 alone).
+- **A sentence on the door's time for the set of strings alike at 100
+  ms.** The sentence on the heaviest within holds 250 ms and prints each
+  time. A bound of 100 would fail on that set by the bytes, and nothing
+  of this part may lower them.
+
+### What comes to Sid from part 2
+
+- **N3's numbers:**
+  - `:parts` 65,536, new: a frame's worth of one-digit numbers is turned
+    away in about 5 ms, where it took 256.
+  - `:number-bits` 256, from 217,706: 77 digits.
+  - Bytes counted as the text will cost, or more: a double counts 24, a
+    string its quotes and each escaped character as two, a number the
+    most digits of its bits. A thing whose text is just within 24 MiB can
+    now be turned away, since its count is higher.
+  - One thing stays over the target: a set of strings that are alike, at
+    the bytes ceiling, takes some 130 to 165 ms. **The bytes of one thing
+    at 16 MiB would meet it** (91 to 99 ms); it is his to say.
+- **N6's numbers:** 64 of each of the two kinds in a window, when the
+  pace leaves the kind out, and 8,192 bytes for a thing of either kind,
+  some 170 ids with her signature. A taking away that ends more is paced
+  as any act, and can be sent as several.
+- **What fixes bytes that no answer covers, each a session's, his to
+  stop:**
+  - In the content, an item of the act's own is written as its index, a
+    whole number from 0 (line 4 says "by its place"; the form of the
+    place is mine). An id there can only be a UUID, so no other value is
+    read as a place.
+  - Two new words that an answer carries: the door's
+    `:take-its-based-on`, and a gate's `:too-many-parts-for-the-store`.
+  - What a part is, for `:parts`: each collection and each part that is
+    no collection counts one, a map's key and its value each one.
+- **Item 8 above**: the door's bits are lowered before any release.
+
+### Forms of `R4/shapes.md` that change
+
+The page on `main` already holds most of part 2: `:based-on` (line 251),
+`:signed-in` with `:deploy` (line 333), the content with an item of the
+act's own written by its place (line 366), and an "I am here" as `{}`
+(line 390). What differs from it:
+
+- "A session's lines inside a form", item 8 (line 202): "`:verifier` is
+  the id of a piece of the base's policy, the sign-in way" does not name
+  `:deploy`. Line 333 does.
+- Section 5, the content (line 366): the place of an item of the act's
+  own is its index in the act, a whole number from 0.
+- No line of the page names a ceiling's number. Law 49's row (line 489)
+  stands. `:parts` 65,536 and `:number-bits` 256 are new numbers of the
+  door, not forms of a record.
+
+### The harness
+
+The harness's sentence for the act door, on `path2/conformance`, reads this
+branch at `945f0dda`: `proofs/compare/builds.edn`, `:A`. This session did not
+move it. **It is to be run again at this branch's last commit**, whose code is as at
+`dd521caa`: the commit after it adds this report alone.
+
+Part 1's finding stands: `a_door.clj` reads the private var
+`declaration/rule-checks`, which N5 removed, so it does not load against
+this branch until brief H's first part mends it. Part 2 can move a case in
+these ways, which only a run can show. I did not read the harness again
+for part 2.
+
+- A case with a `:based-on` of another form is now turned away at the
+  door (`:take-its-based-on`).
+- A case that holds a number of more than 256 bits, or more than 65,536
+  parts, is turned away by the ceilings.
+- A case whose content names an item of the act's own has another
+  content digest (N1).
+- A case of the base's first acts can now carry `:deploy` in its
+  sign-in.
+
+### What was run, read and assumed
+
+- **Run:**
+  - Both proofs at each commit of part 2, in the worktree.
+  - Both proofs on two scratch copies, made with `git archive <commit>
+    src-store test-store deps.edn`:
+    - **N3's copy, at `9c88e467`.** With the new proofs; `escape-of`
+      stood in as `char-escape-string`, which it did not have; and
+      `:parts 65536` given to its ceilings, which its walk does not read,
+      so that the new sentences could build their things.
+    - **N4's copy, at `b2987f60`.** With the new proofs and the review's
+      three lines changed.
+  - The scratch scripts below: the measures before and after, the
+    profile, the strings at other ceilings, the sort, the strip, the
+    pacing's count, the literals, `:based-on` at its count.
+  - No cluster was started and no lock taken.
+- **Read:**
+  - Sitting 3's answers, whole for part 2.
+  - The brief's list.
+  - The review's B4 and B6.
+  - Laws 24, 49 and 58.
+  - `R4/shapes.md` at the lines named.
+  - Every file changed.
+- **Assumed:**
+  - That the times of one JVM on this machine stand for the door's. The
+    order in which a JVM meets things moves them: the set of keywords
+    took 139 ms alone and 440 ms after the others, before the keyword
+    tables.
+  - That a refusal word an answer carries may be kept, so that its
+    spelling fixes bytes.
+- **Not run:**
+  - The harness.
+  - Brief H's gates.
+  - The store's other proofs, which have failed at compile since brief A.
+
+### The scratch scripts
+
+Each was run from the worktree with `clojure -M:store -i <script>` or
+`clojure -M:store -e '(load-file "<script>")'`; the measure after was run
+with `(def candidate {:parts P :number-bits NB})` first to try other
+numbers. They sat in the session's scratch folder and are copied here whole,
+since that folder does not last.
+
+<details><summary>The harness: the door's whole step and the gate's check on one heavy thing (loaded by the measures) (harness.clj)</summary>
+
+```clojure
+;; The door's whole step and the gate's check on one heavy thing at a time.
+(require '[softland.store.act :as act]
+         '[softland.store.door.additions :as additions]
+         '[softland.store.door.ceilings :as ceilings]
+         '[softland.store.door.declaration :as declaration]
+         '[softland.store.door.ids :as ids])
+(import '[java.util UUID] '[java.math BigDecimal BigInteger])
+(defn u [n] (UUID. 0 n))
+(def asha :person.asha)
+(def lane (ids/lane-id asha (u 1)))
+(def base {:version 1 :who asha :lane lane :pick (u 2) :place [:part :notes] :stands-on [(u 3)]
+           :facts [{:e :n :k :t :v 1}]})
+(defn in-a-row [v] (assoc base :facts [{:e :n :k :t :v v}]))
+(defn ms [f] (let [t0 (System/nanoTime) got (f)] [(/ (- (System/nanoTime) t0) 1e6) got]))
+(defn through [thing] (additions/prepared thing {:door-time 5 :base-point (fn [_] 1) :signed-in {:who asha :verifier (u 40) :at 0}}))
+(defn said [ready] (if (:could-not ready) (dissoc ready :appended) :appended))
+(defn run [label make]
+  (System/gc)
+  (let [thing (make)
+        _ (through thing)                                   ; once, so that the JIT has met its classes
+        times (mapv (fn [_] (System/gc) (first (ms #(through thing)))) (range 3))
+        ready (through thing)
+        [gate-ms checked] (if (:could-not ready) [nil nil] (ms #(declaration/check (:thing ready))))]
+    (println (format "T %-74s door %8.1f %8.1f %8.1f ms %s | gate's check %s" label (times 0) (times 1) (times 2) (pr-str (said ready))
+                     (if gate-ms (format "%8.1f ms %s" gate-ms (if (contains? checked :ok) ":ok" (pr-str (:refuse checked)))) "-")))
+    (flush)))
+(dotimes [_ 300] (through base) (declaration/check (:thing (through base))))
+(println "the ceilings:" (pr-str ceilings/ceilings) "| JDK" (System/getProperty "java.version"))
+```
+
+</details>
+
+<details><summary>The measure before, at 9c88e467 (before.clj)</summary>
+
+```clojure
+(load-file "/tmp/claude-1000/s/101820796490/scratchpad/a2/harness.clj")
+(def ten-64 (.pow BigInteger/TEN 64))
+(def B (:thing-bytes ceilings/ceilings))
+(run "facts: 1,024 rows, each a set of 2,990 whole numbers"
+     #(assoc base :facts (mapv (fn [i] {:e (keyword (str "n" i)) :k :t :v (into #{} (range (* i 10000) (+ (* i 10000) 2990)))}) (range 1 1025))))
+(run "depth: 32,000 chains of 255 vectors in one value"
+     #(in-a-row (mapv (fn [i] (loop [v i d 0] (if (< d 255) (recur [v] (inc d)) v))) (range 32000))))
+(run "id-text: 1,024 rows with an entity and a key of 255 letters"
+     #(assoc base :facts (mapv (fn [i] {:e (keyword (str (apply str (repeat 250 "e")) i)) :k (keyword (apply str (repeat 255 "k"))) :v 1}) (range 1024))))
+(run "token-text: a set of 380 keywords of 65,534 letters"
+     #(in-a-row (into #{} (map (fn [i] (keyword (format "%s%05d" (apply str (repeat 65529 "v")) i)))) (range 380))))
+(run "number-bits: 383 whole numbers of 217,706 bits"
+     #(in-a-row (mapv (fn [i] (.add (.shiftLeft BigInteger/ONE (int (dec act/max-number-bits))) (BigInteger/valueOf (inc (* 2 i))))) (range 383))))
+(run "trailing-zeros: 383 decimals of 65,500 digits, 64 zeros"
+     #(in-a-row (mapv (fn [i] (BigDecimal. (.multiply ten-64 (.add (.pow BigInteger/TEN 65435) (BigInteger/valueOf (inc (* 10 i))))))) (range 383))))
+(run "trailing-zeros: 446,000 decimals of a 1 and 64 zeros (a frame's worth)"
+     #(in-a-row (mapv (fn [_] (BigDecimal. ^BigInteger ten-64)) (range 446000))))
+(run "trailing-zeros: 8,300,000 such decimals (the bytes ceiling's worth)"
+     #(in-a-row (mapv (fn [_] (BigDecimal. ^BigInteger ten-64)) (range 8300000))))
+(run "thing-bytes: one string of the ceiling less 1,000 letters"
+     #(in-a-row (apply str (repeat (- B 1000) "b"))))
+(run "thing-bytes: one string of quotes, the ceiling less 1,000 of them"
+     #(in-a-row (apply str (repeat (- B 1000) "\""))))
+(run "thing-bytes: a set of 3,100,000 whole numbers of 7 digits"
+     #(in-a-row (into #{} (range 1000000 4100000))))
+(run "thing-bytes: a set of 2,890 vectors of 2,890 zeros, alike but for the last"
+     #(in-a-row (into #{} (map (fn [i] (conj (vec (repeat 2889 0)) i))) (range 2890))))
+(run "thing-bytes: 6,280,000 doubles"
+     #(in-a-row (mapv (fn [j] (- (/ (+ 1.0 j) 3.0e300))) (range 6280000))))
+(run "over thing-bytes, fits a frame: 14,900,000 one-digit numbers"
+     #(in-a-row (vec (repeat 14900000 7))))
+(run "over thing-bytes, fits a frame: 9,900,000 empty vectors"
+     #(in-a-row (vec (repeat 9900000 []))))
+(shutdown-agents)
+```
+
+</details>
+
+<details><summary>The measure after, at any numbers (the table at dd521caa is this script with no candidate) (after.clj)</summary>
+
+```clojure
+;; Heavy things just under the ceilings as they are set, so that candidate numbers can be tried:
+;; clojure -M:store -e '(def candidate {:parts P :number-bits NB}) (load-file ".../after.clj")'
+(load-file "/tmp/claude-1000/s/101820796490/scratchpad/a2/harness.clj")
+(when-let [c (resolve 'user/candidate)] (alter-var-root #'ceilings/ceilings merge @c))
+(println "measured with:" (pr-str (select-keys ceilings/ceilings [:parts :number-bits :thing-bytes :trailing-zeros])))
+(def P (- (:parts ceilings/ceilings) 100))
+(def B (- (:thing-bytes ceilings/ceilings) 4000))
+(def NB (:number-bits ceilings/ceilings))
+(defn digits [bits] (+ 2 (long (Math/floor (* bits 0.30102999566398120)))))
+(def ten-64 (.pow BigInteger/TEN 64))
+(defn big [i] (.add (.shiftLeft BigInteger/ONE (int (dec NB))) (BigInteger/valueOf (inc (* 2 i)))))
+(defn check-within [label thing] (when-let [o (ceilings/over thing)] (println "  NOT WITHIN:" label o)))
+(defn cs [label make] (run label (fn [] (let [t (make)] (check-within label t) t))))
+(cs "one string of the bytes ceiling's worth"                #(in-a-row (apply str (repeat B "b"))))
+(cs "one string of quotes, half the bytes ceiling's worth"   #(in-a-row (apply str (repeat (quot B 2) "\""))))
+(cs "a vector of whole numbers of 7 digits, the parts' worth" #(in-a-row (vec (range 1000000 (+ 1000000 P)))))
+(cs "a set of whole numbers of 7 digits, the parts' worth"   #(in-a-row (into #{} (range 1000000 (+ 1000000 P)))))
+(cs "a set of whole numbers of 19 digits, the parts' worth"  #(in-a-row (into #{} (map (fn [i] (+ 1000000000000000000 (* 7919 i)))) (range P))))
+(cs "a map of whole numbers to whole numbers, the parts' worth" #(in-a-row (into {} (map (fn [i] [(+ 1000000 i) i])) (range (quot P 2)))))
+(doseq [L [8 33 64 256 2048]]
+  (cs (str "a set of vectors of " L " zeros, alike but for the last")
+        #(in-a-row (into #{} (map (fn [i] (conj (vec (repeat (dec L) 0)) i))) (range (quot P (inc L)))))))
+(cs "a map whose keys are vectors of 33 zeros, alike but for the last"
+      #(in-a-row (into {} (map (fn [i] [(conj (vec (repeat 32 0)) i) i])) (range (quot P 36)))))
+(let [S (- (quot B P) 3)]
+  (cs (str "a set of strings of " S " letters, alike but for the last five, the parts' worth")
+        #(in-a-row (into #{} (map (fn [i] (str (apply str (repeat (- S 6) "s")) (format "%06d" i)))) (range P)))))
+(cs "a vector of doubles, the parts' worth"                  #(in-a-row (mapv (fn [j] (- (/ (+ 1.0 j) 3.0e300))) (range (min P (quot B 25))))))
+(cs "a set of doubles, the parts' worth"                     #(in-a-row (into #{} (map (fn [j] (- (/ (+ 1.0 j) 3.0e300)))) (range (min P (quot B 25))))))
+(let [n (min P (quot B (+ 3 (digits NB))))]
+  (cs (str "a vector of " n " whole numbers of " NB " bits") #(in-a-row (mapv big (range n))))
+  (cs (str "a set of " n " whole numbers of " NB " bits")    #(in-a-row (into #{} (map big) (range n)))))
+(let [n (min P (quot B (+ 17 (digits 213))))]
+  (cs (str "a vector of " n " decimals of a 1 and 64 zeros")  #(in-a-row (mapv (fn [_] (BigDecimal. ^BigInteger ten-64)) (range n))))
+  (cs (str "a set of " n " decimals, i and 64 zeros")         #(in-a-row (into #{} (map (fn [i] (BigDecimal. (.multiply ten-64 (BigInteger/valueOf (inc (* 10 i))))))) (range n)))))
+(let [bits-left (- NB 213) n (min P (quot B (+ 17 (digits NB))))]
+  (cs (str "a vector of " n " decimals of " NB " bits that end in 64 zeros")
+        #(in-a-row (mapv (fn [i] (BigDecimal. (.multiply ten-64 (.add (.shiftLeft BigInteger/ONE (int (- bits-left 2))) (BigInteger/valueOf (inc (* 10 i))))))) (range n)))))
+(let [bits-left (- NB 213) n (min P (quot B (+ 17 (digits NB))))]
+  (cs (str "a set of " n " decimals of " NB " bits that end in 64 zeros")
+        #(in-a-row (into #{} (map (fn [i] (BigDecimal. (.multiply ten-64 (.add (.shiftLeft BigInteger/ONE (int (- bits-left 2))) (BigInteger/valueOf (inc (* 10 i)))))))) (range n)))))
+(cs "a set of 380 keywords of 65,534 letters"
+      #(in-a-row (into #{} (map (fn [i] (keyword (format "%s%05d" (apply str (repeat 65529 "v")) i)))) (range 380))))
+(cs "1,024 rows, each a set of whole numbers, the parts' worth"
+      #(assoc base :facts (mapv (fn [i] {:e (keyword (str "n" i)) :k :t :v (into #{} (range (* i 10000) (+ (* i 10000) (- (quot P 1024) 8))))}) (range 1 1025))))
+(cs "chains of 255 vectors, the parts' worth"               #(in-a-row (mapv (fn [i] (loop [v i d 0] (if (< d 255) (recur [v] (inc d)) v))) (range (quot P 257)))))
+(run "over: 14,900,000 one-digit numbers, a frame's worth"   #(in-a-row (vec (repeat 14900000 7))))
+(run "over: 9,900,000 empty vectors"                          #(in-a-row (vec (repeat 9900000 []))))
+(run "over: 800 decimals of a 1 and 10,000 zeros, in 800 rows" #(assoc base :facts (vec (map-indexed (fn [i d] {:e (keyword (str "n" i)) :k :t :v d}) (map (fn [i] (BigDecimal. (.multiply (.pow BigInteger/TEN 10000) (BigInteger/valueOf (inc i))))) (range 800))))))
+(shutdown-agents)
+```
+
+</details>
+
+<details><summary>The profile of the keyword set and of a set of numbers of 256 bits, by stage (prof2.clj)</summary>
+
+```clojure
+(load-file "/tmp/claude-1000/s/101820796490/scratchpad/a2/harness.clj")
+(require '[softland.store.door.text :as text] '[softland.store.door.digest :as digest])
+(defn t3 [label f] (dotimes [_ 2] (f)) (let [ts (mapv (fn [_] (first (ms f))) (range 3))] (println (format "  %-46s %s" label (mapv #(format "%.1f" %) ts))) (flush)))
+(def kws (into #{} (map (fn [i] (keyword (format "%s%05d" (apply str (repeat 65529 "v")) i)))) (range 380)))
+(def kw-thing (in-a-row kws))
+(println "a set of 380 keywords of 65,534 letters")
+(t3 "readable-keyword? over the 380" #(every? act/readable-keyword? kws))
+(t3 "re-matches over the 380" #(every? (fn [k] (re-matches @#'act/token-pattern (name k))) kws))
+(t3 "ceilings/over" #(ceilings/over kw-thing))
+(t3 "text/text" #(text/text kw-thing))
+(t3 "text of the set alone" #(text/text kws))
+(t3 "text of a vector of them" #(text/text (vec kws)))
+(t3 "digest/readable-hex-of" #(digest/readable-hex-of kw-thing))
+(t3 "the door" #(through kw-thing))
+(def nums (into #{} (map (fn [i] (.add (.shiftLeft BigInteger/ONE 255) (BigInteger/valueOf (inc (* 2 i)))))) (range 130972)))
+(println "a set of 130,972 whole numbers of 256 bits")
+(t3 "ceilings/over" #(ceilings/over (in-a-row nums)))
+(t3 "text of the set" #(text/text nums))
+(t3 "text of a vector" #(text/text (vec nums)))
+(t3 "toString of each" #(doseq [n nums] (.toString ^BigInteger n)))
+(t3 "sort of the toStrings" #(java.util.Arrays/sort ^objects (into-array Object (map str nums))))
+(t3 "digest/readable-hex-of" #(digest/readable-hex-of (in-a-row nums)))
+(t3 "the door" #(through (in-a-row nums)))
+(shutdown-agents)
+```
+
+</details>
+
+<details><summary>The set of strings alike at other ceilings (strings-at.clj)</summary>
+
+```clojure
+;; The set of strings alike, at other bytes ceilings, to say what would meet 100 ms (not a change: the bytes are not lowered).
+(load-file "/tmp/claude-1000/s/101820796490/scratchpad/a2/harness.clj")
+(def P (- (:parts ceilings/ceilings) 100))
+(doseq [mib [25165824 16777216 12582912 8388608]]
+  (with-redefs [ceilings/ceilings (assoc ceilings/ceilings :thing-bytes mib)]
+    (let [B (- mib 4000) S (- (quot B P) 3)]
+      (run (str "bytes " mib ": a set of " P " strings of " S " letters alike but for the last six")
+           #(in-a-row (into #{} (map (fn [i] (str (apply str (repeat (- S 6) "s")) (format "%06d" i)))) (range P)))))))
+(with-redefs [ceilings/ceilings (assoc ceilings/ceilings :parts 32768)]
+  (let [P 32668 B (- (:thing-bytes ceilings/ceilings) 4000) S (- (quot B P) 3)]
+    (run (str "parts 32,768: a set of " P " strings of " S " letters alike but for the last six")
+         #(in-a-row (into #{} (map (fn [i] (str (apply str (repeat (- S 6) "s")) (format "%06d" i)))) (range P)))))))
+(shutdown-agents)
+```
+
+</details>
+
+<details><summary>The sort by the text's comparator against the JDK's sort of Strings (sortcmp.clj)</summary>
+
+```clojure
+(require '[softland.store.door.text :as text])
+(import '[java.util Arrays Comparator])
+(def by-text @#'text/by-text)
+(defn bench [label mk]
+  (let [ts (vec (for [_ (range 8)]
+                  (let [^objects a (mk) t0 (System/nanoTime)]
+                    (label a)
+                    (/ (- (System/nanoTime) t0) 1e6))))]
+    (subvec ts 3)))
+(doseq [[nm mk] [["65,536 texts of 7-digit numbers" #(into-array Object (shuffle (map str (range 1000000 1065536))))]
+                 ["65,536 texts of 256-bit numbers" #(into-array Object (shuffle (map (fn [i] (str (.add (.shiftLeft BigInteger/ONE 255) (BigInteger/valueOf (inc (* 2 i)))))) (range 65536))))]
+                 ["65,536 quoted strings of 381 letters alike" #(into-array Object (shuffle (map (fn [i] (str "\"" (apply str (repeat 375 "s")) (format "%06d" i) "\"")) (range 65536))))]]]
+  (println nm)
+  (println "  by-text   " (bench (fn [^objects a] (Arrays/sort a ^Comparator by-text)) mk))
+  (println "  natural   " (bench (fn [^objects a] (Arrays/sort a)) mk)))
+```
+
+</details>
+
+<details><summary>The JDK's strip against stripped on a 1 and 64 zeros (it prints ns, though its words say µs) (strip.clj)</summary>
+
+```clojure
+(require '[softland.store.act :as act])
+(def xs (vec (for [i (range 10000)] (BigDecimal. (.multiply (.pow BigInteger/TEN 64) (BigInteger/valueOf (inc (* 10 i))))))))
+(defn per [f] (dotimes [_ 20] (doseq [x xs] (f x)))
+  (let [t0 (System/nanoTime)] (dotimes [_ 20] (doseq [x xs] (f x))) (/ (- (System/nanoTime) t0) 200000.0)))
+(println "JDK stripTrailingZeros, µs each:" (per #(.stripTrailingZeros ^BigDecimal %)))
+(println "act/stripped, µs each:" (per act/stripped))
+```
+
+</details>
+
+<details><summary>The keyword tables over 25 M letters (kw.clj)</summary>
+
+```clojure
+(require '[softland.store.act :as act])
+(set! *warn-on-reflection* true)
+(require '[softland.store.act :as act] :reload)
+(def kws (into #{} (map (fn [i] (keyword (format "%s%05d" (apply str (repeat 65529 "v")) i)))) (range 380)))
+(dotimes [_ 3] (let [t0 (System/nanoTime) r (every? act/readable-keyword? kws)] (println r (/ (- (System/nanoTime) t0) 1e6) "ms")))
+(println (mapv act/readable-keyword? [:a :a/b (keyword nil "a/b") (keyword "1a") (keyword "a'") (keyword "'a") :ü (keyword "a b")]))
+```
+
+</details>
+
+<details><summary>:based-on at its count, 4,096 entries (basedon.clj)</summary>
+
+```clojure
+(require '[softland.store.door.additions :as additions]
+         '[softland.store.door.ids :as ids]
+         '[softland.store.door.text :as text])
+(import '[java.util UUID])
+(defn u [n] (UUID. 0 n))
+(def asha :person.asha)
+(def base {:version 1 :who asha :lane (ids/lane-id asha (u 1)) :pick (u 2) :place [:part :notes] :stands-on [(u 3)]
+           :facts [{:e :n :k :t :v 1}]})
+(defn ms [f] (let [t0 (System/nanoTime) got (f)] [(/ (- (System/nanoTime) t0) 1e6) got]))
+(defn through [thing] (additions/prepared thing {:door-time 5 :base-point (fn [_] 1) :signed-in {:who asha :verifier (u 40) :at 0}}))
+(dotimes [_ 200] (through base))
+(let [r (java.util.Random. 7)
+      full (assoc base :based-on (into {} (map (fn [_] [(UUID. (.nextLong r) (.nextLong r)) 4611686018427387903])) (range 4096)))]
+  (dotimes [_ 3] (through full))
+  (let [times (mapv (fn [_] (first (ms #(through full)))) (range 5))]
+    (println "based-on of 4,096 entries, each a random UUID and 2^62 - 1: door ms" (mapv #(format "%.1f" %) times)
+             "| bytes of the thing's one text:" (text/utf8-count (text/text full))
+             "|" (if (:could-not (through full)) (:could-not (through full)) :appended))))
+(shutdown-agents)
+```
+
+</details>
+
+<details><summary>The most ids a free taking away holds, and the cost of telling a big one (free.clj)</summary>
+
+```clojure
+(require '[softland.store.door.pacing :as pacing] '[softland.store.door.ids :as ids])
+(import '[java.util UUID])
+(defn u [n] (UUID. 0 n))
+(def ending {:version 1 :who :person.asha :lane (ids/lane-id :person.asha (u 1)) :pick (u 2) :place [:part :notes]
+             :stands-on [(u 3)] :facts [] :ends [] :based-on {} :signature {:key (u 71) :bytes (apply str (repeat 128 "a"))}})
+(println "most ends with her signature and one stands-on:"
+         (last (filter #(= :takes-away (pacing/kind-of-act (assoc ending :ends (mapv (fn [i] (u (+ 100 i))) (range %))))) (range 1 400))))
+(let [t (assoc ending :ends (mapv (fn [i] (u (+ 100 i))) (range 1024)) :stands-on (mapv (fn [i] (u (+ 5000 i))) (range 1024)))]
+  (dotimes [_ 5] (pacing/kind-of-act t))
+  (let [t0 (System/nanoTime)] (dotimes [_ 1000] (pacing/kind-of-act t)) (println "kind of a taking away of 2,048 ids, µs each:" (/ (- (System/nanoTime) t0) 1e6))))
+```
+
+</details>
+
+<details><summary>The values that N4's literals pin (n4.clj)</summary>
+
+```clojure
+(require '[softland.store.door.ids :as ids] '[softland.store.door.digest :as digest] '[softland.store.door.text :as text]
+         '[softland.store.door.signature :as signature] '[softland.store.door.additions :as additions] '[softland.store.act :as act])
+(import '[java.util UUID HexFormat] '[java.security KeyFactory Signature] '[java.security.spec PKCS8EncodedKeySpec])
+(defn u [n] (UUID. 0 n))
+(def asha :person.asha)
+(println "ids" (mapv str [(ids/act-id asha (u 1) (u 2)) (ids/lane-id asha (u 2)) (ids/agent-id asha (u 2)) (ids/run-id asha (u 2)) (ids/item-id (u 9) 0) ids/base-lane]))
+(println "party" (mapv str [(ids/party :agent (ids/agent-id asha (u 7)))]))
+(def fixed
+  {:version 1 :who asha :lane (ids/lane-id asha (u 1)) :pick (u 2) :place [:part :notes]
+   :stands-on [(u 3)] :based-on {(u 61) 41}
+   :facts [{:e :note-17 :k :title :v "Groceries, \"Friday\"\n日本 😀" :replaces (u 60)}
+           {:e :note-17 :k :each
+            :v [nil true false "" :word :ns/word (u 7) -42 Long/MAX_VALUE 12345678901234567890N
+                (biginteger -98765432109876543210N) 2.0E23 -0.5 0.1 1.500M -2E+70M #{2 1 "b" "a"} {:b [2] :a {nil 1}}]}]
+   :ends []})
+(println "parse" (keys (act/parse fixed)))
+(def ready (additions/prepared fixed {:door-time 5 :base-point (fn [_] 1) :signed-in {:who asha :verifier (u 40) :at 0}}))
+(println "word" (:could-not ready))
+(println "text" (pr-str (text/text (digest/what-was-sent fixed))))
+(println "law54" (:digest ready) (digest/hex-of fixed))
+(println "content" (digest/content-hex fixed))
+(def hf (HexFormat/of))
+(def seed "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+(def priv (.generatePrivate (KeyFactory/getInstance "Ed25519") (PKCS8EncodedKeySpec. (.parseHex hf (str "302e020100300506032b657004220420" seed)))))
+(defn sign [^bytes m] (let [s (doto (Signature/getInstance "Ed25519") (.initSign priv) (.update m))] (.formatHex hf (.sign s))))
+(println "rfc1" (sign (byte-array 0)))
+(def sig (sign (digest/digest fixed)))
+(println "sig" sig)
+(println "fault" (signature/fault {:scheme :ed25519 :public "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"} (digest/digest fixed) {:key (u 71) :bytes sig}))
+(println "doubles" (pr-str (mapv #(text/text %) [2.0E23 1.0E23 0.1 (/ 1.0 3) 1.0E-7 1.0E7 123456.789 4.9E-324 Double/MAX_VALUE -0.0 9.223372036854776E18 1.0E-5 0.001 5.0E-324 2.2250738585072014E-308 1.0E21 1.0E22 8.41E21 9.007199254740993E15])))
+(println "jdk" (.feature (Runtime/version)))
+```
+
+</details>
