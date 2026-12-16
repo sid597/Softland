@@ -1,6 +1,6 @@
 (ns softland.store.door.words
   "Everything that the door says to a maker, declared as data: the door's own
-  ten words, the four answers, and the two acks. Pure code.
+  eleven words, the four answers, and the two acks. Pure code.
 
   A word says what the door could not do. It is no judgment of the act: a
   gate judges an act, and a gate's refusal is in the record. A word is kept
@@ -14,11 +14,11 @@
   (`softland.store.door-proof`).")
 
 (def words
-  "The door's own ten words. Each reads after \"the door could not\".
+  "The door's own eleven words. Each reads after \"the door could not\".
   `:appended` is said of the maker's own act: nothing was appended for it,
   or the door does not know whether the depot holds it.
 
-  Why ten. One word names one thing that the door could not do. With
+  Why eleven. One word names one thing that the door could not do. With
   fewer words a maker would have to read a second word inside the first to
   learn what to do next. Where in the maker's thing the door stopped is no
   word of its own: it is carried as data, under `:at`, and which ceiling
@@ -41,6 +41,11 @@
    :fit-the-ceilings
    {:from     #{:send-act :send-acts}
     :says     "the thing is over a ceiling of the code, which `:ceiling` names (softland.store.door.ceilings); it is turned away, no digest of it is taken, and it is not an act (law 49)"
+    :appended :nothing}
+
+   :take-its-based-on
+   {:from     #{:send-act :send-acts}
+    :says     "the thing's :based-on is not a map from a 16-byte id to a whole number from 0 to 2^62 - 1 (law 39); a depot keeps what is appended for good, and no gate reads :based-on"
     :appended :nothing}
 
    :make-an-act-id

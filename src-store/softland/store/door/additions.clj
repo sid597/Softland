@@ -5,20 +5,22 @@
   clock and no record: the door hands it the time, the sign-in outcome and
   the function that gives the base point.
 
-  The door checks nothing of the act's form, and nothing of standing: an
-  act from a sender who may not act is appended and refused by a gate (12
-  October, entry 7). What it checks is what its own stamps need and the
-  code's ceilings (law 49), which come before anything else that reads the
-  thing. A thing that fails gets a word of the door's, and nothing is
-  appended for it.
+  The door checks nothing of standing: an act from a sender who may not act
+  is appended and refused by a gate (12 October, entry 7). Of the act's
+  form it checks one part, `:based-on`, which no gate reads and a depot
+  keeps for good: what it holds is ids to whole numbers, or nothing is
+  appended (law 39; sitting 3, line 2). What else it checks is what its own
+  stamps need and the code's ceilings (law 49), which come before anything
+  else that reads the thing. A thing that fails gets a word of the door's,
+  and nothing is appended for it.
 
   The order. The reading (a plain map); the parts the door stamps, of which
   it holds none; the ceilings, before any walk whose cost grows with the
-  thing; the act id, from her `:who`, `:lane` and `:pick`; the sign-in
-  outcome's form; law 54's digest, which reads the thing to its end; and
-  last the base point, the one step that can ask the cluster. So a thing
-  over a ceiling has no digest taken, and a thing that ends in a word costs
-  no round trip.
+  thing; the form of `:based-on`, whose count the ceilings bound; the act
+  id, from her `:who`, `:lane` and `:pick`; the sign-in outcome's form; law
+  54's digest, which reads the thing to its end; and last the base point,
+  the one step that can ask the cluster. So a thing over a ceiling has no
+  digest taken, and a thing that ends in a word costs no round trip.
 
   What the door adds is the five stamps and nothing else, and what she sent
   is on the record unchanged: her pick and her signature with it.
@@ -54,6 +56,11 @@
     (if (= :unreadable over)
       (words/word :read-the-act nil)
       (words/word :fit-the-ceilings {:ceiling over}))))
+
+(defn- based-on-word
+  [thing]
+  (when-not (act/based-on? (get thing :based-on))
+    (words/word :take-its-based-on nil)))
 
 (defn- act-id-of
   "[:ok act-id lane] or a word. Her `:who` is an id within the ceiling, her
@@ -91,6 +98,7 @@
     (words/word :read-the-act nil)
     (or (own-parts-word thing)
         (ceilings-word thing)
+        (based-on-word thing)
         (let [made (act-id-of thing)]
           (if (:could-not made)
             made

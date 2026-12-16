@@ -34,7 +34,7 @@ the nine; [declaration.clj](declaration.clj) the record as it arrives.
 | [additions.clj](additions.clj) | What the door does to one thing before the depot: the ceilings, the act id from her `:who`, `:lane` and `:pick`, the five stamps, and law 54's digest. It reads no clock and no record: the door hands it the time, the sign-in outcome and the function that gives the base point. The depot a lane starts with. | None. |
 | [pacing.clj](pacing.clj) | A pure function for the door's pacing of one person: room, at every pace, for an act that only takes away and for an "I am here"; the making of lanes paced by the base's number. The door does not call it. | None. |
 | [wait.clj](wait.clj) | The numbers of a maker's wait for an answer. | None. |
-| [words.clj](words.clj) | Everything that the door says to a maker, as data: its own ten words, the four answers, the two acks. | None. |
+| [words.clj](words.clj) | Everything that the door says to a maker, as data: its own eleven words, the four answers, the two acks. | None. |
 
 ## How the files relate
 
@@ -83,18 +83,21 @@ base point. No part can hold a token or an email.
    digest is taken: what is turned away is not an act (law 49). The same
    walk turns away a thing that holds a keyword that does not read back as
    itself, `:read-the-act`: a depot could give it back as another.
-4. The act id, from her `:who`, `:lane` and `:pick`, or `:make-an-act-id`.
-5. The sign-in outcome's form, or `:stamp-the-sign-in`.
-6. Law 54's digest, which reads the thing to its end, or `:read-the-act` for a
+4. The form of `:based-on`, a map from a 16-byte id to a whole number from 0
+   to 2^62 - 1, or `:take-its-based-on` (law 39). No gate reads it and a depot
+   keeps it for good, so the door appends no other.
+5. The act id, from her `:who`, `:lane` and `:pick`, or `:make-an-act-id`.
+6. The sign-in outcome's form, or `:stamp-the-sign-in`.
+7. Law 54's digest, which reads the thing to its end, or `:read-the-act` for a
    thing that throws or whose text holds half of a surrogate pair alone.
-7. The base point, from the opener's function, or `:stamp-the-base-point`.
-8. In [door.clj](../door.clj): the read of the lane's depot, from the lane's
+8. The base point, from the opener's function, or `:stamp-the-base-point`.
+9. In [door.clj](../door.clj): the read of the lane's depot, from the lane's
    own setting, or `:read-the-lanes-depot`; then one append, or
    `:append-cleanly`.
 
-The door checks nothing of the act's form and nothing of standing: an act that
-a gate will refuse is appended, and refused under its own act id with the
-gate's word (12 October, entry 7).
+The door checks nothing of standing, and nothing of the act's form but
+`:based-on`'s: an act that a gate will refuse is appended, and refused under
+its own act id with the gate's word (12 October, entry 7).
 
 ## Boundaries
 

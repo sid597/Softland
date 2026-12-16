@@ -7,10 +7,11 @@
   A gate is the authority. Before the depot the door does what laws 5, 49
   and 54 give it and nothing more (`softland.store.door.additions`): it
   turns away a thing over a ceiling of the code, which is then not an act;
-  it makes the act id from her `:who`, `:lane` and `:pick`; it stamps the
-  act id, the time, the rules edition, the base point and the sign-in
-  outcome; and it takes law 54's digest of what she sent. It checks nothing
-  of the act's form and nothing of standing: an act that a gate will refuse
+  it appends no `:based-on` that is not ids to whole numbers (law 39); it
+  makes the act id from her `:who`, `:lane` and `:pick`; it stamps the act
+  id, the time, the rules edition, the base point and the sign-in outcome;
+  and it takes law 54's digest of what she sent. It checks nothing else of
+  the act's form and nothing of standing: an act that a gate will refuse
   is appended, is refused under its own act id with the gate's word, and
   leaves no fact in the record (12 October, entry 7). Anything else that
   appends to a depot is held to the same ceilings by a gate
@@ -33,7 +34,7 @@
   the real one), and stamps what it gives. That the stamp costs no extra hop
   is not shown here (`proofs/LAWS.md`, section L).
 
-  A word is one of the door's own ten (`softland.store.door.words`): a map
+  A word is one of the door's own eleven (`softland.store.door.words`): a map
   that holds `:could-not`. No call throws for what a maker gave.
 
   The door keeps nothing between two calls: no act id, no thing that it

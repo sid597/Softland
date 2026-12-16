@@ -303,13 +303,19 @@
 ;; ---------------------------------------------------------------- what she had seen
 
 (def ^:private based-on-cases
-  [["[A 9, the record] :based-on is on the depot's record as it was sent, and no form, count or id in it gets an act refused below the code's ceiling."
+  [["[A 9, the record] :based-on of its form, a map from a 16-byte id to a whole number from 0 to 2^62 - 1, is on the depot's record as it was sent, and the gate's check takes it. For a :based-on of another form the door appends nothing, :take-its-based-on, and the gate's check of such a thing that reached a depot without a door refuses it for its form."
     (fn []
-      (let [sent [{(u 61) 41} {(u 61) -5} [(u 61)] "the morning's list" {:any {:thing #{1 2}}}
-                  (into {} (map (fn [i] [(u (+ 1000 i)) i])) (range 4096))]]
-        [(mapv #(identical? % (:based-on (:thing (through-the-door (assoc her-act :based-on %))))) sent)
-         (mapv #(contains? (declaration/check (:thing (through-the-door (assoc her-act :based-on %)))) :ok) sent)]))
-    [(vec (repeat 6 true)) (vec (repeat 6 true))]]])
+      (let [taken [{(u 61) 41} {} nil (into {} (map (fn [i] [(u (+ 1000 i)) i])) (range 4096))]
+            refused [{(u 61) -5} [(u 61)] "the morning's list" {:any {:thing #{1 2}}} {(u 61) 41.5}
+                     {(u 61) (apply str (repeat 1000000 "x"))}]
+            stamped (fn [x] (assoc x :act-id (ids/act-id asha lane (u 2)) :door-time 1 :rules-edition 1 :base-point 0 :signed-in sign-in))]
+        [(mapv #(identical? % (:based-on (:thing (through-the-door (assoc her-act :based-on %))))) taken)
+         (mapv #(contains? (declaration/check (:thing (through-the-door (assoc her-act :based-on %)))) :ok) taken)
+         (mapv #(word-of (through-the-door (assoc her-act :based-on %))) refused)
+         (mapv #(:refuse (declaration/check (stamped (assoc her-act :based-on %)))) refused)]))
+    [(vec (repeat 4 true)) (vec (repeat 4 true))
+     (vec (repeat 6 {:could-not :take-its-based-on}))
+     (vec (repeat 6 :based-on-not-ids-to-whole-numbers))]]])
 
 ;; ---------------------------------------------------------------- ceilings
 
@@ -333,8 +339,8 @@
      :number-bits    [(assoc her-act :facts [(row (.shiftLeft BigInteger/ONE (inc act/max-number-bits)))])
                       (assoc her-act :facts [(row (.shiftLeft BigInteger/ONE (dec act/max-number-bits)))])]
      :trailing-zeros [(assoc her-act :facts [(row (zeros 65))]) (assoc her-act :facts [(row (zeros 64))])]
-     :thing-bytes    [(assoc her-act :based-on (apply str (repeat (:thing-bytes ceilings/ceilings) "b")))
-                      (assoc her-act :based-on (apply str (repeat (- (:thing-bytes ceilings/ceilings) 1000) "b")))]}))
+     :thing-bytes    [(assoc her-act :facts [(row (apply str (repeat (:thing-bytes ceilings/ceilings) "b")))])
+                      (assoc her-act :facts [(row (apply str (repeat (- (:thing-bytes ceilings/ceilings) 1000) "b")))])]}))
 
 (def ^:private ceiling-cases
   [["[A 18] A thing over a ceiling (bytes, depth, entries of :facts, :stands-on, :ends or :based-on, id length, bits of a number) is turned away with nothing appended and no digest taken."
@@ -356,7 +362,7 @@
         (into {} (map (fn [c] [c (:refuse (declaration/check (stamped (first (get each c)))))])) ceilings/ceiling-order)))
     (into {} (map (fn [c] [c (get ceilings/refusal-words c)])) ceilings/ceiling-order)]
 
-   ["An id or a word in a setting's or a piece's value is held to the length of an id, as a row's key is: a marked key of 256 letters, or of 60,000, in a setting's value, and a sign-in way of 256 letters in a piece's, are turned away by :id-text, and a marked key of 255 letters is appended. A keyword of 300 letters in a row's value or in :based-on is a value's, held to :token-text, and is appended."
+   ["An id or a word in a setting's or a piece's value is held to the length of an id, as a row's key is: a marked key of 256 letters, or of 60,000, in a setting's value, and a sign-in way of 256 letters in a piece's, are turned away by :id-text, and a marked key of 255 letters is appended. A keyword of 300 letters in a row's value is a value's, held to :token-text, and is appended; in :based-on, which holds ids and numbers and no value, it is held to :id-text."
     (fn []
       (let [kw (fn [n] (keyword (apply str (repeat n "k"))))
             marked (fn [n] (assoc her-act :place [:fixed-path] :facts [{:softland.store/setting {:name :marked-keys :value #{(kw n)}}}]))]
@@ -367,7 +373,7 @@
                (assoc-in her-act [:facts 0 :v] (kw 300))
                (assoc her-act :based-on {(u 61) (kw 300)})])))
     [{:could-not :fit-the-ceilings :ceiling :id-text} {:could-not :fit-the-ceilings :ceiling :id-text}
-     {:could-not :fit-the-ceilings :ceiling :id-text} :appended :appended :appended]]
+     {:could-not :fit-the-ceilings :ceiling :id-text} :appended :appended {:could-not :fit-the-ceilings :ceiling :id-text}]]
 
    ["the counts are read before the walk, each with a count that stops one past its ceiling, so a list with no end is turned away by its count"
     (fn [] [(word-of (through-the-door (assoc her-act :facts (repeat {:e :n :k :t :v 1}))))
@@ -531,9 +537,9 @@
 ;; ---------------------------------------------------------------- the words
 
 (def ^:private word-cases
-  [["the door's ten words, each declared, each saying whether nothing was appended"
+  [["the door's eleven words, each declared, each saying whether nothing was appended"
     (fn [] [(count words/words) (set (map :appended (vals words/words)))])
-    [10 #{:nothing :not-known}]]
+    [11 #{:nothing :not-known}]]
    ["no word of the door is a gate's reason word or the word of a stray"
     (fn [] (some (set (keys words/words)) (concat declaration/reasons declaration/stray-reasons)))
     nil]

@@ -522,11 +522,19 @@
     [:pick       :uuid                              {:reason :pick-not-16-bytes}]
     [:place      :place                             {:reason :place-not-one-of-four}]
     [:stands-on  [:seq-of :uuid]                    {:reason :stands-on-not-a-list-of-ids}]
-    [:based-on   :value                             {:optional true :default {}}]
+    [:based-on   :based-on                          {:optional true :default {} :reason :based-on-not-ids-to-whole-numbers}]
     [:facts      [:seq-of :start]]
     [:ends       [:seq-of :uuid]                    {:optional true :default [] :reason :ends-not-a-list-of-ids}]
     [:cause      :never                             {:reason :waits-for-a-later-edition}]
     [:because-of :never                             {:reason :waits-for-a-later-edition}]]
+
+   ;; What she had seen (law 39; sitting 3, line 2): a map from a 16-byte id
+   ;; to a whole number, and nothing else. What an id names and what a
+   ;; number counts is the tool's; the code checks this form and holds it
+   ;; against nothing. A tool with nothing to count writes 0. The count of
+   ;; its entries is the door's ceiling (`softland.store.door.ceilings`).
+   :based-on
+   [:map-of :uuid [:int {:min 0 :below 4611686018427387904}]]
 
    ;; One place of four kinds (law 57, Q2). A part's id is an id as an
    ;; entity's is. The policy and a person's record are places of the base
@@ -882,6 +890,13 @@
   (try (= :ok (first (conform shapes shape-name x {})))
        (catch Throwable _ false)))
 
+(defn based-on?
+  "True for what an act's `:based-on` may hold: nil, which the one form
+  makes {}, or a map of its form (`shapes`, `:based-on`). The door asks it,
+  so that it appends no other (sitting 3, line 2). It never throws."
+  [x]
+  (or (nil? x) (has-shape? :based-on x)))
+
 (defn as-shape
   "Gives the engine to another namespace, for a map of shapes in the
   language of `shapes`. The map may hold the entries of `shapes` and add its
@@ -1022,8 +1037,9 @@
 
   Limits. It reads no clock and no record. Of what the act stands on and
   ends it examines that each is an id, once; whether each is hers is the
-  gate's. Of `:based-on` it examines that it is a value, and nothing more:
-  no gate reads it (law 39). Facts that are a sequence with no end do not
+  gate's. Of `:based-on` it examines its form, ids to whole numbers, and
+  nothing more: what an id names, and whether the record holds it, is held
+  against nothing (law 39). Facts that are a sequence with no end do not
   come back from it: the door's ceilings come first
   (`softland.store.door.ceilings`)."
   [x]

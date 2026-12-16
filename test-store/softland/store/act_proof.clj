@@ -322,24 +322,37 @@
 ;; ----------------------------------------------------------- what she had seen
 
 (def ^:private based-on-cases
-  [["[A 9] :based-on is kept as it was sent, and no form, count or id in it gets an act refused below the code's ceiling (the record: the door's proof)."
+  [["[A 9] :based-on is a map from a 16-byte id to a whole number from 0 to 2^62 - 1, and holds nothing else (sitting 3, line 2): such a map is kept as it was sent, and left out, nil or empty it is {}. A text, a list, a value under an id, a key that is no UUID, and a number below 0, at 2^62 or that is no whole number are refused for the form of :based-on. What an id names and what a number counts is not read (the record: the door's proof)."
     (fn []
-      (let [sent [{(u 61) 41}
-                  {(u 61) -5}
-                  {[(u 61) 0] 3}
-                  {(ids/item-id (u 99) 0) (bigint Long/MAX_VALUE)}
-                  [(u 61) (u 62)]
-                  "the morning's list"
-                  {:in-another-lane {other-lane [1 2 3]}}
-                  (into {} (map (fn [i] [(u (+ 1000 i)) i])) (range 4096))
-                  {}]]
-        [(verdicts-of (map #(act :based-on %) sent))
-         (mapv #(= % (:based-on (:ok (act/parse (act :based-on %))))) sent)]))
-    [(vec (repeat 9 :ok)) (vec (repeat 9 true))]]
+      (let [taken [{(u 61) 41}
+                   {(u 61) 0 (ids/item-id (u 99) 0) 3 other-lane 4611686018427387903}
+                   (into {} (map (fn [i] [(u (+ 1000 i)) i])) (range 4096))
+                   {}]
+            refused [{(u 61) -5}
+                     {(u 61) 4611686018427387904}
+                     {(u 61) "41"}
+                     {(u 61) [1 2 3]}
+                     {(u 61) {:seen 41}}
+                     {[(u 61) 0] 3}
+                     {:in-another-lane 4}
+                     {(str (u 61)) 41}
+                     [(u 61) (u 62)]
+                     "the morning's list"
+                     #{(u 61)}
+                     41]]
+        [(verdicts-of (map #(act :based-on %) taken))
+         (mapv #(= % (:based-on (:ok (act/parse (act :based-on %))))) taken)
+         (mapv #(:based-on (:ok (act/parse %))) [(act) (act :based-on nil)])
+         (verdicts-of (map #(act :based-on %) refused))]))
+    [(vec (repeat 4 :ok)) (vec (repeat 4 true)) [{} {}]
+     (vec (repeat 12 :based-on-not-ids-to-whole-numbers))]]
 
-   ["what bounds :based-on is that it is a value the store can hold: not a ratio, not a value inside 257 collections"
-    (fn [] (verdicts-of [(act :based-on {(u 61) 1/3}) (act :based-on (nested 257)) (act :based-on (nested 256))]))
-    [:malformed :malformed :ok]]])
+   ["a whole number in :based-on is a whole number of fixed width, as every whole number of the form is: an Integer is taken and kept as a long; 41N, 41.0, 41M and a ratio are refused"
+    (fn [] [(let [{got :ok} (act/parse (act :based-on {(u 61) (int 41)}))]
+              [(get-in got [:based-on (u 61)]) (class (get-in got [:based-on (u 61)]))])
+            (verdicts-of [(act :based-on {(u 61) 41N}) (act :based-on {(u 61) 41.0})
+                          (act :based-on {(u 61) 41M}) (act :based-on {(u 61) 1/3})])])
+    [[41 Long] (vec (repeat 4 :based-on-not-ids-to-whole-numbers))]]])
 
 ;; ---------------------------------------------------------------- the cause
 
