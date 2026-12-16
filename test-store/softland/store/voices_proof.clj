@@ -1,8 +1,8 @@
 (ns softland.store.voices-proof
   "The proof of what the owners of a lane do together
   (`softland.store.gate.voices`, `.silence` and `.signing-keys`): the
-  fourteen sentences of brief C of run 2, and two of brief V of run 5
-  (15, 16). It needs no cluster. One command,
+  fourteen sentences of brief C of run 2, two of brief V of run 5
+  (15, 16), and one of run 5's round 2 of C (17). It needs no cluster. One command,
   from the repository root:
 
     clojure -M:store -m softland.store.voices-proof
@@ -254,9 +254,16 @@
          (false? (v/backed? opts (with-items J1 (vi :v1 ana :s1 x) (vi :v2 ana :s1 x)) x))
          ;; a voice that names an owner state other than the current one is
          ;; kept, not refused (law 53); one that names no owner state is refused
-         (= :taken (v/judge opts J1 (voice :vz ana :s0 x 20)))
-         (= :names-no-owner-state (v/judge opts J1 (voice :vz ana :nowhere x 20)))
-         (= :taken (v/judge opts J1 (voice :vz ana :s1 x 20))))))
+         (= :taken (v/judge opts J1 (her-tool opts J1 (voice :vz ana :s0 x 20))))
+         (= :names-no-owner-state (v/judge opts J1 (her-tool opts J1 (voice :vz ana :nowhere x 20))))
+         (= :taken (v/judge opts J1 (her-tool opts J1 (voice :vz ana :s1 x 20))))
+         ;; act 1, voice on nothing (laws 53, 59; the machine's herself): a
+         ;; voice that names no ownership of hers is refused, whatever her
+         ;; seat; dee, seated only in :s1, may send one under :s0 (dead)
+         (= :not-an-owner (v/judge opts J1 (assoc (voice :vz ana :s1 x 20) :stands #{:s1})))
+         (= :not-an-owner (v/judge opts J1 (assoc (voice :vz ana :s1 x 20) :stands #{:s1 :ob})))
+         (= :taken (v/judge opts J1 (assoc (voice :vz ana :s1 x 20) :stands #{:oa})))
+         (= :taken (v/judge opts J1 (assoc (voice :vz dee :s0 x 20) :stands #{:od}))))))
 
 (defn- backers-copy
   "`v/backers`, written out again, with any of its three rules taken out."
@@ -520,12 +527,21 @@
          ;; the writer erases her own in the closed lane, with no voice
          (= :taken (last (verdicts {} E (concat (take 3 in-closed) [(erase :own dee :p5 :h1 20)])))))))
 
-(defn- closed-word-no-voice [{:keys [act kind] :as ctx}]
-  (case kind
-    (:challenge :here) kind
-    :voice :voice
-    :owner-act (if (v/removal-by-silence? ctx) :removal-by-silence :owner-act)
-    (if (v/only-takes-away? (:judged ctx) act) :only-takes-away kind)))
+(def ^:private closed-word-as-written v/closed-word)
+
+(defn- closed-word-no-voice
+  "noVoiceInAClosedLane: a closed lane takes no voice."
+  [ctx]
+  (if (= :voice (:kind ctx)) ::no-voice (closed-word-as-written ctx)))
+
+(defn- closed-word-by-what-the-voice-is-for
+  "The reading before law 20's sixth pass (K293, K341): a closed lane takes
+  a voice only for an act it would itself take, read inside the content."
+  [{:keys [act kind judged] :as ctx}]
+  (if (= :voice kind)
+    (let [c (get-in (first (:starts act)) [:holds :agrees-to])]
+      (if (v/only-takes-away? judged c) :voice ::a-voice-for-a-change))
+    (closed-word-as-written ctx)))
 
 
 ;; --------------------------------------------------- 12. a closed lane
@@ -555,15 +571,24 @@
         on (owner-act :on ana :s0 (assoc h3w :timer {:set-time 9}) [] 5)
         on-and-T (owner-act :on ana :s0 (assoc h3w :timer {:set-time 9} :T 4) [] 5)
         shut-end (end-of everyone-signed-in L2 shut)
-        ;; K293: a voice for an act that ends the owner state does not only
-        ;; take away, so a closed lane does not take it
-        ends-state (an-act :es ana :fixed-path 5 [] [:s0])]
+        ;; law 20 at the sixth pass (K293, K341): a closed lane takes any
+        ;; voice, even one for an act that ends the owner state; the act is
+        ;; what is judged when it lands
+        ends-state (an-act :es ana :fixed-path 5 [] [:s0])
+        ;; K321: the narrowing of a permission only takes away, so a closed
+        ;; lane takes it; the ending of a row does not
+        G (with-items shut-end {:id :g1 :kind :given :holder dee :place :p5 :judged-at (at 0)}
+                      {:id :w1 :kind :row :holder dee :place :p5 :judged-at (at 0)})
+        narrow (an-act :nw ana :p5 6 [{:id :nw :kind :narrowing :holder dee :src :g1}] [])
+        end-row (an-act :er2 dee :p5 6 [] [:w1])]
     (and (= (repeat 6 :taken)
             (verdicts everyone-signed-in L2 (concat shut (voices :n [ana ben] :s0 on 5) [on])))
-         (= [:closed :closed :timer-changes-after-close]
+         (= [:taken :taken :timer-changes-after-close]
             (verdicts everyone-signed-in shut-end (concat (voices :n [ana ben] :s0 on-and-T 5) [on-and-T])))
-         (= :closed (v/judge everyone-signed-in shut-end (voice :ve ana :s0 ends-state 5)))
-         (= (concat (repeat 11 :taken) (repeat 5 :closed) [:timer-changes-after-close])
+         (= :taken (v/judge everyone-signed-in shut-end (her-tool {} shut-end (voice :ve ana :s0 ends-state 5))))
+         (= :taken (v/judge everyone-signed-in G narrow))
+         (= :closed (v/judge everyone-signed-in G end-row))
+         (= (concat (repeat 13 :taken) [:closed :taken :taken :timer-changes-after-close])
             (verdicts everyone-signed-in L (concat upto-erase after-erase)))
          (v/closed? closed-end)
          (= hr (:holds (v/current-owner-state closed-end)))
@@ -712,11 +737,53 @@
      (= :taken (v/judge {} L (standing-on c :oa)))
      (= :taken (v/judge {} L (standing-on c :s0 :oa))))))
 
+;; ------------------------ 17. a voice is used up by the act it lets through
+
+(defn- used-by-whatever-it-agrees-to
+  "`v/used-by` with the content not read: every voice the act stands on."
+  [judged act]
+  (into [] (comp (filter #(= :voice (:kind (v/item-of judged %))))
+                 (remove #(contains? (:ended judged) %)))
+        (:stands act)))
+
+(defn- check-17 []
+  (let [E (with-items (lane h3) hold-of-dee)
+        ;; eve, no owner, erases dee's hold: it takes T (law 52), and ana's
+        ;; and ben's voices let it through
+        e (erase :er eve :p5 :h1 10)
+        vs (voices :e [ana ben] :s0 e 5)
+        before (end-of {} E vs)
+        e* (her-tool {} before e)
+        after (end-of {} E (concat vs [e]))
+        ;; cy's voice for another act, named beside them
+        other (voice :o cy :s0 (close :cl ana 50) 6)
+        with-other (end-of {} before [other])
+        e+ (update e* :stands conj :o)]
+    (and (= [:taken :taken :taken] (verdicts {} E (concat vs [e])))
+         (= #{:e-0 :e-1} (set (v/used-by before e*)))
+         ;; once that act is taken, the voice counts for nothing more
+         (every? #(contains? (:ended after) %) [:e-0 :e-1])
+         (not-any? #(v/live-voice? v/defaults after (v/item-of after %)) [:e-0 :e-1])
+         (empty? (v/used-by after e*))
+         ;; nor can its owner take it back (K183)
+         (= :not-live (v/judge {} after (take-back :tb ana :e-0 12)))
+         ;; a voice for other content that the act names is not used
+         (= #{:e-0 :e-1} (set (v/used-by with-other e+)))
+         (not (contains? (:ended (v/take-act with-other e+)) :o)))))
+
 (defn- seat-read-from-the-owner-state
   "The check as build C had it before run 5: her seat in the current owner
   state, whatever the act names."
   [{:keys [act holds]}]
   (some? (silence/seat-of-person holds (:sender act))))
+
+(defn- voice-read-from-the-state-it-is-given-under
+  "The check of a voice as build C had it before round 2 of run 5: her seat
+  in the owner state it is given under, whatever the act names."
+  [{:keys [opts act judged holds]}]
+  (let [st (first (:starts act))
+        under (v/item-of judged (get-in st [:holds :given-under]))]
+    (some? (v/counts-for opts (or (:holds under) holds) st))))
 
 (defn- with-the-check [a-var word f]
   {a-var (mapv (fn [[w c :as rule]] (if (= w word) [w f] rule)) @a-var)})
@@ -736,12 +803,14 @@
   (sentence 3 "An act that takes T is backed exactly when the owners whose live voices name its content reach T, each owner counted once."
             check-3
             [["each owner counted once" {#'v/backers (backers-copy (assoc all-rules :once? false))}]])
-  (sentence 4 "A voice for other content, a voice of a party who is no owner in the state it was given under, and a second voice of the same owner each add nothing; a voice that names an owner state other than the current one is kept when it arrives (law 53), and one that names no owner state is refused."
+  (sentence 4 "A voice for other content, a voice of a party who is no owner in the state it was given under, and a second voice of the same owner each add nothing; a voice that names an owner state other than the current one is kept when it arrives (law 53), one that names no owner state is refused, and one that names no ownership of her own that the current owner state seats is refused (laws 53, 59)."
             check-4
             [["the voice names this content" {#'v/backers (backers-copy (assoc all-rules :same-content? false))}]
              ["an owner in the state it was given under" {#'v/backers (backers-copy (assoc all-rules :under-its-own-state? false))}]
              ["each owner counted once" {#'v/backers (backers-copy (assoc all-rules :once? false))}]
-             ["the check of the state a voice names on arrival" (dropping #'v/voice-checks :names-no-owner-state)]])
+             ["the check of the state a voice names on arrival" (dropping #'v/voice-checks :names-no-owner-state)]
+             ["a voice stands on an ownership of hers that it names (act 1, voice on nothing)"
+              (with-the-check #'v/voice-checks :not-an-owner voice-read-from-the-state-it-is-given-under)]])
   (sentence 5 "A voice is dead once the owner state it was given under is replaced, its owner can take it back before the act lands, and it cannot be lent; with each of the three settings turned, the check turns with it."
             check-5
             [["a voice dies with its state" {#'v/live-voice? live-voice-that-never-dies}]
@@ -773,14 +842,18 @@
             check-11
             [["a voice dies with its state" {#'v/live-voice? live-voice-that-never-dies}]
              ["one ownership for one person" (dropping #'v/lawful-rules :two-ownerships-for-one-person)]
-             ["a closed lane takes a voice for an act that only takes away" {#'v/closed-word closed-word-no-voice}]])
-  (sentence 12 "A closed lane takes a challenge, an \"I am here\", a voice for a removal by silence or for an act that only takes away (each end of a kind whose ending only takes away), the removal itself, and the switching on of the silence timer by T with the voices for it; it takes no other change of its owners and no other change of the timer."
+             ["a closed lane takes a voice" {#'v/closed-word closed-word-no-voice}]])
+  (sentence 12 "A closed lane takes a challenge, an \"I am here\", any voice whatever it is for (law 20 at the sixth pass), an act that only takes away (each end of a kind whose ending only takes away, each start a narrowing of a permission), the removal itself, and the switching on of the silence timer by T; it takes no other change of its owners and no other change of the timer."
             check-12
             [["the close" (dropping #'v/last-checks :closed)]
              ["no change of the timer after close" (dropping #'v/owner-act-checks :timer-changes-after-close)]
              ["the switching on of the timer" {#'v/switches-the-timer-on? (constantly false)}]
              ["an end only takes away by its kind"
-              {#'v/only-takes-away? (fn [_ a] (and (empty? (:starts a)) (boolean (seq (:ends a)))))}]])
+              {#'v/only-takes-away? (fn [_ a] (boolean (or (seq (:starts a)) (seq (:ends a)))))}]
+             ["a narrowing only takes away"
+              {#'v/only-takes-away? (fn [j a] (and (empty? (:starts a)) (boolean (seq (:ends a)))
+                                                   (every? #(contains? v/ends-only-take-away (:kind (v/item-of j %))) (:ends a))))}]
+             ["any voice, whatever it is for" {#'v/closed-word closed-word-by-what-the-voice-is-for}]])
   (sentence 13 "A first key is taken only from its person by signing in, a further key only when signed by a key she holds, and a key is revoked only by its person or by the base's owners by T; every act on a person's keys sits at her keys' place, and every revoke, whoever sends it, is signed by a key its sender holds; with the other value of the input, a person who holds no key gets a first key again."
             check-13
             [["only her own key" (dropping #'signing-keys/adding-checks :not-her-key)]
@@ -802,7 +875,11 @@
             check-16
             [["the ownership she stands on" (dropping #'silence/challenge-checks :not-an-owner)]
              ["read from what the act names, not from her seat"
-              (with-the-check #'silence/challenge-checks :not-an-owner seat-read-from-the-owner-state)]]))
+              (with-the-check #'silence/challenge-checks :not-an-owner seat-read-from-the-owner-state)]])
+  (sentence 17 "A voice is used up by the one act it lets through, whoever sends that act: once that act is taken the voice is ended with it and counts for nothing more, its owner can no longer take it back, and a voice the act names for other content is not used (law 53, Q13; the machine's usedBy, part (a))."
+            check-17
+            [["the voices a taken act uses up are ended with it" {#'v/used-by (fn [_ _] [])}]
+             ["only a voice that agrees to the act" {#'v/used-by used-by-whatever-it-agrees-to}]]))
 
 (defn -main
   "Runs the proof and exits: status 0 when every sentence passed and every
@@ -810,7 +887,7 @@
   [& _]
   (the-sentences)
   (println)
-  (println (str @passed " of 16 sentences PASSED; " @reds " red copies shown RED; "
+  (println (str @passed " of 17 sentences PASSED; " @reds " red copies shown RED; "
                 @failures " failures."))
   (shutdown-agents)
-  (System/exit (if (and (zero? @failures) (= 16 @passed)) 0 1)))
+  (System/exit (if (and (zero? @failures) (= 17 @passed)) 0 1)))

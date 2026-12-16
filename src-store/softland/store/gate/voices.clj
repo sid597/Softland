@@ -143,11 +143,14 @@
   #{:given :lent :release :hold :voice :signing-key :hand :maker :vault-entry})
 
 (defn only-takes-away?
-  "An act, or the content of one, that starts nothing and ends something,
-  each end an item of `judged` whose kind only takes away when it ends."
+  "An act, or the content of one, that does something and only takes away:
+  each start a narrowing of a permission (law 20 at the sixth pass: \"the
+  ending or the narrowing of a permission\"; law 26, a narrowing only
+  lowers; the machine's table puts it at level 0, K321), and each end an
+  item of `judged` whose kind only takes away when it ends."
   [judged act-or-content]
-  (and (empty? (:starts act-or-content))
-       (boolean (seq (:ends act-or-content)))
+  (and (boolean (or (seq (:starts act-or-content)) (seq (:ends act-or-content))))
+       (every? #(= :narrowing (:kind %)) (:starts act-or-content))
        (every? #(contains? ends-only-take-away (:kind (item-of judged %))) (:ends act-or-content))))
 
 (defn switches-the-timer-on?
@@ -267,11 +270,15 @@
    :voice-dies-with-its-state? true
    :voice-can-be-taken-back?   true
    :voice-can-be-lent?         false
-   :close-takes                #{:challenge :here :voice-for-a-removal-by-silence
-                                 :voice-for-an-act-that-only-takes-away :removal-by-silence
+   :close-takes                #{:challenge :here :removal-by-silence
+                                 ;; law 20 at the sixth pass (sitting 3, line 6;
+                                 ;; K293, K341): a closed lane takes any voice; a
+                                 ;; voice by itself changes nothing, and the act it
+                                 ;; is for is what is judged when it lands
+                                 :voice
                                  ;; law 20 (Q15, K182): the owners may still switch
                                  ;; the silence timer on, by T
-                                 :switching-the-timer-on :voice-for-switching-the-timer-on}
+                                 :switching-the-timer-on}
    :margin                     0
    :first-key-means            :first-ever
    :may-send?                  (fn [_party _act _judged] true)
@@ -375,10 +382,19 @@
    [:names-no-owner-state
     (fn [{:keys [act judged]}]
       (= :owner-state (:kind (item-of judged (get-in (the-start act) [:holds :given-under])))))]
+   ;; Act 1, "voice on nothing" (laws 53, 59; the machine's `herself`:
+   ;; `ownsNow`, or `voiceLentBy`): her voice stands on an ownership of her
+   ;; own that the current owner state seats, among the ids the act names,
+   ;; as an "I am here" and a challenge do. Whatever state it is given
+   ;; under: a voice under a replaced state is kept, dead (K189). Where a
+   ;; voice can be lent, a holder who is no owner speaks for the ownership
+   ;; she borrows from (`counts-for`).
    [:not-an-owner
     (fn [{:keys [opts act judged holds]}]
       (let [under (item-of judged (get-in (the-start act) [:holds :given-under]))]
-        (some? (counts-for opts (or (:holds under) holds) (the-start act)))))]])
+        (or (silence/stands-on-her-ownership? holds act)
+            (and (nil? (silence/seat-of-person holds (:sender act)))
+                 (some? (counts-for opts (or (:holds under) holds) (the-start act)))))))]])
 
 (def taking-back-checks
   "Her owner may take a voice back before the act lands (law 53, a default)."
@@ -501,16 +517,12 @@
          (silence/removal-shape? holds (:holds st) (:ends c)))))
 
 (defn closed-word
-  "What an act is, in the words of the input `:close-takes`. To tell what a
-  voice is for, this reads inside the content it agrees to."
+  "What an act is, in the words of the input `:close-takes`. A voice is
+  `:voice`, whatever it is for: what it agrees to is not read here (law 20
+  at the sixth pass; K341, the machine's D4: a voice is at its own level)."
   [{:keys [act kind judged holds] :as ctx}]
   (case kind
-    (:challenge :here) kind
-    :voice (let [c (get-in (the-start act) [:holds :agrees-to])]
-             (cond (voice-for-a-removal? ctx c) :voice-for-a-removal-by-silence
-                   (switches-the-timer-on? holds c) :voice-for-switching-the-timer-on
-                   (only-takes-away? judged c) :voice-for-an-act-that-only-takes-away
-                   :else :voice))
+    (:challenge :here :voice) kind
     :owner-act (cond (removal-by-silence? ctx) :removal-by-silence
                      (switches-the-timer-on? holds act) :switching-the-timer-on
                      :else :owner-act)
@@ -559,15 +571,34 @@
         (fails last-checks ctx)
         :taken)))
 
+(defn used-by
+  "The voices a taken act uses up, which it ends with it (law 53: \"A voice
+  is used up by the one act it lets through, whoever sends that act: once
+  that act is taken, the voice counts for nothing more\", Q13; the
+  machine's `usedBy`, part (a), D7): each voice among the ids the act
+  stands on (law 59) that agrees to the act's content, in the order the act
+  names them. An id the act ends by name, or one already ended, is not
+  named. Given what the judge read before the act and the act; it does not
+  read the verdict: call it for a taken act."
+  [judged act]
+  (let [c (content act)]
+    (into [] (comp (filter #(let [it (item-of judged %)]
+                              (and (= :voice (:kind it)) (= c (get-in it [:holds :agrees-to])))))
+                   (remove #(contains? (set (:ends act)) %))
+                   (remove #(contains? (:ended judged) %))
+                   (distinct))
+          (:stands act))))
+
 (defn take-act
   "What the judge reads after a taken act: its items started at the point
-  it was judged at, its ends ended, and its place's clock moved there."
+  it was judged at, its ends ended with the voices it used up (`used-by`),
+  and its place's clock moved there."
   [judged act]
   (let [at (judging-point judged act)]
     (-> judged
         (update :started (fnil into [])
                 (map #(assoc % :place (:place act) :judged-at at) (:starts act)))
-        (update :ended (fnil into #{}) (:ends act))
+        (update :ended (fnil into #{}) (concat (:ends act) (used-by judged act)))
         (assoc-in [:reached (:place act)] at))))
 
 (defn run
