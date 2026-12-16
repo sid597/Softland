@@ -199,7 +199,13 @@
   Whose agent it is comes from `:agent-of`, a function of a party giving the
   person whose agent it is (nil for a person): a fact of the base that another
   build keeps (law 60). Where `opts` has none, no agent's person is known and
-  the receipt goes to the sender and the owners only."
+  the receipt goes to the sender and the owners only.
+
+  An act is counted to the root of its lend (law 43), but its receipt does not
+  follow the count (edition 4, D12; K336): a stored reaction or a run is
+  nobody's agent, `:agent-of` gives nil for it, and the person at the root of
+  the lend it stands on reads its refusal only as one of the three. A root
+  carried on `refused` is never read here."
   [opts reader {:keys [lane who] :as refused}]
   (when (or (= reader who)
             ((:owner? opts) reader lane)

@@ -368,6 +368,29 @@
                                   (or (= x (:who refused)) (contains? owners [x (:lane refused)]))))
                              (into readers agents))))))))
 
+(defn- check-13
+  "Edition 4, D12 (K336): the refusal of a stored reaction's act, or of a
+  run's, counted to the person at the root of the lend it stands on, is not
+  hers to read unless she is an owner (law 40, \"and by nobody else\"); nobody
+  reads a receipt by being the root it carries."
+  []
+  (let [r (Random. 1313)]
+    (trials 5000
+            (fn []
+              (let [owners (set (for [x readers l lanes :when (chance r 0.3)] [x l]))
+                    whose (into {} (for [a agents :when (chance r 0.7)] [a (pick r readers)]))
+                    sender (pick r [:reaction.7 :reaction.8 :run.3])
+                    root (pick r readers)
+                    refused {:act (rand-below r 1000) :verdict :refused :word :over-limit
+                             :lane (pick r lanes) :place (pick r parts)
+                             :judged-at {:base 3 :edition 1} :who sender :root root
+                             :position (rand-below r 1000)}
+                    o (opts-for #{} :owner? (fn [x l] (contains? owners [x l])) :agent-of whose)]
+                (every? (fn [x]
+                          (= (some? (cover/read-refused o x refused))
+                             (or (= x sender) (contains? owners [x (:lane refused)]))))
+                        (into readers agents)))))))
+
 ;; A live read of one part, over random runs.
 
 (defn- next-point
@@ -520,6 +543,11 @@
   (when (or (= reader who) ((:owner? opts) reader lane) ((:may-see? opts) reader lane place))
     (select-keys refused cover/receipt-keys)))
 
+(defn- read-refused-by-the-root-too [opts reader {:keys [root] :as refused}]
+  (when (or (= reader (:who refused)) ((:owner? opts) reader (:lane refused)) (= reader root)
+            (when-let [agent-of (:agent-of opts)] (= reader (agent-of (:who refused)))))
+    (select-keys refused cover/receipt-keys)))
+
 (defn- push-without-the-second-term [{:keys [v]} {c' :c v' :v}]
   (fence/scale c' (fence/minus v' v)))
 
@@ -593,7 +621,11 @@
    {:n 12 :check check-12
     :says "A read of a stack is fenced at each layer: when her right to see one layer ends, the pushes take back every row that came from that layer, and after them her view is exactly what a fresh read without that right gives, under each value of the input."
     :copy "only the topmost layer of a stack is fenced"
-    :red {#'fence/move move-fenced-at-the-top-only}}])
+    :red {#'fence/move move-fenced-at-the-top-only}}
+   {:n 13 :check check-13
+    :says "A stored reaction's or a run's refused act is not read by the person at the root of the lend it stands on, unless she is an owner (edition 4, D12)."
+    :copy "the receipt follows the count to the root of the lend (edition 3)"
+    :red {#'cover/read-refused read-refused-by-the-root-too}}])
 
 (defn- holds? [redefs check]
   (try (boolean (with-redefs-fn redefs check))
