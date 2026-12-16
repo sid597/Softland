@@ -15,11 +15,12 @@
 #   A2b      run-5/sitting-3-answers.md on main; part 1's last commit
 #   RA2      A2's second part done: a commit "A2 part 2 done:" on
 #            path2/act-door. It reads A2's diff before Sid merges it
+#   A2c      RA2's six named changes on path2/act-door (waits on A2b done)
 #   M1       the laws' sixth pass on main
 #   M2       M1's freeze: "Frozen: <commit>" as the first line of
 #            run-5/START.md on main
 #   H1, C1   Sid's merges onto path2/store (the two fix branches and
-#            builds A to G), and A2's second part done
+#            builds A to G), and A2c done on path2/act-door
 #   H2, H3   the part before: a commit on path2/module "H<n> done:"
 #   C2       C1 done on path2/callers, and H2 done on path2/module
 #
@@ -43,7 +44,7 @@ MERGED=(fix/auth-before-first-act fix/store-confirmed-bugs path2/act-door
         path2/allowed-intents path2/conformance)
 
 usage() {
-  echo "usage: launch A2a|A2b|RA2|V|M1|M2|H1|H2|H3|C1|C2 [--print | --wait [hours]]" >&2
+  echo "usage: launch A2a|A2b|RA2|A2c|V|M1|M2|H1|H2|H3|C1|C2 [--print | --wait [hours]]" >&2
   exit 2
 }
 S="${1:-}"
@@ -60,6 +61,7 @@ case "$S" in
   A2a) MODEL=opus;  EFFORT=xhigh; PROMPT=A2-act-door-changes.md; PART=", part 1"; DIRS=("$ACT_DOOR") ;;
   A2b) MODEL=opus;  EFFORT=xhigh; PROMPT=A2-act-door-changes.md; PART=", part 2"; DIRS=("$ACT_DOOR") ;;
   RA2) MODEL=fable; EFFORT=xhigh; PROMPT=RA2-read-act-door-diff.md; PART="";      DIRS=("$ACT_DOOR" "$CONFORM") ;;
+  A2c) MODEL=opus;  EFFORT=high;  PROMPT=A2c-review-changes.md;     PART="";      DIRS=("$ACT_DOOR") ;;
   V)   MODEL=opus;  EFFORT=high;  PROMPT=V-voices-two-checks.md; PART="";         DIRS=("$VOICES" "$CONFORM") ;;
   M1)  MODEL=opus;  EFFORT=high;  PROMPT=M-edition-4.md; PART=", stages 0 and 1."
        DIRS=("$CONFORM") ;;
@@ -111,7 +113,7 @@ pending() {
         || WAITING+=("sitting-3-answers.md on main")
       done_on path2/act-door "A2 part 1 done:" \
         || WAITING+=("part 1's last commit on path2/act-door") ;;
-    RA2)
+    RA2|A2c)
       done_on path2/act-door "A2 part 2 done:" \
         || WAITING+=("A2's second part: a commit 'A2 part 2 done:' on path2/act-door") ;;
     M1)
@@ -121,8 +123,8 @@ pending() {
       first_line_is "Frozen: " "$R5/START.md" \
         || WAITING+=("M1's freeze: 'Frozen: <commit>' as the first line of $R5/START.md on main") ;;
     H1|C1)
-      done_on path2/act-door "A2 part 2 done:" \
-        || WAITING+=("A2's second part: a commit 'A2 part 2 done:' on path2/act-door")
+      done_on path2/act-door "A2c done:" \
+        || WAITING+=("A2c: a commit 'A2c done:' on path2/act-door")
       merges_pending ;;
     H2) done_on path2/module "H1 done:" || WAITING+=("a commit 'H1 done:' on path2/module") ;;
     H3) done_on path2/module "H2 done:" || WAITING+=("a commit 'H2 done:' on path2/module") ;;
