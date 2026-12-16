@@ -35,6 +35,7 @@ after it shows the command and starts nothing.
 | What | Prompt | Start | Waits on |
 |---|---|---|---|
 | A2b: the act and its door, part 2 | [A2](../run-5/A2-act-door-changes.md) | `launch A2b` (opus, xhigh) | `run-5/sitting-3-answers.md` on `main` |
+| RA2: A2's diff read by another model, before his merges | [RA2](../run-5/RA2-read-act-door-diff.md) | `launch RA2 --wait` (fable, xhigh) | A2's second part done. Its page, `run-5/A2-read.md`, gives a verdict (merge; merge after named changes; do not merge) and A2's numbers as measured again |
 | M1, then M2: the core's fourth edition | [M](../run-5/M-edition-4.md) | `launch M1`, then `launch M2 --wait` (opus, high) | M1: nothing. M2: M1's freeze |
 | H1, H2, H3: brief H built | [S](../run-5/S-brief-H.md) | `launch H1`, then `launch H2 --wait`, `launch H3 --wait` | H1: A2's second part, and his merges onto `path2/store`. Each next part: the part before |
 | C1, then C2: the callers | [C](../run-5/C-callers.md) | `launch C1`, then `launch C2 --wait` (opus, xhigh) | C1: A2's second part, and his merges onto `path2/store`. C2: C1 and H2 |
@@ -42,7 +43,7 @@ after it shows the command and starts nothing.
 **His merges** go onto one branch for the store, `path2/store`, made from
 `main` (his word after the table of answers): `fix/auth-before-first-act`,
 `fix/store-confirmed-bugs`, `path2/act-door` once A2's second part is
-done, and builds B to G (`path2/stands`, `path2/voices`,
+done and read (`run-5/A2-read.md`), and builds B to G (`path2/stands`, `path2/voices`,
 `path2/line-editions`, `path2/read-cover-fence`, `path2/allowed-intents`,
 `path2/conformance`). `main` stays as it is until the last merge before
 the deploy. The launcher starts H1 and C1 only when each of the nine is
