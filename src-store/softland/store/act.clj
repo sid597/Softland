@@ -567,18 +567,24 @@
   under a store key is an item of that kind, its value conformed to the
   kind's payload; under a key of `waits` it is refused
   `:waits-for-a-later-edition`; under another store key
-  `:store-key-not-known`. Any other map is a row."
+  `:store-key-not-known`. Any other map is a row.
+
+  A part marked `:names-an-item` holds the id of an item, or an id that the
+  sender chooses and that can be an item's: a row's entity and key, a
+  part's id in the place and in a cover. `content` writes the id of an item
+  of the act's own there as its place in the act, and nowhere else: not in
+  a pick, which is no item, and not inside a value (RA2, Break 6)."
   {:act
    [:parts
     [:version    [:enum version]                    {:reason :unknown-version :edition true}]
     [:who        :author-party                      {:reason :who-not-a-party}]
     [:lane       :uuid                              {:reason :lane-not-16-bytes}]
     [:pick       :uuid                              {:reason :pick-not-16-bytes}]
-    [:place      :place                             {:reason :place-not-one-of-four}]
+    [:place      :place                             {:reason :place-not-one-of-four :names-an-item true}]
     [:stands-on  [:seq-of :uuid]                    {:reason :stands-on-not-a-list-of-ids}]
     [:based-on   :based-on                          {:optional true :default {} :reason :based-on-not-ids-to-whole-numbers}]
     [:facts      [:seq-of :start]]
-    [:ends       [:seq-of :uuid]                    {:optional true :default [] :reason :ends-not-a-list-of-ids}]
+    [:ends       [:seq-of :uuid]                    {:optional true :default [] :reason :ends-not-a-list-of-ids :names-an-item true}]
     [:cause      :never                             {:reason :waits-for-a-later-edition}]
     [:because-of :never                             {:reason :waits-for-a-later-edition}]]
 
@@ -609,11 +615,11 @@
    ;; alone (B9 of `R4/night/act-door-review.md`).
    :row
    [:parts
-    [:e        :id]
-    [:k        :plain-key                {:reason :row-key-in-the-stores-namespace}]
+    [:e        :id                       {:names-an-item true}]
+    [:k        :plain-key                {:reason :row-key-in-the-stores-namespace :names-an-item true}]
     [:v        :value                    {:optional true :left-out true :nil-kept true}]
     [:is       [:enum :hide :inherit]    {:optional true :left-out true :reason :row-slot-not-hide-or-inherit}]
-    [:replaces :uuid                     {:optional true :left-out true :reason :replaces-not-16-bytes}]
+    [:replaces :uuid                     {:optional true :left-out true :reason :replaces-not-16-bytes :names-an-item true}]
     [:digest   :never                    {:reason :waits-for-a-later-edition}]]
 
    ;; A cover is one value (law 29, Q11 row 4): a part by default, or one
@@ -625,14 +631,14 @@
    ;; Given or lent is the kind. `:from` is the permission it is given or
    ;; lent from; the gate writes who gave it.
    :permission
-   (into [:parts [:holder :holder] [:covers :covers]] (conj rights [:from :uuid]))
+   (into [:parts [:holder :holder] [:covers :covers {:names-an-item true}]] (conj rights [:from :uuid {:names-an-item true}]))
 
    ;; The right left (law 26, Q11 row 5); the permission keeps its id.
    :narrowing
-   [:parts [:of :uuid] [:to :right]]
+   [:parts [:of :uuid {:names-an-item true}] [:to :right]]
 
    :right
-   (into [:parts [:covers :covers]] rights)
+   (into [:parts [:covers :covers {:names-an-item true}]] rights)
 
    :ownership
    [:parts [:person :person-party]]
@@ -650,7 +656,7 @@
     [:stops-clock [:enum :any-taken-act-on-the-fixed-path]]]
 
    :seat
-   [:parts [:ownership :uuid] [:person :person-party] [:weight [:int {:min 1}]]]
+   [:parts [:ownership :uuid {:names-an-item true}] [:person :person-party] [:weight [:int {:min 1}]]]
 
    :voice-defaults
    [:parts
@@ -659,8 +665,8 @@
     [:lent            [:enum true false]]]
 
    :open        [:parts]
-   :voice       [:parts [:agrees-to :digest-hex] [:under :uuid]]
-   :challenge   [:parts [:against :uuid]]
+   :voice       [:parts [:agrees-to :digest-hex] [:under :uuid {:names-an-item true}]]
+   :challenge   [:parts [:against :uuid {:names-an-item true}]]
    :i-am-here   [:parts]
 
    :setting
@@ -687,7 +693,7 @@
    :whose-agent [:parts [:agent :borrower-party] [:pick :uuid]]
 
    :right-to-make-lanes
-   [:parts [:holder :holder] [:from :uuid {:optional true :left-out true}]]})
+   [:parts [:holder :holder] [:from :uuid {:optional true :left-out true :names-an-item true}]]})
 
 (def ^:private nesting
   "For a named shape, how many times it can be around one place, the place's
@@ -811,7 +817,10 @@
                    :else [:ok (assoc out part (:default opts))])
 
                  :else
-                 (let [[verdict normal] (conform declared shape given seen)]
+                 (let [declared (if (contains? declared ::own-items)
+                                  (assoc declared ::names-an-item (boolean (:names-an-item opts)))
+                                  declared)
+                       [verdict normal] (conform declared shape given seen)]
                    (cond
                      (= :no verdict) (reduced [:no (or normal reason)])
                      (and (:empty opts) (empty? normal)) (reduced [:no (:empty opts)])
@@ -851,8 +860,9 @@
         (conform declared row x seen)))))
 
 (def ^:private id-leaves
-  "The leaves that hold an id of an item, an entity or a part."
-  #{:uuid :id})
+  "The leaves that can hold an id of an item, inside a part marked
+  `:names-an-item`: a 16-byte id, an id, and a row's key."
+  #{:uuid :id :plain-key})
 
 (defn- conform
   "The engine. `seen` is the count of each named shape that is around this
@@ -862,9 +872,10 @@
   that the engine does not know fits nothing.
 
   When the map holds `::own-items`, a map from an id to a whole number, an
-  id that fits a leaf of `id-leaves` and is a key of it comes out as that
-  number (`content`). A `:value` is a leaf of its own, so nothing inside a
-  value is renamed.
+  id that fits a leaf of `id-leaves`, inside a part that the form marks
+  `:names-an-item`, and is a key of it comes out as that number
+  (`content`). Each part says it again for what is inside it. A `:value`
+  is a leaf of its own, so nothing inside a value is renamed.
 
   It can throw, for a thing that throws when it is read. `parse` and
   `has-shape?` turn each throw into a refusal."
@@ -873,7 +884,7 @@
     (if-let [leaf (get leaves shape)]
       (let [[verdict normal :as got] (or (leaf x) [:no nil])
             own (get declared ::own-items)]
-        (if (and own (= :ok verdict) (contains? id-leaves shape) (contains? own normal))
+        (if (and own (= :ok verdict) (get declared ::names-an-item) (contains? id-leaves shape) (contains? own normal))
           [:ok (get own normal)]
           got))
       (let [times (inc (get seen shape 0))]
@@ -1129,12 +1140,14 @@
   act will have whoever sends it. The act as she sends it keeps the ids
   (R2). The core names an own item by its place too (`Id.inAct`).
 
-  Where the form holds an id, in an item's payload, a row's entity, the
-  place and `:ends`, an own item's id is renamed; a number stands where
-  the form takes only an id, so a content that names a place is never one
-  that names an id. Inside a value nothing is renamed: the store reads
-  nothing of a tool's value. It holds no rule that reads another part. It
-  never throws."
+  Where the form marks a part `:names-an-item` (`shapes`), an own item's id
+  is renamed: a seat, a permission's `:from`, a narrowing's `:of`, a
+  voice's `:under`, a challenge's `:against`, a row's `:replaces`, a row's
+  entity and key, the place, a cover and `:ends`. A number stands where the
+  form takes only an id, so a content that names a place is never one that
+  names an id. A pick is no item, and is kept as she wrote it. Inside a
+  value nothing is renamed: the store reads nothing of a tool's value. It
+  holds no rule that reads another part. It never throws."
   [x]
   (try
     (when (plain-map? x)

@@ -301,7 +301,44 @@
          (= (digest/content-hex a1) (digest/content-hex (assoc (owner-act zed (u 2)) :facts (:facts a1))))
          (get-in (act/content (lending asha (u 2))) [:facts 1 :softland.store/lent :from])
          (= (digest/content-hex (lending asha (u 2))) (digest/content-hex (lending asha (u 5))))]))
-    [1 [0 (u 33)] true false 0 true]]])
+    [1 [0 (u 33)] true false 0 true]]
+
+   ["An own item is renamed by the part that holds it, as the form declares (:names-an-item), not by the kind of leaf (RA2, Break 6): one act from Asha with pick 2, from Asha with pick 3 and from Zed with pick 2 has one content, and its content names the item 0, where it is a seat, a lend's :from, a narrowing's :of, a voice's :under, a challenge's :against, a row's entity :e, a row's key :k, the place, a cover and :ends; the :pick of \"whose agent\", which is no item, is kept as she wrote it, though it is an own item's id, so the three acts have three contents."
+    (fn []
+      (let [own (fn [who pick i] (ids/item-id (ids/act-id who lane pick) i))
+            senders [[asha (u 2)] [asha (u 3)] [zed (u 2)]]
+            act-of (fn [who pick place facts & more]
+                     (merge {:version 1 :who who :lane lane :pick pick :place place :stands-on [(u 3)] :facts facts}
+                            (apply hash-map more)))
+            ben :person.ben
+            seats (fn [o] {:softland.store/owner-state
+                           {:seats [{:ownership (u 33) :person asha :weight 1} {:ownership o :person ben :weight 1}]
+                            :T 2 :counting :weights :signatures false
+                            :voice {:dies-with-state true :taken-back true :lent false}
+                            :stops-clock :any-taken-act-on-the-fixed-path}})
+            own-ship {:softland.store/ownership {:person ben}}
+            given {:softland.store/given {:holder ben :covers [:part :notes] :see true :from (u 30)}}
+            places [[(fn [o] [[:fixed-path] [own-ship (seats o)]]) [:facts 1 :softland.store/owner-state :seats 1 :ownership]]
+                    [(fn [o] [[:part :notes] [given {:softland.store/lent {:holder ben :covers [:part :notes] :see true :from o}}]]) [:facts 1 :softland.store/lent :from]]
+                    [(fn [o] [[:part :notes] [given {:softland.store/narrowing {:of o :to {:covers [:part :notes] :see true}}}]]) [:facts 1 :softland.store/narrowing :of]]
+                    [(fn [o] [[:fixed-path] [(seats (u 34)) {:softland.store/voice {:agrees-to (apply str (repeat 64 "a")) :under o}}]]) [:facts 1 :softland.store/voice :under]]
+                    [(fn [o] [[:fixed-path] [own-ship {:softland.store/challenge {:against o}}]]) [:facts 1 :softland.store/challenge :against]]
+                    [(fn [o] [[:part :notes] [given {:e o :k :why :v "asked"}]]) [:facts 1 :e]]
+                    [(fn [o] [[:part :notes] [given {:e :doc :k o :v "asked"}]]) [:facts 1 :k]]
+                    [(fn [o] [[:part o] [given]]) [:place 1]]
+                    [(fn [o] [[:part :notes] [(assoc-in given [:softland.store/given :covers] [:part o])]]) [:facts 0 :softland.store/given :covers 1]]
+                    [(fn [o] [[:part :notes] [given] :ends [o]]) [:ends 0]]]
+            one (fn [[make at]]
+                  (let [acts (mapv (fn [[who pick]] (let [[place facts & more] (make (own who pick 0))]
+                                                      (apply act-of who pick place facts more)))
+                                   senders)]
+                    [(count (set (map digest/content-hex acts))) (get-in (act/content (first acts)) at)]))
+            agent-act (fn [who pick] (act-of who pick [:part :notes]
+                                             [{:softland.store/whose-agent {:agent (ids/party :agent (ids/agent-id who (u 7))) :pick (own who pick 0)}}]))]
+        [(mapv one places)
+         (count (set (map (fn [[who pick]] (digest/content-hex (agent-act who pick))) senders)))
+         (= (own asha (u 2) 0) (get-in (act/content (agent-act asha (u 2))) [:facts 0 :softland.store/whose-agent :pick]))]))
+    [(vec (repeat 10 [1 0])) 3 true]]])
 
 ;; ---------------------------------------------------------------- the stamps
 
