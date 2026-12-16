@@ -386,6 +386,22 @@
                   (assoc her-act :signature {:key (u 71) :bytes "\udd1e"})]))
     (vec (repeat 6 {:could-not :read-the-act}))]
 
+   ["The door appends no keyword whose printed form does not read back as the same keyword, wherever it sits: (keyword nil \"a/b\"), which a depot's serialiser gives back as :a/b, another keyword, and a keyword with a space, in a row's value, a key of :based-on, a set, an entity, her signature; :read-the-act, and the gate's check of such a thing says :malformed. :a/b itself is appended."
+    (fn []
+      (let [slash (keyword nil "a/b")
+            space (keyword "a b")
+            stamped (fn [x] (assoc x :act-id (ids/act-id asha lane (u 2)) :door-time 1 :rules-edition 1 :base-point 0 :signed-in sign-in))]
+        [(mapv #(word-of (through-the-door %))
+               [(assoc-in her-act [:facts 0 :v] slash)
+                (assoc-in her-act [:facts 0 :v] space)
+                (assoc her-act :based-on {(keyword nil "x/y") 1})
+                (assoc-in her-act [:facts 0 :v] {:a #{(keyword "n/s" "y")}})
+                (assoc-in her-act [:facts 0 :e] (keyword nil "note.a/b"))
+                (assoc her-act :signature {:key (u 71) :bytes "00" :odd space})])
+         (:refuse (declaration/check (stamped (assoc-in her-act [:facts 0 :v] slash))))
+         (word-of (through-the-door (assoc-in her-act [:facts 0 :v] :a/b)))]))
+    [(vec (repeat 6 {:could-not :read-the-act})) :malformed :appended]]
+
    ["the base starts on the microbatch depot and every other lane on the streaming one, unless its depot setting says one"
     (fn [] [(additions/depot-at-making ids/base-lane) (additions/depot-at-making lane)
             (additions/depot-as-said lane :microbatch) (additions/depot-as-said lane nil) (additions/depot-as-said ids/base-lane :x)])

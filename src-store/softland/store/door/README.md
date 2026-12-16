@@ -80,7 +80,9 @@ base point. No part can hold a token or an email.
 2. The parts the door stamps: she holds none, or `:add-its-parts`.
 3. The ceilings, before any walk whose cost grows with the thing, or
    `:fit-the-ceilings` with the ceiling's name. Nothing is appended and no
-   digest is taken: what is turned away is not an act (law 49).
+   digest is taken: what is turned away is not an act (law 49). The same
+   walk turns away a thing that holds a keyword that does not read back as
+   itself, `:read-the-act`: a depot could give it back as another.
 4. The act id, from her `:who`, `:lane` and `:pick`, or `:make-an-act-id`.
 5. The sign-in outcome's form, or `:stamp-the-sign-in`.
 6. Law 54's digest, which reads the thing to its end, or `:read-the-act` for a

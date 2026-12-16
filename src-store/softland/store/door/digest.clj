@@ -225,7 +225,10 @@
   so a depot would keep another thing than the maker's, and a gate would
   decide that one. The door takes the digest of the thing that it is about
   to append with this, so that it appends no thing that it could not read
-  to its end, and none that a depot would not keep as given. Its stamps and
+  to its end, and none that a depot would not keep as given. A keyword
+  that does not read back as itself, which a depot could give back as
+  another, is turned away before, by the walk of the ceilings
+  (`softland.store.door.ceilings/over`). Its stamps and
   her signature are read too, though the digest leaves them out. The door
   calls it only for a thing within its ceilings
   (`softland.store.door.ceilings`), which has an end.

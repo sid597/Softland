@@ -30,7 +30,7 @@
 
    :read-the-act
    {:from     #{:send-act :send-acts}
-    :says     "the thing is no plain map, it threw while the door read it or took its digest, or a string or keyword in it holds half of a surrogate pair alone, which has no UTF-8 and which a depot would keep with `?` in its place"
+    :says     "the thing is no plain map, it threw while the door read it or took its digest, a string or keyword in it holds half of a surrogate pair alone, which has no UTF-8 and which a depot would keep with `?` in its place, or a keyword in it does not read back as itself, which a depot could give back as another keyword"
     :appended :nothing}
 
    :add-its-parts

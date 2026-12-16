@@ -12,7 +12,8 @@
   walked for them. Then one walk of the whole thing, which stops at the
   first part over a ceiling: how deep its collections go, the length of
   each id and of each keyword of a value, the bits of each number, the
-  trailing zeros of each decimal, and its bytes. Each part that the walk
+  trailing zeros of each decimal, and its bytes. The walk also stops at a
+  keyword that does not read back as itself (`over`). Each part that the walk
   meets counts one byte at least, so the walk is bounded by the bytes
   ceiling whatever the thing holds, a thing with no end too. The walk keeps
   a stack of its own, hashes no part and makes no text: a number is read
@@ -200,8 +201,9 @@
 
 (defn- walk
   "The first ceiling that a part breaks, in the order in which the walk
-  meets it, or nil. A collection counts two bytes and each of its parts one
-  more, besides its own."
+  meets it, or `:unreadable` for a keyword that does not read back as
+  itself (`over`), or nil. A collection counts two bytes and each of its
+  parts one more, besides its own."
   [thing]
   (let [most-bytes (long (:thing-bytes ceilings))
         most-depth (long (:depth ceilings))
@@ -241,7 +243,9 @@
                       (recur (+ total 2))))
 
                 (keyword? x)
-                (or (keyword-fault x in-value?) (recur (+ total (long (scalar-bytes x left)))))
+                (or (keyword-fault x in-value?)
+                    (when-not (act/readable-keyword? x) :unreadable)
+                    (recur (+ total (long (scalar-bytes x left)))))
 
                 (number? x)
                 (or (number-fault x) (recur (+ total (long (or (scalar-bytes x left) (weight/weight-of x left))))))
@@ -255,7 +259,17 @@
 (defn over
   "nil for a thing within every ceiling, or the name of the first ceiling
   that it is over (`ceiling-order`); `:unreadable` for a thing that throws
-  while it is read. It never throws.
+  while it is read, or that holds a keyword whose printed form does not
+  read back as the same keyword (`softland.store.act/readable-keyword?`).
+  It never throws.
+
+  Why the keyword, which is no ceiling. Rama's serializer writes a keyword
+  as its text and makes it again from that text, so such a keyword can come
+  off a depot as another: `(keyword nil \"a/b\")` comes back as `:a/b`,
+  which the form takes where it refuses the one she sent, under another
+  digest (B8 of `R4/night/act-door-review.md`). A gate refuses every such
+  keyword wherever it sits, so the door appends none. This walk is the one
+  walk of the door that meets each keyword before the digest.
 
   A thing that is no map has no lists to count and is walked whole: its
   form is a gate's to refuse."
