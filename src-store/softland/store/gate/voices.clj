@@ -106,13 +106,33 @@
 
 ;; ---------------------------------------------------------------- voices
 
+(def names-its-holder
+  "The kinds whose holder is what the act gives or records for someone, and
+  so part of what a voice agrees to (law 53; the machine's
+  `Kind.namesItsHolder`, edition 4): a permission given or lent, its
+  narrowing or release, a hand, an ownership, a signing key or a leave for
+  one, an agent's record, a vault entry, a right to make lanes, a hold."
+  #{:given :lent :narrowing :release :hand :ownership :signing-key :keyleave
+    :agentof :vault-entry :maker :hold})
+
+(defn- for-content
+  "A start as the content holds it: held by the act's sender, and of a kind
+  that does not name its holder, it is written with the one placeholder
+  holder `:system`, so the content is the same whoever sends the act (law
+  53; laws 23 and 43: a row is its sender's; the machine's
+  `Start.forContent`, D9, K347). Any other holder is kept."
+  [act st]
+  (if (and (= (:holder st) (:sender act)) (not (contains? names-its-holder (:kind st))))
+    (assoc st :holder :system)
+    st))
+
 (defn content
   "The content of an act, which a voice agrees to: its place, what it starts
-  and what it ends. The owner state is not in it: a voice keeps the state it
-  was given under apart from what it agrees to (law 53), and an owner act
-  names its state in what it starts."
+  (each start `for-content`) and what it ends. The owner state is not in it:
+  a voice keeps the state it was given under apart from what it agrees to
+  (law 53), and an owner act names its state in what it starts."
   [act]
-  {:place (:place act) :starts (vec (:starts act)) :ends (set (:ends act))})
+  {:place (:place act) :starts (mapv #(for-content act %) (:starts act)) :ends (set (:ends act))})
 
 (def ends-only-take-away
   "The kinds whose ending only takes away (law 19, the machine's C14): a
