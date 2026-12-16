@@ -96,7 +96,7 @@
 (defn- check-pings! [cluster first-person]
   (let [port (free-port)
         url (str "http://localhost:" port)
-        copy (main/start {:cluster cluster :origin url :stand-in (stand-in/make)})
+        copy (main/start {:cluster cluster :email-key drive/email-key :origin url :stand-in (stand-in/make)})
         served (with-redefs [jetty/ping-ms 20]
                  (main/serve! copy "127.0.0.1" port))
         cookie (:cookie (drive/sign-in url first-person))
@@ -198,7 +198,7 @@
 
 (defn- check-moved-on! [cluster url cookie]
   (let [prog (drive/program url "moved-on-test" (fn [code] (drive/yes url cookie code {})))
-        copy (main/start {:cluster cluster :origin "http://localhost:0"
+        copy (main/start {:cluster cluster :email-key drive/email-key :origin "http://localhost:0"
                           :numbers {:secret-ms 60000 :previous-ms 1000 :session-ms 12000}})
         the-seam (:the-seam copy)
         the-auth (seam/auth-of the-seam)
@@ -241,7 +241,7 @@
 
 (defn- check-standing-failure! [cluster url cookie]
   (let [prog (drive/program url "standing-fail-test" (fn [code] (drive/yes url cookie code {})))
-        copy (main/start {:cluster cluster :origin "http://localhost:0"})
+        copy (main/start {:cluster cluster :email-key drive/email-key :origin "http://localhost:0"})
         the-seam (:the-seam copy)
         caller (missionary.core/? (seam/caller the-seam {:credential (:credential prog)
                                                          :carrier :header
@@ -267,7 +267,7 @@
 (defn- check-lost-replacement! [cluster first-person]
   (let [port (free-port)
         url (str "http://localhost:" port)
-        copy (main/start {:cluster cluster :origin url :stand-in (stand-in/make)
+        copy (main/start {:cluster cluster :email-key drive/email-key :origin url :stand-in (stand-in/make)
                           :numbers {:secret-ms 60000 :previous-ms 700 :session-ms 60000}})
         served (main/serve! copy "127.0.0.1" port)
         cookie (:cookie (drive/sign-in url first-person))
@@ -324,7 +324,7 @@
   (let [cluster (main/in-process-cluster)
         port (free-port)
         url (str "http://localhost:" port)
-        copy (main/start {:cluster cluster :origin url :stand-in (stand-in/make)})
+        copy (main/start {:cluster cluster :email-key drive/email-key :origin url :stand-in (stand-in/make)})
         served (main/serve! copy "127.0.0.1" port)
         first-person {:sub "rev-1" :email "rev1@example.com" :name "Rev One"}
         second-person {:sub "rev-2" :email "rev2@example.com" :name "Rev Two"}]

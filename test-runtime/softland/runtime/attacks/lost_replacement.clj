@@ -139,7 +139,7 @@
       ;; for both browser `POST /yes` and command-line connections.
       (let [copy-port (h/free-port)
             relay (start-drop-relay! copy-port)
-            started (main/start {:cluster cluster
+            started (main/start {:cluster cluster :email-key drive/email-key
                                  :origin (:url relay)
                                  :stand-in stand-in
                                  :numbers {:previous-ms 1000}})

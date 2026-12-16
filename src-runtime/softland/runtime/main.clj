@@ -40,6 +40,19 @@
                            (`softland.runtime.seam/default-numbers`), for a
                            proof that cannot wait a week
 
+  The key for addresses. `SOFTLAND_EMAIL_KEY`, in the environment and no
+  argument, since a program's arguments can be read by others on its
+  machine: 43 characters of base64url, 32 random bytes, under which an
+  address is hashed before Auth is handed it
+  (`softland.runtime.seam/email-hash`). `setup` and every copy that serves
+  one cluster need the same one; each prints eight characters by which they
+  can be told to be the same. It is kept apart from the backups of Rama's
+  data, which it is there to protect, and nothing in Rama can give it back.
+  On a conductor's cluster the program ends without one. On the in-process
+  cluster, which is thrown away, it makes one for itself. To make one:
+
+    openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
+
   A runtime does not serve a store that is not born. On a conductor's
   cluster `serve` ends with a line that says to run `setup`: making the
   base by itself would turn a store that lost its data into a new, empty
@@ -64,7 +77,8 @@
             [softland.runtime.standing :as standing]
             [softland.store.door :as door]
             [softland.store.module :as store]
-            [softland.store.read-path :as read-path])
+            [softland.store.read-path :as read-path]
+            [softland.wire.credential :as credential])
   (:import [java.io Closeable]
            [java.util UUID]
            [org.eclipse.jetty.server Server]))
@@ -93,39 +107,42 @@
   "`:cluster` is a cluster handle of Rama's on which the modules `Store` and
   `Auth` run. `:read-path` and `:standing` are given for a proof that
   counts what is left open; `:stop` closes what this call opened. When a
-  part could not be opened it gives a map that holds `:could-not`, and
-  nothing is left open. It writes nothing."
-  [{:keys [cluster origin google stand-in trusted-proxies numbers]}]
-  (let [the-door (door/open cluster (rama/get-module-name store/Store))
-        the-read-path (read-path/open cluster (rama/get-module-name store/Store))
-        the-auth (auth/open cluster (rama/get-module-name auth-module/Auth))
-        word (some (fn [x] (when (and (map? x) (:could-not x)) x)) [the-door the-read-path the-auth])]
-    (if word
-      (do (when-not (and (map? the-auth) (:could-not the-auth)) (auth/close! the-auth))
-          word)
-      (let [the-standing (standing/open the-auth)
-            the-seam (seam/open {:door the-door :read-path the-read-path :auth the-auth
-                                 :standing the-standing :numbers numbers})
-            options (http/options-of
-                     {:the-seam the-seam
-                      :origin origin
-                      :stand-in stand-in
-                      :trusted-proxies trusted-proxies
-                      :google (when (and google (not stand-in))
-                                {:client-id (:client-id google)
-                                 :issuers google/issuers
-                                 :keys-fn (fn [] (google/fetch-keys google/keys-url))})})]
-        {:the-seam the-seam
-         :read-path the-read-path
-         :standing the-standing
-         :options options
-         :handler (http/handler options)
-         :accept (fn [request] (http/accept options request))
-         :stop (fn []
-                 (seam/close! the-seam)
-                 (standing/close! the-standing)
-                 (auth/close! the-auth)
-                 nil)}))))
+  part could not be opened, or `:email-key` is no key for addresses, it
+  gives a map that holds `:could-not`, and nothing is left open. It writes
+  nothing."
+  [{:keys [cluster origin google stand-in trusted-proxies email-key numbers]}]
+  (if-not (seam/email-key? email-key)
+    seam/no-email-key
+    (let [the-door (door/open cluster (rama/get-module-name store/Store))
+          the-read-path (read-path/open cluster (rama/get-module-name store/Store))
+          the-auth (auth/open cluster (rama/get-module-name auth-module/Auth))
+          word (some (fn [x] (when (and (map? x) (:could-not x)) x)) [the-door the-read-path the-auth])]
+      (if word
+        (do (when-not (and (map? the-auth) (:could-not the-auth)) (auth/close! the-auth))
+            word)
+        (let [the-standing (standing/open the-auth)
+              the-seam (seam/open {:door the-door :read-path the-read-path :auth the-auth
+                                   :standing the-standing :email-key email-key :numbers numbers})
+              options (http/options-of
+                       {:the-seam the-seam
+                        :origin origin
+                        :stand-in stand-in
+                        :trusted-proxies trusted-proxies
+                        :google (when (and google (not stand-in))
+                                  {:client-id (:client-id google)
+                                   :issuers google/issuers
+                                   :keys-fn (fn [] (google/fetch-keys google/keys-url))})})]
+          {:the-seam the-seam
+           :read-path the-read-path
+           :standing the-standing
+           :options options
+           :handler (http/handler options)
+           :accept (fn [request] (http/accept options request))
+           :stop (fn []
+                   (seam/close! the-seam)
+                   (standing/close! the-standing)
+                   (auth/close! the-auth)
+                   nil)})))))
 
 (defn in-process-cluster
   "The store's module and Auth, each with four tasks on two threads. The
@@ -150,6 +167,19 @@
   [text]
   (try (some-> text UUID/fromString) (catch Throwable _ nil)))
 
+(defn email-key-for
+  "The key for addresses that a start takes: `given`, the environment's, or
+  nil. Gives {:email-key k}, or {:end line} with what to tell whoever
+  started the program; the line holds nothing of a text that was given."
+  [given conductor]
+  (cond
+    (seam/email-key? given) {:email-key given}
+    (seq given) {:end "SOFTLAND_EMAIL_KEY is set and is no key: it must be 43 characters of base64url."}
+    conductor {:end (str "Set SOFTLAND_EMAIL_KEY, the key under which addresses are hashed: the one that this "
+                         "deployment has, or, for a new deployment, one that you make with "
+                         "`openssl rand -base64 32 | tr '+/' '-_' | tr -d '='` and keep apart from the backups of its data.")}
+    :else {:email-key (credential/make-secret)}))
+
 (defn -main
   [& args]
   (let [[command & more] args
@@ -161,13 +191,16 @@
                           (set (remove str/blank? (map str/trim (str/split trusted-proxy #",")))))
         port (or (some-> port parse-long) 8500)
         origin (or origin (str "http://localhost:" port))
-        client-id (or google-client-id (System/getenv "SOFTLAND_GOOGLE_CLIENT_ID"))]
+        client-id (or google-client-id (System/getenv "SOFTLAND_GOOGLE_CLIENT_ID"))
+        {:keys [email-key end]} (email-key-for (System/getenv "SOFTLAND_EMAIL_KEY") conductor)]
     (when-not (contains? #{"serve" "setup"} command)
       (end! 2 "Say what to do: serve, or setup."))
     (when (and stand-in-google conductor (not thrown-away))
       (end! 2 (str "The stand-in for Google signs anybody in as any account that is invited. It starts on a "
                    "conductor's cluster only when you say that nothing there is kept: add --thrown-away, "
                    "or leave out --stand-in-google.")))
+    (when end
+      (end! 2 end))
     (let [cluster (if conductor
                     (rama/open-cluster-manager (cond-> {"conductor.host" conductor}
                                                  conductor-port (assoc "conductor.port" (parse-long conductor-port))))
@@ -177,11 +210,14 @@
                           :google (when (seq client-id) {:client-id client-id})
                           :stand-in (when stand-in-google (stand-in/make))
                           :trusted-proxies trusted-proxies
+                          :email-key email-key
                           :numbers numbers})
           close! (fn [] (when-not (:could-not started) ((:stop started))) (.close ^Closeable cluster))]
       (when (:could-not started)
         (.close ^Closeable cluster)
         (end! 1 (str "The runtime could not start: " (pr-str started))))
+      (when conductor
+        (println (str "Addresses are hashed under the key whose mark is " (seam/email-key-mark email-key) ".")))
       (let [the-seam (:the-seam started)
             setup! (fn []
                      (when-not (and first-person-email (str/includes? first-person-email "@"))

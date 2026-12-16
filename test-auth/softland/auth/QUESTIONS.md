@@ -95,8 +95,8 @@ broken copy `:capital-email-fits` takes (b).
 **Turned on 28 November, later, by the design that came with Sid's yes.**
 Auth is given no address: a claim is `{:by :email :hash H}` and an enter
 carries `:email-hash`, so that an invitation holds no address anywhere in
-Auth, its events too. The runtime lower-cases the address and hashes it,
-and the question of case is its own. A claim or an enter that holds an
+Auth, its events too. The runtime lower-cases the address and hashes it
+(under a key of its own since 15 December), and the question of case is its own. A claim or an enter that holds an
 address does not fit. The broken copy `:capital-email-fits` is gone with
 the rule it broke.
 
@@ -108,7 +108,12 @@ persons, actors, sign-ins and sessions are UUIDs."
 - (b) The session's id is the store's, of any form, since that session is no
   session of Auth's.
 
-The reference takes (a). **Stands, by a session's default of 22 November, Sid's to turn.**
+The reference took (a), by a session's default of 22 November.
+
+**Closed on 15 December, by Sid's word** ("both A ... a9 -> A"). No act names
+a session since 2 December, and nothing read this one, so `enter` takes and
+gives one id, `:making-uuid`, a UUID. An enter with a session beside it, or
+with the two under `:making`, does not fit.
 
 **5. A call whose client is no client.** "No call throws for what a caller
 gave", and "a call that could not be made gives `{:could-not <word> ...}`". The
@@ -170,7 +175,7 @@ its runtime sent the act once more.
 
 **Turned by a session's default of 22 November, Sid's to turn, to (a).** A repeat's result comes from
 what stands, never from a memory of calls. An enter of an account that has a
-link gives its person, the fixed own lane and making, and `:own-lane-made?` as
+link gives its person, the fixed own lane and `:making-uuid`, and `:own-lane-made?` as
 it stands at that enter, a copy of the first enter among them. The spec's rule
 for every call names it as the one part of a repeat's result that says how
 things stand now. The broken copy `:enter-repeats-what-it-gave` takes (b).

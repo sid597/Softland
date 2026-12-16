@@ -24,7 +24,7 @@
 - **Auth, Runtime & CLI (`src-auth`, `src-runtime`, `src-wire`, `src-command`) as built on `main`:**
   - `Auth` is a separate Rama module beside `Store` because account links must be erasable while the Store never erases.
   - Only a person at a browser acts as `:person.<uuid>`. Every CLI/program signs in via device-code browser approval as a new or existing `:agent.<uuid>`; the browser yes-page sends her lend act (`:see`/`:write` in her personal lane) under deterministic IDs derived from `(root, sign-in)`.
-  - Agent `:made-by` (creator) and `:ends-with` (whose ending cascades) are stored apart. Passing time thins watched `$$live` entries without marking sign-ins ended. `Auth` matches emails by plain SHA-256 hash (`{:by :email :hash H}`), supporting multiple accounts per person, `unlink` (frees email), `take-back`, and 7-day invite expiry; device-code polling uses a second throwaway `:asking-secret`.
+  - Agent `:made-by` (creator) and `:ends-with` (whose ending cascades) are stored apart. Passing time thins watched `$$live` entries without marking sign-ins ended. `Auth` matches emails by a hash under the runtime's key (`{:by :email :hash H}`), supporting multiple accounts per person, `unlink` (frees email), `take-back`, and 7-day invite expiry; device-code polling uses a second throwaway `:asking-secret`.
 - **Roadmap position:** Store Pieces 1–3 and Spine Piece 4 are on `main`. Pieces 5 (Trails & presence), 6 (MCP over HTTP), 7 (Browser WebGPU client), and 8 (`promote` from branch lanes) are held behind the items below.
 
 ---
@@ -123,25 +123,6 @@
   - *Sid, 29 November 2026* (‹584f4bf4›, a long prompt; his reply to the entry as it stood at `a0b039af`):
     > a8: i don't understand what is being asked
 
-- **A9 · Three things still hold a session with no reason:**
-  - *Source:* a review finding. The review of the branch `claude/gallant-gates-5k6lip` before its merge, 2 December 2026, a session that read the branch and ran nothing; in the record as «6a636b38», finding 5. The F28 line of the register that it reads is under C1 (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:335`).
-  - *Finding, as written* («6a636b38», finding 5):
-    > The register's F28 line says `:session-for`, the making act's session and the two writes under `open-session` go with `:session`. The spec asked the build to say for each whether it went; the commit does not.
-    >
-    > - **`:making-session`:** a part with no reader, written into Auth's log at each first sign-in.
-    > - **`:session-for`:** each page post still opens a session in Auth, for an act that names none.
-    > - **`:in-a-session` on `:send`:** an agent that acts as itself must still hold a session.
-  - *Case, as written* («6a636b38», finding 5):
-    ```text
-    tick 1  first enter: sign_in.clj sends :making {:uuid (random) :session (random)}
-    tick 2  Auth keeps it for good (schema.clj:392 refuses the event without it)
-    tick 3  enter! reads (:uuid making). Nothing reads the session.     <- breaks here
-    ```
-  - *Read, not run:* the review says "I ran nothing: every finding is from reading". On when: "Before the merge: no. Before the first real person enters: yes for `:making-session`, since Auth's log is kept too."
-  - *In the code today:* Auth refuses the event of a first enter that holds no `:making-session` (`src-auth/softland/auth/schema.clj:392`); a page's `:session-for` (`src-runtime/softland/runtime/seam.clj:412-414`); the wire's table marks `:send` and `:send-all` `:in-a-session` (`src-wire/softland/wire/words.clj:96-99`). The branch was merged as it was, on 2 December 2026 (`71881418`).
-  - *What the store's page already says* (`src-store/README.md:1742-1747`):
-    > **What still holds a session.** Auth's `:making-session`, kept in Auth's log at each first sign-in, which nothing reads; a page's `:session-for`; `:in-a-session` on `:send`; and `:driven-by` (F16, under C1 in `src/proposal/OPEN-FOR-SID.md`). The review asks for his word on `:making-session` before the first person enters («6a636b38», finding 5; A9 in that file).
-
 ---
 
 ### Group B — Security & Semantics Defaults Inside Today's Build
@@ -165,11 +146,7 @@
       > **`invite` keeps a memory of its op**, against the rule recorded as his call of 22 November, "a repeat's result comes from what stands, never from a memory of calls" (QUESTIONS.md 6 and 35). The grounds: once an invitation can be taken back and a link removed, nothing stands under the claim that could tell an invite that Rama runs again from a new one, and when one record of a partition keeps failing every record after it runs again at each retry. […] The record names nobody, is one for each invite, and nothing sweeps it.
     - *In the code today:* `$$invite-ops` is read and written in the invite's own event (`src-auth/softland/auth/module.clj:127-132`, declared at `:556`); its record keeps a time "so that a later sweep can drop old ones" (`src-auth/softland/auth/schema.clj:174-175`); no sweep of it is in `src-auth`. The op is fresh for each word that reaches the runtime (`src-runtime/softland/runtime/seam.clj:771`).
 
-- **B3 · The email hash is plain (`B3a`), and the same `:invite` word invites again a person who unlinked everything (`B3b`):**
-  - **B3a.** *Source:* no review finding: a side effect of a build. The brief of the build of emails left it for Sid. `src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/emails-accounts-invitations.md:48`, 28 November 2026, the orchestrating session.
-    - *As the brief says it* (`src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/emails-accounts-invitations.md:48`):
-      > Left, with the orchestrator's view, for Sid: the hash is plain, so whoever holds the log can test a guessed address against it; […]
-    - *In the code today:* `email-hash` is SHA-256 of `softland/email/` and the address lower-cased, with no key (`src-runtime/softland/runtime/seam.clj:726-740`).
+- **B3 · The same `:invite` word invites again a person who unlinked everything (`B3b`; `B3a`, the plain hash of an email, went on 15 December 2026):**
   - **B3b.** *Source:* no review finding: a side effect of a mend. The mend of finding 1 of the review of the Auth branch made the op fresh for each word and kept the person's id made from root, UUID, inviter and claim; its write-up says what follows. `src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-the-auth-branch.md:38-50`, 28 November 2026, the orchestrating session.
     - *As the write-up says it* (`src/proposal/design-pitfalls-review-2026-11-26/emails-and-program-sign-in-2026-11-28/review-of-the-auth-branch.md:46-50`):
       > So the same word sent again: while her invitation waits, nothing changes; after it is over or was taken back, she is invited anew under the same id; after she entered by it, nothing changes; after she unlinked every account, she is invited anew (for Sid: whether the first inviter may bring back a person who unlinked everything).
@@ -275,7 +252,7 @@
     > Asked again as: "Decision 8, restated: is a run a party of its own, declared by a start act and closed by an end act, with whom it acts for answered per give? I say yes." Sid (‹d0f62e81›): "yes to 8 as you say the decision."
   - *The fix it leads to, in the register* (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:335`):
     > `:session` leaves the act and the run takes its place. With it go `:session-for`, the making act's session, and the two writes under `open-session`. Needs E1.
-  - *Built on 2 December 2026* (`8c9cf57d`, `71881418`; `src-store/README.md:1563-1600`, Decisions of 2 December 2026, entry 2): `:session` left the act, and a run is the who of its own acts, under a give whose holder is the run, lent by its instance. What the F28 line names besides and is still in the code is A9.
+  - *Built on 2 December 2026* (`8c9cf57d`, `71881418`; `src-store/README.md:1563-1600`, Decisions of 2 December 2026, entry 2): `:session` left the act, and a run is the who of its own acts, under a give whose holder is the run, lent by its instance. What the F28 line names besides went on 15 December 2026, on Sid's word (`src/proposal/runtime-2026-11-21/spine/auth/SPEC.md`, "15 December 2026").
   - *F16 in the register* (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:323`):
     > `:driven-by` goes from Auth's session, the wire and the command.
   - The register marks F16 REPORTED: carbon's sheet says Sid answered so, and carbon was to give his line (`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md:188-196`). No line of his for it is in this repository.

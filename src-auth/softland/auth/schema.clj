@@ -79,7 +79,7 @@
 
 ;; *enters (partitioned by :account-key String)
 (defrecord EnterEvent [op-id account-key provider subject says email-hash code-hash
-                       own-lane making-uuid making-session at]
+                       own-lane making-uuid at]
   IEnterEvent)
 (defrecord UnlinkEvent [account-key link-op person at] IEnterEvent)
 
@@ -106,7 +106,7 @@
 ;; `PersonAccount` of its own, under `k-account`, keyed by the link: one
 ;; account can have a late entry and a new one at once, and each step
 ;; writes or removes the entry of its own link alone.
-(defrecord RootEntered [invited-by-kind invited-by-id invited-at own-lane making-uuid making-session
+(defrecord RootEntered [invited-by-kind invited-by-id invited-at own-lane making-uuid
                         own-lane-made? next-actor-seq next-sign-in-seq]
   IRootDatum)
 ;; `link-op` is the op of the enter that made the link: the link's id.
@@ -149,11 +149,11 @@
 ;; `round` is raised at each reset to `:probing`; a step of a chain that
 ;; left in an earlier round changes no status.
 (defrecord AccountLinking [op-id account-key provider subject code-claim-key email-claim-key
-                           own-lane making-uuid making-session says at status chosen round]
+                           own-lane making-uuid says at status chosen round]
   IAccountState)
 ;; `claim-key` is the claim that the link was made by proving, `link-op` the
 ;; op of the enter that made it.
-(defrecord AccountLinked [person own-lane making-uuid making-session says says-at claim-key link-op]
+(defrecord AccountLinked [person own-lane making-uuid says says-at claim-key link-op]
   IAccountState)
 ;; The mark of an unlink that is under way. It holds no `:says`.
 (defrecord AccountUnlinking [person claim-key link-op]
@@ -389,7 +389,7 @@
      (instance? EnterEvent ev)
      (and (uuid? (:op-id ev)) (string? (:account-key ev)) (keyword? (:provider ev)) (string? (:subject ev))
           (said? (:says ev)) (text-or-nil? (:email-hash ev)) (text-or-nil? (:code-hash ev))
-          (uuid? (:own-lane ev)) (uuid? (:making-uuid ev)) (uuid? (:making-session ev)) (long-val? (:at ev)))
+          (uuid? (:own-lane ev)) (uuid? (:making-uuid ev)) (long-val? (:at ev)))
 
      (instance? UnlinkEvent ev)
      (and (string? (:account-key ev)) (uuid? (:link-op ev)) (uuid? (:person ev)) (long-val? (:at ev)))
@@ -626,7 +626,6 @@
    :email-claim-key (:email-claim-key acc)
    :own-lane (:own-lane acc)
    :making-uuid (:making-uuid acc)
-   :making-session (:making-session acc)
    :says (:says acc)
    :at (:at acc)
    :status (:status acc)
@@ -668,8 +667,7 @@
       (let [prev-at (long (:says-at acc))
             link-info {:linked-person (:person acc)
                        :linked-lane (:own-lane acc)
-                       :linked-making {:uuid (:making-uuid acc)
-                                       :session (:making-session acc)}}]
+                       :linked-making-uuid (:making-uuid acc)}]
         (if (> (long (:at ev)) prev-at)
           {:hop-key self-op
            :next-step :enter/step-1a-check-op-returning
@@ -690,7 +688,7 @@
          :next-st {}}
         (let [linking (->AccountLinking self-op ak (:provider ev) (:subject ev)
                                         cc ec (:own-lane ev) (:making-uuid ev)
-                                        (:making-session ev) (:says ev) (:at ev)
+                                        (:says ev) (:at ev)
                                         :probing nil 0)]
           (assoc (enter-route-linking linking)
                  :write-k ak
@@ -745,7 +743,7 @@
   {:done? true
    :result {:person (:linked-person st)
             :own-lane (:linked-lane st)
-            :making (:linked-making st)
+            :making-uuid (:linked-making-uuid st)
             :own-lane-made? (boolean (when (instance? RootEntered r) (:own-lane-made? r)))}})
 
 (defn enter-step-2-probe
@@ -923,7 +921,7 @@
         r' (if entered-already?
              r
              (->RootEntered (:won-by-kind target) (:won-by-id target) (:won-at target)
-                            (:own-lane target) (:making-uuid target) (:making-session target)
+                            (:own-lane target) (:making-uuid target)
                             false 0 0))
         entry (->PersonAccount (:provider target) (:subject target) (:at target) (:op-id target))]
     {:writes (cond-> [[(k-account P ak (:op-id target)) entry]]
@@ -933,7 +931,6 @@
      :next-st {:target (assoc target
                               :fixed-lane (:own-lane r')
                               :fixed-making-uuid (:making-uuid r')
-                              :fixed-making-session (:making-session r')
                               :present-flag (boolean (:own-lane-made? r')))}}))
 
 (defn enter-step-5-link
@@ -952,14 +949,13 @@
         P (:won-person target)
         fl (:fixed-lane target)
         fmu (:fixed-making-uuid target)
-        fms (:fixed-making-session target)
         flag (boolean (:present-flag target))
         helping? (not= op self-op)
         linking-this? (and (instance? AccountLinking acc) (= (:op-id acc) op)
                            (not= :failing (:status acc)))
         linked-base (cond
                       linking-this?
-                      (->AccountLinked P fl fmu fms (:says target) (:at target) (:won-claim-key target) op)
+                      (->AccountLinked P fl fmu (:says target) (:at target) (:won-claim-key target) op)
                       (and (instance? AccountLinked acc) (= (:link-op acc) op))
                       acc
                       :else nil)
@@ -976,18 +972,18 @@
                :next-step :enter/step-1a-check-op-returning
                :next-st {:linked-person P
                          :linked-lane fl
-                         :linked-making {:uuid fmu :session fms}}}
+                         :linked-making-uuid fmu}}
         linking-this? (assoc :write-k ak :write-v linked-base))
 
       (and (not helping?) need-self-says?)
       {:write-k ak
        :write-v (assoc linked-base :says (:says ev) :says-at (:at ev))
        :done? true
-       :result {:person P :own-lane fl :making {:uuid fmu :session fms} :own-lane-made? flag}}
+       :result {:person P :own-lane fl :making-uuid fmu :own-lane-made? flag}}
 
       :else
       (cond-> {:done? true
-               :result {:person P :own-lane fl :making {:uuid fmu :session fms} :own-lane-made? flag}}
+               :result {:person P :own-lane fl :making-uuid fmu :own-lane-made? flag}}
         linking-this? (assoc :write-k ak :write-v linked-base)))))
 
 (defn enter-step-5r-claim

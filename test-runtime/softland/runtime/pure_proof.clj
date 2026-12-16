@@ -24,7 +24,8 @@
   agent and a person, in a session and in none, for each word of the wire's
   table, against a list that is written out here a second time, and that a
   program's sign-in of her root, kept from before, makes no caller. Then the
-  hash by which Auth is handed an email, and that no address is handed it
+  hash by which Auth is handed an email, that it needs the runtime's key,
+  which key the program starts with, and that no address is handed to Auth
   under `:email`. Then the ids of what one yes writes. And who
   may end an agent, against a list of actors in which whose ending ends an
   agent is not who made it.
@@ -40,8 +41,10 @@
             [com.rpl.rama :as rama]
             [missionary.core :as m]
             [softland.auth.client :as auth]
+            [softland.runtime.drive :as drive]
             [softland.runtime.google :as google]
             [softland.runtime.google-stand-in :as stand-in]
+            [softland.runtime.main :as main]
             [softland.runtime.seam :as seam]
             [softland.runtime.sign-in :as sign-in]
             [softland.store.door :as door]
@@ -49,7 +52,9 @@
             [softland.wire.credential :as credential]
             [softland.wire.proof :refer [check finish]]
             [softland.wire.words :as words])
-  (:import [java.util UUID]))
+  (:import [java.nio.charset StandardCharsets]
+           [java.security MessageDigest]
+           [java.util HexFormat UUID]))
 
 ;; -------------------------------------------------------- the check of an ID token
 
@@ -231,29 +236,29 @@
   "For each word of the wire, what the seam answers before it does anything
   of the word: nil when the caller may say it, or the runtime's word. In
   order: a visitor; an agent in a session; a person at a browser in no
-  session; a person at a browser in a session. Written out here as literals, a second time beside the
+  session; a person at a browser in a session; an agent in no session. Written out here as literals, a second time beside the
   wire's table, so that a change of who may say a word is made in two
   places on purpose."
-  {:who-am-i       [nil               nil                  nil               nil]
-   :send           [:find-her-sign-in nil                  :find-her-session nil]
-   :send-all       [:find-her-sign-in nil                  :find-her-session nil]
-   :answer         [:find-her-sign-in nil                  nil               nil]
-   :read           [nil               nil                  nil               nil]
-   :watch          [nil               nil                  nil               nil]
-   :leave          [nil               nil                  nil               nil]
-   :replace-secret [:find-her-sign-in nil                  nil               nil]
-   :sign-out       [:find-her-sign-in nil                  nil               nil]
-   :open-session   [:find-her-sign-in nil                  nil               nil]
-   :close-session  [:find-her-sign-in nil                  :find-her-session nil]
-   :invite         [:find-her-sign-in :do-that-as-an-agent nil               nil]
-   :take-back-invite [:find-her-sign-in :do-that-as-an-agent :find-her-session nil]
-   :accounts       [:find-her-sign-in :do-that-as-an-agent :find-her-session nil]
-   :unlink-account [:find-her-sign-in :do-that-as-an-agent :find-her-session nil]
-   :make-agent     [:find-her-sign-in nil                  nil               nil]
-   :end-agent      [:find-her-sign-in nil                  nil               nil]
-   :under          [:find-her-sign-in :do-that-as-an-agent nil               nil]
-   :make-lane      [:find-her-sign-in nil                  nil               nil]
-   :end-sign-in    [:find-her-sign-in :do-that-as-an-agent nil               nil]})
+  {:who-am-i       [nil               nil                  nil               nil nil]
+   :send           [:find-her-sign-in nil                  nil               nil nil]
+   :send-all       [:find-her-sign-in nil                  nil               nil nil]
+   :answer         [:find-her-sign-in nil                  nil               nil nil]
+   :read           [nil               nil                  nil               nil nil]
+   :watch          [nil               nil                  nil               nil nil]
+   :leave          [nil               nil                  nil               nil nil]
+   :replace-secret [:find-her-sign-in nil                  nil               nil nil]
+   :sign-out       [:find-her-sign-in nil                  nil               nil nil]
+   :open-session   [:find-her-sign-in nil                  nil               nil nil]
+   :close-session  [:find-her-sign-in nil                  :find-her-session nil :find-her-session]
+   :invite         [:find-her-sign-in :do-that-as-an-agent nil               nil :do-that-as-an-agent]
+   :take-back-invite [:find-her-sign-in :do-that-as-an-agent :find-her-session nil :find-her-session]
+   :accounts       [:find-her-sign-in :do-that-as-an-agent :find-her-session nil :find-her-session]
+   :unlink-account [:find-her-sign-in :do-that-as-an-agent :find-her-session nil :find-her-session]
+   :make-agent     [:find-her-sign-in nil                  nil               nil nil]
+   :end-agent      [:find-her-sign-in nil                  nil               nil nil]
+   :under          [:find-her-sign-in :do-that-as-an-agent nil               nil :do-that-as-an-agent]
+   :make-lane      [:find-her-sign-in nil                  nil               nil nil]
+   :end-sign-in    [:find-her-sign-in :do-that-as-an-agent nil               nil :do-that-as-an-agent]})
 
 (defn- who-says-checks []
   (let [root (UUID/randomUUID)
@@ -261,7 +266,8 @@
         made (fn [actor session kind]
                (#'seam/->Caller (keyword (str (if (= actor root) "person." "agent.") actor))
                                 actor root (UUID/randomUUID) session kind (atom "") 0 root nil nil))
-        callers [(seam/visitor) (made agent (UUID/randomUUID) :program) (made root nil :browser) (made root (UUID/randomUUID) :browser)]
+        callers [(seam/visitor) (made agent (UUID/randomUUID) :program) (made root nil :browser) (made root (UUID/randomUUID) :browser)
+                 (made agent nil :program)]
         ;; Auth begins no sign-in of kind `:program` for her, and the seam
         ;; makes no caller of one (`kept-program-sign-in-checks`).
         her-root-as-a-program (made root (UUID/randomUUID) :program)
@@ -270,7 +276,7 @@
                        (keys words/words))
         seam-code (code-of (slurp "src-runtime/softland/runtime/seam.clj"))
         named (fn [f] (count (re-seq (re-pattern (str "(?<![\\w-])" f "(?![\\w-])")) seam-code)))]
-    (check "For each word of the wire's table, the seam answers a visitor, an agent in a session, a person in no session and a person in a session as the list of this proof says: `:find-her-sign-in` for a visitor at each word but `:who-am-i`, `:read`, `:watch` and `:leave`; `:do-that-as-an-agent` for an agent at `:invite`, `:take-back-invite`, `:accounts`, `:unlink-account`, `:under` and `:end-sign-in`; `:find-her-session` for a caller in no session at `:send`, `:send-all`, `:close-session`, `:take-back-invite`, `:accounts` and `:unlink-account`."
+    (check "For each word of the wire's table, the seam answers a visitor, an agent in a session, a person in no session, a person in a session and an agent in no session as the list of this proof says: `:find-her-sign-in` for a visitor at each word but `:who-am-i`, `:read`, `:watch` and `:leave`; `:do-that-as-an-agent` for an agent at `:invite`, `:take-back-invite`, `:accounts`, `:unlink-account`, `:under` and `:end-sign-in`; `:find-her-session` for a caller in no session at `:close-session`, `:take-back-invite`, `:accounts` and `:unlink-account`. `:send` and `:send-all` ask for none: only a run needs a session, since its id is the session's (Sid, 15 December 2026)."
            (= who-says answered)
            (into {} (remove (fn [[word got]] (= got (get who-says word)))) answered))
     (check "`person?` says no of a caller made by hand whose actor is her root on a sign-in of a program's, which the seam itself never makes, and yes of her at a browser."
@@ -318,7 +324,7 @@
                    (when (= n (:interrupt-after plan)) (.interrupt (Thread/currentThread)))
                    nil))
         a-door (#'door/->Door "the proof's module" :streaming-depot :microbatch-depot :answer-query :depot-query {:read-every-ms 1})
-        a-seam (#'seam/->Seam a-door nil nil nil {} nil nil nil)
+        a-seam (#'seam/->Seam a-door nil nil nil nil {} nil nil nil)
         caller (#'seam/->Caller :person.asha nil nil nil :sitting-1 nil nil nil nil nil nil)
         out (promise)
         thread (Thread. (fn []
@@ -396,7 +402,7 @@
         secret (credential/make-secret)
         text (credential/text root sign-in secret)
         opened (atom 0)
-        the-seam (seam/open {:door nil :read-path nil :auth :a-stand-in :standing nil})
+        the-seam (seam/open {:door nil :read-path nil :auth :a-stand-in :standing nil :email-key drive/email-key})
         made (fn [actor request]
                (with-redefs [auth/who-is (fn [_ _]
                                            {:sign-in {:actor actor :kind :program :hash (credential/hash-of secret)
@@ -415,11 +421,36 @@
            [as-her @opened as-an-agent])))
 
 (defn- email-checks []
-  (check "Auth is handed an email as its hash, made in one place: SHA-256, in 64 lower-case hex characters, of `softland/email/` and the address lower-cased in the root locale, so one address in other letters gives one hash. The value here was made outside the JVM, with `sha256sum`."
-         (and (= "3ffd44dc74bd01c0d90f733d07c6727eba012689ce82ff1c6ca8eb7a8ae98cb9"
-                 (seam/email-hash "asha@example.com") (seam/email-hash "Asha@EXAMPLE.com"))
-              (not= (seam/email-hash "asha@example.com") (seam/email-hash "asha@example.org")))
-         (seam/email-hash "Asha@EXAMPLE.com"))
+  (let [k drive/email-key
+        other (credential/make-secret)
+        plain (fn [^String text]
+                (.formatHex (HexFormat/of)
+                            (.digest (MessageDigest/getInstance "SHA-256") (.getBytes text StandardCharsets/UTF_8))))]
+    (check "Auth is handed an email as a hash under the runtime's key, made in one place: HMAC-SHA-256, in 64 lower-case hex characters, of `softland/email/` and the address lower-cased in the root locale, so one address in other letters gives one hash, and one under another key gives another. It is no hash that can be made of the address without the key. The value here was made outside the JVM, with `openssl dgst -sha256 -mac HMAC`."
+           (and (= "f7694d0f7195fd39fddd76bd38b69452206516134986f0d2abde98660007393b"
+                   (seam/email-hash k "asha@example.com") (seam/email-hash k "Asha@EXAMPLE.com"))
+                (not= (seam/email-hash k "asha@example.com") (seam/email-hash k "asha@example.org"))
+                (not= (seam/email-hash k "asha@example.com") (seam/email-hash other "asha@example.com"))
+                (not (contains? #{(plain "asha@example.com") (plain "softland/email/asha@example.com")}
+                                (seam/email-hash k "asha@example.com"))))
+           (seam/email-hash k "Asha@EXAMPLE.com"))
+    (check "A seam is not opened without a key for addresses; one that is open prints as the word, and the mark by which two runs are told to hold one key is eight characters, the same for one key and another for another, and no part of the key."
+           (let [the-seam (seam/open {:door nil :read-path nil :auth :a-stand-in :standing nil :email-key k})
+                 printed (pr-str the-seam)]
+             (seam/close! the-seam)
+             (and (= seam/no-email-key (seam/open {:door nil :read-path nil :auth :a-stand-in :standing nil}))
+                  (= "#<seam>" printed)
+                  (= "903bbf09" (seam/email-key-mark k)) (not= (seam/email-key-mark k) (seam/email-key-mark other))
+                  (not (str/includes? k (seam/email-key-mark k))))))
+    (check "The program takes the key of its environment as it is. With none, it ends on a conductor's cluster with a line that says how to make one, and makes one of its own for the in-process cluster, a new one at each start. A text that is no key ends it on either, with a line that does not show the text."
+           (and (= {:email-key k} (main/email-key-for k "a-host") (main/email-key-for k nil))
+                (every? (fn [given] (str/includes? (str (:end (main/email-key-for given "a-host"))) "SOFTLAND_EMAIL_KEY")) [nil ""])
+                (seam/email-key? (:email-key (main/email-key-for nil nil)))
+                (not= (main/email-key-for nil nil) (main/email-key-for nil nil))
+                (every? (fn [conductor]
+                          (let [got (main/email-key-for "my secret, cut sho" conductor)]
+                            (and (nil? (:email-key got)) (string? (:end got)) (not (str/includes? (:end got) "cut sho")))))
+                        ["a-host" nil]))))
   (let [keyed (fn [file] (re-seq #"(?<!:by |\(= ):email(?![\w-])" (code-of (slurp file))))]
     (check "No address reaches Auth: in the two files that call Auth's invite, take-back and enter, `:email` is only ever the kind of a claim, never a key that carries an address."
            (= [nil nil] (mapv keyed ["src-runtime/softland/runtime/sign_in.clj" "src-runtime/softland/runtime/seam.clj"]))

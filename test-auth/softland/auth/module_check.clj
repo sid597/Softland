@@ -669,7 +669,7 @@
     {:person P :sign-in G
      :invite {:person P :claim {:by :code :hash code-hash} :invited-by :system :at 100 :ends 100000 :op-id (id)}
      :enter {:account [:google (str "close." seed)] :says {} :email-hash nil :code-hash code-hash
-             :own-lane (id) :making {:uuid (id) :session (id)} :at 110}
+             :own-lane (id) :making-uuid (id) :at 110}
      :take-back {:person P :claim {:by :code :hash code-hash} :invite (id) :at 120}
      :unlink {:account [:google (str "close." seed)] :link (id) :person P :at 120}
      :own-lane-made {:person P :at 120}

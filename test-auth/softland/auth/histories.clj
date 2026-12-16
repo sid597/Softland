@@ -207,7 +207,7 @@
                            :code-hash (cond (= :code (:by proving)) (:hash proving)
                                             (chance? rnd 0.6) (pick rnd (:code-hashes w)))
                            :own-lane (uuid-of rnd)
-                           :making {:uuid (uuid-of rnd) :session (uuid-of rnd)}
+                           :making-uuid (uuid-of rnd)
                            :at now}]])
       :take-back (let [waiting (vec (sort-by str (keep (fn [[claim c]] (when (:waiting c) [claim c])) (:claims state))))
                        ops (vec (keep (fn [{[k x] :call}] (when (= k :invite) x)) (:taken w)))
@@ -320,7 +320,7 @@
     (case kind
       :invite (assoc input :invited-by (uuid-of rnd) :ends (invitation-end w))
       :enter (assoc input :says {"name" "Another"} :own-lane (uuid-of rnd)
-                    :making {:uuid (uuid-of rnd) :session (uuid-of rnd)}
+                    :making-uuid (uuid-of rnd)
                     :email-hash (pick rnd (:email-hashes w)) :code-hash (pick rnd (:code-hashes w)))
       :begin-sign-in (assoc input :until (end-after w) :label "another")
       :replace-secret (assoc input :until (end-after w) :previous-until (end-after w))
@@ -386,7 +386,8 @@
              {:account [:google long-text]} {:says {"k" (text-of 2049)}}
              {:says (into {} (map (fn [i] [(str i) "v"])) (range 33))} {:says {:k "v"}} {:says nil}
              {:email "a@x.org"} {:email-hash 7} {:email-hash "a@x.org"} {:code-hash (apply str (repeat 64 "A"))}
-             {:making {:uuid (uuid-of rnd)}} {:account [(keyword long-text) "1"]} {:own-lane "a lane"}
+             {:making-uuid (str (uuid-of rnd))} {:making-uuid nil}
+             {:making {:uuid (uuid-of rnd) :session (uuid-of rnd)}} {:account [(keyword long-text) "1"]} {:own-lane "a lane"}
              {:own-lane nil} {:account [:google (str lone "1")]} {:account [:google (str "1" lone-low)]}
              {:account [(keyword (str "goo" lone "gle")) "1"]} {:says {"name" (str "A" lone "sha")}}
              {:says {(str "na" lone-low "me") "Asha"}}]

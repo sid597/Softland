@@ -80,7 +80,9 @@
            [java.util Locale UUID]
            [java.util.concurrent ExecutorService Executors ScheduledExecutorService
             ScheduledFuture ScheduledThreadPoolExecutor ThreadFactory TimeUnit]
-           [java.util.concurrent.locks ReentrantLock]))
+           [java.util.concurrent.locks ReentrantLock]
+           [javax.crypto Mac]
+           [javax.crypto.spec SecretKeySpec]))
 
 ;; ------------------------------------------------------------- the numbers
 
@@ -117,8 +119,7 @@
                   polls of one ask that are let in after they proved the ask
     :session-window-ms, :max-sessions-opened-per-sign-in
                   sessions opened under one sign-in in one copy: by a
-                  connection that names none, by `:open-session`, or by a
-                  page
+                  connection that names none, or by `:open-session`
     :lane-window-ms, :max-lanes-made-per-sign-in
                   `:make-lane` said under one sign-in in one copy, the
                   same word said again among them: each is an act in a log
@@ -214,7 +215,7 @@
 
 ;; ------------------------------------------------------------------- the seam
 
-(deftype Seam [door read-path client standing numbers ration-state executor timer]
+(deftype Seam [door read-path client standing email-key numbers ration-state executor timer]
   Object
   (toString [_] "#<seam>"))
 
@@ -224,27 +225,75 @@
 (alter-meta! #'->Seam assoc
              :private true
              :doc "The door, the read path, Auth's client and the standing are borrowed.
+  `email-key` is the secret under which addresses are hashed; a seam prints
+  as the word and never shows it.
   Every call of the store and of Auth, and every handing on of a flow, runs
   on the executor's virtual threads. The one timer thread is for a secret
   whose time passes.")
 
+;; ------------------------------------------------- an address, to match it
+
+(defn email-key?
+  "Whether `x` has the form of the key for addresses: 43 characters of
+  base64url, as 32 random bytes are written."
+  [x]
+  (credential/secret? x))
+
+(def no-email-key
+  "What opening a seam or a runtime without a key for addresses gives."
+  {:could-not :open-the-seam :why :no-email-key})
+
+(defn- under-key
+  [^String email-key ^String text]
+  (let [utf-8 java.nio.charset.StandardCharsets/UTF_8
+        mac (doto (Mac/getInstance "HmacSHA256")
+              (.init (SecretKeySpec. (.getBytes email-key utf-8) "HmacSHA256")))]
+    (.formatHex (java.util.HexFormat/of) (.doFinal mac (.getBytes text utf-8)))))
+
+(defn email-hash
+  "The hash by which Auth knows an email address: HMAC-SHA-256 under the
+  runtime's key, as 64 lower-case hex characters, of the text
+  `softland/email/` and the address lower-cased in the root locale. To match
+  an email, Auth is given this and never the address. The key is in no
+  record of Auth's, so whoever holds Auth's log alone cannot test an address
+  that they guess. An address must be found by itself alone, so there is one
+  key for a deployment and not a salt for each address.
+
+  The runtime owns the address's form: every copy makes the same hash of one
+  address however its letters came, when every copy has the same key. With
+  another key no waiting invitation is found, and an address that stands
+  under the first key is free; a person who has entered is not touched,
+  since her account is matched by its provider's number."
+  [email-key ^String address]
+  (under-key email-key (str "softland/email/" (.toLowerCase address Locale/ROOT))))
+
+(defn email-key-mark
+  "Eight hex characters by which an operator sees that two runs hold the
+  same key. It is made from the key and does not give it back."
+  [email-key]
+  (subs (under-key email-key "softland/email-key") 0 8))
+
 (defn open
   "Makes no call to Rama. The opener owns the door, the read path, Auth's
-  client and the standing, and closes them. `:numbers` is optional."
-  [{:keys [door read-path auth standing numbers]}]
-  (->Seam door read-path auth standing
-          (merge default-numbers (select-keys numbers (keys default-numbers)))
-          {:sign-in (atom {}) :polls (atom {}) :sessions (atom {}) :lanes (atom {}) :watches (atom {})}
-          (Executors/newVirtualThreadPerTaskExecutor)
-          ;; A timer that is cancelled leaves the queue at once: a timer of a
-          ;; standing can be set hours ahead, and a cancelled one that stayed
-          ;; queued until its moment would hold its connection's memory.
-          (doto (ScheduledThreadPoolExecutor.
-                 1
-                 (reify ThreadFactory
-                   (newThread [_ runnable]
-                     (doto (Thread. runnable "softland-seam-timer") (.setDaemon true)))))
-            (.setRemoveOnCancelPolicy true))))
+  client and the standing, and closes them. `:email-key` is the key of
+  `email-hash`; without one it gives `no-email-key`. `:numbers` is
+  optional."
+  [{:keys [door read-path auth standing email-key numbers]}]
+  (if-not (email-key? email-key)
+    no-email-key
+    (->Seam door read-path auth standing email-key
+            (merge default-numbers (select-keys numbers (keys default-numbers)))
+            {:sign-in (atom {}) :polls (atom {}) :sessions (atom {}) :lanes (atom {}) :watches (atom {})}
+            (Executors/newVirtualThreadPerTaskExecutor)
+            ;; A timer that is cancelled leaves the queue at once: a timer of a
+            ;; standing can be set hours ahead, and a cancelled one that stayed
+            ;; queued until its moment would hold its connection's memory.
+            (doto (ScheduledThreadPoolExecutor.
+                   1
+                   (reify ThreadFactory
+                     (newThread [_ runnable]
+                       (doto (Thread. runnable "softland-seam-timer") (.setDaemon true)))))
+              (.setRemoveOnCancelPolicy true)))))
 
 (defn close!
   "A flow that is still open is told nothing; its face cancels it."
@@ -344,7 +393,7 @@
                                           :until (+ now span) :at now}))
     until))
 
-(declare derived session-paced send-as-system)
+(declare session-paced send-as-system)
 
 (defn- opened-in
   "`made` takes the session and its `:driven-by` and makes the caller. After
@@ -371,7 +420,7 @@
                         (made session (get-in after [:session :driven-by])))))))))
 
 (defn- caller-now
-  [^Seam seam {:keys [credential carrier session new-session? session-for driven-by from]}]
+  [^Seam seam {:keys [credential carrier session new-session? driven-by from]}]
   (if-let [{:keys [root sign-in secret]} (credential/parts credential)]
     (let [client (.-client seam)
           got (auth/who-is client {:root root :sign-in sign-in :session session})]
@@ -393,9 +442,6 @@
             (some? session) (or (session-fault got sign-in (now-ms))
                                 (do (moved-on! seam root sign-in session (:until (:session got)))
                                     (made session (get-in got [:session :driven-by]))))
-            (some? session-for)
-            (opened-in seam root sign-in (derived :session root session-for) driven-by made)
-
             new-session?
             (opened-in seam root sign-in (UUID/randomUUID) driven-by made)
 
@@ -409,10 +455,6 @@
     :carrier       `:header` or `:cookie`: where the face found it
     :session       the id of the session that the system named, or nil
     :new-session?  whether to open a new session when none was named
-    :session-for   a UUID that a page made for its one act, when none was
-                   named: the session is derived from the root and it
-                   (`derived`), so that a form that is posted twice is in
-                   one session
     :driven-by     what drives a session that is opened here, or nil
     :from          what the face says of the request, for `ration`
 
@@ -435,9 +477,9 @@
     (no-sign-in :no-credential)))
 
 (defn- needs-a-session
-  "A word that the table marks `:in-a-session` is said in a session: what a
-  program sends, it sends in a sitting, as itself or as that sitting's run.
-  An act names no session since 2 December 2026."
+  "A word that the table marks `:in-a-session` is said in a session. No word
+  that sends an act is marked: an act names no session, and whether the
+  caller may send as a run is held by `act-fault`."
   [^Caller caller]
   (when (nil? (.-session caller))
     (words/could-not :find-her-session {:why :not-known})))
@@ -827,27 +869,16 @@
 
 ;; ------------------------------------------------- invitations and accounts
 
-(defn email-hash
-  "The hash by which Auth knows an email address: SHA-256, as 64 lower-case
-  hex characters, of the text `softland/email/` and the address lower-cased
-  in the root locale. To match an email, Auth is given this, so that an
-  invitation holds no address anywhere; what the provider said, `:says`,
-  can hold the address, with the link until `unlink` and in the log until a
-  migration (its spec, \"What can be erased later\"). The runtime owns the address's form:
-  every copy makes the same hash of one address however its letters came.
-  This is the one definition; Auth's tests keep a copy of it,
-  `softland.auth.module-harness/email-hash`, which must make the same."
-  [^String address]
-  (.formatHex (java.util.HexFormat/of)
-              (.digest (java.security.MessageDigest/getInstance "SHA-256")
-                       (.getBytes (str "softland/email/" (.toLowerCase address Locale/ROOT))
-                                  java.nio.charset.StandardCharsets/UTF_8))))
+(defn hash-of-email
+  "`email-hash` under this seam's key."
+  [^Seam seam address]
+  (email-hash (.-email-key seam) address))
 
 (defn- claim-of
   "Auth's claim for a claim of the wire, whose email is an address."
-  [{:keys [by email hash]}]
+  [seam {:keys [by email hash]}]
   (if (= :email by)
-    {:by :email :hash (email-hash email)}
+    {:by :email :hash (hash-of-email seam email)}
     {:by :code :hash hash}))
 
 (defn- invite-now
@@ -865,7 +896,7 @@
   copy's: `:invitation-ms` from now."
   [^Seam seam ^Caller caller {:keys [uuid claim herself]}]
   (let [root (.-root caller)
-        claim (claim-of claim)
+        claim (claim-of seam claim)
         parts [(name (:by claim)) (:hash claim)]
         person (if herself root (apply derived :person root uuid parts))
         now (now-ms)]
@@ -881,7 +912,7 @@
   that whoever names a claim learns nothing of whom it names."
   [^Seam seam ^Caller caller {:keys [claim]}]
   (let [client (.-client seam)
-        claim (claim-of claim)
+        claim (claim-of seam claim)
         got (auth/invitation-of client claim)
         {:keys [invite invited-by]} (:invitation got)]
     (cond

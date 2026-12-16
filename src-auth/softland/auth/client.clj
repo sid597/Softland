@@ -473,19 +473,20 @@
 
 (defn enter
   "`{:account [provider subject] :says {...} :email-hash H-or-nil
-  :code-hash H-or-nil :own-lane L :making {:uuid U :session M} :at t}`
-  gives `{:person P :own-lane L' :making {:uuid U' :session M'}
-  :own-lane-made? bool}` or `{:refused :not-invited}`. The op of the call,
+  :code-hash H-or-nil :own-lane L :making-uuid U :at t}` gives
+  `{:person P :own-lane L' :making-uuid U' :own-lane-made? bool}` or
+  `{:refused :not-invited}`. `U` is the UUID of the act that makes her own
+  lane; the ones that her first enter offered come back at every enter. The op of the call,
   made here, is the id of the link that it makes, which `accounts-of`
   gives as `:link`."
   [client input]
   (guarded-write
    client :enter input #(.-d-enters ^Client %)
-   (fn [{:keys [account says email-hash code-hash own-lane making at]}]
+   (fn [{:keys [account says email-hash code-hash own-lane making-uuid at]}]
      (let [[provider subject] account
            ak (s/account-key provider subject)]
        (s/->EnterEvent (UUID/randomUUID) ak provider subject says email-hash code-hash
-                       own-lane (:uuid making) (:session making) at)))))
+                       own-lane making-uuid at)))))
 
 (defn unlink
   "`{:account [provider subject] :link L :person P :at t}` gives

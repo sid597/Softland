@@ -6,7 +6,7 @@
 
 | File | Responsibility | State and lifetime |
 |---|---|---|
-| [seam.clj](seam.clj) | The seam: a credential to a caller; each act and each query held against its caller; the words, done through the store's door, the store's read path and Auth; a watch; and a caller's standing over time. | In the memory of one process: its numbers and its threads. Nothing between two calls. |
+| [seam.clj](seam.clj) | The seam: a credential to a caller; each act and each query held against its caller; the words, done through the store's door, the store's read path and Auth; a watch; and a caller's standing over time. | In the memory of one process: its numbers, its threads and the key under which addresses are hashed. Nothing between two calls. |
 | [standing.clj](standing.clj) | One watch of Auth for each root that has something open in this process, shared by everything of that root. | In the memory of one process: a root's listeners and its one watch, while it has listeners. |
 | [sign_in.clj](sign_in.clj) | What sign-in does: an account becomes a person with a lane of her own; a browser's sign-in; her name; a program's sign-in that is under way; a deployment's birth. | None of its own; it writes Auth through its client, and acts through the seam. |
 | [line.clj](line.clj) | The line: one connection, many words and many watches, in one session, ended when its caller stops being live. It knows no socket. | In the memory of one process, for a connection's life: the words that wait and its watches. |
@@ -43,7 +43,7 @@ A connection to the line arrives at [jetty.clj](jetty.clj), which asks
 credential, or the request is answered over HTTP and no socket opens.
 [line.clj](line.clj) then reads each frame with the wire's `frame`, checks the
 word with the wire's `words`, and hands it to the seam with the caller. The
-seam holds an act's who and session, and a query's asker, against the caller,
+seam holds an act's who, and a query's asker, against the caller,
 and calls the store's door or its read path. The results go back as they are.
 
 [sign_in.clj](sign_in.clj) is called by [http.clj](http.clj) at a sign-in,
@@ -59,8 +59,8 @@ for the setup. It is the one caller of the seam's `send-as-system` and
 - Four files require Auth's client: `main.clj`, `seam.clj`, `standing.clj` and
   `sign_in.clj`. No face does.
 - The runtime opens no table and no depot of Rama's itself.
-- The seam writes no who and no session into an act, and no asker into a
-  query. The acts of the system are built in `sign_in.clj`, whole.
+- The seam writes no who into an act, and no asker into a query. The acts of
+  the system are built in `sign_in.clj`, whole.
 - Nothing here requires Electric, the rig, the server of 20 November, the old
   server or Inland.
 
@@ -86,6 +86,18 @@ Each is a session's, kept and not decided.
   clock.
 - **Ids are made or derived here.** No system chooses the id of a person, an
   actor, a sign-in or a session.
+- **Auth is handed nothing that names a person but her account's number**
+  (Sid, 15 December 2026). An email goes as a hash under the runtime's key,
+  `SOFTLAND_EMAIL_KEY`, and what the provider said is not handed on. Every
+  copy on one cluster, and `setup`, need the same key; [main.clj](main.clj)
+  says how to make one, and [seam.clj](seam.clj), `email-hash`, what another
+  key does. That it is an environment variable is a session's choice.
+- **Only a run needs a session to send.** Its id is the session's. A page
+  sends as the person herself, in no session, and opens none; an agent may
+  send as itself in none (Sid, 15 December 2026). A
+  connection to the line that names no session is still given one, so that
+  its program can act as a run. `:accounts`, `:unlink-account` and
+  `:take-back-invite` still ask for one.
 - **Words are done one at a time for a connection,** in the order in which
   they arrived.
 - **The numbers:** a secret lasts 7 days, the one before it a minute, a

@@ -104,6 +104,7 @@
         process (-> (ProcessBuilder. ^java.util.List command)
                     (.redirectErrorStream true)
                     (.redirectOutput (ProcessBuilder$Redirect/appendTo log))
+                    (drive/with-email-key)
                     (.start))]
     {:process process :url url :port port
      :ready? (boolean (wait-for (fn [] (ready? url)) 120000))}))
@@ -326,7 +327,7 @@
         logs (doto (io/file (System/getProperty "java.io.tmpdir") (str "softland-cluster-proof-" tag)) (.mkdirs))
         first-person {:sub (str tag "-1") :email (str "first-" tag "@example.com") :name "First Person"}
         cluster (rama/open-cluster-manager {"conductor.host" conductor "conductor.port" conductor-port})
-        mine (main/start {:cluster cluster :origin "http://localhost:0"})
+        mine (main/start {:cluster cluster :email-key drive/email-key :origin "http://localhost:0"})
         copies (atom [])]
     (println "The logs of the copies are in" (.getPath logs))
     (try
