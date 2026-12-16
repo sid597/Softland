@@ -75,6 +75,7 @@
 (defn- challenge [s against] {:sender s :place :fixed-path :starts [{:kind :challenge :holds {:against against}}]})
 (defn- here [s] {:sender s :place :fixed-path :starts [{:kind :here}]})
 (defn- voice [s names] {:sender s :place :fixed-path :starts [{:kind :voice :names names}]})
+(defn- narrow [s] {:sender s :place notes :starts [{:kind :narrowing :holds {:of :g1 :left {:see true}}}]})
 (def ^:private owner-act
   {:sender ann :place :fixed-path :ends [:o2]
    :starts [{:kind :owner-state :slot [0 0] :replaces :s0 :holds {:seats [ann ben] :T 2}}]})
@@ -188,12 +189,16 @@
          (= 1 (lv (control ann :setting :s)))
          (= 1 (lv owner-act))
          (= 1 (lv close-act))
-         (= 1 (lv (voice ann close-act)))
+         (= 0 (lv (voice ann close-act)))
          (= 1 (lv (making ann)))
          (= 1 (lv set-global))
          (= 2 (lv (give ann)))
          (= 2 (lv (lend ann)))
-         (= 2 (lv (voice ann (give ann))))
+         ;; a voice is at level 0 whatever act it names, and a narrowing is at
+         ;; level 0 (law 20, edition 4's D4)
+         (= 0 (lv (voice ann (give ann))))
+         (= 0 (lv (voice ann (row ann))))
+         (= 0 (lv (narrow ann)))
          (= 3 (lv (row ann)))
          (= 3 (lv (upload ann)))
          ;; the highest of what it starts and ends
@@ -203,12 +208,7 @@
 (defn- level-without-ends
   "Copy: the level of what an act starts, its ends left out."
   [{:keys [table]} act]
-  (letfn [(of [act] (reduce max 0 (for [st (:starts act)
-                                        :let [l (get-in table [(:kind st) :level] 3)]]
-                                    (if (= :of-the-act-it-names l)
-                                      (if-let [n (:names st)] (of n) 1)
-                                      l))))]
-    (of act)))
+  (reduce max 0 (for [st (:starts act)] (get-in table [(:kind st) :level] 3))))
 
 ;; ------------------------------------------------------ 3. what each reaches
 
@@ -227,6 +227,7 @@
    ["a global rule"        set-global                nil nil]
    ["a cap"                set-cap                   nil nil]
    ["the end of a permission" (end dee notes [:g1])  nil nil]
+   ["a narrowing"          (narrow ann)              nil nil]
    ["the erase of bytes"   (end dee notes [:h1])     nil nil]
    ["a challenge"          (challenge ann ben)       nil nil]
    ["an \"I am here\""     (here ben)                nil nil]
@@ -282,11 +283,15 @@
          (nil? (refused-by impl (row ada) :limit 10 :cap 20 :count 3))
          (= :limit (refused-by impl (row ada) :limit 10 :cap 20 :count 10))
          (= :limit (refused-by impl (row ada) :limit nil :cap 1 :count 1))
-         ;; items started, the act's own among them, a hold too (K218)
+         ;; the act's own items count, of the kinds the table counts: an
+         ;; upload's row does, its hold does not (K218, K340, law 19)
          (nil? (refused-by impl (upload ada) :limit 2 :count 0))
-         (= :limit (refused-by impl (upload ada) :limit 2 :count 1))
-         (= :limit (refused-by impl (upload ada) :limit 10 :cap 2 :count 1))
+         (nil? (refused-by impl (upload ada) :limit 2 :count 1))
+         (= :limit (refused-by impl (upload ada) :limit 2 :count 2))
+         (nil? (refused-by impl (upload ada) :limit 10 :cap 2 :count 1))
+         (= :limit (refused-by impl (upload ada) :limit 10 :cap 2 :count 2))
          (nil? (refused-by impl (row ada) :limit 2 :count 1))
+         (= :limit (refused-by impl (update (give ann) :starts conj {:kind :lent}) :limit 2 :count 1))
          ;; the count is of the person at the root, in that part
          (= 3 (count-for taken ann notes))
          (= 2 (count-for taken ann other))
@@ -298,33 +303,42 @@
   [_in given act]
   (let [n (:limit given)]
     (when (and (<= 2 (:level given)) (allowed/part? (:place act)) n
-               (< n (+ (get given :count 0) (count (:starts act)))))
+               (< n (+ (get given :count 0)
+                       (count (filter #(get-in kinds/table [(:kind %) :counted]) (:starts act))))))
       {:limit n})))
 
-;; ------------------------------------------------------- 5. acts, not held
+;; ------------------------------------------------- 5. what stands, not a total
 
-(def ^:private give-history
-  "Ann gives Dee a permission (`:g1`); Dee ends it."
-  [{:root ann :place notes :level 2 :started [:g1]}
-   {:root dee :place notes :level 0 :ended [:g1]}])
+(def ^:private cell-history
+  "Ann gives Dee a permission (`:g1`) and writes a row into cell [1 1]; Ben
+  writes into the same cell without `:replaces`."
+  [{:root ann :place notes :kind :given :id :g1}
+   {:root ann :place notes :kind :row :id :r1 :slot [1 1]}
+   {:root ben :place notes :kind :row :id :r2 :slot [1 1]}])
+
+(defn- standing [ended] #(not (contains? ended (:id %))))
 
 (defn- check-5 [{:keys [count-for] :as impl}]
-  (let [before (take 1 give-history)
-        after give-history]
-    (and (= 1 (count-for before ann notes))
-         (= 1 (count-for after ann notes))
-         (= :limit (refused-by impl (give ann) :limit 1 :count (count-for before ann notes)))
-         (= :limit (refused-by impl (give ann) :limit 1 :count (count-for after ann notes))))))
+  (let [replaced (conj cell-history {:root ben :place notes :kind :row :id :r3 :slot [1 1] :replaces :r2})]
+    (and (= 2 (count-for cell-history (standing #{}) ann notes))
+         ;; Dee ends the permission: it no longer counts, room is freed (law 51)
+         (= 1 (count-for cell-history (standing #{:g1}) ann notes))
+         ;; Ben's write without :replaces keeps hers live (laws 36, 39, 43)
+         (= 1 (count-for cell-history (standing #{}) ben notes))
+         ;; a write with :replaces leaves only itself live in the cell
+         (= 0 (count-for replaced (standing #{:g1}) ann notes))
+         (= 1 (count-for replaced (standing #{:g1}) ben notes))
+         (= :limit (refused-by impl (give ann) :limit 2 :count (count-for cell-history (standing #{}) ann notes)))
+         (nil? (refused-by impl (give ann) :limit 2 :count (count-for cell-history (standing #{:g1}) ann notes))))))
 
-(defn- count-held
-  "Copy: a count of the things held, so that an end frees room."
-  [taken root place]
-  (let [ended (set (mapcat :ended taken))]
-    (count (for [t taken
-                 :when (and (= root (:root t)) (= place (:place t)) (<= 2 (:level t)))
-                 id (:started t)
-                 :when (not (ended id))]
-             id))))
+(defn- count-started
+  "Copy: a lifetime count of the counted items started, so that neither an
+  end nor a replacing write frees room."
+  ([taken root place] (count-started taken nil root place))
+  ([taken _stands? root place]
+   (count (filter #(and (= root (:root %)) (= place (:place %))
+                        (get-in kinds/table [(:kind %) :counted]))
+                  taken))))
 
 ;; --------------------------------------------------------------- 6. close
 
@@ -351,6 +365,11 @@
                (nil? (rb (here ben)))
                (nil? (rb (voice ann removal) :silent-shape? #(= removal %)))
                (nil? (rb removal :rests-on-silence? true))
+               ;; any voice, whatever act it names, and a narrowing (law 20, D4)
+               (nil? (rb (voice ann owner-act)))
+               (nil? (rb (voice ann removal)))
+               (nil? (rb (voice ann (row dee))))
+               (nil? (rb (narrow ann)))
                ;; refuses every other act of levels 1 to 3
                (= :close (rb (row dee)))
                (= :close (rb (upload dee)))
@@ -361,8 +380,7 @@
                (= :close (rb (control ann :setting :s)))
                (= :close (rb owner-act))
                (= :close (rb removal))
-               (= :close (rb (voice ann owner-act)))
-               (= :close (rb (voice ann removal)))
+               (= :close (rb (update (row dee) :starts conj {:kind :voice :names owner-act})))
                (= :close (rb close-act))))
             by)))
 
@@ -586,7 +604,9 @@
               [3 {:sender dee :place notes :starts [{:kind :row :slot [1 1] :holds big}]}]]
         small (assoc in :ceilings (assoc allowed/ceilings :act-bytes 100 :based-on 1))
         over-small [[3 {:sender dee :place notes :starts (vec (repeat 3 {:kind :row :slot [1 1] :holds (apply str (repeat 40 "b"))}))}]
-                    [3 {:sender dee :place notes :starts [{:kind :row :based-on 1} {:kind :row :based-on 2}]}]]
+                    ;; `:based-on` is the act's, a map from an id to a number:
+                    ;; its entries are counted (K348)
+                    [3 (assoc (row dee) :based-on {:r1 1 :r2 2})]]
         refusing {:open? false :limit 0 :count 9 :rules [refuse-all] :global [refuse-all]
                   :rows (fn [] (throw (Exception. "read"))) :may-see? false}
         judged (fn [i lvl act]
@@ -597,7 +617,8 @@
          (every? (fn [[lvl act]] (= [:code []] (judged in lvl act))) over)
          (every? (fn [[lvl act]] (= [:code []] (judged small lvl act))) over-small)
          ;; an act within the ceilings goes on to the other refusers
-         (not= :code (first (judged in 0 (end dee notes (vec (repeat 1024 :g1)))))))))
+         (not= :code (first (judged in 0 (end dee notes (vec (repeat 1024 :g1))))))
+         (not= :code (first (judged small 3 (assoc (row dee) :based-on {:r1 1})))))))
 
 (def ^:private close-first
   "Copy: the refusers with close asked before the ceilings."
@@ -671,10 +692,20 @@
 (defn- pair-verdicts [count-of steps]
   (rest (line-run count-of (cons seed-kinds steps))))
 
+(defn- count-held
+  "`allowed/count-for` on the line's entries, one for each item started with
+  its id, standing while no later end names it: `countFor` under edition 4's
+  `Table.v3`, which counts what is held (`countHeld`, law 51, D11)."
+  [taken root place]
+  (let [ended (set (mapcat :ended taken))
+        entries (for [t taken, id (:started t)] (assoc t :id id))]
+    (allowed/count-for entries (standing ended) root place)))
+
 (def ^:private pair-histories
-  "Each history of `Pairs.lean`, its name, and the answers the Lean gives."
+  "Each history of `Pairs.lean`, its name, and the answers the Lean gives
+  (edition 4, `28c5f962`)."
   [{:pair "mustTake (Pairs.lean, `hClosed`, run on `Table.v3`)"
-    :count allowed/count-for
+    :count count-held
     :steps [g1
             (control-step 340 :limit 0)
             (control-step 341 :rule (rows-at-most 0))
@@ -685,12 +716,14 @@
             {:act {:sender D :place part5 :ends [301]} :root D :backed? false} ; sign-in way 9 is not live
             {:act {:sender D :place part5 :ends [301]} :root D}]
     :lean [[:T] [:T] [:T] [:T] [:T] [:T] [:R :close] [:R :backed] [:T]]}
+   ;; edition 4 (D11, law 51): once D ends the first give nothing counted
+   ;; stands, and the give is taken (Pairs.lean, after `hHeld`)
    {:pair "theLevelZeroLemma (`hHeld`, then `g4` after `eHeld`, on `Table.v3`)"
-    :count allowed/count-for
+    :count count-held
     :steps [(control-step 340 :limit 1) g1 {:act {:sender D :place part5 :ends [301]} :root D} g4]
-    :lean [[:T] [:T] [:T] [:R :limit]]}
+    :lean [[:T] [:T] [:T] [:T]]}
    {:pair "theLevelZeroLemma (`g4` after `hHeld`, on `Table.v3`)"
-    :count allowed/count-for
+    :count count-held
     :steps [(control-step 340 :limit 1) g1 g4]
     :lean [[:T] [:T] [:R :limit]]}
    {:pair "levelZeroNeedsLimitsThatCountActs (`tHeld`: a count of things held, the Lean's variant)"
@@ -716,15 +749,15 @@
   (print-table)
   (sentence! 1 "Every kind of MACHINE.md §11 has exactly one entry, every field of an entry is one of its declared words, and the owner act and the close take T."
              check-1 {:problems problems-without-T})
-  (sentence! 2 "The level of an act is the highest level of what it starts and ends: 0 for an act that only ends ids, for an \"I am here\", for a challenge and for a voice for such an act; 1 for a control; 2 for a permission; 3 for a row."
+  (sentence! 2 "The level of an act is the highest level of what it starts and ends: 0 for an act that only ends ids, for an \"I am here\", for a challenge, for a narrowing and for any voice, whatever act it names (law 20, D4); 1 for a control; 2 for a permission; 3 for a row."
              check-2 {:level level-without-ends})
   (sentence! 3 "A limit refuses only an ordinary write into a part or the giving of a permission, a stored rule only an ordinary write into its own part, and neither refuses anything on the fixed path, an act that only takes away, or the setting or lifting of a rule, a limit or a setting."
              check-3 {:refuser (with-step :limit limit-at-every-level)})
-  (sentence! 4 "The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the items the party it goes to (a person herself; for an agent the person whose agent it is by the base's record, else the agent; for a run or a stored reaction the person at the root of its lend) started in that part, and the act's own items, a hold among them, count with it."
+  (sentence! 4 "The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the items the party it goes to (a person herself; for an agent the person whose agent it is by the base's record, else the agent; for a run or a stored reaction the person at the root of its lend) holds in that part, and the act's own items of a kind the table counts (rows, gives, lends, releases) count with it; a hold does not (law 19, K340)."
              check-4 {:refuser (with-step :limit limit-without-cap)})
-  (sentence! 5 "Ending a permission frees no room under a limit: the count is of items started and not of things held."
-             check-5 {:count-for count-held})
-  (sentence! 6 "A closed lane takes an act that only takes away and what removal by silence needs, and refuses every other act of levels 1 to 3."
+  (sentence! 5 "A limit counts what the party holds now, not a lifetime total (law 51, K334): ending a permission frees room, a row counts while it is a live row of its cell, and another's write into the cell without :replaces does not move her count."
+             check-5 {:count-for count-started})
+  (sentence! 6 "A closed lane takes an act that only takes away (a narrowing among them), any voice whatever act it names, and what removal by silence needs, and refuses every other act of levels 1 to 3 (law 20)."
              check-6 {:refuser (with-step :close close-without-takes)})
   (sentence! 7 "A stored rule can only refuse. A rule that looks only at the act runs the same for a sender who may see the part and one who may not. A rule that reads its part refuses a sender who may not see it only on an act on which it reads."
              check-7 {:refuser (with-step :rule (rule-step (assoc real-rule-parts :rows-for #(get % :rows (constantly [])))))})

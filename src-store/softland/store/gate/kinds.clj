@@ -19,7 +19,7 @@
    :started-by #{:write :give :lend :upload :one-owner :owners-by-T
                  :owners-by-T-or-handed :owner-act :herself :her-own-key
                  :the-making :the-door :her-own-record :one-who-may-end}
-   :level      #{0 1 2 3 :of-the-act-it-names}
+   :level      #{0 1 2 3}
    :lasts      #{:once :while-its-source :until-replaced :a-mark}
    :naming     #{:must :may :never}
    :ended-by   #{:holder :giver :lender-above :one-owner :owners-by-T :handed :owner-act
@@ -72,8 +72,10 @@
    ;; (law 20); the base has none
    :lane        {:sits :fixed-path :started-by :the-making :level 1 :lasts :once
                  :naming :never :ended-by #{:owners-by-T} :end-level 1}
-   ;; a voice has the level of the act it names (law 53)
-   :voice       {:sits :fixed-path :started-by :herself :level :of-the-act-it-names
+   ;; at level 0: "a closed lane takes any voice: a voice by itself changes
+   ;; nothing, and the act it is for is what is judged when it lands" (law
+   ;; 20; edition 4's `Table.v3`/`.v5`, D4, where `Lvl.named` is gone)
+   :voice       {:sits :fixed-path :started-by :herself :level 0
                  :lasts :while-its-source :naming :never :ended-by #{:holder} :end-level 0}
    ;; at level 0, so that a closed lane takes one (law 20; `Table.v3`)
    :challenge   {:sits :fixed-path :started-by :one-owner :level 0 :lasts :a-mark
@@ -112,10 +114,11 @@
    :keyleave    {:sits :a-persons-record :started-by :owners-by-T :level 1 :lasts :once
                  :naming :never :ended-by #{:owners-by-T} :end-level 0}
    ;; names a permission by its source and says the right left of it (law 26);
-   ;; started by one who may end that permission (law 28). Level 1, as in
-   ;; `Table.v3`: it only takes away, so no limit reaches it (law 19, K293),
-   ;; and a closed lane does not take it
-   :narrowing   {:sits :part :started-by :one-who-may-end :level 1 :lasts :once
+   ;; started by one who may end that permission (law 28). Level 0, as in
+   ;; edition 4's `Table.v3`/`.v5` (D4): it only takes away, so no limit
+   ;; reaches it (law 19, K293), and a closed lane takes "the ending or the
+   ;; narrowing of a permission" (law 20)
+   :narrowing   {:sits :part :started-by :one-who-may-end :level 0 :lasts :once
                  :naming :never :ended-by #{} :end-level 0}
    ;; two numbers of the base's policy (K217). The door paces the making of
    ;; lanes "by a number in the base's policy" (law 55); the door's set

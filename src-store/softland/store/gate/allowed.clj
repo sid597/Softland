@@ -8,9 +8,10 @@
 
   The forms are in memory and are not stored forms. A place is
   `:fixed-path`, `[:part p]`, or in the base `:the-policy` or
-  `[:record person]`. An act is {:sender :place :starts [{:kind :slot
-  :replaces :holds :based-on :names}] :ends [id]}: `:names` is the act a
-  voice names. A rule is {:refuses? (fn [act rows])}, where `rows` is a
+  `[:record person]`. An act is {:sender :place :based-on :starts [{:kind
+  :slot :replaces :holds :names}] :ends [id]}: `:based-on` is once per act,
+  a map from an id to a whole number (law 39, K348; edition 4's
+  `Act.basedOn`); `:names` is the act a voice names. A rule is {:refuses? (fn [act rows])}, where `rows` is a
   function of no arguments; it refuses when it gives a truthy value. A row,
   as `rows` gives it, is {:id :slot :replaces}, in the line's order."
   (:require [softland.store.gate.kinds :as kinds]))
@@ -21,7 +22,8 @@
   "The code's ceilings on one act (law 49), which names no number. Copied on
   15 December 2026 from `softland.store.door.declaration/ceiling`, where
   each number has its grounds. `:facts` here bounds the items an act starts
-  and the ids it ends together, `:based-on` the starts that carry one,
+  and the ids it ends together, `:based-on` the entries of the act's
+  `:based-on` (one per act, a map from an id to a whole number; law 39, K348),
   `:value-bytes` the printed `:holds` of one start, and `:act-bytes` their
   sum. `:builds-on` and `:marked-keys` are kept as data and bound nothing:
   this act form has no field for them."
@@ -37,9 +39,9 @@
   the kind of an id the act ends."
   {:table               kinds/table
    :ceilings            ceilings
-   ;; L23: what a closed lane takes so that removal by silence works
-   :close-takes         #{:challenge :here :voice-for-removal-by-silence
-                          :voice-for-taking-away :removal-by-silence
+   ;; L23: what a closed lane takes so that removal by silence works. A
+   ;; voice is not here: it is at level 0, under close (law 20, D4)
+   :close-takes         #{:challenge :here :removal-by-silence
                           ;; law 20, `closedTakesTimerOn`: the owner act that
                           ;; only switches the silence timer on
                           :timer-on}
@@ -71,31 +73,19 @@
 
 (defn level
   "The level of an act: the highest level of what it starts and ends, 0 for
-  an act that does neither. A voice has the level of the act it names, and
-  0 when that act has the shape of a removal by silence or of switching the
-  silence timer on (law 20, `Table.v3`'s `contentLevel`): the shapes read
-  the owner state, so they come in `given` as `:silent-shape?` and
-  `:timer-on-shape?`, functions of the named act. The level of an end is
-  the end level of the kind it ends. A kind the table does not hold starts
-  at 3 and ends at 0, as in Core.lean; Live refuses an end of an id it does
-  not know."
+  an act that does neither (edition 4's `Act.level`). A voice is at its own
+  level in the table, 0, whatever act it names: \"a closed lane takes any
+  voice: a voice by itself changes nothing, and the act it is for is what is
+  judged when it lands\" (law 20, D4). The level of an end is the end level
+  of the kind it ends. A kind the table does not hold starts at 3 and ends
+  at 0, as in Core.lean; Live refuses an end of an id it does not know.
+  `given` is read for nothing; the arity is kept for callers."
   ([in act] (level in {} act))
-  ([{:keys [table kind-of]} given act]
-   (let [silent? (get given :silent-shape? (constantly false))
-         timer-on? (get given :timer-on-shape? (constantly false))]
-     (letfn [(of [act]
-               (reduce max 0
-                       (concat
-                        (for [st (:starts act)
-                              :let [l (get-in table [(:kind st) :level] 3)]]
-                          (if (= :of-the-act-it-names l)
-                            (if-let [named (:names st)]
-                              (if (or (silent? named) (timer-on? named)) 0 (of named))
-                              1)
-                            l))
-                        (for [id (:ends act)]
-                          (get-in table [(kind-of id) :end-level] 0)))))]
-       (of act)))))
+  ([{:keys [table kind-of]} _given act]
+   (reduce max 0
+           (concat
+            (for [st (:starts act)] (get-in table [(:kind st) :level] 3))
+            (for [id (:ends act)] (get-in table [(kind-of id) :end-level] 0))))))
 
 (defn only-takes-away?
   "An act that starts nothing and ends ids, at level 0 (law 19)."
@@ -118,7 +108,7 @@
                  (bounded-count (inc (:facts ceilings)) (:ends act)))]
     (cond
       (< (:facts ceilings) items) :facts
-      (< (:based-on ceilings) (count (filter :based-on starts))) :based-on
+      (< (:based-on ceilings) (bounded-count (inc (:based-on ceilings)) (:based-on act))) :based-on
       :else (loop [sts (seq starts) total 0]
               (when sts
                 (let [n (text-bytes (:holds (first sts)))
@@ -180,22 +170,16 @@
   "Which of the things a closed lane may take the act is, or nil (law 20,
   L23). Whether an owner act rests on silence is known only in Backed, so it
   comes in `given` as `:rests-on-silence?`, and whether it only switches the
-  silence timer on as `:timer-on?`; whether an act a voice names is
-  a removal by silence, by its shape, comes as `:silent-shape?`, a function
-  of that act."
-  [in given act]
+  silence timer on as `:timer-on?`. A voice is no word here: it is at level
+  0, which close does not reach (law 20, D4)."
+  [_in given act]
   (let [sts (:starts act)
-        only (fn [k] (and (seq sts) (empty? (:ends act)) (every? #(= k (:kind %)) sts)))
-        silent? (get given :silent-shape? (constantly false))]
+        only (fn [k] (and (seq sts) (empty? (:ends act)) (every? #(= k (:kind %)) sts)))]
     (cond
       (:rests-on-silence? given) :removal-by-silence
       (:timer-on? given) :timer-on
       (only :challenge) :challenge
-      (only :here) :here
-      (and (only :voice) (every? #(some-> (:names %) silent?) sts))
-      :voice-for-removal-by-silence
-      (and (only :voice) (every? #(some->> (:names %) (only-takes-away? in)) sts))
-      :voice-for-taking-away)))
+      (only :here) :here)))
 
 (defn close-objects
   "Close reaches levels 1 to 3, and lets through what `:close-takes`
@@ -214,20 +198,22 @@
 
 (defn limit-objects
   "Limits reach levels 2 and 3, in a part: ordinary writes and the giving
-  of permissions (law 19). A limit counts items started, the finest grain
-  (laws 43, 44, 50; the code's default until what a limit counts is the
-  lane's, as data). `:count` is what the party the count goes to has started
-  in the part (`count-for`) by the party the act is counted to
-  (`count-root`, law 43): a person herself; an agent, the person whose agent
-  it is by the base's record, not the root of a lend it uses (law 60; K176,
-  K255); a run or a stored reaction, the person at the root of its lend;
-  releases count, being items started (K273); the act is refused when that count
-  and every item the act itself starts, a hold among them, are over the
-  limit in force."
-  [_in given act]
+  of permissions (law 19). A limit counts items, the finest grain (laws 43,
+  44, 50; the code's default until what a limit counts is the lane's, as
+  data). `:count` is what the party the act is counted to (`count-root`,
+  law 43) holds now in the part (`count-for`): a person herself; an agent,
+  the person whose agent it is by the base's record, not the root of a lend
+  it uses (law 60; K176, K255); a run or a stored reaction, the person at
+  the root of its lend; releases count (K273). The act is refused when that
+  count and the items the act itself starts of a kind the table counts
+  (`:counted`: rows, gives, lends, releases; law 19, K340, edition 4's
+  `Kind.counted` in `refuser`) are over the limit in force. A hold, a
+  narrowing or a control the act starts is not counted."
+  [in given act]
   (let [n (limit-in-force (:limit given) (:cap given))
         had (get given :count 0)
-        starting (count (:starts act))]
+        starting (count (filter #(true? (get-in (:table in) [(:kind %) :counted]))
+                                (:starts act)))]
     (when (and (<= 2 (:level given)) (part? (:place act))
                n (< n (+ had starting)))
       {:limit n :count had :starting starting})))
@@ -245,21 +231,41 @@
         (agent? sender) (or (person-of sender) sender)
         :else (or lend-root sender)))
 
+(declare live-rows)
+
+(defn- live-row-ids
+  "The ids of the live rows of each cell of `rows`, a cell being a place
+  and a slot (`live-rows`)."
+  [rows]
+  (set (for [[_ cell] (group-by (juxt :place :slot) rows)
+             r (live-rows cell)]
+         (:id r))))
+
 (defn count-for
-  "Takes the items started on a line, one entry for each item (an act that
-  starts three items gives three), each with `:root`, `:place` and `:kind`;
-  a person and a place. Gives how many items that person, at the root, has
-  started there whose kind the table counts (`:counted`: rows, gives, lends
-  and releases, law 19; Core.lean's `Kind.counted`), whatever the level of
-  the act that started them, as `countFor`. It counts items started, never
-  things held, so an end frees no room (laws 43, 51). An entry that names
-  no `:kind` (the older form) is counted when its `:level` is 2 or 3."
-  [started root place]
-  (count (filter #(and (= root (:root %)) (= place (:place %))
-                       (if-let [k (:kind %)]
-                         (true? (get-in kinds/table [k :counted]))
-                         (<= 2 (get % :level 0))))
-                 started)))
+  "Takes the items started on a line in its order, one entry for each item
+  (an act that starts three items gives three), each with `:root`, `:place`
+  and `:kind`, and for a row its `:id`, `:slot` and `:replaces`; `stands?`,
+  whether an item of another kind stands now (not ended, its chain live:
+  Live's to know, so it is given); a person and a place. Gives how many
+  items that person, at the root, holds there now whose kind the table
+  counts (`:counted`: rows, gives, lends and releases, law 19; Core.lean's
+  `Kind.counted`), whatever the level of the act that started them, as
+  edition 4's `countFor` with `countHeld` (law 51, \"the code holds no
+  lifetime total for a lane\"; K334, D11). A row counts while it is a live
+  row of its cell (`live-rows`): without `:replaces` both writes are kept
+  (law 39), so another's write into the cell does not move her count (laws
+  36, 43). Any other counted item counts while it stands, so its end frees
+  room. With no `stands?`, every one stands. An entry that names no `:kind`
+  (the older form) is counted when its `:level` is 2 or 3."
+  ([started root place] (count-for started (constantly true) root place))
+  ([started stands? root place]
+   (let [live (live-row-ids (filter #(= :row (:kind %)) started))]
+     (count (filter #(and (= root (:root %)) (= place (:place %))
+                          (if-let [k (:kind %)]
+                            (and (true? (get-in kinds/table [k :counted]))
+                                 (if (= :row k) (contains? live (:id %)) (boolean (stands? %))))
+                            (<= 2 (get % :level 0))))
+                    started)))))
 
 (defn- reads-outside []
   (throw (ex-info "a rule read its part outside what the sender may see"
