@@ -37,6 +37,16 @@
   [holds party]
   (some #(when (= party (:person %)) %) (:seats holds)))
 
+(defn stands-on-her-ownership?
+  "Whether `act` stands on an ownership of its sender's own: an id it names
+  in `:stands` is the ownership of a seat of the owner state `holds` whose
+  person sent it. Her standing is read only from the ids the act names (law
+  59), not from her seat: a seat of hers that the act does not name stands
+  for nothing. An ownership is no item of its own here; it is live while
+  the current owner state seats it, so `holds` is the current one."
+  [holds act]
+  (boolean (some #(= (:sender act) (:person (seat holds %))) (:stands act))))
+
 ;; ---------------------------------------------------------- the challenge
 
 (defn- the-start [act] (first (:starts act)))
@@ -44,11 +54,12 @@
 (def challenge-checks
   "The checks of a challenge (law 21), each with the word of its refusal,
   over the context that `softland.store.gate.voices/judge` makes. Any one
-  owner may challenge another, and nobody else may. A challenge against an
+  owner may challenge another, and nobody else may: the challenge stands on
+  her ownership (`stands-on-her-ownership?`). A challenge against an
   owner already challenged is taken and changes nothing: `timed-out?` reads
   every open challenge, so the first one keeps her clock."
   [[:not-an-owner
-    (fn [{:keys [act holds]}] (some? (seat-of-person holds (:sender act))))]
+    (fn [{:keys [act holds]}] (stands-on-her-ownership? holds act))]
    [:not-her-challenge
     (fn [{:keys [act]}] (= (:sender act) (:holder (the-start act))))]
    [:not-another-owner
@@ -58,10 +69,11 @@
 
 (def here-checks
   "The checks of an \"I am here\" (law 21): she sends it for herself while
-  she is an owner, whether the timer is on or off. Nothing else refuses it
+  she is an owner, standing on her ownership (`stands-on-her-ownership?`),
+  whether the timer is on or off. Nothing else refuses it
   but the checks every act on the fixed path has."
   [[:not-an-owner
-    (fn [{:keys [act holds]}] (some? (seat-of-person holds (:sender act))))]
+    (fn [{:keys [act holds]}] (stands-on-her-ownership? holds act))]
    [:not-her-mark
     (fn [{:keys [act]}] (= (:sender act) (:holder (the-start act))))]])
 

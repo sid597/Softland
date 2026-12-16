@@ -131,14 +131,16 @@
 
 (defn- her-tool
   "Law 59: her tool fills in the ids an act stands on, where the act names
-  none: the current owner state and the voices that count for the act's
-  content. The gate reads only those."
+  none: the current owner state, her ownership in it, and the voices that
+  count for the act's content. The gate reads only those."
   [opts judged act]
   (if (contains? act :stands)
     act
-    (let [o (merge v/defaults opts) c (v/content act)]
+    (let [o (merge v/defaults opts) c (v/content act)
+          cur (v/current-owner-state judged)
+          mine (:ownership (silence/seat-of-person (:holds cur) (:sender act)))]
       (assoc act :stands
-             (into (if-let [cur (v/current-owner-state judged)] #{(:id cur)} #{})
+             (into (cond-> #{} cur (conj (:id cur)) mine (conj mine))
                    (comp (filter #(= :voice (:kind %)))
                          (filter #(v/speaks-for o judged c %))
                          (map :id))
@@ -315,11 +317,11 @@
   (let [L (lane h3t)
         first-only (end-of {} L [(challenge :c1 ana :oc 0)])
         both (end-of {} L [(challenge :c1 ana :oc 0) (challenge :c2 ben :oc 50)])]
-    (and (= :not-an-owner (v/judge {} L (challenge :cx dee :oa 0)))
-         (= :not-another-owner (v/judge {} L (challenge :cx ana :oa 0)))
-         (= :not-another-owner (v/judge {} L (challenge :cx ana :ox 0)))
-         (= :not-her-challenge
-            (v/judge {} L (assoc-in (challenge :cx ana :oc 0) [:starts 0 :holder] ben)))
+    (and (= [:not-an-owner] (verdicts {} L [(challenge :cx dee :oa 0)]))
+         (= [:not-another-owner] (verdicts {} L [(challenge :cx ana :oa 0)]))
+         (= [:not-another-owner] (verdicts {} L [(challenge :cx ana :ox 0)]))
+         (= [:not-her-challenge]
+            (verdicts {} L [(assoc-in (challenge :cx ana :oc 0) [:starts 0 :holder] ben)]))
          (= [:taken :taken] (verdicts {} L [(challenge :c1 ana :oc 0) (challenge :c2 ben :oc 50)]))
          (every? (fn [t] (= (silence/timed-out? v/defaults (:started first-only) h3t :oc (at t))
                             (silence/timed-out? v/defaults (:started both) h3t :oc (at t))))
