@@ -4,7 +4,7 @@ import Conform.Text
 # Conform: the questions a case asks of the machine
 
 Each question names a definition of `Machine/Core.lean` and is asked on
-`Table.v3`, with the case's line (its state and its record) and the base as the
+`Table.v3` or `Table.v5` (`AskTable`), with the case's line (its state and its record) and the base as the
 case gives it. A few questions are made of several definitions, as the judge
 itself makes them; each says which. Nothing of the machine is changed here.
 -/
@@ -13,7 +13,16 @@ namespace Conform
 
 open Machine
 
-def tbl : Table := Table.v3
+/-- The table the questions are asked on (run 5, change 7): `Table.v5`, the
+table the statements are proved of, for sentences 3 to 7 (`machine ask v5`);
+`Table.v3` for the rest and for the `.v3` count kept beside them
+(`machine ask`). -/
+class AskTable where
+  t : Table
+
+variable [AskTable]
+
+def tbl : Table := AskTable.t
 
 def boolText (b : Bool) : String := if b then "true" else "false"
 

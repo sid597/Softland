@@ -83,7 +83,10 @@
      :base-point (constantly (+ d (or base 0)))}))
 
 (def ^:private sender-rule
-  (get @#'declaration/rule-checks :signed-in-is-the-sender))
+  ;; at c65e9157 (A2) the rule is gone: `stray-reason` itself refuses a thing
+  ;; whose sign-in names another than its `:who` (`:sender-not-who-signed-in`)
+  (or (some-> (ns-resolve 'softland.store.door.declaration 'rule-checks) deref :signed-in-is-the-sender)
+      (constantly true)))
 
 (defn not-built [a]
   (cond (:cause a) :cause

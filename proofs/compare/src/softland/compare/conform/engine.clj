@@ -107,6 +107,9 @@
   {:count :first}} :ds [difference]}."
   [side seed n]
   (let [cases (small-cases side seed n)
+        ;; run 5, change 7: `:to-table` turns each small case into the case the
+        ;; machine's table reads (`v5/case->v5` under `Table.v5`)
+        cases (if-let [f (:to-table side)] (with-meta (mapv f cases) (meta cases)) cases)
         batches (partition-all 1000 cases)
         ds (vec (mapcat #(differences side %) batches))
         kinds (reduce (fn [m d] (let [k ((:kind side) d)]

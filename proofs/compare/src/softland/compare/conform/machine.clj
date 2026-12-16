@@ -25,11 +25,16 @@
         (throw (ex-info (str "machine " (str/join " " args) " failed: " @err) {:code code})))
       @out)))
 
+(def ^:dynamic *table*
+  "The table the machine is asked on (run 5, change 7): nil for `Table.v3`,
+  \"v5\" for `Table.v5`, the table the statements are proved of."
+  nil)
+
 (defn ask
   "The machine's answers to some cases: case name -> tag -> answer text."
   [cases]
-  (t/parse-answers (run-machine ["ask"] (t/cases-text cases))))
+  (t/parse-answers (run-machine (cond-> ["ask"] *table* (conj *table*)) (t/cases-text cases))))
 
-(defn table-lines [] (str/split-lines (run-machine ["table"] "")))
+(defn table-lines [] (str/split-lines (run-machine (cond-> ["table"] *table* (conj *table*)) "")))
 
 (defn pairs-text [] (run-machine ["pairs"] ""))

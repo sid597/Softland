@@ -52,8 +52,7 @@ def powerText : Power → String
   | .one => "one"
   | .T => "T"
 
-def tableLines : List String :=
-  let t := Table.v3
+def tableLines (t : Table := Table.v3) : List String :=
   kindNames.map (fun (k, n) =>
     let e := t.entry k
     s!"entry {n} startedby={starterText e.startedBy} sits={sitsText e.sits} " ++
@@ -131,7 +130,8 @@ def v5Differs (c : Case) : Option String :=
 /-- Every case on standard input, answered as soon as its `end` is read. With
 `MACHINE_V5=<file>`, one line for each case where `.v5` and `.v3` differ is
 appended there. -/
-def askAll : IO UInt32 := do
+def askAll (t : Table := Table.v3) : IO UInt32 := do
+  let _ : AskTable := ⟨t⟩
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
   let v5log ← match (← IO.getEnv "MACHINE_V5") with
@@ -213,15 +213,20 @@ def pairs : IO UInt32 := do
     s!"each read back as itself; .v5 and .v3 differ on {v5.length} of {all.length}")
   return 0
 
-def usage : String := "machine ask | machine table | machine pairs"
+def usage : String := "machine ask [v5] | machine table [v5] | machine pairs"
 
 end Conform.Main
 
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["ask"] => Conform.Main.askAll
+  -- run 5, change 7: sentences 3 to 7 ask the machine under `Table.v5`
+  | ["ask", "v5"] => Conform.Main.askAll Machine.Table.v5
   | ["table"] =>
     for l in Conform.Main.tableLines do IO.println l
+    return 0
+  | ["table", "v5"] =>
+    for l in Conform.Main.tableLines Machine.Table.v5 do IO.println l
     return 0
   | ["pairs"] => Conform.Main.pairs
   | _ => IO.eprintln Conform.Main.usage; return 2

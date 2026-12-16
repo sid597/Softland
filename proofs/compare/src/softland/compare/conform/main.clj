@@ -23,6 +23,7 @@
             [softland.compare.conform.l2 :as l2]
             [softland.compare.conform.machine :as machine]
             [softland.compare.conform.text :as t]
+            [softland.compare.conform.v5 :as v5]
             [softland.compare.main :as level0])
   (:import [java.security MessageDigest]))
 
@@ -70,11 +71,12 @@
 (defn builds [] (edn/read-string (slurp builds-file)))
 
 (defn write-copies!
-  "Writes each copy that is missing, from `git show <commit>:<path>`."
+  "Writes each copy that is missing, or that is not the file builds.edn names
+  (a build pinned again, as A in change 7), from `git show <commit>:<path>`."
   []
-  (doseq [[x {:keys [commit files]}] (builds) [path _] files
+  (doseq [[x {:keys [commit files]}] (builds) [path h] files
           :let [f (copy-path x path)]
-          :when (not (.exists f))]
+          :when (or (not (.exists f)) (not= h (sha256 (java.nio.file.Files/readAllBytes (.toPath f)))))]
     (io/make-parents f)
     (with-open [o (io/output-stream f)] (.write o ^bytes (git-bytes commit path)))
     (println (str "wrote " f))))
@@ -151,15 +153,46 @@
     (doseq [[k n] (sort-by (comp - val) (frequencies (map cf (:ds r))))]
       (println (str "    " n " " (name k) ": " (some (fn [[k' text]] (when (= k k') text)) (:causes side)))))))
 
+;; Run 5, change 7: sentences 3 to 7 hold their build under Table.v5, the table
+;; the statements are proved of. Each case is first carried to the ids, names
+;; and agents `.v5` makes (`v5/case->v5`, rows T1 to T3) and the machine is asked
+;; `machine ask v5` (T4). The same small cases under Table.v3, as before, stay in
+;; the output, counted apart, and decide nothing.
+
+(defn v5-side
+  "A side under Table.v5: its cases carried (`case->v5`), and a case made
+  smaller while shrinking carried again, so a start taken out leaves its
+  act's indexes made anew (`case->v5` of a carried case re-indexes it)."
+  [side]
+  (-> side
+      (assoc :to-table v5/case->v5)
+      (update :smaller (fn [sm] (fn [c tag] (map v5/case->v5 (sm c tag)))))))
+
+(defn v5-run
+  "The level-1 run of a side under Table.v5."
+  [side seed n]
+  (binding [machine/*table* "v5"]
+    (engine/run-level (v5-side side) seed n)))
+
+(defn print-v3
+  "The same cases under Table.v3, counted apart."
+  [x side seed]
+  (let [r (engine/run-level side seed 10000)]
+    (println (str "  counted apart, under Table.v3 as before change 7: build " x ", " (:cases r) " cases, "
+                  (:differences r) " answered otherwise than the machine, in " (count (:kinds r)) " kinds; by what they rest on:"))
+    (print-causes side r)
+    r))
+
 (defn level-1-build [x n seed text]
   (let [side (sides x)
-        r (engine/run-level side seed 10000)]
-    (println (str "  build " x ": " (:cases r) " cases from seed " seed " (the small ones of the first " (:drawn r)
+        r (v5-run side seed 10000)]
+    (println (str "  build " x " under Table.v5: " (:cases r) " cases from seed " seed " (the small ones of the first " (:drawn r)
                   " drawn), " (:questions r) " questions; "
                   (:differences r) " answered otherwise than the machine, in " (count (:kinds r)) " kinds; by what they rest on:"))
     (print-causes side r)
     (print-new side r)
-    (dorun (engine/report-kinds side r x))
+    (binding [machine/*table* "v5"] (dorun (engine/report-kinds side r x)))
+    (print-v3 x side seed)
     (sentence! n (zero? (:differences r)) text)
     r))
 
@@ -197,21 +230,24 @@
   (level-1-f seed))
 
 (defn level-1-f [seed]
-  (let [td (f/table-differences)]
-    (println (str "  F's table against Table.v3: " (count (f/lean-table)) " entries; " (count td)
+  (let [td (binding [machine/*table* "v5"] (f/table-differences))
+        td3 (f/table-differences)]
+    (println (str "  F's table against Table.v5: " (count (f/lean-table)) " entries; " (count td)
                   " fields differ, as [kind field machine F]:"))
     (doseq [x td] (println (str "    " (pr-str x))))
+    (println (str "  counted apart: F's table against Table.v3, " (count td3) " fields differ"))
     (f-domain seed)
     (let [fs (sides "F")
-          r (engine/run-level fs seed 10000)]
-      (println (str "  build F: " (:cases r) " cases from seed " seed " (the small ones of the first " (:drawn r)
+          r (v5-run fs seed 10000)]
+      (println (str "  build F under Table.v5: " (:cases r) " cases from seed " seed " (the small ones of the first " (:drawn r)
                     " drawn), " (:questions r) " questions; "
                     (:differences r) " answered otherwise than the machine, in " (count (:kinds r)) " kinds; by what they rest on:"))
       (print-causes fs r)
       (print-new fs r)
-      (dorun (engine/report-kinds fs r "F"))
+      (binding [machine/*table* "v5"] (dorun (engine/report-kinds fs r "F")))
+      (print-v3 "F" fs seed)
       (sentence! 7 (and (empty? td) (zero? (:differences r)))
-                 "Build F's table has the entries of Table.v3, and build F and the Lean give the same answer to every question of 10,000 generated cases."))))
+                 "Build F's table has the entries of Table.v5, and build F and the Lean give the same answer to every question of 10,000 generated cases under Table.v5."))))
 
 (defn one-build
   "One build's sentence of level 1 (3 to 7), for `proofs/compare/run build`.
