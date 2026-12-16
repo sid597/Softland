@@ -1,6 +1,6 @@
 Written on 16 December 2026, and made ready the same day after sitting 3 (`R5/sitting-3-answers.md`); not started.
 
-Three sessions, one after the other, each fresh, each started by the launcher (`launch H1`, `launch H2 --wait`, `launch H3 --wait`): H1 opus at xhigh; H2 fable at xhigh, with the `rama` and `rama-pitfalls` skills loaded before any Rama is read or written; H3 opus at xhigh. Each is sent `Read and execute src/proposal/waist1-machine-2026-12-15/run-5/S-brief-H.md, part H<n>`. Waits on: Sid's yes to `R4/H-design.md` with its note of 16 December; his number of tasks; builds A to G merged; A2's two parts done on `path2/act-door`. H2 and H3 each wait on the part before: the launcher starts one when the last commit on `path2/module` begins `H<n> done:`.
+Three sessions, one after the other, each fresh, each started by the launcher (`launch H1`, `launch H2 --wait`, `launch H3 --wait`): H1 opus at xhigh; H2 opus at xhigh (switched from fable on Sid's word of 16 December), with the `rama` and `rama-pitfalls` skills loaded before any Rama is read or written; H3 opus at xhigh. Each is sent `Read and execute src/proposal/waist1-machine-2026-12-15/run-5/S-brief-H.md, part H<n>`. Waits on: Sid's yes to `R4/H-design.md` with its note of 16 December; his number of tasks; builds A to G merged; A2's two parts done on `path2/act-door`. H2 and H3 each wait on the part before: the launcher starts one when the last commit on `path2/module` begins `H<n> done:`.
 
 # Run 5 · The store's module on Rama
 
@@ -97,7 +97,7 @@ If one has no answer when you start, do the brief's step 0 and stop.
   at A's last commit, after the one change `R5/A2-report.md` names
   ("The harness": `a_door.clj` reads a var that A2 removed), made in
   your own worktree.
-- **H2** (fable, xhigh): steps 3, 4, 5 and 7: the tables, the two
+- **H2** (opus, xhigh): steps 3, 4, 5 and 7: the tables, the two
   gates, the door's read, the second run. Sentences 1 to 8, 11 to 14,
   16 to 21.
 - **H3** (opus, xhigh): step 6, the read path (sentences 9 and 10),

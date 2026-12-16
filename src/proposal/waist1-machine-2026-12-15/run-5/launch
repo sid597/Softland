@@ -70,7 +70,7 @@ case "$S" in
        DIRS=("$STANDS" "$VOICES" "$EDITIONS" "$FENCE" "$INTENTS" "$CONFORM" "$ACT_DOOR") ;;
   H1)  MODEL=opus;  EFFORT=xhigh; PROMPT=S-brief-H.md; PART=", part H1"; DIRS=("$MODULE")
        MAKE_DIR="$MODULE"; MAKE_BRANCH=path2/module ;;
-  H2)  MODEL=fable; EFFORT=xhigh; PROMPT=S-brief-H.md; PART=", part H2"; DIRS=("$MODULE") ;;
+  H2)  MODEL=opus;  EFFORT=xhigh; PROMPT=S-brief-H.md; PART=", part H2"; DIRS=("$MODULE") ;;
   H3)  MODEL=opus;  EFFORT=xhigh; PROMPT=S-brief-H.md; PART=", part H3"; DIRS=("$MODULE") ;;
   C1)  MODEL=opus;  EFFORT=xhigh; PROMPT=C-callers.md; PART=", part C1"; DIRS=("$CALLERS")
        MAKE_DIR="$CALLERS"; MAKE_BRANCH=path2/callers ;;
