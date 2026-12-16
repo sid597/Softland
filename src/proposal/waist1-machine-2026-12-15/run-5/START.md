@@ -761,4 +761,10 @@ The runner (M1, then M2) appends one line at each return. Times are IST,
   before it reads `deploy`) and K405 (the vault entry sent by `:system`,
   same as K211); seven not sorted for a tag not checked (K404, K406,
   K407, K417, K418, K432, K433). The runner read K386, K402, K405 and the
-  section's head.
+  section's head. Committed `9e0dbdc4`; started the page for Sid (sonnet,
+  high; `briefs/6-morning.md`).
+- 21:05 The page for Sid returned (`M-MORNING.md`, 94 lines; run 5's
+  block in `NOW.md`; the M1/M2 row and box of `R3/ROADMAP.md`). The
+  runner read the whole page and changed three lines: two that put the
+  runner's own pick (no further tier) under Sid's word, and one that
+  called the ledger worker's count the runner's. Run 5 ends here.

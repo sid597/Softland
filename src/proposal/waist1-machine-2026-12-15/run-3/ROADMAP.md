@@ -36,7 +36,7 @@ after it shows the command and starts nothing.
 |---|---|---|---|
 | A2b: the act and its door, part 2 | [A2](../run-5/A2-act-door-changes.md) | `launch A2b` (opus, xhigh) | `run-5/sitting-3-answers.md` on `main` |
 | RA2: A2's diff read by another model, before his merges | [RA2](../run-5/RA2-read-act-door-diff.md) | `launch RA2 --wait` (fable, xhigh) | A2's second part done. Its page, `run-5/A2-read.md`, gives a verdict (merge; merge after named changes; do not merge) and A2's numbers as measured again |
-| M1, then M2: the core's fourth edition | [M](../run-5/M-edition-4.md) | `launch M1`, then `launch M2 --wait` (opus, high) | M1: nothing. M2: M1's freeze |
+| M1, then M2: the core's fourth edition | [M](../run-5/M-edition-4.md) | `launch M1`, then `launch M2 --wait` (opus, high) | M1: nothing. M2: M1's freeze. **Ran 16 Dec, frozen at `28c5f962`; the machine's line and the harness's do not hold (92 proved, 12 false, 21 stuck of 125; sentences 8 and 9 fail); page for Sid: [`run-5/M-MORNING.md`](../run-5/M-MORNING.md)** |
 | H1, H2, H3: brief H built | [S](../run-5/S-brief-H.md) | `launch H1`, then `launch H2 --wait`, `launch H3 --wait` | H1: A2's second part, and his merges onto `path2/store`. Each next part: the part before |
 | C1, then C2: the callers | [C](../run-5/C-callers.md) | `launch C1`, then `launch C2 --wait` (opus, xhigh) | C1: A2's second part, and his merges onto `path2/store`. C2: C1 and H2 |
 
@@ -276,8 +276,8 @@ later, and in the store that runs nothing has changed since 9 December.
 ╔══════════════════════════════════════════╗  ╔════════════════════════════════════════════╗
 ║ BESIDE: holds nothing on act 1's road    ║  ║ THE ROAD TO ACT 1                          ║
 ╠══════════════════════════════════════════╣  ╠════════════════════════════════════════════╣
-║ [NEXT] M1, M2: the core's edition 4      ║  ║ [DONE] A2a: three changes to the door      ║
-║        run-5/M-edition-4.md              ║  ║ [DONE] V: build C's two checks             ║
+║ [DONE] M1, M2: the core's edition 4      ║  ║ [DONE] A2a: three changes to the door      ║
+║        run-5/M-MORNING.md: gate 2 not met║  ║ [DONE] V: build C's two checks             ║
 ║ [NEXT] L: the second list of fields,     ║  ║ [NEXT] A2b: the act and its door, part 2,  ║
 ║        designed (run-5/later.md)         ║  ║        from your answers                   ║
 ║ [NEXT] W: the fusion proved on the       ║  ║ [YOU]  the merges onto path2/store: the    ║
