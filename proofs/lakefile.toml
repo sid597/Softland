@@ -18,3 +18,10 @@ root = "Softland.M0.Main"
 [[lean_exe]]
 name = "m1"
 root = "Softland.M1.Main"
+
+[[lean_lib]]
+name = "Conform"
+
+[[lean_exe]]
+name = "machine"
+root = "Conform.Main"

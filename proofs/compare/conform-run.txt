@@ -1,0 +1,291 @@
+builds.edn (proofs/compare/builds.edn):
+;; The five builds (run 2's, at their branch heads as run 3's builders left them) that brief G compares with the machine, each as its
+;; report names it: the branch, the commit that holds its code (`:commit`), the
+;; commit of its report (`:report`), and each file the report names, with the
+;; SHA-256 of that file at `:commit`. `proofs/compare/run conform` prints this
+;; first, writes a missing copy to `proofs/compare/out/builds/<X>/<path>` from
+;; `git show <commit>:<path>`, and checks every copy, byte for byte, against it.
+{
+ ;; brief A of run 4, the act door (the store track's): sentence 11 only
+ ;; (softland.compare.conform.a), in a process of its own with these copies
+ :A {:branch "path2/act-door"
+     :commit "945f0dda083ddb6f11eb11c90fe2a509246a3709"
+     :report "945f0dda083ddb6f11eb11c90fe2a509246a3709"
+     :files {
+             "src-store/softland/store/act.clj"
+             "d70c3b8ab0a6d00f7d9e8e99087747aab607dd8993557d1f70d8e18cbc7f2109"
+             "src-store/softland/store/door/additions.clj"
+             "15ccc0c6c7f9bf39c8b6618983b5250467c96ad490459b01a5f4d698988d276b"
+             "src-store/softland/store/door/ceilings.clj"
+             "46a0f9f9e8d77d6a23c573ace75f6f4b1b6f947772a9bb2b374bce6bb54ffac1"
+             "src-store/softland/store/door/declaration.clj"
+             "528e92de4494abb9ed6e95aa1f129a6e4ebb5b6f9cd7a0e695693bca95438e77"
+             "src-store/softland/store/door/digest.clj"
+             "5f9076fd51f756ec21bd45b6b2acbd5b2d7d5321d42a3fa2ed20b02208918472"
+             "src-store/softland/store/door/ids.clj"
+             "485b9aeee68e0428ea14ad786cc46ebae9ee9d93e9d887676c0746f651b7aae9"
+             "src-store/softland/store/door/pacing.clj"
+             "8bc225da41ab210293c513b5dc11627471fe39bf7e86b0b13ebf0cbfa4893f6b"
+             "src-store/softland/store/door/signature.clj"
+             "4a0a5ba1fa8dee537d3f1b907e64394107e51bc8a9b74d3ee47cd94fc09f74af"
+             "src-store/softland/store/door/text.clj"
+             "35412ed5d9513de4a833df541924f917aa9df7477d755353a45dacfacc35b296"
+             "src-store/softland/store/door/wait.clj"
+             "0120d74afa4dc7af9b20f6225632aa5faaa04bfed5057c286d9ae834ff984dc8"
+             "src-store/softland/store/door/weight.clj"
+             "0fc8a752f0d36d123bfb6ed2f1aa7b7fc00935b9d006ba1c96b8765541b41dda"
+             "src-store/softland/store/door/words.clj"
+             "0c6f97d57fd4e2405ca70890accb9a2737df2e46a0e10b51762797bb6e8574f7"}}
+ :B {:branch "path2/stands"
+     :commit "fc587a887c472d8365f26a22d22c4ea4e2ad9665"
+     :report "fc587a887c472d8365f26a22d22c4ea4e2ad9665"
+     :files {
+             "src-store/softland/store/gate/stands.clj"
+             "dd4b31f4d07040cfd2c7e4162fc9e72d0beaa1c92eff29281c2933627c670a74"
+             "test-store/softland/store/stands_proof.clj"
+             "d60585565fae8124aecd2b32eea3cbafc8d2381714f5556aa930c6f371c94977"}}
+ ;; run 5, brief V: :commit is C's mend (an "I am here" and a challenge stand on
+ ;; her ownership among the ids the act names); its report is
+ ;; run-5/V-report.md on main, and :report stays the branch's last report
+ :C {:branch "path2/voices"
+     :commit "5a4b4dac0281c65195447c9dcbc82976eda2ccdd"
+     :report "e4b58322c82f8e619b6201f0ded3a08daac5a18c"
+     :files {
+             "src-store/softland/store/gate/voices.clj"
+             "af186068fea34b0216bbea20c55730f98deb5af69d05ab75b8ec3c259fb2dc1d"
+             "src-store/softland/store/gate/silence.clj"
+             "6561a37181f3dd1cd1bcf005311b6b6fad3f47aea74bd2bc5b4bb9bf3ede9a98"
+             "src-store/softland/store/gate/signing_keys.clj"
+             "8e769b04d9413ebcb7c870493cc80279c86d47fef5f2f8c1dece83984743248d"
+             "test-store/softland/store/voices_proof.clj"
+             "ad3613a0a147a9f9776a3a92c2a61634be6a323988699b83c725bce75a55a714"}}
+ :D {:branch "path2/line-editions"
+     :commit "b980d64584664bbba6aabdf5ad0d9701ad4429ec"
+     :report "b980d64584664bbba6aabdf5ad0d9701ad4429ec"
+     :files {
+             "src-store/softland/store/record/judged.clj"
+             "da729a388974a3ba7e99e155ec0ecb0566b6e0aaa5549ea0548cf7fcf09623f5"
+             "src-store/softland/store/gate/editions.clj"
+             "516c8ff28ccc7d28a80d28e93e07c04405128403c2a938da86ea01e34ead5352"
+             "src-store/softland/store/gate/live.clj"
+             "c8d11066a79938f97df12d70b872553affb48c6429e5f3b8efab191d938850ef"
+             "test-store/softland/store/editions_proof.clj"
+             "537aa73ba9758cc79ca0499568a5ccf1c7c58bf69101a8d49eb9242f5a521894"}}
+ :E {:branch "path2/read-cover-fence"
+     :commit "94b0777c8890708cff0e1e0e359cb0dc0fd87789"
+     :report "94b0777c8890708cff0e1e0e359cb0dc0fd87789"
+     :files {
+             "src-store/softland/store/read_path/cover.clj"
+             "ab9654012c41721c73116abf604119b1791b969647eace03a6a3b473d0856ddc"
+             "src-store/softland/store/read_path/fence.clj"
+             "a9789d4524b25c2ef9e5a420de8faab2d32f0055e60285f30c7962f229eb4d16"
+             "test-store/softland/store/cover_fence_proof.clj"
+             "065e67e5b441f9609c0c27dd66fbe4d463360783cfbffa750d31224599d6c307"}}
+ :F {:branch "path2/allowed-intents"
+     :commit "e62193d3c46d9d261ea81924d4cfd6d1daee0d32"
+     :report "e62193d3c46d9d261ea81924d4cfd6d1daee0d32"
+     :files {
+             "src-store/softland/store/gate/kinds.clj"
+             "7552ad9e8ab3ad4c5214b05242a8806b33f665616288a4bbadad1a652812e16a"
+             "src-store/softland/store/gate/allowed.clj"
+             "f53cef6c9bd0fb84aa4c7522a6023e740e1b348e2ff2de807585fcefef40b32a"
+             "src-store/softland/store/intents.clj"
+             "9e13e96c35e6da16db7dbfd1fab848880020fa61f94e5eac0faf5c0b56015801"
+             "test-store/softland/store/allowed_proof.clj"
+             "e8210d2a4b2705221d8effc81e1a917b350b9725c73108c6b1e2928def2b6a1b"
+             "test-store/softland/store/intents_proof.clj"
+             "f170deb104dcbb0a0996a4baeda0b06ef6739adb6b0886f0e1fd67fd8117fd11"}}}
+
+the machine: proofs/Machine/Core.lean on Table.v3, through proofs/.lake/build/bin/machine; seed 20261215
+PASSED 2. Every copied file is, byte for byte, the file at the commit that builds.edn names (30 files of five builds).
+
+== Level 0: today's gate and M0, as on 10 and 11 December
+  24 of 24 histories replay the same on both sides; 2 of 2 sweeps find no difference (sweep small 1, sweep small 1 from s1-her-lane-and-a-yes.txt). Each history that is a start for a sweep (s1-her-lane-and-a-yes.txt) names a yes of the world, so it is swept from, as on 11 December, and not replayed. The whole output: proofs/compare/out/conform-level0.txt
+PASSED 1. Today's gate and M0 agree on every history of proofs/compare/histories/ and on the smallest sweep.
+
+== Level 1: each build against the machine, question by question
+  Each case is small: at most four parties (the name :system not counted), three parts and twelve items;
+  a case drawn over that bound is left out (softland.compare.conform.engine/small?).
+  build B: 10000 cases from seed 20261215 (the small ones of the first 12802 drawn), 138053 questions; 0 answered otherwise than the machine, in 0 kinds; by what they rest on:
+    new kinds of case: 2381 of 10000 cases (each kind: {:narrowing 1121, :draft 1084, :agents 1386}); 0 differences on them, by kinds and cause:
+PASSED 3. Build B and the Lean give the same answer to every question of 10,000 generated cases.
+  build C: 10000 cases from seed 20261215 (the small ones of the first 10238 drawn), 67468 questions; 0 answered otherwise than the machine, in 0 kinds; by what they rest on:
+    new kinds of case: 2510 of 10000 cases (each kind: {:draft 1542, :agents 1585, :narrowing 366}); 0 differences on them, by kinds and cause:
+PASSED 4. Build C and the Lean give the same answer to every question of 10,000 generated cases.
+  not compared: the time of a judging point in a part. The machine keeps one on every place's clock and D keeps none for a part (law 7 names a base point and an edition); in these cases 12470 judging points in a part have a time other than 0 on the machine's side.
+  build D: 10000 cases from seed 20261215 (the small ones of the first 10820 drawn), 60000 questions; 0 answered otherwise than the machine, in 0 kinds; by what they rest on:
+    new kinds of case: 2485 of 10000 cases (each kind: {:agents 1496, :draft 1305, :narrowing 901}); 0 differences on them, by kinds and cause:
+PASSED 5. Build D and the Lean give the same answer to every question of 10,000 generated cases.
+  build E: 10000 cases from seed 20261215 (the small ones of the first 10477 drawn), 51364 questions; 0 answered otherwise than the machine, in 0 kinds; by what they rest on:
+    new kinds of case: 2626 of 10000 cases (each kind: {:draft 1496, :narrowing 960, :agents 1539}); 0 differences on them, by kinds and cause:
+PASSED 6. Build E and the Lean give the same answer to every question of 10,000 generated cases.
+  F's table against Table.v3: 26 entries; 2 fields differ, as [kind field machine F]:
+    [:door-distances :entry :absent :present]
+    [:lanes-pace :entry :absent :present]
+  of 30000 questions "is it allowed", 18762 asked of an act that Live and Backed take, and not turned away for a check of the code that D or C holds; the rest: {"skip.backed" 9347, "code.empty" 931, "skip.live" 823, "code.owner" 137}
+  build F: 10000 cases from seed 20261215 (the small ones of the first 10544 drawn), 60000 questions; 0 answered otherwise than the machine, in 0 kinds; by what they rest on:
+    new kinds of case: 2391 of 10000 cases (each kind: {:narrowing 681, :draft 1280, :agents 1463}); 0 differences on them, by kinds and cause:
+FAILED 7. Build F's table has the entries of Table.v3, and build F and the Lean give the same answer to every question of 10,000 generated cases.
+
+== Level 2: a whole run, the step put together from the builds beside Machine.run
+  the histories of Pairs.lean on Table.v3 (run 3's): 222 histories, 734 acts; 697 compared, 697 the same; 0 histories differ at an act (0 acts after it, not compared); not built: {"an upload: a hold on bytes" 12, "the making of a lane" 25}
+  guards: the histories of Edition2Pairs.lean's guards: 99 histories, 376 acts; 369 compared, 369 the same; 0 histories differ at an act (0 acts after it, not compared); not built: {"the making of a lane" 7}
+  _false: the histories of run 3's _false theorems: 40 histories, 89 acts; 82 compared, 82 the same; 0 histories differ at an act (0 acts after it, not compared); not built: {"an upload: a hold on bytes" 2, "the making of a lane" 4, "a change of the policy by its hand" 1}
+  edition 3: the histories of Edition3Pairs.lean's guards: 96 histories, 238 acts; 224 compared, 224 the same; 0 histories differ at an act (0 acts after it, not compared); not built: {"the making of a lane" 12, "an upload: a hold on bytes" 2}
+  edition 3, stated under Table.v5: judged here under Table.v3: 6 histories, 12 acts; 12 compared, 12 the same; 0 histories differ at an act (0 acts after it, not compared); not built: none
+PASSED 8. On every history of Pairs.lean that is stated for Table.v3, the step put together from the builds says what the Lean says after every act, and reaches the same state.
+  generated from seed 20261215: 906 histories; at most 9 items before the first act, 5 parties and 3 parts (not bounded as level 1's cases are)
+  generated histories: 906 histories, 10010 acts; 9691 compared, 9691 the same; 0 histories differ at an act (0 acts after it, not compared); not built: {"an upload: a hold on bytes" 319}
+  acts not built, by kind: {"an upload: a hold on bytes" 319}
+  new kinds: 255 of 906 histories drawn again with them (each kind: {:narrowing 80, :draft 136, :agents 160})
+  generated histories, new kinds: 255 histories, 2787 acts; 2710 compared, 2710 the same; 0 histories differ at an act (0 acts after it, not compared); not built: {"an upload: a hold on bytes" 77}
+    the new kinds' first differences, by kinds and cause:
+  new kinds, acts not built, by kind: {"an upload: a hold on bytes" 77}
+PASSED 9. On generated histories of 10,000 acts in all, the same; and the run prints how many acts were "not built", by kind.
+
+== What each side reads of the other
+  the Lean side: `machine ask`, run with an empty environment in an empty folder with the 7392 lines of the Pairs cases on its standard input, gives the same answers as in the harness; the files it opened: /dev/urandom, /etc/ld.so.cache, /lib/x86_64-linux-gnu/libc.so.6, /lib/x86_64-linux-gnu/libdl.so.2, /lib/x86_64-linux-gnu/libm.so.6, /lib/x86_64-linux-gnu/libpthread.so.0, /lib/x86_64-linux-gnu/librt.so.1, /proc/sys/vm/overcommit_memory, /proc/version_signature, /sys/devices/system/cpu/online, /sys/kernel/mm/transparent_hugepage/enabled, /usr/lib/locale/locale-archive
+  the Clojure side read 29 files in this run: proofs/compare/builds.edn, proofs/compare/histories/f1-she-makes-her-own-lane.txt, proofs/compare/histories/f2-her-lane-made-resting-on-the-base.txt, proofs/compare/histories/f3-a-lend-under-anyone-at-all.txt, proofs/compare/histories/f4-a-lend-and-its-lender-leaves.txt, proofs/compare/histories/f5a-she-makes-a-lane-not-made.txt, proofs/compare/histories/f5b-she-makes-a-lane-another-made.txt, proofs/compare/histories/f6-what-she-gave-after-another-ends-her.txt, proofs/compare/histories/f7-she-hands-her-lane-to-the-system.txt, proofs/compare/histories/g1-make-lane-with-limits.txt, proofs/compare/histories/g2-she-lends-herself-and-leaves.txt, proofs/compare/histories/g3-the-borrower-ends-her-lend.txt, proofs/compare/histories/g4-she-lowers-the-other-owner.txt, proofs/compare/histories/g5-she-leaves-her-lane-to-the-system.txt, proofs/compare/histories/g6-her-read-through-a-lane-she-may-not-see.txt, proofs/compare/histories/h1-system-left-owner.txt, proofs/compare/histories/h1b-system-left-owner-of-her-lane.txt, proofs/compare/histories/h2-agent-ends-its-owner.txt, proofs/compare/histories/h2b-agent-ends-its-owner-alone.txt, proofs/compare/histories/h3-a-yes-for-one-act.txt, proofs/compare/histories/h4-a-lane-made-by-another.txt, proofs/compare/histories/h5-the-systems-limits.txt, proofs/compare/histories/h6-first-person-leaves-the-base.txt, proofs/compare/histories/h7-one-owner-takes-the-lane.txt, proofs/compare/histories/s1-her-lane-and-a-yes.txt, proofs/compare/histories/s2-her-lane-two-owners-and-a-lend.txt, proofs/compare/out/sweep-small-1-from-s1-her-lane-and-a-yes.txt, proofs/compare/out/sweep-small-1.txt, /tmp/machine-alone14290806864337492197/trace
+  its classpath: proofs/compare/src proofs/compare/out/builds/B/src-store proofs/compare/out/builds/C/src-store proofs/compare/out/builds/D/src-store proofs/compare/out/builds/E/src-store proofs/compare/out/builds/F/src-store src-store test-store /home/sid/.m2/repository/org/clojure/clojure/1.12.4/clojure-1.12.4.jar /home/sid/.m2/repository/org/clojure/core.specs.alpha/0.4.74/core.specs.alpha-0.4.74.jar /home/sid/.m2/repository/org/clojure/spec.alpha/0.5.238/spec.alpha-0.5.238.jar
+  it reaches the Lean only through proofs/.lake/build/bin/machine (softland.compare.conform.machine/run-machine): the text of the cases in, the text of the answers out
+PASSED 10. The Lean side's program reads nothing but the text of a case, and the Clojure side reads nothing of the Lean but the text of its answers.
+
+== Brief A's act door against the machine: law 54's id, digest and resend
+  23 of sentence 8's histories hold a resend or a foreign id; 906 generated histories from seed 20261215, drawn in: {:foreign 231, :other 246, :resend 211}
+  generated, with a resend, another thing or a foreign id drawn in: 906 histories, 10698 acts; 10132 the same on all three, of them 995 under a held id and 413 under an id not the sender's; differ: 0; not built in A: {:cause 335, :reaction-sender 213, :caused-id 16, :reaction-id 2}
+  sentence 8's that hold a resend or a foreign id: 23 histories, 64 acts; 58 the same on all three, of them 23 under a held id and 3 under an id not the sender's; differ: 0; not built in A: {:cause 6}
+A-PASSED
+PASSED 11. Brief A's act door and the Lean agree on law 54: the id's check (the sender's half of an act's id is who sent it), the digest of what was sent (the door's stamps and her signature left out), and a resend (the same act under a held id answered again, another thing under it used), on sentence 8's histories that hold a resend or a foreign id and on the generated histories.
+
+== Red runs: each of sentences 3 to 9 with one rule taken out of a copy of a build
+  Each run compares the same cases twice, with the build and with the copy without the rule (written to
+  proofs/compare/out/mutants/ and loaded in its place), and shows the smallest case that fails only without it.
+  sentence 3: build B, src-store/softland/store/gate/stands.clj, without the rule that what is lent falls with what it was lent from, on 2,000 cases from seed 20261215: 5510 questions answered otherwise than the machine where the build itself answers as it does
+  RED difference ["chain" "1" "0"]: 2710 questions; smallest case:
+    question c303 chain 303: the machine says "1", the build says "0"
+      case b0~0.0~1.0~2.0~3.0~4.0
+      item id=101 kind=ownership holder=p2 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/7/0/101:2:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=301 kind=ownerstate holder=p2 pay=owners/1/7/0/101:2:1 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.0
+      item id=303 kind=release holder=r7 pay=right/5/s-- slot=- src=101 hangs=1 replaces=- place=part5 stamp=0.0.0
+      policy ways=7,8 keys=1:11,2:12,3:13,4:14 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      q c303 chain 303
+      end
+RED 3. shown failing on the copy without that rule
+  sentence 4: build C, src-store/softland/store/gate/voices.clj, without the rule that with two or more owners, none reaches T alone (law 18), on 2,000 cases from seed 20261215: 61 questions answered otherwise than the machine where the build itself answers as it does
+  RED difference ["lawful" "false" "true" nil]: 61 questions; smallest case:
+    question l lawful owners/3/-/1/101:2:1,102:4:3,103:3:1: the machine says "false", the build says "true"
+      case c142~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/11/0/101:2:2 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=306 kind=ownerstate holder=p2 pay=owners/2/11/0/101:2:2 slot=0.0 src=- hangs=0 replaces=100 place=fixed stamp=0.0.9
+      item id=308 kind=ownerstate holder=p2 pay=owners/1/11/0/101:2:2 slot=0.0 src=- hangs=0 replaces=306 place=fixed stamp=0.0.10
+      policy ways=7,8 keys=1:11,2:12,3:13,4:14 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      q l lawful owners/3/-/1/101:2:1,102:4:3,103:3:1
+      end
+RED 4. shown failing on the copy without that rule
+  sentence 5: build D, src-store/softland/store/gate/live.clj, without the rule that each id an act ends by name is started and not ended, on 2,000 cases from seed 20261215: 179 questions answered otherwise than the machine where the build itself answers as it does
+  RED difference ["live" "false" "true" nil]: 104 questions; smallest case:
+    question live1 live 1: the machine says "false", the build says "true"
+      case d2~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/3/0/101:4:1,102:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      policy ways=7,8 keys=1:11,2:12,3:13,4:14 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p4.901 who=p4 way=7 at=0 key=14 place=part6 stamp=0.0.0 stands=- ends=999 cause=-
+      astart 1 id=610 kind=setting holder=p4 pay=num/2 slot=0.0 src=- hangs=0 replaces=-
+      q live1 live 1
+      q xj1 judge 1
+      q xj2 judge 2
+      q xr1 released 1
+      q xr2 released 2
+      q xh1 nameshers 1
+      q xh2 nameshers 2
+      q xv1_101 voicecounts 1 101
+      q xv2_301 voicecounts 2 301
+      q xs101 stands 101
+      q xs102 stands 102
+      q xs100 stands 100
+      q xs99 stands 99
+      q xs301 stands 301
+      q xs302 stands 302
+      end
+RED 5. shown failing on the copy without that rule
+  sentence 6: build E, src-store/softland/store/read_path/cover.clj, without the rule that a write that replaces supersedes every earlier row of its cell, on 2,000 cases from seed 20261215: 770 questions answered otherwise than the machine where the build itself answers as it does
+  RED difference ["liverows" :other-rows]: 770 questions; smallest case:
+    question lpart6.1.1 liverows part6 1.1: the machine says "304", the build says "303,304"
+      case e2~0.0~1.0~2.0~3.1~4.1~5.1
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/7/0/101:1:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=303 kind=row holder=p1 pay=row/v9/-/- slot=1.1 src=101 hangs=0 replaces=- place=part6 stamp=0.0.0
+      item id=304 kind=row holder=p1 pay=row/v8/-/- slot=1.1 src=101 hangs=0 replaces=303 place=part6 stamp=0.0.0
+      policy ways=7,8 keys=1:11,2:12,3:13,4:14 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 102 id=P.p1.802 who=p1 way=7 at=0 key=11 place=part6 stamp=0.0.11 stands=101 ends=- cause=-
+      astart 102 id=504 kind=row holder=p1 pay=row/v5/-/- slot=1.1 src=101 hangs=0 replaces=304
+      q lpart6.1.1 liverows part6 1.1
+      q xmp4.5 maysee p4 part5
+      q xmp4.6 maysee p4 part6
+      q xmp1.5 maysee p1 part5
+      q xmp1.6 maysee p1 part6
+      q xop4 owner 4
+      q xop1 owner 1
+      end
+RED 6. shown failing on the copy without that rule
+  sentence 7: build F, src-store/softland/store/gate/allowed.clj, without the rule that limits reach the giving of permissions (level 2), on 2,000 cases from seed 20261215: 92 questions answered otherwise than the machine where the build itself answers as it does
+  RED difference ["allowed" "limit" "none" [:lent] :no-ends]: 43 questions; smallest case:
+    question allowed2 allowed 2: the machine says "limit", the build says "none"
+      case f44~0.0~1.0~2.0~3.0~4.0~5.0~6.0~7.0~8.0~9.0
+      item id=101 kind=ownership holder=p4 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/4/1/0/101:4:2,102:2:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=306 kind=given holder=p4 pay=right/6/swg slot=- src=101 hangs=0 replaces=- place=part6 stamp=0.0.10
+      policy ways=7,8 keys=1:11,2:12,3:13,4:14 maxlends=- signedin=1,2,3,4 cap=1 global=- lanesbyright=1 makers=- agents=-
+      act 2 id=P.p4.902 who=p4 way=7 at=0 key=- place=part6 stamp=0.0.5 stands=306 ends=- cause=-
+      astart 2 id=620 kind=lent holder=p4 pay=right/6/swg slot=- src=306 hangs=1 replaces=-
+      q allowed2 allowed 2
+      q xv2 view 2
+      end
+RED 7. shown failing on the copy without that rule
+  sentence 8: build B, src-store/softland/store/gate/stands.clj, without the rule that no give and no lend is wider than its source, on the histories of Pairs.lean: 1 histories differ where the builds themselves do not (or at an earlier act)
+  RED [:answer "judged.refused.backed" "judged.taken" [[:lent] []]]: 1 history; smallest:
+    at act 3: the machine says "judged.refused.backed", the step says "judged.taken"
+      case pairs/lend-wider~0.2~1.2~2.2
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/2/-/0/101:1:1,102:2:1,103:3:1 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      policy ways=7,8 keys=1:11,2:12,3:13 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.301 who=p1 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=101 ends=- cause=-
+      astart 1 id=301 kind=given holder=p4 pay=right/5/swg slot=- src=101 hangs=0 replaces=-
+      act 2 id=P.p4.302 who=p4 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=301 ends=- cause=-
+      astart 2 id=302 kind=lent holder=a9 pay=right/5/-wg slot=- src=301 hangs=1 replaces=-
+      act 3 id=P.a9.306 who=a9 way=7 at=0 key=- place=part5 stamp=0.0.0 stands=302 ends=- cause=-
+      astart 3 id=306 kind=lent holder=a10 pay=right/5/swg slot=- src=302 hangs=1 replaces=-
+      q run run
+      end
+RED 8. shown failing on the copy without that rule
+  sentence 9: build F, src-store/softland/store/gate/allowed.clj, without the rule that close refuses levels 1 to 3 in a closed lane, on the histories generated from seed 20261215: 106 histories differ where the builds themselves do not (or at an earlier act)
+  RED [:answer "judged.refused.close" "judged.taken" [[:row] []]]: 42 histories; smallest:
+    at act 1: the machine says "judged.refused.close", the step says "judged.taken"
+      case h30~0.1~1.1~2.1~3.1~4.1
+      item id=101 kind=ownership holder=p1 pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=100 kind=ownerstate holder=sys pay=owners/1/-/0/101:1:3 slot=0.0 src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      item id=99 kind=lane holder=sys pay=none slot=- src=- hangs=0 replaces=- place=fixed stamp=0.0.0
+      ended 99
+      reached fixed 0.1.8
+      reached part6 0.0.7
+      reached part5 0.1.4
+      policy ways=7,8 keys=1:11,2:12,3:13,4:14 maxlends=- signedin=1,2,3,4 cap=- global=- lanesbyright=0 makers=- agents=-
+      act 1 id=P.p1.901 who=p1 way=7 at=0 key=11 place=part5 stamp=1.0.1 stands=101 ends=- cause=-
+      astart 1 id=610 kind=row holder=p1 pay=row/v6/-/- slot=1.2 src=101 hangs=0 replaces=-
+      q run run
+      end
+RED 9. shown failing on the copy without that rule
+
+== The ten sentences
+PASSED 1
+PASSED 2
+PASSED 3
+PASSED 4
+PASSED 5
+PASSED 6
+FAILED 7
+PASSED 8
+PASSED 9
+PASSED 10
+PASSED 11
+proofs/compare/run conform 20261215  204.92s user 2.57s system 176% cpu 1:57.63 total
