@@ -32,7 +32,7 @@ the nine; [declaration.clj](declaration.clj) the record as it arrives.
 | File | Responsibility | State and lifetime |
 |---|---|---|
 | [additions.clj](additions.clj) | What the door does to one thing before the depot: the ceilings, the act id from her `:who`, `:lane` and `:pick`, the five stamps, and law 54's digest. It reads no clock and no record: the door hands it the time, the sign-in outcome and the function that gives the base point. The depot a lane starts with. | None. |
-| [pacing.clj](pacing.clj) | A pure function for the door's pacing of one person: room, at every pace, for an act that only takes away and for an "I am here"; the making of lanes paced by the base's number. The door does not call it. | None. |
+| [pacing.clj](pacing.clj) | A pure function for the door's pacing of one person: an act that only takes away and an "I am here" each have a number of their own, 64 in a window unless the pace gives one, which her other acts do not use up, and a thing is one of them only when it is small (8 KiB as the ceilings count) and holds nothing else; the making of lanes paced by the base's number. The door does not call it. | None. |
 | [wait.clj](wait.clj) | The numbers of a maker's wait for an answer. | None. |
 | [words.clj](words.clj) | Everything that the door says to a maker, as data: its own eleven words, the four answers, the two acks. | None. |
 
@@ -46,6 +46,7 @@ name the base's id. [text.clj](text.clj) requires the act, for what a value is.
 requires the declaration for the names of the parts that law 54's digest leaves
 out, and the act for the content of an act. [additions.clj](additions.clj)
 requires the ceilings, the declaration, the digest, the ids and the words.
+[pacing.clj](pacing.clj) requires the act and the ceilings.
 [door.clj](../door.clj) requires the additions, the wait and the words, and
 nothing of the gates or the record.
 
@@ -132,7 +133,7 @@ reasons, and in `proofs/LAWS.md`, fifth pass. The door's:
 | Laws 55, 60, Q16, R1: a lane's id, an agent's id | `ids.clj` |
 | Laws 29, 53, Q11, Q13: a cover of one exact act, a voice, by the content | `digest.clj` (`content-hex`) |
 | Laws 32, 33, Q10: the signature beside the act; the scheme a value of the key | `signature.clj` |
-| Laws 55, 58: room for what only takes away and for an "I am here"; lanes paced by the policy | `pacing.clj` |
+| Laws 55, 58: room for what only takes away and for an "I am here", each under a number of its own; lanes paced by the policy | `pacing.clj` |
 
 ## A session's lines, Sid's to stop
 

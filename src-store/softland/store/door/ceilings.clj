@@ -265,10 +265,10 @@
   itself (`over`), or nil. Each part counts one in `:parts`, a collection
   and each key and value of a map among them. A collection counts the
   bytes of its brackets, and one more for each of its parts, two for each
-  entry of a map: the spaces between them."
-  [thing]
-  (let [most-bytes (long (:thing-bytes ceilings))
-        most-parts (long (:parts ceilings))
+  entry of a map: the spaces between them. `most-bytes` stands for the
+  bytes ceiling: `over` gives it, and `small?` a smaller number."
+  [thing ^long most-bytes]
+  (let [most-parts (long (:parts ceilings))
         most-depth (long (:depth ceilings))
         stack (ArrayList.)]
     (.add stack (Part. thing 0 false))
@@ -344,5 +344,17 @@
   [thing]
   (try
     (or (when (map? thing) (over-a-count thing))
-        (walk thing))
+        (walk thing (long (:thing-bytes ceilings))))
     (catch Throwable _ :unreadable)))
+
+(defn small?
+  "True for a thing within every ceiling whose bytes, counted as `over`
+  counts them, are `most` at most: the pacing's test of a thing that is
+  small (`softland.store.door.pacing`). The walk stops as soon as its
+  count passes `most`, so a thing of any size costs no more than a small
+  one. It never throws."
+  [thing most]
+  (try
+    (nil? (or (when (map? thing) (over-a-count thing))
+              (walk thing (min (long most) (long (:thing-bytes ceilings))))))
+    (catch Throwable _ false)))

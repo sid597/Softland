@@ -580,26 +580,55 @@
 ;; ---------------------------------------------------------------- pacing
 
 (def ^:private pacing-cases
-  [["[A 22] The pacing leaves room for an act that only takes away and for an \"I am here\" at every pace, and paces the making of lanes by the number it is given."
+  [["[A 22] The pacing leaves room for an act that only takes away and for an \"I am here\" at every pace of her other acts: each kind has a number of its own in the window, which her other acts do not use up, 64 when the pace leaves it out (B6); and it paces the making of lanes by the number it is given."
     (fn []
-      (let [ending (assoc her-act :facts [] :ends [(u 5)])
-            here (assoc her-act :place [:fixed-path] :facts [{:softland.store/i-am-here {}}])
+      (let [ending (assoc her-act :facts [] :ends [(u 5)] :based-on {})
+            here (assoc her-act :place [:fixed-path] :facts [{:softland.store/i-am-here {}}] :based-on {})
             making (assoc her-act :place [:fixed-path] :facts [{:softland.store/open {}}])
             plain her-act
             paces [{:acts 0 :lanes-made 0} {:acts 10 :lanes-made 0} {:acts 10 :lanes-made 2} {:acts 1000000 :lanes-made 1000000}]
+            flood {:acts 1000000 :lanes-made 2}
             sent {:acts 10 :lanes-made 2}]
         [(mapv pacing/kind-of-act [ending here making plain])
-         (mapv #(pacing/room? ending sent %) paces)
-         (mapv #(pacing/room? here sent %) paces)
+         (mapv #(pacing/room? ending flood %) paces)
+         (mapv #(pacing/room? here flood %) paces)
          (mapv #(pacing/room? making sent %) paces)
          (mapv #(pacing/room? making {:acts 0 :lanes-made %} {:acts 100 :lanes-made 2}) [0 1 2 3])
-         (mapv #(pacing/room? plain sent %) paces)]))
+         (mapv #(pacing/room? plain sent %) paces)
+         [(pacing/room? ending {:takes-away 63} {:acts 0})
+          (pacing/room? ending {:takes-away 64} {:acts 0})
+          (pacing/room? ending {:takes-away 64} {:acts 0 :takes-away 100})
+          (pacing/room? ending {:takes-away 0} {:takes-away 0})
+          (pacing/room? here {:i-am-here 63 :takes-away 64} {:acts 0})
+          (pacing/room? here {:i-am-here 64} {:acts 0})
+          (pacing/room? here {:i-am-here 64} {:acts 0 :i-am-here 65})]]))
     [[:takes-away :i-am-here :makes-a-lane :other]
      [true true true true]
      [true true true true]
      [false false false true]
      [true true false false]
-     [false false false true]]]
+     [false false false true]
+     [true false true false true false true]]]
+
+   ["A thing is of a kind that the pacing gives a number of its own only when it is small and holds nothing else (B6, the review's P1): at a pace of zero, after a million acts in the window, an act that only ends and carries a :based-on, of one entry or of 4,096; an \"I am here\" whose payload holds a megabyte, or anything; a thing that is no act, with :facts [] and :ends [1]; an act that ends 400 ids, more than 8 KiB holds; and an act that ends one with a part that the form does not name, are each paced as any act, and have no room. An act that ends 100 ids, and one with her signature beside it, are takings away."
+    (fn []
+      (let [zero {:acts 0 :lanes-made 0}
+            flood {:acts 1000000 :lanes-made 0}
+            mb (apply str (repeat 1000000 "x"))
+            ending (assoc her-act :facts [] :ends [(u 5)] :based-on {})
+            here (assoc her-act :place [:fixed-path] :based-on {})
+            things [(assoc ending :based-on {(u 61) 41})
+                    (assoc ending :based-on (into {} (map (fn [i] [(u (+ 1000 i)) i])) (range 4096)))
+                    (assoc here :facts [{:softland.store/i-am-here {:note mb}}])
+                    (assoc here :facts [{:softland.store/i-am-here {:x 1}}])
+                    {:facts [] :ends [1]}
+                    (assoc ending :ends (mapv #(u (+ 100 %)) (range 400)))
+                    (assoc ending :wish mb)]]
+        [(mapv pacing/kind-of-act things)
+         (mapv #(pacing/room? % flood zero) things)
+         (mapv pacing/kind-of-act [(assoc ending :ends (mapv #(u (+ 100 %)) (range 100)))
+                                   (assoc ending :signature {:key (u 71) :bytes (apply str (repeat 128 "a"))})])]))
+    [(vec (repeat 7 :other)) (vec (repeat 7 false)) [:takes-away :takes-away]]]
 
    ["an \"I am here\" with another start beside it is paced as any act; so is a thing that is no act"
     (fn [] [(pacing/kind-of-act (update her-act :facts conj {:softland.store/i-am-here {}}))
