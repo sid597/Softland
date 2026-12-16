@@ -22,10 +22,11 @@
   reads a depot reads each value.
 
   The sender. The door does not check that the sign-in's party is the who
-  that the act names: a gate refuses an act in which they differ
-  (`R4/shapes.md`, line 8). The outcome is the runtime's and Auth's, and
-  the door stamps it as its caller gives it, with no token and no email:
-  its form has no part that could hold one.
+  that the act names: a thing in which they differ is a stray, which a gate
+  answers under no id (`softland.store.door.declaration/stray-reasons`).
+  The outcome is the runtime's and Auth's, and the door stamps it as its
+  caller gives it, with no token and no email: its form has no part that
+  could hold one.
 
   The base point. The door is opened with a function that gives, for a
   lane, the base point that the lane's own task holds (law 5; brief H gives
@@ -363,9 +364,9 @@
   is on a depot. It is the answer in states that the door cannot tell
   apart: nothing was ever sent under the act id; a thing is on its depot
   and not decided; a microbatch act is decided and its batch is not yet
-  committed on the lane's task; the thing is a stray, which the door itself
-  never sends; the lane or the act id given is no UUID, for which the door
-  makes no read at all.
+  committed on the lane's task; the thing is a stray, which the door sends
+  only when the who that it names is not the party who signed in; the lane
+  or the act id given is no UUID, for which the door makes no read at all.
 
   \"Not mine\" is said only of a thing that differs from the one that the
   answer is of in what she sent: a maker's own second send reads the answer

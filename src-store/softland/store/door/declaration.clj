@@ -1,7 +1,7 @@
 (ns softland.store.door.declaration
   "The door's declaration: what arrives on a depot, declared as data in
-  `shapes` and `rules`, the test for a stray, and `check`, the check of
-  what arrived. Pure code.
+  `shapes`, the test for a stray, and `check`, the check of what arrived.
+  Pure code.
 
   What arrives is the act as she sent it (`softland.store.act`), her
   signature beside it where signatures are on (law 32, Q10), and the five
@@ -14,12 +14,14 @@
   authority. `stray-reason` and `check` never throw: a throw in a gate
   would stop its partition (a finding of the rig on Rama).
 
-  The check has four steps: the code's ceilings, the shape, the rules, and
-  the values. The ceilings are the door's own check
-  (`softland.store.door.ceilings`), so a thing that reached a depot without
-  a door meets them first here. The last step makes the one text of each
-  value, once, and holds the two bounds on the bytes of those texts. It is
-  the last because it is the most costly.
+  The check has four steps: the code's ceilings, the shape, the act's
+  rules (`softland.store.act/rules`), and the values. The ceilings are the
+  door's own check (`softland.store.door.ceilings`), so a thing that
+  reached a depot without a door meets them first here. The last step makes
+  the one text of each value, once, and holds the two bounds on the bytes
+  of those texts. It is the last because it is the most costly. Whether the
+  party who signed in is the act's `:who` is the test for a stray, not the
+  check's (`stray-reasons`).
 
   It reads no record: whether what an act stands on is hers, what it lets
   her do, where each kind may sit, whether a signature is needed and with
@@ -161,35 +163,31 @@
          :signature
          [:parts [:key :uuid] [:bytes :hex]]))
 
-(def rules
-  "What a thing that has the shape `:arrived` must also keep, each with its
-  reason, in the order of the checks, after the act's own
-  (`softland.store.act/rules`). `rule-checks` holds the code.
-
-  The act's `:who` and the sign-in's party are written by two writers, she
-  and the door; the gate refuses an act in which they differ
-  (`R4/shapes.md`, line 8)."
-  [[:signed-in-is-the-sender :sender-not-who-signed-in]])
-
 (def stray-reasons
-  "In the order in which they are tested: the first three by `stray-reason`,
+  "In the order in which they are tested: the first four by `stray-reason`,
   from the thing alone, and the last by a gate's walk, which reads its own
   record for it. A stray is a thing that gets no answer; a gate keeps its
   digest under its word. The set is closed.
 
   An act-id that is not made from the act's sender, lane and pick (law 54)
   would let one sender take another's id before she sends: such a thing is
-  answered under no id."
+  answered under no id. So is a thing whose sign-in names another party
+  than its `:who`. The two are written by two writers, she and the door
+  (`R4/shapes.md`, line 8), and the act id is made from the `:who` she
+  wrote: were such a thing answered under its id, anyone signed in could
+  send a thing under another's `:who`, lane and pick and use her id up
+  before she sends (B5 of `R4/night/act-door-review.md`). The sender is
+  the party who signed in, as the core has one sender (`Act.idOk`)."
   [:no-act-id
    :act-id-malformed
+   :sender-not-who-signed-in
    :act-id-not-made-from-the-act
    :lane-of-the-other-gate])
 
 (def reasons
   "Every word with which `check` refuses."
   (into (into act/reasons #{:value-too-large-for-the-store :act-too-large-for-the-store})
-        (concat (map second rules)
-                (vals ceilings/refusal-words)
+        (concat (vals ceilings/refusal-words)
                 (for [shape (vals shapes)
                       :when (and (vector? shape) (= :parts (first shape)))
                       [_ _ opts] (rest shape)
@@ -215,11 +213,7 @@
   (boolean (and (or (act/id-keyword? x) (uuid? x))
                 (id-within-the-limit? x))))
 
-;; ------------------------------------------------------ the code of the rules
-
-(def ^:private rule-checks
-  {:signed-in-is-the-sender
-   (fn [arrived] (= (:who arrived) (get-in arrived [:signed-in :who])))})
+;; ------------------------------------------------------ the values' tokens
 
 (def ^:private digits-in-a-bit
   "log10 of 2: a whole number of n bits has about n times this many digits."
@@ -283,27 +277,43 @@
 
 ;; -------------------------------------------------------- the test for a stray
 
+(defn- signed-in-party
+  "The party that the sign-in stamp of a thing names, or nil."
+  [thing]
+  (let [signed-in (get thing :signed-in)]
+    (when (plain-map? signed-in) (get signed-in :who))))
+
 (defn stray-reason
   "nil for a thing that the gate can answer under its act-id, or the word of
-  a stray. A thing passes when its act-id is the one made from its `:who`,
-  `:lane` and `:pick` (`softland.store.door.ids/act-id`), each of which must
-  be usable: a who that is an id within `max-id-text`, a lane and a pick
-  that are UUIDs. So a thing that passes is on the task of its lane, on
-  either depot, which is where its gate writes its answer and where a read
-  by its lane and act-id looks.
+  a stray. A thing passes when its sign-in names its `:who`, and its act-id
+  is the one made from its `:who`, `:lane` and `:pick`
+  (`softland.store.door.ids/act-id`), each of which must be usable: a who
+  that is an id within `max-id-text`, a lane and a pick that are UUIDs. So
+  the id of a thing that passes is the id of the party who signed in, and
+  the thing is on the task of its lane, on either depot, which is where its
+  gate writes its answer and where a read by its lane and act-id looks.
+
+  The sign-in is tested before the act-id is held to the `:who`: the act-id
+  is made from the `:who` she wrote, so that test alone would take any
+  `:who` (`stray-reasons`). A thing with no sign-in stamp names nobody who
+  signed in, and is a stray too.
 
   It asks for no depot: an act-id says none, so the test is one for both
   gates. A thing for a lane of the other gate passes it: that it is a
   stray is a gate's to tell, with a read of its own record.
 
-  It reads no time and no stamp but the act-id. It never throws: a thing
-  that throws while it is tested gives :no-act-id."
+  It reads no time, and no stamp but the act-id and the party of the
+  sign-in. It never throws: a thing that throws while it is tested gives
+  :no-act-id."
   [thing]
   (try
     (let [act-id (when (plain-map? thing) (get thing :act-id))]
       (cond
         (nil? act-id) :no-act-id
         (not (uuid? act-id)) :act-id-malformed
+        (let [who (get thing :who)]
+          (not (and (some? who) (= who (signed-in-party thing)))))
+        :sender-not-who-signed-in
         (let [{:keys [who lane pick]} thing]
           (not (and (usable-id? who) (uuid? lane) (uuid? pick)
                     (ids/made-from? :act act-id who lane pick))))
@@ -371,8 +381,7 @@
     (let [[verdict got] (act/as-shape shapes :arrived thing)]
       (if (= :no verdict)
         {:refuse (or got :malformed)}
-        (if-let [reason (or (act/rules-fault got)
-                            (some (fn [[rule reason]] (when-not ((get rule-checks rule) got) reason)) rules))]
+        (if-let [reason (act/rules-fault got)]
           {:refuse reason}
           (with-texts got))))))
 

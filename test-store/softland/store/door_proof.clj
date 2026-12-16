@@ -209,6 +209,22 @@
          (declaration/stray-reason (assoc record :pick (u 9)))]))
     [true true nil true true :act-id-not-made-from-the-act :act-id-not-made-from-the-act]]
 
+   ["A thing whose sign-in names another party than its :who is a stray, answered under no id, so nobody else can use her id (law 54): Zed, signed in, sending another thing under Asha's :who, lane and pick, or her own act bit for bit; a thing with no sign-in, or one that names nobody. Her own act, sent by her, is no stray."
+    (fn []
+      (let [as-zed (given 5 (fn [_] 1) (assoc sign-in :who zed))
+            {hers :thing} (through-the-door her-act)
+            his (through-the-door (assoc her-act :facts [{:e :x :k :y :v "anything"}]) as-zed)
+            copy (through-the-door her-act as-zed)]
+        [(declaration/stray-reason hers)
+         (declaration/stray-reason (:thing his))
+         (declaration/stray-reason (:thing copy))
+         (= (:act-id hers) (:act-id his) (:act-id copy))
+         (declaration/stray-reason (dissoc hers :signed-in))
+         (declaration/stray-reason (assoc hers :signed-in "asha"))
+         (declaration/stray-reason (assoc hers :signed-in {:verifier (u 40) :at 12}))]))
+    [nil :sender-not-who-signed-in :sender-not-who-signed-in true
+     :sender-not-who-signed-in :sender-not-who-signed-in :sender-not-who-signed-in]]
+
    ["no act id is made from a thing whose :who, :lane or :pick is not usable, and nothing is appended"
     (fn [] (mapv #(word-of (through-the-door %))
                  [(assoc her-act :who "asha") (assoc her-act :lane :alice) (dissoc her-act :pick)]))
@@ -247,12 +263,13 @@
     [:unknown-part :unknown-part :unknown-part :unknown-part
      {:could-not :stamp-the-sign-in} {:could-not :stamp-the-sign-in} :unknown-part]]
 
-   ["the gate's check of the record: the act in its one form with its five stamps, its rows' values as text; a record whose sign-in names another party than its :who is refused"
+   ["the gate's check of the record: the act in its one form with its five stamps, its rows' values as text; whether its sign-in names its :who is the test for a stray, not the check's"
     (fn [] (let [{record :thing} (through-the-door her-act)
                  {checked :ok} (declaration/check record)]
              [(first (:facts checked)) (:ends checked) (:base-point checked)
-              (:refuse (declaration/check (:thing (through-the-door her-act (given 5 (fn [_] 1) (assoc sign-in :who zed))))))]))
-    [{:e :note-17 :k :title :text "\"Groceries, Friday\"" :replaces (u 60)} [] 4812 :sender-not-who-signed-in]]])
+              (contains? (set declaration/stray-reasons) :sender-not-who-signed-in)
+              (contains? declaration/reasons :sender-not-who-signed-in)]))
+    [{:e :note-17 :k :title :text "\"Groceries, Friday\"" :replaces (u 60)} [] 4812 true false]]])
 
 ;; ---------------------------------------------------------------- what she had seen
 
