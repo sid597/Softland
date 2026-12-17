@@ -80,6 +80,7 @@ Why it is not failed and run again: [waiting.clj](waiting.clj).
 A second module over the same depots makes the same tables (law 4). It is a
 module that mirrors the two depots under the same names and calls
 `softland.store.module/add-gates-and-reads`.
+`softland.store.second-run/SecondRun` is one, for the same number of tasks.
 
 - With the same number of tasks, give it `softland.store.module/given`.
 - With another number, give it `{:hop? true}` beside the table of editions.
@@ -101,7 +102,19 @@ module that mirrors the two depots under the same names and calls
   task; Rama's own default is 1,000. The read path stops at 18,000 for a table
   on all tasks together.
 - Set `worker.max.direct.memory.size` with `--configOverrides`, at the launch
-  and again at every update. With Rama's default of 500 MB an update of 32 tasks
-  with 13 tables failed and the store stood closed to writes for 11 minutes
-  (`R4/night/two-nodes.md`); this module has 15. It cannot be raised through
-  `worker.child.opts`.
+  and again at every update: `ops/store-worker.yaml` holds the value and how
+  it was found, and `bin/store-node` deploys with no file that lacks it. At
+  Rama's default of 500 MB this module launches and then cannot be updated
+  (`R5/deploy-report.md`). It cannot be raised through `worker.child.opts`.
+
+## A copy of the store
+
+Rama's own backups need its paid licence. Two roads without it, both run in
+`R5/deploy-report.md`:
+
+- [depots_copy.clj](../depots_copy.clj) writes the two depots into files while
+  the store runs, the lanes' first, and puts them back into an empty store, on
+  any number of tasks. It holds the store and no other module.
+- `bin/store-node <root> backup <folder>` stops the node, copies its data
+  folder and starts it. It holds every module of the node, at the cost of the
+  time that the store is closed.
