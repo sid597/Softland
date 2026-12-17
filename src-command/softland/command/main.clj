@@ -37,11 +37,11 @@
   program holds in the act's lane, the store's read of `:held` asked as
   itself (as its run, with `--run`), and stand on the first entry there,
   in the store's order (ownerships, then permissions, the latest first),
-  that allows the act: writing for `write`, seeing for `give … see`,
-  seeing and writing for `give … act`, and the right to give too when the
-  holder is not this program or its own run. When none allows it, the act
-  is not sent. `send` asks nothing: an act in a file names what it stands
-  on.
+  that allows the act: writing for `write`, seeing and giving for
+  `give … see`, and seeing, writing and giving for `give … act` (laws 24,
+  60: a borrower passing a right on always needs `:give`). When none
+  allows it, the act is not sent. `send` asks nothing: an act in a file
+  names what it stands on.
 
   Every act is built in the store's list of fields by the wire's
   `softland.wire.acts`, with a `:pick` and no act id: the door makes the
@@ -799,15 +799,6 @@
 
 (declare could-not-read)
 
-(defn- own-holder?
-  "Whether a holder is this program's own: itself, or the run of its own
-  session. Passing a right to anyone else needs the right to give it (laws
-  24, 60). Whose agent another agent is, is a fact of the base that this
-  program does not read: an agent, of hers too, is held to need it."
-  [hello holder]
-  (or (= holder (:who hello))
-      (and (some? (:session hello)) (= holder (run-party (:session hello))))))
-
 (defn- end-pick
   "The pick of the act that ends a permission: made from its id, so that
   the end sent again is the same act."
@@ -826,15 +817,33 @@
                                  (fn [held] (vec (distinct (conj (vec held) entry))))))))
     nil))
 
+(defn- drop-lent-to-run!
+  "Removes permissions in `drop-set` from `[:lent-to-runs session]` in
+  `file`, dropping the session key and `:lent-to-runs` when empty."
+  [file session drop-set]
+  (when (seq drop-set)
+    (update-kept! file
+                  (fn [now]
+                    (when now
+                      (let [left (vec (remove #(drop-set (:permission %)) (get-in now [:lent-to-runs session])))]
+                        (if (seq left)
+                          (assoc-in now [:lent-to-runs session] left)
+                          (let [remaining (dissoc (:lent-to-runs now) session)]
+                            (if (seq remaining)
+                              (assoc now :lent-to-runs remaining)
+                              (dissoc now :lent-to-runs))))))))))
+
 (defn- give!
   "Gives `who` seeing, or seeing and writing, on a part of `lane`: the part
   of `--part`, or the tools' default part. A right that this program holds
   is lent, not given, when it or the holder is an agent or a run, so that
   it falls with what it was lent from (law 26); to a person it is given,
-  with `:give` too for `act`. What it stands on must hold `:give` too when
-  the holder is not this program's own (`own-holder?`). Gives what the send
-  gave, with `:permission`, the id of the permission it gives: the item at
-  its act's index 0. A lend to a run is kept for `run end`."
+  with `:give` too for `act`. What it stands on must hold `:give` too
+  (laws 24, 60: this program acts as a borrower, and passing a right on
+  from a borrow — or to a run — needs `:give` in the store). Gives what the
+  send gave, with `:permission`, the id of the permission it gives: the
+  item at its act's index 0. A lend to a run is kept for `run end`, and
+  removed again if the gate definitively refuses the lend."
   [flags [who lane what]]
   (with-line flags
     (fn [connection hello]
@@ -842,11 +851,10 @@
                      "see" #{:see}
                      "act" (if (act/borrower? who) #{:see :write} #{:see :write :give})
                      nil)
-            needs (cond-> (case what
-                            "see" #{:see}
-                            "act" #{:see :write}
-                            nil)
-                    (not (own-holder? hello who)) (some-> (conj :give)))
+            needs (case what
+                    "see" #{:see :give}
+                    "act" #{:see :write :give}
+                    nil)
             part (part-of flags lane)]
         (if-not rights
           (could-not-read "give" :argument-not-known what)
@@ -860,6 +868,9 @@
                     permission (ids/item-id (ids/act-id giver lane (:pick act)) 0)
                     _ (lent-to-run! flags who {:who giver :lane lane :part part :from from :permission permission})
                     sent (client/say connection {:word :send :act act})]
+                (when (and (= :run (act/party-kind who))
+                           (= :refused (get-in sent [:answer :answer])))
+                  (drop-lent-to-run! (file-of flags) (subs (name who) (count "run.")) #{permission}))
                 (assoc sent :permission permission)))))))))
 
 (defn- invite!
@@ -1016,13 +1027,7 @@
               false)
         taken (set (keep (fn [[permission sent]] (when (= :accepted (get-in sent [:answer :answer])) permission))
                          (:ended got)))]
-    (when (seq taken)
-      (update-kept! file (fn [now]
-                           (when now
-                             (let [left (vec (remove #(taken (:permission %)) (get-in now [:lent-to-runs session])))]
-                               (if (seq left)
-                                 (assoc-in now [:lent-to-runs session] left)
-                                 (update now :lent-to-runs dissoc session)))))))
+    (drop-lent-to-run! file session taken)
     (if (contains? got :ended)
       (update got :ended (fn [ended] (mapv (fn [[p sent]] {:permission p :answer (or (:could-not sent) (get-in sent [:answer :answer]))}) ended)))
       got)))

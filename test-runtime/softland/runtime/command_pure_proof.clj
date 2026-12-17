@@ -713,24 +713,32 @@
     file))
 
 (defn- give-checks []
-  (let [who (keyword (str "person." (UUID/randomUUID)))
+  (let [who (keyword (str "agent." (UUID/randomUUID)))
         session (UUID/randomUUID)
         run (keyword (str "run." session))
         other-run (keyword (str "run." (UUID/randomUUID)))
+        refused-run (keyword (str "run." (UUID/randomUUID)))
         hello {:who who :root (UUID/randomUUID) :sign-in (UUID/randomUUID) :session session :own-lane (UUID/randomUUID)}
         lane (UUID/randomUUID)
         [plain giving] (repeatedly 2 #(UUID/randomUUID))
-        held {:held [{:id plain :kind :given :holder who :given-from (UUID/randomUUID) :part lane :see true :write true :give false}
-                     {:id giving :kind :given :holder who :given-from (UUID/randomUUID) :part lane :see true :write true :give true}]
+        held {:held [{:id plain :kind :lent :holder who :given-from (UUID/randomUUID) :part lane :see true :write true :give false}
+                     {:id giving :kind :lent :holder who :given-from (UUID/randomUUID) :part lane :see true :write true :give true}]
               :more false}
-        answer (fn [{:keys [word]}] (case word :read held :send {:answer {:answer :accepted}} {}))
+        answer (fn [{:keys [word act]}]
+                 (case word
+                   :read held
+                   :send {:answer {:answer (if (= refused-run (get-in act [:facts 0 :softland.store/lent :holder]))
+                                             :refused
+                                             :accepted)}}
+                   {}))
         file (a-kept-file {:url "http://127.0.0.1:1"})
         give (fn [holder what] (on-a-stand-in-line hello answer ["give" (str holder) (str lane) what "--as" (str file)]))
-        [to-person to-own-run to-other-run] [(give :person.asha "act") (give run "act") (give other-run "see")]
+        [to-person to-own-run to-other-run to-refused-run]
+        [(give :person.asha "act") (give run "act") (give other-run "see") (give refused-run "act")]
         act-of (fn [{:keys [said]}] (:act (last said)))
         kept-after (second (frame/read-one (slurp file)))]
-    (check "`give` to another person, or to a run that is not this program's own, stands on what holds the right to give too (laws 24, 60), and to this program's own run, on what lets it see and write: of a give that does not hold it, and one that does, the first for its own run and the second for the others."
-           (= [[giving] [plain] [giving]] (mapv (comp :stands-on act-of) [to-person to-own-run to-other-run]))
+    (check "`give` from this program (an agent or a run) always stands on what holds `:give` too (laws 24, 60), for another person, its own session's run, and another run alike: when a newer permission lacks `:give`, it chooses the one that holds `:give`."
+           (= [[giving] [giving] [giving]] (mapv (comp :stands-on act-of) [to-person to-own-run to-other-run]))
            (mapv act-of [to-person to-own-run to-other-run]))
     (check "`give` gives what the send gave, and `:permission`, the id of the permission it gives: the item at index 0 of its act, which the store makes from the act's who, lane and pick."
            (every? (fn [r] (let [a (act-of r)]
@@ -739,10 +747,11 @@
                                      (get-in r [:result :permission])))))
                    [to-person to-own-run to-other-run])
            (mapv :result [to-person to-own-run to-other-run]))
-    (check "A give to a run is kept in the sign-in file before it is sent, under the run's session, with who lent it, the lane, the part, what it stands on and the permission's id, so that `run end` ends it; a give to a person is not kept."
-           (= {(str session) [{:who who :lane lane :part lane :from plain :permission (get-in to-own-run [:result :permission])}]
-               (subs (name other-run) 4) [{:who who :lane lane :part lane :from giving :permission (get-in to-other-run [:result :permission])}]}
-              (:lent-to-runs kept-after))
+    (check "A give to a run is kept in the sign-in file before it is sent, under the run's session, with who lent it, the lane, the part, what it stands on and the permission's id, so that `run end` ends it; a give to a person is not kept, and a lend that the gate definitively refuses is removed again."
+           (and (= :refused (get-in to-refused-run [:result :answer :answer]))
+                (= {(str session) [{:who who :lane lane :part lane :from giving :permission (get-in to-own-run [:result :permission])}]
+                    (subs (name other-run) 4) [{:who who :lane lane :part lane :from giving :permission (get-in to-other-run [:result :permission])}]}
+                   (:lent-to-runs kept-after)))
            kept-after)))
 
 (defn- run-end-checks []
