@@ -251,3 +251,55 @@ before a tool runs. `R5/tools/pi-guard.ts` refuses there what Sid's
 settings refuse in Claude Code, by the text of a command. Since `D1m`
 and `C2b` are then built by a Gemini model, the attack on the outer
 boundary is for a model other than that one.
+
+## The night of 17–18 December: `D1m`, `C2b`, `RC2a` and `ROB` done — final parallel wave ready
+
+All four sessions ran to completion, and **every review before act 1 is
+now done**:
+
+- **`D1m`** (`0ad2aef9` on `path2/deploy`, Gemini): all six deploy items
+  shown red and then green, including bare `ubuntu:24.04` cold walk
+  (`nofile=65536`, 4,933 worker / 8,750 total FDs on update) and 160 ×
+  16 MiB (2.4 GiB) copy/restore under `-Xss2m -Xmx2g`. Added
+  `replication.replog.recency.cache.size: 4` in `ops/store-worker.yaml`
+  and found RocksDB native RSS hit 9.0 GiB on 160 × 16 MiB restore
+  (cgroup-OOM'd 12 GiB without swap; passed in 20 GiB) → tuned and
+  measured in `D2` for Sid's VM size pick.
+- **`C2b`** (`1636ff6f` on `path2/callers`, Gemini): Sentences 1–7
+  passed against `H4m` (`03a31dad`), Auth IPC 200 histories + all 9
+  harness modes passed, 7/10 legacy runtime proofs moved & passed, 2
+  moved for `D2` (`cluster_proof`, `worker_kill_proof`), 1 waiting after
+  act 1 (`make_lane_proof`), plus 9 other IPC proofs passed. Also
+  independently closed `RC2a` Finding 5 (`give!` always requires `:give`
+  and drops definitively refused lends from `:lent-to-runs`).
+- **`RC2a`** (Gemini; `/mnt/data/projects/research/softland/reviews/rc2a/RC2a-report.md`):
+  verdict "merge after named changes" — 4.5 callers findings left for
+  `C2m` (`run end` retry/exit-code/answer projection, `send` journal
+  `:signature`/`:who`/`#unreadable`, per-lane + single atomic `door-read`
+  in `seam`/`main`, `--sign-in-way :google` + durable `--key-out`, and
+  `main/start` fail-fast on `"door-read"`); Findings 7–9 and HTTP `200`
+  half of 6 are `"later"`.
+- **`ROB`** (Claude Fable 5.2; `/mnt/data/projects/research/softland/reviews/rob/ROB-report.md`,
+  the second and last review before act 1): verdict "mend before act 1"
+  — nobody gets in who is not Sid (sign-in, cookies, CSRF, Origin,
+  CSWSH, JWT all held); 5 small runtime DoS fixes for `C2m` (pong queue
+  cap, disable `permessage-deflate`, `ConnectionLimit` + shorter HTTP
+  idle timeout, reject unauthenticated `/line` upgrades by default,
+  global window cap on unauthenticated `POST /sign-in/program` asks +
+  `--trusted-proxy` warning) and deploy-perimeter checks for `D2`
+  (IPv4/IPv6 firewall + external scan, reverse proxy + `--trusted-proxy`
+  + two-IP rate test, `-XX:+ExitOnOutOfMemoryError` + restart, Google
+  OAuth in "Testing" mode, `--key-out` absent before first `setup` and
+  unredirected terminal for spare key). Findings 8–18 are `"later"`.
+
+**Final parallel wave before act 1 (prompts on disk, no review after):**
+1. **`launch C2m`** (`R5/C2m-callers-mend-act-1.md`, on `path2/callers`,
+   unblocked now): mends the 4.5 `RC2a` + 5 `ROB` code items in one pass.
+2. **`launch D2`** (`R5/D2-rehearsal-full.md`, on `path2/deploy`, after
+   Sid merges `path2/module` and `path2/callers` into `path2/deploy`):
+   full Store + Auth + Runtime bare-Ubuntu rehearsal, Auth overrides,
+   RocksDB/swap/RAM sizing, `H4m` ceiling acts, `C2b` live kill proofs,
+   and `ROB`'s firewall/proxy runbook.
+
+After `C2m` and `D2` finish: Sid merges `C2m`, rents the VM sized by
+`D2`, follows `R5/deploy-steps.md` → **act 1**.
