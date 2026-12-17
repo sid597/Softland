@@ -17,6 +17,7 @@
   `softland.store.read-path`. Those are the read path's proof's, on a
   cluster."
   (:require [clojure.set :as set]
+            [softland.store.door.text :as text]
             [softland.store.gate.rules :as rules]
             [softland.store.gate.seam :as seam]
             [softland.store.gate.sight :as sight]
@@ -553,6 +554,32 @@
          (and (<= 3 (count pages)) (apply distinct? pages)
               (= (set pages) (set (keys (:places (once record (through owner :through [{:lane l :part pa :at nil}]))))))))))
 
+(defn s-the-order-of-the-index
+  "RH3's case (P1-2): keys of one entity, and entities, of which one's text
+  begins with another's."
+  []
+  (let [ks [:user :user/a :user-1 :user1 :userA :user_ :usera]
+        e (ffirst all-cells)
+        rows (vec (concat (for [k ks] {:e e :k k :v (name k)}) (for [x ks] {:e x :k :a :v (name x)})))
+        rec (hand/made-of start gate [(hand/stamped (first (hand/her (hand/act owner (:lane lane) :the-order hand/part-a {:stands-on [(:own lane)] :facts rows})))
+                                                    {:base base-point})])
+        read (fn [asks] (let [[from to] (rows/ends-of asks)]
+                          (mapv (juxt :e :k) (:rows (lanes/ask rec `rules/editions (:lane lane)
+                                                               {:ask :rows :asker owner :part (second hand/part-a) :from from :to to :most 100 :chars 100000})))))
+        ;; a text before every other that begins with it
+        in-order (vec (sort-by text/text ks))]
+    (and (= [:user :user-1 :user/a :user1 :userA :user_ :usera] in-order)
+         (= (vec (concat (for [k in-order] [e k]) (for [x in-order] [x :a]))) (read [:range :first :last]))
+         (= (mapv #(vector e %) in-order) (read [:range [e :user] [e]]))
+         (= [[e :user]] (read [:range [e] [e :user]]))
+         (= [[e :user-1] [e :user/a] [e :user1] [e :userA]] (read [:range [e :user-1] [e :userA]]))
+         (= [[:user :a] [:user-1 :a] [:user/a :a]] (read [:range [:user] [:user/a]]))
+         (= [[:user :a]] (read [:entity :user]))
+         (every? #(:ok (query/check {:asks % :asker owner :through [[(:lane lane) (second hand/part-a)]]}))
+                 [[:range [e :user] [e :user/a]] [:range [e :user] [e :user-1]] [:range [:user] [:user/a]] [:range [:user] [:user-1]]])
+         ;; a cell's text reads back as its place
+         (every? #(= % (rows/place-of-cell (rows/cell-text %))) (concat (for [k ks] [e k]) (for [x ks] [x x]))))))
+
 (defn s-the-words []
   (and (nil? (words/word :no-such-word nil))
        (= {:could-not :reach-the-store :threw "x"} (words/word :reach-the-store {:threw "x" :places {1 2} :could-not :nothing}))))
@@ -590,6 +617,8 @@
     #(with-redefs [seam/stale-index (constantly [])] (s14-a-fold-that-throws))]
    ["A query that is none is turned away with its word and never throws; and an answer's `:next` goes on to the end, no place twice." s-the-query
     #(with-redefs [answer/goes-on (fn [[_ a b] _] [:range a b])] (s-the-query))]
+   ["A range of a part gives every place between its ends and no other, in the order of places, where an id stands before every other whose text begins with its own (RH3 P1-2, H4m)." s-the-order-of-the-index
+    #(with-redefs [rows/cell-text (fn [[e k]] (text/text [e k]))] (s-the-order-of-the-index))]
    ["A word that is not declared is not made, and none carries a part of an answer." s-the-words
     #(with-redefs [words/carried (assoc words/carried :places "")] (s-the-words))]])
 

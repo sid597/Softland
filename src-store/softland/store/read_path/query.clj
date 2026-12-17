@@ -19,9 +19,10 @@
 
   A range is every place from one end to the other, both in it, in the order
   in which the index keeps its keys (`softland.store.record.rows`): the one
-  text of the entity, then that of the key. So two entities are neighbours
-  only if their ids print as neighbours; a keyword prints with a colon first,
-  which stands after the digits and before the letters. An end is `[entity]`,
+  text of the entity, then that of the key, an id before every other whose
+  text begins with its own. So two entities are neighbours only if their ids
+  print as neighbours; a keyword prints with a colon first, which stands
+  after the digits and before the letters. An end is `[entity]`,
   `[entity key]`, `:first` or `:last`.
 
   `:most` is how many rows, receipts or permissions she wants at once; it is
