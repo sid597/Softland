@@ -5,6 +5,13 @@
 
     clojure -M:runtime -m softland.runtime.pure-proof
 
+  On the branch `path2/callers` that command does not load: the store's
+  `gate/first_act.clj` there still names what brief A took out. Until part
+  C2 stands on brief H's read path, the proof runs with stand-ins for
+  `softland.store.read-path` and `softland.store.module` in front, or with
+  the `src-store` of `path2/module` in place of this one
+  (`run-5/callers-report.md`).
+
   It checks the check of an ID token (`softland.runtime.google`) against
   tokens that a stand-in signs: the checks of the server's pure proof of 20
   November 2026, carried as they were.
@@ -31,10 +38,11 @@
   may end an agent, against a list of actors in which whose ending ends an
   agent is not who made it.
 
-  Then where a series of acts that the seam sends stops, and what each act
-  of it was told, while the proof stands in for Rama's two client calls
-  that the door makes after its opening (`series-run`): no cluster is
-  started.
+  Then where a series of acts that the seam sends stops, what each act of
+  it was told and whose sign-in was asked for, and which making act the
+  seam sends for a person who has no caller yet, while the proof stands in
+  for Rama's two client calls that the door makes after its opening
+  (`on-a-seam`): no cluster is started.
 
   State. It changes nothing outside its own process."
   (:require [clojure.java.io :as io]
@@ -293,8 +301,12 @@
   "A lane of hers that is not the base."
   (UUID/fromString "00000000-0000-4000-8000-000000000001"))
 
-(defn- series-run
-  "Sends `acts`, each an act with its pick, through the seam's `send-all-now` on a
+(def ^:private sitting
+  "The session that she sends in."
+  (UUID/fromString "00000000-0000-4000-8000-0000000000c3"))
+
+(defn- on-a-seam
+  "Calls `f` with a seam and a caller, her in her session, on a
   thread of its own, while the proof stands in for Rama's two client calls
   that the door makes after its opening, and for nothing else: no cluster
   is started. The read of a lane's depot gives nothing, so each lane is on
@@ -305,11 +317,13 @@
   `:throw-at`, the count of appends before the one that throws, and
   `:interrupt-after`, the count of appends before the one after which the
   mark is set. `interrupt-first?` sets the mark before the call. Gives
-  {:results :calls :mark}: the calls in their order, each [:depot-read
-  lane], [:append lane] or [:answer-read], and whether the mark was set
-  when the call returned."
-  [plan acts interrupt-first?]
+  {:sent :calls :asked :mark}: what `f` gave; the calls in their order,
+  each [:depot-read lane], [:append lane] or [:answer-read]; each who whose
+  sign-in the seam asked the opener's function for; and whether the mark
+  was set when the call returned."
+  [plan interrupt-first? f]
   (let [calls (atom [])
+        asked (atom [])
         digests (atom {})
         query (fn [_query & args]
                 (when (Thread/interrupted) (throw (InterruptedException. "the proof's query")))
@@ -329,20 +343,27 @@
         a-door (#'door/->Door "the proof's module" :streaming-depot :microbatch-depot :answer-query :depot-query
                               {:read-every-ms 1} (fn [_lane] 0))
         a-seam (#'seam/->Seam a-door nil nil nil nil {} nil nil nil
-                              (fn [who] {:who who :verifier :deploy :at 0}))
-        caller (#'seam/->Caller asha nil nil nil :sitting-1 nil nil nil nil nil nil)
+                              (fn [who] (swap! asked conj who) {:who who :verifier :deploy :at 0}))
+        caller (#'seam/->Caller asha nil nil nil sitting nil nil nil nil nil nil)
         out (promise)
         thread (Thread. (fn []
                           (when interrupt-first? (.interrupt (Thread/currentThread)))
                           (deliver out (try (with-redefs [rama/foreign-invoke-query query
                                                           rama/foreign-append! append]
-                                              [(#'seam/send-all-now a-seam caller {:acts acts :wait-ms 0})
-                                               (.isInterrupted (Thread/currentThread))])
+                                              [(f a-seam caller) (.isInterrupted (Thread/currentThread))])
                                             (catch Throwable t [{:threw (str t)} nil])))))]
     (.start thread)
     (.join thread 60000)
     (let [[sent mark] (deref out 0 [{:no-return true} nil])]
-      {:results (:results sent) :calls @calls :mark mark :sent sent})))
+      {:sent sent :calls @calls :asked @asked :mark mark})))
+
+(defn- series-run
+  "Sends `acts`, each an act with its pick, through the seam's
+  `send-all-now` (`on-a-seam`), with the series' `:results` beside."
+  [plan acts interrupt-first?]
+  (let [run (on-a-seam plan interrupt-first?
+                       (fn [a-seam caller] (#'seam/send-all-now a-seam caller {:acts acts :wait-ms 0})))]
+    (assoc run :results (:results (:sent run)))))
 
 (defn- told
   "Each result of a series as the sentences compare it: a receipt and its
@@ -366,7 +387,15 @@
                                  :facts [{:e :note :k :text :v 1}]})
                      more))
         fault-at-two (series-run {} [(act lane-1) (act lane-1 :who ben) (act lane-1)] false)
-        thrown-at-two (series-run {:throw-at 1} [(act lane-1) (act lane-1) (act lane-1 :who ben)] false)
+        her-run (keyword (str "run." sitting))
+        ;; Both are hers to send as, so only the series' one who holds them
+        ;; apart.
+        mixed (mapv (fn [whos] (series-run {} (mapv (fn [who] (act lane-1 :who who)) whos) false))
+                    [[asha her-run] [her-run asha] [asha asha asha her-run]])
+        of-another (mapv (fn [whos] (series-run {} (mapv (fn [who] (act lane-1 :who who)) whos) false))
+                         [[ben] [ben asha] [ben ben]])
+        as-her-run (series-run {} [(act lane-1 :who her-run) (act lane-1 :who her-run)] false)
+        thrown-at-two (series-run {:throw-at 1} [(act lane-1) (act lane-1) (act lane-1)] false)
         interrupted-first (series-run {} [(act lane-1) (act lane-1)] true)
         interrupted-after-one (series-run {:interrupt-after 0} [(act lane-1) (act lane-1) (act lane-1)] false)
         no-uuid-at-two (series-run {} [(act lane-1) (act lane-1 :pick 7) (act lane-1)] false)
@@ -375,10 +404,18 @@
         kinds (fn [run] (mapv first (:calls run)))
         last-append (fn [run] (.lastIndexOf ^java.util.List (kinds run) :append))
         first-answer (fn [run] (.indexOf ^java.util.List (kinds run) :answer-read))]
-    (check "A series through the seam whose second act of three names another who than its sender: every act is held against its sender, and against the series' one sign-in, before the first is sent, so the first is sent and its receipt given with its answer, the second's word `:send-as-another` is the last result, and the third is not tried. One append."
-           (= [[[:receipt :accepted] [:send-as-another]] 1] [(told (:results fault-at-two)) (appends fault-at-two)])
-           (:sent fault-at-two))
-    (check "A series whose append throws at the second act, and whose third act names another who: a receipt, then the door's `:append-cleanly`, which does not know whether the depot holds the act, as the last result. The third act's fault is not told: the door's word ends the series. Two appends."
+    (check "A series through the seam whose second act of three names another who than its sender: every act is held against its sender, and against the series' one who, before anything is done, so nothing of it is sent, the first act neither: `:send-as-another` is the one result, no call of Rama's client is made and no sign-in is asked for."
+           (= [[[:send-as-another]] [] []] [(told (:results fault-at-two)) (:calls fault-at-two) (:asked fault-at-two)])
+           [(:sent fault-at-two) (:calls fault-at-two) (:asked fault-at-two)])
+    (check "A series that mixes her two whos, her own and the run of her session, each of which she may send as alone: nothing of it is sent, in either order and with the other who last of four, `:send-as-another` is the one result, and no sign-in is asked for. A series whose every act is her run's is sent whole, under one asking for that run's sign-in."
+           (and (every? (fn [run] (= [[[:send-as-another]] [] []] [(told (:results run)) (:calls run) (:asked run)])) mixed)
+                (= [[[:receipt :accepted] [:receipt :accepted]] 2 [her-run]]
+                   [(told (:results as-her-run)) (appends as-her-run) (:asked as-her-run)]))
+           (mapv (juxt :sent :calls :asked) (conj mixed as-her-run)))
+    (check "A series whose first act names somebody else gets `:send-as-another` with nothing sent, and the sign-in of the one it names is never asked for: alone, before an act of her own, and in a series that is all another's."
+           (every? (fn [run] (= [[[:send-as-another]] [] []] [(told (:results run)) (:calls run) (:asked run)])) of-another)
+           (mapv (juxt :sent :calls :asked) of-another))
+    (check "A series of three whose append throws at the second act: a receipt, then the door's `:append-cleanly`, which does not know whether the depot holds the act, as the last result; the third act is not tried. Two appends."
            (= [[[:receipt :accepted] [:append-cleanly :not-known]] 2] [(told (:results thrown-at-two)) (appends thrown-at-two)])
            (:sent thrown-at-two))
     (check "A series sent on a thread whose interrupt mark is set before the call: one result, `:find-her-sign-in` with `:ended`, no call of Rama's client, and the mark still set."
@@ -396,9 +433,57 @@
               [(told (:results two-lanes)) (filterv #(= :depot-read (first %)) (:calls two-lanes)) (appends two-lanes)
                (count (filter #(= :answer-read (first %)) (:calls two-lanes))) (< (last-append two-lanes) (first-answer two-lanes))])
            (:calls two-lanes))
-    (check "A series of no acts gives no result and calls nothing of Rama's client."
-           (= [[] []] [(:results none) (:calls none)])
-           (:sent none))))
+    (check "A series of no acts gives no result, calls nothing of Rama's client and asks for no sign-in."
+           (= [[] [] []] [(:results none) (:calls none) (:asked none)])
+           [(:sent none) (:asked none)])))
+
+(defn- her-making-checks []
+  (let [ben :person.00000000-0000-4000-8000-0000000000b2
+        pick (UUID/randomUUID)
+        a-uuid (UUID/randomUUID)
+        sent (fn [act] (on-a-seam {} false (fn [a-seam _caller] (seam/send-her-making a-seam act 0))))
+        making (fn [who & {:as more}]
+                 (acts/making (merge {:maker who :person who :pick pick :stands-on []} more)))
+        hers (making asha)
+        good (mapv sent [hers (sign-in/her-making (UUID/fromString "00000000-0000-4000-8000-0000000000a1") pick)])
+        ;; Each has her who, a pick, the lane made from the two, and a first
+        ;; fact that opens it.
+        hijacked {"another as its owner" (making asha :person ben)
+                  "another's seat beside her ownership" (assoc-in hers [:facts 2 :softland.store/owner-state :seats 0 :person] ben)
+                  "a second owner" (update hers :facts conj {:softland.store/ownership {:person ben}})
+                  "a thing that it ends" (assoc hers :ends [a-uuid])
+                  "a setting" (making asha :settings {:who-may-read-acts :everyone})
+                  "a lend" (update hers :facts conj {:softland.store/lent {:holder ben :covers [:part (:lane hers)] :from a-uuid :see true}})
+                  "a row" (update hers :facts conj {:e :note :k :text :v 1})
+                  "a thing that it stands on" (making asha :stands-on [a-uuid])
+                  "signatures on" (making asha :signatures? true)
+                  "no owner" (update hers :facts subvec 0 1)
+                  "another version" (assoc hers :version 2)
+                  "a part that the form has not" (assoc hers :signed-in {:who asha})}
+        not-a-person {"an agent" (making :agent.00000000-0000-4000-8000-0000000000a1)
+                      "a run" (making :run.00000000-0000-4000-8000-0000000000a1)
+                      "the system" (making :system)
+                      "a person whose id is no UUID" (making :person.asha)
+                      "a person whose UUID is short" (making :person.1-1-1-1-1)
+                      "a person whose UUID is in capitals" (making :person.00000000-0000-4000-8000-0000000000A1)
+                      "a person in a namespace" (making :x/person.00000000-0000-4000-8000-0000000000a1)
+                      "no pick" (dissoc hers :pick)
+                      "a pick that is no UUID" (assoc hers :pick 7)
+                      "another pick" (assoc hers :pick a-uuid)
+                      "another lane" (assoc hers :lane a-uuid)
+                      "no act" nil}
+        refused? (fn [run] (= [{:could-not :send-as-another :at :who} [] []] [(:sent run) (:calls run) (:asked run)]))
+        got (update-vals (merge hijacked not-a-person) sent)
+        let-through (into {} (remove (fn [[_ run]] (refused? run))) got)]
+    (check "The seam sends a person's making act for her only when it is the one that `softland.wire.acts/making` builds of her and its pick, as sign-in builds it: that act is sent, under her sign-in, and gets its receipt and its answer."
+           (every? (fn [run] (= [:accepted [[:depot-read (:lane hers)] [:append (:lane hers)] [:answer-read]] [asha]]
+                                [(get-in run [:sent :answer :answer]) (:calls run) (:asked run)]))
+                   good)
+           good)
+    (check (str "Every other is `:send-as-another`, with nothing appended and no sign-in asked for. Those with her who, a lane made from her and the pick, and a first fact that opens it, but with "
+                (str/join ", " (keys hijacked)) "; and those from or with " (str/join ", " (keys not-a-person)) ".")
+           (empty? let-through)
+           (update-vals let-through (juxt :sent :calls :asked)))))
 
 (defn- kept-program-sign-in-checks
   "Against a stand-in for the two calls of Auth that making a caller can
@@ -497,6 +582,7 @@
   (source-checks)
   (who-says-checks)
   (series-checks)
+  (her-making-checks)
   (kept-program-sign-in-checks)
   (email-checks)
   (yes-ids-checks)

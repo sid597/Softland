@@ -240,8 +240,7 @@
                                        (when (:entered? done)
                                          ". She has entered: no invitation waits under her email, and this run wrote none")
                                        ". If this command was cut off, run it again with --person " (:person done)
-                                       ". The base: " (name (:base done)) ". Her permission in it: "
-                                       (pr-str (:gave done)) ".")))))]
+                                       ". The base: " (name (:base done)) ".")))))]
         (case command
           "setup"
           (do (setup!) (close!) (System/exit 0))

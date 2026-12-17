@@ -76,6 +76,7 @@
             [missionary.core :as m]
             [softland.auth.client :as auth]
             [softland.runtime.standing :as standing]
+            [softland.store.act :as act]
             [softland.store.door :as door]
             [softland.store.door.ids :as ids]
             [softland.store.read-path :as read-path]
@@ -720,10 +721,13 @@
 
 (defn- send-all-now
   "One result for each act that was tried. The series is sent under one
-  sign-in, its first act's who's: an act of another who in it is
-  `:send-as-another`, and nothing of the series is sent. It stops at the
-  first act that ends with a word, since a later act of a series can rest
-  on an earlier one; the maker sends the rest again under the same picks.
+  sign-in, its first act's who's. Every act is held against the caller, and
+  against that one who, before anything is done for the series: when one is
+  another's, or of the caller's other who, its word is the one result,
+  nothing of the series is sent, and no sign-in is asked for. After that it
+  stops at the first act that ends with a word, since a later act of a
+  series can rest on an earlier one; the maker sends the rest again under
+  the same picks.
   An interrupt that comes while the series is being sent is met by the
   door, not by the seam's `:find-her-sign-in`: one act more is handed to
   Rama's client, whose append throws, so its send ends `:append-cleanly`;
@@ -733,21 +737,25 @@
   [^Seam seam caller {:keys [acts wait-ms]}]
   (let [ends (ends-after wait-ms)
         who (get (first acts) :who)
-        [held stop] (reduce (fn [[held _] act]
-                              (let [fault (if (.isInterrupted (Thread/currentThread))
-                                            (words/could-not :find-her-sign-in {:why :ended})
-                                            (or (act-fault caller act)
-                                                (when (not= who (get act :who))
-                                                  (words/could-not :send-as-another {:at :who}))
-                                                (ration seam caller :act)))]
-                                (if fault
-                                  (reduced [held fault])
-                                  [(conj held act) nil])))
-                            [[] nil]
-                            acts)
-        receipts (door/send-acts (.-door seam) held (outcome-of seam who))
-        results (mapv #(answered seam % ends) receipts)]
-    {:results (if (and stop (not-any? :could-not receipts)) (conj results stop) results)}))
+        not-hers (some (fn [act]
+                         (or (act-fault caller act)
+                             (when (not= who (get act :who))
+                               (words/could-not :send-as-another {:at :who}))))
+                       acts)]
+    (if not-hers
+      {:results [not-hers]}
+      (let [[held stop] (reduce (fn [[held _] act]
+                                  (if-let [fault (if (.isInterrupted (Thread/currentThread))
+                                                   (words/could-not :find-her-sign-in {:why :ended})
+                                                   (ration seam caller :act))]
+                                    (reduced [held fault])
+                                    [(conj held act) nil]))
+                                [[] nil]
+                                acts)
+            receipts (when (seq held)
+                       (door/send-acts (.-door seam) held (outcome-of seam who)))
+            results (mapv #(answered seam % ends) receipts)]
+        {:results (if (and stop (not-any? :could-not receipts)) (conj results stop) results)}))))
 
 (defn- from-auth
   [got]
@@ -972,23 +980,33 @@
   [seam caller word]
   (on-its-own-thread seam (fn [] (call-now seam caller word))))
 
+(defn- a-person-party?
+  "True for `:person.<uuid>`, the party of a person as the runtime names one
+  (`actor-party`), and for nothing else: the store takes a person's id with
+  any text after its dot."
+  [who]
+  (and (= :person (act/party-kind who))
+       (= who (try (let [id (UUID/fromString (subs (name who) (count "person.")))]
+                     (actor-party id id))
+                   (catch IllegalArgumentException _ nil)))))
+
 (defn send-her-making
   "The making act of a person's own lane, sent for her at her first
   sign-in, before any caller of hers exists. No face calls it:
   `softland.runtime.sign-in` is the one caller, and the pure proof reads
-  the source to hold that. It takes only an act whose who is a person,
-  whose first fact opens a lane, and whose lane is the one made from her
-  and its pick; any other is `:send-as-another`. Gives the receipt with
-  the answer, or a word."
+  the source to hold that. It takes one act for each person and pick, the
+  one that `softland.wire.acts/making` builds with her as its maker and its
+  one owner, standing on nothing and naming no setting. Any other is
+  `:send-as-another`: one that gives her lane to somebody else, ends a
+  thing or says one thing more. Gives the receipt with the answer, or a
+  word."
   [^Seam seam act wait-ms]
   (let [who (get act :who)
-        pick (get act :pick)
-        facts (get act :facts)]
-    (if-not (and (keyword? who) (nil? (namespace who)) (str/starts-with? (name who) "person.")
-                 (uuid? pick) (= (get act :lane) (ids/lane-id who pick))
-                 (sequential? facts) (= {:softland.store/open {}} (first facts)))
-      (words/could-not :send-as-another {:at :who})
-      (sent seam act (ends-after wait-ms)))))
+        pick (get act :pick)]
+    (if (and (a-person-party? who) (uuid? pick)
+             (= act (acts/making {:maker who :person who :pick pick :stands-on []})))
+      (sent seam act (ends-after wait-ms))
+      (words/could-not :send-as-another {:at :who}))))
 
 (defn read-as-system
   "`softland.runtime.sign-in` is the one caller."
