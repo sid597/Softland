@@ -55,7 +55,27 @@ runs the pure scripts is worth having without the rest.
 - A command that runs longer than a few minutes goes in the
   background, with its output in a file.
 
-## Handing the work back
+## A build
+
+A brief that mends or builds, and does not review, works like this
+here:
+
+- Make a branch of your own from the commit the brief names:
+  `git fetch origin <its branch>`, then
+  `git worktree add -b cloud/<the brief's name, in small letters> ../wt-build <that commit>`,
+  and work in that worktree. Edit the files the brief gives you there.
+- Push that one branch, at each commit that leaves the proofs passing,
+  so that a stop of this machine loses little.
+- Run every proof that needs Clojure alone. What needs a cluster or a
+  stopwatch is not run here: name each such proof in your report as
+  "owed on Sid's machine". The brief's last commit says so in its
+  message.
+- A second branch you only read (the store, for the callers) is a
+  second worktree at the commit the brief names. Change nothing there.
+- The three rules below on pushing, on attribution and on stopping
+  hold for a build as for a review.
+
+## Handing a review back
 
 The brief says "no push" and "change nothing in the repository". Here
 that reads:
