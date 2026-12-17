@@ -428,27 +428,29 @@
   email; `:base`, `:born` once the base has its owner. When an act is not
   accepted, nothing is written to Auth and the word says which."
   [the-seam {:keys [email person keys way]}]
-  (let [client (seam/auth-of the-seam)
-        sent (seam/send-at-deploy the-seam (first-acts/acts person keys way) answer-wait-ms)
-        answers (if (map? sent) [sent] (mapv (fn [r] (or (:could-not r) (get-in r [:answer :answer]) (:could-not (:answer r)))) sent))]
-    (if-not (and (vector? sent) (= 5 (count sent)) (every? accepted? sent))
-      (assoc (could-not :make-the-base (if (map? sent) sent (peek sent))) :person person :acts answers)
-      (let [now (seam/now-ms)
-            ends (+ now (long (:invitation-ms (seam/numbers-of the-seam))))
-            claim {:by :email :hash (seam/hash-of-email the-seam email)}
-            invited (auth/invite client {:person person :claim claim
-                                         :invited-by :system :at now :ends ends :op-id (UUID/randomUUID)})]
-        (cond
-          (:could-not invited) (words/could-not :reach-auth {:got invited})
-          (:refused invited) (words/could-not :take-that {:why (:refused invited) :person person})
-          :else
-          ;; Not `ends`: a run while her invitation waits changes nothing, and
-          ;; the end that stands is the first run's.
-          (let [stands (auth/invitation-of client claim)
-                read? (and (map? stands) (not (:could-not stands)))
-                waits (when read? (:invitation stands))]
-            {:person person
-             :acts answers
-             :ends (:ends waits)
-             :entered? (boolean (and read? (nil? waits) (pos? (long (or (:links stands) 0)))))
-             :base (if (true? (born? the-seam)) :born :not-born)}))))))
+  (if-not (first-acts/valid-way? way)
+    (assoc (could-not :make-the-base {:why :bad-way :way way}) :person person :acts [])
+    (let [client (seam/auth-of the-seam)
+          sent (seam/send-at-deploy the-seam (first-acts/acts person keys way) answer-wait-ms)
+          answers (if (map? sent) [sent] (mapv (fn [r] (or (:could-not r) (get-in r [:answer :answer]) (:could-not (:answer r)))) sent))]
+      (if-not (and (vector? sent) (= 5 (count sent)) (every? accepted? sent))
+        (assoc (could-not :make-the-base (if (map? sent) sent (peek sent))) :person person :acts answers)
+        (let [now (seam/now-ms)
+              ends (+ now (long (:invitation-ms (seam/numbers-of the-seam))))
+              claim {:by :email :hash (seam/hash-of-email the-seam email)}
+              invited (auth/invite client {:person person :claim claim
+                                           :invited-by :system :at now :ends ends :op-id (UUID/randomUUID)})]
+          (cond
+            (:could-not invited) (words/could-not :reach-auth {:got invited})
+            (:refused invited) (words/could-not :take-that {:why (:refused invited) :person person})
+            :else
+            ;; Not `ends`: a run while her invitation waits changes nothing, and
+            ;; the end that stands is the first run's.
+            (let [stands (auth/invitation-of client claim)
+                  read? (and (map? stands) (not (:could-not stands)))
+                  waits (when read? (:invitation stands))]
+              {:person person
+               :acts answers
+               :ends (:ends waits)
+               :entered? (boolean (and read? (nil? waits) (pos? (long (or (:links stands) 0)))))
+               :base (if (true? (born? the-seam)) :born :not-born)})))))))
