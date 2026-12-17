@@ -1,0 +1,96 @@
+
+================================================================
+ITEM 1 (RH2 4, 10d): a keyword the door lets in and Rama's writer cannot write
+================================================================
+  RH2 10d, 25,000-'?' keyword: chars=25001 utf8-bytes=75000 | door prepared?=true | declaration/check ok?=true | door's word={:lane #uuid "12478e63-c7ea-88e9-b17c-059d50978dcf", :act-id #uuid "7b7d6834-65af-81c3-91b6-8a3873488b99", :digest "d7c4301df04d0c965cdca82110442d650a43757008f2c96bd52f662b584accee"}
+  H4m ASCII 32,767 letters                             door: appends it
+  H4m ASCII 32,768 letters                             door: appends it
+  H4m ASCII 1,023 letters (1,024 bytes with the colon) door: appends it
+  H4m ASCII 1,024 letters (1,025 bytes with the colon) door: appends it
+  H4m 341 '?' (1,024 bytes with the colon)             door: appends it
+  H4m 342 '?' (1,027 bytes with the colon)             door: appends it
+
+================================================================
+ITEM 2 (RH2 1): the index's reads and the verdict
+================================================================
+
+================================================================
+P1: :folds and index-writes flipping lawful :taken acts to :refused :code
+================================================================
+  Sweeping k depth-7 leaves in :stands-on + 1 row write (checking exact read boundary 8192):
+    k=338 -> real=[:judged :taken] (reads=8128 why=null) | without-index-writes=[:judged :taken] (reads=8126)
+    k=339 -> real=[:judged :taken] (reads=8152 why=null) | without-index-writes=[:judged :taken] (reads=8150)
+    k=340 -> real=[:judged :taken] (reads=8176 why=null) | without-index-writes=[:judged :taken] (reads=8174)
+    k=341 -> real=[:judged [:refused :code]] (reads=7853 why=:reads-over-a-ceiling) | without-index-writes=[:judged [:refused :code]] (reads=7853)
+    k=342 -> real=[:judged [:refused :code]] (reads=7876 why=:reads-over-a-ceiling) | without-index-writes=[:judged [:refused :code]] (reads=7876)
+    k=343 -> real=[:judged [:refused :code]] (reads=7899 why=:reads-over-a-ceiling) | without-index-writes=[:judged [:refused :code]] (reads=7899)
+    k=344 -> real=[:judged [:refused :code]] (reads=7922 why=:reads-over-a-ceiling) | without-index-writes=[:judged [:refused :code]] (reads=7922)
+  [note] exact 1-row boundary fell between steps of 24 reads; fine-tuning with extra single-hop stands-on...
+    fine-tune 340*depth7 + 0*depth0 -> real=[:judged :taken] (reads=8176 why=null) | no-idx=[:judged :taken] (reads=8174)
+    fine-tune 340*depth7 + 1*depth0 -> real=[:judged :taken] (reads=8179 why=null) | no-idx=[:judged :taken] (reads=8177)
+    fine-tune 340*depth7 + 2*depth0 -> real=[:judged :taken] (reads=8182 why=null) | no-idx=[:judged :taken] (reads=8180)
+    fine-tune 340*depth7 + 3*depth0 -> real=[:judged :taken] (reads=8185 why=null) | no-idx=[:judged :taken] (reads=8183)
+    fine-tune 340*depth7 + 4*depth0 -> real=[:judged :taken] (reads=8188 why=null) | no-idx=[:judged :taken] (reads=8186)
+    fine-tune 340*depth7 + 5*depth0 -> real=[:judged :taken] (reads=8191 why=null) | no-idx=[:judged :taken] (reads=8189)
+    fine-tune 340*depth7 + 6*depth0 -> real=[:judged [:refused :code]] (reads=8188 why=:reads-over-a-ceiling) | no-idx=[:judged :taken] (reads=8192)
+  [BREAK CONFIRMED - LAW 14] index-writes ALONE flipped a lawful :taken act to :refused :code! (:tune 6)
+  [BREAK CONFIRMED - :folds CEILING] 310 depth-7 chains + 1024 rows: :judge returned :taken (reads=7450), then :folds flipped outcome to [:judged [:refused :code]] (why=:reads-over-a-ceiling)
+
+================================================================
+ITEM 3 (RH2 10): what is thrown past the seam
+================================================================
+
+================================================================
+P4: seam/settled calls (:copies edition) unguarded ? crashes worker instead of refusing
+================================================================
+  [BREAK CONFIRMED] Uncaught exception escaped seam/step from (:copies edition): clojure.lang.ExceptionInfo copies-boom
+  [BREAK CONFIRMED] P4b [:first [:x] nil] uncaught exception escaped seam/step: java.lang.NullPointerException Cannot invoke "java.lang.Number.doubleValue()" because "x" is null
+  P4b [:at-or-below [:x] nil] returned safely: [:judged [:refused :live]]
+   P4b [:at-or-below [:x] nil], as the module addresses it -> [:THREW java.lang.NullPointerException Cannot invoke "java.lang.Number.doubleValue()" because "x" is null]
+   H4m [:first [:x] 1.5] -> [:returned [:judged [:refused :live]]]
+   H4m [:last [:x] "2"] -> [:THREW java.lang.ClassCastException class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')]
+   H4m [:at-or-below [:x] 1e30] -> [:THREW java.lang.IllegalArgumentException Value out of range for long: 1.0E30]
+   H4m a read that is no vector, :entry -> [:THREW java.lang.UnsupportedOperationException nth not supported on this type: Keyword]
+   H4m a read of one part, [:entry] -> [:returned [:judged [:refused :live]]]
+   H4m the judge's notes are no map -> [:THREW java.lang.IllegalArgumentException find not supported on type: java.lang.Long]
+   H4m the judge's effects are a vector -> [:THREW java.lang.IllegalArgumentException Key must be integer]
+   H4m the judge answers a vector -> [:returned [:judged nil]]
+
+================================================================
+ITEM 5 (RH3 P1-2): the order of the index; RH2 P9 beside it
+================================================================
+
+================================================================
+P9: keys.clj & rows.clj key collision fuzzing
+================================================================
+  under-lane collisions across 82 keys: 0 nil
+  int/long/short/byte canonical equal?: true
+  stray-key clash: nil
+  rows/ends-of [:entity e] boundary bugs across special keywords: 0 nil
+
+(RH3's attacks 1 and 6 follow, from rh3_cases.clj)
+
+======================================================================
+ATTACK 1: Law 14 ? index-writes extra reads flip a taken act to :refused
+======================================================================
+Reads without index-writes: 16 | Reads with index-writes: 18
+At :reads ceiling = 16 :
+  WITHOUT index-writes: [:judged :taken] reads= 16
+  WITH    index-writes: [:judged [:refused :code]] why= :reads-over-a-ceiling reads= 12
+REAL default seam/ceilings (8192) probe at k=908: {:k 908, :no-idx-ans [:judged :taken], :no-idx-reads 8186, :with-idx-ans [:judged :taken], :with-idx-why nil, :with-idx-reads 8188}
+REAL default seam/ceilings (8192) EXACT HIT: {:k 908, :nrows 6, :no-idx-ans [:judged :taken], :no-idx-reads 8191, :with-idx-ans [:judged [:refused :code]], :with-idx-why :reads-over-a-ceiling, :with-idx-reads 8182}
+
+======================================================================
+ATTACK 6: record/rows.clj key ordering corruption (closing `]` = ASCII 93)
+======================================================================
+Index order of keys under :e -> [:user-1 :user/a :user1 :userA :user :user_ :usera]
+Expected text/text order     -> [:user :user-1 :user/a :user1 :userA :user_ :usera]
+  query/check [:range [:e :user] [:e :user/a]] -> :range-ends-out-of-order
+  query/check [:range [:e :user] [:e :user-1]] -> :range-ends-out-of-order
+  query/check [:range [:e :user] [:e :user1]] -> :range-ends-out-of-order
+  query/check [:range [:e :user] [:e :userA]] -> :range-ends-out-of-order
+  query/check [:range [:user] [:user/a]] -> :ACCEPTED
+  query/check [:range [:user] [:user-1]] -> :ACCEPTED
+  [:range [:e :user] [:e]]  returns keys: [:user :user_ :usera] (OMITS :user/a, :user-1, :user1, :userA!)
+  [:range [:e] [:e :user]]  returns keys: [:user-1 :user/a :user1 :userA :user] (INCLUDES :user/a, :user-1, :user1, :userA!)
+Tricky id-keyword roundtrip check:

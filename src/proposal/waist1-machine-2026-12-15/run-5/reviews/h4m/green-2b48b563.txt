@@ -1,0 +1,96 @@
+
+================================================================
+ITEM 1 (RH2 4, 10d): a keyword the door lets in and Rama's writer cannot write
+================================================================
+  RH2 10d, 25,000-'あ' keyword: chars=25001 utf8-bytes=75000 | door prepared?=false | declaration/check ok?=false | door's word={:ceiling :keyword-bytes, :could-not :fit-the-ceilings, :appended :nothing}
+  H4m ASCII 32,767 letters                             door: {:ceiling :keyword-bytes, :could-not :fit-the-ceilings, :appended :nothing}
+  H4m ASCII 32,768 letters                             door: {:ceiling :keyword-bytes, :could-not :fit-the-ceilings, :appended :nothing}
+  H4m ASCII 1,023 letters (1,024 bytes with the colon) door: appends it
+  H4m ASCII 1,024 letters (1,025 bytes with the colon) door: {:ceiling :keyword-bytes, :could-not :fit-the-ceilings, :appended :nothing}
+  H4m 341 'あ' (1,024 bytes with the colon)             door: appends it
+  H4m 342 'あ' (1,027 bytes with the colon)             door: {:ceiling :keyword-bytes, :could-not :fit-the-ceilings, :appended :nothing}
+
+================================================================
+ITEM 2 (RH2 1): the index's reads and the verdict
+================================================================
+
+================================================================
+P1: :folds and index-writes flipping lawful :taken acts to :refused :code
+================================================================
+  Sweeping k depth-7 leaves in :stands-on + 1 row write (checking exact read boundary 8192):
+    k=338 -> real=[:judged :taken] (reads=8126 why=null) | without-index-writes=[:judged :taken] (reads=8126)
+    k=339 -> real=[:judged :taken] (reads=8150 why=null) | without-index-writes=[:judged :taken] (reads=8150)
+    k=340 -> real=[:judged :taken] (reads=8174 why=null) | without-index-writes=[:judged :taken] (reads=8174)
+    k=341 -> real=[:judged [:refused :code]] (reads=7853 why=:reads-over-a-ceiling) | without-index-writes=[:judged [:refused :code]] (reads=7853)
+    k=342 -> real=[:judged [:refused :code]] (reads=7876 why=:reads-over-a-ceiling) | without-index-writes=[:judged [:refused :code]] (reads=7876)
+    k=343 -> real=[:judged [:refused :code]] (reads=7899 why=:reads-over-a-ceiling) | without-index-writes=[:judged [:refused :code]] (reads=7899)
+    k=344 -> real=[:judged [:refused :code]] (reads=7922 why=:reads-over-a-ceiling) | without-index-writes=[:judged [:refused :code]] (reads=7922)
+  [note] exact 1-row boundary fell between steps of 24 reads; fine-tuning with extra single-hop stands-on...
+    fine-tune 340*depth7 + 0*depth0 -> real=[:judged :taken] (reads=8174 why=null) | no-idx=[:judged :taken] (reads=8174)
+    fine-tune 340*depth7 + 1*depth0 -> real=[:judged :taken] (reads=8177 why=null) | no-idx=[:judged :taken] (reads=8177)
+    fine-tune 340*depth7 + 2*depth0 -> real=[:judged :taken] (reads=8180 why=null) | no-idx=[:judged :taken] (reads=8180)
+    fine-tune 340*depth7 + 3*depth0 -> real=[:judged :taken] (reads=8183 why=null) | no-idx=[:judged :taken] (reads=8183)
+    fine-tune 340*depth7 + 4*depth0 -> real=[:judged :taken] (reads=8186 why=null) | no-idx=[:judged :taken] (reads=8186)
+    fine-tune 340*depth7 + 5*depth0 -> real=[:judged :taken] (reads=8189 why=null) | no-idx=[:judged :taken] (reads=8189)
+    fine-tune 340*depth7 + 6*depth0 -> real=[:judged :taken] (reads=8192 why=null) | no-idx=[:judged :taken] (reads=8192)
+    fine-tune 340*depth7 + 7*depth0 -> real=[:judged [:refused :code]] (reads=8191 why=:reads-over-a-ceiling) | no-idx=[:judged [:refused :code]] (reads=8191)
+  [BREAK CONFIRMED - :folds CEILING] 310 depth-7 chains + 1024 rows: :judge returned :taken (reads=7450), then :folds flipped outcome to [:judged [:refused :code]] (why=:reads-over-a-ceiling)
+
+================================================================
+ITEM 3 (RH2 10): what is thrown past the seam
+================================================================
+
+================================================================
+P4: seam/settled calls (:copies edition) unguarded — crashes worker instead of refusing
+================================================================
+  Returned safely: [:judged [:refused :code]]
+  P4b [:first [:x] nil] returned safely: [:judged [:refused :code]]
+  P4b [:at-or-below [:x] nil] returned safely: [:judged [:refused :code]]
+   P4b [:at-or-below [:x] nil], as the module addresses it -> [:returned [:judged [:refused :code]]]
+   H4m [:first [:x] 1.5] -> [:returned [:judged [:refused :code]]]
+   H4m [:last [:x] "2"] -> [:returned [:judged [:refused :code]]]
+   H4m [:at-or-below [:x] 1e30] -> [:returned [:judged [:refused :code]]]
+   H4m a read that is no vector, :entry -> [:returned [:judged [:refused :code]]]
+   H4m a read of one part, [:entry] -> [:returned [:judged [:refused :live]]]
+   H4m the judge's notes are no map -> [:returned [:judged [:refused :code]]]
+   H4m the judge's effects are a vector -> [:returned [:judged [:refused :code]]]
+   H4m the judge answers a vector -> [:returned [:judged [:refused :code]]]
+
+================================================================
+ITEM 5 (RH3 P1-2): the order of the index; RH2 P9 beside it
+================================================================
+
+================================================================
+P9: keys.clj & rows.clj key collision fuzzing
+================================================================
+  under-lane collisions across 82 keys: 0 nil
+  int/long/short/byte canonical equal?: true
+  stray-key clash: nil
+  rows/ends-of [:entity e] boundary bugs across special keywords: 0 nil
+
+(RH3's attacks 1 and 6 follow, from rh3_cases.clj)
+
+======================================================================
+ATTACK 1: Law 14 — index-writes extra reads flip a taken act to :refused
+======================================================================
+Reads without index-writes: 16 | Reads with index-writes: 16
+At :reads ceiling = 16 :
+  WITHOUT index-writes: [:judged :taken] reads= 16
+  WITH    index-writes: [:judged :taken] why= nil reads= 16
+REAL default seam/ceilings (8192) probe at k=908: {:k 908, :no-idx-ans [:judged :taken], :no-idx-reads 8186, :with-idx-ans [:judged :taken], :with-idx-why nil, :with-idx-reads 8186}
+REAL default seam/ceilings (8192) EXACT HIT: nil
+
+======================================================================
+ATTACK 6: record/rows.clj key ordering corruption (closing `]` = ASCII 93)
+======================================================================
+Index order of keys under :e -> [:user :user-1 :user/a :user1 :userA :user_ :usera]
+Expected text/text order     -> [:user :user-1 :user/a :user1 :userA :user_ :usera]
+  query/check [:range [:e :user] [:e :user/a]] -> :ACCEPTED
+  query/check [:range [:e :user] [:e :user-1]] -> :ACCEPTED
+  query/check [:range [:e :user] [:e :user1]] -> :ACCEPTED
+  query/check [:range [:e :user] [:e :userA]] -> :ACCEPTED
+  query/check [:range [:user] [:user/a]] -> :ACCEPTED
+  query/check [:range [:user] [:user-1]] -> :ACCEPTED
+  [:range [:e :user] [:e]]  returns keys: [:user :user-1 :user/a :user1 :userA :user_ :usera] (OMITS :user/a, :user-1, :user1, :userA!)
+  [:range [:e] [:e :user]]  returns keys: [:user] (INCLUDES :user/a, :user-1, :user1, :userA!)
+Tricky id-keyword roundtrip check:

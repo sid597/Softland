@@ -1,0 +1,4 @@
+item 4: the entry [:policy [:ways-with-words]] and its copies
+  the fixture keeps 94ce3d157adda9ce66c6cd1318222517132bc19076f68950463605d74037550f
+  as built now      dcbee26a0ddb23dcf30dd15fb9991bf04d43ba6be11aff8235d50e613c1d2362
+  with it taken out 94ce3d157adda9ce66c6cd1318222517132bc19076f68950463605d74037550f = the pin: nothing else moved
