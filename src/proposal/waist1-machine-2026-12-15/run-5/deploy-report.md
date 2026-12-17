@@ -337,3 +337,259 @@ that name and its first run failed; the run in the logs is the one after.
 Nothing of it is needed once this is read; deleting it is yours. No container
 and no process of this session runs. `NOW.md` was not touched, since nothing
 was committed outside `path2/deploy`.
+
+---
+
+## D1m
+
+Model: Gemini 4 Neon (`gemini-4-neon`), 17 December 2026, on branch
+`path2/deploy` from `3c5710ca` (against `RD1` at `origin/cloud/rd1`,
+`25a256dc`, and `R5/ACT-1-CUT.md`). Every red and green log, helper script and
+node folder is kept under
+`/mnt/data/projects/research/softland/deploy-rehearsal/d1m/`. Every step that
+loaded the machine ran behind `cluster.lock` inside isolated containers; every
+container started in this session was stopped by ID.
+
+### The six mends, red and green
+
+1. **A root reaches its own cluster and no other (`RD1` 1).**
+   - **Red** (`d1m/red/item1-red-rd1-probe.log`): unedited
+     `rd1_probe_store_node.sh` in a loopback-only `ubuntu:24.04` container
+     showed Probe 1A (`store-node up` exited `0` and ran conductor/supervisor
+     against foreign listeners on ports 2000/1973) and Probe 1B (`destroy` on a
+     never-started root destroyed `softland.store.module/Store` on
+     `localhost:1973`).
+   - **Mend** (`bin/store-node`): exact argv matching in `/proc/*/cmdline`
+     (`pids()`, immune to regex injection, prefix collisions and shell
+     self-matching); `/proc/net/tcp{,6}` + `/proc/*/fd` socket-inode ownership
+     checks (`port_in_use`, `owns_port`); `up` refuses before starting any
+     daemon if ports 2000, 1973 or 8888 are held by another process and waits
+     until this root's own daemons own ports 2000 and 1973; `launch`, `update`,
+     `destroy`, `stop`, `backup`, `copy` and `put-back` all require
+     `need_own_conductor`; added `force-stop` (ends only this root's processes,
+     supervisor first, without speaking to `localhost:1973`); updated Steps 5,
+     9 and 11 in `deploy-steps.md` with explicit stop-before-second-root order.
+   - **Green** (`d1m/green/item1-green-probes.log`,
+     `d1m/green/item1-4-5-green-real-cluster.log`): unedited
+     `rd1_probe_store_node.sh` Probes 1A & 1B both refuse (`exit 1`, 0 calls to
+     `rama`); extra probe verifies all 7 commands refuse even with a fake
+     non-owning conductor and `force-stop` leaves prefix-similar roots
+     untouched; on a real 32-task cluster (`green-45-a` / `green-45-b`), a
+     second root is refused on `up`, `destroy`, `stop`, `copy` and `put-back`
+     while `green-45-a` runs, and `green-45-a force-stop` frees ports cleanly
+     so `green-45-b up` succeeds.
+
+2. **A copy says what it holds, and `put-back` holds it to that (`RD1` 2 & first
+   half of 5).**
+   - **Red** (`d1m/red/item2-red-rd1-probe.log`): unedited
+     `rd1_probe_depots_copy.clj` reproduced all six breaks (Probes A–F):
+     nonexistent folder exited `0`, missing prefix chunk restored silently,
+     torn Day-2 incremental copy restored streaming ahead of base, partial
+     empty check mutated `*microbatch-depot` before rejecting non-empty
+     `*streaming-depot`, copying a 1-part cluster into a 2-part folder stitched
+     a Frankenstein mix, and `.DS_Store` created a phantom empty partition.
+   - **Mend** (`src-store/softland/store/depots_copy.clj`): framed chunk files
+     (`SLDC0001` magic + internal header `{:format :store-id :module :depot
+     :partition :from}` + length-prefixed `[offset thing]` records + trailer
+     `{:to :count}`), written via `.part` + `fsync` + atomic move;
+     `manifest.edn` written last via `.tmp` + `fsync` + atomic move + dir
+     `fsync` only after both `*streaming-depot` and `*microbatch-depot` finish,
+     holding store identity, partition counts, start/end offsets, anchor/tail
+     record digests, and every file's size and SHA-256; `copy!` refuses another
+     store's folder before writing anything; `put-back!` calls `verify-copy!`
+     and checks both target depots empty across all partitions before appending
+     anything; Step 8 in `deploy-steps.md` uses a shared `flock` and two-step
+     `rsync` (chunk files first, `manifest.edn` last, no `--delete`).
+   - **Green** (`d1m/green/item2-green-probes.log`): unedited
+     `rd1_probe_depots_copy.clj` immediately throws at Probe A
+     (`:copy-folder-missing`); exhaustive runner (`green2_probe_depots_copy.clj`)
+     passes 22/22 checks (Probes A–F individually, failed initial copy with no
+     manifest, torn Day-2 restoring only consistent Day-1 + Day-3 recovery,
+     same-partition-count foreign store rejected, missing file, truncated file,
+     1-byte trailer flip, 1-byte payload flip -> `:file-digest-mismatch`,
+     missing partition dir, wrong first-file offset, foreign file even with
+     tampered manifest, and extra unlisted foreign chunk file).
+
+3. **A copy of large acts (`RD1` 3).**
+   - **Red** (`d1m/red/item3-red-large-acts.log`,
+     `d1m/red/item3-red-worker-oom-trace.log`): a real 32-task node
+     (`d1m/nodes/red-large`) holding 160 × 16 MiB incompressible acts
+     (16 rows × 1 MB each, near `:value-bytes` 1 MiB and `:act-bytes` 18 MiB;
+     2.56 GiB raw across all 32 partitions) crashed unmodified `depots-copy
+     copy` under `-Xmx2g` (`EXIT=1`, `CallbackException`) and OOM-killed the
+     live worker inside `depot_partition_read_range`
+     (`java.lang.OutOfMemoryError: Java heap space`).
+   - **Mend** (`src-store/softland/store/depots_copy.clj`,
+     `ops/store-worker.yaml`): bounded fixed thread pool
+     (`max-concurrent-partitions = 2`), adaptive byte-bounded reads starting at
+     1 record (`target-read-bytes = 512 KiB`, `max-read-count = 8`), streaming
+     record-by-record framed chunk writes (`max-file-bytes = 16 MiB`, never
+     materializing a chunk in heap), and streaming record-by-record verification
+     and `put-back!` (never thawing whole files). Also set
+     `replication.replog.recency.cache.size: 4` in `ops/store-worker.yaml` (see
+     "Changes beyond this page" below).
+   - **Green** (`d1m/green/item3-green-large-acts-attempt1.log`,
+     `d1m/green/item3-green-large-acts.log`): on the exact same `red-large`
+     node, mended `bin/store-node ... copy` (`-Xss2m -Xmx2g`) copied all 192
+     streaming + 27 microbatch things (2.4 GiB on disk across 96 chunk files of
+     16–31 MiB) in 9,972 ms (`EXIT=0`, 0 worker OOMs); mended
+     `bin/store-node ... put-back` (`-Xss2m -Xmx2g`) restored all 2.4 GiB into
+     empty `green-3-full` in 30,516 ms (`EXIT=0`, 0 worker OOMs), with 160/160
+     16 MiB acts immediately `:accepted` and all 32 tasks at `:base-point 25`.
+     (Note: restoring 2.56 GiB of large acts needed a 20 GiB container because
+     RocksDB native write buffers grew worker RSS to 9,241 MiB; see findings
+     below.)
+
+4. **`put-back` is done when the store has judged what was put back (`RD1` 5,
+   second half).**
+   - **Red** (`d1m/red/item4-red-put-back-early.log`): on a base-heavy store
+     (227 base acts, 16 lanes / 32 lane acts), unmodified `put-back!` exited
+     `0` in 2,451 ms while `answer-by-act-id` was still `nil` for the last base
+     act and all 16/16 lanes, and `door-read :base-point` was still `72`
+     instead of `125`.
+   - **Mend** (`src-store/softland/store/depots_copy.clj`, `deploy-steps.md`):
+     `put-back!` appends `*microbatch-depot`, polls
+     `rama/microbatch-depot-info` until every partition's processed offset
+     reaches the appended end, checks the last non-stray base act's answer and
+     that `door-read :base-point` has converged across all tasks; only then
+     appends `*streaming-depot` (using `:ack` on strays and each partition's
+     last record), polls `answer-by-act-id` for every lane's last non-stray
+     act, and verifies `$$streaming-waiting` and `$$streaming-waiting-lanes`
+     are empty on every task, failing non-zero on timeout. Step 9 lets no
+     writer in before `put-back` exits `0`.
+   - **Green** (`d1m/green/item1-4-5-green-real-cluster.log`,
+     `d1m/green/item4-green-negative-waiting.log`): on the same base-heavy
+     store (227 base acts, 17 lanes), immediately on `put-back!` return
+     (3,705 ms): last base act answered (`true`), `0 / 17` lanes unanswered,
+     all tasks converged at `:base-point 125`, and `node-hand hold` `HELD`. On
+     an IPC negative test with an act stamped ahead of base (`:base-point 999`),
+     `put-back!` refused to finish and exited non-zero
+     (`:streaming-gate-not-caught-up`).
+
+5. **The worker's stack (`RD1` 8).**
+   - **Red** (`d1m/red/item5-red-worker-stack.log`): worker launched with
+     `3c5710ca`'s `ops/store-worker.yaml` had `ThreadStackSize = 1024` KiB
+     (JVM default 1 MiB, no `-Xss`) and Step 8 named no `-Xss` for
+     `depots-copy`.
+   - **Mend** (`ops/store-worker.yaml`, `bin/store-node`, `deploy-steps.md`):
+     set `-Xss2m` in `worker.child.opts` (`"-Xmx2048m -Xss2m"`) and in
+     `bin/store-node`'s `copy`/`put-back` JVM (`-Xss2m -Xmx2g`).
+   - **Green** (`d1m/green/item1-4-5-green-real-cluster.log`): `jcmd VM.flags`
+     verified `ThreadStackSize = 2048 {command line}` (`-Xss2m`); the deepest
+     acts the door lets in (256 nested sets, 256 nested maps, 256 nested
+     vectors -> `:accepted`; 257 nested sets at door depth ceiling 260 ->
+     `:refused :malformed`) were sent through the real node, held, copied via
+     `bin/store-node ... copy` (`-Xss2m`), put back via `put-back!` (`-Xss2m`),
+     and held to the pure step (`HELD`, no difference).
+
+6. **The steps run on a new machine (`RD1` 4).**
+   - **Bare image chosen:** Ubuntu 24.04 LTS (`ubuntu:24.04`,
+     `sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18`),
+     with no `.m2`, no Clojure CLI, and no git repo mounted.
+   - **Red** (`d1m/red/item6-red-bare-ubuntu.log`,
+     `d1m/red/item6-red-fd-limit.log`): following `3c5710ca`'s Step 1 omitted
+     `rama-1.6.0.zip` (`store-node install` exited 2); after supplying the zip
+     under Ubuntu 24.04's default `nofile=1024:4096`, OpenJDK bumped soft to
+     4096 so empty launch barely passed (3,170 FDs), 4,096 acts reached 3,335
+     FDs, and the **very first module update crashed with
+     `org.rocksdb.RocksDBException: Too many open files`** and wedged the
+     cluster in `UPDATE_FLUSH_FALLING`; Step 8/9 commands had placeholders with
+     no `clojure` or `.m2`.
+   - **Mend** (`bin/store-node`, `R5/deploy-steps.md`): Step 0 lists exact apt
+     packages (`openjdk-21-jre-headless python3 unzip procps rsync coreutils
+     util-linux gawk`) and raises `nofile` to `65536`
+     (`/etc/security/limits.d/99-softland.conf` and `LimitNOFILE=65536`);
+     `bin/store-node up` enforces `ulimit -Hn >= 65536` and raises soft to
+     `65536`; Step 1 lists `rama-1.6.0.zip`; Steps 8 and 9 run via
+     `bin/store-node <root> copy` and `bin/store-node <root> put-back` against
+     `target/softland-modules.jar:<root>/release/rama.jar:<root>/release/lib/*`
+     with no placeholders. Also updated Step 4's unlogged status numbers,
+     Step 9's task-count claim (power of two; 32 and down to 16 run), and
+     Step 10's `SecondRun` task-count warning.
+   - **Green** (`d1m/green/item6-green-bare-ubuntu.log`): every step from bare
+     `ubuntu:24.04` (`nofile=65536`, no `.m2`, no `clojure`, no repo, only the
+     4 Step-1 files) ran cold to `BARE_WALK_EXIT=0`: `install` + `up` (26 s),
+     `launch` (27 s), `status`, 1,092 real acts across all 32 tasks, `update`
+     (42 s; measured open FDs: **3,170** worker / **3,816** total at launch,
+     **3,309** / **3,955** after acts, **4,933** single-worker peak / **8,750**
+     total Rama peak during update), `flock` + `copy` + two-step `rsync` (6 s),
+     clean `stop` (6 s), full `install` + `up` + `launch` + `put-back` from the
+     off-machine copy into `/srv/node-2` (74 s total, 8,675 ms `put-back`),
+     64/64 restored lanes verified `:accepted` + a new act accepted on top,
+     whole-node `backup` (45 s), and clean `stop` (6 s).
+
+### Changes beyond this page
+
+- **`replication.replog.recency.cache.size: 4` in `ops/store-worker.yaml`:**
+  Not in D1m's six items, but Item 3's `put-back` of 160 × 16 MiB ceiling acts
+  could not be shown without it. Rama's default (`500` replog entries per task
+  thread = 1,000 cached in heap) OOM-killed the `-Xmx2048m` worker after ~40
+  consecutive 16 MiB acts during both live writes (`d1m/red/item3-red-large-acts.log`)
+  and `put-back` (`d1m/green/item3-green-large-acts-attempt1.log`). Setting `4`
+  (on a 1-node `replicationFactor=1` cluster no follower reads this cache)
+  eliminated the worker JVM OOM completely (`d1m/green/item3-green-large-acts.log`).
+- **`bin/store-node` `copy` / `put-back` subcommands, exact `pids()`, exact
+  `one_supervisor == "1"`, and `ulimit -Hn >= 65536` guard:** added alongside
+  Items 1, 5 and 6 so that `copy`/`put-back` share root-isolation, `-Xss2m`,
+  and placeholder-free release classpath, and `up` fails fast on default
+  Ubuntu `nofile=4096`.
+- **`test-store/softland/store/node_hand.clj` (`copy-in-the-wrong-order`):**
+  updated to call the new 4-arity options map `{:in-order [base lanes]
+  :between-depots #(Thread/sleep 5000)}` because `copy!` now refuses 1-depot
+  partial copies.
+
+### Chosen for someone who runs Softland
+
+Each is a default in code or config and theirs to change:
+
+- `STORE_NODE_MIN_NOFILE` = `65536` (`bin/store-node`); raised in
+  `/etc/security/limits.d/99-softland.conf` and systemd `LimitNOFILE`.
+- `worker.child.opts: "-Xmx2048m -Xss2m"`, `worker.max.direct.memory.size:
+  "1536m"`, `replication.replog.recency.cache.size: 4` (`ops/store-worker.yaml`;
+  raise the replog cache when adding replicas).
+- `depots_copy.clj` bounds: `max-concurrent-partitions = 2`,
+  `target-read-bytes = 512 KiB`, `max-read-count = 8`, `max-file-bytes = 16 MiB`,
+  `STORE_PUT_BACK_WAIT_MS` = `1800000` (30 min); chunk format `SLDC0001` with
+  `manifest.edn` committed last.
+- `bin/store-node <root> copy` and `put-back` JVM flags: `-Xss2m -Xmx2g`,
+  client logs routed to `<root>/release/logs/depots-copy.log`.
+
+### What D2 must run again
+
+- Everything listed in D1's "What D2 runs again" (after merging `path2/module`
+  with `H4m`, `path2/callers`, and `path2/deploy`), plus:
+- **Store + Auth + Runtime (`serve`) together under real load, updates, and
+  large acts**, recording cgroup peak RSS and open FDs (Auth adds 7 × 32 = 224
+  RocksDB instances on top of Store's 480) to give Sid the final machine size
+  (16 GB + swap vs 32 GB) and check whether `pstate.rocksdb.options.builder`
+  should cap RocksDB's shared write-buffer / block-cache footprint.
+- **One act at each of the door's ceilings** on the merged `H4m` store through
+  a real node (including the 1,024-byte keyword ceiling from `H4m`, not present
+  in `b19682b1`).
+- **Auth's own direct-memory overrides and backup/restore story**, systemd
+  units with `LimitNOFILE=65536` and reboot test, and the `flock` + two-step
+  `rsync` off-machine timer.
+
+### Found and not mended, sorted by `ACT-1-CUT.md`
+
+- **RocksDB native memory on 32 tasks × 15 tables under sustained large acts**
+  (`d1m/green/item3-exp-replog4-depotcache1.log`,
+  `d1m/green/item3-green-large-acts.log`): restoring 160 × 16 MiB acts (2.56
+  GiB) grew one Store worker's resident memory to **9,241 MiB (9.0 GiB)** via
+  RocksDB C++ write buffers across the 480 DB instances, triggering a Linux
+  cgroup OOM kill in a 12 GiB container with no swap (succeeded cleanly in a
+  20 GiB container with 0 Java OOMs). **Meets Tests 2 and 5** (worker kill /
+  machine sizing with no swap); not mended here because machine sizing, swap
+  and RocksDB tuning with Store + Auth + Runtime belong to `D2` (and Sid's
+  machine-size call).
+- **In `b19682b1`, a newly added `:sign-in-way` in `:base` was not visible to
+  a lane until the following base point** (observed while writing
+  `bare_smoke.clj`; already mended on `path2/module` in `H4a`, not touched
+  here — **resolved on merge**).
+- **Intentionally left for after Act 1 per `ACT-1-CUT.md` ("Not here"):**
+  `RD1` 6 (`store-node` `before` probe false-success, rotated-log `stop`,
+  `backup` trap on copy failure, numeric `need_memory` check), `RD1` 9 guard in
+  `second_run.clj`, `RD1` 10 D1 report numbers (D1's prose above was left
+  untouched), `RD1` 11 (`node-hand` gaps and smaller faults), and systemd
+  reboot supervision.
+
