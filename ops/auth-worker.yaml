@@ -1,0 +1,15 @@
+# What each worker of the Auth module (`softland.auth.module/Auth`) is started
+# with. Given with --configOverrides at launch and again at every update, since
+# an update does not inherit overrides.
+#
+# Auth has 7 PStates x 32 tasks = 224 RocksDB instances (~224 MiB direct memory
+# at rest, ~450 MiB during a live update — right under Rama's 500 MB default).
+# 1024m gives >2x headroom; it is a limit, not a reservation.
+#
+# SoftlandRocksDBOptionsBuilder adds a shared WriteBufferManager across all 224
+# RocksDB instances (128 MiB write buffers + 128 MiB block cache) while keeping
+# Rama 1.6.0's two-level partitioned index and bloom filters.
+worker.child.opts: "-Xmx1024m -Xss2m -Dsoftland.rocksdb.block.cache.mb=128 -Dsoftland.rocksdb.write.buffer.mb=128 -Dsoftland.rocksdb.per.db.write.buffer.mb=8"
+worker.max.direct.memory.size: "1024m"
+replication.replog.recency.cache.size: 16
+pstate.rocksdb.options.builder: "softland.deploy.SoftlandRocksDBOptionsBuilder"

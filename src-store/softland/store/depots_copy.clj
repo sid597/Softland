@@ -1,8 +1,9 @@
 (ns softland.store.depots-copy
-  "The store's two depots written into files while the store runs, and put
-  back into a store that is empty. It requires Rama's client and nothing of
-  the gates. Every table is a function of the two depots and the code (law
-  4), so the files are a whole copy of the store.
+  "The store's two depots (and Auth's four depots) written into files while
+  the modules run, and put back into empty modules. It requires Rama's client
+  and nothing of the gates. Every Store table is a function of the two depots
+  and the code (law 4), and Auth's stream topology has no wall clock (every
+  timestamp is on the event record), so the depot files are a whole copy.
 
   Each chunk file holds a framed stream of one partition's records (magic
   `SLDC0001`, a header naming the store, depot, partition and starting offset,
@@ -18,18 +19,20 @@
   same folder checks that it is of the same store and writes only what came
   since.
 
-  The order of the two reads is what makes a copy whole. A lane's act names
-  the base point that its door saw, and that point came of an act that the
-  base's depot held before. So the ends of the lanes' depot are taken first
-  and the base's after them: every point that a copied act names is in the
-  copy, and `manifest.edn` is written only when both reads have finished.
+  Store order: the ends of `*streaming-depot` are taken first and
+  `*microbatch-depot` after them, so every base point a copied lane act names
+  is in the copy. `put-back!` verifies everything and both depots empty,
+  appends `*microbatch-depot` and waits for `microbatch-gate` + `$$copy`
+  convergence, then appends `*streaming-depot` and waits for `streaming-gate`
+  with nothing left waiting.
 
-  `put-back!` verifies the folder, `manifest.edn`, every partition, every
-  file's size, digest and header, and that both target depots are empty,
-  before appending anything. It appends the base's depot first, waits until
-  `microbatch-gate` has processed every offset and propagated `$$copy`, then
-  appends the lanes' depot and waits until `streaming-gate` has judged every
-  lane and nothing waits on any task."
+  Auth order: `copy-auth!` reads Auth's four depots in reverse causal order
+  (`*root-events`, `*asks`, `*enters`, `*invites`). `put-back-auth!` verifies
+  everything and all four target depots empty, then replays records via a
+  streaming k-way merge ordered by monotone per-partition `:at` and causal
+  event rank with `:ack` on every record so cross-depot causal chains
+  (invite -> enter -> root-events <-> asks -> take-back/unlink) rebuild
+  identical Auth PStates."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -38,6 +41,7 @@
             [com.rpl.rama.test :as rtest]
             [softland.store.door.additions :as additions]
             [softland.store.door.declaration :as declaration]
+            [softland.store.record.keys :as rkeys]
             [taoensso.nippy :as nippy])
   (:import [com.rpl.rama.cluster ClusterManagerBase]
            [java.io BufferedInputStream BufferedOutputStream DataInputStream
@@ -46,11 +50,18 @@
            [java.nio.charset StandardCharsets]
            [java.nio.file CopyOption Files StandardCopyOption StandardOpenOption]
            [java.security DigestInputStream DigestOutputStream MessageDigest]
-           [java.util Arrays UUID]
+           [java.util Arrays Comparator PriorityQueue UUID]
            [java.util.concurrent ConcurrentHashMap Executors Future]
            [java.util.concurrent.atomic AtomicReference]))
 
 (def depots "The lanes' depot, then the base's." ["*streaming-depot" "*microbatch-depot"])
+
+(def auth-depots
+  "Auth's four depots in reverse causal order for live copy."
+  ["*root-events" "*asks" "*enters" "*invites"])
+
+(def store-module-name "softland.store.module/Store")
+(def auth-module-name "softland.auth.module/Auth")
 
 (def ^:private format-version 1)
 (def ^:private manifest-name "manifest.edn")
@@ -398,87 +409,91 @@
 
 ;; -------------------------------------------------------------- verification
 
-(defn- check-manifest-structure! [^File dir manifest expected-module]
-  (let [store-info (:store manifest)
-        mod-name (:module store-info)]
-    (when (and expected-module (not= expected-module mod-name))
-      (throw (ex-info "copy is of another store module"
-                      {:reason :copy-of-another-store
-                       :expected expected-module :actual mod-name})))
-    (doseq [depot-name depots]
-      (let [dinfo (get-in manifest [:depots depot-name])
-            declared-n (get-in store-info [:partitions depot-name])]
-        (when-not (map? dinfo)
-          (throw (ex-info "manifest.edn is missing a required depot"
-                          {:reason :depot-missing :depot depot-name})))
-        (let [n (:num-partitions dinfo)
-              parts (:partitions dinfo)]
-          (when-not (and (int? n) (pos? (long n)) (= n declared-n) (map? parts))
-            (throw (ex-info "manifest.edn has invalid partition metadata"
-                            {:reason :manifest-malformed :depot depot-name})))
-          ;; Refuse extra numeric partition directories from another store
-          (let [ddir (depot-dir dir depot-name)]
-            (when-not (.isDirectory ddir)
-              (throw (ex-info "depot directory is missing"
-                              {:reason :partition-missing :depot depot-name :dir (str ddir)})))
-            (doseq [^File child (.listFiles ddir)
-                    :when (.isDirectory child)
-                    :let [nm (.getName child)]
-                    :when (re-matches #"\d+" nm)
-                    :let [idx (parse-long nm)]
-                    :when (>= idx (long n))]
-              (throw (ex-info "copy folder contains an extra partition directory not in manifest.edn"
-                              {:reason :file-of-another-store :depot depot-name :partition idx :dir (str child)}))))
-          ;; Check every declared partition 0..(n-1)
-          (doseq [p (range n)]
-            (let [pinfo (get parts p)]
-              (when-not (map? pinfo)
-                (throw (ex-info "manifest.edn is missing a partition"
-                                {:reason :partition-missing :depot depot-name :partition p})))
-              (let [pdir (folder dir depot-name p)]
-                (when-not (.isDirectory pdir)
-                  (throw (ex-info "partition directory is missing on disk"
-                                  {:reason :partition-missing :depot depot-name :partition p :dir (str pdir)})))
-                (let [{:keys [start end files]} pinfo]
-                  (when-not (and (int? start) (int? end) (<= 0 (long start) (long end)) (sequential? files))
-                    (throw (ex-info "partition offsets in manifest.edn are malformed"
-                                    {:reason :manifest-malformed :depot depot-name :partition p})))
-                  (if (= (long start) (long end))
-                    (when (seq files)
-                      (throw (ex-info "empty partition lists files in manifest.edn"
-                                      {:reason :manifest-malformed :depot depot-name :partition p})))
-                    (do
-                      (when (empty? files)
-                        (throw (ex-info "non-empty partition has no files in manifest.edn"
-                                        {:reason :file-missing :depot depot-name :partition p})))
-                      (when-not (= (long start) (long (:from (first files))))
-                        (throw (ex-info "first file does not begin at the partition's start offset"
-                                        {:reason :first-file-offset-mismatch :depot depot-name :partition p
-                                         :expected start :actual (:from (first files))})))
-                      (doseq [[a b] (partition 2 1 files)
-                              :when (not= (long (:to a)) (long (:from b)))]
-                        (throw (ex-info "the copy has a hole between chunk files"
-                                        {:reason :copy-has-a-hole :depot depot-name :partition p
-                                         :between [(:name a) (:name b)]})))
-                      (when-not (= (long end) (long (:to (last files))))
-                        (throw (ex-info "last file does not reach the partition's end offset"
-                                        {:reason :last-file-offset-mismatch :depot depot-name :partition p
-                                         :expected end :actual (:to (last files))}))))))))))))
-    manifest))
+(defn- check-manifest-structure!
+  ([^File dir manifest expected-module]
+   (check-manifest-structure! dir manifest expected-module depots))
+  ([^File dir manifest expected-module expected-depots]
+   (let [store-info (:store manifest)
+         mod-name (:module store-info)]
+     (when (and expected-module (not= expected-module mod-name))
+       (throw (ex-info "copy is of another store module"
+                       {:reason :copy-of-another-store
+                        :expected expected-module :actual mod-name})))
+     (doseq [depot-name expected-depots]
+       (let [dinfo (get-in manifest [:depots depot-name])
+             declared-n (get-in store-info [:partitions depot-name])]
+         (when-not (map? dinfo)
+           (throw (ex-info "manifest.edn is missing a required depot"
+                           {:reason :depot-missing :depot depot-name})))
+         (let [n (:num-partitions dinfo)
+               parts (:partitions dinfo)]
+           (when-not (and (int? n) (pos? (long n)) (= n declared-n) (map? parts))
+             (throw (ex-info "manifest.edn has invalid partition metadata"
+                             {:reason :manifest-malformed :depot depot-name})))
+           ;; Refuse extra numeric partition directories from another store
+           (let [ddir (depot-dir dir depot-name)]
+             (when-not (.isDirectory ddir)
+               (throw (ex-info "depot directory is missing"
+                               {:reason :partition-missing :depot depot-name :dir (str ddir)})))
+             (doseq [^File child (.listFiles ddir)
+                     :when (.isDirectory child)
+                     :let [nm (.getName child)]
+                     :when (re-matches #"\d+" nm)
+                     :let [idx (parse-long nm)]
+                     :when (>= idx (long n))]
+               (throw (ex-info "copy folder contains an extra partition directory not in manifest.edn"
+                               {:reason :file-of-another-store :depot depot-name :partition idx :dir (str child)}))))
+           ;; Check every declared partition 0..(n-1)
+           (doseq [p (range n)]
+             (let [pinfo (get parts p)]
+               (when-not (map? pinfo)
+                 (throw (ex-info "manifest.edn is missing a partition"
+                                 {:reason :partition-missing :depot depot-name :partition p})))
+               (let [pdir (folder dir depot-name p)]
+                 (when-not (.isDirectory pdir)
+                   (throw (ex-info "partition directory is missing on disk"
+                                   {:reason :partition-missing :depot depot-name :partition p :dir (str pdir)})))
+                 (let [{:keys [start end files]} pinfo]
+                   (when-not (and (int? start) (int? end) (<= 0 (long start) (long end)) (sequential? files))
+                     (throw (ex-info "partition offsets in manifest.edn are malformed"
+                                     {:reason :manifest-malformed :depot depot-name :partition p})))
+                   (if (= (long start) (long end))
+                     (when (seq files)
+                       (throw (ex-info "empty partition lists files in manifest.edn"
+                                       {:reason :manifest-malformed :depot depot-name :partition p})))
+                     (do
+                       (when (empty? files)
+                         (throw (ex-info "non-empty partition has no files in manifest.edn"
+                                         {:reason :file-missing :depot depot-name :partition p})))
+                       (when-not (= (long start) (long (:from (first files))))
+                         (throw (ex-info "first file does not begin at the partition's start offset"
+                                         {:reason :first-file-offset-mismatch :depot depot-name :partition p
+                                          :expected start :actual (:from (first files))})))
+                       (doseq [[a b] (partition 2 1 files)
+                               :when (not= (long (:to a)) (long (:from b)))]
+                         (throw (ex-info "the copy has a hole between chunk files"
+                                         {:reason :copy-has-a-hole :depot depot-name :partition p
+                                          :between [(:name a) (:name b)]})))
+                       (when-not (= (long end) (long (:to (last files))))
+                         (throw (ex-info "last file does not reach the partition's end offset"
+                                         {:reason :last-file-offset-mismatch :depot depot-name :partition p
+                                          :expected end :actual (:to (last files))}))))))))))))
+     manifest)))
 
 (defn verify-copy!
   "Validates a copy folder completely against `manifest.edn` before any append
   or read: folder, manifest, every depot and partition, every file's size,
   SHA-256 digest, internal header and offsets, and any stray chunk file from
   another store. Returns the verified manifest."
-  ([dir] (verify-copy! dir nil))
-  ([dir expected-module]
+  ([dir] (verify-copy! dir nil depots))
+  ([dir expected-module] (verify-copy! dir expected-module depots))
+  ([dir expected-module expected-depots]
    (let [dir (io/file dir)
          manifest (read-manifest dir)
-         _ (check-manifest-structure! dir manifest expected-module)
+         _ (check-manifest-structure! dir manifest expected-module expected-depots)
          store-id (get-in manifest [:store :id])
          mod-name (get-in manifest [:store :module])]
-     (doseq [depot-name depots
+     (doseq [depot-name expected-depots
              :let [dinfo (get-in manifest [:depots depot-name])]
              p (range (:num-partitions dinfo))
              :let [{:keys [end files]} (get-in dinfo [:partitions p])
@@ -516,10 +531,10 @@
 (defn- verify-same-store-for-incremental!
   "Checks that the live cluster matches an existing `manifest.edn` before
   appending any incremental chunk files."
-  [^File dir manifest module-name depot-handles depot-meta]
-  (check-manifest-structure! dir manifest module-name)
+  [^File dir manifest module-name depot-names depot-handles depot-meta]
+  (check-manifest-structure! dir manifest module-name depot-names)
   ;; Verify existing files are still present with expected sizes
-  (doseq [depot-name depots
+  (doseq [depot-name depot-names
           :let [dinfo (get-in manifest [:depots depot-name])]
           p (range (:num-partitions dinfo))
           :let [pdir (folder dir depot-name p)]
@@ -532,7 +547,7 @@
       (throw (ex-info "existing copy has a changed file size; refusing incremental copy"
                       {:reason :file-size-mismatch :file (str f) :expected size :actual (.length f)}))))
   ;; Verify partition counts match
-  (doseq [depot-name depots
+  (doseq [depot-name depot-names
           :let [live-n (:num-partitions (get depot-meta depot-name))
                 man-n (get-in manifest [:depots depot-name :num-partitions])]]
     (when-not (= (long live-n) (long man-n))
@@ -540,7 +555,7 @@
                       {:reason :copy-of-another-store :depot depot-name
                        :copy-partitions man-n :store-partitions live-n}))))
   ;; Verify live depot offsets and anchor/tail record digests on every previously non-empty partition
-  (let [checks (for [depot-name depots
+  (let [checks (for [depot-name depot-names
                      :let [dinfo (get-in manifest [:depots depot-name])
                            live-parts (:parts (get depot-meta depot-name))]
                      p (range (:num-partitions dinfo))
@@ -700,84 +715,87 @@
                  :tail-sha256 tail-sha
                  :files files}}))))
 
+(defn- copy-depots!
+  [cluster module-name dir expected-depots opts]
+  (let [{:keys [in-order between-depots]}
+        (if (map? opts) opts {:in-order opts})
+        in-order (vec (or in-order expected-depots))]
+    (when-not (= (set in-order) (set expected-depots))
+      (throw (ex-info "a copy must cover all module depots"
+                      {:reason :incomplete-depot-list :in-order in-order :depots expected-depots})))
+    (let [dir (io/file dir)
+          _ (when (and (.exists dir) (not (.isDirectory dir)))
+              (throw (ex-info "copy path is not a directory"
+                              {:reason :copy-folder-not-a-directory :dir (str dir)})))
+          existing-entries (when (.exists dir) (seq (.list dir)))
+          mf (manifest-file dir)
+          prev-manifest (cond
+                          (and (.exists mf) (.isFile mf)) (read-manifest dir)
+                          existing-entries
+                          (throw (ex-info "folder is not empty and has no manifest.edn"
+                                          {:reason :folder-not-a-copy :dir (str dir)}))
+                          :else nil)
+          store-id (if prev-manifest (get-in prev-manifest [:store :id]) (str (UUID/randomUUID)))
+          depot-handles (into {} (for [d in-order] [d (rama/foreign-depot cluster module-name d)]))
+          meta-of (fn [d]
+                    (let [h (get depot-handles d)
+                          n (:num-partitions (rama/foreign-object-info h))
+                          parts (mapv #(rama/foreign-depot-partition-info h %) (range n))]
+                      {:num-partitions n :parts parts}))
+          _ (when prev-manifest
+              (let [check-meta (into {} (for [d in-order] [d (meta-of d)]))]
+                (verify-same-store-for-incremental! dir prev-manifest module-name in-order depot-handles check-meta)))
+          copy-one-depot!
+          (fn [d]
+            (let [{:keys [num-partitions parts]} (meta-of d)
+                  h (get depot-handles d)
+                  prev-parts (when prev-manifest (get-in prev-manifest [:depots d :partitions]))
+                  results (run-bounded
+                            max-concurrent-partitions
+                            (fn [p]
+                              (let [{:keys [start-offset end-offset]} (nth parts p)]
+                                [p (copy-partition! dir store-id module-name d h p
+                                                    (when prev-parts (get prev-parts p))
+                                                    start-offset end-offset)]))
+                            (range num-partitions))]
+              {:copied (reduce + 0 (map (comp :copied second) results))
+               :dinfo {:num-partitions num-partitions
+                       :partitions (into (sorted-map) (map (fn [[p r]] [p (:pinfo r)]) results))}}))
+          by-depot (loop [remaining in-order
+                          acc {}]
+                     (if-let [[d & more] (seq remaining)]
+                       (let [r (copy-one-depot! d)]
+                         (when (and (seq more) between-depots) (between-depots))
+                         (recur more (assoc acc d r)))
+                       acc))
+          new-manifest {:format format-version
+                        :store {:id store-id
+                                :module module-name
+                                :partitions (into {} (for [[d r] by-depot] [d (:num-partitions (:dinfo r))]))}
+                        :depots (into {} (for [[d r] by-depot] [d (:dinfo r)]))}]
+      (write-manifest! dir new-manifest)
+      (into {} (for [d in-order] [d (:copied (get by-depot d))])))))
+
 (defn copy!
-  "Writes into `dir` what the two depots hold and it does not, then writes
-  `manifest.edn` last and in one move. Gives how many things it wrote of each
-  depot.
+  "Writes into `dir` what the store's two depots hold and it does not, then
+  writes `manifest.edn` last and in one move. Gives how many things it wrote
+  of each depot.
 
   The optional 4th argument may be an order vector of both depots or a map
   `{:in-order [...] :between-depots fn}` (used only by tests demonstrating the
   wrong-order hazard)."
   ([cluster module-name dir] (copy! cluster module-name dir depots))
   ([cluster module-name dir opts]
-   (let [{:keys [in-order between-depots]}
-         (if (map? opts) opts {:in-order opts})
-         in-order (vec (or in-order depots))]
-     (when-not (= (set in-order) (set depots))
-       (throw (ex-info "a copy must cover both depots"
-                       {:reason :incomplete-depot-list :in-order in-order :depots depots})))
-     (let [dir (io/file dir)
-           _ (when (and (.exists dir) (not (.isDirectory dir)))
-               (throw (ex-info "copy path is not a directory"
-                               {:reason :copy-folder-not-a-directory :dir (str dir)})))
-           existing-entries (when (.exists dir) (seq (.list dir)))
-           mf (manifest-file dir)
-           prev-manifest (cond
-                           (and (.exists mf) (.isFile mf)) (read-manifest dir)
-                           existing-entries
-                           (throw (ex-info "folder is not empty and has no manifest.edn"
-                                           {:reason :folder-not-a-copy :dir (str dir)}))
-                           :else nil)
-           store-id (if prev-manifest (get-in prev-manifest [:store :id]) (str (UUID/randomUUID)))
-           depot-handles (into {} (for [d in-order] [d (rama/foreign-depot cluster module-name d)]))
-           ;; Pre-check store identity against live cluster BEFORE writing anything.
-           ;; Note: we read partition info per depot in `in-order` so the lanes'
-           ;; end offsets are captured before the base's!
-           first-depot (first in-order)
-           second-depot (second in-order)
-           meta-of (fn [d]
-                     (let [h (get depot-handles d)
-                           n (:num-partitions (rama/foreign-object-info h))
-                           parts (mapv #(rama/foreign-depot-partition-info h %) (range n))]
-                       {:num-partitions n :parts parts}))
-           ;; For incremental copy, check identity of both depots up front?
-           ;; Careful: to strictly preserve lanes-ends-before-base-ends, capture
-           ;; first-depot ends NOW, validate, copy first-depot, THEN capture
-           ;; second-depot ends, validate, copy second-depot!
-           ;; Still validate partition count & anchors of BOTH depots before
-           ;; writing any file! Wait: reading anchors (offset 0 and prev-end-1)
-           ;; does not fix second-depot's end-offset yet — we re-read
-           ;; second-depot's end-offset AFTER first-depot finishes!
-           _ (when prev-manifest
-               (let [check-meta (into {} (for [d in-order] [d (meta-of d)]))]
-                 (verify-same-store-for-incremental! dir prev-manifest module-name depot-handles check-meta)))
-           copy-one-depot!
-           (fn [d]
-             (let [{:keys [num-partitions parts]} (meta-of d)
-                   h (get depot-handles d)
-                   prev-parts (when prev-manifest (get-in prev-manifest [:depots d :partitions]))
-                   results (run-bounded
-                             max-concurrent-partitions
-                             (fn [p]
-                               (let [{:keys [start-offset end-offset]} (nth parts p)]
-                                 [p (copy-partition! dir store-id module-name d h p
-                                                     (when prev-parts (get prev-parts p))
-                                                     start-offset end-offset)]))
-                             (range num-partitions))]
-               {:copied (reduce + 0 (map (comp :copied second) results))
-                :dinfo {:num-partitions num-partitions
-                        :partitions (into (sorted-map) (map (fn [[p r]] [p (:pinfo r)]) results))}}))
-           r1 (copy-one-depot! first-depot)
-           _ (when between-depots (between-depots))
-           r2 (copy-one-depot! second-depot)
-           by-depot {first-depot r1 second-depot r2}
-           new-manifest {:format format-version
-                         :store {:id store-id
-                                 :module module-name
-                                 :partitions (into {} (for [[d r] by-depot] [d (:num-partitions (:dinfo r))]))}
-                         :depots (into {} (for [[d r] by-depot] [d (:dinfo r)]))}]
-       (write-manifest! dir new-manifest)
-       (into {} (for [[d r] by-depot] [d (:copied r)]))))))
+   (copy-depots! cluster module-name dir depots opts)))
+
+(defn copy-auth!
+  "Writes into `dir` what Auth's four depots hold and it does not (in reverse
+  causal order: `*root-events`, `*asks`, `*enters`, `*invites`), then writes
+  `manifest.edn` last and in one move."
+  ([cluster dir] (copy-auth! cluster auth-module-name dir))
+  ([cluster module-name dir]
+   (require 'softland.auth.schema)
+   (copy-depots! cluster module-name dir auth-depots auth-depots)))
 
 ;; -------------------------------------------------------------------- copied
 
@@ -811,6 +829,19 @@
             (Thread/sleep 100)
             (recur)))))))
 
+(defn- answered-or-unheld?
+  "True when `act-id` on `lane` has either a normal answer in `answer-by-act-id`
+  or a `[:refused-unheld]` row in `runs-ps` (e.g. `:value-too-large-for-the-store`
+  or `:act-too-large-for-the-store`, which by design writes no `$$ids` entry)."
+  [q-ans runs-ps lane act-id]
+  (or (some? (rama/foreign-invoke-query q-ans lane act-id))
+      (boolean
+        (some #(= act-id (:act-id %))
+              (rama/foreign-select
+                [(path/keypath (rkeys/under-lane lane [:refused-unheld])) path/MAP-VALS]
+                runs-ps
+                {:pkey lane})))))
+
 (defn- wait-microbatch-caught-up!
   [cluster module-name mb-depot last-base-act timeout-ms]
   (let [n (:num-partitions (rama/foreign-object-info mb-depot))
@@ -833,10 +864,11 @@
                            :expected-ends expected-ends
                            :info (try (rama/microbatch-depot-info cluster module-name "microbatch-gate")
                                       (catch Throwable _ nil))})))
-      ;; Verify last non-stray base act has an answer
+      ;; Verify last non-stray base act has an answer (or refused-unheld row)
       (when-let [[lane act-id] last-base-act]
-        (let [q-ans (rama/foreign-query cluster module-name "answer-by-act-id")]
-          (or (wait-until timeout-ms #(some? (rama/foreign-invoke-query q-ans lane act-id)))
+        (let [q-ans (rama/foreign-query cluster module-name "answer-by-act-id")
+              runs-ps (rama/foreign-pstate cluster module-name "$$microbatch-runs")]
+          (or (wait-until timeout-ms #(answered-or-unheld? q-ans runs-ps lane act-id))
               (throw (ex-info "restored base act still has no answer after microbatch-gate caught up"
                               {:reason :microbatch-gate-not-caught-up :lane lane :act-id act-id})))))
       ;; Verify $$copy on every task has caught up to the base point
@@ -854,12 +886,13 @@
   [cluster module-name st-depot lane-lasts timeout-ms]
   (let [n (:num-partitions (rama/foreign-object-info st-depot))
         q-ans (rama/foreign-query cluster module-name "answer-by-act-id")
+        runs-ps (rama/foreign-pstate cluster module-name "$$streaming-runs")
         waiting-ps (rama/foreign-pstate cluster module-name "$$streaming-waiting")
         waiting-lanes-ps (rama/foreign-pstate cluster module-name "$$streaming-waiting-lanes")
         pkeys (vec (rtest/gen-hashing-index-keys n))]
-    ;; 1. Every lane's last non-stray act must have a non-nil answer
+    ;; 1. Every lane's last non-stray act must have an answer (or refused-unheld row)
     (doseq [[lane act-id] lane-lasts]
-      (or (wait-until timeout-ms #(some? (rama/foreign-invoke-query q-ans lane act-id)))
+      (or (wait-until timeout-ms #(answered-or-unheld? q-ans runs-ps lane act-id))
           (throw (ex-info "streaming-gate did not finish judging a restored lane before timeout"
                           {:reason :streaming-gate-not-caught-up :lane lane :act-id act-id}))))
     ;; 2. Nothing may remain waiting on any task
@@ -950,23 +983,175 @@
       {"*microbatch-depot" (:count mb-res)
        "*streaming-depot" (:count st-res)})))
 
+;; ------------------------------------------------------------ auth put-back
+
+(def ^:private auth-event-ranks
+  "Causal tie-breaker for Auth depot records sharing the exact same `:at`
+  millisecond. Within one `(depot, partition)` stream, offset order is always
+  preserved by a monotone effective timestamp."
+  {"InviteEvent"         10
+   "EnterEvent"          20
+   "OwnLaneRefusedEvent" 30
+   "OwnLaneMadeEvent"    31
+   "MakeActorEvent"      32
+   "BeginSignInEvent"    33
+   "ReplaceSecretEvent"  34
+   "AskEvent"            40
+   "AnswerAskEvent"      50
+   "OpenSessionEvent"    60
+   "CloseSessionEvent"   70
+   "EndSignInEvent"      71
+   "EndActorEvent"       72
+   "TakeBackEvent"       80
+   "UnlinkEvent"         81})
+
+(defn- auth-event-rank ^long [thing]
+  (long (get auth-event-ranks (when thing (.getSimpleName (class thing))) 99)))
+
+(defn- auth-event-at ^long [thing]
+  (if (and (map? thing) (integer? (:at thing)))
+    (long (:at thing))
+    0))
+
+(defn- open-partition-cursor
+  "Opens a mutable streaming cursor over the chunk files of one partition.
+  Holds at most one chunk file open at a time and closes it automatically on
+  EOF or when `close!` is invoked."
+  [^File pdir files]
+  (let [remaining (atom (seq files))
+        cur-dis (atom nil)
+        cur-file (atom nil)
+        last-eff-at (atom Long/MIN_VALUE)
+        close-cur! (fn []
+                     (when-let [^DataInputStream d @cur-dis]
+                       (reset! cur-dis nil)
+                       (reset! cur-file nil)
+                       (try (.close d) (catch Throwable _ nil))))
+        open-next! (fn []
+                     (close-cur!)
+                     (when-let [[{:keys [name]} & more] (seq @remaining)]
+                       (reset! remaining more)
+                       (let [f (io/file pdir name)
+                             dis (DataInputStream. (BufferedInputStream. (FileInputStream. f) 65536))]
+                         (try
+                           (read-magic-and-header! dis f)
+                           (reset! cur-dis dis)
+                           (reset! cur-file f)
+                           true
+                           (catch Throwable t
+                             (try (.close dis) (catch Throwable _ nil))
+                             (throw t))))))]
+    {:next! (fn []
+              (loop []
+                (if-let [^DataInputStream dis @cur-dis]
+                  (let [tag (.readUnsignedByte dis)]
+                    (cond
+                      (= tag tag-record)
+                      (let [off (.readLong dis)
+                            len (.readInt dis)
+                            thing (nippy/thaw (read-exact! dis len))
+                            raw-at (auth-event-at thing)
+                            eff-at (if (= @last-eff-at Long/MIN_VALUE)
+                                     raw-at
+                                     (max (long @last-eff-at) raw-at))]
+                        (reset! last-eff-at eff-at)
+                        {:offset off :thing thing :eff-at eff-at :rank (auth-event-rank thing)})
+
+                      (= tag tag-trailer)
+                      (let [len (.readInt dis)]
+                        (read-exact! dis len)
+                        (close-cur!)
+                        (recur))
+
+                      :else
+                      (do (close-cur!)
+                          (throw (ex-info "unknown frame tag in chunk file"
+                                          {:reason :file-corrupt :file (str @cur-file) :tag tag})))))
+                  (when (open-next!)
+                    (recur)))))
+     :close! close-cur!}))
+
+(defn verify-auth-copy!
+  "Validates an Auth copy folder completely against `manifest.edn`."
+  ([dir] (verify-auth-copy! dir auth-module-name))
+  ([dir module-name]
+   (verify-copy! dir module-name auth-depots)))
+
+(defn put-back-auth!
+  "Verifies an Auth copy completely, checks that all four depots of the target
+  Auth module are empty, and replays every record in monotone `:at` / causal
+  event-rank order via a streaming k-way merge with `:ack` on every append.
+  Because Auth's stream topology returns `ack-return>` only after all cross-task
+  hops commit and reads no wall clock, replay rebuilds identical Auth PStates."
+  ([cluster dir] (put-back-auth! cluster auth-module-name dir))
+  ([cluster module-name dir]
+   (require 'softland.auth.schema)
+   (let [dir (io/file dir)
+         manifest (verify-auth-copy! dir module-name)
+         replay-depots ["*invites" "*enters" "*root-events" "*asks"]
+         depot-handles (into {} (for [d replay-depots] [d (rama/foreign-depot cluster module-name d)]))]
+     ;; Check ALL four Auth depots are empty across all partitions BEFORE appending anything
+     (doseq [depot-name replay-depots
+             :let [depot (get depot-handles depot-name)]
+             p (range (:num-partitions (rama/foreign-object-info depot)))
+             :let [{:keys [end-offset]} (rama/foreign-depot-partition-info depot p)]
+             :when (pos? (long end-offset))]
+       (throw (ex-info "Auth is not empty: nothing was put back into any Auth depot"
+                       {:reason :store-not-empty :depot depot-name :partition p :holds end-offset})))
+     (let [cursors (atom [])
+           counts (into {} (for [d replay-depots] [d (volatile! 0)]))
+           cmp (reify Comparator
+                 (compare [_ a b]
+                   (let [c (Long/compare (long (:eff-at a)) (long (:eff-at b)))]
+                     (if-not (zero? c) c
+                       (let [c (Long/compare (long (:rank a)) (long (:rank b)))]
+                         (if-not (zero? c) c
+                           (let [c (Long/compare (long (:depot-idx a)) (long (:depot-idx b)))]
+                             (if-not (zero? c) c
+                               (let [c (Long/compare (long (:partition a)) (long (:partition b)))]
+                                 (if-not (zero? c) c
+                                   (Long/compare (long (:offset a)) (long (:offset b)))))))))))))
+           pq (PriorityQueue. 128 cmp)]
+       (try
+         (doseq [[didx depot-name] (map-indexed vector replay-depots)
+                 :let [dinfo (get-in manifest [:depots depot-name])]
+                 p (range (:num-partitions dinfo))
+                 :let [files (get-in dinfo [:partitions p :files])]
+                 :when (seq files)]
+           (let [cursor (open-partition-cursor (folder dir depot-name p) files)]
+             (swap! cursors conj cursor)
+             (when-let [item ((:next! cursor))]
+               (.add pq (assoc item :depot depot-name :depot-idx didx :partition p :cursor cursor)))))
+         (while (not (.isEmpty pq))
+           (let [{:keys [depot thing depot-idx partition cursor]} (.poll pq)]
+             (rama/foreign-append! (get depot-handles depot) thing :ack)
+             (vswap! (get counts depot) inc)
+             (when-let [nxt ((:next! cursor))]
+               (.add pq (assoc nxt :depot depot :depot-idx depot-idx :partition partition :cursor cursor)))))
+         (into {} (for [d replay-depots] [d @(get counts d)]))
+         (finally
+           (doseq [{:keys [close!]} @cursors]
+             (try (close!) (catch Throwable _ nil)))))))))
+
 (defn -main
-  "`copy <folder>` or `put-back <folder>`, against the conductor on this
-  machine."
+  "`copy <folder>`, `put-back <folder>`, `copy-auth <folder>`, or
+  `put-back-auth <folder>`, against the conductor on this machine."
   [& args]
   (let [ok (try
              (when-not (= 2 (count args))
-               (throw (ex-info "usage: softland.store.depots-copy copy|put-back <folder>"
+               (throw (ex-info "usage: softland.store.depots-copy copy|put-back|copy-auth|put-back-auth <folder>"
                                {:reason :bad-args :args (vec args)})))
              (let [[what dir] args
-                   f (case what
-                       "copy" copy!
-                       "put-back" put-back!
-                       (throw (ex-info (str "unknown command: " what " (expected copy or put-back)")
-                                       {:reason :unknown-command :command what})))]
+                   run! (case what
+                          "copy" #(copy! % store-module-name dir)
+                          "put-back" #(put-back! % store-module-name dir)
+                          "copy-auth" #(copy-auth! % auth-module-name dir)
+                          "put-back-auth" #(put-back-auth! % auth-module-name dir)
+                          (throw (ex-info (str "unknown command: " what " (expected copy, put-back, copy-auth or put-back-auth)")
+                                          {:reason :unknown-command :command what})))]
                (with-open [cluster (rama/open-cluster-manager {"conductor.host" "localhost"})]
                  (let [began (System/currentTimeMillis)
-                       res (f cluster "softland.store.module/Store" dir)]
+                       res (run! cluster)]
                    (println what
                             (str/join ", " (for [[depot n] res] (str n " things of " depot)))
                             "in" (- (System/currentTimeMillis) began) "ms")

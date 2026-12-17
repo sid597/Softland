@@ -1,25 +1,37 @@
 # What each worker of the store's module is started with. Given with
 # --configOverrides at the launch and again at every update, since an update
-# does not inherit it (bin/store-node refuses a file without the second line).
+# does not inherit it (bin/store-node refuses a file without the direct-memory
+# line).
 #
-# The memory outside the heap: 15 tables on 32 tasks take 1 MiB each at rest,
-# and a worker that starts over kept tables takes up to twice that while it has
-# room (965 MiB as measured). 1,536 is that with half as much again. With too
-# little the store launches, and then a worker that ends does not come back (500) and
-# an update hangs with the store closed to writes (700); 900 passed. It is a
-# limit and not a reservation. With T tables it is about T x 32 x 2 x 1.6 MiB:
-# raise it before a module with more tables is deployed. Written into
-# worker.child.opts it has no effect: Rama puts its own flag after those.
+# The memory outside the heap: 15 tables on 32 tasks (480 RocksDB instances)
+# take ~482 MiB at rest, ~965 MiB during an update of small acts, and peaked at
+# 1,115 MiB (NMT) during D2's 2.4 GiB (160 x 16 MiB) ceiling-act restore and
+# subsequent live update. 2,048 MiB gives >1.8x headroom even under sustained
+# ceiling-sized writes; it is a limit and not a reservation. With too little
+# the store launches, and then a worker that ends does not come back (500m) and
+# an update hangs with the store closed to writes (700m). With T tables on 32
+# tasks, raise it before deploying more tables (~T x 32 x 2 x 1.6 MiB, or more
+# for multi-MiB acts). Written into worker.child.opts it has no effect: Rama
+# appends its own -XX:MaxDirectMemorySize flag after child opts.
+#
 # The thread stack (-Xss2m): `softland.store.act/max-depth` (256) says Nippy
-# freezing the deepest value the door lets in takes ~584 KiB of the 1 MiB
-# Linux default stack, leaving less than half for Rama and Clojure frames;
-# 2 MiB keeps more than half free on every task thread.
+# freezing the deepest value the door lets in takes ~584 KiB of the 1 MiB Linux
+# default stack; 2 MiB keeps more than half free on every task thread.
 #
 # The replog recency cache: Rama defaults to caching 500 replog entries per
 # task thread in heap (1,000 entries on 2 threads). With large acts near the
-# door's 18 MiB ceiling, ~40 consecutive acts OOM-kill a 2 GiB worker heap
-# during writes or a depots-copy put-back. On one node (replication factor 1)
-# no follower reads this cache; raise it when adding replicas.
-worker.child.opts: "-Xmx2048m -Xss2m"
-worker.max.direct.memory.size: "1536m"
+# door's 18 MiB ceiling, ~40 consecutive acts OOM-kill a 2 GiB worker heap. On
+# one node (replication factor 1) no follower reads this cache; raise it when
+# adding replicas.
+#
+# RocksDB shared WriteBufferManager (`SoftlandRocksDBOptionsBuilder`): without
+# a shared WriteBufferManager, all 480 RocksDB instances default to independent
+# 64 MiB memtables, growing one worker's native RSS to 9.0 GiB on 2.4 GiB of
+# large acts. A shared 512 MiB WriteBufferManager + 256 MiB block cache
+# (allow.stall=false so background flushes never stall single-threaded task
+# threads past Rama's 10 s RPC timeout) cuts peak worker RSS by >3 GiB while
+# preserving Rama 1.6.0's two-level partitioned index and bloom filters.
+worker.child.opts: "-Xmx2048m -Xss2m -Dsoftland.rocksdb.block.cache.mb=256 -Dsoftland.rocksdb.write.buffer.mb=512 -Dsoftland.rocksdb.per.db.write.buffer.mb=16 -Dsoftland.rocksdb.allow.stall=false"
+worker.max.direct.memory.size: "2048m"
 replication.replog.recency.cache.size: 4
+pstate.rocksdb.options.builder: "softland.deploy.SoftlandRocksDBOptionsBuilder"

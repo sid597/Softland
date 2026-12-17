@@ -10,6 +10,8 @@
 #   bin/store-node <root> backup <new folder>
 #   bin/store-node <root> copy <jar> <folder>
 #   bin/store-node <root> put-back <jar> <folder>
+#   bin/store-node <root> copy-auth <jar> <folder>
+#   bin/store-node <root> put-back-auth <jar> <folder>
 #
 # The root has no default, and a folder that `install` did not make is
 # refused. Every command that speaks to Rama also checks that this root's own
@@ -29,7 +31,7 @@
 # and it clears its old snapshots by itself.
 set -euo pipefail
 
-usage() { sed -n '2,15p' "$0"; exit 2; }
+usage() { sed -n '2,17p' "$0"; exit 2; }
 die() { echo "$*" >&2; exit 1; }
 [[ $# -ge 2 ]] || usage
 
@@ -313,7 +315,12 @@ case "$COMMAND" in
     for class in quorum.QuorumPeerMain daemon.conductor daemon.supervisor daemon.worker; do
       for p in $(pids "$class"); do
         [[ -r "/proc/$p/status" ]] || continue
-        awk -v c="$class" -v p="$p" '/^VmRSS/ {printf "%-24s pid %-6s resident %6.0f MiB\n", c, p, $2/1024}' "/proc/$p/status"
+        label="$class"
+        if [[ "$class" == "daemon.worker" && -r "/proc/$p/cmdline" ]]; then
+          mod="$(tr '\0' '\n' < "/proc/$p/cmdline" | grep -oE 'softland[^/ ]+/(Store|Auth|SecondRun)|softland[^/ ]+%2F(Store|Auth|SecondRun)' | head -1 | sed 's/%2F/\//g; s/.*\///' || true)"
+          [[ -n "$mod" ]] && label="daemon.worker ($mod)"
+        fi
+        awk -v c="$label" -v p="$p" '/^VmRSS/ {printf "%-24s pid %-6s resident %6.0f MiB\n", c, p, $2/1024}' "/proc/$p/status"
       done
     done ;;
   launch)
@@ -323,6 +330,8 @@ case "$COMMAND" in
   destroy) need_root; [[ $# -eq 1 ]] || usage; need_own_conductor; printf '%s\n' "$1" | rama destroy "$1" ;;
   copy) need_root; [[ $# -eq 2 ]] || usage; depots_copy copy "$1" "$2" ;;
   put-back) need_root; [[ $# -eq 2 ]] || usage; depots_copy put-back "$1" "$2" ;;
+  copy-auth) need_root; [[ $# -eq 2 ]] || usage; depots_copy copy-auth "$1" "$2" ;;
+  put-back-auth) need_root; [[ $# -eq 2 ]] || usage; depots_copy put-back-auth "$1" "$2" ;;
   backup)
     # Rama's way for the free licence: stop cleanly, copy, start again.
     need_root; [[ $# -eq 1 ]] || usage
