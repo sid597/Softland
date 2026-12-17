@@ -1,6 +1,6 @@
 Written on 16 December 2026, and made ready the same day after sitting 3 (`R5/sitting-3-answers.md`); not started. The list of callers is to be held against the tree again on the day C1 starts.
 
-Model opus, effort xhigh. Two sessions, each fresh, each started by the launcher: `launch C1`, then `launch C2 --wait`. Each is sent `Read and execute src/proposal/waist1-machine-2026-12-15/run-5/C-callers.md, part C<n>`. C1 waits on builds A to G merged, with A2's two parts, and on `fix/auth-before-first-act` merged. C2 waits on run 5's part H2 (a commit on `path2/module` whose message begins `H2 done:`) and on C1.
+Model opus, effort xhigh. Two sessions, each fresh, each started by the launcher: `launch C1`, then `launch C2 --wait`. Each is sent `Read and execute src/proposal/waist1-machine-2026-12-15/run-5/C-callers.md, part C<n>`. C1 waits on builds A to G merged, with A2's two parts, and on `fix/auth-before-first-act` merged. C2 waits on run 5's part H3 (a commit on `path2/module` whose message begins `H3 done:`, per C1's report: runtime requires the read path and `:held`'s new form from H3, not only H2) and on C1.
 
 # C · The runtime, the wire, the command line and Auth on the new act
 
@@ -75,9 +75,19 @@ Of 16 December, sitting 3 (`R5/sitting-3-answers.md`, answer B and
 - Auth keeps picks where it kept a lane's and a making act's UUIDs.
 - The pure proofs of the runtime, the wire and Auth pass.
 
-**C2, what needs the module.**
+**C2, what needs the module (and C1's catches in `R5/callers-report.md`).**
+- **Loading H's store without merging:** `/mnt/data/projects/Softland-path2-module` is among your read directories (read-only; do NOT edit it). Because `path2/callers` branched from `path2/store` before H1–H3, run `:runtime` (and `:wire`/`:command` when needed) with `-Sdeps` replacing `"src-store"` with `"/mnt/data/projects/Softland-path2-module/src-store"` so H3's real store module and read path replace the stale `src-store` on this branch without merging:
+  `clojure -Sdeps '{:aliases {:runtime {:replace-paths ["/mnt/data/projects/Softland-path2-module/src-store" "src-auth" "src-wire" "src-runtime" "src-command" "test-wire" "test-runtime"] :replace-deps {org.clojure/clojure {:mvn/version "1.12.4"} com.rpl/rama {:mvn/version "1.6.0"} missionary/missionary {:mvn/version "b.46"} ring/ring-core {:mvn/version "1.11.0"} ring/ring-jetty-adapter {:mvn/version "1.11.0"} org.clojure/data.json {:mvn/version "2.4.0"}} :jvm-opts ["-Xss16m" "-Xmx4g"]}}}' -M:runtime …`
+- **Wire DoS neighbour of S-1 (C1's catch):** In `src-wire/softland/wire/frame.clj`, refuse integer tokens exceeding the door's `:number-bits` ceiling (256 bits) and refuse ratio tokens (`a/b`) during the single token scan before EDN reading (C1 measured 15–50 s per signed-in frame of 65k-digit integers or 32k/32k ratios). Show red first (timed), then under 10 ms warm; no store change needed.
 - `door/open` is given the function the module's query gives; an
   answer is asked by lane and act id.
+- Read `:held` in H3's actual form in `http.clj` and the command line,
+  removing C1's temporary dual reading.
+- Wire pacing callers (`door/pacing/room-under`) against the base's
+  policy, and resolve C1's Law 60 / Law 55 findings (agent ids from
+  `ids/agent-id person pick`, `whose-agent` and base
+  `:softland.store/right-to-make-lanes` lend for an agent's `lane new`,
+  or document any remaining Auth/UI call for Sid if blocked).
 - Each send carries its sign-in outcome: who signed in, the id of the
   sign-in way's piece of the policy, and when.
 - `setup` makes the first owner's person id and her keys, and sends
@@ -88,7 +98,9 @@ Of 16 December, sitting 3 (`R5/sitting-3-answers.md`, answer B and
   argument.
 - `serve` gives nobody but her a way in while the base has no owner or
   no sign-in way.
-- The cluster proofs pass, each behind the one lock.
+- `runtime/pure-proof` passes directly against H3's real `src-store`
+  (no scratch stand-ins), and the cluster proofs pass, each behind the
+  one lock.
 
 ## What done is
 
@@ -100,7 +112,8 @@ Of 16 December, sitting 3 (`R5/sitting-3-answers.md`, answer B and
   1. No caller writes or reads an act id of the form before.
   2. The same act sent again after a crash of the command line gets
      the first answer.
-  3. The frame of S-1 is refused in under 10 ms.
+  3. The frame of S-1 (and in C2: oversized integer and ratio frames) is
+     refused in under 10 ms.
   4. No record of Auth holds a lane's id or an act's id that it did
      not make from a pick.
   5. (C2) On the in-process cluster: `setup`, a first sign-in, her
