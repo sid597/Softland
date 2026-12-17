@@ -601,6 +601,46 @@
     (and (apply distinct? ks)
          (= (keys/under-lane l1 [:last (int 1)]) (keys/under-lane l1 [:last 1])))))
 
+;; ------------------------------------------- the index and the verdict (law 14)
+
+(defn- an-act-with-rows
+  "Her lane, made, and an act of hers that writes rows in a part."
+  [pick n]
+  (let [l (hand/lane 2 pick)
+        [made _] (answers (no-lane-yet) lanes-gate (hand/her (:make l)))
+        act (hand/act (:who l) (:lane l) [pick :rows] hand/part-a
+                      {:stands-on [(:own l)] :facts (mapv #(hand/row % :k (str "v" %)) (range n))})]
+    [l made (hand/stamped (first (hand/her act)) {:time 9 :base (mem/copy-whole-to made)})]))
+
+(defn- in-the-index [rec l]
+  (let [pl (second hand/part-a)]
+    {:live (count (mem/index-from rec (:lane l) [:live pl] "" "\uffff" 100))
+     :stale (seq (mem/index-from rec (:lane l) [:stale pl] "" "\uffff" 1))}))
+
+(defn s14-the-index-counts-apart []
+  ;; RH3 P0-1's first case: the reads ceiling set to just the verdict's reads
+  (let [[l made act] (an-act-with-rows :index-apart 6)
+        verdict-reads (:reads (:notes (with-redefs [seam/index-writes (fn [& _] [])] (seam/step made lanes-gate act))))
+        ;; the act's ceiling and the index's both at the verdict's reads
+        r (with-redefs [seam/ceilings (assoc seam/ceilings :reads verdict-reads :index-reads verdict-reads)] (seam/step made lanes-gate act))]
+    (and (= [:judged :taken] (:answer r))
+         (= verdict-reads (:reads (:notes r)))
+         (pos? (long (:index-reads (:notes r))))
+         (= {:live 6 :stale nil} (in-the-index (:record r) l)))))
+
+(def ^:private past-the-index-ceiling
+  "One read more than the index may make beside its act, as built."
+  (inc (long (:index-reads seam/ceilings))))
+
+(defn s14-an-index-past-its-ceiling []
+  ;; a fold of the index that would read more than the ceiling: its parts are stale, the act taken
+  (let [[l made act] (an-act-with-rows :index-over 3)
+        r (with-redefs [seam/index-writes (fn [_ _ _ _ have] (doseq [i (range past-the-index-ceiling)] (get have [:entry [:x i]])) [])]
+            (seam/step made lanes-gate act))]
+    (and (= [:judged :taken] (:answer r))
+         (= :taken (:verdict (val (last (get-in (:record r) [:line (:lane l)])))))
+         (= {:live 0 :stale true} (update (in-the-index (:record r) l) :stale boolean)))))
+
 (def sentences
   [["6. The same act sent twice is one row and one answer." s6-again
     #(with-redefs [mem/held (fn [& _] nil)] (s6-again))]
@@ -626,7 +666,7 @@
    ["7. A refused act changes nothing but that its id is used and that it is found again; only a taken act moves a clock." s7-refused-changes-nothing
     #(with-redefs [seam/writes (fn [lane & _] [[:entry lane [:reached part] {:base 0}]])] (s7-refused-changes-nothing))]
    ["The rounds of reads stop at the seam's ceiling, and the act is refused in the code's name." s-rounds-ceiling
-    #(with-redefs [seam/ceilings {:rounds Long/MAX_VALUE :reads Long/MAX_VALUE :run-entries 256}]
+    #(with-redefs [seam/ceilings (assoc seam/ceilings :rounds Long/MAX_VALUE :reads Long/MAX_VALUE)]
        (try (deref (future (s-rounds-ceiling)) 3000 false) (catch Throwable _ false)))]
    ["A record whose rules edition the table does not hold waits and writes nothing." s-no-edition
     #(with-redefs [seam/step (fn [rec g th] {:answer [:judged :taken] :puts [[:x]]})] (s-no-edition))]
@@ -690,6 +730,10 @@
     #(with-redefs [seam/cell-writes (let [f seam/cell-writes] (fn [& args] (map (fn [p] (assoc-in p [3 :held] {})) (apply f args))))] (s43-a-cell))]
    ["3. Only an act that would be judged keeps its turn behind one that waits in its lane; a stray and a thing refused for its form do not." s-keeps-its-turn
     #(with-redefs [seam/keeps-its-turn? (constantly true)] (s-keeps-its-turn))]
+   ["14. An act whose verdict takes all the reads the ceiling allows is taken with its rows in the index: the index reads only once the verdict has all its reads, and its reads are counted apart (RH2 1, RH3 P0-1)." s14-the-index-counts-apart
+    #(with-redefs [seam/index-spent (fn [state] {:rounds (:rounds state) :asked (+ (long (:asked state)) (long (:index-asked state 0)))})] (s14-the-index-counts-apart))]
+   ["14. An index fold that would read more than the ceiling allows it marks its part stale, and the act is taken all the same." s14-an-index-past-its-ceiling
+    #(with-redefs [seam/ceilings (assoc seam/ceilings :index-reads Long/MAX_VALUE)] (s14-an-index-past-its-ceiling))]
    ["Two keys of the judge, or of two lanes, never share a place in a table, and one key has one place whatever class its numbers are of." s-keys
     #(with-redefs [keys/under-lane (fn [l k] (str l " " (clojure.string/join " " (flatten k))))] (s-keys))]
    ["19. Edition 1 names no table: it reads only what the seam hands it." s19-names-no-table
