@@ -1,6 +1,6 @@
 Written on 17 December 2026, after `C2a done, cluster proofs owed:` (`ca21bf99` on `cloud/c2a-callers-act-1`). It is the one review of the callers' second part that the cut for act 1 names (`R5/ACT-1-CUT.md`, "Where the reviews end"). It runs beside `C2b`, which puts the same callers on a cluster on Sid's machine.
 
-Run on a model other than `opus`, in one session, with no subagent. Written to run in a cloud clone: read `R5/CLOUD.md` first, then this page. Where the two differ, `CLOUD.md` stands.
+Run on a model other than `opus`, in one session, with no subagent. Started by `launch RC2a` on Sid's machine (Fable), or by hand in a session of another model. Work only in a scratch copy under `/mnt/data/projects/research/softland/reviews/rc2a/`. Change nothing in `/mnt/data/projects/Softland` or in any worktree. In a cloud clone, read `R5/CLOUD.md` first: its table gives each path of this page there, and where the two differ it stands.
 
 # RC2a · Break C2a (`216d9454..ca21bf99`)
 
@@ -24,7 +24,7 @@ Read that page's five tests and "What does not count" before you sort:
 one person signs in at act 1, and a finding that needs a second party
 is "later".
 
-Paths are from the clone's root; `R5` is
+Paths are from `/mnt/data/projects/Softland`; `R5` is
 `src/proposal/waist1-machine-2026-12-15/run-5`.
 
 ## What exists
@@ -32,14 +32,14 @@ Paths are from the clone's root; `R5` is
 - The diff: `git diff 216d9454..ca21bf99`, 27 files, in five commits by
   concern (`fc4b091b` the wire, `97f58cdc` the command line's journal,
   `b5d9dc6c` Auth, `b7117003` the runtime, `00b9e528` the command line
-  and the page). `git fetch origin cloud/c2a-callers-act-1`.
+  and the page). `path2/callers` stands at `ca21bf99` since Sid's
+  merge of 17 December.
 - `C2a`'s own account: `R5/callers-report.md` at `ca21bf99`, the
   section "C2a". Its prompts: `R5/C2a-callers-act-1.md` and
   `R5/C-callers.md`, part C2, on `main`.
 - The store it was built against: `path2/module` at `1546126a`. The
-  store it will run on: `H4m`, `03a31dad` on
-  `claude/sweet-newton-ai4ieo` (`git fetch origin
-  claude/sweet-newton-ai4ieo`). `H4m` added `:ways` to the door's read
+  store it will run on: `H4m`, `03a31dad`, where `path2/module` stands
+  now. `H4m` added `:ways` to the door's read
   (`src-store/softland/store/module/door_reads.clj`); `C2a` never ran
   against it, only against a stand-in of the same form.
 - The review before this one, with its scripts:
@@ -60,11 +60,22 @@ Paths are from the clone's root; `R5` is
 
 ## Setup
 
-Two worktrees beside the clone, as `R5/CLOUD.md` has it: the callers at
-`ca21bf99`, the store at `03a31dad`. Change nothing in either. Give the
-store's `src-store` to the aliases with the `-Sdeps` that
-`R5/C-callers.md` shows under "Loading H's store without merging", with
-your store worktree's path in place of the one it names. First run the
+Two scratch copies, the callers at `ca21bf99` and the store at
+`03a31dad`:
+
+```bash
+mkdir -p /mnt/data/projects/research/softland/reviews/rc2a/callers /mnt/data/projects/research/softland/reviews/rc2a/store
+git -C /mnt/data/projects/Softland archive ca21bf99 | tar -x -C /mnt/data/projects/research/softland/reviews/rc2a/callers
+git -C /mnt/data/projects/Softland archive 03a31dad src-store | tar -x -C /mnt/data/projects/research/softland/reviews/rc2a/store
+```
+
+Never load source from `/mnt/data/projects/Softland-path2-callers` or
+`/mnt/data/projects/Softland-path2-module`: `C2b` is editing the first
+now, and a JVM would load half-written source. Give the store's
+`src-store` to the aliases with the `-Sdeps` that `R5/C-callers.md`
+shows under "Loading H's store without merging", with
+`/mnt/data/projects/research/softland/reviews/rc2a/store/src-store` in
+place of the path it names, and run from the callers' copy. First run the
 five pure proofs as they are, so that you know your setup is the
 builder's: `softland.wire.pure-proof` (70), `softland.runtime.command-pure-proof`
 (65), `softland.runtime.pure-proof` (62), `softland.auth.reference-proof 7`
@@ -144,17 +155,27 @@ These are leads, not the boundary of the review.
 
 ## Rules and what to give back
 
-- As `R5/CLOUD.md` has it: change no file that exists; your report and
-  every script go under `R5/reviews/rc2a/`, on a branch `cloud/rc2a`,
-  pushed; nothing that starts a cluster; no claim about time.
+- Change nothing in `/mnt/data/projects/Softland` or in a worktree.
+  Your report and every script go under
+  `/mnt/data/projects/research/softland/reviews/rc2a/`. No commit, no
+  push.
 - Mark each finding `[run]`, with the command, the script's path and
   what it printed, or `[read]`, with file and line. Keep every script,
   so that a mend can be held by running them again.
+- A run that starts a cluster goes behind the one lock:
+  `flock /mnt/data/projects/Softland/src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock …`
+  Two other sessions use it tonight (`C2b`, `D1m`), so a claim about
+  time is made only of a run behind it. Never run `bin/store-node`,
+  `bin/land` or Rama's `rama` command.
+- No `rm`, `rmdir`, `git checkout`, `git restore`, `git reset` or `git
+  clean`: this session refuses what Sid's settings would ask about. A
+  scratch file is left or written over. Nothing kept goes under `/tmp`.
+  The shell is zsh: an unquoted variable is not split into words.
 - No law is written and no question of Sid's is answered. Never read
   `src/app/server/env.clj` or a `.env` file.
 - Your last reply, and a copy of it at
-  `R5/reviews/rc2a/RC2a-report.md`:
-  1. the model you are, and step 0 of `CLOUD.md`;
+  `/mnt/data/projects/research/softland/reviews/rc2a/RC2a-report.md`:
+  1. the model you are;
   2. the verdict: merge, merge after named changes, or do not merge;
   3. the findings, worst first, each with its mark, the test of the
      cut it meets or "later" with one line of why, file and line, how

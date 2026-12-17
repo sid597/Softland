@@ -168,7 +168,7 @@ unless its row says otherwise. None changes a kept act.
 | `node-hand hold` holds the tables to the cluster's own depots and to nothing outside; `node-hand ahead` cannot fail; smaller faults of `store-node` and of the copy | RD1 11 | before the second person |
 | Nothing starts the node again after the machine restarts | RD1 4 | before the second person |
 | The callers do not pace the making of lanes against the base's policy | C2a | before the second person |
-| No flow lends an agent the right to make lanes, so an agent's `lane new` is refused | C2a | before an agent is to make a lane; Sid's to turn if that is on act 1's road |
+| No flow lends an agent the right to make lanes, so an agent's `lane new` is refused | C2a | after act 1, on Sid's reply of 17 December ("agent lane new after the act 1 it would be a nice blob of work that can be done altogether"); before an agent is to make a lane |
 | `seam/ownership-of` gives her ownership from birth, not the one that lives | C2a | before an ownership is replaced |
 | The Node command line passes a frame as it was typed, so a `#:` typed there is refused by the wire | C2a | before that program is given to anyone |
 | A `BigInteger` that fits a long is read back as a long | C2a | before a caller written in Java sends a number |
@@ -191,7 +191,12 @@ The cut changes when these are built, not whether. Each is his to turn.
 - **The keyword's number.** That the ceiling counts bytes and stays
   under 32,768 is forced by Rama's writer. The number itself is his:
   two sessions have put 1,024 to him and he has not typed it. `H4m`
-  builds 1,024 as one named number and says so first.
+  builds 1,024 as one named number and says so first. **Answered on the
+  evening of 17 December:** to "Do you keep 1,024 bytes for the
+  keyword?" his reply, sent as a paste, was "1. yes". After act 1 the
+  number can be raised and not lowered: a thing over it is turned away
+  at the door, so nothing kept is over it, and a second run would
+  refuse a kept thing that is over a lower one.
 
 ## The evening of 17 December: four reports sorted
 
@@ -234,6 +239,8 @@ above. The sort is the session's, and each row is his to turn.
   rows as far as Clojure alone goes. Its review is the one this page
   names: `R5/RC2a-review-C2a.md`.
 
-What is left before act 1, in order: `RC2a` (cloud) beside `D1m` and
-`C2b` (Sid's machine); what `RC2a` finds that meets a test, mended
-once; `D2`; the attack on the outer boundary and its mend; act 1.
+What is left before act 1, in order: `RC2a` beside `D1m` and `C2b`,
+all three on Sid's machine (`launch RC2a`, `launch D1m`, `launch C2b`;
+he pushed `main` and made the two merges that `C2b` waited on, the
+same evening); what `RC2a` finds that meets a test, mended once; `D2`;
+the attack on the outer boundary and its mend; act 1.
