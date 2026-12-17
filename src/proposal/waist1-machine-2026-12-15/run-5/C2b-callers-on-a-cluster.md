@@ -1,6 +1,6 @@
 Written on 17 December 2026, after `C2a done, cluster proofs owed:` (`ca21bf99`) and `H4m done, cluster proofs owed:` (`03a31dad`). It is what `C2a` could not do in a cloud clone: the callers on a cluster, against the mended store. With it part C2 of `R5/C-callers.md` is done.
 
-Model opus, effort xhigh. Started by `launch C2b`, on Sid's machine, once Sid has brought `C2a` onto `path2/callers` and `H4m` onto `path2/module` (two fast-forward merges; the launcher waits on both). It works in `/mnt/data/projects/Softland-path2-callers` and reads `/mnt/data/projects/Softland-path2-module`. It can run beside `D1m` and `RC2a`.
+Started by `launch C2b`, which opens it in pi on Sid's word of 17 December (it was written for opus at effort xhigh, and `LAUNCH_AGENT=claude launch C2b` starts it so), on Sid's machine, once Sid has brought `C2a` onto `path2/callers` and `H4m` onto `path2/module` (two fast-forward merges; the launcher waits on both). It works in `/mnt/data/projects/Softland-path2-callers` and reads `/mnt/data/projects/Softland-path2-module`. It can run beside `D1m` and `RC2a`.
 
 # Run 5 · C2b: the callers on a cluster
 

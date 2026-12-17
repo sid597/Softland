@@ -39,6 +39,13 @@
 #
 # H1 and C1 make their worktree from path2/store when they start; D1 makes
 # its own, path2/deploy, from H3's last commit.
+#
+# D1m, C2b and RC2a open in pi, on Sid's word of 17 December; the others in
+# Claude Code. LAUNCH_AGENT=claude or LAUNCH_AGENT=pi before the command
+# turns any one of them. pi runs on the model of Sid's pi settings unless
+# PI_MODEL names another (provider/id). pi asks nothing before a tool runs
+# and has no settings of this kind, so a pi session is given tools/pi-guard.ts,
+# which refuses a few commands by their text, and a note that says so.
 set -euo pipefail
 
 ROOT=/mnt/data/projects/Softland
@@ -74,7 +81,7 @@ case "$MODE" in
   *) usage ;;
 esac
 
-MAKE_DIR=""; MAKE_BRANCH=""; MAKE_FROM="$STORE"
+MAKE_DIR=""; MAKE_BRANCH=""; MAKE_FROM="$STORE"; AGENT=claude
 case "$S" in
   A2a) MODEL=opus;  EFFORT=xhigh; PROMPT=A2-act-door-changes.md; PART=", part 1"; DIRS=("$ACT_DOOR") ;;
   A2b) MODEL=opus;  EFFORT=xhigh; PROMPT=A2-act-door-changes.md; PART=", part 2"; DIRS=("$ACT_DOOR") ;;
@@ -98,12 +105,14 @@ case "$S" in
   C2)  MODEL=opus;  EFFORT=xhigh; PROMPT=C-callers.md; PART=", part C2"; DIRS=("$CALLERS" "$MODULE") ;;
   D1)  MODEL=opus;  EFFORT=xhigh; PROMPT=D1-rehearsal-cluster.md; PART=""; DIRS=("$DEPLOY" "$PROBES" "$REHEARSAL")
        MAKE_DIR="$DEPLOY"; MAKE_BRANCH=path2/deploy; MAKE_FROM=b19682b1 ;;
-  D1m) MODEL=opus;  EFFORT=xhigh; PROMPT=D1m-deploy-mend-act-1.md; PART=""; DIRS=("$DEPLOY" "$REHEARSAL") ;;
-  C2b) MODEL=opus;  EFFORT=xhigh; PROMPT=C2b-callers-on-a-cluster.md; PART=""; DIRS=("$CALLERS" "$MODULE") ;;
-  RC2a) MODEL=fable; EFFORT=xhigh; PROMPT=RC2a-review-C2a.md; PART=""; DIRS=("$REVIEWS") ;;
+  D1m) MODEL=opus;  EFFORT=xhigh; PROMPT=D1m-deploy-mend-act-1.md; PART=""; DIRS=("$DEPLOY" "$REHEARSAL"); AGENT=pi ;;
+  C2b) MODEL=opus;  EFFORT=xhigh; PROMPT=C2b-callers-on-a-cluster.md; PART=""; DIRS=("$CALLERS" "$MODULE"); AGENT=pi ;;
+  RC2a) MODEL=fable; EFFORT=xhigh; PROMPT=RC2a-review-C2a.md; PART=""; DIRS=("$REVIEWS"); AGENT=pi ;;
   *) usage ;;
 esac
 LINE="Read and execute $R5/$PROMPT$PART"
+AGENT="${LAUNCH_AGENT:-$AGENT}"
+case "$AGENT" in claude|pi) ;; *) echo "LAUNCH_AGENT is claude or pi" >&2; exit 2 ;; esac
 cd "$ROOT"
 
 [ -f "$R5/$PROMPT" ] || { echo "missing prompt: $R5/$PROMPT" >&2; exit 1; }
@@ -191,16 +200,38 @@ print(json.dumps({"permissions": {"defaultMode": "auto",
                                   "additionalDirectories": sys.argv[1:]}}))
 ' "${DIRS[@]}")
 
-# --add-dir takes several folders, so it comes first: the next option ends it.
-CMD=(claude --add-dir "${DIRS[@]}" --model "$MODEL" --effort "$EFFORT"
-     --permission-mode auto -n "$S" --settings "$SETTINGS" "$LINE")
+GUARD="$ROOT/$R5/tools/pi-guard.ts"
+PI_NOTE="This session was started by run-5/launch in pi, in $ROOT. pi asks \
+nothing before a tool runs, so what the brief says is refused or asked holds \
+by your own hand. Where the brief says that a step is asked of Sid first, or \
+that this session refuses what would be asked: do not take that step, leave \
+it, and say so in your report. The launcher's guard refuses a few commands by \
+their text (git push and git merge; rm, rmdir, unlink; git checkout, restore, \
+reset, clean; anything on /mnt/data/rama but its rama-1.6.0.zip; bin/land; \
+src/app/server/env.clj and .env files). A step it refuses is left and \
+reported, never reached another way. Where the brief says to load a skill, \
+read .agents/skills/<its name>/SKILL.md before the work it covers. Where the \
+brief names a model, yours is the one this session runs on: the first line of \
+your report names it."
+
+if [ "$AGENT" = pi ]; then
+  command -v pi >/dev/null || { echo "pi is not on the path" >&2; exit 1; }
+  [ -f "$GUARD" ] || { echo "missing: $GUARD" >&2; exit 1; }
+  CMD=(pi --name "$S" --thinking "$EFFORT" -e "$GUARD" --append-system-prompt "$PI_NOTE")
+  [ -z "${PI_MODEL:-}" ] || CMD+=(--model "$PI_MODEL")
+  CMD+=("$LINE")
+else
+  # --add-dir takes several folders, so it comes first: the next option ends it.
+  CMD=(claude --add-dir "${DIRS[@]}" --model "$MODEL" --effort "$EFFORT"
+       --permission-mode auto -n "$S" --settings "$SETTINGS" "$LINE")
+fi
 
 if [ "$MODE" = --print ]; then
   printf 'cd %s\n' "$ROOT"
   if [ -n "$MAKE_DIR" ] && [ ! -d "$MAKE_DIR" ]; then
     printf '(first: the worktree %s on %s, made from %s)\n' "$MAKE_DIR" "$MAKE_BRANCH" "$MAKE_FROM"
   fi
-  printf 'claude'
+  printf '%s' "${CMD[0]}"
   for a in "${CMD[@]:1}"; do
     case "$a" in -*) printf ' %s' "$a" ;; *) printf " '%s'" "$a" ;; esac
   done

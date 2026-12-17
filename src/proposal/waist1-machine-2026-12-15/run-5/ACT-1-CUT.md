@@ -244,3 +244,10 @@ all three on Sid's machine (`launch RC2a`, `launch D1m`, `launch C2b`;
 he pushed `main` and made the two merges that `C2b` waited on, the
 same evening); what `RC2a` finds that meets a test, mended once; `D2`;
 the attack on the outer boundary and its mend; act 1.
+
+On his word ("make all 3 so that they open in pi") the launcher opens
+the three in pi, which runs on a Gemini model here and asks nothing
+before a tool runs. `R5/tools/pi-guard.ts` refuses there what Sid's
+settings refuse in Claude Code, by the text of a command. Since `D1m`
+and `C2b` are then built by a Gemini model, the attack on the outer
+boundary is for a model other than that one.

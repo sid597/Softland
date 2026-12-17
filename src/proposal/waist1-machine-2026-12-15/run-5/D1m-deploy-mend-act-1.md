@@ -1,6 +1,6 @@
 Written on 17 December 2026, after `D1 done:` (`3c5710ca` on `path2/deploy`), its review (`RD1`, `25a256dc` on `cloud/rd1`) and the cut for act 1 (`R5/ACT-1-CUT.md`). It mends what that review found in the deploy and the cut sorted before act 1, and nothing else.
 
-Model opus, effort xhigh. Started by `launch D1m`, on Sid's machine, in the worktree `/mnt/data/projects/Softland-path2-deploy` on `path2/deploy`. The rehearsal's clusters live under `/mnt/data/projects/research/softland/deploy-rehearsal/` and nowhere else. It can run beside `C2b` and `RC2a`.
+Started by `launch D1m`, on Sid's machine, which opens it in pi on Sid's word of 17 December (it was written for opus at effort xhigh, and `LAUNCH_AGENT=claude launch D1m` starts it so). It works in the worktree `/mnt/data/projects/Softland-path2-deploy` on `path2/deploy`. The rehearsal's clusters live under `/mnt/data/projects/research/softland/deploy-rehearsal/` and nowhere else. It can run beside `C2b` and `RC2a`.
 
 # Run 5 · D1m: the deploy's mend before act 1
 

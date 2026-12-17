@@ -1,6 +1,6 @@
 Written on 17 December 2026, after `C2a done, cluster proofs owed:` (`ca21bf99` on `cloud/c2a-callers-act-1`). It is the one review of the callers' second part that the cut for act 1 names (`R5/ACT-1-CUT.md`, "Where the reviews end"). It runs beside `C2b`, which puts the same callers on a cluster on Sid's machine.
 
-Run on a model other than `opus`, in one session, with no subagent. Started by `launch RC2a` on Sid's machine (Fable), or by hand in a session of another model. Work only in a scratch copy under `/mnt/data/projects/research/softland/reviews/rc2a/`. Change nothing in `/mnt/data/projects/Softland` or in any worktree. In a cloud clone, read `R5/CLOUD.md` first: its table gives each path of this page there, and where the two differ it stands.
+Run on a model other than `opus`, in one session, with no subagent. Started by `launch RC2a` on Sid's machine, which opens it in pi on a Gemini model, or by hand in a session of any model but opus. Work only in a scratch copy under `/mnt/data/projects/research/softland/reviews/rc2a/`. Change nothing in `/mnt/data/projects/Softland` or in any worktree. In a cloud clone, read `R5/CLOUD.md` first: its table gives each path of this page there, and where the two differ it stands.
 
 # RC2a · Break C2a (`216d9454..ca21bf99`)
 
