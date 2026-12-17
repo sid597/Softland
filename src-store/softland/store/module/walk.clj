@@ -73,9 +73,11 @@
     (case> (= *table :run))
     (local-transform> [(keypath *key *n) (termval *value)] $$runs)
 
+    (case> (and> (= *table :index) (nil? *value)))
+    (local-transform> [(keypath *key *n) NONE>] $$index)
+
     (case> (= *table :index))
-    (identity *n :> [*cell *number])
-    (local-transform> [(keypath *key *cell *number) (termval *value)] $$index)
+    (local-transform> [(keypath *key *n) (termval *value)] $$index)
 
     (case> (= *table :line))
     (local-transform> [(keypath *key *n) (termval *value)] $$line)

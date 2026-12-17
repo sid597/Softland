@@ -38,6 +38,10 @@
        folds say what they read by reading it: `writes` is run against what
        is at hand, each read it misses is made, and it is run again. So no
        edition has to know what a fold needs.
+    7. the index, which only reads look at: `index-writes` for a taken act,
+       worked out apart from the verdict's writes, so that one that throws
+       refuses nothing (law 14); and for a refused act the two entries by
+       which it is found again (law 40).
 
   An edition or a fold that throws on an act refuses it in the code's name
   (`:why`): the throw depends on the act and the tables alone, so a second
@@ -68,7 +72,8 @@
             [softland.store.door.digest :as digest]
             [softland.store.door.ids :as ids]
             [softland.store.door.text :as text]
-            [softland.store.record.in-memory :as mem])
+            [softland.store.record.in-memory :as mem]
+            [softland.store.record.rows :as rows])
   (:import [clojure.lang ILookup]
            [java.nio ByteBuffer]))
 
@@ -260,20 +265,32 @@
   what was not kept."
   256)
 
+(defn- rows-into-parts [started] (filter #(and (= :row (:kind %)) (part? (:place %))) started))
+
+(defn- at-of
+  "How many taken acts with rows in it a part has had, this one among them:
+  the `:at` of the rows that this one writes there."
+  [have pl]
+  (inc (long (or (get have [:entry [:count pl]]) 0))))
+
 (defn cell-writes
   "What a cell comes to with each row written into it (laws 39, 43, 51), kept
   as one value, so that a write that replaces costs a gate one read and not
   one for each row of the cell: `[:cell place slot]` -> {:latest the id of its
-  latest row, :held {person n}}, how many live rows of it count to whom. The
-  live rows are those from the last write on that replaced one."
+  latest row, :held {person n}, how many live rows of it count to whom, :live
+  [at ...] which of them the index shows, the oldest first, :beside how many
+  there are}. The live rows are those from the last write on that replaced
+  one. An act writes a cell once at most (A's rule `:cell-named-twice`)."
   [lane started have]
-  (for [[cell its] (group-by (juxt :place :slot) (filter #(= :row (:kind %)) started))
-        :let [was (get have [:entry (into [:cell] cell)])]]
+  (for [[cell its] (group-by (juxt :place :slot) (rows-into-parts started))
+        :let [was (get have [:entry (into [:cell] cell)]) at (at-of have (first cell))]]
     [:entry lane (into [:cell] cell)
-     (reduce (fn [{:keys [held]} {:keys [id replaces to]}]
-               (let [held (if replaces {} (or held {}))]
+     (reduce (fn [was {:keys [id replaces to]}]
+               (let [{:keys [held live beside]} (when-not replaces was) held (or held {})]
                  {:latest id
-                  :held (if (and to (or (contains? held to) (< (count held) (long persons-of-a-cell)))) (update held to (fnil inc 0)) held)}))
+                  :held (if (and to (or (contains? held to) (< (count held) (long persons-of-a-cell)))) (update held to (fnil inc 0)) held)
+                  :live (vec (take-last rows/rows-of-a-cell (conj (vec live) at)))
+                  :beside (inc (long (or beside 0)))}))
              was its)]))
 
 (defn count-writes
@@ -306,8 +323,62 @@
      (for [it gone :when (:hangs it)]
        [:run lane [:counted (:place it) (:to it)] (+ (* 1024 (long (:position it))) (long (:index it))) nil]))))
 
+(defn- permission? [it] (contains? #{:given :lent :release} (:kind it)))
+
+(defn- right-in
+  "The right that a permission or a narrowing says, or nil: a right to make
+  lanes that is lent on says none."
+  [it]
+  (let [[pk [k r]] (:payload it)] (when (and (= :body pk) (= :right k)) r)))
+
+(defn- number-of [it] (+ (* 1024 (long (:position it))) (long (:index it))))
+
+(defn- sees-all-of-a-part? [it]
+  (let [r (right-in it)] (and (#{:given :lent} (:kind it)) (:see r) (nil? (:exact r)))))
+
+(defn- part-of-right [it] (if-let [p (:part (right-in it))] [:part p] (:place it)))
+
+(defn holding-writes
+  "What a party holds, in runs by position. `[:held-by party kind]`: her keys
+  and leaves, the hands and records, and whatever is no permission. `[:holds
+  party]`: her permissions in the lane. `[:sees party part]`: those among
+  them that see that part whole, which is what a read asks for. A permission
+  that is ended by name leaves both runs, so that nobody's run fills up with
+  what was taken back; one that fell with what it hangs on stays in them,
+  since nothing is written below an end, and whoever reads a run asks of each
+  whether it stands."
+  [lane started gone]
+  (let [runs (fn [it] (cond-> [[:holds (:holder it)]] (sees-all-of-a-part? it) (conj [:sees (:holder it) (part-of-right it)])))]
+    (concat
+     (for [it started :when (and (not= :row (:kind it)) (not (permission? it)))]
+       [:run lane [:held-by (:holder it) (:kind it)] (number-of it) (:id it)])
+     (for [it started :when (permission? it) k (runs it)] [:run lane k (number-of it) (:id it)])
+     (for [it gone :when (permission? it) k (runs it)] [:run lane k (number-of it) nil]))))
+
+(defn rights-moved
+  "The parts whose rights an act moves, and `:owners` when it moves the
+  lane's: where it starts, ends or narrows a permission, and where it changes
+  who owns."
+  [starts gone have]
+  (let [narrowed (keep #(when (= :narrowing (:kind %)) (get have [:entry [:started (:src %)]])) starts)]
+    (distinct
+     (concat (for [it (concat starts gone) :when (#{:ownership :ownerstate} (:kind it))] :owners)
+             (for [it (concat (filter permission? (concat starts gone)) narrowed)
+                   pl [(part-of-right it) (:place it)] :when (part? pl)]
+               pl)))))
+
+(defn rights-point
+  "The rights point that a part's rows are written under by an act at
+  `position`: the position of the last act that moved the rights of the part
+  or the lane's owners, this one among them. An act of the owners is one
+  entry and not one for each part, so it is the later of two."
+  [position moved have pl]
+  (if (some #{pl :owners} moved)
+    position
+    (max (long (or (get have [:entry [:rights-point pl]]) -1)) (long (or (get have [:entry [:rights-point :owners]]) -1)))))
+
 (defn writes
-  "The puts into `entries`, `runs` and `index` from a taken act's effects,
+  "The puts into `entries` and `runs` from a taken act's effects,
   with the folds among them. One function of the code, used by every
   edition (design 3.2): an edition gives what is started and ended, and
   this says where each lands. `effects` is {:starts [item] :ends [id] :used
@@ -323,10 +394,10 @@
   takes the key out."
   [lane position point effects have]
   (let [{:keys [starts ends counted-to sender way place-of-act]} effects
-        n-of (fn [i] (+ (* 1024 (long position)) (long i)))
         started (for [[i it] (map-indexed vector starts)]
                   (cond-> (merge it {:position position :index i :point point} (root-and-depth it have))
-                    (and counted-to (part? (:place it)) (counted-kinds (:kind it))) (assoc :to counted-to)))]
+                    (and counted-to (part? (:place it)) (counted-kinds (:kind it))) (assoc :to counted-to)))
+        gone (keep #(get have [:entry [:started %]]) ends)]
     (vec
      (concat
       (for [it started] [:entry lane [:started (:id it)] it])
@@ -346,13 +417,11 @@
       (when (some #(= :fixed (:place %)) started) [[:entry lane [:fixed-held] true]])
       ;; the deploy's lock: whether the line has ever held a sign-in way
       (when (some #(= :signinway (:kind %)) started) [[:entry lane [:ways-ever] true]])
-      ;; what a party holds, in a run by position: her keys and leaves, her
-      ;; ownerships, the hands and records; and her permissions, part by part
-      (for [[i it] (map-indexed vector started) :when (not= :row (:kind it))]
-        [:run lane (if (#{:given :lent :release} (:kind it)) [:rights (:holder it) (:place it)] [:held-by (:holder it) (:kind it)])
-         (n-of i) (:id it)])
-      ;; a part's count: the position of its last taken act
-      (for [pl (distinct (filter part? (map :place started)))] [:entry lane [:count pl] position])
+      (holding-writes lane started gone)
+      ;; the fence of a live read: when a part's rights last moved
+      (for [what (rights-moved started gone have)] [:entry lane [:rights-point what] position])
+      ;; a part's count: how many acts with rows in it were taken
+      (for [pl (distinct (map :place (rows-into-parts started)))] [:entry lane [:count pl] (at-of have pl)])
       (count-writes lane position effects have)
       (clock-writes lane position effects have)
       ;; a permission's narrowings, as the right that is left (law 26)
@@ -368,15 +437,49 @@
       ;; who has signed in, by the base's own record (laws 16, 30): a taken act
       ;; of hers in her own record, through a way that lives
       (when (and (:base? effects) (= [:rec sender] place-of-act) (some? way) (not= :deploy way))
-        (when (nil? (get have [:entry [:policy [:came-in sender]]])) [[:entry lane [:policy [:came-in sender]] true]]))
-      ;; the index: a row at [part entity key] (law 14; the read path's)
-      (for [it started :when (and (= :row (:kind it)) (part? (:place it)))]
-        [:index lane (second (:place it)) (:slot it) position (:id it)])))))
+        (when (nil? (get have [:entry [:policy [:came-in sender]]])) [[:entry lane [:policy [:came-in sender]] true]]))))))
+
+(defn index-writes
+  "The puts into the index from a taken act's effects: each row it writes into
+  a part, at `[part entity key]` (laws 14, 34), and out of the live run each
+  that it takes the place of. `softland.store.record.rows` says the two runs
+  and the row. It takes what `writes` takes and reads in the same way."
+  [lane position _point {:keys [starts ends sender door-time]} have]
+  (let [moved (rights-moved starts (keep #(get have [:entry [:started %]]) ends) have)]
+    (vec
+     (mapcat
+      (fn [{:keys [place slot replaces] :as it}]
+        (let [at (at-of have place)
+              was (get have [:entry [:cell place slot]])
+              ;; as `cell-writes` keeps them
+              left (if replaces (:live was) (drop-last (dec (long rows/rows-of-a-cell)) (:live was)))
+              row (rows/row it {:at at :rights (rights-point position moved have place) :who sender :time door-time
+                                :beside (if replaces 1 (inc (long (or (:beside was) 0))))})]
+          (concat (for [old left] [:index lane [:live (second place)] (rows/row-key slot old) nil])
+                  [[:index lane [:live (second place)] (rows/row-key slot at) row]
+                   [:index lane [:ever (second place)] (rows/row-key slot at) (rows/with-no-text row)]])))
+      (rows-into-parts starts)))))
+
+(def ^:private position-text "A position as a key of the index, in the order of the line." (partial format "%019d"))
+
+(defn refused-key "The key of a refused act in the two runs that `refused-index` writes." [position] (position-text (long position)))
+
+(defn- refused-index
+  "The entries by which a refused act is found again (law 40): among all that
+  the lane refused, and among what this sender was refused."
+  [lane position who act-id]
+  (for [k [[:refused] [:refused who]]] [:index lane k (refused-key position) act-id]))
+
+(defn- stale-index
+  "What stands in the index of each part whose fold threw: a mark, and the
+  act's own rows are in the judge's tables all the same (law 14)."
+  [lane starts]
+  (for [pl (distinct (map :place (rows-into-parts starts)))] [:index lane [:stale (second pl)] "" true]))
 
 (defn- folded
-  "`writes` against what is at hand: `[puts missing]`, the reads that it
-  asked for and that nobody has made yet."
-  [lane position point effects have]
+  "One of the two functions above against what is at hand: `[puts missing]`,
+  the reads that it asked for and that nobody has made yet."
+  [f lane position point effects have]
   (let [missing (volatile! (transient []))
         asks (reify ILookup
                (valAt [this rd] (.valAt this rd nil))
@@ -385,7 +488,7 @@
                    (if (identical? ::not-read v)
                      (do (vswap! missing conj! rd) other)
                      (if (nil? v) other v)))))
-        puts (writes lane position point effects asks)]
+        puts (f lane position point effects asks)]
     [puts (vec (distinct (persistent! @missing)))]))
 
 ;; ------------------------------------------------------- what arrives
@@ -562,6 +665,7 @@
                      (conj [:ids lane act-id (merge {:digest hex :verdict verdict :position position :place place :point point :time door-time} why)])
                      (into (when taken? [[:entry lane [:reached place] (later-of (or reached {}) point)]]))
                      (into (when point-made? [[:entry lane [:points] new-point]]))
+                     (into (when-not taken? (refused-index lane position who act-id)))
                      (into code))
            :copies (if-not point-made?
                      []
@@ -601,9 +705,11 @@
 (defn- next-fold [{:keys [ctx lane base? judged have] :as state}]
   (let [{:keys [act point position]} ctx
         effects (assoc (:effects judged) :place-of-act (get-in judged [:notes :place-of-act]) :base? base?
-                       :sender (:who act) :way (get-in act [:signed-in :verifier]))
-        got (guarded #(folded lane position point effects have))
-        [puts missing] (when-not (threw? got) got)
+                       :sender (:who act) :way (get-in act [:signed-in :verifier]) :door-time (get act declaration/time-part))
+        got (guarded #(folded writes lane position point effects have))
+        indexed (guarded #(folded index-writes lane position point effects have))
+        [index wants] (if (threw? indexed) [(stale-index lane (:starts effects)) nil] indexed)
+        [puts missing] (when-not (threw? got) [(into (first got) index) (vec (distinct (concat (second got) wants)))])
         refuse (fn [why] (settled (update state :judged merge (code-refuses why)) nil))]
     (cond
       (threw? got) (refuse {:why :a-fold-threw :threw (::threw got)})

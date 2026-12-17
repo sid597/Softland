@@ -300,13 +300,16 @@
      (for [n (reached-from 'softland.store.module.walk) w (parts-of (forms-of n)) :when (a-clock-or-a-made-id? w)] [n w]))))
 
 (def ^:private judges-keys
-  "The words of the keys that the code's `writes` and edition 1 use."
-  #{:started :ended :slot :owners :first-state :first-item :fixed-held :ways-ever :held-by :rights :person-count :counted
+  "The words of the keys that the code's `writes` and `index-writes` and
+  edition 1 use."
+  #{:started :ended :slot :owners :first-state :first-item :fixed-held :ways-ever :held-by :holds :sees :rights-point :count
+    :live :ever :stale :refused :person-count :counted
     :clock :narrowed :cell :policy :reached :points :keys-of :makers :came-in :ways :cap :maxlends})
 
 (defn- keys-named [forms] (distinct (filter judges-keys (parts-of forms))))
 
-(def ^:private gate-files '[softland.store.module.walk softland.store.module.waiting softland.store.module.streaming-gate softland.store.module.microbatch-gate softland.store.module])
+(def ^:private gate-files '[softland.store.module.walk softland.store.module.waiting softland.store.module.streaming-gate softland.store.module.microbatch-gate
+                           softland.store.module.lane-reads softland.store.module])
 
 (defn- uncounted-reads
   "Each select that takes more than one entry and names no number of them, or
@@ -329,9 +332,11 @@
 
 (defn- lane-part
   "What a gate's tables hold of one lane, with nothing of the act's own
-  record: no id, no row of the line, no thing."
+  record: no id, no row of the line, no thing, and not the entries by which a
+  refused act is found again."
   [m lane]
-  (let [task (cluster/task-of tasks lane) hers? #(str/starts-with? (key %) (str lane))]
+  (let [task (cluster/task-of tasks lane)
+        hers? #(and (str/starts-with? (key %) (str lane)) (not (str/starts-with? (key %) (str lane " [:refused"))))]
     (into {} (for [t [:entries :runs :index]] [t (into {} (filter hers? (cluster/table-on m (str "$$streaming-" (name t)) t task)))]))))
 
 (defn- line-of [m lane]
@@ -685,7 +690,7 @@
             (and (empty? differs) (once-per-id? m d :once))
             (with-vars [#'seam/resume (fn [state got] (resume-as-built state (if (= :held (:stage state)) [nil] got)))] (once-per-id? m d :once-red)))
 
-    (check! "7. Only a taken act moves a clock, each part and the fixed path have their own, and a refused act changes nothing but that its id is used."
+    (check! "7. Only a taken act moves a clock, each part and the fixed path have their own, and a refused act changes nothing but that its id is used and that it is found again."
             (and (empty? differs) (only-taken-acts-move-a-clock? m d :clock))
             (with-vars [#'seam/outcome (fn [state]
                                          (let [o (outcome-as-built state) p (get-in state [:checked :ok :place])]

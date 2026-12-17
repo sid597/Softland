@@ -51,6 +51,19 @@
     :first [:first (under-lane lane k) (long n)]
     :last [:last (under-lane lane k) (long n)]))
 
+(defn address-of-a-question
+  "The same of a read that a question of a reader makes
+  (`softland.store.read-path.lanes`), which has three shapes more: a page of
+  a run of the index, forward from its first key or back from the key behind
+  its last, and one row of the line. No gate has them, so no gate can read the
+  index."
+  [lane [shape k & args :as rd]]
+  (case shape
+    :index-from (let [[from _ n] args] [:index-from (under-lane lane k) [from (long n)]])
+    :index-back (let [[_ to n] args] [:index-back (under-lane lane k) [to (long n)]])
+    :row [:row (lane-text lane) (long k)]
+    (address lane rd)))
+
 (defn addresses
   "The addresses of the reads that an arrival wants now."
   [state]
@@ -62,14 +75,16 @@
 (defn pairs-last [m] (vec (rseq (pairs-first m))))
 (defn one-pair [m] (first (pairs-first m)))
 (defn one-value [m] (second (one-pair m)))
+(defn texts-first [m] (mapv (fn [e] [(key e) (val e)]) (sort-by key (or m {}))))
+(defn texts-back [m] (vec (rseq (texts-first m))))
 (defn last-number [m] (or (first (one-pair m)) 0))
 (defn number-after [m] (if-let [[n] (one-pair m)] (inc (long n)) 0))
 
 ;; ---------------------------------------------------------------- the puts
 
 (defn placed
-  "`[table key number value]` of one put; of a put of the index, `[:index
-  [lane part] [cell number] value]`. A nil value takes the key out."
+  "`[table key number value]` of one put; of a put of the index the third is a
+  text. A nil value takes the key out."
   [[table & args]]
   (case table
     :ids (let [[lane id v] args] [:ids (act-key lane id) nil v])
@@ -77,7 +92,7 @@
     :things (let [[lane pos x] args] [:things (lane-text lane) (long pos) x])
     :entry (let [[lane k v] args] [:entry (under-lane lane k) nil v])
     :run (let [[lane k n v] args] [:run (under-lane lane k) (long n) v])
-    :index (let [[lane part cell n v] args] [:index (under-lane lane part) [(text/text cell) (long n)] v])
+    :index (let [[lane k at v] args] [:index (under-lane lane k) at v])
     :copy (let [[k p v] args] [:copy (copy-key k) (long p) v])
     :stray (let [[word] args] [:stray (stray-key word) nil nil])))
 

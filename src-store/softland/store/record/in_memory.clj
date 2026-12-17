@@ -14,10 +14,11 @@
     :things   lane -> position        -> the act as it arrived, a taken one whole
     :entries  [lane key]              -> the judge's value under one key
     :runs     [lane key] -> number    -> the judge's values in a run
-    :index    [lane part key] -> n    -> what the read path reads (law 14)
+    :index    [lane key] -> text      -> what a reader is served from (law 14)
     :copy     key -> base point       -> the base's copy on this task (2.3)
 
-  A run is a sorted map from a whole number to a value. No read takes a
+  A run is a sorted map from a whole number to a value, in the index from a
+  text. No read takes a
   whole run: `at-or-below` takes one entry, `first-n` and `last-n` take at
   most n, and n is the caller's, under a ceiling of the code.")
 
@@ -50,6 +51,17 @@
 
 (defn run-of [record lane key] (get-in record [:runs [lane key]]))
 
+(defn index-from
+  "The first `n` entries of a run of the index from `from` on and before
+  `to`, as `[text value]` pairs."
+  [record lane key from to n]
+  (vec (take n (some-> (get-in record [:index [lane key]]) (subseq >= from < to)))))
+
+(defn index-back
+  "The last `n` of them, the last first."
+  [record lane key from to n]
+  (vec (take n (some-> (get-in record [:index [lane key]]) (rsubseq >= from < to)))))
+
 (defn copy-at
   "The base's copy under `key` as of base point `p`: the value at the
   greatest point not above p, or nil. \"gone\" is the value `:gone`."
@@ -78,7 +90,7 @@
     [:things lane position thing]
     [:entry lane key value]
     [:run lane key number value]
-    [:index lane part key number value]
+    [:index lane key text value]
     [:copy key point value]
     [:stray word]                 one more of them on this task
 
@@ -95,7 +107,10 @@
            (if (nil? v)
              (update-in record [:runs [lane k]] (fnil dissoc (sorted-map)) n)
              (update-in record [:runs [lane k]] (fnil assoc (sorted-map)) n v)))
-    :index (let [[lane part k n v] args] (update-in record [:index [lane part k]] (fnil assoc (sorted-map)) n v))
+    :index (let [[lane k at v] args]
+             (if (nil? v)
+               (update-in record [:index [lane k]] (fnil dissoc (sorted-map)) at)
+               (update-in record [:index [lane k]] (fnil assoc (sorted-map)) at v)))
     :copy (let [[k p v] args] (update-in record [:copy k] (fnil assoc (sorted-map)) p v))))
 
 (defn apply-puts [record puts] (reduce put record puts))

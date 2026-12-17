@@ -1,96 +1,41 @@
 # The store — source entry
 
-This tree holds the code of the store that is built to stay. The implementation
-lives beneath [softland/](softland/README.md). It holds the act: the one form of
-what a maker gives to the store, and the check of that form. And it holds the
-store's Rama module: the two depots of acts, the streaming gate and the
-microbatch gate, the one walk by which both decide a thing, the record that each
-gate keeps, and the reads by act-id. The module has those two depots and no
-other. And it holds the door: the client code that takes a maker's act into a
-depot, with the time written on it, and reads its answer back. And it holds the
-read path: the client code by which a fact comes back out to a caller, once or
-kept live.
-The pure code owns no state. The module's state, the two depots and the records,
-is durable in the cluster that runs it. The door owns no state: it borrows four
-handles of Rama's client and holds one number, fixed at its opening. The read
-path's state is the memory of one process: who looks at what, and the pushes
-that they share.
+This tree holds the store that is built to stay: the act, the Rama module that
+judges acts and keeps them, the door by which an act goes in, and the read path by
+which a fact comes out. The code is in
+[softland/store/](softland/store/README.md).
 
-The store comes out the same when its gates are run again over its two depots:
-a gate reads no clock and no table of the other gate, and the acts of a lane
-are one line in one depot partition. The
-[decisions of 13 October 2026](#decisions-of-13-october-2026--the-store-comes-out-the-same-when-it-is-run-again)
-say why, and the [verification map](../test-store/README.md) names the proof.
+It is built to the laws of Waist 1, [proofs/LAWS.md](../proofs/LAWS.md). Where a
+decision below and a law differ, the law is the later word.
 
-The rig (`src/proposal/rig-2026-09-25/`) is an example build, not a source: no
-namespace of this tree requires it.
-
-The store as a model, what it keeps, what can be asked of it, what it promises
-and what cannot be got back from it, is in [MODEL.md](MODEL.md). Read it before
-the parts.
-
-Start with the question you are carrying:
-
-| Question | Enter here |
+| Question | Where |
 |---|---|
 | What does the store keep, what can I ask of it, and what does it promise? | [MODEL.md](MODEL.md) |
-| What can I read back of an act, and what can I not get back? | [MODEL.md](MODEL.md), "What cannot be got back, said plainly" |
-| Which of the store's answers can nobody forge? | [MODEL.md](MODEL.md), "What nobody can forge" |
-| What is in this tree, and what state does each part own? | [softland/](softland/README.md), then [store/](softland/store/README.md) |
-| What is an act, and why is a thing refused as one? | The namespace docstring of [act.clj](softland/store/act.clj), then its two declarations, the shape and the rules |
-| What happens to a thing that arrives on the streaming depot, and why is it refused? | [store/](softland/store/README.md), "How the parts relate"; then the namespace docstring of [streaming_gate.clj](softland/store/module/streaming_gate.clj) |
-| What happens to a thing that arrives on the microbatch depot, and when is its answer readable? | [store/](softland/store/README.md), "How the parts relate"; then the namespace docstrings of [microbatch_gate.clj](softland/store/module/microbatch_gate.clj) and of the walk that both gates call, [walk.clj](softland/store/module/walk.clj) |
-| How does a maker's act get into the store, and how is its answer read? | The namespace docstring of [door.clj](softland/store/door.clj), then [door/](softland/store/door/README.md) for its choices and its words |
-| How does a fact come back out to a tool, once or kept live, and what is it told of a lane that it may not see? | The namespace docstring of [read_path.clj](softland/store/read_path.clj), then [read_path/](softland/store/read_path/README.md) for its choices and its words |
-| How are the tables made again, and how do I know that a second run gives the same? | A second module that mirrors the two depots and calls `add-gates-and-reads` of [module.clj](softland/store/module.clj) runs the store's own gates over them from their beginning. The [verification map](../test-store/README.md) names the proof that does it and compares every table |
-| What does the gate not check? Which choices are the builder's, and which words did a session make? | [store/](softland/store/README.md): "What the gate does not check", "Engineering choices", "Words a session made" |
-| What did Sid decide about the form of an act? | [Decisions of 6 October 2026](#decisions-of-6-october-2026), below |
-| What did Sid decide about ending a permission, giving it again, and what a permission covers? | [Decisions of 20 and 21 November 2026](#decisions-of-20-and-21-november-2026--a-permission-ends-and-what-a-permission-covers), below |
-| Why is a 33rd permission to one holder in a lane refused, and whose call is it? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 1, below |
-| Which letters can an id hold, and why not every letter? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 2, below |
-| Why is a string with half of a surrogate pair alone refused, by a gate, the door and the wire? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 3, below |
-| Who writes a lane's limits, and why is its owner refused? | [Decisions of 8 December 2026](#decisions-of-8-december-2026--only-the-system-writes-a-lanes-limits), below |
-| What is a stamp, and where is the time on an act? | The namespace docstring of [stamp.clj](softland/store/gate/stamp.clj); [Decisions of 14 October 2026](#decisions-of-14-october-2026--order-and-time-apart), below |
-| Where can I challenge a behavior with an existing check? | [Verification map](../test-store/README.md) |
-| What does the store rest on in Rama and not know? | [Open questions about Rama](OPEN-QUESTIONS-rama.md) |
+| How do the parts meet, and what does the store not check? | [softland/store/README.md](softland/store/README.md) |
+| What is an act, and why is a thing refused as one? | [act.clj](softland/store/act.clj): its docstring, `shapes`, `kinds` and `rules` |
+| How does an act go in, and how is its answer read? | [door.clj](softland/store/door.clj), then [door/](softland/store/door/README.md) |
+| How is an act judged? | [gate/](softland/store/gate/README.md) |
+| What runs in Rama, what fails how, and how is a module launched or run a second time? | [module/](softland/store/module/README.md) |
+| How is a fact read, once or kept live, and who is shown it? | [read_path/](softland/store/read_path/README.md) |
+| What is checked, and by which command? | [test-store/](../test-store/README.md) |
+| What does the store rest on in Rama and not know? | [OPEN-QUESTIONS-rama.md](OPEN-QUESTIONS-rama.md) |
+| What did Sid decide, and when? | The dated sections below |
+| How is this tree's prose kept? | [CLAUDE.md](CLAUDE.md) |
 
-"Act" is the word in this tree. The rig's code says "offer" for the same thing.
+**Two aliases** of the root `deps.edn`, each with a classpath of its own, so no code
+of the app or the rig can be required from here. `:store` holds Clojure alone: a
+pure file that came to need Rama would fail to load there. `:store-module` adds
+Rama 1.6.0.
 
-This tree has its own classpath, in two aliases of the root `deps.edn`. Both hold
-`src-store` and `test-store` as `:replace-paths`. So the root `src` and
-`resources`, the rig and the root's other dependencies are on neither, and a
-require of any of them from here fails at load.
+**JDK 21 or later** on every JVM that runs a door or a gate. The one text of a
+double is the JDK's own, which changed in JDK 19, so two JVMs could take two
+digests of one act. [door/text.clj](softland/store/door/text.clj) asks for `2.0E23`
+as it loads and throws when it gets anything else.
 
-- `:store` holds Clojure alone as `:replace-deps`. The pure code and its three
-  proofs run on it, the read path's five pure namespaces with their proof among
-  them. It is the guard that the pure code
-  needs nothing else: a pure namespace that came to require Rama would fail to
-  load here.
-- `:store-module` holds Clojure and Rama (`com.rpl/rama` 1.6.0), and the same JVM
-  options. The module and its proof run on it, and so do the door and its proof,
-  the read path with its proof and its measures, the proof that runs the gates
-  again over the depots, and the measures of the gates. It is a whole alias and not an
-  addition to `:store`: with Rama in `:store`, the guard above would be gone.
-  Rama's helper library is left out; the module uses none of it.
-
-The store requires JDK 21 or later, on every JVM that runs a door or a gate.
-The one text writes a double with the JDK's `Double/toString`, which since JDK
-19 gives the shortest text that reads back as the same double; an older JDK
-writes some doubles otherwise (2e23 as `1.9999999999999998E23`, not `2.0E23`),
-so two JVMs would take two digests of one act, and her signature signs one of
-them. The door's proof pins those texts, and the bytes of the ids, both
-digests and a signature, as literals (sitting 3, A2's line 8). The store
-writes no text of a double of its own. `softland.store.door.text` asks the JVM
-to write 2e23 as it loads, and throws when the text is not `2.0E23`, so a door
-or a gate on JDK 17 or 18 does not start (`check-double-text!`).
-
-Follow folder map → namespace docstring → function docstring, and read only the
-branch that the question needs. A folder map explains its immediate children.
-What a function takes, gives and does not handle is in its docstring. The
-[rules for explanations](CLAUDE.md) of this tree govern this hierarchy: update a
-function's docstring and the affected parent map in the same change as the code.
-A source description is not a run; what a check observed belongs to the
-verification tree.
+**The sections below are a dated record.** They stand as they were written. The
+store of before 15 December 2026 is what most of them speak of: its act had six
+fields, its permissions another form, and some files that they name are now in
+`src/proposal/waist1-machine-2026-12-15/run-5/superseded/`.
 
 ## Decisions of 6 October 2026
 

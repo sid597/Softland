@@ -266,7 +266,5 @@
    :entries (into {} (concat (for [[[l k] v] entries] [(keys/under-lane l k) v])
                              (for [[w n] strays] [(keys/stray-key w) n])))
    :runs (into {} (for [[[l k] run] runs :when (seq run)] [(keys/under-lane l k) (into {} run)]))
-   :index (reduce (fn [m [[l p cell] run]]
-                    (let [[_ k [text _]] (keys/placed [:index l p cell 0 nil])] (assoc-in m [k text] (into {} run))))
-                  {} index)
+   :index (into {} (for [[[l k] run] index :when (seq run)] [(keys/under-lane l k) (into {} run)]))
    :copy (into {} (for [[k run] copy] [(keys/copy-key k) (into {} run)]))})

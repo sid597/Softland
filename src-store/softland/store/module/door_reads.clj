@@ -37,7 +37,7 @@
   [lane]
   (when (uuid? lane) (additions/depot-at-making lane)))
 
-(defn- on-base-gate? [lane] (= :microbatch (depot-word lane)))
+(defn on-base-gate? [lane] (= :microbatch (depot-word lane)))
 
 (defn- edition-in [named] (rules/newest (rules/table named)))
 

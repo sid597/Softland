@@ -2,8 +2,8 @@
 
 [Parent: store](../README.md) · [Store source entry](../../../README.md).
 
-The topologies of the store's module: the base's gate, the lanes' gate, and
-what the door reads. Every file here requires Rama. [module.clj](../module.clj),
+The topologies of the store's module: the base's gate, the lanes' gate, what
+the door reads, and what a reader asks. Every file here requires Rama. [module.clj](../module.clj),
 one folder up, declares the module `Store` with its two depots of acts and
 adds these to it. No topology appends to a depot.
 
@@ -14,12 +14,18 @@ adds these to it. No topology appends to a depot.
 | [streaming_gate.clj](streaming_gate.clj) | The lanes' gate, for every lane but the base: one act is one event on its lane's task. | The six tables of the lanes' record, and two for what waits. |
 | [microbatch_gate.clj](microbatch_gate.clj) | The base's gate: one act is one event on the base's task; then what the act changed in the policy goes to every task, under its new base point. | The six tables of the base's record, and `$$copy`, on every task. |
 | [door_reads.clj](door_reads.clj) | Three query topologies: what the door reads before a send, the depot of a lane, and the answer to an act by its id. | Nothing. It borrows both gates' tables. |
+| [lane_reads.clj](lane_reads.clj) | One query topology, `ask-a-lane`: one question of a reader, answered in one turn of the lane's task. It is the one file that reads a gate's index. | Nothing. It borrows both gates' tables. |
 
 What a gate decides is in no file here. The reads and the writes of an act
 are the seam's ([gate/seam.clj](../gate/seam.clj)) and the rules edition's
 ([gate/join.clj](../gate/join.clj)); where each lands in a table is
 [record/keys.clj](../record/keys.clj)'s. So a new key of the judge changes
 nothing in this folder.
+
+A reader's question is [read_path/lanes.clj](../read_path/lanes.clj)'s in the
+same way: this folder makes the reads that it asks for. While it runs the task
+does nothing else, so a question is held to the number of reads that one act may
+cost. Pushes watch the index and the rights points directly and cost no query.
 
 ## One act
 
@@ -91,6 +97,9 @@ module that mirrors the two depots under the same names and calls
   gave 32 (16 December 2026). Nothing in the code names it.
 - A table of rules editions with a gap throws where the module is defined, so
   it cannot be deployed.
+- The module sets `pstate.proxy.limit` to 20,000 pushes on one table on one
+  task; Rama's own default is 1,000. The read path stops at 18,000 for a table
+  on all tasks together.
 - Set `worker.max.direct.memory.size` with `--configOverrides`, at the launch
   and again at every update. With Rama's default of 500 MB an update of 32 tasks
   with 13 tables failed and the store stood closed to writes for 11 minutes

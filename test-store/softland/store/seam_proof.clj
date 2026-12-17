@@ -165,13 +165,14 @@
          (= [:judged :taken] (:answer r2)))))
 
 (defn s7-refused-changes-nothing []
-  ;; a refused act changes nothing but that its id is used; only a taken act
-  ;; moves its place's clock
+  ;; a refused act changes nothing but that its id is used and that it is
+  ;; found again; only a taken act moves its place's clock
   (let [rec (first-state nil)
         th (thing {:who :person.3 :pick 1 :place part :stands-on [g2] :facts [{:e (uuid-of :e) :k :title :v "x"}]})
         {r :record a :answer ps :puts} (seam/step rec gate th)
         tables (set (map first ps))]
-    (and (= :refused (first (second a))) (= #{:line :ids :things} tables)
+    (and (= :refused (first (second a))) (= #{:line :ids :things :index} tables)
+         (= [[:refused] [:refused :person.3]] (map #(nth % 2) (filter #(= :index (first %)) ps)))
          (nil? (mem/entry r lane [:reached part])))))
 
 (defn s-rounds-ceiling []
@@ -442,7 +443,7 @@
        (s-voice-on-hers))]
    ["3. A record stamped ahead of its task's copy of the base waits, and is judged when the point has arrived." s3-ahead
     #(with-redefs [mem/copy-whole-to (constantly 5)] (s3-ahead))]
-   ["7. A refused act changes nothing but that its id is used; only a taken act moves a clock." s7-refused-changes-nothing
+   ["7. A refused act changes nothing but that its id is used and that it is found again; only a taken act moves a clock." s7-refused-changes-nothing
     #(with-redefs [seam/writes (fn [lane & _] [[:entry lane [:reached part] {:base 0}]])] (s7-refused-changes-nothing))]
    ["The rounds of reads stop at the seam's ceiling, and the act is refused in the code's name." s-rounds-ceiling
     #(with-redefs [seam/ceilings {:rounds Long/MAX_VALUE :reads Long/MAX_VALUE :run-entries 256}]

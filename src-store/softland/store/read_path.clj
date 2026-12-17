@@ -1,1208 +1,529 @@
-;; Before changing this file, read the plan of this part again:
-;; src/proposal/backend-on-rama-2026-10-02/reads/PLAN-read-path.md
-;; and src/proposal/permissions-2026-11-27/CONTRACT.md §2.4
-;; and src/proposal/permissions-2026-11-27/state/loop-0d.md
-
 (ns softland.store.read-path
-  "The read path: the one piece of code by which a fact comes back out of
-  the store to a caller in the runtime's process, once or kept live. Of
-  Rama's client it uses `foreign-pstate`, `foreign-query`,
-  `foreign-select-async`, `foreign-invoke-query-async`,
-  `foreign-proxy-async` and `close!`. Facts are read straight from the
-  gates' PStates; an asker's rights in a lane are read as one atomic unit
-  on the task by the module's `lane-rights` query topology, and a live read
-  trusts that query's standing only while its open Rama pushes match the
-  query's `:read-set` stamps entry for entry (`softland.store.read-path.sources`).
+  "The read path: the one piece of code by which a fact comes back out of the
+  store to a caller in the server's process, once or kept live. It requires
+  Rama's client.
+
+  What is asked of a lane is asked of the module's query `ask-a-lane`
+  (`softland.store.read-path.lanes`), in one turn of the lane's task: who may
+  see and what she is given are of one point. A live read is kept by Rama's
+  push on the rows of each layer, straight from the index, and by a push on
+  the two entries that say when the part's rights last moved. What a push
+  brought is given only through the fence of `softland.store.read-path.live`,
+  which holds no call to Rama; here are the calls, the sharing of the pushes
+  and the locks.
 
   No call throws for what a caller gave or for what Rama did, and a read
   that failed has never said \"no fact\". What must hold: the first thing
   that a call is given is a read path that `open` gave. Who asks is what the
-  caller says, and `:system` is a who like any other. Every wait for Rama
-  has the read path's own bound, `:wait-ms`. The read path tries nothing a
-  second time by itself: the caller asks again.
+  caller says: that she is who she says is the server's to know.
 
-  State. The read path owns no durable state, and it writes nothing: it
-  appends to no depot and keeps no record of who read what. It borrows
-  thirteen handles of Rama's client; the opener owns the cluster handle,
-  and nothing closes the read path. Its one memory is `held`, an atom of
-  three maps, in the memory of one process:
+  State. The read path writes nothing. The opener owns the cluster handle,
+  and nothing closes the read path. Its one memory is `held`, an atom of three
+  maps in the memory of one process:
 
-    :pushes  a source -> {:opening a delay around the one call that opens
-             its push, :readers the ids of the live reads that hold it,
-             :called a mark that its first callback came}
-    :counts  a gate and a table -> how many entries of `:pushes` are on
-             that table, on every task (`counted-under`)
-    :reads   a read's id -> its query, its function, its turn, the set of
-             the sources that it holds, whether it is opened, its mark
-             (`softland.store.read-path.answer/mark-of`), and `:rights`,
-             each lane's per-read `lane-rights` snapshot and single-flight
-             state (never shared across reads or `read-once`)"
+    :pushes  a source -> {:entry the push, :readers #{[read's id, layer]}}
+    :counts  a table -> how many entries of `:pushes` are on it
+    :reads   a live read's id -> {:read its handle, :holds #{[reader source]}}
+
+  Two reads of one source share a push, and the rights of all who look at one
+  part are looked at together when they move. A live read's own state is
+  behind its lock, in which its function is called too: so each change is told
+  in its order, and a function that does not return holds back its own read
+  and the thread of Rama's client that came with the change."
   (:require [com.rpl.rama :as rama]
             [com.rpl.rama.path :as path]
-            [softland.store.read-path.acts :as acts]
+            [softland.store.door.additions :as additions]
             [softland.store.read-path.answer :as answer]
             [softland.store.read-path.lanes :as lanes]
+            [softland.store.read-path.live :as live]
             [softland.store.read-path.query :as query]
-            [softland.store.read-path.sources :as sources]
             [softland.store.read-path.words :as words]
+            [softland.store.record.keys :as keys]
             [softland.store.record.rows :as rows])
   (:import [com.rpl.rama.diffs DestroyedDiff Diff Diff$Processor KeyDiff KeyDiff$Processor
             KeyRemoveDiff KeyRemoveDiff$Processor ResyncDiff UngracefulTerminationDiff]
            [java.io Writer]
            [java.util ArrayList]
-           [java.util.concurrent CompletableFuture ExecutionException TimeUnit TimeoutException]
+           [java.util.concurrent CompletableFuture CompletionException ExecutionException TimeUnit TimeoutException]
            [java.util.concurrent.atomic AtomicBoolean AtomicLong]
-           [java.util.function BiConsumer Consumer]))
+           [java.util.function BiConsumer Consumer Function]))
 
 ;; ------------------------------------------------- the read path as a value
 
-(defn- printed
-  [module]
-  (str "#<read-path " module ">"))
-
-(deftype ReadPath [module
-                   streaming-facts
-                   microbatch-facts
-                   streaming-facts-by-value
-                   microbatch-facts-by-value
-                   streaming-permissions-by-holder
-                   microbatch-permissions-by-holder
-                   streaming-line
-                   microbatch-line
-                   streaming-things
-                   microbatch-things
-                   streaming-task
-                   microbatch-task
-                   lane-rights-query
-                   numbers
-                   held
-                   next-id]
+(deftype ReadPath [module ask tables numbers held ^AtomicLong next-id]
   Object
-  (toString [_] (printed module)))
+  (toString [_] (str "#<read-path " module ">")))
 
-(defmethod print-method ReadPath [^ReadPath read-path ^Writer w]
-  (.write w (.toString read-path)))
-
-(defmethod print-dup ReadPath [^ReadPath read-path ^Writer w]
-  (.write w (.toString read-path)))
-
-(alter-meta! #'->ReadPath assoc
-             :private true
-             :doc "An opened read path. Its thirteen handles of Rama's client are
-  borrowed; `next-id` is the count from which the ids of its live reads are
-  made.")
-
-(deftype LiveRead [held id]
+;; A live read: what it asks, whom it tells, its lock, and behind the lock
+;; `state`, the value of `softland.store.read-path.live`, whose layers hold the
+;; push on their rows too, under `:watch`. `over` is nil until it ends: then the
+;; word with which it did, or `:left`.
+(deftype LiveRead [held id query tell turn state opened over]
   Object
   (toString [_] (str "#<live-read " id ">")))
 
-(defmethod print-method LiveRead [^LiveRead live-read ^Writer w]
-  (.write w (.toString live-read)))
+(defmethod print-method ReadPath [x ^Writer w] (.write w (str x)))
+(defmethod print-dup ReadPath [x ^Writer w] (.write w (str x)))
+(defmethod print-method LiveRead [x ^Writer w] (.write w (str x)))
+(defmethod print-dup LiveRead [x ^Writer w] (.write w (str x)))
 
-(defmethod print-dup LiveRead [^LiveRead live-read ^Writer w]
-  (.write w (.toString live-read)))
-
-(alter-meta! #'->LiveRead assoc
-             :private true
-             :doc "The handle of a live read. It holds the `held` atom of the read
-  path that opened the read, so that a handle of another read path is told
-  apart.")
-
-(def ^:private max-rounds
-  "How many rounds a read is given, by how it is asked, before it stops with
-  `:get-an-answer-within-its-wait`."
-  {:once 6 :live 24})
-
-(defn- now-ms
-  "The JVM's steady clock in milliseconds, to bound a wait."
-  []
-  (quot (System/nanoTime) 1000000))
+(alter-meta! #'->ReadPath assoc :private true :doc "An opened read path: the query's handle, and the four tables that pushes are opened on.")
+(alter-meta! #'->LiveRead assoc :private true :doc "A live read, and the handle that its caller holds.")
 
 ;; ------------------------------------------------ the calls of Rama's client
 
-(defn- what-threw
-  [^Throwable t]
-  (when (instance? InterruptedException t)
-    (.interrupt (Thread/currentThread)))
+(defn- now-ms "The JVM's steady clock, to bound a wait." [] (quot (System/nanoTime) 1000000))
+
+(defn- what-threw [^Throwable t]
+  (when (instance? InterruptedException t) (.interrupt (Thread/currentThread)))
   {:threw (.getName (class t)) :said (.getMessage t)})
 
-(defn- attempt
-  [f]
-  (try [:ok (f)]
-       (catch Throwable t [:threw (what-threw t)])))
+(defn- number-of [^ReadPath rp k] (long (get (.-numbers rp) k)))
 
-(defn- within
-  [^CompletableFuture future ms]
-  (try [:ok (.get future (max 0 (long ms)) TimeUnit/MILLISECONDS)]
-       (catch TimeoutException _ [:late])
-       (catch ExecutionException e [:threw (what-threw (or (.getCause e) e))])
-       (catch Throwable t [:threw (what-threw t)])))
+(defn- why-it-failed
+  "The word of what ended a future, or a wait for one."
+  [^ReadPath rp ^Throwable t]
+  (let [t (if (and (or (instance? CompletionException t) (instance? ExecutionException t)) (.getCause t)) (.getCause t) t)]
+    (if (instance? TimeoutException t)
+      (words/word :get-an-answer-within-its-wait {:waited-ms (number-of rp :wait-ms)})
+      (words/word :reach-the-store (what-threw t)))))
 
-(defn- pstate-of
-  [^ReadPath read-path source]
-  (case [(:gate source) (:table source)]
-    [:streaming :facts]                  (.-streaming-facts read-path)
-    [:microbatch :facts]                 (.-microbatch-facts read-path)
-    [:streaming :facts-by-value]         (.-streaming-facts-by-value read-path)
-    [:microbatch :facts-by-value]        (.-microbatch-facts-by-value read-path)
-    [:streaming :permissions-by-holder]  (.-streaming-permissions-by-holder read-path)
-    [:microbatch :permissions-by-holder] (.-microbatch-permissions-by-holder read-path)
-    [:streaming :line]                   (.-streaming-line read-path)
-    [:microbatch :line]                  (.-microbatch-line read-path)
-    [:streaming :things]                 (.-streaming-things read-path)
-    [:microbatch :things]                (.-microbatch-things read-path)
-    [:streaming :task]                   (.-streaming-task read-path)
-    [:microbatch :task]                  (.-microbatch-task read-path)
-    nil))
+(defn- asking
+  "One question to one lane's task: a future of its answer, or of `{:word
+  word}`, that ends within `ms`. It never throws."
+  ^CompletableFuture [^ReadPath rp lane question ms]
+  (try
+    (-> ^CompletableFuture (rama/foreign-invoke-query-async (.-ask rp) lane question)
+        (.thenApply (reify Function
+                      (apply [_ answer]
+                        (cond (nil? answer) {:word (words/word :reach-the-store {:said "the lane's task gave nothing" :lane lane})}
+                              (:threw answer) {:word (words/word :reach-the-store (assoc (select-keys answer [:threw :said]) :lane lane))}
+                              :else answer))))
+        (.orTimeout (max 0 (long ms)) TimeUnit/MILLISECONDS)
+        (.exceptionally (reify Function (apply [_ t] {:word (why-it-failed rp t)}))))
+    (catch Throwable t (CompletableFuture/completedFuture {:word (why-it-failed rp t)}))))
 
-(defn- window
-  [from to n]
-  (if (or (sources/outside-the-agreed-range? from) (sources/outside-the-agreed-range? to))
-    (path/sorted-map-range-from from {:max-amt n})
-    [(path/sorted-map-range-from from {:max-amt n}) (path/sorted-map-range from to)]))
+(defn- answers-of
+  "The answers of some questions, `[lane question]`, all sent before any is
+  waited for: a vector, or `{:word word}`, the first that failed."
+  [rp questions]
+  (let [ms (number-of rp :wait-ms)
+        got (mapv #(.join ^CompletableFuture %) (mapv (fn [[lane question]] (asking rp lane question ms)) questions))]
+    (or (some #(when (:word %) %) got) got)))
 
-(defn- path-of
-  "The one function that makes a path of Rama's. Nil for a source or a step
-  of any other kind; the read path then makes no call."
-  [source numbers step]
-  (let [[kind a b n] (:path source)
-        window? (contains? #{:window :by-who} kind)
-        ok? (and (string? a)
-                 (or (contains? #{:row :last-stamp} kind) (string? b))
-                 (or (not window?) (and (int? n) (pos? (long n)))))]
-    (when ok?
-      (case [kind step]
-        [:row :whole]        (path/keypath a)
-        [:own-rows :whole]   (path/sorted-map-range a b)
-        [:holders :whole]    (path/sorted-map-range a b)
-        [:holders :size]     (let [limit (inc rows/max-holder-permissions)]
-                               (if (rows/holder-range-agreed? a b)
-                                 [(path/sorted-map-range-from a {:max-amt limit})
-                                  (path/sorted-map-range a b)]
-                                 (path/sorted-map-range-from a {:max-amt limit})))
-        [:run :whole]        (path/sorted-map-range a b)
-        [:run :first]        [(path/sorted-map-range-from a {:max-amt (inc (:run-start-places numbers))})
-                              (path/sorted-map-range a b)]
-        [:run :count]        [(path/sorted-map-range-from a {:max-amt (inc (:run-start-places numbers))})
-                              (path/sorted-map-range a b)
-                              (path/view count)]
-        [:run :size]         [(path/sorted-map-range-from a {:max-amt (inc (:max-places-of-one-run numbers))})
-                              (path/multi-path (path/view count) [path/LAST path/FIRST])]
-        [:window :whole]     (window a b n)
-        [:last-stamp :whole] (path/keypath :last-stamp a)
-        [:by-who :whole]     [(path/keypath :by-who) (window a b n)]
-        nil))))
+(defn- close-push! [push] (try (rama/close! push) (catch Throwable _ nil)))
 
-(defn- select-async
-  [read-path source the-path]
-  (let [pstate (pstate-of read-path source)]
-    (if (or (nil? pstate) (nil? the-path))
-      [:no-path]
-      (attempt (fn [] (rama/foreign-select-async the-path pstate {:pkey (:routing-id source)}))))))
+;; ---------------------------------------------------------- a read asked once
 
-(defn- invoke-rights-raw
-  [^ReadPath read-path routing-id lane question asker]
-  (attempt (fn []
-             (rama/foreign-invoke-query-async
-              (.-lane-rights-query read-path)
-              routing-id lane question asker))))
+(defn- too-many [{:keys [lane part]}]
+  (words/word :too-many-permissions {:lane lane :part part}))
 
-(defn- close-push!
-  [push]
-  (try (rama/close! push)
-       (catch Throwable _ nil)))
+(defn- chars-of-a-layer
+  "How many characters of values a read takes from each of its layers: a share
+  of what one answer holds, but never less than the longest value there is."
+  [layers]
+  (max 1048576 (quot (long lanes/texts-of-one-answer) (max 1 (count layers)))))
 
-;; ------------------------------------------------------ a read asked once
+(defn- most-of [^ReadPath rp query k] (min (number-of rp k) (long (or (:most query) Long/MAX_VALUE))))
 
-(defn- late
-  [^ReadPath read-path]
-  (words/word :get-an-answer-within-its-wait {:waited-ms (:wait-ms (.-numbers read-path))}))
+(defn- facts-once [^ReadPath rp {:keys [asks asker through] :as query}]
+  (let [[from to] (rows/ends-of asks)
+        cell (when (= :place (first asks)) (rows/cell-text (rest asks)))
+        question (fn [{:keys [lane part at]}]
+                   [lane (cond-> {:ask :rows :asker asker :part part :chars (chars-of-a-layer through)}
+                           cell (assoc :cell cell)
+                           (not cell) (assoc :from from :to to :most (most-of rp query :rows-of-one-read))
+                           at (assoc :at at))])
+        got (answers-of rp (map question through))]
+    (or (:word got)
+        (some (fn [[layer {:keys [sees]}]] (when (= :too-many-permissions sees) (too-many layer))) (map vector through got))
+        (let [layers (mapv (fn [layer {:keys [sees at stale rows]}]
+                             (cond-> (assoc (select-keys layer [:lane :part]) :shown (= :yes sees))
+                               (= :yes sees) (assoc :at at :stale stale :cells (answer/cells-of-rows rows))))
+                           through got)
+              ;; a layer that she is not shown, or that lies beneath one, ends
+              ;; no page: the cut would say that it holds rows
+              read (into #{} (map (juxt :lane :part)) (answer/reached query layers))
+              cuts (keep (fn [[{:keys [lane part]} {:keys [next]}]] (when (read [lane part]) next)) (map vector through got))]
+          (answer/whole query layers (first (sort cuts)))))))
 
-(defn- too-large
-  [^ReadPath read-path]
-  (words/word :serve-a-read-that-large
-              {:what :places-of-one-run :most (:max-places-of-one-run (.-numbers read-path))}))
+(defn- said-row [row] (cond-> (assoc (answer/row-answer row) :place [(:e row) (:k row)]) (:replaces row) (assoc :replaces (:replaces row))))
 
-(defn- too-many-perms
-  [lane]
-  (words/word :too-many-permissions {:lane lane :most rows/max-holder-permissions}))
-
-(defn- no-room
-  [^ReadPath read-path]
-  {:what :pushes-on-one-table
-   :most (:max-pushes-on-one-table (.-numbers read-path))})
-
-(defn- gather
-  "Waits for async futures that were all sent already, up to `deadline`."
-  [read-path sent deadline]
-  (loop [todo sent values []]
-    (if-let [[outcome got] (first todo)]
-      (case outcome
-        :ok (let [[outcome got] (within got (- deadline (now-ms)))]
-              (case outcome
-                :ok    (recur (rest todo) (conj values got))
-                :late  [:word (late read-path)]
-                :threw [:word (words/word :reach-the-store got)]))
-        :threw [:word (words/word :reach-the-store got)]
-        [:word (words/word :reach-the-store
-                           {:said "a source of a kind for which the read path makes no path; no call was made"})])
-      [:ok values])))
-
-(defn- query-rights-now
-  "Invokes `lane-rights` in parallel for `pairs` (`[[routing-id lane] ...]`)
-  and waits up to `deadline`."
-  [^ReadPath read-path pairs question asker deadline]
-  (if (empty? pairs)
-    [:ok {}]
-    (let [sent (mapv (fn [[routing-id lane]]
-                       (invoke-rights-raw read-path routing-id lane question asker))
-                     pairs)
-          [outcome got] (gather read-path sent deadline)]
-      (cond
-        (= :word outcome)
-        [:word got]
-
-        (some nil? got)
-        [:word (words/word :reach-the-store {:said "lane-rights gave nothing"})]
-
-        :else
-        [:ok (zipmap (map second pairs) got)]))))
-
-(defn- select-now
-  "Reads the sources of the calls of one round
-  (`softland.store.read-path.sources/calls-for-once`), each call one round
-  trip to one task, all sent before any is waited for."
-  [^ReadPath read-path calls deadline]
-  (let [numbers (.-numbers read-path)
-        step-of (fn [source] (if (= :run (first (:path source))) :first :whole))
-        reads-of (fn [call] (vec (distinct (map sources/read-of (:sources call)))))
-        sent (mapv (fn [call]
-                     (let [reads (reads-of call)
-                           paths (mapv #(path-of % numbers (step-of %)) reads)]
-                       (if (some nil? paths)
-                         [:no-path]
-                         (select-async read-path (first reads) (apply path/multi-path paths)))))
-                   calls)
-        [outcome got] (gather read-path sent deadline)]
-    (if (= :word outcome)
-      [:word got]
-      (if (every? true? (map (fn [call values] (= (count (reads-of call)) (count values))) calls got))
-        [:ok (into {} (mapcat (fn [call values]
-                                (let [by-read (zipmap (reads-of call) values)]
-                                  (map (fn [source] [source (get by-read (sources/read-of source))])
-                                       (:sources call))))
-                              calls got))]
-        [:word (words/word :reach-the-store
-                           {:said "a call gave another count of values than it had paths"})]))))
-
-(defn- run-now
-  "Reads whole the runs whose first read was not the whole run, each after a
-  bounded walk on its task has given its size. What must hold: the asker's
-  standing in each source's lane is `:yes`."
-  [^ReadPath read-path run-sources deadline]
-  (let [numbers (.-numbers read-path)
-        ask (fn [step] (mapv #(select-async read-path % (path-of % numbers step)) run-sources))
-        [outcome sizes] (gather read-path (ask :size) deadline)]
-    (cond
-      (= :word outcome)
-      [:word sizes]
-
-      (some true? (map (fn [source size] (sources/over-the-limit? size (nth (:path source) 2) numbers))
-                       run-sources sizes))
-      [:word (too-large read-path)]
-
-      :else
-      (let [[outcome runs] (gather read-path (ask :whole) deadline)]
-        (cond
-          (= :word outcome) [:word runs]
-          (some #(< (:max-places-of-one-run numbers) (count (first %))) runs) [:word (too-large read-path)]
-          :else [:ok (zipmap run-sources (map first runs))])))))
-
-(defn- read-acts-once
-  "The body of `read-once` for a query of `:acts`."
-  [^ReadPath read-path query]
-  (let [numbers (.-numbers read-path)
-        deadline (+ (now-ms) (:wait-ms numbers))
-        lane (lanes/home query)]
-    (loop [round 0 known {} snapshot nil]
-      (let [{:keys [answer fault missing needs-rights too-many-permissions]}
-            (acts/reading query known numbers snapshot)]
-        (cond
-          answer answer
-          too-many-permissions (words/word :too-many-permissions too-many-permissions)
-          fault (words/word :find-the-line-whole fault)
-          (and (empty? missing) (not needs-rights))
-          (words/word :reach-the-store {:said "a read of acts wanted nothing and gave no answer"})
-          (<= (:once max-rounds) round) (late read-path)
-          :else
-          (let [rights-fut (when needs-rights
-                             (invoke-rights-raw read-path lane lane :acts (:asker query)))
-                [sel-out sel-got] (if (seq missing)
-                                    (select-now read-path (sources/calls-for-once missing numbers) deadline)
-                                    [:ok {}])
-                [r-out r-vals] (if (or (= :word sel-out) (nil? rights-fut))
-                                 [:ok nil]
-                                 (gather read-path [rights-fut] deadline))]
-            (cond
-              (= :word sel-out) sel-got
-              (= :word r-out) r-vals
-              (and rights-fut (nil? (first r-vals)))
-              (words/word :reach-the-store {:said "lane-rights gave nothing"})
-              :else
-              (recur (inc round)
-                     (merge known sel-got)
-                     (if rights-fut (first r-vals) snapshot)))))))))
-
-(defn- read-held-once
-  "The body of `read-once` for a query of `:held`: one query of `lane-rights`
-  on the lane's task, which reads what the holder holds in one turn, and
-  its answer (`softland.store.read-path.lanes/held-answer`)."
-  [^ReadPath read-path query]
-  (let [deadline (+ (now-ms) (:wait-ms (.-numbers read-path)))
-        lane (lanes/home query)
-        [outcome got] (gather read-path
-                              [(invoke-rights-raw read-path lane lane (:asks query) (:asker query))]
-                              deadline)
-        snapshot (when (= :ok outcome) (first got))]
-    (cond
-      (= :word outcome) got
-      (= :too-many-permissions (:standing snapshot)) (too-many-perms lane)
-      :else (or (lanes/held-answer lane snapshot)
-                (words/word :reach-the-store {:said "lane-rights gave nothing"})))))
+(defn- lane-once
+  "What one lane alone answers."
+  [^ReadPath rp {:keys [asks asker lane] :as query}]
+  (let [[word a b] asks
+        question (case word
+                   :said {:ask :said :asker asker :part a :from (if b (let [[place at] b] (rows/row-key place at)) (first rows/whole-part))
+                          :most (most-of rp query :rows-of-one-read) :chars lanes/texts-of-one-answer}
+                   :held {:ask :held :asker asker :holder a :most (most-of rp query :held-of-one-read)}
+                   :act {:ask :act :asker asker :act-id a}
+                   :refused {:ask :refused :asker asker :of (when-not (= :any a) a) :after b :most (most-of rp query :acts-of-one-read)}
+                   :lane {:ask :lane})
+        [got :as all] (answers-of rp [[lane question]])]
+    (or (:word all)
+        (case word
+          :said (case (:sees got)
+                  :yes (cond-> {:lane lane :part a :at (:at got) :rows (mapv said-row (:rows got))}
+                         (:stale got) (assoc :not-whole [[lane a]])
+                         (:next got) (assoc :next [:said a (:next got)]))
+                  :too-many-permissions (too-many {:lane lane :part a})
+                  {:lane lane :part a :left-out [{:lane lane :part a :why :not-shown}]})
+          :held (cond-> {:lane lane :holder a :held (:held got)} (:more got) (assoc :more true))
+          :act {:act (or (:act got) :no-act-given)}
+          :refused (cond-> {:refused (:refused got)} (:next got) (assoc :next [:refused (or a :any) (:next got)]))
+          :lane (assoc got :lane lane)))))
 
 ;; ------------------------------------------------- the pushes, and their sharing
 
-(declare on-callback)
+;; A source is `[:rows lane part from to]`, the live rows of a part between two
+;; ends, or `[:rights lane what]`, where a lane keeps the rights point of a
+;; part or of its owners.
 
-(defn- open-push
-  "The body of the delay of an entry of `:pushes`: the one call that opens
-  the push of a source. Gives a future that ends, and never with a throw,
-  in `{:push push}` or in `{:word word}`."
-  [^ReadPath read-path source ^AtomicBoolean called]
-  (let [numbers (.-numbers read-path)
-        out (CompletableFuture.)
-        give! (fn [x] (.complete out x))
-        threw! (fn [info] (give! {:word (words/word :reach-the-store info)}))
-        large! (fn [] (give! {:word (too-large read-path)}))
-        many-perms! (fn [] (give! {:word (too-many-perms (:lane source))}))
-        kind (first (:path source))
-        run? (= :run kind)
-        holders? (= :holders kind)
-        after (fn [[outcome got] then]
-                (case outcome
-                  :ok (.whenComplete ^CompletableFuture got
-                                     (reify BiConsumer
-                                       (accept [_ value thrown]
-                                         (try (if thrown (threw! (what-threw thrown)) (then value))
-                                              (catch Throwable t (threw! (what-threw t)))))))
-                  :threw (threw! got)
-                  (threw! {:said "a source of a kind for which the read path makes no path; no call was made"})))
-        open! (fn []
-                (let [pstate (pstate-of read-path source)
-                      the-path (path-of source numbers :whole)]
-                  (after (if (or (nil? pstate) (nil? the-path))
-                           [:no-path]
-                           (attempt (fn []
-                                      (rama/foreign-proxy-async
-                                       the-path pstate
-                                       {:pkey (:routing-id source)
-                                        :callback-fn (fn [new diff old]
-                                                       (on-callback read-path source called new diff old))}))))
-                         (fn [push]
-                           (cond
-                             (and run? (< (:max-places-of-one-run numbers) (count @push)))
-                             (do (close-push! push) (large!))
+(defn- rights-sources [{:keys [lane part]}] [[:rights lane [:part part]] [:rights lane :owners]])
 
-                             (and holders?
-                                  (< rows/max-holder-permissions
-                                     (count (sources/keys-of-run source @push))))
-                             (do (close-push! push) (many-perms!))
+(defn- rows-source [{:keys [asks]} {:keys [lane part]}] (let [[from to] (rows/ends-of asks)] [:rows lane part from to]))
 
-                             :else
-                             (when-not (give! {:push push})
-                               (close-push! push)))))))]
-    (try
-      (let [size-then-open! (fn []
-                              (after (select-async read-path source (path-of source numbers :size))
-                                     (fn [size]
-                                       (if (sources/over-the-limit? size (nth (:path source) 2) numbers)
-                                         (large!)
-                                         (open!)))))]
-        (cond
-          holders?
-          (let [[_ a b] (:path source)]
-            (after (select-async read-path source (path-of source numbers :size))
-                   (fn [got]
-                     (if (< rows/max-holder-permissions
-                            (count (rows/clean-holder-run a b (first got))))
-                       (many-perms!)
-                       (open!)))))
+(defn- table-of [[kind lane]] [(additions/depot-at-making lane) (case kind :rows :index :rights :entries)])
 
-          (not run?)
-          (open!)
+(defn- path-of [[kind lane what from to]]
+  (case kind
+    :rows [(path/keypath (keys/under-lane lane [:live what])) (path/sorted-map-range from to)]
+    :rights (path/keypath (keys/under-lane lane [:rights-point what]))))
 
-          (sources/first-read-holds? source)
-          (after (select-async read-path source (path-of source numbers :count))
-                 (fn [[n]] (if (sources/run-is-whole? n numbers) (open!) (size-then-open!))))
+;; One push of Rama's. `said` is an atom: nil before its first callback, then
+;; of a push on rows the state of `softland.store.read-path.live/pushed`, of one
+;; on rights `[rights point]`. `opening` is a delay of the future of the proxy.
+(deftype Push [said opening])
 
-          :else
-          (size-then-open!)))
-      (catch Throwable t (threw! (what-threw t))))
-    (.completeOnTimeout out {:word (late read-path)} (long (:wait-ms numbers)) TimeUnit/MILLISECONDS)
-    out))
+(alter-meta! #'->Push assoc :private true :doc "One push of Rama's, shared by its readers.")
 
-(defn- held-now
-  [^ReadPath read-path]
-  @(.-held read-path))
+(declare on-callback end-readers!)
 
-(defn- read-of
-  [read-path id]
-  (get-in (held-now read-path) [:reads id]))
+(defn- new-push [^ReadPath rp source]
+  (let [said (atom nil)]
+    (->Push said
+            (delay
+              (let [out (CompletableFuture.)]
+                (try
+                  (.whenComplete ^CompletableFuture
+                                 (rama/foreign-proxy-async (path-of source) (get (.-tables rp) (table-of source))
+                                                           {:pkey (second source) :callback-fn (fn [new diff _] (on-callback rp source said new diff))})
+                                 (reify BiConsumer (accept [_ proxy t] (if t (.completeExceptionally out t) (.complete out proxy)))))
+                  (catch Throwable t (.completeExceptionally out t)))
+                out)))))
 
-(defn- snapshots-of
-  [read]
-  (into {}
-        (keep (fn [[lane st]]
-                (when-let [s (:snapshot st)]
-                  [lane s])))
-        (:rights read)))
-
-(defn- given
-  [entry]
-  (let [opening (:opening entry)]
-    (when (realized? opening)
-      (let [^CompletableFuture future @opening]
-        (when (.isDone future)
-          (.getNow future nil))))))
-
-(defn- counted-under
-  "What one count of pushes is of: the pushes on one table of one gate. Rama
-  bounds the pushes on one table on one task, and its client does not say
-  which task a routing id is on: it gives a table's number of tasks, and no
-  task of a key. So every routing id of a table is counted as if it were on
-  one task, and the read path's number bounds the pushes of all its reads
-  on that table together."
-  [source]
-  [(:gate source) (:table source)])
-
-(defn- one-fewer
-  [counts source]
-  (let [under (counted-under source)
-        n (dec (long (get counts under 1)))]
-    (if (pos? n) (assoc counts under n) (dissoc counts under))))
+(defn- close-when-open! [^Push push]
+  (.thenAccept ^CompletableFuture (force (.-opening push)) (reify Consumer (accept [_ proxy] (close-push! proxy)))))
 
 (defn- join!
-  [^ReadPath read-path id sources]
-  (when (seq sources)
-    (let [most (:max-pushes-on-one-table (.-numbers read-path))
-          [_ after]
-          (swap-vals! (.-held read-path)
-                      (fn [held]
-                        (if-not (contains? (:reads held) id)
-                          held
-                          (let [to-open (remove #(contains? (:pushes held) %) sources)
-                                counts (reduce (fn [counts source]
-                                                 (update counts (counted-under source) (fnil inc 0)))
-                                               (:counts held)
-                                               to-open)]
-                            (if (some #(< most (get counts (counted-under %))) to-open)
-                              held
-                              (reduce (fn [held source]
-                                        (let [pushes (update (:pushes held) source
-                                                             (fn [entry]
-                                                               (if entry
-                                                                 (update entry :readers conj id)
-                                                                 (let [called (AtomicBoolean. false)]
-                                                                   {:opening (delay (open-push read-path source called))
-                                                                    :readers #{id}
-                                                                    :called called}))))]
-                                          (-> held
-                                              (assoc :pushes pushes)
-                                              (update-in [:reads id :sources] conj (key (find pushes source))))))
-                                      (assoc held :counts counts)
-                                      sources))))))]
-      (cond
-        (not (contains? (:reads after) id))
-        nil
+  "Reader `[id i]` comes to a source: its push, which is opened now when
+  nobody holds it; nil for a read that is over; or `:no-room`."
+  [^ReadPath rp [id :as reader] source]
+  (let [made (new-push rp source)
+        table (table-of source)
+        after (swap! (.-held rp)
+                     (fn [{:keys [pushes counts reads] :as held}]
+                       (let [held-by-her #(update-in % [:reads id :holds] conj [reader source])]
+                         (cond
+                           (not (contains? reads id)) held
+                           (contains? pushes source) (held-by-her (update-in held [:pushes source :readers] conj reader))
+                           (<= (number-of rp :pushes-on-one-table) (long (get counts table 0))) held
+                           :else (held-by-her (-> held (assoc-in [:pushes source] {:push made :readers #{reader}})
+                                                  (update-in [:counts table] (fnil inc 0))))))))
+        {:keys [push readers]} (get-in after [:pushes source])]
+    (cond (not (contains? (:reads after) id)) nil
+          (not (contains? readers reader)) :no-room
+          :else (do (when (identical? made push)
+                      ;; on another thread: this one may hold a read's lock, and
+                      ;; the end takes the locks of all who share the push
+                      (.whenCompleteAsync ^CompletableFuture (force (.-opening ^Push push))
+                                          (reify BiConsumer
+                                            (accept [_ _ t] (when t (end-readers! rp source (.-said ^Push push) :a-check-failed (why-it-failed rp t)))))))
+                    push))))
 
-        (not-every? #(contains? (get-in after [:reads id :sources]) %) sources)
-        :past-the-bound
+(defn- without [held [[id :as reader] source]]
+  (let [readers (disj (get-in held [:pushes source :readers] #{}) reader)
+        held (update-in held [:reads id :holds] disj [reader source])]
+    (cond (not (contains? (:pushes held) source)) held
+          (seq readers) (assoc-in held [:pushes source :readers] readers)
+          :else (-> held (update :pushes dissoc source) (update-in [:counts (table-of source)] dec)))))
 
-        :else
-        (do (doseq [source sources]
-              (when-let [entry (get-in after [:pushes source])]
-                (force (:opening entry))))
-            :joined)))))
+(defn- let-go!
+  "A read lets go of what `which` picks of its `[reader source]` pairs, or of
+  all and of its own place in `held`; each push that nobody holds now is
+  closed."
+  [held id which]
+  (let [[before after] (swap-vals! held
+                                   (fn [held]
+                                     (if-not (contains? (:reads held) id)
+                                       held
+                                       (let [left (reduce without held (filterv (if (= :all which) any? which) (get-in held [:reads id :holds])))]
+                                         (if (= :all which) (update left :reads dissoc id) left)))))]
+    (doseq [source (distinct (map second (get-in before [:reads id :holds])))
+            :let [push (get-in before [:pushes source :push])]
+            :when (and push (not (identical? push (get-in after [:pushes source :push]))))]
+      (close-when-open! push))))
 
-(defn- close-when-given!
-  [entry]
-  (try
-    (let [^CompletableFuture opening (force (:opening entry))]
-      (.thenAccept opening (reify Consumer
-                             (accept [_ got]
-                               (when-let [push (:push got)]
-                                 (close-push! push))))))
-    (catch Throwable _ nil)))
-
-(defn- leave-sources!
-  [^ReadPath read-path id sources whole?]
-  (let [[before after]
-        (swap-vals! (.-held read-path)
-                    (fn [held]
-                      (if-let [read (get-in held [:reads id])]
-                        (let [leaving (if (= :all sources) (:sources read) (filter (:sources read) sources))
-                              [pushes counts] (reduce (fn [[pushes counts] source]
-                                                        (if-let [entry (get pushes source)]
-                                                          (let [readers (disj (:readers entry) id)]
-                                                            (if (empty? readers)
-                                                              [(dissoc pushes source) (one-fewer counts source)]
-                                                              [(assoc pushes source (assoc entry :readers readers)) counts]))
-                                                          [pushes counts]))
-                                                      [(:pushes held) (:counts held)]
-                                                      leaving)
-                              held (assoc held :pushes pushes :counts counts)]
-                          (if whole?
-                            (update held :reads dissoc id)
-                            (update-in held [:reads id :sources] #(reduce disj % leaving))))
-                        held)))
-        read (get-in before [:reads id])]
-    (when read
-      (doseq [source (if (= :all sources) (:sources read) sources)
-              :let [entry (get-in before [:pushes source])]
-              :when (and entry
-                         (contains? (:readers entry) id)
-                         (not (contains? (:pushes after) source)))]
-        (close-when-given! entry)))
-    (some? read)))
-
-(defn- known-of
-  [read-path read]
-  (try
-    (let [pushes (:pushes (held-now read-path))]
-      (persistent!
-       (reduce (fn [known source]
-                 (if-let [push (:push (some-> (get pushes source) given))]
-                   (assoc! known source @push)
-                   known))
-               (transient {})
-               (:sources read))))
-    (catch Throwable _ nil)))
+(defn- readers-of
+  "`[read layer]` of each who holds this push now; none for a push that is
+  not held any more."
+  [^ReadPath rp source said]
+  (let [{:keys [pushes reads]} @(.-held rp)
+        {:keys [push readers]} (get pushes source)]
+    (when (and push (identical? said (.-said ^Push push)))
+      (for [[id i] readers :let [read (get-in reads [id :read])] :when read] [read i]))))
 
 ;; ----------------------------------------------------- the steps of a live read
 
-(def ^:private ^ThreadLocal telling
-  (ThreadLocal.))
+(def ^:private ^ThreadLocal telling (ThreadLocal.))
 
-(defn- telling?
-  []
-  (some? (.get telling)))
-
-(defn- call-marked
-  [f change]
+(defn- called?
+  "Calls the asker's function; false when it threw."
+  [f x]
   (let [before (.get telling)]
     (.set telling Boolean/TRUE)
-    (try (f change)
-         :returned
-         (catch Throwable _ :threw)
+    (try (f x) true
+         (catch Throwable _ false)
          (finally (if before (.set telling before) (.remove telling))))))
 
 (defn- end-read!
-  [read-path id because carries]
-  (when-let [{:keys [turn]} (read-of read-path id)]
-    (locking turn
-      (let [{:keys [tell opened?]} (read-of read-path id)]
-        (when (and (leave-sources! read-path id :all true) opened?)
-          (call-marked tell
-                       {:ended (words/word :keep-the-read-live (assoc carries :because because))}))))))
+  "The read is over. One that was opened is told why under `because`; the
+  opener of one that was not gives `word`."
+  [^LiveRead read because word]
+  (when (compare-and-set! (.-over read) nil word)
+    (let-go! (.-held read) (.-id read) :all)
+    (locking (.-turn read)
+      (when @(.-opened read)
+        (called? (.-tell read) {:ended (words/word :keep-the-read-live (assoc (dissoc word :could-not) :because because))}))
+      (.notifyAll ^Object (.-turn read)))))
 
-(defn- tell!
-  [read-path id change]
-  (when-let [read (read-of read-path id)]
-    (when (= :threw (call-marked (:tell read) change))
-      (end-read! read-path id :its-function-threw nil))))
+(defn- end-readers! [rp source said because word]
+  (doseq [[read] (readers-of rp source said)] (end-read! read because word)))
 
-(defn- settle!
-  "Recomputes `known` and `reading` (re-checking `:read-set` equality on
-  every step), joins newly wanted pushes, and leaves unwanted pushes until
-  moves stabilize."
-  [^ReadPath read-path id]
-  (loop [round 0 joined #{} left #{}]
-    (when-let [read (read-of read-path id)]
-      (when-let [known (known-of read-path read)]
-        (let [snapshots (snapshots-of read)
-              reading (sources/reading (:query read) known :live (.-numbers read-path) (:sources read) snapshots)
-              {:keys [join leave]} (sources/moves reading (:sources read))]
-          (cond
-            (:too-many-permissions reading)
-            (do (end-read! read-path id :too-many-permissions (:too-many-permissions reading)) nil)
+(defn- watched
+  "A layer with the push on its rows open while she may see it, and let go when
+  she may not. What the push has said already is hers through the fence."
+  [^ReadPath rp ^LiveRead read i {:keys [watch] :as layer}]
+  (let [source (rows-source (.-query read) layer) reader [(.-id read) i]]
+    (cond (and (live/sees? layer) (nil? watch))
+          (let [push (join! rp reader source)]
+            (cond (nil? push) layer
+                  (= :no-room push) (do (end-read! read :no-room-for-a-push (words/word :keep-more-reads-live {:most (number-of rp :pushes-on-one-table)})) layer)
+                  :else (let [said @(.-said ^Push push)] (cond-> (assoc layer :watch push) said (live/rows-pushed said)))))
 
-            (:too-large reading)
-            (do (end-read! read-path id :a-run-grew-too-large (:too-large reading)) nil)
+          (and watch (not (live/sees? layer)))
+          (do (let-go! (.-held rp) (.-id read) #{[reader source]}) (dissoc layer :watch))
 
-            (and (empty? join) (empty? leave))
-            (do
-              (swap! (.-held read-path)
-                     (fn [held]
-                       (if-not (contains? (:reads held) id)
-                         held
-                         (reduce (fn [h [lane st]]
-                                   (if (contains? #{:yes :may-not-see} st)
-                                     (assoc-in h [:reads id :rights lane :same-snap-retries] 0)
-                                     h))
-                                 held
-                                 (:standing reading)))))
-              {:reading reading :known known :snapshots snapshots :joined joined :left left})
+          :else layer)))
 
-            (<= (:live max-rounds) round)
-            (do (end-read! read-path id :a-step-did-not-settle nil) nil)
+(defn- step!
+  "One event of one layer, under the read's lock: `f` takes the layer to what
+  it is after it. She is told what it changed for her. Gives the checks of her
+  right that it wants, for the caller to ask together with others'."
+  [^ReadPath rp ^LiveRead read i f]
+  (locking (.-turn read)
+    (when (nil? @(.-over read))
+      (let [was @(.-state read)
+            layer (watched rp read i (f (get-in was [:layers i])))
+            check? (live/wants-a-check? layer)
+            now (assoc-in was [:layers i] (cond-> layer check? live/asked))]
+        (reset! (.-state read) now)
+        (when (and @(.-opened read) (nil? @(.-over read)))
+          (when-let [change (live/told was now)]
+            (when-not (called? (.-tell read) change)
+              (end-read! read :its-function-threw (words/word :reach-the-store nil)))))
+        (.notifyAll ^Object (.-turn read))
+        (when (and check? (nil? @(.-over read)))
+          [{:read read :i i :lane (:lane layer) :part (:part layer) :asker (:asker (.-query read))
+            ;; before its rows are watched: whether they are few enough
+            :fits (when-not (:watch layer) (conj (rows/ends-of (:asks (.-query read))) (number-of rp :rows-of-one-live-read)))}])))))
 
-            :else
-            (do (leave-sources! read-path id leave false)
-                (if (= :past-the-bound (join! read-path id join))
-                  (do (end-read! read-path id :no-room-for-a-push-it-came-to-need (no-room read-path)) nil)
-                  (recur (inc round) (into joined join) (into left leave))))))))))
+(declare look-at-rights!)
 
-(declare on-arrival on-rights)
+(defn- looked-at!
+  "The answer of one check, for each who waits for it. A check that failed
+  ends the read: her right may have ended, and nobody could say so."
+  [^ReadPath rp wanted {:keys [word point at stale sees too-many ask-alone fits]}]
+  (look-at-rights!
+   rp
+   (doall
+    (mapcat (fn [{:keys [read i asker lane part] :as want}]
+              (cond word (end-read! read :a-check-failed word)
+                    (contains? ask-alone asker) [(assoc want :alone asker)]
+                    (contains? too-many asker) (end-read! read :too-many-permissions (words/word :too-many-permissions {:lane lane :part part}))
+                    (and (contains? sees asker) (false? fits))
+                    (end-read! read :it-grew-too-large (words/word :serve-a-read-that-large {:lane lane :part part :most (number-of rp :rows-of-one-live-read)}))
+                    :else (step! rp read i #(live/checked % {:point point :at at :stale stale :sees (if (contains? sees asker) :yes :no)}))))
+            wanted))))
 
-(defn- when-given!
-  [read-path id sources]
-  (let [pushes (:pushes (held-now read-path))]
-    (doseq [source sources]
-      (when-let [entry (get pushes source)]
-        (when (contains? (:readers entry) id)
-          (.whenComplete ^CompletableFuture (force (:opening entry))
-                         (reify BiConsumer
-                           (accept [_ got _thrown]
-                             (try (on-arrival read-path id source got)
-                                  (catch Throwable _ nil))))))))))
-
-(defn- launch-rights-async!
-  "Fires one non-blocking `foreign-invoke-query-async` for `(id, lane)`,
-  bounded by `:wait-ms`, delivering its outcome to `on-rights`."
-  [^ReadPath read-path id routing-id lane query]
-  (let [numbers (.-numbers read-path)
-        out (CompletableFuture.)
-        [outcome fut] (invoke-rights-raw read-path routing-id lane :see (:asker query))]
-    (case outcome
-      :ok (.whenComplete ^CompletableFuture fut
-                         (reify BiConsumer
-                           (accept [_ value thrown]
-                             (if thrown
-                               (.complete out {:word (words/word :reach-the-store (what-threw thrown))})
-                               (.complete out {:snapshot value})))))
-      :threw (.complete out {:word (words/word :reach-the-store fut)}))
-    (.completeOnTimeout out {:word (late read-path)} (long (:wait-ms numbers)) TimeUnit/MILLISECONDS)
-    (.whenComplete out
+(defn- look-at-rights!
+  "Asks the checks that some steps want: of one part all together, some askers
+  in each question, but for those whom a first answer said to ask alone."
+  [^ReadPath rp wanted]
+  (doseq [[[lane part fits] of-a-part] (group-by (juxt :lane :part :fits :alone) wanted)
+          some-askers (partition-all (number-of rp :askers-of-one-check) (group-by :asker of-a-part))
+          :let [waiting (vec (mapcat val some-askers))]]
+    (.whenComplete (asking rp lane {:ask :sees :askers (mapv key some-askers) :part part :fits fits} (number-of rp :wait-ms))
                    (reify BiConsumer
-                     (accept [_ got _thrown]
-                       (try (on-rights read-path id lane got)
-                            (catch Throwable _ nil)))))))
-
-(defn- ensure-rights-queries!
-  "Single-flight `lane-rights` launcher per `(read, lane)` when no held
-  snapshot matches `known` and a rights push arrived (or the lane first
-  became wanted) after the last ask. What must hold: the thread holds the
-  read's turn."
-  [^ReadPath read-path id reading]
-  (when-let [read (read-of read-path id)]
-    (when (:opened? read)
-      (doseq [[routing-id lane] (:needs-rights reading)]
-        (when-let [now-read (read-of read-path id)]
-          (let [st (get-in now-read [:rights lane])
-                push-seq (long (:push-seq st 0))
-                asked-seq (long (:asked-seq st -1))
-                in-flight? (boolean (:in-flight? st))
-                retries (long (:same-snap-retries st 0))]
-            (when (and (not in-flight?) (> push-seq asked-seq))
-              (if (<= (:live max-rounds) retries)
-                (end-read! read-path id :a-step-did-not-settle nil)
-                (do
-                  (swap! (.-held read-path)
-                         (fn [held]
-                           (if (contains? (:reads held) id)
-                             (update-in held [:reads id :rights lane]
-                                        (fn [cur]
-                                          (assoc (or cur {})
-                                                 :push-seq push-seq
-                                                 :asked-seq push-seq
-                                                 :in-flight? true)))
-                             held)))
-                  (launch-rights-async! read-path id routing-id lane (:query now-read)))))))))))
-
-(defn- after-step!
-  [^ReadPath read-path id {:keys [tell owed?]} joined]
-  (swap! (.-held read-path)
-         (fn [held] (if (contains? (:reads held) id) (assoc-in held [:reads id :owed?] owed?) held)))
-  (when tell
-    (tell! read-path id tell))
-  (when-given! read-path id joined))
-
-(defn- on-rights
-  "Callback when an async `lane-rights` query completes for an opened live
-  read. Never blocks or throws onto Rama's thread."
-  [read-path id lane {:keys [snapshot word]}]
-  (when-let [{:keys [turn]} (read-of read-path id)]
-    (locking turn
-      (when-let [read (read-of read-path id)]
-        (when (:opened? read)
-          (swap! (.-held read-path)
-                 (fn [held]
-                   (if (contains? (:reads held) id)
-                     (update-in held [:reads id :rights lane]
-                                (fn [st]
-                                  (let [prev (:snapshot st)
-                                        same-rs? (and snapshot prev
-                                                      (= (:read-set snapshot) (:read-set prev)))]
-                                    (cond-> (assoc (or st {}) :in-flight? false)
-                                      snapshot (assoc :snapshot snapshot
-                                                      :same-snap-retries
-                                                      (if same-rs?
-                                                        (inc (long (:same-snap-retries st 0)))
-                                                        0))))))
-                     held)))
-          (cond
-            word
-            (end-read! read-path id :a-read-it-came-to-need-failed (dissoc word :could-not))
-
-            (nil? snapshot)
-            (end-read! read-path id :a-read-it-came-to-need-failed
-                       {:said "lane-rights gave nothing"})
-
-            (= :too-many-permissions (:standing snapshot))
-            (end-read! read-path id :too-many-permissions
-                       {:lane lane :most rows/max-holder-permissions})
-
-            :else
-            (when-let [{:keys [reading known joined left]} (settle! read-path id)]
-              (after-step! read-path id
-                           (answer/after-rights (:query read) reading known lane joined left
-                                                (:owed? (read-of read-path id)))
-                           joined)
-              (ensure-rights-queries! read-path id reading))))))))
-
-(defn- on-arrival
-  "A push that an opened read came to need is given."
-  [read-path id source got]
-  (when-let [{:keys [turn]} (read-of read-path id)]
-    (locking turn
-      (let [read (read-of read-path id)]
-        (when (and read (:opened? read) (contains? (:sources read) source))
-          (if-let [word (:word got)]
-            (case (:could-not word)
-              :serve-a-read-that-large
-              (end-read! read-path id :a-run-grew-too-large (select-keys word [:what :most]))
-
-              :too-many-permissions
-              (end-read! read-path id :too-many-permissions (select-keys word [:lane :most]))
-
-              (end-read! read-path id :a-read-it-came-to-need-failed (dissoc word :could-not)))
-            (do
-              (when (sources/rights-kind (:query read) source)
-                (let [lane (:lane source)
-                      home (lanes/home (:query read))
-                      snap (get-in read [:rights lane :snapshot])
-                      known-now (known-of read-path read)]
-                  (when (and snap known-now
-                             (not (sources/source-matches-snapshot? home lane snap source known-now)))
-                    (swap! (.-held read-path)
-                           (fn [held]
-                             (if (contains? (:reads held) id)
-                               (update-in held [:reads id :rights lane]
-                                          (fn [st]
-                                            (update (or st {}) :push-seq (fnil inc 0))))
-                               held))))))
-              (when-let [{:keys [reading known joined left]} (settle! read-path id)]
-                (after-step! read-path id
-                             (answer/after-arrival (:query read) reading known source joined left
-                                                   (:owed? (read-of read-path id)))
-                             joined)
-                (ensure-rights-queries! read-path id reading)))))))))
-
-(defn- on-change
-  "A push of an opened read changed."
-  [read-path id source changed old new]
-  (when-let [{:keys [turn]} (read-of read-path id)]
-    (locking turn
-      (let [read (read-of read-path id)]
-        (when (and read (:opened? read) (contains? (:sources read) source))
-          (when (sources/rights-kind (:query read) source)
-            (let [lane (:lane source)]
-              (swap! (.-held read-path)
-                     (fn [held]
-                       (if (contains? (:reads held) id)
-                         (update-in held [:reads id :rights lane]
-                                    (fn [st]
-                                      (update (or st {}) :push-seq (fnil inc 0))))
-                         held)))))
-          (when-let [{:keys [reading known snapshots joined left]} (settle! read-path id)]
-            (let [query (:query read)
-                  [meant-before meant-after] (answer/meanings query snapshots known source old new)]
-              (after-step! read-path id
-                           (answer/after-change query reading known source
-                                                (sources/places-of query source changed)
-                                                meant-before meant-after joined left
-                                                (:owed? (read-of read-path id)))
-                           joined)
-              (ensure-rights-queries! read-path id reading))))))))
+                     (accept [_ answer _]
+                       (try (looked-at! rp waiting answer)
+                            (catch Throwable t (doseq [{:keys [read]} waiting] (end-read! read :a-check-failed (why-it-failed rp t))))))))))
 
 (defn- keys-of-diff
+  "The keys that a diff of a run names, or `:all`."
   [diff]
-  (try
-    (let [named (ArrayList.)
-          unhandled? (AtomicBoolean. false)
-          processor (reify
-                      Diff$Processor
-                      (unhandled [_] (.set unhandled? true))
-                      KeyDiff$Processor
-                      (processKeyDiff [_ d] (.add named [:put (.getKey ^KeyDiff d)]))
-                      KeyRemoveDiff$Processor
-                      (processKeyRemoveDiff [_ d] (.add named [:out (.getKey ^KeyRemoveDiff d)])))]
-      (.process ^Diff diff processor)
-      (if (.get unhandled?) :all (vec named)))
-    (catch Throwable _ :all)))
-
-(defn- diff-kind
-  [diff]
-  (cond
-    (instance? DestroyedDiff diff)             :own-close
-    (instance? UngracefulTerminationDiff diff) :ended-by-the-store
-    (instance? ResyncDiff diff)                :anew
-    :else                                      :change))
+  (if (instance? ResyncDiff diff)
+    :all
+    (let [named (ArrayList.) unhandled? (AtomicBoolean. false)]
+      (.process ^Diff diff
+                (reify
+                  Diff$Processor (unhandled [_] (.set unhandled? true))
+                  KeyDiff$Processor (processKeyDiff [_ d] (.add named (.getKey ^KeyDiff d)))
+                  KeyRemoveDiff$Processor (processKeyRemoveDiff [_ d] (.add named (.getKey ^KeyRemoveDiff d)))))
+      (if (.get unhandled?) :all (vec (distinct named))))))
 
 (defn- on-callback
-  [^ReadPath read-path source ^AtomicBoolean called new diff old]
+  "What Rama's client calls, one call after the other for one push. The state
+  is set before the readers are looked up, and a reader is written in before
+  she looks at the state: so one of the two has her see each change."
+  [^ReadPath rp [kind lane part :as source] said new diff]
   (try
-    (let [entry (get-in (held-now read-path) [:pushes source])
-          kind (diff-kind diff)
-          first? (and (= :anew kind) (.compareAndSet called false true))]
-      (when (and entry (identical? called (:called entry)) (not= :own-close kind) (not first?))
-        (.set called true)
-        (if (= :ended-by-the-store kind)
-          (doseq [id (:readers entry)]
-            (end-read! read-path id :the-store-ended-a-push nil))
-          (let [changed (sources/named source (if (= :anew kind) :all (keys-of-diff diff)) old new)
-                most (:max-places-of-one-run (.-numbers read-path))
-                path-kind (first (:path source))]
-            (when (seq changed)
-              (cond
-                (and (= :run path-kind) (< most (count new)))
-                (doseq [id (:readers entry)]
-                  (end-read! read-path id :a-run-grew-too-large {:what :places-of-one-run :most most}))
+    (cond
+      (instance? DestroyedDiff diff) nil
 
-                (and (= :holders path-kind)
-                     (< rows/max-holder-permissions (count (sources/keys-of-run source new))))
-                (doseq [id (:readers entry)]
-                  (end-read! read-path id :too-many-permissions
-                             {:lane (:lane source) :most rows/max-holder-permissions}))
+      (instance? UngracefulTerminationDiff diff)
+      (end-readers! rp source said :the-store-ended-a-push (words/word :reach-the-store (what-threw (.getThrowable ^UngracefulTerminationDiff diff))))
 
-                :else
-                (doseq [id (:readers entry)]
-                  (on-change read-path id source changed old new))))))))
-    (catch Throwable _ nil)))
+      :else
+      (let [now (if (= :rights kind)
+                  (reset! said [new])
+                  (swap! said #(live/pushed (or % live/nothing-pushed) (or new {}) (if % (keys-of-diff diff) :all))))]
+        (if (and (= :rows kind) (or (< (number-of rp :rows-of-one-live-read) (long (:rows now))) (< (long lanes/texts-of-one-answer) (long (:chars now)))))
+          (end-readers! rp source said :it-grew-too-large (words/word :serve-a-read-that-large {:lane lane :part part :most (number-of rp :rows-of-one-live-read)}))
+          (look-at-rights! rp (doall (mapcat (fn [[read i]]
+                                               (step! rp read i (if (= :rights kind)
+                                                                  #(live/heard % (first @said))
+                                                                  ;; a push that she let go of, and opened anew, is another
+                                                                  #(if (identical? said (some-> ^Push (:watch %) .-said)) (live/rows-pushed % @said) %))))
+                                             (readers-of rp source said)))))))
+    (catch Throwable t (end-readers! rp source said :a-check-failed (words/word :reach-the-store (what-threw t))))))
 
 ;; ------------------------------------------------------------------ the calls
 
 (defn open
-  "Gives a read path, or the word `:find-the-module` when the cluster gave
-  one of the thirteen handles not under that name; no read path is then
-  opened."
+  "Gives a read path, or the word `:find-the-module` when the cluster gave a
+  handle not under that name; no read path is then opened. `numbers` are
+  `softland.store.read-path.query/default-numbers`, as far as given."
   ([cluster module-name] (open cluster module-name nil))
   ([cluster module-name numbers]
    (try
      (->ReadPath module-name
-                 (rama/foreign-pstate cluster module-name "$$streaming-facts")
-                 (rama/foreign-pstate cluster module-name "$$microbatch-facts")
-                 (rama/foreign-pstate cluster module-name "$$streaming-facts-by-value")
-                 (rama/foreign-pstate cluster module-name "$$microbatch-facts-by-value")
-                 (rama/foreign-pstate cluster module-name "$$streaming-permissions-by-holder")
-                 (rama/foreign-pstate cluster module-name "$$microbatch-permissions-by-holder")
-                 (rama/foreign-pstate cluster module-name "$$streaming-line")
-                 (rama/foreign-pstate cluster module-name "$$microbatch-line")
-                 (rama/foreign-pstate cluster module-name "$$streaming-things")
-                 (rama/foreign-pstate cluster module-name "$$microbatch-things")
-                 (rama/foreign-pstate cluster module-name "$$streaming-task")
-                 (rama/foreign-pstate cluster module-name "$$microbatch-task")
-                 (rama/foreign-query cluster module-name "lane-rights")
+                 (rama/foreign-query cluster module-name "ask-a-lane")
+                 (into {} (for [gate [:streaming :microbatch] table [:index :entries]]
+                            [[gate table] (rama/foreign-pstate cluster module-name (str "$$" (name gate) "-" (name table)))]))
                  (query/numbers numbers)
                  (atom {:pushes {} :counts {} :reads {}})
                  (AtomicLong. 0))
-     (catch Throwable t
-       (words/word :find-the-module (assoc (what-threw t) :module module-name))))))
+     (catch Throwable t (words/word :find-the-module (assoc (what-threw t) :module module-name))))))
 
 (defn- checked
+  "`[:ok query]`, or `[:word word]`."
   [thing]
-  (if (telling?)
+  (if (some? (.get telling))
     [:word (words/word :read-inside-an-askers-function nil)]
     (let [{query :ok why :refuse at :at} (query/check thing)]
-      (if why
-        [:word (words/word :read-the-query {:why why :at at})]
-        [:ok query]))))
-
-(defn- bump-epochs
-  [epochs sources]
-  (reduce (fn [m lane] (update m lane (fnil inc 0)))
-          epochs
-          (distinct (map :lane sources))))
-
-(defn- read-once*
-  "Reads `query` once. It reads `held` nowhere. Each made lane's
-  `lane-rights` snapshot is accepted only at that lane's current
-  `fact-epoch`, so `lane-rights` is always asked after the lane's last fact
-  select returns (`CONTRACT.md` §2.4, `loop-0d.md`)."
-  [^ReadPath read-path query]
-  (let [numbers (.-numbers read-path)
-        deadline (+ (now-ms) (:wait-ms numbers))
-        max-sel (:once max-rounds)
-        max-ask (* 2 max-sel)]
-    (loop [sel-round 0
-           ask-round 0
-           known {}
-           first-reads #{}
-           fact-epochs {}
-           rights-at {}]
-      (let [valid-snapshots (into {}
-                                  (keep (fn [[lane {:keys [epoch snapshot]}]]
-                                          (when (or (= :too-many-permissions (:standing snapshot))
-                                                    (= epoch (get fact-epochs lane 0)))
-                                            [lane snapshot])))
-                                  rights-at)
-            reading (sources/reading query known :once numbers nil valid-snapshots)
-            to-read-whole (filterv #(= :yes (get (:standing reading) (:lane %))) first-reads)]
-        (cond
-          (:too-many-permissions reading)
-          (words/word :too-many-permissions (:too-many-permissions reading))
-
-          (:too-large reading)
-          (words/word :serve-a-read-that-large (:too-large reading))
-
-          (seq to-read-whole)
-          (let [[outcome got] (run-now read-path to-read-whole deadline)]
-            (if (= :word outcome)
-              got
-              (recur sel-round
-                     ask-round
-                     (merge known got)
-                     (reduce disj first-reads to-read-whole)
-                     (bump-epochs fact-epochs to-read-whole)
-                     rights-at)))
-
-          (seq (:missing reading))
-          (if (<= max-sel sel-round)
-            (late read-path)
-            (let [unread (:missing reading)
-                  no-first-read? (fn [source] (and (= :run (first (:path source)))
-                                                   (not (sources/first-read-holds? source))))
-                  [outcome got] (select-now read-path
-                                            (sources/calls-for-once (remove no-first-read? unread) numbers)
-                                            deadline)
-                  [outcome-whole got-whole] (if (= :word outcome)
-                                              [outcome got]
-                                              (let [runs (filterv no-first-read? unread)]
-                                                (if (seq runs) (run-now read-path runs deadline) [:ok {}])))]
-              (cond
-                (= :word outcome) got
-                (= :word outcome-whole) got-whole
-                :else
-                (recur (inc sel-round)
-                       ask-round
-                       (merge known got got-whole)
-                       (into first-reads
-                             (filter (fn [source]
-                                       (and (= :run (first (:path source)))
-                                            (not (sources/run-is-whole? (get got source) numbers)))))
-                             (keys got))
-                       (bump-epochs fact-epochs unread)
-                       rights-at))))
-
-          (seq (:needs-rights reading))
-          (if (<= max-ask ask-round)
-            (late read-path)
-            (let [pairs (:needs-rights reading)
-                  [outcome snaps] (query-rights-now read-path pairs :see (:asker query) deadline)]
-              (if (= :word outcome)
-                snaps
-                (recur sel-round
-                       (inc ask-round)
-                       known
-                       first-reads
-                       fact-epochs
-                       (reduce (fn [m [lane snap]]
-                                 (assoc m lane {:epoch (get fact-epochs lane 0) :snapshot snap}))
-                               rights-at
-                               snaps)))))
-
-          (sources/settled? reading)
-          (answer/whole query reading known)
-
-          :else
-          (late read-path))))))
+      (if why [:word (words/word :read-the-query {:why why :at at})] [:ok query]))))
 
 (defn read-once
-  "Gives an answer (`softland.store.read-path.answer`; of a lane's acts,
-  `softland.store.read-path.acts`; of what one holder holds,
-  `softland.store.read-path.lanes/held-answer`), or one of the read path's
-  words. It never throws, and it holds nothing when it returns."
-  [^ReadPath read-path query]
+  "Gives an answer, or one of the read path's words
+  (`softland.store.read-path.words`). Of facts the answer is
+  `softland.store.read-path.answer`'s. What one lane alone answers
+  (`softland.store.read-path.query/words`) gives
+
+    :said     {:lane :part :at :rows [row-answer with :place and :replaces]}
+    :held     {:lane :holder :held [permission ...] :more true}
+    :act      {:act receipt}, or {:act :no-act-given}
+    :refused  {:refused [receipt ...]}
+    :lane     {:lane :made :closed :owners}
+
+  with `:next` where more are to come. It never throws, and it holds nothing
+  when it returns."
+  [^ReadPath rp query]
   (try
     (let [[outcome query] (checked query)]
-      (cond
-        (= :word outcome) query
-        (= :acts (first (:asks query))) (read-acts-once read-path query)
-        (= :held (first (:asks query))) (read-held-once read-path query)
-        :else (read-once* read-path query)))
-    (catch Throwable t
-      (words/word :reach-the-store (what-threw t)))))
+      (cond (= :word outcome) query
+            (query/facts? query) (facts-once rp query)
+            :else (lane-once rp query)))
+    (catch Throwable t (words/word :reach-the-store (what-threw t)))))
 
-(defn- wait-for-held!
-  [read-path id deadline]
-  (let [pushes (:pushes (held-now read-path))]
-    (loop [todo (seq (:sources (read-of read-path id)))]
-      (if-let [source (first todo)]
-        (if-let [entry (get pushes source)]
-          (let [[outcome got] (within (force (:opening entry)) (- deadline (now-ms)))]
-            (case outcome
-              :ok    (if-let [word (:word got)] [:word word] (recur (next todo)))
-              :late  [:word (late read-path)]
-              :threw [:word (words/word :reach-the-store got)]))
-          (recur (next todo)))
-        [:ok]))))
+(defn- opened-within
+  "Waits until every layer has said what it was asked, then tells her the whole
+  answer, on this thread: `{:now :leave-with}`, or the word with which it
+  ended."
+  [^ReadPath rp ^LiveRead read deadline]
+  (locking (.-turn read)
+    (loop []
+      (let [left (- (long deadline) (long (now-ms)))]
+        (cond (some? @(.-over read)) @(.-over read)
 
-(defn- read-live*
-  [^ReadPath read-path query f]
-  (let [numbers (.-numbers read-path)
-        held (.-held read-path)
-        id (.incrementAndGet ^AtomicLong (.-next-id read-path))
-        turn (Object.)
-        deadline (+ (now-ms) (:wait-ms numbers))
-        give-up (fn [word] (leave-sources! read-path id :all true) word)
-        wanted-now (fn []
-                     (when-let [read (read-of read-path id)]
-                       (when-let [known (known-of read-path read)]
-                         (let [snapshots (snapshots-of read)
-                               reading (sources/reading query known :live numbers (:sources read) snapshots)]
-                           (assoc (sources/moves reading (:sources read))
-                                  :reading reading :known known)))))]
-    (swap! held assoc-in [:reads id]
-           {:query query :tell f :turn turn :sources #{} :rights {} :opened? false :owed? false})
+              (live/settled? @(.-state read))
+              (let [answer (live/whole @(.-state read))]
+                (reset! (.-opened read) true)
+                (when-not (called? (.-tell read) {:anew answer})
+                  (end-read! read :its-function-threw (words/word :reach-the-store nil)))
+                {:now answer :leave-with read})
+
+              (pos? left) (do (.wait ^Object (.-turn read) left) (recur))
+
+              :else (let [late (words/word :get-an-answer-within-its-wait {:waited-ms (number-of rp :wait-ms)})]
+                      (end-read! read :a-check-failed late)
+                      late))))))
+
+(defn- begin-live [^ReadPath rp query f]
+  (let [deadline (+ (long (now-ms)) (number-of rp :wait-ms))
+        id (.incrementAndGet ^AtomicLong (.-next-id rp))
+        read (->LiveRead (.-held rp) id query f (Object.) (atom (live/begin query)) (atom false) (atom nil))]
+    (swap! (.-held rp) assoc-in [:reads id] {:read read :holds #{}})
     (try
-      (loop [round 0]
-        (let [{:keys [reading join leave]} (wanted-now)]
-          (cond
-            (< deadline (now-ms))
-            (give-up (late read-path))
-
-            (nil? reading)
-            (give-up (late read-path))
-
-            (:too-many-permissions reading)
-            (give-up (words/word :too-many-permissions (:too-many-permissions reading)))
-
-            (:too-large reading)
-            (give-up (words/word :serve-a-read-that-large (:too-large reading)))
-
-            (and (or (seq join) (seq leave) (seq (:missing reading)) (seq (:needs-rights reading)))
-                 (<= (:live max-rounds) round))
-            (give-up (late read-path))
-
-            (or (seq join) (seq leave) (seq (:missing reading)))
-            (do (leave-sources! read-path id leave false)
-                (if (= :past-the-bound (join! read-path id join))
-                  (give-up (words/word :keep-more-reads-live (no-room read-path)))
-                  (let [[outcome word] (wait-for-held! read-path id deadline)]
-                    (if (= :word outcome)
-                      (give-up word)
-                      (recur (inc round))))))
-
-            (seq (:needs-rights reading))
-            (let [prev-snaps (some-> (read-of read-path id) snapshots-of)
-                  [outcome snaps] (query-rights-now read-path (:needs-rights reading)
-                                                    :see (:asker query) deadline)]
-              (if (= :word outcome)
-                (give-up snaps)
-                (let [same-all? (and (seq snaps)
-                                     (every? (fn [[lane snap]]
-                                               (= (:read-set snap)
-                                                  (:read-set (get prev-snaps lane))))
-                                             snaps))]
-                  (swap! held
-                         (fn [now]
-                           (if-not (contains? (:reads now) id)
-                             now
-                             (reduce (fn [h [lane snap]]
-                                       (assoc-in h [:reads id :rights lane]
-                                                 {:snapshot snap
-                                                  :push-seq 0
-                                                  :asked-seq 0
-                                                  :in-flight? false
-                                                  :same-snap-retries 0}))
-                                     now
-                                     snaps))))
-                  (if same-all?
-                    (let [left-ms (- deadline (now-ms))]
-                      (if (<= left-ms 0)
-                        (give-up (late read-path))
-                        (if (try (Thread/sleep (min 5 left-ms)) true
-                                 (catch InterruptedException _
-                                   (.interrupt (Thread/currentThread))
-                                   false))
-                          (recur round)
-                          (give-up (late read-path)))))
-                    (recur (inc round))))))
-
-            :else
-            (let [opened (locking turn
-                           (let [{:keys [reading known join leave]} (wanted-now)]
-                             (when (and (sources/settled? reading)
-                                        (empty? join)
-                                        (empty? leave))
-                               (let [answer (answer/whole query reading known)]
-                                 (swap! held (fn [now]
-                                               (if (contains? (:reads now) id)
-                                                 (-> now
-                                                     (assoc-in [:reads id :opened?] true)
-                                                     (assoc-in [:reads id :owed?] (answer/mark-of answer)))
-                                                 now)))
-                                 (tell! read-path id {:anew answer})
-                                 {:now answer :leave-with (->LiveRead held id)}))))]
-              (cond
-                opened opened
-                (nil? (read-of read-path id)) (give-up (late read-path))
-                :else (recur (inc round)))))))
+      ;; the pushes on the rights first, so that what moves them is heard from
+      ;; before her right is looked at
+      (doseq [[i layer] (map-indexed vector (:through query)) source (rights-sources layer)]
+        (let [push (join! rp [id i] source)]
+          (cond (= :no-room push) (end-read! read :no-room-for-a-push (words/word :keep-more-reads-live {:most (number-of rp :pushes-on-one-table)}))
+                push (when-let [[point] @(.-said ^Push push)] (look-at-rights! rp (step! rp read i #(live/heard % point)))))))
+      (look-at-rights! rp (doall (mapcat #(step! rp read % identity) (range (count (:through query))))))
+      (opened-within rp read deadline)
       (catch Throwable t
-        (give-up (words/word :reach-the-store (what-threw t)))))))
+        (let [word (words/word :reach-the-store (what-threw t))] (end-read! read :a-check-failed word) word)))))
 
 (defn read-live
-  "Gives `{:now answer, :leave-with handle}`, or one of the read path's
-  words. A query of a lane's acts is not kept live: it gives
-  `:keep-a-read-of-acts-live` at once, with no call to Rama; nor is a
-  query of what one holder holds, which gives
-  `:keep-a-read-of-what-is-held-live`. It never throws."
-  [^ReadPath read-path query f]
+  "Gives `{:now answer, :leave-with handle}`, or one of the read path's words.
+  `f` is called first with `{:anew answer}`, before this returns, and then, on
+  a thread of Rama's client and one call after the other, with `{:changed
+  {[entity key] place-answer}}`, with `{:anew answer}` when the layers that
+  she is given are others, or once with `{:ended word}`. It must return soon
+  and may not read. It never throws."
+  [^ReadPath rp query f]
   (try
     (let [[outcome query] (checked query)]
-      (cond
-        (= :word outcome) query
-        (= :acts (first (:asks query))) (words/word :keep-a-read-of-acts-live nil)
-        (= :held (first (:asks query))) (words/word :keep-a-read-of-what-is-held-live nil)
-        :else (read-live* read-path query f)))
-    (catch Throwable t
-      (words/word :reach-the-store (what-threw t)))))
+      (cond (= :word outcome) query
+            (not (query/can-be-live? query)) (words/word :keep-that-query-live nil)
+            :else (begin-live rp query f)))
+    (catch Throwable t (words/word :reach-the-store (what-threw t)))))
 
 (defn leave
-  "Gives `:left`; or `:not-open` for a read that was left or ended before,
-  and for a thing that is no handle of this read path. It never throws."
-  [^ReadPath read-path handle]
-  (try
-    (if (and (instance? LiveRead handle)
-             (identical? (.-held read-path) (.-held ^LiveRead handle))
-             (leave-sources! read-path (.-id ^LiveRead handle) :all true))
-      :left
-      :not-open)
-    (catch Throwable _ :not-open)))
+  "Gives `:left`; or `:not-open` for a read that was left or ended before, and
+  for a thing that is no handle of this read path. It waits for nothing: one
+  change that was on its way to her function can still be told after it
+  returned. It never throws."
+  [^ReadPath rp handle]
+  (if (and (instance? LiveRead handle) (identical? (.-held rp) (.-held ^LiveRead handle))
+           (compare-and-set! (.-over ^LiveRead handle) nil :left))
+    (do (try (let-go! (.-held rp) (.-id ^LiveRead handle) :all) (catch Throwable _ nil)) :left)
+    :not-open))
 
 (defn open-count
   "A caller that never leaves shows here. It makes no call to Rama."
-  [^ReadPath read-path]
-  (let [held (held-now read-path)]
-    {:live-reads (count (:reads held))
-     :pushes     (count (:pushes held))}))
+  [^ReadPath rp]
+  (let [{:keys [reads pushes]} @(.-held rp)] {:live-reads (count reads) :pushes (count pushes)}))

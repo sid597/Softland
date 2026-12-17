@@ -39,6 +39,7 @@
 
 (def second-edition
   {:edition 2
+   :sight (:sight (rules/editions 1))
    :needs (fn [ctx have]
             (concat ((:needs join/edition) ctx have) (when-not (:base? ctx) [[:base [:frozen]] [:entry [:last-sender]]])))
    :judge (fn [ctx have]
@@ -48,8 +49,8 @@
    :copies (fn [_ _ effects]
              (for [it (:starts effects) :when (= :cap (:kind it))] [[:frozen] (= freezing (get-in it [:payload 1 1]))]))})
 
-(def two-editions {1 join/edition 2 second-edition})
-(def with-a-gap {1 join/edition 3 (assoc second-edition :edition 3)})
+(def two-editions (assoc rules/editions 2 second-edition))
+(def with-a-gap (assoc rules/editions 3 (assoc second-edition :edition 3)))
 
 (def ^:private named "softland.store.second-run-proof/two-editions")
 (def ^:private given {:rules named :hop? false})

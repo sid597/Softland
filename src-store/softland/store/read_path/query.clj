@@ -6,114 +6,72 @@
   so one query can be asked both ways and two askers of one thing hold equal
   data.
 
-  `:lanes` is nearest first; `:from-lane` takes the list from the lane.
-  `:asker` is a party that can act (`:person.<id>`, `:agent.<id>`,
-  `:run.<id>` or `:system`), when the asker is signed in: who asks is what
-  the caller says. A run asks as itself, `:run.<id>`, as it acts.
+  Who asks is a party, `:asker`, or nobody who has signed in, `:not-signed-in
+  true`: a query names one of the two, so that a caller who forgot the asker
+  is told and is not answered as a stranger.
 
-  A range is every place of one lane from one end to the other, both ends
-  in the range, in the order in which the table keeps its keys: the printed
-  text of the entity, then the printed text of the key. So two entities are
-  neighbours only if their ids print as neighbours. An id is a keyword or a
-  UUID, and the two kinds are not apart in that order: a keyword prints
-  with a colon first, which stands after the digits and before the
-  letters, so a UUID whose text begins with a digit comes before every
-  keyword and one that begins with a letter, a to f, comes after them all.
-  That holds of the entities of a lane, and of the keys of one entity. An end is `[entity]`,
-  `[entity key]`, `:first` (from the lane's first place) or `:last` (to the
-  lane's last place). The same two ends are read in each lane of the list.
-  The word is not \"run\": a run is a party (`softland.store.act`), and
-  inside the read path a run is the neighbouring rows of one table that a
-  source reads, which an `:entity` asks for too.
+  Facts are asked through layers, `:through`, the topmost first. A layer is
+  `[lane part]`, read now, or `[lane part at]`, read as it was when the part
+  had taken `at` acts with rows in them. No layer is taken for her: a tool
+  that has a part of its own in mind names it. Where she may not see one, the
+  read stops there and she is told where; `:past-what-is-not-shown true` goes
+  past it (K092). What one lane alone answers names that lane, `:lane`.
 
-  The thing of a `:points-at` is a value as a maker gives it: for a thing
-  whose id is a UUID, the UUID itself.
+  A range is every place from one end to the other, both in it, in the order
+  in which the index keeps its keys (`softland.store.record.rows`): the one
+  text of the entity, then that of the key. So two entities are neighbours
+  only if their ids print as neighbours; a keyword prints with a colon first,
+  which stands after the digits and before the letters. An end is `[entity]`,
+  `[entity key]`, `:first` or `:last`.
 
-  A query of `:acts` names one lane and is read once. Its `:with` and its
-  `:stores-own-facts` say what of a fact's row a read gives, and it gives
-  none. So does a query of `:held`, which asks what one holder holds in
-  the lane: its permissions there that stand.
-
-  `check` never throws."
+  `:most` is how many rows, receipts or permissions she wants at once; it is
+  cut to the read path's number. An answer that did not give all has `:next`,
+  the `:asks` with which the same query goes on."
   (:require [softland.store.act :as act]
             [softland.store.door.declaration :as declaration]
             [softland.store.record.rows :as rows]))
 
 ;; ------------------------------------------------------------- the numbers
 
-(def max-lanes-of-one-read
-  "The lanes that a read may name in its own `:lanes`: the start lane and as
-  many as a builds-on fact names at the default (the `:builds-on` of
-  `softland.store.door.declaration/default-limits`). A read through
-  `:from-lane` is not held to it: it takes that lane and each lane that the
-  lane's builds-on fact names, which a gate holds to the store's ceiling."
-  (inc (:builds-on declaration/default-limits)))
+(def max-layers-of-one-read
+  "Each layer is a question to a lane's task, and three pushes when it is kept
+  live."
+  65)
 
 (def default-numbers
   "The read path's numbers. An opener can give another at
   `softland.store.read-path/open`.
 
-    :run-start-places        the places that the first read of a run takes.
-                             One act holds 256 facts at most in a lane at
-                             the default limits, so an entity that such an
-                             act wrote is whole in one call; one that a
-                             lane's higher limit let in can take a second
-    :max-places-of-one-run   in one lane, on one task. The largest run that
-                             the push probe opened as one push
-    :max-checks-of-one-read  the checks of nearer lanes that one read of
-                             what points at a thing may need when it is
-                             asked once: places times nearer lanes. Each
-                             check is one row of one call
-    :max-checks-of-one-live-read
-                             the same kept live, where each check is one
-                             push. Far fewer, since Rama bounds the pushes
-                             on one table on one task: 72 such reads are
-                             open at once under the next number
-    :max-pushes-on-one-table
-                             the pushes that the read path holds at one time
-                             on one table, every routing id of it together.
-                             Rama bounds the pushes on one table on one
-                             task, and its client does not say which task a
-                             routing id is on, so every routing id of a
-                             table is counted as if it were on one task
-                             (`counted-under` in `softland.store.read-path`).
-                             It stands under the 20,000 to which the module
-                             sets Rama's option `pstate.proxy.limit`
-                             (`softland.store.module/pushes-on-one-table`),
-                             as 900 stood under its default of 1,000 until
-                             8 December 2026. A read asked once opens no
-                             push and is not held to it
-    :max-paths-in-one-call   of one call of Rama's client
-    :wait-ms                 how long a call of the read path waits for
-                             Rama, in all
-    :max-acts-of-one-read    the `most` of a query is cut to it. A page of
-                             1,000 line rows is about 250 KB
-    :max-thing-weight-of-one-read
-                             the weight of the things that one read of a
-                             lane's acts fetches and gives, in all: 32 MiB,
-                             the heaviest thing that a gate keeps
-                             (`softland.store.gate.decision/max-kept-weight`),
-                             so that each kept thing can be read. The number
-                             is written here a second time, so that the
-                             wire and the command line, which load this
-                             namespace, load no code of a gate; the read
-                             path's pure proof holds the two as one. A
-                             thing that alone weighs more is given with no
-                             thing, and one that does not fit in what is
-                             left ends the read before it
+    :rows-of-one-read        of one layer, in one answer
+    :rows-of-one-live-read   of one layer. Each change of a live read is one
+                             entry of a push, but its first value is all of
+                             them, held by the process and by the task's
+                             worker while the read is open
+    :acts-of-one-read        the receipts of one page
+    :held-of-one-read        the permissions of one answer. Each costs the
+                             lane's task a walk up what it hangs on
+    :pushes-on-one-table     that the read path holds at one time, on every
+                             task together. Rama bounds the pushes on one
+                             table on one task, and its client does not say
+                             which task a lane is on. It stands under what the
+                             module sets (`softland.store.module/
+                             pushes-on-one-table`)
+    :askers-of-one-check     whose rights in a part are looked at in one turn
+                             of its task: up to some hundred reads for each
+    :wait-ms                 how long a call of the read path waits for Rama,
+                             in all, and a live read for a check of her rights"
+  {:rows-of-one-read      1000
+   :rows-of-one-live-read 4096
+   :acts-of-one-read      256
+   :held-of-one-read      64
+   :pushes-on-one-table   18000
+   :askers-of-one-check   32
+   :wait-ms               10000})
 
-  None of the first seven bounds the bytes of a run: no table gives the size
-  of a run's values before it is read. Each row of the line holds its
-  thing's weight, so a read of acts is bounded in bytes by the last."
-  {:run-start-places                256
-   :max-places-of-one-run           20000
-   :max-checks-of-one-read          40000
-   :max-checks-of-one-live-read     250
-   :max-pushes-on-one-table         18000
-   :max-paths-in-one-call           2000
-   :wait-ms                         10000
-   :max-acts-of-one-read            1000
-   :max-thing-weight-of-one-read    33554432})
+(def ^:private greatest
+  "What no opener can pass: a read of the judge's runs is held to it
+  (`softland.store.gate.seam/ceilings`)."
+  {:held-of-one-read 255})
 
 (defn numbers
   "It never throws: a thing that is no map gives the defaults."
@@ -122,80 +80,73 @@
     (into {}
           (map (fn [[k default]]
                  (let [x (get given k)]
-                   [k (if (and (int? x) (pos? x)) (long x) default)])))
+                   [k (min (long (get greatest k Long/MAX_VALUE)) (long (if (and (int? x) (pos? (long x))) x default)))])))
           default-numbers)))
 
 ;; ------------------------------------------------------ the declared form
 
 (def words
-  "What can be asked, each word with the shape of the whole of `:asks`, in
-  the language of `softland.store.act/shapes`, and its reason word.
-  `:points-at` gives the places under one key whose value is the thing.
-  `:acts` reads a lane's line and no facts. `:held` reads the permissions
-  that one holder holds in a lane, and no facts: its thing is the holder,
-  a party or one of everyone (`softland.store.act/holder-party?`).
+  "What can be asked, each word with the shape of the whole of `:asks`, in the
+  language of `softland.store.act/shapes`, its reason word, and whether it
+  asks for facts `:through` layers or what one `:lane` answers.
 
-  A new word of facts, such as finding by text or looking back, is one entry
-  here and one in each of `softland.store.read-path.sources/of-word` and
-  `softland.store.read-path.answer/of-word`. The read path's pure proof
-  holds that the three have the same keys, but for `:acts` and `:held`."
-  {:place     {:shape [:tuple [:enum :place] :id :id]         :reason :place-not-named}
-   :entity    {:shape [:tuple [:enum :entity] :id]            :reason :entity-not-named}
-   :range     {:shape [:tuple [:enum :range] :range-end :range-end] :reason :range-not-named}
-   :points-at {:shape [:tuple [:enum :points-at] :id :value]  :reason :points-at-not-named}
-   :acts      {:shape [:tuple [:enum :acts] [:int {:min 0}] [:int {:min 1}]] :reason :acts-not-named}
-   :held      {:shape [:tuple [:enum :held] :holder-party]    :reason :held-not-named}})
+    [:place entity key]   [:entity entity]   [:range end end]
+    [:said part]          every row that the part ever had, replaced ones
+                          too, in the order of the places (law 35)
+    [:held holder]        what a party holds in the lane (law 28): its
+                          permissions, and the ownerships of a person
+    [:act act-id]         what came of an act
+    [:refused]            the refused acts she may read: her own, or of an
+                          owner all of the lane's; `[:refused party]`, one
+                          party's (law 40)
+    [:lane]               whether the lane is made and closed, and who owns it"
+  {:place   {:shape [:tuple [:enum :place] :id :plain-key]               :reason :place-not-named   :of :facts}
+   :entity  {:shape [:tuple [:enum :entity] :id]                         :reason :entity-not-named  :of :facts}
+   :range   {:shape [:tuple [:enum :range] :range-end :range-end]        :reason :range-not-named   :of :facts}
+   :said    {:shape [:or [:tuple [:enum :said] :id] [:tuple [:enum :said] :id :row-at]]
+             :reason :said-not-named :of :lane}
+   :held    {:shape [:tuple [:enum :held] :holder]                       :reason :held-not-named    :of :lane}
+   :act     {:shape [:tuple [:enum :act] :uuid]                          :reason :act-not-named     :of :lane}
+   :refused {:shape [:or [:tuple [:enum :refused]] [:tuple [:enum :refused] :whose] [:tuple [:enum :refused] :whose :uuid]]
+             :reason :refused-not-named :of :lane}
+   :lane    {:shape [:tuple [:enum :lane]]                               :reason :lane-not-asked    :of :lane}})
 
 (def shapes
-  "`softland.store.act/shapes` with the query's two. The shape holds `:asks`
-  only to being there and to being a value: `check` then holds the whole of
-  it to the shape of its word, so that a word that is not known and a known
-  word with a wrong part get two different reasons."
+  "`softland.store.act/shapes` with the query's. The shape holds `:asks` only
+  to being there and to being a value: `check` then holds the whole of it to
+  the shape of its word, so that a word that is not known and a known word
+  with a wrong part get two reasons."
   (assoc act/shapes
-         :query   [:parts
-                   [:asks             :value          {:absent :asks-no-word-known :reason :asks-no-word-known}]
-                   [:asker            :author-party   {:optional true :reason :asker-not-a-party}]
-                   [:not-signed-in    [:enum true]    {:optional true :reason :no-one-asker}]
-                   [:lanes           [:seq-of :id]   {:optional true :reason :lanes-not-a-list-of-lanes}]
-                   [:from-lane       :id             {:optional true :reason :from-lane-is-no-lane}]
-                   [:with             [:set-of [:enum :writer :permission :time] {:max 3}]
-                    {:optional true :default #{} :reason :part-of-a-row-not-known}]
-                   [:stores-own-facts [:enum true false] {:optional true :default false}]]
-         :range-end [:or [:enum :first :last] [:tuple :id] [:tuple :id :id]]))
+         :query     [:parts
+                     [:asks          :value            {:absent :asks-no-word-known :reason :asks-no-word-known}]
+                     [:asker         :author-party     {:optional true :reason :asker-not-a-party}]
+                     [:not-signed-in [:enum true]      {:optional true :reason :no-one-asker}]
+                     [:through       [:seq-of :layer]  {:optional true :reason :through-not-a-list-of-layers}]
+                     [:lane          :uuid             {:optional true :reason :lane-not-16-bytes}]
+                     [:past-what-is-not-shown [:enum true false] {:optional true :default false :reason :past-what-is-not-shown-says-true}]
+                     [:most          [:int {:min 1}]   {:optional true :reason :most-not-a-number}]]
+         :layer     [:or [:tuple :uuid :id] [:tuple :uuid :id [:int {:min 0}]]]
+         :range-end [:or [:enum :first :last] [:tuple :id] [:tuple :id :plain-key]]
+         :row-at    [:tuple [:tuple :id :plain-key] [:int {:min 0}]]
+         :whose     [:or [:enum :any] :author-party]))
 
 (def rules
-  "What a query must also keep, with the reason word for each, in the order
-  in which they are examined.
-
-  `:acts-of-one-lane`: two lines
-  have no order between them. `:held-of-one-lane`: what a holder holds is
-  read on one lane's task, in one turn. `:store-key-is-asked-for`: a `:points-at`
-  under one of the store's own keys is turned away either way, since no lane
-  can mark it.
-
-  No rule holds the letters of a range's ends: an end is made of ids, and
-  no id holds a UTF-16 unit from U+D800 on (`softland.store.act/id-keyword?`),
-  where the table's order and Java's could part."
-  [[:lanes-within-the-limit  :too-many-lanes]
-   [:names-one-asker          :no-one-asker]
-   [:names-its-lanes-one-way :lanes-not-named-one-way]
-   [:acts-of-one-lane        :acts-not-of-one-lane]
-   [:held-of-one-lane        :held-not-of-one-lane]
-   [:ids-within-the-limit     :id-over-the-limit]
-   [:range-ends-in-order      :range-ends-out-of-order]
-   [:points-at-names-a-thing  :points-at-not-named]
-   [:store-key-is-asked-for   :store-key-not-asked-for]])
-
-(def rules-before-the-shape
-  "The engine walks a whole list, so a list of ten thousand lanes is counted
-  with a bound, and turned away, before any lane of it is read."
-  #{:lanes-within-the-limit})
+  "What a query must also keep, with the reason word for each, in the order in
+  which they are examined. The first stands before the shape: the engine walks
+  a whole list, so a list of ten thousand layers is counted with a bound, and
+  turned away, before any of it is read."
+  [[:layers-within-the-limit :too-many-layers]
+   [:names-one-asker         :no-one-asker]
+   [:facts-through-layers    :through-not-named]
+   [:a-lane-for-the-rest     :lane-not-named]
+   [:no-layer-twice          :layer-named-twice]
+   [:ids-within-the-limit    :id-over-the-limit]
+   [:range-ends-in-order     :range-ends-out-of-order]])
 
 (def reasons
-  "The words with which `check` turns a thing away. Two are named by no
-  part: `:not-a-query` (the thing is no plain map, it threw while it was
-  read, or a part that names no word of its own does not fit) and
-  `:part-not-known` (a part that the form does not hold)."
+  "The words with which `check` turns a thing away. Two are named by no part:
+  `:not-a-query` (the thing is no plain map, or it threw while it was read)
+  and `:part-not-known` (a part that the form does not hold)."
   (into #{:not-a-query :part-not-known}
         (concat (map second rules)
                 (map :reason (vals words))
@@ -203,123 +154,80 @@
                       word (keep #(get opts %) [:reason :absent :empty])]
                   word))))
 
-;; ------------------------------------------------------ the code of the rules
-
-(defn- end-usable?
-  [end]
-  (or (keyword? end)
-      (and (declaration/usable-id? (nth end 0))
-           (or (= 1 (count end)) (declaration/usable-id? (nth end 1))))))
-
-(defn- asks-usable?
-  "The thing of a `:points-at` is held to no size: a thing that is larger
-  than any value that a gate keeps passes, and the read finds no row."
-  [[word a b]]
+(defn- ids-of
+  "Every id that `:asks` names, for the test of their size."
+  [[word a b :as asks]]
   (case word
-    :place     (and (declaration/usable-id? a) (declaration/usable-id? b))
-    :entity    (declaration/usable-id? a)
-    :range     (and (end-usable? a) (end-usable? b))
-    :points-at (declaration/usable-id? a)
-    :acts      true
-    :held      (declaration/usable-id? a)
-    false))
+    :place [a b]
+    :range (mapcat #(when (vector? %) %) [a b])
+    :said (cons a (first b))
+    :refused (remove #{:any} (rest asks))
+    (rest asks)))
+
+(defn- of-facts? [q] (= :facts (:of (get words (first (:asks q))))))
 
 (def ^:private rule-checks
-  "Each gives nil, or the part of the query at which its rule is broken.
-  Each takes the query in its one form, with `:asks` in the shape of its
-  word, and may rest on the rules before it; but `:lanes-within-the-limit`
-  takes the thing as it was given and reads no lane of it."
-  {:lanes-within-the-limit
+  "Each gives nil, or the part of the query at which its rule is broken. Each
+  takes the query in its one form and may rest on the rules before it; the
+  first takes the thing as it was given and reads no layer of it."
+  {:layers-within-the-limit
    (fn [thing]
-     (let [lanes (get thing :lanes)]
-       (when (and (sequential? lanes)
-                  (< max-lanes-of-one-read (bounded-count (inc max-lanes-of-one-read) lanes)))
-         :lanes)))
+     (let [through (get thing :through)]
+       (when (and (sequential? through) (< (long max-layers-of-one-read) (bounded-count (inc (long max-layers-of-one-read)) through)))
+         :through)))
 
-   :names-one-asker
-   (fn [q] (when (= (some? (:asker q)) (some? (:not-signed-in q))) :asker))
+   :names-one-asker      (fn [q] (when (= (some? (:asker q)) (some? (:not-signed-in q))) :asker))
+   :facts-through-layers (fn [q] (when (if (of-facts? q) (empty? (:through q)) (some? (:through q))) :through))
+   :a-lane-for-the-rest  (fn [q] (when (= (of-facts? q) (some? (:lane q))) :lane))
 
-   :names-its-lanes-one-way
-   (fn [q] (when (or (= (some? (:lanes q)) (some? (:from-lane q)))
-                     (and (some? (:lanes q)) (empty? (:lanes q))))
-             :lanes))
-
-   :acts-of-one-lane
-   (fn [q] (when (and (= :acts (first (:asks q))) (some? (:lanes q)) (not= 1 (count (:lanes q))))
-             :lanes))
-
-   :held-of-one-lane
-   (fn [q] (when (and (= :held (first (:asks q))) (some? (:lanes q)) (not= 1 (count (:lanes q))))
-             :lanes))
+   :no-layer-twice
+   (fn [q] (when (seq (:through q)) (when-not (apply distinct? (map #(subvec % 0 2) (:through q))) :through)))
 
    :ids-within-the-limit
    (fn [q]
-     (cond
-       (and (some? (:asker q)) (not (declaration/usable-id? (:asker q)))) :asker
-       (not-every? declaration/usable-id? (:lanes q)) :lanes
-       (and (some? (:from-lane q)) (not (declaration/usable-id? (:from-lane q)))) :from-lane
-       (not (asks-usable? (:asks q))) :asks
-       :else nil))
+     (cond (and (some? (:asker q)) (not (declaration/usable-id? (:asker q)))) :asker
+           (not-every? declaration/usable-id? (map second (:through q))) :through
+           (not-every? declaration/usable-id? (ids-of (:asks q))) :asks
+           :else nil))
 
-   ;; The order of the two ends is the same in every lane, since each text
-   ;; begins with the lane's own; so it is asked with one lane id, which
-   ;; names no lane of the store.
    :range-ends-in-order
-   (fn [q]
-     (let [[word first-end last-end] (:asks q)]
-       (when (and (= :range word)
-                  (or (= :last first-end)
-                      (= :first last-end)
-                      (nil? (rows/run-of-ends :any-lane first-end last-end))))
-         :asks)))
-
-   :points-at-names-a-thing
-   (fn [q] (let [[word _ thing] (:asks q)]
-             (when (and (= :points-at word) (nil? thing)) :asks)))
-
-   :store-key-is-asked-for
-   (fn [q]
-     (let [[word a b] (:asks q)]
-       (when (or (and (= :place word) (declaration/store-key? b) (not (:stores-own-facts q)))
-                 (and (= :points-at word) (declaration/store-key? a)))
-         :asks)))})
+   (fn [q] (let [[word a b] (:asks q)]
+             (when (and (= :range word)
+                        (or (= :last a) (= :first b)
+                            (let [[from to] (rows/ends-of (:asks q))] (not (neg? (compare from to))))))
+               :asks)))})
 
 ;; ------------------------------------------------------------------ the check
 
-(defn- plain-map?
-  [x]
-  (and (map? x) (not (record? x))))
+(defn- plain-map? [x] (and (map? x) (not (record? x))))
 
-(defn- part-at-fault
-  [thing]
+(defn- part-at-fault [thing]
   (let [entries (rest (get shapes :query))
         declared (into #{} (map first) entries)]
     (or (first (remove declared (keys thing)))
         (some (fn [[part :as entry]]
-                (when (= :no (first (act/as-shape shapes [:parts entry] (select-keys thing [part]))))
-                  part))
+                (when (= :no (first (act/as-shape shapes [:parts entry] (select-keys thing [part])))) part))
               entries))))
 
-(defn- broken-rule
-  [rule-names thing]
-  (some (fn [[rule word]]
-          (when (contains? rule-names rule)
-            (when-let [at ((get rule-checks rule) thing)]
-              {:refuse word :at at})))
-        rules))
+(defn- broken-rule [among thing]
+  (some (fn [[rule word]] (when-let [at ((get rule-checks rule) thing)] {:refuse word :at at})) among))
 
-(defn- check*
-  "It can throw; `check` turns each throw into `:not-a-query`."
-  [thing]
+(defn- in-its-form
+  "The parts that the rest of the read path reads, each there: `:asker` a party
+  or `:not-signed-in`, `:through` a vector of `{:lane :part :at}`."
+  [{:keys [asks asker through lane past-what-is-not-shown most]}]
+  (if (= :facts (:of (get words (first asks))))
+    {:asks asks :asker (or asker :not-signed-in) :most most
+     :through (mapv (fn [[lane part at]] {:lane lane :part part :at at}) through)
+     :past-what-is-not-shown (boolean past-what-is-not-shown)}
+    {:asks asks :asker (or asker :not-signed-in) :most most :lane lane}))
+
+(defn- check* [thing]
   (or (when-not (plain-map? thing) {:refuse :not-a-query :at nil})
-      (broken-rule rules-before-the-shape thing)
+      (broken-rule (take 1 rules) thing)
       (let [[verdict got] (act/as-shape shapes :query thing)]
         (if (= :no verdict)
-          {:refuse (case got
-                     :unknown-part :part-not-known
-                     (nil :malformed) :not-a-query
-                     got)
-           :at (part-at-fault thing)}
+          {:refuse (case got :unknown-part :part-not-known (nil :malformed) :not-a-query got) :at (part-at-fault thing)}
           (let [asks (:asks got)
                 entry (when (vector? asks) (get words (first asks)))]
             (if-not entry
@@ -327,32 +235,18 @@
               (let [[fits normal] (act/as-shape shapes (:shape entry) asks)]
                 (if (= :no fits)
                   {:refuse (:reason entry) :at :asks}
-                  (let [query (assoc got :asks normal)]
-                    (or (broken-rule (into #{} (comp (map first) (remove rules-before-the-shape)) rules)
-                                     query)
-                        {:ok query}))))))))))
+                  (let [q (assoc got :asks normal)]
+                    (or (broken-rule (rest rules) q) {:ok (in-its-form q)}))))))))))
 
 (defn check
-  "Gives {:ok query}, with the query in its one form, or {:refuse word :at
-  part}, with one of `reasons`; the part is nil for a thing that is no map.
-  It never throws.
-
-  The one form. Each part is there: one that was left out holds nil, or the
-  default that its shape gives. `:asks` is a plain vector in the shape of
-  its word, its thing in its one normal form. `:asker` is nil for a person
-  who is not signed in. One of `:lanes`, a plain vector, and `:from-lane`
-  is nil.
-
-  It is the test that must come before any key is made
-  (`softland.store.record.rows`): after it, each id that a caller gave is an
-  id within the limit, a key among them, and the thing of a `:points-at` is
-  a value.
-
-  Limits. A part that has no end, other than `:lanes`, does not come back. A
-  thing of a `:points-at` that lies inside as many collections as a value
-  can is turned away as `:asks-no-word-known`, since `:asks` as a whole is
-  then no value. It reads no table: whether a lane is made, and whether the
-  asker may see it, are `softland.store.read-path.lanes`'s."
+  "Gives {:ok query}, the query in its one form, or {:refuse word :at part},
+  with one of `reasons`; the part is nil for a thing that is no map. It never
+  throws. After it each id that a caller gave is an id within the limit, so a
+  key can be made of it. It reads no table."
   [thing]
   (try (check* thing)
        (catch Throwable _ {:refuse :not-a-query :at nil})))
+
+(defn facts? "Whether a checked query asks for facts through layers." [query] (contains? query :through))
+
+(defn can-be-live? "Facts as they are now can be kept live." [query] (and (facts? query) (every? (comp nil? :at) (:through query))))

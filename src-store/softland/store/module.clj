@@ -1,6 +1,6 @@
 (ns softland.store.module
-  "The Rama module `Store`: its two depots of acts, the two gates and the
-  door's reads. It requires Rama. For a client the module's name is
+  "The Rama module `Store`: its two depots of acts, the two gates, the door's
+  reads and the readers'. It requires Rama. For a client the module's name is
   `(get-module-name Store)`.
 
   The depots hold every thing sent, as it was sent, with the door's five
@@ -25,13 +25,15 @@
   (:require [com.rpl.rama :refer :all]
             [softland.store.gate.rules :as rules]
             [softland.store.module.door-reads :as door-reads]
+            [softland.store.module.lane-reads :as lane-reads]
             [softland.store.module.microbatch-gate :as microbatch-gate]
             [softland.store.module.streaming-gate :as streaming-gate]))
 
 (def pushes-on-one-table
   "How many pushes Rama opens on one table on one task before it refuses the
   next; its own default is 1,000. Every table of the gates gets it, as none
-  names its own. A deployment can set another."
+  names its own. A deployment can set another. The read path opens fewer
+  (`softland.store.read-path.query/default-numbers`)."
   20000)
 
 (def given
@@ -56,6 +58,11 @@
   (streaming-gate/add-to setup topologies given)
   (door-reads/add-to topologies given))
 
+(defn add-the-reads
+  "What a reader asks of a lane. It needs both gates."
+  [topologies given]
+  (lane-reads/add-to topologies given))
+
 (defn add-gates-and-reads
   "Everything but the depots. What must hold: the module has a depot, or a
   mirror of one, under each of the names `*streaming-depot` and
@@ -63,7 +70,8 @@
   ([setup topologies] (add-gates-and-reads setup topologies given))
   ([setup topologies given]
    (add-base-gate setup topologies given)
-   (add-lanes-gate setup topologies given)))
+   (add-lanes-gate setup topologies given)
+   (add-the-reads topologies given)))
 
 ;; `defmodule` takes no docstring; it is set below.
 (defmodule Store [setup topologies]
@@ -72,5 +80,5 @@
   (add-gates-and-reads setup topologies))
 
 (alter-meta! #'Store assoc
-             :doc "The store's module: the two depots of acts, the two gates and the
-  door's reads.")
+             :doc "The store's module: the two depots of acts, the two gates, the
+  door's reads and the readers'.")

@@ -87,7 +87,7 @@
 
 (def tables-of-a-gate [:ids :line :things :entries :runs :index])
 
-(def ^:private how-deep {:ids 0 :entries 0 :line 1 :things 1 :runs 1 :copy 1 :waiting 1 :waiting-lanes 1 :index 2})
+(def ^:private how-deep {:ids 0 :entries 0 :line 1 :things 1 :runs 1 :copy 1 :waiting 1 :waiting-lanes 1 :index 1})
 
 (defn table-on
   "Everything one table holds on one task: a map from its top-level key."
@@ -97,9 +97,7 @@
     (case (long (how-deep table))
       0 (into {} (rama/foreign-select [path/ALL] ps at))
       1 (reduce (fn [m [k [n v]]] (assoc-in m [k n] v)) {}
-                (rama/foreign-select [path/ALL (path/collect-one path/FIRST) path/LAST path/ALL] ps at))
-      2 (reduce (fn [m [k cell [n v]]] (assoc-in m [k cell n] v)) {}
-                (rama/foreign-select [path/ALL (path/collect-one path/FIRST) path/LAST path/ALL (path/collect-one path/FIRST) path/LAST path/ALL] ps at)))))
+                (rama/foreign-select [path/ALL (path/collect-one path/FIRST) path/LAST path/ALL] ps at)))))
 
 (defn- stray-key? [k] (.startsWith ^String k "strays "))
 

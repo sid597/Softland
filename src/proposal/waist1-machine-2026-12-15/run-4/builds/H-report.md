@@ -765,3 +765,290 @@ Each is a default, and can be turned.
   READMEs but `module/README.md`; `src-store/MODEL.md`. `MODEL.md` and
   `src-store/softland/store/README.md` still describe the old module.
 - The clock's kinds are still written twice (`seam.clj`, `join_forms.clj`).
+
+## H3: the read path, the pages, every proof (17 December 2026)
+
+**Done.** Sentences 9 and 10 pass, each shown red. Every proof of the store
+passes on the code as committed. All of it ran on Rama's in-process cluster on
+this machine or with Clojure alone; nothing on a real cluster.
+
+Branch `path2/module`, worktree `/mnt/data/projects/Softland-path2-module`,
+from `1ddb670f`. Kept output:
+`/mnt/data/projects/research/softland/path2-module/h3/final/`; the costs of
+reads: `h3/cost.txt`, made by `h3/cost.clj`.
+
+A session does not judge its own build: a fresh session of another model
+reads this part before act 1.
+
+### What was built
+
+- **The index** (`record/tables.clj:36`, `gate/seam.clj:442`): what a reader
+  asks for is found without reading the line. For each lane: what is live in a
+  part, what was ever said there, the refused acts, and which parts hold rows
+  that went stale. Every row in it carries its part's *rights point*: the last
+  place in the line at which a right to that part began or ended.
+- **One question to one lane** (`module/lane_reads.clj`, the query
+  `ask-a-lane`). It looks whether she may see and reads what she is given in
+  one turn on the lane's task, so both are of one point of the line.
+- **Who may see** (`gate/sight.clj`): one rule, used for a read asked once and
+  for a live one. It is in the table of rules editions.
+- **The questions** (`read_path/query.clj`, `lanes.clj`, `answer.clj`): facts
+  of parts through layers, live or at a past point; and one lane's own matters:
+  every row a part ever had, what one party holds, what came of an act, the
+  refused acts, and whether the lane is made, closed and whose it is.
+  `src-store/MODEL.md` and `read_path/README.md` say each with its answer.
+- **Live reads and the fence** (`read_path/live.clj`, `read_path.clj`). A row
+  that is pushed is given only when she was found to see the part at a point
+  of the line that is not before the row's rights point. When a right to the
+  part moves, she is looked at again before anything more is given. A look
+  that fails or is late, or a push that ends, ends the read with a word.
+- **The pages:** `src-store/MODEL.md` (new text), the part of
+  `src-store/README.md` above its first "Decisions of" section, and the
+  READMEs of `softland/`, `store/`, `gate/`, `record/`, `read_path/`, `module/`
+  and of the proofs. The "Decisions of …" sections are byte for byte as they
+  were (checked by digest).
+
+### The sentences
+
+| Sentence | Proof | What it was run on |
+|---|---|---|
+| 9 | `read-path-proof` | 8 tasks; 610 queries against the record in memory: no difference, 305 of them with something left out |
+| 10 | `read-path-proof` | 200 races of five kinds; 265 writes taken before the end, 535 after; 0 of the 535 given |
+| 1 to 8, 11 to 14, 16 to 21 | `gates-proof` 13 of 13, `second-run-proof` 4 of 4, `weight-proof` 1 of 1; sentence 1 is the verdicts | run again: the seam and the tables changed |
+| 15 | `step-conform`, 10,000 acts each | seeds 3, 11, 27, 41, 58, 63, 90, 20261215: 0 differences |
+
+Each prints `PASSED`, and `FAILED` with its rule broken. With no fence, 40 rows
+written after the end were given, in 24 races. In half of the 200 races
+the news of the right's end is held back 25 ms, so that the fence and not luck
+is what holds. The counts of the races differ a little from run to run; these
+are of the run on the code as committed (`final/read-path-as-committed.txt`).
+
+Four sentences more in `read-path-proof`, each shown red: a live read follows
+(8 reads through two layers during 60 acts end as a read asked once); one
+through a lane and the base follows the base's batches (12 gives and ends, 0
+given after); a read past a bound says so and holds nothing; a read that could
+not be told of an end does not stay open.
+
+The pure proofs all pass: act, door, stands, voices, editions, allowed,
+intents, cover-fence, seam, pins, and read-path-pure (15 sentences, written
+anew).
+
+**Two sentences changed their text.** A refused act now also leaves the two
+entries by which it is found again (law 36). Sentence 7 of `seam-proof` and of
+`gates-proof` say so and hold exactly those two. The pin of edition 1 was
+written anew for the index; the counts of its verdicts are what they were.
+
+### The times
+
+Sentence 20's limit of 3 s still holds. With the index these six acts took 3
+to 24% longer, each measured in one run of the proof before and one after:
+
+| What | H2's code, same day | Now |
+|---|---:|---:|
+| 1,024 permissions given on from 1,024, 1,024 ended | 880 ms | 905 ms |
+| An agent's 1,024 lends from 1,024 lends | 439 ms | 460 ms |
+| 1,024 rows on 1,024 permissions | 135 ms | 159 ms |
+| 1,024 rows, each in place of another | 115 ms | 143 ms |
+| 18 MiB of text in 1,024 rows | 144 ms | 162 ms |
+| A base act of 1,024 agents, copied to 32 tasks | 358 ms | 387 ms |
+
+Those are the slowest runs. A refusal over one of the eleven ceilings takes at
+most 2.9 ms in the middle run, 9.3 ms at the slowest; the two on the values'
+text 81 and 64 ms, as H2 said.
+
+What a read costs, round trip, in process, 4 tasks, warm tables:
+
+| What | Middle | Slowest |
+|---|---:|---:|
+| One place | 1.1 ms | 4.4 ms |
+| A page of 1,000 short rows, of 8,000 | 13 ms | 19 ms |
+| A page of long rows, to the 16 million characters of an answer | 559 ms | 582 ms |
+| The same, the question alone | 234 ms | 246 ms |
+| What she holds: 64 of 300 | 2.9 ms | 8.6 ms |
+| The look at a right, for 32 live readers at once | 1.3 ms | 5.7 ms |
+| From the door's send to her function | 12 ms | 55 ms |
+
+So the dearest read holds a lane's task for some 0.2 s, and every other lane of
+that task waits as long. It is a quarter of what the heaviest act costs.
+
+### The `rama-pitfalls` verdict of the read path
+
+Files are under `src-store/softland/store/`. This is the part that H2's verdict
+left out; the gates' stands, but for the index, which is said here.
+
+1. **Event boundary: PASS.** The query is one event between `|hash`
+   (`module/lane_reads.clj:69`) and `|origin` (`:75`), with no yield. The index
+   is written in the same event as the judged act's other writes
+   (`gate/seam.clj:710`), so no index entry is seen without its act.
+2. **Side effects: N/A.** The query writes nothing.
+3. **Ownership: PASS.** Each gate writes its own index
+   (`record/tables.clj:36`). The read path writes no table.
+4. **Back-arrow: PASS.** A read appends nothing. What the client holds for a
+   live read is made from pushes and looks, and is gone when the read ends.
+5. **Ids: PASS.** None made. A live read's number is a counter of the client
+   and is never stored.
+6. **Ack: PASS, with what it says.** A read makes no promise about an act that
+   was just sent. After `:ack` on the lanes' depot a read sees the act,
+   unless it waits for its base point. After the base's `:append-ack` it may
+   not yet.
+7. **Stream or microbatch: PASS.** One question serves both gates; a row of
+   the base reaches a live reader when its batch is committed.
+8. **Proxy paths: PASS.** Each path names one lane and one run or entry
+   (`read_path.clj:189`), never the root. A push is closed when its last read
+   leaves (`:252`), also when it opens only after that (`:216`). One that Rama
+   ends also ends its reads (`:386`). Open reads and pushes are 0 and 0 after every section.
+9. **Bounds: PASS.** Every read of a run names how many
+   (`lane_reads.clj:30`, `:35`). A question ends after 200 rounds or 8,192
+   reads (`read_path/lanes.clj:286`). A live read has a most of rows and is
+   ended when it outgrows it. A client has a most of pushes on a table, under
+   Rama's own limit (`module.clj:49`).
+10. **Hash and locality: PASS.** A question goes to one lane, so to one task.
+    **A limit:** every read of the base goes to the base's one task.
+11. **Task globals: N/A.**
+12. **Policy and outcomes: PASS.** Sight is judged on the lane's task, from the
+    tables. The client withholds what is late and can never grant. A part
+    that she may not see is said with one word, the same as for a part that is
+    not there.
+13. **Lifecycle: PASS.** A read that ended stays ended
+    (`read_path.clj:290`); a late push or look after it changes nothing.
+14. **Poison: PASS.** A question is checked at the caller and again on the
+    task; a throw there becomes an answer (`read_path/lanes.clj:289`) and does
+    not end the worker. No call of the read path throws.
+15. **Runs: PASS.** The proofs above, through the door and Rama's client.
+
+**OVERALL: READY-TO-CODE** (the read path as built).
+
+Residual risks: reads of the base all fall on one task (road A,
+`R5/later.md`); a page of long rows holds a task for some 0.2 s; a reader whose
+network is slow has its pushes kept by Rama, with what bound is not known here.
+
+### How far each claim reaches
+
+- **Run, in process, Rama 1.6.0:** all in the tables above. "One turn is one
+  state of the task" was read in Rama's docs and agreed with the runs.
+- **Not rested on:** the order in which Rama brings pushes of two paths. The
+  fence holds in any order; its pure proof draws the orders.
+- **A push that Rama ends** was handed to the code by the proof. Rama itself
+  was not made to end one.
+- **After `leave` returns** her function can still be called once, with one
+  change that was on its way. It is a change that she was allowed.
+- **"Nothing is given"** is about what the read path tells its caller. What a
+  page has already shown to her is the caller's to take away; the read path
+  says `{:anew}` or `{:ended}`.
+- **Assumed:** a query sees the base's tables only as committed. The runs
+  agreed.
+- **Not run:** a real cluster, two nodes, a live read while its task moves to
+  another worker, a disk that is cold, many clients at once.
+
+### Where it leaves the page, and beyond the brief
+
+- **Two pushes tell of rights, not one:** the part's and the owners', as a new
+  owner state changes who sees every part.
+- **Who may see, asked for many at once,** is worked out from a first look at 16
+  permissions each. Who is not settled by it is named, and asked alone.
+- **A person sees by her own right, and an agent by its own.** An agent does not
+  see its draft lane by a lend that stands only in the base. The Lean's
+  `maySee` says the same.
+- A rules edition has a new key, `:sight`, so the second edition that
+  `second-run-proof` makes has it too. What an act is judged by did not change.
+- `on-base-gate?` (`module/door_reads.clj`) is public, as the query uses it.
+
+### Choices made for someone who uses Softland
+
+Each is a default, and can be turned.
+
+- A read through several lanes stops at one that she is not shown, and says
+  where. `:past-what-is-not-shown true` goes on past it.
+- Where several rows stand at one place she is shown the newest, with the
+  others named as a conflict. Up to 16 are given, and how many there are.
+- A text over 65,536 characters is named and not sent, and is read by itself.
+- An owner who asks for another's act by its id gets `:no-act-given`, though
+  she may see its rows.
+- The numbers of a read: 1,000 rows a page, 4,096 rows of a layer kept
+  live, 18,000 pushes on a table, a wait of 10 s, and so on
+  (`read_path/query.clj`, `default-numbers`). Whoever opens
+  a read path can give others.
+
+### What was moved
+
+To `R5/superseded/`, with a README that says what holds its subject now:
+`gate/{chain,decision,first_act,stamp,walk}.clj`, `read_path/{acts,sources}.clj`
+and, of the proofs, `module`, `run_again` with its fixture, `pure`,
+`permission`, `mends`, `gate_measures`, `read_measures`, `permissions.clj`,
+`line_statements.clj`. They are of the module before this one; six of the seven
+source files no longer loaded before H3 began.
+
+What those proofs held and none holds now:
+
+- that the lanes' gate retries a failed batch with what stood behind it
+  (`:all-after`, `module/streaming_gate.clj:66`); the worker crashes of
+  `gates-proof` and `second-run-proof` pass through it, and no red case names
+  it;
+- the door's wait numbers (`door/wait.clj`);
+- how long it takes to strip zeros from a decimal (that it is right is held by
+  `act-proof`).
+
+### Lines for the builds' files (reported, not changed)
+
+- **A:** names of moved files in `act.clj:64`, `door/declaration.clj:71`
+  (`gate-measures`), `door/weight.clj:7` (`gate.decision`), `door/ids.clj:69`
+  (`gate.first-act`). `door.clj:33`, `:129` and `door/README.md:71` speak of
+  brief H as to come.
+- **B, C, D, E, F:** "nothing in the module calls it", "wired into nothing" and
+  the like are no longer true in `gate/{allowed,kinds,stands,voices}.clj` and
+  `read_path/cover.clj`. They still are in `read_path/fence.clj` and
+  `intents.clj`.
+- **`deps.edn:40`:** a comment names `softland.store.module-proof`, which is
+  moved.
+- **`src-store/OPEN-QUESTIONS-rama.md:228`** links `read_path/sources.clj`, and
+  three links in the "Decisions of" sections of `src-store/README.md` go to
+  moved files. `R5/superseded/README.md` says where they are.
+
+### For C2
+
+`softland.server.seam` and `softland.runtime.seam` do not load on this branch.
+The first did not before H3 (`declaration/ceiling` is gone with A's change);
+the second needs `gate/first_act`, which did not load before H3 either.
+
+- `first-act/system` is `:system`. `first-act/depot-at-making` is
+  `softland.store.door.additions/depot-at-making`. The old making act is now
+  three things: a lane's opening, an ownership, an owner state.
+- `open`, `read-once`, `read-live`, `leave`, `open-count` keep their names, and
+  a live read still tells `{:anew}`, `{:changed}` and `{:ended}`.
+- `{:lanes [l]}` becomes `{:through [[l part]]}`. The part is always named.
+- "Is the base made?" is `{:asks [:lane] :lane base}`.
+- What someone holds is `{:asks [:held who] :lane l :asker …}`. It answers
+  `{:lane :holder :held […]}`, with `:more true` when there are more. Each entry
+  has `:id :kind :holder`, what it was given or lent from, `:part` and the
+  rights; an ownership has its weight.
+- `:stores-own-facts`, `:with`, `:from-lane`, `:points-at` and asking for acts
+  by their stamp are gone.
+
+### What comes to Sid
+
+1. **Whether someone can read back the act that she sent.** The store keeps it
+   whole. Law 39 says that what it was based on can be given back, and no
+   question gives it: an act by its id gives who sent it, whether it was taken
+   or refused, the word, its place, and what judged it. Recommendation: build
+   it, for the act's sender and for those who see
+   every part that it touched.
+2. **Nobody can ask who may see a part.** What one named party holds can be
+   asked, and a list of all who see a part cannot. It needs a run of its own in
+   the tables. An owner will want it.
+3. **A few things of the base and of a lane are taken and cannot be read:** the
+   policy, a lane's settings, its limits, voices and challenges. The four
+   settings (`:depot`, `:builds-on`, `:marked-keys`, `:who-may-read-acts`) are
+   also followed by no code: someone can set one and nothing happens.
+4. **The words of the read path are this session's,** and the numbers of a read
+   are new. One word is his: a "layer" in a question is one lane's part, which
+   is narrower than what he means by it. `MODEL.md` says so; it can take another
+   word while nothing outside the store uses it.
+
+### Not built here
+
+- The readers' copy of the base (`R5/later.md`).
+- A read by value, or a search.
+- A count of pushes over all the clients of the store: each counts its own.
+
+With this, sentences 2 to 21 of the brief each have a proof that passes, and
+sentence 1 its two verdicts. Nothing here was started for real data.

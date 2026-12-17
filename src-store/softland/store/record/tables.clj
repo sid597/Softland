@@ -34,10 +34,13 @@
 (def runs "lane, the judge's key -> number -> the judge's value." {String (run-of Object)})
 
 (def index
-  "lane, part -> cell -> position -> the id of the row written there (law
-  14). The cells of a part are a run too, in the order of their texts, so a
-  read takes a page of a part or the cells of one entity. No gate reads it."
-  {String (map-schema String (run-of Object) {:subindex-options {:track-size? false}})})
+  "lane, a run of the index -> a text -> what stands there. No gate reads it:
+  it is what a reader is served from and what a push watches (law 14). Its
+  runs are the two of each part (`softland.store.record.rows`), in the order of
+  the cells' texts, so that a read takes one place, one entity or a page of a
+  part; the acts that the lane refused, all of them and by sender, in the
+  order of the line (law 40); and a mark for a part whose fold threw."
+  {String (map-schema String Object {:subindex-options {:track-size? false}})})
 
 (def copy
   "The base's policy and people, by piece -> base point -> the value from
