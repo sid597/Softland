@@ -22,9 +22,22 @@ Work in this one session. Start no subagent.
   launch. The memory outside the heap is set at the launch and again
   at every update (`R4/night/two-nodes.md`; `R5/later.md`, "Steps of
   a deploy").
-- [SID: B8: what `run end` does to what a run lent]
-- [SID: whether three machines, three copies and backups apply to the
-  first experiment]
+- **B8 (Sid locked, 17 December):** `run end` also sends an
+  end-permission act in the store for what was lent to that run (Law 25
+  then cascades and ends anything the run sub-lent; detached long-lived
+  work borrows from a long-lived permission, never from a temporary run).
+- **First experiment topology & backups (Sid locked, 17 December):** 1
+  node (1 copy, 32 tasks, free Rama license; replication factor scales
+  later via `rama scaleExecutors` without rebuilding Act 1) + automated
+  daily off-machine backups of Rama's data/depot directory, on a Linux
+  VM (GCP Compute Engine if family-manager AI Ultra credits activate,
+  else a Linux VPS).
+- **Owner private key at deploy (Sid locked, 17 December):** active
+  Ed25519 private key written only to a `root`-owned `chmod 600` path
+  (or offline USB path via `--key-out`, never readable by `sid`-user
+  agents, never in git, never in Softland, never in logs/CLI args),
+  plus a spare key printed once for offline paper/USB backup; migrates
+  to WebAuthn Passkeys after Act 1 (`R5/later.md`).
 
 ## What exists
 

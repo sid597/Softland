@@ -23,6 +23,7 @@ Sid's to approve, so the design ends in a page for him.
 | The place in a permission that lets someone who is not an owner give to everyone | Line 7 | The core holding a party that is everyone (edition 4) | Before the second person |
 | A record that keeps the text she signed, so that a kept signature does not rest on how the store prints an act | `R4/H-design.md`, section 9, row 10 | A2's second part (N4 pins the text until then) | Before the store's JVM or Clojure changes, and before the second person |
 | A hold on bytes: it keeps its act's sender and what the act stood on; a setting of the part says who its writer is, the agent's person by default | Answer A | Bytes beside the line (K042) | With uploads |
+| WebAuthn / Passkey key scheme (`:webauthn-p256` alongside `:ed25519` in `signature.clj` + `act.clj`, verified via JDK `SHA256withECDSA`, plus a browser WebAuthn signing page) so Sid can register phone/device passkeys, revoke the Day-1 Ed25519 keyfile (law 56), and shred it | 17 December (deploy key decision) | Act 1 deployed (and `:hex` widened if long origins exceed 512 bytes) | Early after Act 1 (can land well before the second person) |
 
 ## The module
 

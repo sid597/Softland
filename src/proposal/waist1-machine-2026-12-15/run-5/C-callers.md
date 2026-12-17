@@ -93,9 +93,18 @@ Of 16 December, sitting 3 (`R5/sitting-3-answers.md`, answer B and
 - `setup` makes the first owner's person id and her keys, and sends
   the base's first acts as road (b) has them, each with the deploy
   stamp. Sent again after a crash, each is the same act (the same
-  pick). Where her private keys are kept is yours to propose and his to
-  see: say it in the report, and write no key into a log or an
-  argument.
+  pick). **Owner key handling (Sid locked, 17 December):** write the
+  active private key only to an explicit path (`--key-out`, e.g. a
+  `root`-owned `chmod 600` path or offline USB, never a default path
+  readable by `sid`-user AI agents, never in git, never in Softland,
+  never in logs or CLI arguments), and output the spare key once for
+  offline paper/USB storage.
+- **B8 (`run end`, Sid locked, 17 December):** `run end` also sends an
+  end-permission act in the store for what was lent to that run (so
+  Law 25 ends anything the run sub-lent) alongside closing the session
+  in Auth. If the command line does not yet record the run's lend ids,
+  keep the minimal tracking needed in the command's local state (or
+  note any gap in `callers-report.md`).
 - `serve` gives nobody but her a way in while the base has no owner or
   no sign-in way.
 - `runtime/pure-proof` passes directly against H3's real `src-store`
