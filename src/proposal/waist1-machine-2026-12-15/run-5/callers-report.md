@@ -376,3 +376,247 @@ across a crash; a series that mixes two whos.
  test-wire/softland/wire/pure_proof.clj             | 283 +++++++++++++++--
  13 files changed, 952 insertions(+), 273 deletions(-)
 ```
+
+## C2a: the callers on the store, as far as Clojure alone goes (17 December 2026)
+
+Built in a cloud clone (`R5/CLOUD.md`), on `cloud/c2a-callers-act-1`,
+made from `216d9454` ("C1b done:"), against `path2/module` at
+`1546126a` in a worktree that was only read, given to the aliases with
+`-Sdeps` in place of the branch's `src-store`. Nothing started a
+cluster. Nothing was merged; only that branch was pushed.
+
+Step 0 (`R5/CLOUD.md`): the clone was at `85356a1`; OpenJDK 21.0.13.1
+ran; Clojure 1.12.8.1686 was installed by the session under
+`$HOME/.local` and ran; `lake` was not installed and was not needed.
+
+### The proofs
+
+| Proof | `216d9454`, its own tests | `216d9454`, the new tests | Now |
+|---|---|---|---|
+| `softland.wire.pure-proof` | 66 passed | 3 failed | 70 passed, 0 failed |
+| `softland.runtime.command-pure-proof` | 59 passed | the journal: 2 failed; the reads, `give` and `run end`: 9 failed, then an `ArityException` at `stands-on-for`; `give` and `run end` run alone: 5 of 5 failed | 65 passed, 0 failed |
+| `softland.runtime.pure-proof`, on `1546126a`'s store | 44 passed | a scratch script of six checks, each red (below) | 62 passed, 0 failed |
+| `softland.auth.reference-proof 7` | 239 passed | 3 failed | 243 passed, 0 failed |
+| `softland.auth.module-check` | 51 passed | (its new names are the new write's) | 51 passed, 0 failed |
+
+- The runtime's pure proof stands in for nothing of the store. It
+  stands in for Rama's two client calls of the door (as before) and for
+  the door's read, whose `:ways` `1546126a` does not give: `{:base-point
+  0 :ways [{:id <a way> :word :google}]}`, the page's form exactly. Her
+  first acts, her making act, a write, a lend to a run and its end are
+  each stamped by the store's own door (`additions/prepared`) and
+  judged by the store's own gate in memory (`gate.seam/step`).
+- Red of the runtime, on `216d9454` against `1546126a`'s store (the
+  scratch script's output): the old agent id is not law 60's; after a
+  definite refusal the old sign-in tells Auth nothing and says nothing
+  of the pick; on a base with no owner the old sign-in writes `[:enter]`
+  to Auth; the old `born?` asks a query that the read path refuses
+  (`{:refuse :part-not-known :at :lanes}`); the old `setup!` sends no
+  act of the base's; the old program opens the seam with no
+  `:signed-in`, so every send ends `:stamp-the-sign-in`.
+
+### Part C2's sentences
+
+1. PASSED: "No caller writes or reads an act id of the form before".
+2. PASSED: "The same act sent again after a crash of the command line
+   gets the first answer".
+3. PASSED: "The frame of S-1 is refused in under 10 ms". RC1b's `#:`
+   frames (8.4 s on `216d9454`) are refused in under 10 ms too.
+4. PASSED: "No record of Auth holds a lane's id or an act's id that it
+   did not make from a pick", with the new write among the records.
+5. Not run: cloud. Owed on Sid's machine.
+6. Every pure proof passes. The cluster proofs do not load against
+   `1546126a`'s store (below, "Owed"), so they are owed with more than
+   a run.
+7. Not run: cloud. What `serve` asks before it lets anyone in is held
+   purely (`way-in-checks`): no owner, then no live way of the runtime's
+   word, then the read's own word, each stops a sign-in before Auth is
+   written.
+
+### What was built
+
+**The wire** (`fc4b091b`, RC1b break 1). A frame is a text that
+`frame/write` could have written. Of the forms that begin with `#`, the
+writer makes `#uuid` and `#{` of the values the door takes
+(`frame/written-hash-forms`); every other `#` form and every `^` is
+refused as `:a-form-the-wire-does-not-write`. Held both ways: 2,000
+random values of the door's written and read back; `#` followed by 773
+characters, 12 tags and 25 other forms refused.
+
+**The command line's journal** (`97f58cdc`, RC1b breaks 2 and 4). A
+file of acts typed by hand is read with `clojure.edn`, so comments,
+`#_` and `#:` are hers to type. Each act is then written as the wire
+writes it, held to a frame's rules, read back, and must be the same:
+equal as Clojure says and of one text as the door writes it; else
+nothing is written or sent, and the result names the act. The journal
+keys acts by law 54's digest text of the act as typed, so `1` and `1N`
+are two acts, and a resend after a crash is the same one.
+
+**Auth** (`b5d9dc6c`, Sid's call of 17 December). A new write,
+`own-lane-refused {:person :refused K :pick K' :at}`. While K is the
+pick she holds and her lane is not marked as made, K' takes its place
+and every enter after gives it. It answers `{:turned P}`, P the pick
+she holds after it, so the write sent again gives the same. Once her
+lane is made the pick is hers for good: the write is refused
+`:own-lane-made`. A crash, a timeout or an answer that waits turns
+nothing. In the reference model, the module, the client, `fit`,
+`SPEC.md` and the histories. The contract has 23 functions and 15
+writes.
+
+**The runtime** (`b7117003`).
+- `setup` makes her person id and two Ed25519 keys, and sends the
+  base's five first acts of road (b) in order, each stamped `:deploy`
+  (`first_acts.clj`): her first key, unsigned; her spare key; her seat
+  with the base's owner state; her voice; the act that adds the first
+  sign-in way. The last four are signed with her first key. The same
+  person and keys make the same five acts, so setup run again after a
+  crash sends them again and gets their first answers. Auth is told of
+  her only once all five are taken.
+- Each send's sign-in outcome `{:who :verifier :at}` is made by the
+  seam from the door's read of the act's lane: the live way whose word
+  is the runtime's, and the read's base point. A read that throws gives
+  `:reach-the-store` and keeps the thread's interrupt; nothing is
+  swallowed.
+- `serve` lets nobody sign in, Auth unwritten, until the base has its
+  owner and a live way of the runtime's word (`sign-in/way-in`).
+- Her making act refused for good tells Auth to turn her pick; the
+  sign-in says so (`:pick-turned`).
+- An agent's id is `ids/agent-id` of her and a pick (law 60), in
+  `make-agent-now` and at her yes; when she makes it herself she sends
+  her record that it is hers (`acts/whose-agent`).
+- Queries are in the read path's form: `born?` asks `[:lane]` of the
+  base lane; `name-of` reads through `[lane part]`; `held-now` asks
+  one `:lane`.
+
+**The command line and the page** (`00b9e528`).
+- Reads name their part (law 34): `read`, `entity`, `raised`, `watch`
+  take `--part`, and a read goes `:through [[lane part]]`. `held` asks
+  one lane.
+- `allowing`, `stands-on-for` and the page's `rights-of` read `:held`
+  as the store gives it: an ownership backs any part; a permission backs
+  its own part when every right the act needs is `true` (no more `false`
+  read as held) and it covers no exact act. The yes page finds its lend
+  by `:id`.
+- `give` stands on what holds `:give` too unless the holder is the
+  program or its own run, and gives `:permission`, item 0 of its act.
+- `run end` (B8): `give` keeps a lend to a run in `sign-in.edn`
+  (`:lent-to-runs`) before it is sent. `run end` sends, for each, an act
+  of the lender's that ends it, standing on what it was lent from, under
+  a pick made from the permission's id; then closes the session. A lend
+  whose end was taken leaves the file. The proof found that an end
+  standing on nothing is refused `:live` by the store's gate (law 59:
+  she may name a permission only through what she lent it from); the
+  end stands on it now, and the gate takes it.
+- `raised` answers `:not-built-yet`, asks nothing and throws nothing.
+
+### Changes beyond this page and part C2
+
+- The wire refuses `^` (metadata) as well as `#` forms it does not
+  write. The writer makes no metadata, so the rule is the page's, but
+  `^` is not named there.
+- A fault of one act in a typed file now names it with `:at`.
+- `points-at` and `acts` are gone from the command line: act 1's read
+  path answers neither, and part C2 says to remove `:points-at`.
+- `give` with no `--stands-on` takes the first entry in the store's
+  order (her ownerships, then permissions, the latest first). C1 took
+  the oldest permission.
+- `main` opens the store's `door-read` query itself
+  (`rama/foreign-query`); the pure proof's source check lets that one
+  query through.
+- The seam keeps `door-read` and the way's word in place of a
+  `signed-in` function; `send-at-deploy` and `agent-of` are new and
+  public.
+- New words: `:find-a-way-in` and `:reach-the-store`, each 503.
+- The wire's `acts.clj` builds two new acts: `whose-agent` and
+  `ending`.
+- Auth's enter of a linked account gives her root's pick as it stands,
+  not the copy its link kept, so a turned pick reaches every way in.
+- `runtime/main` takes `--key-out` and `--sign-in-way`.
+
+### Choices for those who use Softland, and where they live
+
+- **Which way the runtime signs people in through**: `--sign-in-way`,
+  default `google` (`runtime/main.clj`). The runtime takes the live way
+  whose word matches; the base may hold more.
+- **Where her active private key goes**: only the file of `--key-out`,
+  made new and `rw-------`; it holds her person id, the active key's
+  private half (PKCS#8, hex), the spare's public half and the way's
+  word (`first_acts.clj`). A conductor without `--key-out` stops; an
+  in-process `serve` without it keeps the keys in memory and writes
+  nothing. The spare's private half is printed once, at setup.
+- **Her spare key is registered at deploy**, beside the first.
+- **The picks of the first acts** are made from her person id and the
+  step's name, so a setup run again is the same acts.
+- **A refused making act turns her pick once per refusal**; her next
+  sign-in sends the act under the new pick.
+- **`whose-agent`** is sent when she makes an agent herself, at a
+  browser. An agent that an agent makes has no such record yet.
+- **`give` needs `:give` to any agent**, hers too: the command line
+  does not read whose agent an agent is. Law 24 lets her lend to her own
+  agent without it; `--stands-on` does that by hand.
+- **`run end` ends only what this program lent after this build**, and
+  only lends whose lender is the program or that run: the session it
+  connects in acts as no one else.
+
+### What is not built, and my position
+
+- **Pacing** (`door/pacing/room-under` against the read's
+  `:pace-of-making-lanes`): not built. The door's read is there to
+  build it on; I did not sort it against the cut's tests.
+- **A lend of the right to make lanes for an agent's `lane new`**: no
+  flow writes one, as in C1. Her own lane is made by her making act,
+  which needs none. If `lane new` from the command line is on act 1's
+  road, this meets test 5.
+- **`seam/ownership-of`** still gives her ownership from birth, not the
+  live one. It is wrong only after her ownership is replaced, which
+  nothing on the road does.
+- **`raised`**: after act 1, as the page says.
+
+### Owed on Sid's machine (not run: cloud)
+
+- Sentence 5: `setup`, a first sign-in, her making act and one write
+  on the in-process cluster, each answer read back by lane and act id.
+- Sentence 7: `serve` before and after `setup`.
+- The runtime's cluster proofs. They do not load against `1546126a`:
+  `test-runtime/softland/runtime/permissions.clj` requires
+  `softland.store.gate.first-act`, which that store does not have, and
+  ten proof namespaces (`checks`, `proof`, `cluster-proof`,
+  `two-lines-proof`, `make-lane-proof`, `command-proof`,
+  `command-review-proof`, `line-review-proof`, `review-faults-proof`,
+  `worker-kill-proof`) stand on it and on permission forms of before
+  brief A (`:allows`, `declaration/owner-allows`). About 3,000 lines
+  must be moved to the store's forms before they can run, and only a
+  cluster can check that move, so it was not made here. `drive`,
+  `open-session-proof`, `clock-ahead-proof` and the attacks load.
+- Auth's cluster proofs (`module_harness`), with the new write and the
+  changed enter.
+- `serve` against the real `:ways`, once `H4m` is in.
+
+### Found, reported, not mended
+
+- A `java.math.BigInteger` that fits a long is read back as a long, of
+  another door text. Typed values are `BigInt`, so only Java code makes
+  one. Later.
+- The Node command line (`src-cli`) passes a frame's text as typed, so
+  a `#:` typed there is now refused by the wire. Test 3 if that program
+  is on act 1's road.
+- The command proof's list of names of before (`names-of-before`)
+  holds `:lent-from`, which is now the store's own key in a `:held`
+  entry. No caller reads it today; one that does will be flagged.
+
+### What comes to Sid
+
+- Whether the cluster proofs' move to the store's forms is its own
+  session on his machine, before sentences 5 and 7 can be run with
+  them.
+- The pushed branch is `cloud/c2a-callers-act-1`, the name
+  `R5/CLOUD.md` gives, not the branch this cloud session was started
+  on, which holds `main`.
+
+### For the review
+
+A session does not judge its own build. A fresh session should review
+`216d9454..cloud/c2a-callers-act-1`, above all: the five first acts
+against road (b) and the store's gate; the outcome the seam makes from
+the door's read; `own-lane-refused` under replay; `give`'s `:give` and
+`run end`'s acts.
