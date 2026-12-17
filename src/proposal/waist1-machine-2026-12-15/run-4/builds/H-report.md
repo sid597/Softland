@@ -1052,3 +1052,190 @@ the second needs `gate/first_act`, which did not load before H3 either.
 
 With this, sentences 2 to 21 of the brief each have a proof that passes, and
 sentence 1 its two verdicts. Nothing here was started for real data.
+
+## H4a: judge, seam, voices, stands and red-first harness mend (17 December 2026)
+
+**Done.** The harness was made to fail on the store of `b19682b1` before any
+line of the store was changed. Every bug of `RH1` that the brief lists is
+fixed, and Sid's three calls of 17 December are in. On the machine's inputs the
+store and the Lean agree on 28,167 compared histories of eight seeds.
+
+Branch `path2/module`, from `b19682b1`. Kept output:
+`/mnt/data/projects/research/softland/path2-module/h4a/`.
+
+A session does not judge its own build: a fresh session of another model
+reads H4a (or H4a and H4b together) before act 1.
+
+### The harness, red first
+
+Build G's drawn histories held none of the shapes that `RH1` broke, so 0
+differences said nothing about them. `step_draw` now draws them, `step_conform`
+translates and compares them, and a run in which one of the shapes is not
+reached fails.
+
+| The store of `b19682b1`, seed 20261215, 10,000 acts | Histories that differ |
+|---|---|
+| the harness as H3 left it | 0 (it did not see them) |
+| the harness of step 1 (`before-red.txt`) | 134: 3 pairs, 104 in lanes, 27 in the base |
+| the harness as committed now (`red-final-harness-on-b19682b1.txt`) | 125: 3 pairs, 100 in lanes, 22 in the base |
+
+First differences of the last run by what the act does; one act can be in
+several rows.
+
+| The act | First differences | Doing nothing else of this list |
+|---|---|---|
+| stands on a permission narrowed to one exact act | 59 | 11 |
+| ... narrowed to another part than its own | 52 | 32 |
+| ... that one act narrowed more than once | 48 | 6 |
+| ... narrowed again after an exact act | 45 | 0 |
+| removes an owner and starts a mark beside it, closed lane | 7 | 7 |
+| the same, open lane | 4 | 4 |
+| names a voice that outlives its owner state | 7 | 7 |
+
+**The first harness was itself wrong in four places.** With the store fixed,
+two histories still differed for a fault of the drawing: a flaw that changed an
+act's sender left its item named from the old id. Seeds of 40,000 acts then found three kinds of history that
+only the two *forms* tell apart. They are counted as "not expressible" under a
+word each, over the eight seeds:
+
+- 13: a row under a lowered right with another right beside it. The machine's
+  row names the right it is written under; the store's does not (H1). Where the
+  machine *takes* such a row, it is still compared.
+- 6: a lane that two makers would make. The store's id of a lane holds its
+  maker (R2), so there they are two lanes.
+- 1: an act under an id that the machine holds for a thing the door refused.
+
+A reviewer should look at these three first: each takes histories out of the
+comparison (`row-beside-another-right?`, `lane-of-another-maker?`,
+`:refused-at-the-door` in `step_conform.clj`).
+
+### What was fixed
+
+| `RH1` | What was wrong | Now | Held by |
+|---|---|---|---|
+| 2 (4a, 4a-2, 4a-3) | the frame's fold dropped the one exact act of a narrowing, so any act passed | `seam/b-right` keeps it; `seam/narrower` and `stands/meet-rights` follow the machine's `Right.meet` | `seam-proof`, `stands-proof` |
+| 6 (4b) | of two narrowings in one act the last won | narrowings of one permission are folded in their order, from what was left before | `seam-proof` |
+| 7 (4c) | a narrowing to another part still left the first part | two parts have nothing in common: nothing is left, and nothing gives it back | `seam-proof`, `stands-proof` |
+| 8 (3d, 3d-2) | a removal by silence with an "I am here" beside it was taken, by the order of the two, and always in a closed lane | a removal starts one item of the whole act (`:starts-in-all`) | `seam-proof` |
+| 12 (4g) | where voices outlive their state, a voice was read by a seat in the state it was given under | it counts for the ownership it was given from, while the current state seats it. The store fills that only with an ownership of the sender's own that the act names | `voices-proof`, sentence 4 |
+| 13.2 (2c) | a thing with a broken rule and a value over 1 MiB got the rule's word, and was digested | the bound is the word, and no digest is made | `seam-proof` |
+
+`gate/sight.clj` needed no change: it reads the same folds. A sentence in
+`read-path-pure-proof` holds that someone narrowed to one exact act no longer
+sees the part. Build B's own proof had no case of a narrowing at all; it has
+ten now.
+
+### Sid's calls of 17 December
+
+- **Chains of lends: 16 in the code, 8 where the base's policy says none.**
+  Policy 10 takes 10 lends and refuses the eleventh; policy 16 and policy 17
+  both take 16 and refuse the seventeenth. An act that *sets* the policy to 17
+  is taken, and 16 is in force. I read "17 refused" as the seventeenth lend:
+  refusing the act that sets it would be a new rule. The Lean's is 8
+  (`Table.v3`, `maxChain := some 8`), so `as-the-lean` stays at 8.
+- **`:keep-base-signed-T?`.** An act of the base that ends a key or states the
+  owners anew is refused (`:code`) when the owners left with a live key weigh
+  less than T. Proved: the one owner's last key is refused; with two keys the
+  first end is taken and the second refused; of A, B, C at T 2, once C has
+  ended their key, A and B may not remove A and may remove C.
+- **`:live-way-counts-as-signed-in?`.** Right after a road (b) deploy, person 1
+  makes a lane, and so does person 3, who has no key and no record. Person 1
+  may not seat person 4, of whom the base holds nothing. Besides, the first
+  owner's key at deploy now records `[:came-in]`.
+
+Both rules are inputs of `join/deployed` and off in `as-the-lean`. With **one
+rule on** beside the machine's inputs, seed 20261215, 10,000 acts:
+
+| The rule | Histories that differ | First at an act the rule is about | At another act | Acts it is about that were answered as the Lean does |
+|---|---|---|---|---|
+| `:keep-base-signed-T?` | 35 | 35 | 0 | 0 |
+| `:live-way-counts-as-signed-in?` | 12 | 12 | 0 | 0 |
+
+What a rule is about is read by the harness itself, from the record before the
+act (`triggers`), and not by the store's own function.
+
+### Sentence 15, green
+
+| Seeds | Histories compared | Acts | Differences |
+|---|---|---|---|
+| 20261215, 10,000 acts | 1,304 | 11,069 | 0 |
+| 20261216 to 20261223, 40,000 acts each | 28,167 | 307,683 | 0 |
+
+Of 60,823 histories in the eight seeds 32,656 are not expressible in the
+store's form; most are build G's own draws, of kinds the store does not have.
+Shown red twice: the same harness on the old store (125), and the new store
+with a content digest that leaves out a row's value (7). All of it is in
+`sentence-15-green.txt`.
+
+### `RH1`'s scripts, run again unedited
+
+1f, 2c, 3d (both orders), 3d-2, 4a, 4a-2, 4a-3, 4b, 4c and 4g all give the
+right answer now (`rh1-rerun.txt`). The scripts print `BREAK` whatever the
+answer is, so read the answers.
+
+### Every proof
+
+| Proof | |
+|---|---|
+| act, door | 42 and 48 checks |
+| stands | 20 (19 before) |
+| voices | 17 of 17, 52 red copies (51 before) |
+| editions, allowed, intents, cover-fence | 19, 13, 4, 13 |
+| seam | 38 (27 before), each shown red |
+| read-path-pure | 16 (15 before), each shown red |
+| pins | passes, the pin written anew |
+| gates-proof, second-run-proof, weight-proof | 13 of 13, 4 of 4, 1 of 1, on the in-process cluster |
+| read-path-proof | 6 of 6, each shown red, on the in-process cluster |
+
+The heaviest act is decided in 0.86 s of the 3 s (0.85 s at H2).
+
+**Two sentences changed their text.** Sentence 16 of `seam-proof` said that
+someone who sent nothing into their own record may not make a lane. That is no
+longer so; it now says it of someone whom *another* seats. Sentence 4 of
+`voices-proof` names the ownership a voice says.
+
+**The pin of edition 1 was written anew**, from `c342a931…` to `94ce3d15…`. The
+whole move comes from the two sign-in changes: the fixture's persons 1 and 5
+make their lanes before the base holds a record of theirs, which was refused
+and is taken, and their later acts in those lanes follow. With the live-way
+rule off and the deploy key not recorded, the digest is `c342a931…` again, so
+no other change of this build touches an act of the fixture. That is also its
+limit: it holds no narrowing, no removal by silence and no chain of lends.
+
+### For H4b, or for Sid
+
+1. **An agent cannot speak with a voice that was lent to it.** The machine has
+   this (`voiceLent`); the join never passes `:voice-can-be-lent?`, and the
+   harness draws no such voice. The store refuses, so it errs to the safe side.
+2. **The base can still be locked between the first key and the first seat.**
+   Run: at deploy, the first key is taken, its end is taken, and a new first
+   key is then refused (`:backed`), from that person and from any other. The
+   rule as Sid gave it speaks of the owners and T, and there are none yet. Only
+   a base that holds nothing but a key is lost, by a deploy that ends what it
+   just set. Recommendation: refuse that end too, as a line of H4b, once Sid
+   has said so; it is a new rule, so it was not added here.
+3. **The pin's fixture** could hold a narrowing, a removal by silence and a
+   chain of lends before act 1; after that it may not be written again.
+4. Left for H4b as the brief says: the read path's additions, "layer" to
+   "part", and what RH2 and RH3 report.
+
+### `git diff --stat b19682b1..HEAD`
+
+At `e77e7d68`, before the commit that adds this section to this file.
+
+```
+ .../compare/src/softland/compare/conform/text.clj  |  46 +-
+ src-store/softland/store/gate/join.clj             |  88 +++-
+ src-store/softland/store/gate/join_forms.clj       |   9 +-
+ src-store/softland/store/gate/seam.clj             |  52 ++-
+ src-store/softland/store/gate/stands.clj           |  19 +-
+ src-store/softland/store/gate/voices.clj           |  19 +-
+ test-store/softland/store/editions/edition_1.edn   |   2 +-
+ test-store/softland/store/read_path_pure_proof.clj |  16 +
+ test-store/softland/store/seam_proof.clj           | 216 +++++++++-
+ test-store/softland/store/stands_proof.clj         |  35 +-
+ test-store/softland/store/step_conform.clj         | 472 +++++++++++++++++----
+ test-store/softland/store/step_draw.clj            | 245 +++++++++--
+ test-store/softland/store/voices_proof.clj         |  11 +-
+ 13 files changed, 1062 insertions(+), 168 deletions(-)
+```
