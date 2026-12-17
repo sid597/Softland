@@ -605,6 +605,9 @@
           ;; *root-events: a thing that is no map.
           r3 (appended "*root-events" "a text")
           w3 (open!)
+          ;; *root-events: an OwnLaneRefusedEvent whose :pick is a text.
+          r3b (appended "*root-events" (s/->OwnLaneRefusedEvent P (UUID/randomUUID) "not-a-uuid" 45))
+          w3b (open!)
           ;; *invites: an invite whose :at is a text, on the claim's partition.
           P2 (UUID/randomUUID)
           r4 (appended "*invites" (s/->InviteEvent (UUID/randomUUID) P2 (str "e:" (email-hash "unfit-2@example.com"))
@@ -622,9 +625,9 @@
           w6 (client/ask c {:code "UNFIT001" :hash (format "%064x" 6) :asking-hash (format "%064x" 7)
                             :asks "a program" :ends 999999 :at 95})
           _ (client/close! c)
-          checks [["A record on *root-events of Auth's own type with a field of another type, a map of no type of Auth's, and a thing that is no map are each refused with {:could-not :read-the-event}; and after each, a write of the same root on the same partition is taken."
-                   (and (= unfit r1 r2 r3) (every? #(contains? % :open) [w1 w2 w3]))
-                   {:refused [r1 r2 r3] :after [w1 w2 w3]}]
+          checks [["A record on *root-events of Auth's own type with a field of another type (BeginSignInEvent and OwnLaneRefusedEvent), a map of no type of Auth's, and a thing that is no map are each refused with {:could-not :read-the-event}; and after each, a write of the same root on the same partition is taken."
+                   (and (= unfit r1 r2 r3 r3b) (every? #(contains? % :open) [w1 w2 w3 w3b]))
+                   {:refused [r1 r2 r3 r3b] :after [w1 w2 w3 w3b]}]
                   ["A record on *invites, on *enters and on *asks with a field of another type is refused with {:could-not :read-the-event}; and after each, a write of the same claim, account or code is taken."
                    (and (= unfit r4 r5 r6)
                         (= {:invited P2} w4)
@@ -1254,9 +1257,112 @@
         (println "FAILED" (str "The steps, called by hand and not through the module. " label) (str "seen=" (pr-str seen)))))
     (every? second results)))
 
+(defn check-own-lane-refused!
+  "Direct cluster proof of `own-lane-refused` and the changed `enter` on a
+  4-task `InProcessCluster`: turning the pick while unmade reaches every
+  linked account and `who-is`; re-sending an older refusal is a no-op;
+  concurrent turns pick one winner; once `own-lane-made` succeeds, the pick
+  is frozen (`:own-lane-made`); and waiting or unknown persons are refused
+  `:no-such-person`."
+  []
+  (with-open [ipc (rtest/create-ipc)]
+    (let [mod-name (rama/get-module-name mod/Auth)
+          _ (rtest/launch-module! ipc mod/Auth {:tasks 4 :threads 2})
+          c1 (client/open ipc mod-name)
+          c2 (client/open ipc mod-name)
+          P (UUID/randomUUID)
+          P-waits (UUID/randomUUID)
+          P-unknown (UUID/randomUUID)
+          [K1 K2 K3 K4 K5] (repeatedly 5 #(UUID/randomUUID))
+          acc1 [:google "olr-1"]
+          acc2 [:github "olr-2"]
+          eh1 (email-hash "olr1@example.com")
+          eh2 (email-hash "olr2@example.com")
+          eh-wait (email-hash "olr-wait@example.com")
+          _ (client/invite c1 {:person P-waits :claim {:by :email :hash eh-wait}
+                               :invited-by :system :at 10 :ends 1000000 :op-id (UUID/randomUUID)})
+          refused-waiting (client/own-lane-refused c1 {:person P-waits :refused K1 :pick K2 :at 20})
+          refused-unknown (client/own-lane-refused c1 {:person P-unknown :refused K1 :pick K2 :at 20})
+          _ (client/invite c1 {:person P :claim {:by :email :hash eh1}
+                               :invited-by :system :at 10 :ends 1000000 :op-id (UUID/randomUUID)})
+          e1 (client/enter c1 {:account acc1 :says {} :email-hash eh1 :code-hash nil :own-lane-pick K1 :at 100})
+          ;; Link a second account while lane is still unmade (its AccountLinked keeps K1).
+          _ (client/invite c1 {:person P :claim {:by :email :hash eh2}
+                               :invited-by P :at 110 :ends 1000000 :op-id (UUID/randomUUID)})
+          e2 (client/enter c2 {:account acc2 :says {} :email-hash eh2 :code-hash nil :own-lane-pick K5 :at 120})
+          ;; Turn K1 -> K2
+          t1 (client/own-lane-refused c1 {:person P :refused K1 :pick K2 :at 130})
+          ;; Returning enters on BOTH accounts (offering unrelated picks) and who-is must all see K2!
+          e1-after (client/enter c2 {:account acc1 :says {} :email-hash nil :code-hash nil :own-lane-pick K5 :at 140})
+          e2-after (client/enter c1 {:account acc2 :says {} :email-hash nil :code-hash nil :own-lane-pick K5 :at 150})
+          w-after (client/who-is c1 {:root P :sign-in (UUID/randomUUID) :session nil})
+          ;; Replay of stale K1 refusal changes nothing and returns {:turned P}
+          t1-again (client/own-lane-refused c2 {:person P :refused K1 :pick K5 :at 160})
+          w-still-k2 (client/who-is c2 {:root P :sign-in (UUID/randomUUID) :session nil})
+          ;; Two concurrent turns of K2 -> K3 vs K2 -> K4: one wins, both return {:turned P}
+          pool (Executors/newFixedThreadPool 2)
+          barrier (CyclicBarrier. 2)
+          [r-k3 r-k4] (mapv (fn [target]
+                              (.submit pool ^Callable
+                                       (fn []
+                                         (.await barrier 10 TimeUnit/SECONDS)
+                                         (client/own-lane-refused c1 {:person P :refused K2 :pick target :at 170}))))
+                            [K3 K4])
+          res-k3 (.get ^java.util.concurrent.Future r-k3 15 TimeUnit/SECONDS)
+          res-k4 (.get ^java.util.concurrent.Future r-k4 15 TimeUnit/SECONDS)
+          _ (.shutdownNow pool)
+          e1-conc (client/enter c1 {:account acc1 :says {} :email-hash nil :code-hash nil :own-lane-pick K5 :at 180})
+          e2-conc (client/enter c2 {:account acc2 :says {} :email-hash nil :code-hash nil :own-lane-pick K5 :at 185})
+          winner (:own-lane-pick e1-conc)
+          ;; Mark lane as made under the winning pick; freeze forever
+          made (client/own-lane-made c1 {:person P :at 200})
+          refused-made (client/own-lane-refused c1 {:person P :refused winner :pick K5 :at 210})
+          stale-after-made (client/own-lane-refused c2 {:person P :refused K1 :pick K5 :at 215})
+          e1-final (client/enter c2 {:account acc1 :says {} :email-hash nil :code-hash nil :own-lane-pick K5 :at 220})
+          e2-final (client/enter c1 {:account acc2 :says {} :email-hash nil :code-hash nil :own-lane-pick K5 :at 225})
+          w-final (client/who-is c1 {:root P :sign-in (UUID/randomUUID) :session nil})]
+      (client/close! c1)
+      (client/close! c2)
+      (let [checks [["own-lane-refused for a waiting or unknown person is refused :no-such-person."
+                     (= [{:refused :no-such-person} {:refused :no-such-person}] [refused-waiting refused-unknown])
+                     [refused-waiting refused-unknown]]
+                    ["First enter fixes :own-lane-pick and a second linked account returns the same pick."
+                     (and (= {:person P :own-lane-pick K1 :own-lane-made? false} e1)
+                          (= {:person P :own-lane-pick K1 :own-lane-made? false} e2))
+                     [e1 e2]]
+                    ["own-lane-refused turns :own-lane-pick while unmade, and returning enters on every linked account and who-is all give the turned pick."
+                     (and (= {:turned P} t1)
+                          (= {:person P :own-lane-pick K2 :own-lane-made? false} e1-after)
+                          (= {:person P :own-lane-pick K2 :own-lane-made? false} e2-after)
+                          (= K2 (:own-lane-pick w-after))
+                          (false? (:own-lane-made? w-after)))
+                     [t1 e1-after e2-after w-after]]
+                    ["Replaying own-lane-refused for an already-turned pick returns {:turned P} and leaves the current pick untouched."
+                     (and (= {:turned P} t1-again) (= K2 (:own-lane-pick w-still-k2)))
+                     [t1-again w-still-k2]]
+                    ["Two concurrent own-lane-refused calls racing on the current pick settle on one winner across every linked account."
+                     (and (= {:turned P} res-k3 res-k4)
+                          (contains? #{K3 K4} winner)
+                          (= winner (:own-lane-pick e2-conc)))
+                     [res-k3 res-k4 e1-conc e2-conc]]
+                    ["Once own-lane-made succeeds, own-lane-refused on the live pick is refused :own-lane-made, stale refusals still return {:turned P}, and the pick is frozen across enter and who-is."
+                     (and (= {:made P} made)
+                          (= {:refused :own-lane-made} refused-made)
+                          (= {:turned P} stale-after-made)
+                          (= {:person P :own-lane-pick winner :own-lane-made? true} e1-final e2-final)
+                          (= winner (:own-lane-pick w-final))
+                          (true? (:own-lane-made? w-final)))
+                     [made refused-made stale-after-made e1-final e2-final w-final]]]]
+        (doseq [[label ok? seen] checks]
+          (if ok?
+            (println "PASSED" label)
+            (println "FAILED" label (str "seen=" (pr-str seen)))))
+        (every? second checks)))))
+
 (defn -main
   "Entry point for slice checks:
     `says`      — run direct `$$accounts` `:says` check;
+    `own-lane-refused` — run `own-lane-refused` and changed `enter` checks on a 4-task cluster;
     `not-reached` — run `watch-root` callback isolation, re-entrancy & `:not-reached` check;
     `slice-a`   — run `:says` check + carbon step3 scenarios 1a, 1b, 2a, 2b, 3;
     `slice-b`   — run Slice b root rules vs reference + carbon step3 scenarios 1a..3, 5, 6;
@@ -1272,6 +1378,7 @@
   (let [rounds (or (some-> rounds-str parse-long) 2)
         ok? (case mode
               "says" (check-says-table!)
+              "own-lane-refused" (check-own-lane-refused!)
               "not-reached" (check-watch-not-reached!)
               "slice-a" (and (check-says-table!)
                              (run-step3-scenarios! {:allowed-prefixes ["1a." "1b." "2a." "2b." "3."]
