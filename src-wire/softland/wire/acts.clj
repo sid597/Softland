@@ -106,6 +106,22 @@
            :facts (vec facts)}
     (seq based-on) (assoc :based-on based-on)))
 
+(defn whose-agent
+  "Her record that an agent is hers (law 60): her own act in her record in
+  the base, `[:person who]`, standing on nothing, whose one fact names the
+  agent's party and the pick from which its id is made with her. The act's
+  pick is the agent's, so the same agent makes the same act. The gate takes
+  it only for an agent whose id is made from her and the pick."
+  [{:keys [who agent pick]}]
+  {:version 1
+   :who who
+   :lane ids/base-lane
+   :pick pick
+   :place [:person who]
+   :stands-on []
+   :facts [{:softland.store/whose-agent {:agent agent :pick pick}}]
+   :ends []})
+
 (def ^:private right-names
   "A permission's three rights, in the order the form declares them."
   [:see :write :give])

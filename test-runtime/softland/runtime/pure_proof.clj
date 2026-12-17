@@ -51,6 +51,7 @@
             [missionary.core :as m]
             [softland.auth.client :as auth]
             [softland.runtime.drive :as drive]
+            [softland.runtime.first-acts :as first-acts]
             [softland.runtime.google :as google]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.main :as main]
@@ -58,7 +59,12 @@
             [softland.runtime.sign-in :as sign-in]
             [softland.store.door :as door]
             [softland.store.door.digest :as digest]
+            [softland.store.door.additions :as additions]
             [softland.store.door.ids :as ids]
+            [softland.store.gate.rules :as rules]
+            [softland.store.gate.seam :as gate-seam]
+            [softland.store.read-path :as read-path]
+            [softland.store.record.in-memory :as mem]
             [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
             [softland.wire.proof :refer [check finish]]
@@ -185,9 +191,13 @@
     (check "Four files of the runtime require Auth's client: the program that opens it, the seam, the standing, and the file that writes what sign-in writes. No face requires it."
            (= (in "main" "seam" "sign_in" "standing") (holding runtime #"softland\.auth\.client"))
            (holding runtime #"softland\.auth\.client"))
-    (check "The runtime opens no table and no depot of Rama's itself: what it reads of the store, it reads through the read path, and what it keeps, it keeps through Auth's client."
-           (empty? (holding runtime #"foreign-pstate|foreign-select|foreign-proxy|foreign-depot|foreign-append|foreign-query|foreign-invoke"))
-           (holding runtime #"foreign-pstate|foreign-select|foreign-proxy|foreign-depot|foreign-append|foreign-query|foreign-invoke"))
+    (check "The runtime opens no table and no depot of Rama's itself: what it reads of the store, it reads through the read path, and what it keeps, it keeps through Auth's client. One query of the store's is opened, by the program alone: the door's read, `door-read`, from which each send's base point and the outcome of its sign-in are made (brief C2a)."
+           (and (empty? (holding runtime #"foreign-pstate|foreign-select|foreign-proxy|foreign-depot|foreign-append"))
+                (= (in "main") (holding runtime #"foreign-query|foreign-invoke"))
+                (= ["rama/foreign-query" "rama/foreign-invoke-query"] (re-seq #"rama/foreign-[\w-]+" main-code))
+                (str/includes? (slurp "src-runtime/softland/runtime/main.clj") "(rama/foreign-query cluster module \"door-read\")"))
+           [(holding runtime #"foreign-pstate|foreign-select|foreign-proxy|foreign-depot|foreign-append|foreign-query|foreign-invoke")
+            (re-seq #"rama/foreign-[\w-]+" main-code)])
     (let [seam-forms (forms-of "src-runtime/softland/runtime/seam.clj" 'softland.runtime.seam)
           seam-defs (defined seam-forms)
           callers (sort (keep (fn [[named form]] (when (and (not= 'send-her-making named) (names? form 'send-her-making)) named))
@@ -305,6 +315,10 @@
   "The session that she sends in."
   (UUID/fromString "00000000-0000-4000-8000-0000000000c3"))
 
+(def ^:private a-way
+  "The id of the stand-in's live sign-in way."
+  (UUID/fromString "00000000-0000-4000-8000-0000000000e1"))
+
 (defn- on-a-seam
   "Calls `f` with a seam and a caller, her in her session, on a
   thread of its own, while the proof stands in for Rama's two client calls
@@ -316,14 +330,19 @@
   thread's interrupt mark is set, and clears it. `plan` may hold
   `:throw-at`, the count of appends before the one that throws, and
   `:interrupt-after`, the count of appends before the one after which the
-  mark is set. `interrupt-first?` sets the mark before the call. Gives
-  {:sent :calls :asked :mark}: what `f` gave; the calls in their order,
-  each [:depot-read lane], [:append lane] or [:answer-read]; each who whose
-  sign-in the seam asked the opener's function for; and whether the mark
-  was set when the call returned."
+  mark is set. `interrupt-first?` sets the mark before the call. The door's
+  read, which the seam makes each send's sign-in outcome from, is stood in
+  for too: it gives base point 0 and one live way, `a-way`, of the word
+  `:google`, the seam's, in the form that the store's mend gives it
+  (`R5/H4m-store-mend-act-1.md`, item 4). Gives {:sent :calls :asked
+  :stamps :mark}: what `f` gave; the calls in their order, each [:depot-read
+  lane], [:append lane] or [:answer-read]; each lane on whose task the door's
+  read was asked for; the sign-in outcome of each append; and whether the
+  mark was set when the call returned."
   [plan interrupt-first? f]
   (let [calls (atom [])
         asked (atom [])
+        stamps (atom [])
         digests (atom {})
         query (fn [_query & args]
                 (when (Thread/interrupted) (throw (InterruptedException. "the proof's query")))
@@ -335,6 +354,7 @@
         append (fn [_depot thing _ack]
                  (let [n (count (filter #(= :append (first %)) @calls))]
                    (swap! calls conj [:append (:lane thing)])
+                   (swap! stamps conj (:signed-in thing))
                    (when (Thread/interrupted) (throw (InterruptedException. "the proof's append")))
                    (when (= n (:throw-at plan)) (throw (RuntimeException. "the proof's append throws")))
                    (swap! digests assoc (:act-id thing) (digest/readable-hex-of thing))
@@ -343,7 +363,9 @@
         a-door (#'door/->Door "the proof's module" :streaming-depot :microbatch-depot :answer-query :depot-query
                               {:read-every-ms 1} (fn [_lane] 0))
         a-seam (#'seam/->Seam a-door nil nil nil nil {} nil nil nil
-                              (fn [who] (swap! asked conj who) {:who who :verifier :deploy :at 0}))
+                              (fn [lane] (swap! asked conj lane)
+                                ((or (:door-read plan) (fn [_] {:base-point 0 :ways [{:id a-way :word :google}]})) lane))
+                              :google)
         caller (#'seam/->Caller asha nil nil nil sitting nil nil nil nil nil nil)
         out (promise)
         thread (Thread. (fn []
@@ -355,7 +377,7 @@
     (.start thread)
     (.join thread 60000)
     (let [[sent mark] (deref out 0 [{:no-return true} nil])]
-      {:sent sent :calls @calls :asked @asked :mark mark})))
+      {:sent sent :calls @calls :asked @asked :stamps @stamps :mark mark})))
 
 (defn- series-run
   "Sends `acts`, each an act with its pick, through the seam's
@@ -409,8 +431,9 @@
            [(:sent fault-at-two) (:calls fault-at-two) (:asked fault-at-two)])
     (check "A series that mixes her two whos, her own and the run of her session, each of which she may send as alone: nothing of it is sent, in either order and with the other who last of four, `:send-as-another` is the one result, and no sign-in is asked for. A series whose every act is her run's is sent whole, under one asking for that run's sign-in."
            (and (every? (fn [run] (= [[[:send-as-another]] [] []] [(told (:results run)) (:calls run) (:asked run)])) mixed)
-                (= [[[:receipt :accepted] [:receipt :accepted]] 2 [her-run]]
-                   [(told (:results as-her-run)) (appends as-her-run) (:asked as-her-run)]))
+                (= [[[:receipt :accepted] [:receipt :accepted]] 2 [lane-1]
+                    (repeat 2 {:who her-run :verifier a-way :at 0})]
+                   [(told (:results as-her-run)) (appends as-her-run) (:asked as-her-run) (:stamps as-her-run)]))
            (mapv (juxt :sent :calls :asked) (conj mixed as-her-run)))
     (check "A series whose first act names somebody else gets `:send-as-another` with nothing sent, and the sign-in of the one it names is never asked for: alone, before an act of her own, and in a series that is all another's."
            (every? (fn [run] (= [[[:send-as-another]] [] []] [(told (:results run)) (:calls run) (:asked run)])) of-another)
@@ -475,9 +498,10 @@
         refused? (fn [run] (= [{:could-not :send-as-another :at :who} [] []] [(:sent run) (:calls run) (:asked run)]))
         got (update-vals (merge hijacked not-a-person) sent)
         let-through (into {} (remove (fn [[_ run]] (refused? run))) got)]
-    (check "The seam sends a person's making act for her only when it is the one that `softland.wire.acts/making` builds of her and its pick, as sign-in builds it: that act is sent, under her sign-in, and gets its receipt and its answer."
-           (every? (fn [run] (= [:accepted [[:depot-read (:lane hers)] [:append (:lane hers)] [:answer-read]] [asha]]
-                                [(get-in run [:sent :answer :answer]) (:calls run) (:asked run)]))
+    (check "The seam sends a person's making act for her only when it is the one that `softland.wire.acts/making` builds of her and its pick, as sign-in builds it: that act is sent, under her sign-in through the live way, read on her new lane's own task, and gets its receipt and its answer."
+           (every? (fn [run] (= [:accepted [[:depot-read (:lane hers)] [:append (:lane hers)] [:answer-read]] [(:lane hers)]
+                                 [{:who asha :verifier a-way :at 0}]]
+                                [(get-in run [:sent :answer :answer]) (:calls run) (:asked run) (:stamps run)]))
                    good)
            good)
     (check (str "Every other is `:send-as-another`, with nothing appended and no sign-in asked for. Those with her who, a lane made from her and the pick, and a first fact that opens it, but with "
@@ -575,6 +599,201 @@
            (= [false true true true]
               [(beneath? actors a2 a1) (beneath? actors a3 a1) (beneath? actors a2 person) (beneath? actors a3 person)]))))
 
+;; ------------------------------------------ the outcome of a sign-in, and the way in
+
+(defn- a-caller
+  "A caller of the seam's own making: `who`, at a browser when `actor` is
+  its root."
+  [who actor root]
+  (#'seam/->Caller who actor root (UUID/randomUUID) nil :browser (atom "h") Long/MAX_VALUE nil nil nil))
+
+(defn- sign-in-outcome-checks []
+  (let [act (acts/rows {:who asha :lane lane-1 :pick (UUID/randomUUID) :stands-on [(UUID/randomUUID)]
+                        :facts [{:e :note :k :text :v 1}]})
+        other-way (UUID/randomUUID)
+        send-under (fn [door-read] (on-a-seam {:door-read door-read} false
+                                              (fn [a-seam caller] (#'seam/send-now a-seam caller {:act act :wait-ms 0}))))
+        two-ways (send-under (fn [_] {:base-point 7 :ways [{:id other-way :word :email} {:id a-way :word :google}]}))
+        none-of-its (send-under (fn [_] {:base-point 7 :ways [{:id other-way :word :email}]}))
+        no-ways (send-under (fn [_] {:base-point 7}))
+        threw (send-under (fn [_] (throw (RuntimeException. "the proof's door-read"))))]
+    (check "Each send carries the outcome of its sign-in, made by the seam from the door's read on the act's own lane: the act's who, the id of the base's live way whose word is the runtime's, among others, and the base point of that read. No who alone makes it."
+           (= [[:receipt :accepted] [lane-1] [{:who asha :verifier a-way :at 7}]]
+              [(first (told [(:sent two-ways)])) (:asked two-ways) (:stamps two-ways)])
+           (select-keys two-ways [:sent :asked :stamps]))
+    (check "A base whose door's read holds no live way of the runtime's word, or no ways at all, as on a store before its mend: the send is `:find-a-way-in` with `:no-way`, and nothing is appended."
+           (every? (fn [run] (= [{:could-not :find-a-way-in :why :no-way} []] [(:sent run) (filterv #(= :append (first %)) (:calls run))]))
+                   [none-of-its no-ways])
+           (mapv :sent [none-of-its no-ways]))
+    (check "A door's read that throws is not swallowed: the send is `:reach-the-store`, naming what threw, and nothing is appended."
+           (= [{:could-not :reach-the-store :threw "java.lang.RuntimeException"} []]
+              [(:sent threw) (filterv #(= :append (first %)) (:calls threw))])
+           (:sent threw))
+    (let [her (first-acts/person-party (UUID/fromString "00000000-0000-4000-8000-0000000000a1"))
+          five (on-a-seam {} false (fn [a-seam _] (seam/send-at-deploy a-seam (first-acts/acts (UUID/fromString "00000000-0000-4000-8000-0000000000a1") (first-acts/new-keys) :google) 0)))]
+      (check "setup's five first acts go out one after another, each after its answer, each stamped with `:deploy` as its verifier, her as its who, and the base point of the door's read on the base's task."
+             (and (= her asha)
+                  (= 5 (count (:sent five)) (appends five))
+                  (every? #(= :accepted (get-in % [:answer :answer])) (:sent five))
+                  (= (repeat 5 ids/base-lane) (:asked five))
+                  (= (repeat 5 {:who asha :verifier :deploy :at 0}) (:stamps five)))
+             (select-keys five [:asked :stamps])))))
+
+(defn- way-in-checks
+  "Against stand-ins for the read path's one read and for Auth's writes."
+  []
+  (let [owned {:made true :closed false :owners {:seats [{:ownership (UUID/randomUUID) :person asha :weight 1}]}}
+        shut-by (fn [lane ways]
+                  (let [the-seam (seam/open {:door nil :read-path :a-stand-in :auth :a-stand-in :standing nil
+                                             :email-key drive/email-key :way-word :google
+                                             :door-read (fn [_] {:base-point 1 :ways ways})})]
+                    (try (with-redefs [read-path/read-once (fn [_ q] (if (= [:lane] (:asks q)) lane {:could-not :read-the-query}))]
+                           (sign-in/way-in the-seam))
+                         (finally (seam/close! the-seam)))))
+        writes (atom [])]
+    (check "Nobody is let in while the base has no owner, or no live sign-in way of the runtime's word: `:find-a-way-in`, with `:no-owner` or `:no-way`; a read that fails gives its own word. With her seat and a way of its word, the way is open."
+           (= [{:could-not :find-a-way-in :why :no-owner}
+               {:could-not :find-a-way-in :why :no-way}
+               {:could-not :find-a-way-in :why :no-way}
+               {:could-not :reach-the-store}
+               nil]
+              [(shut-by {:made false} [{:id a-way :word :google}])
+               (shut-by owned [])
+               (shut-by owned [{:id a-way :word :email}])
+               (shut-by {:could-not :reach-the-store} [{:id a-way :word :google}])
+               (shut-by owned [{:id a-way :word :email} {:id a-way :word :google}])]))
+    (let [the-seam (seam/open {:door nil :read-path :a-stand-in :auth :a-stand-in :standing nil
+                               :email-key drive/email-key :door-read (fn [_] {:base-point 1 :ways []})})
+          got (with-redefs [read-path/read-once (fn [_ _] {:made false})
+                            auth/enter (fn [& _] (swap! writes conj :enter) {:could-not :a-stand-in})
+                            auth/ask (fn [& _] (swap! writes conj :ask) {:could-not :a-stand-in})]
+                [(sign-in/enter! the-seam {:account [:google "1"] :email "a@b.c" :code-hash nil})
+                 (sign-in/ask! the-seam {:hash "h" :asking-hash "a" :asks "a program"})])]
+      (seam/close! the-seam)
+      (check "On a base that has no owner, a sign-in at a browser and a program's ask write nothing to Auth: each is `:find-a-way-in`."
+             (= [[{:could-not :find-a-way-in :why :no-owner} {:could-not :find-a-way-in :why :no-owner}] []] [got @writes])
+             [got @writes]))))
+
+(defn- pick-turns-checks
+  "Her making act's answer, and whether Auth is told to turn her pick:
+  against stand-ins for Auth and for the seam's send of her making act."
+  []
+  (let [person (UUID/randomUUID)
+        pick (UUID/randomUUID)
+        run (fn [answer]
+              (let [told-auth (atom [])
+                    the-seam (seam/open {:door nil :read-path nil :auth :a-stand-in :standing nil :email-key drive/email-key})]
+                (try
+                  (with-redefs [sign-in/way-in (fn [_] nil)
+                                auth/enter (fn [_ _] {:person person :own-lane-pick pick :own-lane-made? false})
+                                seam/send-her-making (fn [_ _ _] answer)
+                                auth/own-lane-refused (fn [_ input] (swap! told-auth conj [:refused input]) {:turned person})
+                                auth/own-lane-made (fn [_ input] (swap! told-auth conj [:made input]) {:made person})]
+                    [(sign-in/enter! the-seam {:account [:google "1"] :email nil :code-hash nil}) @told-auth])
+                  (finally (seam/close! the-seam)))))
+        [refused-got [[kind input]]] (run {:answer {:answer :refused :reason :code}})
+        others (mapv run [{:answer {:answer :waits}} {:answer {:could-not :read-the-answer}} {:could-not :append-cleanly}])
+        [accepted-got accepted-told] (run {:lane (UUID/randomUUID) :answer {:answer :accepted}})]
+    (check "Her making act refused for good by the gate: Auth is told, with the pick that was sent and a new one, so her next sign-in sends a new act; the sign-in says that her lane could not be made, and that the pick turned (Sid, 17 December)."
+           (and (= :refused kind) (= person (:person input)) (= pick (:refused input))
+                (uuid? (:pick input)) (not= pick (:pick input))
+                (true? (:pick-turned refused-got)) (= :make-her-own-lane (:at refused-got)))
+           [refused-got kind input])
+    (check "An answer that waits, an answer that could not be read and a send that could not be appended turn nothing: Auth is told nothing, and her next sign-in sends the same act again."
+           (every? (fn [[got told]] (and (empty? told) (= :make-her-own-lane (:at got)))) others)
+           others)
+    (check "An accepted making act marks her lane as made, and turns nothing."
+           (= [[:made]] (mapv (comp vector first) accepted-told))
+           [accepted-got accepted-told])))
+
+(defn- agent-id-checks
+  "Law 60, against stand-ins for Auth's answer and for the seam's send."
+  []
+  (let [root (UUID/fromString "00000000-0000-4000-8000-0000000000a1")
+        uuid (UUID/randomUUID)
+        her (keyword (str "person." root))
+        sent (atom [])
+        yes (fn [label]
+              (let [the-seam (seam/open {:door nil :read-path nil :auth :a-stand-in :standing nil :email-key drive/email-key})]
+                (try
+                  (with-redefs [auth/answer-ask (fn [_ input] {:yes {:root root :actor (:actor input) :sign-in (:sign-in input)}})
+                                seam/call (fn [_ _ word] (swap! sent conj word) (m/sp {:answer {:answer :accepted}}))]
+                    (sign-in/answer! the-seam (a-caller her root root) "a-code" {:yes? true :label label}))
+                  (finally (seam/close! the-seam)))))
+        got (yes "the importer")
+        again (yes "the importer")
+        whose (:act (first @sent))
+        [{record :softland.store/whose-agent}] (:facts whose)]
+    (check "An agent's id is made as law 60 says, as a lane's is: the store's hash of its person and a pick, and of nothing else."
+           (and (= (seam/agent-of root uuid) (ids/agent-id her uuid))
+                (ids/made-from? :agent (seam/agent-of root uuid) her uuid)
+                (not= (seam/agent-of root uuid) (seam/agent-of (UUID/randomUUID) uuid))))
+    (check "Her yes that makes a new agent names the agent made from her and a pick, the pick made from her root, the code and its name, so the page posted twice names one agent; and she sends her record that it is hers, in her record in the base, naming its party and the pick, which the gate holds to the agent's id; the same yes sends the same act."
+           (and (= (:actor-named got) (:actor-named again))
+                (ids/made-from? :agent (:actor-named got) her (:pick record))
+                (= (keyword (str "agent." (:actor-named got))) (:agent record))
+                (= [:send [:person her] ids/base-lane her] [(:word (first @sent)) (:place whose) (:lane whose) (:who whose)])
+                (= (first @sent) (second @sent)))
+           [got @sent])))
+
+(defn- first-acts-checks
+  "Her first acts, her making act and a write, each judged by the store's
+  own gate in memory (`softland.store.gate.seam/step`), each stamped by the
+  store's own door (`softland.store.door.additions/prepared`): no cluster
+  and no stand-in for the store."
+  []
+  (let [person (UUID/randomUUID)
+        her (first-acts/person-party person)
+        keys (first-acts/new-keys)
+        five (first-acts/acts person keys :google)
+        way (first-acts/way-id person keys :google)
+        stamped (fn [record act signed-in t]
+                  (:thing (additions/prepared act {:signed-in signed-in :door-time t
+                                                   :base-point (fn [_] (mem/copy-whole-to record))})))
+        judged (fn [record gate sends]
+                 (reduce (fn [[rec out] [act signed-in]]
+                           (let [r (gate-seam/step rec gate (stamped rec act signed-in (count out)))]
+                             [(:record r) (conj out (:answer r))]))
+                         [record []] sends))
+        base-gate (rules/gate rules/editions-name true)
+        lanes-gate (rules/gate rules/editions-name false)
+        at-deploy (fn [acts] (mapv (fn [a] [a {:who her :verifier :deploy :at 0}]) acts))
+        [base out] (judged mem/empty-record base-gate (at-deploy five))
+        [_ again] (judged base base-gate (at-deploy five))
+        [_ late] (judged base base-gate (at-deploy [(first-acts/signed (assoc (first five) :pick (UUID/randomUUID))
+                                                                       (first-acts/item (first five) 0)
+                                                                       (:private (:active keys)))]))
+        lane-pick (UUID/randomUUID)
+        making (sign-in/her-making person lane-pick)
+        through-way {:who her :verifier way :at (mem/copy-whole-to base)}
+        write (acts/rows {:who her :lane (:lane making) :pick (UUID/randomUUID)
+                          :stands-on [(acts/ownership-of {:who her :lane (:lane making) :pick lane-pick})]
+                          :facts [{:e her :k :person/name :v "Asha"}]})
+        [_ hers] (judged (assoc mem/empty-record :copy (:copy base)) lanes-gate [[making through-way] [write through-way]])
+        [_ wrong-way] (judged (assoc mem/empty-record :copy (:copy base)) lanes-gate [[making (assoc through-way :verifier (UUID/randomUUID))]])]
+    (check "The same person and keys make the same five first acts, of one digest each, so a run of setup that was cut off sends them again; another person makes others."
+           (and (= five (first-acts/acts person keys :google))
+                (= (map digest/hex-of five) (map digest/hex-of (first-acts/acts person keys :google)))
+                (not= (map :pick five) (map :pick (first-acts/acts (UUID/randomUUID) keys :google))))
+           (map :pick five))
+    (check "Her first key goes unsigned; her spare key, her seat, her voice and the act that adds the way are signed with it."
+           (and (nil? (:signature (first five)))
+                (every? #(= (first-acts/item (first five) 0) (get-in % [:signature :key])) (rest five)))
+           (map :signature five))
+    (check "The store's own gate, in memory, takes setup's five acts at deploy, each stamped by the store's own door with `:deploy`: her first key, her spare, her seat, her voice and the first sign-in way."
+           (= (repeat 5 [:judged :taken]) out)
+           out)
+    (check "Sent again after a crash, each of the five gets its first answer again."
+           (every? (fn [a] (= :taken (last a))) again)
+           again)
+    (check "Once the base holds a way, a further act stamped `:deploy` is refused: the deploy is over."
+           (not= [[:judged :taken]] late)
+           late)
+    (check "Her making act and a write in her new lane, each through the way that setup added, whose id is the one the door's read gives for its word, are taken by the store's own gate; a making act through a way the base does not hold is refused."
+           (and (= [[:judged :taken] [:judged :taken]] hers)
+                (not= [[:judged :taken]] wrong-way))
+           [hers wrong-way])))
+
 (defn -main
   "Runs every check, prints the counts, and ends the process with a status."
   [& _]
@@ -587,4 +806,9 @@
   (email-checks)
   (yes-ids-checks)
   (who-ends-an-agent-checks)
+  (sign-in-outcome-checks)
+  (way-in-checks)
+  (pick-turns-checks)
+  (agent-id-checks)
+  (first-acts-checks)
   (finish))

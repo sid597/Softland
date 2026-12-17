@@ -440,6 +440,12 @@
    :reach-auth
    {:says "a call of Auth threw, or Auth's watch was lost; a read that failed has not said that there is no sign-in"
     :status 503}
+   :find-a-way-in
+   {:says "the base has no owner yet, or no live sign-in way of this runtime's, so no sign-in and no act is taken from anyone; `:why` is `:no-owner` or `:no-way`. `setup` gives the base both"
+    :status 503}
+   :reach-the-store
+   {:says "the door's read before a send threw, so nothing was sent; `:threw` names what threw"
+    :status 503}
    :do-the-word
    {:says "the word's work threw in the runtime; nothing is said of what was done, and the system reads the record"
     :status 500}})

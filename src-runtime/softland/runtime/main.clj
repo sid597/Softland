@@ -4,9 +4,12 @@
 
   Two commands:
 
-    serve   start the runtime and stay
-    setup   a deployment's birth: make the base and the first person, and
-            end (`softland.runtime.sign-in/setup!`)
+    serve   start the runtime and stay. Until the base has its owner and a
+            live sign-in way of this runtime's, it takes no sign-in and no
+            act from anyone (`softland.runtime.seam/way-in`)
+    setup   a deployment's birth: the base's first acts, which its first
+            owner sends at deploy with keys of hers, then her invitation
+            (`softland.runtime.sign-in/setup!`), and end
 
   The arguments, each with its value after it but the flags:
 
@@ -28,10 +31,25 @@
     --first-person-email a the email of the first person's account, for
                            `setup`, and for `serve` on the in-process
                            cluster, which is born at each start
-    --person uuid          for `setup`: the id that an earlier run printed.
-                           Her invitation ends after the seam's
-                           `:invitation-ms`, seven days; when she comes
-                           later, setup run again with it invites her anew
+    --person uuid          for `setup`: her person id, made before any
+                           sign-in; left out, a new one. Her invitation ends
+                           after the seam's `:invitation-ms`, seven days;
+                           when she comes later, setup run again invites
+                           her anew
+    --key-out path         for `setup`: the file to which her active
+                           private key is written, with her person id and
+                           her spare's public half. Made new, readable by
+                           its owner alone; a path that nobody else reads,
+                           such as a root-owned one or a USB stick, never
+                           in git and never in Softland. It is no default:
+                           on a conductor's cluster setup ends without it.
+                           A run again with the same file sends the same
+                           acts. The spare's private half is printed once,
+                           to be put away apart; it is kept nowhere
+    --sign-in-way word     the word of the base's sign-in way that this
+                           runtime is: `setup` adds the way under it, and
+                           `serve` stamps each act with the id of the live
+                           way of that word. `google` when left out
     --trusted-proxy a,b    the addresses of the proxies in front of the
                            runtime whose `X-Forwarded-For` is believed for
                            the pace of sign-ins
@@ -53,6 +71,10 @@
 
     openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 
+  Her keys on the in-process cluster. Its store is thrown away, so `serve`
+  there makes her keys in memory and writes none, unless `--key-out` is
+  given.
+
   A runtime does not serve a store that is not born. On a conductor's
   cluster `serve` ends with a line that says to run `setup`: making the
   base by itself would turn a store that lost its data into a new, empty
@@ -69,6 +91,7 @@
             [softland.auth.client :as auth]
             [softland.auth.module :as auth-module]
             [softland.runtime.google :as google]
+            [softland.runtime.first-acts :as first-acts]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.http :as http]
             [softland.runtime.jetty :as jetty]
@@ -85,7 +108,7 @@
 
 (def ^:private takes-a-value
   (into #{"--port" "--host" "--origin" "--conductor" "--conductor-port" "--google-client-id"
-          "--first-person-email" "--person" "--trusted-proxy"}
+          "--first-person-email" "--person" "--trusted-proxy" "--key-out" "--sign-in-way"}
         (map (fn [k] (str "--" (name k))))
         (keys seam/default-numbers)))
 
@@ -110,10 +133,16 @@
   part could not be opened, or `:email-key` is no key for addresses, it
   gives a map that holds `:could-not`, and nothing is left open. It writes
   nothing."
-  [{:keys [cluster origin google stand-in trusted-proxies email-key numbers]}]
+  [{:keys [cluster origin google stand-in trusted-proxies email-key numbers way-word]}]
   (if-not (seam/email-key? email-key)
     seam/no-email-key
-    (let [the-door (door/open cluster (rama/get-module-name store/Store))
+    (let [module (rama/get-module-name store/Store)
+          ;; the door's one read on a lane's task: the base point a send is
+          ;; stamped with, and the base's live ways, from which the seam
+          ;; makes each send's sign-in outcome
+          door-query (try (rama/foreign-query cluster module "door-read") (catch Throwable _ nil))
+          door-read (when door-query (fn [lane] (rama/foreign-invoke-query door-query lane)))
+          the-door (door/open cluster module {:base-point (when door-read (fn [lane] (:base-point (door-read lane))))})
           the-read-path (read-path/open cluster (rama/get-module-name store/Store))
           the-auth (auth/open cluster (rama/get-module-name auth-module/Auth))
           word (some (fn [x] (when (and (map? x) (:could-not x)) x)) [the-door the-read-path the-auth])]
@@ -122,7 +151,8 @@
             word)
         (let [the-standing (standing/open the-auth)
               the-seam (seam/open {:door the-door :read-path the-read-path :auth the-auth
-                                   :standing the-standing :email-key email-key :numbers numbers})
+                                   :standing the-standing :email-key email-key :numbers numbers
+                                   :door-read door-read :way-word way-word})
               options (http/options-of
                        {:the-seam the-seam
                         :origin origin
@@ -184,7 +214,8 @@
   [& args]
   (let [[command & more] args
         {:keys [port host origin conductor conductor-port google-client-id stand-in-google thrown-away
-                first-person-email person trusted-proxy] :as given} (arguments more)
+                first-person-email person trusted-proxy key-out sign-in-way] :as given} (arguments more)
+        way-word (keyword (or sign-in-way "google"))
         numbers (into {} (keep (fn [k] (when-let [n (some-> (get given k) parse-long)] [k n])))
                       (keys seam/default-numbers))
         trusted-proxies (when (seq trusted-proxy)
@@ -211,7 +242,8 @@
                           :stand-in (when stand-in-google (stand-in/make))
                           :trusted-proxies trusted-proxies
                           :email-key email-key
-                          :numbers numbers})
+                          :numbers numbers
+                          :way-word way-word})
           close! (fn [] (when-not (:could-not started) ((:stop started))) (.close ^Closeable cluster))]
       (when (:could-not started)
         (.close ^Closeable cluster)
@@ -219,6 +251,40 @@
       (when conductor
         (println (str "Addresses are hashed under the key whose mark is " (seam/email-key-mark email-key) ".")))
       (let [the-seam (:the-seam started)
+            ;; her person id and keys: from the file of an earlier run, or
+            ;; new, written to --key-out before any act is sent
+            hers (fn []
+                   (cond
+                     (and (nil? key-out) conductor)
+                     (do (close!)
+                         (end! 2 (str "Setup needs --key-out: the file to which her active private key is written. "
+                                      "Give a path that nobody else reads, such as a root-owned one or a USB stick.")))
+
+                     (nil? key-out)
+                     {:person (or (uuid-of person) (UUID/randomUUID)) :keys (first-acts/new-keys) :way way-word}
+
+                     :else
+                     (let [[outcome got] (first-acts/read-keys key-out)]
+                       (cond
+                         (= :ok outcome)
+                         (if (or (and person (not= (uuid-of person) (:person got))) (not= way-word (:way got)))
+                           (do (close!) (end! 2 (str "The file at --key-out is of person " (:person got) " and the way "
+                                                     (name (:way got)) "; run setup again with those, or with another file.")))
+                           got)
+
+                         (= :not-a-file-of-her-keys got)
+                         (do (close!) (end! 2 "The file at --key-out is there and holds no keys of a first owner; nothing was written."))
+
+                         :else
+                         (let [p (or (uuid-of person) (UUID/randomUUID))
+                               ks (first-acts/new-keys)
+                               [written why] (first-acts/write-keys! key-out p ks way-word)]
+                           (if (= :ok written)
+                             (do (println (str "Her active key is in " key-out ". Her spare key, printed this once and kept nowhere: "
+                                               "put it away apart, on paper or a USB stick, before anything else."))
+                                 (println (str "  spare private key (PKCS#8, hex): " (first-acts/private-text (:private (:spare ks)))))
+                                 {:person p :keys ks :way way-word})
+                             (do (close!) (end! 1 (str "Her keys could not be written to --key-out: " (name why) "; nothing was sent.")))))))))
             setup! (fn []
                      (when-not (and first-person-email (str/includes? first-person-email "@"))
                        (close!)
@@ -226,20 +292,19 @@
                      (when (and person (nil? (uuid-of person)))
                        (close!)
                        (end! 2 "Setup's --person must be a UUID."))
-                     (let [done (sign-in/setup! the-seam {:email first-person-email :person (uuid-of person)})]
+                     (let [{:keys [person keys way]} (hers)
+                           done (sign-in/setup! the-seam {:email first-person-email :person person :keys keys :way way})]
                        (if (:could-not done)
                          (do (close!)
                              (end! 1 (str "The setup did not end: " (pr-str done)
-                                          (when (= :claim-in-use (:why done))
-                                            " This email names a person who was set up before, whose invitation waits or who has entered. If that run was cut off, run setup again with --person and the id that it printed."))))
+                                          " Run it again with the same --key-out: it sends the same acts.")))
                          (println (str "Setup: the first person is " (:person done)
+                                       ". Her first acts: " (str/join ", " (map name (:acts done)))
                                        (when-let [ends (:ends done)]
                                          (str ". She signs in before " (java.time.Instant/ofEpochMilli (long ends))
-                                              "; later, her sign-in is turned away as not invited, and this command, run again with --person "
-                                              (:person done) ", invites her anew"))
+                                              "; later, her sign-in is turned away as not invited, and this command, run again, invites her anew"))
                                        (when (:entered? done)
                                          ". She has entered: no invitation waits under her email, and this run wrote none")
-                                       ". If this command was cut off, run it again with --person " (:person done)
                                        ". The base: " (name (:base done)) ".")))))]
         (case command
           "setup"
@@ -257,6 +322,9 @@
                                "If this deployment held data before, it has lost it: restore it, and do not set it up anew.")))
 
               (false? born) (setup!))
+            (when-let [shut (sign-in/way-in the-seam)]
+              (println (str "Nobody signs in and no act is taken until the base has its owner and a live sign-in way "
+                            "of the word " (name way-word) ": " (pr-str shut))))
             (let [{:keys [^Server server]} (serve! started host port)]
               (println (str "Softland's runtime listens on " origin
                             (if conductor
