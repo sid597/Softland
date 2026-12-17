@@ -111,14 +111,32 @@ of 17 December (the last section says by whom):
 | The worker's options name no stack size, where `act.clj` says the deepest act the door lets in needs one | RD1 8 | 2 |
 | The steps do not run on a new machine: the limit on open files, tools that are not installed, the Rama zip not copied, a command with a placeholder where its class path goes | RD1 4 | 5 |
 
-On the rehearsal's second half (`D2`, no prompt yet; it waits on `C2b`,
-`D1m` and Sid's merges):
+On the callers and outer boundary, one combined mend (`R5/C2m-callers-mend-act-1.md`, `launch C2m` on `path2/callers`, from `RC2a` and `ROB`):
 
 | What | From | Test |
 |---|---|---|
-| Store, Auth and the runtime together under an update were never measured, and 16 GB with no swap is not shown to hold. The size of the machine is Sid's | RD1 7 | 5 |
-| Auth's module has no memory setting of its own | RD1 8 | 2 |
+| `run end` closes the run's session even when ending lends failed (blocking retry), exits `0` on end/close failures, and drops `{:answer {:could-not …}}` as `nil` | RC2a 1 (remaining parts; refused-`give` cleanup closed in `C2b`) | 3 |
+| `send` journal `act-key` strips `:signature` (trapping fixed-path acts on dead refused picks), hashes `:who` before `sent-of` overwrites it, and misses `#unreadable`/`#other` in `as-the-wire-reads` | RC2a 2 | 3 |
+| `seam/send-all-now` stamps multi-lane series from the first act's lane alone; `main/start` reads `door-read` twice per send; `:lane nil` queries task 0 | RC2a 3 | 3 |
+| `setup --sign-in-way :google` writes unreadable `::google` to `--key-out`, commits acts 1–3, fails 4–5 and blocks recovery; `write-keys!` lacks `fsync`+atomic move; `read-keys` ignores `0644` mode | RC2a 4 | 2, 5 |
+| `main/start` swallows `Throwable` when opening `"door-read"`, silently starting a broken runtime | RC2a 6 (first half) | 5 |
+| Unbounded pending WebSocket pongs allow one socket to OOM-wedge the runtime | ROB 1 | 4, 2 |
+| Unauthenticated `POST /sign-in/program` asks grow Auth permanently, bounded by IP address only (add global window cap + `--trusted-proxy` warning) | ROB 2, 6 | 4, 1, 2 |
+| Unauthenticated `/line` upgrades open as visitor by default (reject with `401` behind `:allow-visitors? false`) | ROB 4 | 4 |
+| WebSocket `permessage-deflate` accepted by default (disable extensions so frame byte bounds hold on wire bytes) | ROB 5 | 4 |
+| No connection limit on Jetty and 200 s HTTP idle timeout (add `ConnectionLimit` + tight idle timeout) | ROB 7 | 4 |
+
+*(Note: `RC2a` Finding 5 — `give!` omitting `:give` for `own-holder?` — was already fixed by `C2b` commit `12392dc6`.)*
+
+On the rehearsal's second half (`R5/D2-rehearsal-full.md`, `launch D2` on `path2/deploy` after Sid merges `path2/module` and `path2/callers` into `path2/deploy`):
+
+| What | From | Test |
+|---|---|---|
+| Store, Auth and the runtime together under updates and large acts (RocksDB native RSS hit 9.0 GiB on 160 × 16 MiB restore without swap), plus bare-Ubuntu deployable jars (`softland-modules-jar` with Auth + runtime jar); gives Sid the final VM size | RD1 7, D1m | 2, 5 |
+| Auth's module direct-memory overrides (`ops/auth-worker.yaml`) and daily Auth backup/restore | RD1 8 | 2 |
 | One act at each of the door's ceilings through a real node, the deepest on a task's own thread | H4m, owed | 1, 2 |
+| Live real-node `cluster_proof` and `worker_kill_proof` runs | C2b, owed | 5 |
+| Explicit IPv4 + IPv6 default-deny firewall commands + external scan, reverse proxy config + `--trusted-proxy` + two-IP rate test, `-XX:+ExitOnOutOfMemoryError` + restart supervision, Google OAuth "Testing" mode, `--key-out` absent before first `setup` and unredirected terminal for spare key | ROB 1, 2, 3, 6, 7, 12, 14 | 4, 2, 5 |
 
 Nothing of `RH4a` meets a test: its eight findings are in the list
 below.
@@ -172,7 +190,21 @@ unless its row says otherwise. None changes a kept act.
 | `seam/ownership-of` gives her ownership from birth, not the one that lives | C2a | before an ownership is replaced |
 | The Node command line passes a frame as it was typed, so a `#:` typed there is refused by the wire | C2a | before that program is given to anyone |
 | A `BigInteger` that fits a long is read back as a long | C2a | before a caller written in Java sends a number |
-| Those of the callers' cluster proofs that hold only what is in this list | `C2b` names them | with the callers' next mend |
+| Those of the callers' cluster proofs that hold only what is in this list (`make_lane_proof.clj`) | C2b | with the callers' next mend |
+| `http/answered` returns HTTP `200` on read-path timeout (`:get-an-answer-within-its-wait` absent from `words/could-nots`) | RC2a 6 (second half) | before the second person |
+| `sign-in/enter!` does not turn `:own-lane-pick` on `:not-mine`, and `Auth/own-lane-refused` accepts `:refused == :pick` | RC2a 7 | before the second person |
+| `http/yes!` ignores `(:whose got)` failure when creating a new agent | RC2a 8 | before the second person |
+| Proof gaps in `C2a`'s pure and Auth proofs | RC2a 9 | with the callers' / Auth's next mend |
+| Unsigned `POST /sign-in/google` with a crafted header fetches Google's JWKS keys (30 for 30, paced by address) | ROB 8 | before the second person |
+| Unpaced reads of Auth by strangers (`GET /yes?code=`, made-up cookie, made-up bearer) | ROB 9 | before the second person (proxy rate limit covers at act 1) |
+| Rate-limiter IP table evicts past 10,000 addresses | ROB 10 | before the second person (global cap in ROB 2 covers asks) |
+| Hash-collision reader cost through `POST /sign-in/program` (30 ms/post, paced by address) | ROB 11, C1b | before the second person |
+| `write-keys!` opens the key file a second time by path (`first_acts.clj:95-98`; single-handle temp+atomic move in `C2m` also closes this) | ROB 13 | with `C2m` / before the second person |
+| Thin HTTP page headers (`CSP`, `X-Content-Type-Options`, HSTS in proxy) and no `__Host-` cookie prefix | ROB 15 | before a sibling host shares the domain |
+| A stranger can make an ask and send Sid its `/yes` link (still requires Sid's explicit confirmation and typed name) | ROB 16 | before the second person |
+| A stalled visitor socket could hold up to 16 MiB for 30 s (not reproduced on loopback; ROB 4 closes visitors by default) | ROB 17 | before a part is given to everyone |
+| Check known CVEs of Jetty 11.0.18 (`ring-jetty-adapter` 1.11.0) | ROB 18 | before the second person |
+| Law 24: a CLI approved at `/yes` holds `{:see :write}` without `:give`, so Sid must lend `:give` before it can lend to a run or sub-agent | C2b, RC2a 5 | before the second person (edition 2) |
 
 ## What this moves, of what Sid had already said
 

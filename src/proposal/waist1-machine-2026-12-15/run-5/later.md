@@ -55,12 +55,13 @@ Sid's to approve, so the design ends in a page for him.
 
 ## What the reviews found and the cut left for after act 1
 
-`R5/ACT-1-CUT.md`, "After act 1": 42 rows of what the reviews and
-builds of 17 December found, each with where it came from and when it is due,
-most of them before the second person. The same page says what the cut moved
-of Sid's own calls: reading back an act, "layer" to "part", the end of
-the first key before an owner is seated, and the number of the
-keyword's ceiling.
+`R5/ACT-1-CUT.md`, "After act 1": 56 rows covering every finding left
+after act 1 from `RH1`–`RH4a`, `RC1`–`RC2a`, `RD1`, `ROB`, `H4m`, `C2a`,
+and `C2b`, each with where it came from and when it is due, most of them
+before the second person. The same page records what the cut moved of
+Sid's own calls: reading back an act, "layer" to "part", and refusing
+the end of the first key before an owner is seated (1,024 bytes for the
+keyword ceiling was confirmed on 17 December).
 
 ## Left out of A2's first part, for brief H or after
 
