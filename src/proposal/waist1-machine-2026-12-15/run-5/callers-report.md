@@ -620,3 +620,288 @@ A session does not judge its own build. A fresh session should review
 against road (b) and the store's gate; the outcome the seam makes from
 the door's read; `own-lane-refused` under replay; `give`'s `:give` and
 `run end`'s acts.
+
+## C2b: the callers on a cluster (17 December 2026)
+
+Model: `gemini-4-neon` (effort `xhigh`, started in pi via `launch C2b`).
+Built on `path2/callers` from `ca21bf99` ("C2a done, cluster proofs
+owed:"), in `/mnt/data/projects/Softland-path2-callers`, against
+`/mnt/data/projects/Softland-path2-module/src-store` at `03a31dad`
+("H4m done, cluster proofs owed:", read only; untouched). Every cluster
+run ran behind
+`flock /mnt/data/projects/Softland/src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock`,
+with ephemeral loopback ports (`ServerSocket. 0`) and no real Rama node
+touched (`D1m` ran beside this session). Nothing merged, nothing pushed.
+
+### What ran
+
+All five pure proofs (with `H4m`'s `src-store` via `-Sdeps` where store
+is on the path):
+
+| Proof | Result |
+|---|---|
+| `softland.wire.pure-proof` | 70 passed, 0 failed |
+| `softland.runtime.command-pure-proof` | 65 passed, 0 failed |
+| `softland.runtime.pure-proof` | 62 passed, 0 failed |
+| `softland.auth.reference-proof 7` | 243 passed, 0 failed |
+| `softland.auth.module-check` (pure) | 51 passed, 0 failed |
+
+Auth on a 4-task in-process cluster (behind `cluster.lock`):
+
+| Proof | Result |
+|---|---|
+| `softland.auth.module-harness own-lane-refused` (new) | 6 passed, 0 failed |
+| `softland.auth.module-harness says` | 6 passed, 0 failed |
+| `softland.auth.module-harness unfit-record` (with unfit `OwnLaneRefusedEvent`) | 2 passed, 0 failed |
+| `softland.auth.module-harness invitations 2` | 11 passed, 0 failed |
+| `softland.auth.module-harness not-reached` | 3 passed, 0 failed |
+| `softland.auth.module-harness late-open` | 3 passed, 0 failed |
+| `softland.auth.module-harness partial-outage` | 2 passed, 0 failed |
+| `softland.auth.module-harness ends-with` (pure) | 1 passed, 0 failed |
+| `softland.auth.module-harness reruns` (pure) | 14 passed, 0 failed |
+| `softland.auth.module-check 11 200 softland.auth.module-harness/launch-module` | 3 passed, 0 failed (200 histories, 17,119 steps, 15,073 writes, 158,113 reads, 622 watches in 201.0 s) |
+
+The callers on Rama's in-process cluster against `H4m`'s real `Store`
+module, real door (`door-read`, `:ways`, `answer-by-act-id`) and real
+read path (behind `cluster.lock`, with `-Dsoftland.store.path` for CLI
+subprocesses):
+
+| Proof | Red run | Green run |
+|---|---|---|
+| `softland.runtime.road-proof` (Sentences 5, 7, `give`, `run end`) | `red-sentence-7`: Sentence 7 FAILED (auth written with no owner/way); `red-sentence-5`: Sentences 5 & 7 FAILED (503 with `:ways` absent); unmodified `command/main.clj`: 2 FAILED (`give` to own run refused `:backed`; refused lend stuck in `:lent-to-runs`) | 5 passed, 0 failed |
+| `softland.runtime.proof` (3 copies + `checks.clj`) | did not load at `ca21bf99` (`first-act`) | 80 passed, 0 failed |
+| `softland.runtime.command-proof` (real CLI subprocesses + `run end`) | did not load at `ca21bf99` (`first-act`) | 22 passed, 0 failed |
+| `softland.runtime.command-review-proof` (real CLI subprocesses) | did not load at `ca21bf99` (`first-act`) | 12 passed, 0 failed |
+| `softland.runtime.line-review-proof` | did not load at `ca21bf99` (`first-act`) | 15 passed, 0 failed |
+| `softland.runtime.review-faults-proof` | did not load at `ca21bf99` (`first-act`) | 6 passed, 0 failed |
+| `softland.runtime.two-lines-proof` | did not load at `ca21bf99` (`first-act`) | 3 passed, 0 failed |
+| `softland.runtime.open-session-proof` (real CLI subprocesses) | `setup!` lacked `:person :keys :way` | 5 passed, 0 failed |
+| `softland.runtime.clock-ahead-proof` | `setup-first-person!` lacked `:person :keys :way` | 4 passed, 0 failed |
+| `softland.runtime.attacks.slow-readers` | old act form & `:lanes` query | 1 passed, 0 failed |
+| `softland.runtime.attacks.yes-page` | `setup-first-person!` lacked `:person :keys :way` | 1 passed, 0 failed |
+| `softland.runtime.attacks.closed-session` | old act form (`:permission`, `:act-id`) | 1 passed, 0 failed |
+| `softland.runtime.attacks.unwatched-standing` | `setup-first-person!` lacked `:person :keys :way` | 1 passed, 0 failed |
+| `softland.runtime.attacks.lost-replacement` (real CLI subprocesses) | `setup-first-person!` lacked `:person :keys :way` | 1 passed, 0 failed |
+| `softland.runtime.attacks.sign-in-pace` | `setup-first-person!` lacked `:person :keys :way` | 1 passed, 0 failed |
+| `softland.runtime.attacks.watch-caps` | `:lanes` query | 1 passed, 0 failed |
+| `softland.runtime.cluster-proof` | did not load at `ca21bf99` (`first-act`) | moved & loads cleanly; live real-node kill run is `D2`'s |
+| `softland.runtime.worker-kill-proof` | did not load at `ca21bf99` (`first-act`) | moved & loads cleanly; live real-node kill run is `D2`'s |
+
+### Part C2's sentences
+
+1. PASSED (`command-pure-proof`): no caller writes or reads an act id of
+   the form before.
+2. PASSED (`command-pure-proof`, `command-proof`,
+   `command-review-proof`): the same act sent again after a crash of the
+   command line gets the first answer.
+3. PASSED (`wire/pure-proof`): the frame of S-1 (and C1b/C2a frames) is
+   refused in under 10 ms.
+4. PASSED (`auth/reference-proof`): no record of Auth holds a lane's id
+   or an act's id that it did not make from a pick.
+5. PASSED (`road-proof`, shown red via `red-sentence-5` when `:ways` is
+   absent from `door-read`): on the in-process cluster, `setup` and the
+   base's five first acts, a first sign-in, her making act and one write
+   are each taken, and each answer is read back by lane and act id.
+6. PASSED as read in `R5/C2b-callers-on-a-cluster.md`: every pure proof
+   and every moved in-process cluster proof of the runtime, the wire,
+   the command line and Auth passes; `cluster_proof` and
+   `worker_kill_proof` are moved and load cleanly (waiting on a real
+   node in `D2`); `make_lane_proof` is named below as waiting under
+   `R5/ACT-1-CUT.md`.
+7. PASSED (`road-proof`, shown red via `red-sentence-7` when
+   `sign-in/way-in` is bypassed): on a base with no owner, or with no
+   sign-in way (first four acts only), `serve` takes no act and no
+   sign-in from anyone else (Auth and store depots untouched); after
+   `setup` it does.
+
+### What the cluster showed that the pure proofs did not
+
+- **Real callers bug mended (red first): `command/main.clj` `give!`
+  skipped `:give` for own-session runs (`own-holder?`).** In `C2a`'s
+  `command_pure_proof`, `client/say` was mocked to accept every send and
+  `who` was a person, so `give :run.<own-session> <lane> act` picked a
+  newer permission without `:give` ahead of one with `:give`. On the
+  real store gate (`stands.clj:574`), `passes-on?` is always true for a
+  borrower (an agent or a run is never `person?`) and also for any
+  `:run.*` (runs have no `:whose-agent` record). The real gate refused
+  the lend with `:refused :backed`. Shown red in `road_proof.clj`, then
+  mended: `give!` always requires `:give` in `needs` (`#{:see :give}` /
+  `#{:see :write :give}`), and `own-holder?` is removed.
+- **Real callers bug mended (red first): definitively refused `give` to
+  a run stayed stuck in `:lent-to-runs`.** `lent-to-run!` persists the
+  expected permission in `sign-in.edn` before sending (for crash
+  safety), and `give!` never removed it when the gate definitively
+  refused the lend (`:answer :refused`), leaving a permanent phantom
+  entry whose `run end` would always be refused `:live`. Also, `run end`
+  left an empty `:lent-to-runs {}` map behind after clearing its last
+  run. Shown red in `road_proof.clj`, then mended: `drop-lent-to-run!`
+  removes definitively refused run lends (keeping unanswered/crashed
+  lends for `run end`) and removes `:lent-to-runs` when empty.
+- **Law 36 `:stamp` shape on real cluster answers.** `door_reads.clj`
+  returns `:stamp` as the judging point (`{:base n :edition 1}` or
+  `{:base n :edition 1 :time t}`), not a unique line position. Checks
+  that previously compared distinct `:stamp` values across a series
+  (`cluster_proof/store-worker-killed!`, `command_review_proof`) would
+  falsely fail on the real store; updated to check distinct `:act-id`,
+  identical `[:act-id :digest :answer]` (including `:time`) on repeat,
+  and readback of written values.
+- **Real `:ways`, `whose-agent`, K092 `:left-out`, `:live` refusal, and
+  road (b) deploy lock all agreed with the callers.** `door-read` on
+  both the base task and streaming lane tasks returned
+  `[{:id <way-id> :word :google}]` after act 5; unsigned `whose-agent`
+  at `/yes` and browser `:make-agent` was accepted on `[:person who]` in
+  the base; K092 multi-lane read stops at an unshown topmost layer
+  (`:not-shown` + `:beneath-one-not-shown`); ended permissions refuse
+  writes with `:live` (was `:permission-ended`) and live watches emit
+  `:anew` with `:why :not-shown` (was `:may-not-see`); and a second
+  `setup!` with another person/keys is refused at `:make-the-base` by
+  the closed deploy lock before Auth is touched.
+- **Store observation (not edited, reported for Sid):** Law 24 says
+  "lending what one holds to one's own agent or run (law 60) comes with
+  holding it", while `stands.clj` + `join.clj` only allow `:whose-agent`
+  for `:agent.*` (never `:run.*`) and always require `:give` when a
+  borrower passes a right on. Because `/yes` lends `#{:see :write}`
+  without `:give`, an agent approved at `/yes` cannot run `give` to a
+  run or sub-agent until she lends it `:give` separately. Not a cut-test
+  blocker for act 1, because Sid is owner of her own lane and no
+  act-1 flow requires ungranted sub-lending.
+
+### The ten proofs
+
+| Proof | One-line summary | Status | Checks left out (no meaning under new forms / after act 1) |
+|---|---|---|---|
+| `checks.clj` | End-to-end runtime checks across three copies (sign-in, `/yes`, sends/repeats, run acts, watches, agents, invitations, accounts, secret rotation, bounds) | **Moved & PASSED** (via `proof.clj`, 80/80) | Reading a permission as a `:stores-own-facts` row (replaced by reading `:held` in its exact H3 form); `:permission` field on `:place` read-back (not in H3 read path); `:points-at` in raw surrogate test (switched to `:place`). |
+| `proof.clj` | Three-copy IPC proof: unborn base, road (b) `setup` (idempotence, deploy lock, expiry/renewal, post-entry no-op), Auth depot privacy, lost email key, and `checks.clj` | **Moved & PASSED** (80/80) | Calling `setup!` for a second distinct owner on an already-born base (impossible under road (b)'s single-use deploy lock; expiry/privacy/lost-key checks now run cleanly on their own IPC cluster and via `auth/invite`). |
+| `cluster_proof.clj` | Multi-process proof on a live `--conductor` cluster: `setup`, `checks.clj`, runtime kill/resend, Store worker kill/resend, Auth worker kill, 6,000 watched roots | **Moved & loads cleanly** (real-node run is `D2`'s; `C2b` must not run/kill a real node beside `D1m`) | Distinct `:stamp` count across 40 acts (Law 36: `:stamp` is judging point, not position; replaced with distinct `:act-id`, identical repeat answers, and value readback). |
+| `two_lines_proof.clj` | Live watch revocation across two copies when a permission ends directly, via a parent in a lend chain, or for a run | **Moved & PASSED** (3/3) | None weakened; updated `:may-not-see` → `:not-shown` and `:permission-ended` → `:live`. |
+| `make_lane_proof.clj` | Tests the removed `:make-lane` wire word, 10-lanes/min pacing, agent lane creation, and per-lane `:limits` | **Waiting (not moved)** | Belongs to `R5/ACT-1-CUT.md` "After act 1": "The callers do not pace the making of lanes against the base's policy" (C2a), "No flow lends an agent the right to make lanes, so an agent's `lane new` is refused" (Sid, 17 Dec), and per-lane `:limits` (sitting 3: lane size numbers come later as data). Making her own lane is held in `road_proof.clj` and `proof.clj`. |
+| `command_proof.clj` | Real CLI subprocess proof (`clojure -M:command`): classpath guard, `sign-in`, `write`/`read`/`entity`/`held`/`watch`, `send`, `agent new`/`end`, `give`, `run new`/`end`, refusals | **Moved & PASSED** (22/22) | Multi-lane `raised` (after act 1 in `ACT-1-CUT.md`; checked as honest `:not-built-yet` exit 1); `acts` and `points-at` (removed in C2a, not in act-1 read path); agent `lane new` with `--builds-on`/`--marked-keys`/`--limits` (after act 1 in `ACT-1-CUT.md`). |
+| `command_review_proof.clj` | Real CLI subprocess proof of CLI argument/flag/EDN validation, file edit & resend across `new-session`, broken journal protection, exit statuses | **Moved & PASSED** (12/12) | None weakened; `--permission` flag check updated to `--stands-on`, edited-act check compares `[:act-id :digest :answer]`. |
+| `line_review_proof.clj` | WebSocket wire/line protocol and client fault handling (duplicate watch id, watch cap, max waiting words, standing end vs `:sign-out`, CLI recovery) | **Moved & PASSED** (15/15) | None. |
+| `review_faults_proof.clj` | Regression proof for five runtime/CLI faults (non-blocking Jetty pings, `/yes` double-answer truth, closed session timer backstop, standing failure, lost `:replace-secret` reply) | **Moved & PASSED** (6/6) | None. |
+| `worker_kill_proof.clj` | Runs `cluster_proof.clj`'s two Rama worker kills (`store-worker-killed!`, `auth-worker-killed!`) alone against a live `--conductor` cluster | **Moved & loads cleanly** (real-node run is `D2`'s) | None. |
+
+Beside those ten, the nine other IPC proofs that already loaded were
+updated for road (b) `setup!` and the new act/query forms where needed,
+and all nine passed: `open_session_proof` (5/5), `clock_ahead_proof`
+(4/4), and all seven `attacks/*` (`slow_readers`, `yes_page`,
+`closed_session`, `unwatched_standing`, `lost_replacement`,
+`sign_in_pace`, `watch_caps`: 1/1 each).
+
+### Changes beyond this page
+
+- Added `test-runtime/softland/runtime/road_proof.clj` (holding
+  Sentences 5 and 7, `run end`, and the two red-first `give!` checks,
+  plus `red-sentence-5` and `red-sentence-7` modes) and updated
+  `test-runtime/softland/runtime/README.md`.
+- Updated `open_session_proof.clj` and three attack proofs
+  (`attacks/closed_session.clj`, `attacks/slow_readers.clj`,
+  `attacks/watch_caps.clj`) so all nine non-ten IPC proofs also pass
+  against `H4m` instead of breaking on road (b) `setup!` or `:lanes`.
+- Added an unfit `OwnLaneRefusedEvent` check inside
+  `module_harness/check-unfit-records!` beside the new
+  `own-lane-refused` cluster mode.
+
+`git diff --stat ca21bf99..HEAD` (before the commit of this report and
+README):
+
+```
+ src-command/softland/command/main.clj              |  65 ++--
+ test-auth/softland/auth/module_harness.clj         | 113 +++++-
+ .../softland/runtime/attacks/closed_session.clj    |   6 +-
+ test-runtime/softland/runtime/attacks/harness.clj  |  22 +-
+ .../softland/runtime/attacks/slow_readers.clj      |  10 +-
+ .../softland/runtime/attacks/watch_caps.clj        |  18 +-
+ test-runtime/softland/runtime/checks.clj           | 230 +++++++------
+ test-runtime/softland/runtime/cluster_proof.clj    |  83 +++--
+ test-runtime/softland/runtime/command_proof.clj    | 277 +++++----------
+ .../softland/runtime/command_pure_proof.clj        |  31 +-
+ .../softland/runtime/command_review_proof.clj      |  34 +-
+ test-runtime/softland/runtime/line_review_proof.clj|  20 +-
+ .../softland/runtime/open_session_proof.clj        |   6 +-
+ test-runtime/softland/runtime/permissions.clj      | 181 +++++-----
+ test-runtime/softland/runtime/proof.clj            | 121 +++++--
+ .../softland/runtime/review_faults_proof.clj       |  14 +-
+ test-runtime/softland/runtime/road_proof.clj       | 377 +++++++++++++++++++++
+ test-runtime/softland/runtime/two_lines_proof.clj  | 121 ++++---
+ .../softland/runtime/worker_kill_proof.clj         |   9 +-
+ 19 files changed, 1111 insertions(+), 627 deletions(-)
+```
+
+### Choices for those who use Softland
+
+- **`give` from the command line always asks for `:give` in `needs`**
+  (`src-command/softland/command/main.clj`, `give!`), because the
+  command line always acts as a borrower (an agent or a run), and the
+  store's gate (`stands.clj:574`) requires `:give` for any lend by a
+  borrower or to a run. Anyone passing `--stands-on` explicitly can
+  still name any permission id.
+- **Definitively refused lends to a run are dropped from `:lent-to-runs`,
+  and `:lent-to-runs` is removed from `sign-in.edn` when empty**
+  (`src-command/softland/command/main.clj`, `drop-lent-to-run!`). Unanswered
+  or crashed lends remain in `:lent-to-runs` so a subsequent `run end`
+  still ends them.
+
+### What `D2` needs to know to run `setup` and `serve` on a real node
+
+1. **Merge first (or keep `-Sdeps` + `-Dsoftland.store.path`).** Until
+   `path2/module`, `path2/callers` and `path2/deploy` are merged onto
+   one tree, `:runtime` needs `-Sdeps` pointing at `H4m`'s `src-store`
+   and subprocess CLI proofs need
+   `-J-Dsoftland.store.path=<path-to-H4m-src-store>`.
+2. **Required environment and flags on `--conductor`:**
+   - `SOFTLAND_EMAIL_KEY`: 43-char base64url (32 random bytes); required
+     on `--conductor` for both `setup` and `serve`, and MUST be the same
+     key across `setup` and every `serve` copy (both print its 8-char
+     mark). Keep apart from Rama backups.
+   - `setup`: requires `--conductor <host> --conductor-port <port>`,
+     `--first-person-email <addr>`, and `--key-out <path>` (must not
+     exist on first run; created `0600`; holds person id, active Ed25519
+     PKCS#8 hex, spare public hex, and `--sign-in-way` word, default
+     `google`). Capture the spare private key printed once to stdout at
+     first run. Re-running `setup` after a crash or expired invitation
+     MUST pass the same `--key-out` (same person + keys -> idempotent
+     replay of all 5 acts; a different person/keys is refused by the
+     closed deploy lock).
+   - `serve`: requires `--conductor <host> --conductor-port <port>`,
+     `SOFTLAND_EMAIL_KEY`, and either `SOFTLAND_GOOGLE_CLIENT_ID` /
+     `--google-client-id` (real Google) or
+     `--stand-in-google --thrown-away` (rehearsal only).
+     - Before `setup` (`born?` false): `serve` on `--conductor` exits 1
+       refusing to serve an unborn store.
+     - After partial `setup` (owner seated, no live way matching
+       `--sign-in-way`): `serve` starts with a warning and refuses all
+       sign-ins (`503` / `:find-a-way-in`) and all acts until the way is
+       live.
+     - After full `setup`: `serve` takes sign-ins and acts; `setup`'s
+       5th act adds `{:id <way-id> :word <sign-in-way>}` to the base and
+       copies it via `$$copy` to all 32 tasks.
+3. **32-task microbatch copy propagation:** Immediately after `setup`
+   sees act 5 `:accepted` on the base's task, `$$copy` on another task
+   (where a person's new own lane hashes) can lag by a few milliseconds
+   (`microbatch_gate.clj`). If the very first sign-in hits
+   `:find-a-way-in` during that window, Auth does NOT turn
+   `:own-lane-pick` (only a definite gate `:refused` turns it), so
+   retrying sign-in sends the exact same making act cleanly.
+4. **Live multi-process & worker-kill proofs ready for `D2`:**
+   `softland.runtime.cluster-proof` and
+   `softland.runtime.worker-kill-proof` are moved to the new forms and
+   load cleanly; `D2` can run them directly against the rehearsal node's
+   `--conductor` once both `Store` and `Auth` modules are deployed
+   (note: Auth's module also needs a memory setting per `ACT-1-CUT.md`,
+   RD1 8).
+
+### What comes to Sid
+
+- No finding outside `C2b`'s brief met a test of `R5/ACT-1-CUT.md`.
+- **Law 24 / CLI `give` to a run or sub-agent:** Because `stands.clj`
+  requires `:give` whenever a borrower lends on (and `:whose-agent` does
+  not cover `:run.*`), a CLI approved at `/yes` (which lends `#{:see
+  :write}`) cannot `give` to a run or sub-agent until she lends it
+  `:give`. Fine for act 1; worth knowing before the second person or
+  CLI-driven runs become routine.
+- **Part C2's sentence 6 reading:** `make_lane_proof.clj` is left as
+  waiting (after act 1 per `R5/ACT-1-CUT.md`), and `cluster_proof.clj` /
+  `worker_kill_proof.clj` are moved and loaded with their live real-node
+  kill run deferred to `D2`. Both readings are Sid's to turn.
+
