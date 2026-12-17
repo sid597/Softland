@@ -18,8 +18,18 @@
   A history that the store's form cannot write is counted apart, by what
   it holds that the form has no place for (a cause, a release, a rule, a
   hold, a vault entry, a stored reaction, ...): brief A's check refuses
-  such a thing before any gate judges it. A history is compared up to its
-  first difference, as level 2 does.
+  such a thing before any gate judges it. So is one in which the machine
+  tells two acts apart that the form writes alike (`store-says`): the
+  store's digest of the two is one, and a voice or a cover of one exact act
+  that names the one reaches the other. Two acts that the form tells apart
+  are never counted so: were their digests one, the history would be a
+  difference. A history is compared up to its first difference, as level 2
+  does.
+
+  The store's owner state has one word for what stops a challenged owner's
+  clock, every taken act of hers on the fixed path. The machine's pairs hold
+  states with other lists, and each such pair is asked of both sides with
+  the store's word in its place, and counted.
 
   One kind of answer is the store's alone. The door's check comes before any
   verdict: a stray, or a thing of a wrong form, is refused there and holds no
@@ -30,7 +40,13 @@
 
   Run with the harness on the class path:
     clojure -Sdeps '{:aliases {:cmp {:extra-paths [\"proofs/compare/src\"]}}}' \\
-      -M:store:cmp -m softland.store.step-conform [SEED] [ACTS]"
+      -M:store:cmp -m softland.store.step-conform [SEED] [ACTS] [RULE]
+
+  RULE names one rule that `join/deployed` adds to the laws, e.g.
+  `keep-base-signed-T?`. The step then runs with the machine's inputs and
+  that rule alone, and the run passes when each history's first difference is
+  an act that the rule is about (`triggers`), and no such act was answered as
+  the machine answers it."
   (:require [clojure.string :as str]
             [clojure.walk :as walk]
             [softland.compare.conform.l2 :as l2]
@@ -122,13 +138,37 @@
 
 (defn- body [p] (when (and (vector? p) (= :body (first p))) (second p)))
 
-(defn- covers [ids r]
-  (if (or (:exact r) (:digest r))
-    (inexpressible :a-cover-of-one-exact-act)
-    [:part (uuid-of [:part (:part r)])]))
+(def ^:dynamic digest-of-act
+  "The store's content digest of the case's act n, as a cover of that one
+  exact act names it (law 29)."
+  nil)
 
-(defn- right-fields [ids r]
-  {:covers (covers ids r) :see (boolean (:see r)) :write (boolean (:write r)) :give (boolean (:give r))})
+(defn- no-act-hex
+  "A digest that no act of the store's form has."
+  [x]
+  (str/replace (str (uuid-of [:no-act x]) (uuid-of [:no-act x :more])) "-" ""))
+
+(defn- exact-digest
+  "What a right on one exact act names, or nil for a right on its part. A
+  right names an act of the case by its number, or a digest the machine
+  wrote, which is no act's of the case."
+  [r]
+  (cond (:exact r) (digest-of-act (:exact r))
+        (:digest r) (no-act-hex [:digest (:digest r)])))
+
+(defn- right-fields [r]
+  (let [part (uuid-of [:part (:part r)]) hex (exact-digest r)]
+    {:covers (if hex [:exact part hex] [:part part])
+     :see (boolean (:see r)) :write (boolean (:write r)) :give (boolean (:give r))}))
+
+(defn- owner-settings
+  "What an owner state says beside its seats, T, timer and signatures, in the
+  store's words."
+  [os]
+  (when-not (= t/all-stops (:stops os t/all-stops)) (inexpressible :a-clock-that-only-some-acts-stop))
+  {:counting :weights
+   :voice (merge {:dies-with-state true :taken-back true :lent false} (:voice os))
+   :stops-clock :any-taken-act-on-the-fixed-path})
 
 (defn- key-name [k] (keyword (str "k" k)))
 
@@ -170,13 +210,13 @@
           (do (need (= :right k) :a-permission-of-another-payload)
               (need (= (= :lent (:kind st)) (boolean (:hangs st))) :a-lend-that-does-not-hang-or-a-gift-that-does)
               {(keyword "softland.store" (name (:kind st)))
-               (cond-> (assoc (right-fields ids r) :holder (party h))
+               (cond-> (assoc (right-fields r) :holder (party h))
                  (:src st) (assoc :from (id (:src st))))})))
       :narrowing (let [[k r] b]
                    (need (= :right k) :a-narrowing-of-another-payload)
                    (let [src (some #(when (= (:src st) (:id %)) %) (:items model))]
                      (need (or (nil? src) (= h (:holder src))) :a-narrowing-of-another-holder))
-                   {:softland.store/narrowing {:of (id (:src st)) :to (right-fields ids r)}})
+                   {:softland.store/narrowing {:of (id (:src st)) :to (right-fields r)}})
       :ownership {:softland.store/ownership {:person (party h)}}
       :ownerstate (let [[k os] b]
                     (need (= :owners k) :an-owner-state-of-another-payload)
@@ -191,10 +231,9 @@
                                          (and (= :fixed (:place a)) (= (last states) (:replaces st))))))
                             :an-owner-state-that-replaces-one-its-act-does-not-stand-on))
                     {:softland.store/owner-state
-                     {:seats (mapv (fn [s] {:ownership (id (:id s)) :person (person-of-n (:person s)) :weight (:weight s)}) (:seats os))
-                      :T (:T os) :counting :weights :timer (:timer os) :signatures (boolean (:signatures os))
-                      :voice {:dies-with-state true :taken-back true :lent false}
-                      :stops-clock :any-taken-act-on-the-fixed-path}})
+                     (merge {:seats (mapv (fn [s] {:ownership (id (:id s)) :person (person-of-n (:person s)) :weight (:weight s)}) (:seats os))
+                             :T (:T os) :timer (:timer os) :signatures (boolean (:signatures os))}
+                            (owner-settings os))})
       :lane {:softland.store/open {}}
       :voice (let [[pk c under] (:payload st)]
                (need (= :names pk) :a-voice-of-another-payload)
@@ -265,7 +304,7 @@
   store's form, and has a digest of its own: a voice may name any."
   [ids c]
   (if (some #(and (not= :system (:holder %)) (not (draw/names-its-holder (:kind %)))) (:starts c))
-    (str/replace (str (uuid-of [:no-act c]) (uuid-of [:no-act c :more])) "-" "")
+    (no-act-hex c)
     (act-content-hex ids c)))
 
 (defn act-ids
@@ -325,9 +364,12 @@
       :names [:names [:digest (content-hex ids x)] (get ids c)]
       :body (let [[k v] x]
               (case k
-                :right [:body [:right (cond-> {:part (uuid-of [:part (:part v)]) :see (boolean (:see v)) :write (boolean (:write v)) :give (boolean (:give v))}
-                                        (or (:exact v) (:digest v)) ((fn [_] (inexpressible :a-cover-of-one-exact-act))))]]
-                :owners [:body [:owners (update v :seats (fn [ss] (mapv #(-> % (update :id ids) (update :person person-of-n)) ss)))]]
+                :right [:body [:right (let [hex (exact-digest v)]
+                                        (cond-> {:part (uuid-of [:part (:part v)]) :see (boolean (:see v)) :write (boolean (:write v)) :give (boolean (:give v))}
+                                          hex (assoc :exact hex :digest hex)))]]
+                :owners [:body [:owners (-> (select-keys v [:seats :T :timer :signatures])
+                                            (update :seats (fn [ss] (mapv #(-> % (update :id ids) (update :person person-of-n)) ss)))
+                                            (merge (owner-settings v)))]]
                 :row (let [[_ val dig] x] (when dig (inexpressible :a-row-that-names-bytes))
                        [:body [:row (if (keyword? val) val [:text (pr-str (second val))]) nil nil]])
                 :person [:body [:person (person-of-n v)]]
@@ -468,27 +510,199 @@
                             (for [a (sort-by :n (:acts hc)) st (:starts a) :when (= :agentof (:kind st))]
                               [(parse-long (subs (name (:holder st)) (count "agent."))) (:who a)])))))
 
+;; ------------------------------------------- two acts that the form writes alike
+
+(defn- machine-says
+  "A content as the machine compares it (`Content.digest`): each start whole,
+  with an id that is made from the act's own id written as the act's own
+  (`Start.inAct`)."
+  [c]
+  (let [plain {:slot nil :src nil :hangs false :replaces nil}
+        made (into {} (keep (fn [st] (when-let [[_ i] (re-matches #".*#(\d+)" (str (:id st)))] [(:id st) [:own (parse-long i)]]))) (:starts c))]
+    (-> (select-keys c [:place :starts :ends])
+        (update :starts (fn [sts] (mapv #(merge plain (select-keys % [:id :kind :holder :payload :slot :src :hangs :replaces])) sts)))
+        (update :ends vec)
+        (->> (walk/postwalk-replace made)))))
+
+(defn- store-says
+  "A content as the store's form writes it (`fact`): what the machine
+  compares and the form has no place for is left out. Those are the number
+  of an item that the act starts, for the store names it by its place in the
+  act (R2); what a row is written under, and the owner state that an owner
+  state replaces, which the gate reads from what the act stands on (law 59);
+  the holder of a start whose kind or place says it; and whether a kind
+  hangs. All else that differs between two contents is in both forms."
+  [c]
+  (let [own (into {} (map-indexed (fn [i st] [(:id st) [:own i]])) (:starts c))
+        in-store (fn [{:keys [kind holder payload slot src replaces]}]
+                   (let [[k x] (when (vector? payload) payload)
+                         x (if (= :owners k) (assoc (select-keys x [:seats :T :timer]) :signatures (boolean (:signatures x)) :settings (owner-settings x)) x)]
+                     (case kind
+                       :row [:row slot payload replaces]
+                       (:given :lent) [kind holder payload src]
+                       :narrowing [:narrowing payload src]
+                       :ownerstate [:ownerstate k x]
+                       (:ownership :maker :hand :agentof) [kind holder payload]
+                       :lanesby [:lanesby (pos? x)]
+                       [kind payload])))]
+    {:place (:place c) :ends (walk/postwalk-replace own (vec (:ends c)))
+     :starts (mapv (fn [st] (walk/postwalk-replace own (in-store st))) (:starts c))}))
+
+(defn- alike-in-the-store-alone?
+  "Two contents that the machine tells apart and the store's form does not."
+  [c1 c2]
+  (and (not= (machine-says c1) (machine-says c2)) (= (store-says c1) (store-says c2))))
+
+(defn- says [a] (draw/content-of a (:who a)))
+
 (defn- twin-voice?
-  "Whether the act names a voice, not ended, for an act that the store cannot
-  tell from it: the store's content digest holds no id of an item that the act starts,
-  since each is made from the act's id, nor the state an owner state
-  replaces or what a row is written under. The machine compares them, with
-  an id made from the act written as the act's own (`Start.inAct`)."
-  [ids a th model ended]
-  (let [plain (fn [c]
-                (walk/postwalk-replace
-                 (into {} (keep (fn [st] (when-let [[_ i] (re-matches #".*#(\d+)" (str (:id st)))] [(:id st) [:own i]]))) (:starts c))
-                 (update c :starts (fn [sts] (mapv (fn [st] (merge {:slot nil :src nil :hangs false :replaces nil}
-                                                                   (select-keys st [:id :kind :holder :payload :slot :src :hangs :replaces])))
-                                                   sts)))))
-        mine (plain (select-keys (draw/content-of a (:who a)) [:place :starts :ends]))]
-    (boolean (some (fn [it]
-                     (let [[k c] (:payload it)]
-                       (and (= :voice (:kind it)) (= :names k) (some #{(:id it)} (:stands a))
-                            (not (contains? ended (get ids (:id it))))
-                            (not= mine (plain (update (select-keys c [:place :starts :ends]) :ends vec)))
-                            (= (content-hex ids c) (digest/content-hex th)))))
-                   (:items model)))))
+  "Whether the act names a voice, not ended, for an act that the store's form
+  writes as it writes this one, and the machine does not."
+  [ids a model ended]
+  (boolean (some (fn [it]
+                   (let [[k c] (:payload it)]
+                     (and (= :voice (:kind it)) (= :names k) (some #{(:id it)} (:stands a))
+                          (not (contains? ended (get ids (:id it))))
+                          (alike-in-the-store-alone? (says a) c))))
+                 (:items model))))
+
+(defn- acts-covered
+  "The numbers of the acts that the covers on a permission name, each of one
+  exact act: its own, its narrowings', and those of what it hangs on."
+  [items id]
+  (loop [id id fuel 20 out []]
+    (let [it (some #(when (= id (:id %)) %) items)
+          named (keep #(let [[k r] (body (:payload %))] (when (= :right k) (:exact r)))
+                      (cons it (filter #(and (= :narrowing (:kind %)) (= id (:src %))) items)))
+          out (into out named)]
+      (if (and it (:hangs it) (:src it) (pos? fuel)) (recur (:src it) (dec fuel) out) (distinct out)))))
+
+(defn- twin-cover?
+  "Whether the act stands on a permission with a cover of one exact act, and
+  the store's form writes that act as it writes this one, or as it writes
+  another act that a cover on the same permission names, where the machine
+  tells the two apart."
+  [a model acts]
+  (boolean (some (fn [id]
+                   (let [named (map says (keep acts (acts-covered (:items model) id)))]
+                     (or (some #(alike-in-the-store-alone? % (says a)) named)
+                         (some (fn [[c & more]] (some #(alike-in-the-store-alone? c %) more))
+                               (take-while seq (iterate rest named))))))
+                 (:stands a))))
+
+(defn- cover-beside-a-row?
+  "Whether the act writes a row under one right and stands on another beside
+  it that has a cover of one exact act. A row of the store's form does not
+  say which of the rights that its act names it is written under, and the
+  act then uses up each cover that reaches it; the machine's row names one."
+  [a model]
+  (let [sources (set (map :src (filter #(= :row (:kind %)) (:starts a))))]
+    (boolean (and (seq sources) (some #(and (not (sources %)) (seq (acts-covered (:items model) %))) (:stands a))))))
+
+(defn- digests-of-acts
+  "The function of `digest-of-act` for a case: the digest of its act n, with
+  the ids that the acts before n have made. The machine reads a cover's act
+  as it was sent, with a mark in the place of any cover of its own, so an act
+  that starts such a cover is never one that a cover names (`exactOfActs`)."
+  [acts first-ids]
+  (let [own (fn [a] (into {} (map-indexed (fn [i st] [(:id st) (ids/item-id (:act-id (act-ids a)) i)])) (:starts a)))
+        by-n (into {} (map (juxt :n identity)) acts)
+        ids-before (fn [n] (transduce (comp (take-while #(< (:n %) n)) (map own)) (completing merge) first-ids acts))
+        covers-one? (fn [a] (some #(let [[k r] (body (:payload %))] (and (= :right k) (or (:exact r) (:digest r)))) (:starts a)))]
+    (memoize (fn [n]
+               (let [a (by-n n)]
+                 (if (or (nil? a) (covers-one? a))
+                   (no-act-hex [:act n])
+                   (content-hex (ids-before n) (says a))))))))
+
+;; ------------------------------------------------------- what a history reaches
+
+(def shapes
+  "What the drawn histories must reach, each with the words of the report: a
+  harness that draws none of them, or that counts each as one the form
+  cannot write, says nothing of the folds behind them."
+  {:narrowed-to-one-act "stands on a permission narrowed to one exact act"
+   :narrowed-after-one-act "stands on a permission narrowed again after it was narrowed to one exact act"
+   :narrowed-twice-by-one-act "stands on a permission that one act narrowed more than once"
+   :narrowed-to-another-part "stands on a permission narrowed to another part than its own"
+   :removal-and-a-mark "removes an owner and starts a mark beside the owner state, in an open lane"
+   :removal-and-a-mark-when-closed "removes an owner and starts a mark beside the owner state, in a closed lane"
+   :voice-outlives-its-state "names a voice given under a replaced state, where a voice does not die with its state"})
+
+(defn- shapes-of
+  "Which of `shapes` an act has, on the line before it."
+  [a {:keys [items]} ended]
+  (let [item (fn [id] (some #(when (= id (:id %)) %) items))
+        chain (fn [id] (loop [id id fuel 20 out []]
+                         (let [it (item id)]
+                           (cond (or (nil? it) (zero? fuel)) out
+                                 (:hangs it) (recur (:src it) (dec fuel) (conj out it))
+                                 :else (conj out it)))))
+        right #(second (body (:payload %)))
+        one-act? #(or (:exact (right %)) (:digest (right %)))
+        narrowings (for [id (:stands a) it (chain id) :when (#{:given :lent} (:kind it))
+                         :let [ns (filter #(and (= :narrowing (:kind %)) (= (:id it) (:src %))) items)]
+                         :when (seq ns)]
+                     [it ns])
+        [sid os] (some->> items (filter #(= :ownerstate (:kind %))) last ((fn [it] [(:id it) (right it)])))
+        kinds (set (map :kind (:starts a)))
+        removal? (and (:ownerstate kinds) (some #{:here :challenge} kinds) (seq (:ends a)))
+        closed? (some #(and (= :lane (:kind %)) (ended (:id %))) items)]
+    (cond-> #{}
+      (some (fn [[_ ns]] (some one-act? ns)) narrowings) (conj :narrowed-to-one-act)
+      (some (fn [[_ ns]] (next (drop-while (complement one-act?) ns))) narrowings) (conj :narrowed-after-one-act)
+      (some (fn [[_ ns]] (some #(< 1 %) (vals (frequencies (map :by-act ns))))) narrowings) (conj :narrowed-twice-by-one-act)
+      (some (fn [[it ns]] (some #(not= (:part (right it)) (:part (right %))) ns)) narrowings) (conj :narrowed-to-another-part)
+      (and removal? (not closed?)) (conj :removal-and-a-mark)
+      (and removal? closed?) (conj :removal-and-a-mark-when-closed)
+      (and (false? (get-in os [:voice :dies-with-state]))
+           (some #(let [it (item %)] (and (= :voice (:kind it)) (not= sid (nth (:payload it) 2)))) (:stands a)))
+      (conj :voice-outlives-its-state))))
+
+;; ------------------------------------------------- the rules of the store alone
+
+(def ^:dynamic inputs
+  "What the step's edition takes: the machine's inputs, with the one rule
+  that a run is asked to add."
+  join/as-the-lean)
+
+(defn- keys-under-T?
+  "`:keep-base-signed-T?`: an act of the base that ends a key or states the
+  owners anew, after which the owners who hold a live key weigh less than T
+  together. Read from the items of the record before the act."
+  [{:keys [base? act thing record-before]}]
+  (let [entry #(mem/entry record-before ids/base-lane %)
+        items (for [[[_ k] it] (:entries record-before) :when (and (vector? k) (= :started (first k)))] it)
+        ends (set (:ends thing))
+        states (keep :softland.store/owner-state (:facts thing))
+        ends-a-key? (some #(= :key (:kind (entry [:started %]))) ends)
+        [seats T] (if-let [os (last states)]
+                    [(map (juxt :person :weight) (:seats os)) (:T os)]
+                    (let [os (second (second (:payload (entry [:started (entry [:owners])]))))]
+                      [(map (juxt :person :weight) (:seats os)) (:T os)]))
+        holders (into (set (map :holder (filter #(and (= :key (:kind %)) (nil? (entry [:ended (:id %)])) (not (ends (:id %)))) items)))
+                      (when (some :softland.store/key (:facts thing)) [(:who act)]))]
+    (boolean (and base? T (or ends-a-key? (seq states))
+                  (< (reduce + (map second (filter #(holders (first %)) seats))) T)))))
+
+(defn- came-in-and-seats-herself?
+  "`:live-way-counts-as-signed-in?`: a person of whom the base holds no
+  record that she signed in, who came through a way that lives, makes a lane
+  or seats herself."
+  [{:keys [base? act thing record-before]}]
+  (let [who (:who act)
+        point (max (:base-point thing) (:base (mem/entry record-before (:lane thing) [:reached (:place thing)]) 0))
+        of-base (fn [k] (if base? (mem/entry record-before ids/base-lane [:policy k]) (mem/copy-at record-before k point)))]
+    (boolean (and (t/person? who) (not (:deploy act))
+                  (not (of-base [:signed-in who]))
+                  (some #{(:verifier (:signed-in thing))} (of-base [:ways]))
+                  (some #(or (contains? % :softland.store/open) (= who (get-in % [:softland.store/ownership :person]))) (:facts thing))))))
+
+(def triggers
+  "For each rule that `join/deployed` adds to the laws, the acts it is about,
+  read by this harness alone, and the machine's answer that it changes."
+  {:keep-base-signed-T? {:about keys-under-T? :machine "judged.taken"}
+   :live-way-counts-as-signed-in? {:about came-in-and-seats-herself? :machine "judged.refused.code"}})
 
 (defn run-history
   "The step over one history, beside the machine's answers: one entry for
@@ -518,13 +732,15 @@
      (let [base? (= "base" (some-> (:line hc) name))
           first-ids (into {} (map (fn [it] [(:id it) (uuid-of [:item (:id it)])])) (:items hc))
           part-names (into {} (for [n (range 0 256)] [(uuid-of [:part n]) n]))
-          record0 (record-of-first-state hc first-ids base?)
-          editions (into {} (for [e (range 1 40)] [e (join/edition-of join/as-the-lean)]))]
-      (loop [record record0 ids first-ids back (into {} (map (fn [[k v]] [v k])) first-ids)
+          acts (sort-by :n (:acts hc))
+          acts-by-n (into {} (map (juxt :n identity)) acts)
+          editions (into {} (for [e (range 1 40)] [e (join/edition-of inputs)]))]
+     (binding [digest-of-act (digests-of-acts acts first-ids)]
+      (loop [record (record-of-first-state hc first-ids base?) ids first-ids back (into {} (map (fn [[k v]] [v k])) first-ids)
              started (mapv #(get first-ids (:id %)) (:items hc)) ended (set (map first-ids (:ended hc)))
              model {:items (:items hc) :started-ids (set (map :id (:items hc)))
                     :base-ids (set (for [pol (:policies hc) [_ _ id] (:makers pol) :when id] id))}
-             [a & more] (sort-by :n (:acts hc)) out []]
+             [a & more] acts out []]
         (if (nil? a)
           out
           (let [act-id (:act-id (act-ids a))
@@ -532,7 +748,9 @@
                 ;; another act has used an item's id of the harness since
                 ids (if (mem/held record lane-uuid act-id) (merge ids (get-in model [:ids-at act-id])) ids)
                 {th :thing own :own} (thing ids a model)
-                _ (when (twin-voice? ids a th model ended) (inexpressible :a-voice-for-another-act-with-the-same-digest))
+                _ (when (twin-voice? ids a model ended) (inexpressible :a-voice-for-another-act-that-the-form-writes-alike))
+                _ (when (twin-cover? a model acts-by-n) (inexpressible :a-cover-of-another-act-that-the-form-writes-alike))
+                _ (when (cover-beside-a-row? a model) (inexpressible :a-cover-beside-the-right-its-row-is-written-under))
                 {record' :record ans :answer puts :puts notes :notes} (seam/step record {:base? base? :editions editions} th)
                 back' (merge back (into {} (map (fn [[k v]] [v k])) own))
                 started' (into started (keep (fn [[t _ k _]] (when (and (= :entry t) (= :started (first k))) (second k))) puts))
@@ -546,13 +764,14 @@
                            v])
                 [_ lans ldig] (re-matches #"(\S+) \| (.*)" (get lean (str "run." (:n a)) "? | ?"))
                 text (answer-text ans nil)
+                shapes (shapes-of a model (into #{} (keep back) ended))
                 taken? (= [:judged :taken] ans)
                 model (-> model (assoc-in [:sent (:act-id th)] (mapv :id (:starts a)))
                           (update-in [:ids-at act-id] #(or % (merge ids own)))
                           ;; an act sent again names its own items again
                           (assoc-in [:own-starts (:id a)] (:starts a)))
                 model' (if taken?
-                         (-> model (update :items into (map #(assoc % :place (:place a)) (:starts a)))
+                         (-> model (update :items into (map #(assoc % :place (:place a) :by-act (:n a)) (:starts a)))
                              (update :started-ids into (map :id (:starts a)))
                              (update :way-items merge (into {} (for [st (:starts a) :when (= :signinway (:kind st))]
                                                                  [(second (body (:payload st))) (get own (:id st))])))
@@ -560,9 +779,9 @@
                                                                  [[(:holder st) (second (body (:payload st)))] (get own (:id st))]))))
                          model)]
             (recur record' (merge ids own) back' started' ended' model' more
-                   (conj out {:n (:n a) :act a :build text :lean lans :notes (select-keys notes [:why :threw :stray :form]) :record-before record :thing th
+                   (conj out {:n (:n a) :act a :build text :lean lans :notes (select-keys notes [:why :threw :stray :form]) :record-before record :thing th :base? base? :shapes shapes
                               :build-digest (digest-text started' ended' reached back')
-                              :lean-digest (some-> ldig lean-digest)}))))))))
+                              :lean-digest (some-> ldig lean-digest)})))))))))
     (catch clojure.lang.ExceptionInfo e
       (if-let [why (:inexpressible (ex-data e))]
         {:inexpressible why}
@@ -611,6 +830,23 @@
     [(mapv #(get said (:name %) %) cases)
      (if (seq said) (merge lean (machine/ask (vals said))) lean)]))
 
+(def ^:dynamic the-rule
+  "The name of the rule of the store alone that a run adds, or nil."
+  nil)
+
+(defn- about-the-rule
+  "With a rule of the store alone in the step: whether a history's first
+  difference is an act that the rule is about, which the machine answers as
+  the rule changes (`:explained`) or not (`:unexplained`); and each act
+  before it that the rule is about and whose answer it did not change
+  (`:missed`)."
+  [history steps first]
+  (when-let [{:keys [about machine]} (get triggers the-rule)]
+    (let [same (if first (take (:i first) steps) steps)
+          hit? (fn [s] (and (= machine (:lean s)) (about (assoc s :act (:act s)))))]
+      (cond-> {:missed (vec (for [s same :when (hit? s)] [history (:n s)]))}
+        first (assoc (if (hit? first) :explained :unexplained) [[history (:n first)]])))))
+
 (defn run-cases [cases]
   (let [[cases lean] (ask cases)]
     (reduce
@@ -625,9 +861,11 @@
                  (update :acts + (count steps))
                  (update :same + upto)
                  (update :answers #(merge-with + % (frequencies (map :lean steps))))
+                 (update :shapes #(merge-with + % (frequencies (for [s steps shape (:shapes s)] [shape (:lean s)]))))
+                 (update :about #(merge-with into % (about-the-rule (:name hc) steps first)))
                  (update :at-the-door #(merge-with into % (group-by identity (map (fn [w] (conj w (:name hc))) (:at-the-door r)))))
-                 (cond-> first (update :firsts conj {:case (:name hc) :diff (dissoc first :act) :act (:act first)})))))))
-     {:histories 0 :acts 0 :same 0 :inexpressible {} :answers {} :at-the-door {} :firsts []}
+                 (cond-> first (update :firsts conj {:case (:name hc) :diff (dissoc first :act :record-before) :act (:act first)})))))))
+     {:histories 0 :acts 0 :same 0 :inexpressible {} :answers {} :shapes {} :about {} :at-the-door {} :firsts []}
      cases)))
 
 (defn- total [results]
@@ -642,37 +880,85 @@
     (println (format "%s: %d histories, %d compared, %d acts, %d same before a first difference; %d histories differ; %d not expressible in the store's form %s"
                      label (:histories r) (- (:histories r) out) (:acts r) (:same r) (count (:firsts r)) out (pr-str (:inexpressible r))))
     (println "   the machine's answers:" (pr-str (into (sorted-map) (:answers r))))
+    (doseq [[shape by] (sort-by key (group-by (comp first key) (:shapes r)))]
+      (println (format "   an act that %s: %d, the machine's answers %s" (get shapes shape) (reduce + (map val by))
+                       (pr-str (into (sorted-map) (map (fn [[[_ lean] n]] [lean n])) by)))))
     (doseq [[[word lean] names] (sort-by (comp str key) (group-by pop (mapcat val (:at-the-door r))))]
       (println (format "   refused at the door %s, the machine %s: %d %s" word lean (count names) (pr-str (vec (take 12 (map peek names)))))))))
+
+(defn- with-the-one-clock
+  "A case with the store's one word for what stops a challenged owner's clock
+  in each owner state that says a shorter list (`owner-settings`)."
+  [hc]
+  (walk/postwalk (fn [x] (if (and (map? x) (:stops x)) (assoc x :stops t/all-stops) x)) hc))
+
+(defn sets
+  "The histories of a run, by what they are."
+  [seed acts]
+  (let [pairs (binding [t/*owner-settings?* true] (l2/pairs-cases))
+        drawn (group-by :group (draw/cases (+ seed 41) acts))]
+    (println (format "sentence 8's pairs: %d of %d hold an owner state whose clock only some acts stop; each is asked with the store's one word"
+                     (count (filter #(not= % (with-the-one-clock %)) pairs)) (count pairs)))
+    [["sentence 8's pairs" (mapv with-the-one-clock pairs)]
+     ["sentence 9's drawn histories" (l2/generated-cases seed acts)]
+     ["the base's first acts" (l2/base-cases seed 200)]
+     ["drawn in the store's form, a lane already made" (:lane drawn)]
+     ["drawn in the store's form, a lane being made" (:making drawn)]
+     ["drawn in the store's form, the base" (:base drawn)]]))
+
+(defn- say-firsts [firsts]
+  (doseq [[k n] (sort-by (comp - val) (frequencies (mapcat (comp :shapes :diff) firsts)))]
+    (println (format " %d first differences at an act that %s; %d of them at one that does nothing else of this list"
+                     n (get shapes k) (count (filter #(= #{k} (:shapes (:diff %))) firsts)))))
+  (when-let [n (seq (remove (comp seq :shapes :diff) firsts))]
+    (println (format " %d first differences at an act that does none of these" (count n))))
+  (doseq [[k n] (sort-by (comp - val) (frequencies (map (fn [f] [(:what (:diff f)) (:lean (:diff f)) (:build (:diff f))
+                                                                (mapv :kind (:starts (:act f))) (count (:ends (:act f)))]) firsts)))]
+    (println " kind" n (pr-str k)))
+  ;; those that no shape explains first, then a few of each shape
+  (doseq [f (take 16 (distinct (concat (remove (comp seq :shapes :diff) firsts)
+                                       (mapcat (fn [k] (take 2 (filter #(contains? (:shapes (:diff %)) k) firsts))) (keys shapes)))))]
+    (println " first difference:" (:case f) "act" (:n (:diff f)) (:what (:diff f)) "lean" (:lean (:diff f)) "build" (:build (:diff f))
+             (pr-str (:notes (:diff f))))
+    (when (= :state (:what (:diff f)))
+      (println "   lean " (:lean-digest (:diff f)))
+      (println "   build" (:build-digest (:diff f))))))
+
+(defn run-all
+  "Every set through the step: whether the run holds, with its report printed."
+  [seed acts]
+  (let [results (vec (for [[label cs] (sets seed acts)]
+                       (let [r (total (map run-cases (partition-all 400 cs)))]
+                         (report label r)
+                         [label r])))
+        drawn (map second (filter #(str/starts-with? (first %) "drawn") results))
+        compared (reduce + (map (fn [r] (- (:histories r) (reduce + (vals (:inexpressible r))))) drawn))
+        reached (set (map first (mapcat (comp keys :shapes) drawn)))
+        missing (remove reached (keys shapes))
+        firsts (mapcat (comp :firsts second) results)
+        {:keys [explained unexplained missed]} (apply merge-with into (map (comp :about second) results))]
+    (println (format "drawn in the store's form: %d histories compared (500 at least)" compared))
+    (doseq [shape missing] (println "NOT REACHED: an act that" (get shapes shape)))
+    (say-firsts firsts)
+    (when the-rule
+      (println (format "with %s alone beside the machine's inputs: %d histories differ, %d of them first at an act that the rule is about, %d at another; %d acts that the rule is about were answered as the machine answers them"
+                       the-rule (count firsts) (count explained) (count unexplained) (count missed)))
+      (doseq [[word xs] [["explained" explained] ["unexplained" unexplained] ["missed" missed]] :when (seq xs)]
+        (println "  " word (pr-str (vec xs)))))
+    (and (<= 500 compared) (empty? missing)
+         (if the-rule
+           (and (seq explained) (empty? unexplained) (empty? missed))
+           (empty? firsts)))))
 
 (defn -main [& args]
   (let [seed (or (some-> (first args) parse-long) 1)
         acts (or (some-> (second args) parse-long) 10000)
-        drawn (group-by :group (draw/cases (+ seed 41) acts))
-        sets [["sentence 8's pairs" (l2/pairs-cases)]
-              ["sentence 9's drawn histories" (l2/generated-cases seed acts)]
-              ["the base's first acts" (l2/base-cases seed 200)]
-              ["drawn in the store's form, a lane already made" (:lane drawn)]
-              ["drawn in the store's form, a lane being made" (:making drawn)]
-              ["drawn in the store's form, the base" (:base drawn)]]
-        results (vec (for [[label cs] sets]
-                       (let [r (total (map run-cases (partition-all 400 cs)))]
-                         (report label r)
-                         [label r])))
-        compared (reduce + (map (fn [[label r]] (if (str/starts-with? label "drawn") (- (:histories r) (reduce + (vals (:inexpressible r)))) 0)) results))
-        firsts (mapcat (comp :firsts second) results)
-        ok (and (empty? firsts) (<= 500 compared))]
-    (println (format "drawn in the store's form: %d histories compared (500 at least)" compared))
-    (doseq [[k n] (sort-by (comp - val) (frequencies (map (fn [f] [(:what (:diff f)) (:lean (:diff f)) (:build (:diff f))
-                                                                  (mapv :kind (:starts (:act f))) (count (:ends (:act f)))]) firsts)))]
-      (println " kind" n (pr-str k)))
-    (doseq [f (take 12 firsts)]
-      (println " first difference:" (:case f) "act" (:n (:diff f)) (:what (:diff f)) "lean" (:lean (:diff f)) "build" (:build (:diff f))
-               (pr-str (:notes (:diff f))))
-      (when (= :state (:what (:diff f)))
-        (println "   lean " (:lean-digest (:diff f)))
-        (println "   build" (:build-digest (:diff f)))))
+        rule (some-> (nth args 2 nil) (str/replace #"^:" "") keyword)
+        _ (when (and rule (not (triggers rule))) (throw (ex-info "no rule of the store alone" {:rule rule :rules (keys triggers)})))
+        ok (binding [the-rule rule inputs (cond-> join/as-the-lean rule (assoc rule true))] (run-all seed acts))]
     (println (if ok "PASSED" "FAILED")
-             "15. Brief G's harness agrees with the Lean on every history it runs through the module's step.")
+             (if rule
+               (str "15, with " rule " alone: the step differs from the Lean at the acts that the rule is about, and at no other.")
+               "15. Brief G's harness agrees with the Lean on every history it runs through the module's step."))
     (shutdown-agents)
     (System/exit (if ok 0 1))))

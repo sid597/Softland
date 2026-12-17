@@ -8,7 +8,14 @@
 
   - `:lane`, a lane already made: rows, permissions given, lent, narrowed
     and ended, limits, voices and the acts they are for, challenges, \"I am
-    here\", removals by silence, the close;
+    here\", removals by silence, the close; a cover of one exact act, put on
+    a permission at once or by narrowings, one after another or several in
+    one act, a narrowing that names another part among them, and then the
+    act, another, and the act again (`cover-steps`); a removal by silence
+    that starts an \"I am here\" beside its owner state, in either order, in
+    an open and in a closed lane (`silence-steps`); voices given under a
+    state that another has replaced, where a voice dies with its state and
+    where it does not (`old-voice-steps`);
   - `:making`, a lane not made yet: its making act by a person or by her
     agent, and what comes after, the draft's acts among them;
   - `:base`, the base from its first act: the policy's pieces by T and by a
@@ -76,25 +83,34 @@
 
 ;; --------------------------------------------------- acts that take T, and voices
 
+(defn- some-voice-settings
+  "Law 53's settings of an owner state, drawn: in half of them a voice
+  outlives the state it was given under."
+  [r]
+  {:dies-with-state (g/chance r 0.5) :taken-back (g/chance r 0.7) :lent (g/chance r 0.2)})
+
 (defn- owner-target
   "An owner act from the current state, as {:place :starts :ends}, and
-  whether it is a removal by silence. `fresh` is the first id it may start."
-  [r line who fresh]
+  whether it is a removal by silence. `fresh` is the first id it may start;
+  `wanted` the kind of change, drawn when nil."
+  [r line who fresh & [wanted]]
   (let [[sid os] (g/current-state (:items line))
         seats (:seats os)
         out (map :person seats)
         new-person (g/pick r (remove (set out) (map n-of (filter t/person? (:parties line)))))
-        kind (g/weighted r (cond-> {:settings 2 :weights 1}
-                             (< 1 (count seats)) (assoc :drop 2)
-                             (and new-person (< (count seats) 4)) (assoc :add 3)
-                             (and (:timer os) (seq (:challenged line))) (assoc :silence 8)))
+        kinds (cond-> {:settings 2 :weights 1}
+                (< 1 (count seats)) (assoc :drop 2)
+                (and new-person (< (count seats) 4)) (assoc :add 3)
+                (and (:timer os) (seq (:challenged line))) (assoc :silence 8))
+        kind (if (contains? kinds wanted) wanted (g/weighted r kinds))
         state (fn [os'] (start {:id fresh :kind :ownerstate :holder who :payload [:body [:owners os']] :slot [0 0] :replaces sid}))
         T-for (fn [ss] (or (g/lawful-T r ss) (:T os)))]
     (case kind
-      :settings {:place :fixed :ends [] :starts [(state (case (g/between r 0 2)
+      :settings {:place :fixed :ends [] :starts [(state (case (g/between r 0 3)
                                                           0 (assoc os :timer (g/between r 1 9))
                                                           1 (assoc os :T (T-for seats))
-                                                          2 (update os :signatures not)))]}
+                                                          2 (update os :signatures not)
+                                                          3 (assoc os :voice (some-voice-settings r))))]}
       :weights (let [ss (mapv #(assoc % :weight (g/between r 1 3)) seats)]
                  {:place :fixed :ends [] :starts [(state (assoc os :seats ss :T (T-for ss)))]})
       :drop (let [d (g/pick r seats) ss (vec (remove #{d} seats))]
@@ -134,30 +150,94 @@
         (and (not (:base? line)) (g/chance r 0.12) (seq (live line #{:lane}))) {:place :fixed :starts [] :ends [(:id (first (live line #{:lane})))]}
         :else (owner-target r line who fresh)))
 
+(defn- states-of-line
+  "The ids of the owner states the line has had, the earliest first."
+  [line]
+  (mapv :id (filter #(= :ownerstate (:kind %)) (:items line))))
+
 (defn- t-steps
   "What an act that takes T needs, as acts not numbered yet: a voice from
-  each owner who agrees, and the act by one who may be none of them."
-  [r line n]
+  each owner who agrees, and the act by one who may be none of them.
+  `:target`, `:sender` and `:agree` say the act, who sends it and the
+  ownerships whose owners agree; `:under` the state each voice is given
+  under, by default the current one; `:time` how long after the last voice
+  the act is sent."
+  [r line n & [{:keys [under time] :or {time 0} :as given}]]
   (let [[sid _] (g/current-state (:items line))
         os (owners line)
         fresh (+ 20000 (* 10 n))
-        sender (if (and (:base? line) (g/chance r 0.4)) (g/pick r (filter t/person? (:parties line))) (:holder (g/pick r os)))
-        tg (target r line sender fresh)
+        sender (or (:sender given)
+                   (if (and (:base? line) (g/chance r 0.4)) (g/pick r (filter t/person? (:parties line))) (:holder (g/pick r os))))
+        tg (if-let [f (:target given)] (f sender fresh) (target r line sender fresh))
         content (content-of tg sender)
-        agree (if (:silent? tg)
-                (remove #(some #{(:id %)} (:ends tg)) os)
-                (if (g/chance r 0.75) os (g/some-of r 0.6 os)))
+        agree (cond (:agree given) (:agree given)
+                    (:silent? tg) (remove #(some #{(:id %)} (:ends tg)) os)
+                    (g/chance r 0.75) os
+                    :else (g/some-of r 0.6 os))
         voices (map-indexed (fn [i o]
                               (fn [line n]
                                 (assoc (base-act line r n (:holder o) :fixed) :stands [(:id o)]
                                        :starts [(start {:id (+ fresh 100000 i) :kind :voice :holder (:holder o)
-                                                        :payload [:names content sid] :src (:id o) :hangs true})])))
+                                                        :payload [:names content (if under (under o) sid)] :src (:id o) :hangs true})])))
                             agree)]
     (concat voices
             [(fn [line n]
-               (merge (base-act line r n sender (:place tg)) (select-keys tg [:starts :ends])
-                      {:stands (vec (cons sid (map-indexed (fn [i _] (+ fresh 100000 i)) agree)))
-                       :key (her-key line sender)}))])))
+               (-> (merge (base-act line r n sender (:place tg)) (select-keys tg [:starts :ends])
+                          {:stands (into (vec (cons sid (map-indexed (fn [i _] (+ fresh 100000 i)) agree))) (:stands tg))
+                           :key (her-key line sender)})
+                   (update-in [:stamp :time] + time)))])))
+
+(defn- silence-steps
+  "A removal by silence from its challenge on: in some the lane is closed
+  first; the voices of those who remain; then the act, which starts the owner
+  state alone, or an \"I am here\" of its sender before or after it (law 21,
+  the machine's `bySilence`: one start). Nothing where the timer is off."
+  [r line _n]
+  (let [[sid os] (g/current-state (:items line))
+        seats (:seats os)]
+    (when (and (:timer os) (< 1 (count seats)) (not (:base? line)))
+      (let [gone (g/pick r seats)
+            stay (vec (remove #{gone} seats))
+            by (t/person (:person (g/pick r stay)))
+            own #(some (fn [o] (when (= % (:holder o)) o)) (owners line))
+            here (g/pick r [:none :before :after :before :after])
+            removal (fn [who fresh]
+                      (let [state (start {:id fresh :kind :ownerstate :holder who :slot [0 0] :replaces sid
+                                          :payload [:body [:owners (assoc os :seats stay :T (min (:T os) (reduce + (map :weight stay))))]]})
+                            mark (start {:id (inc fresh) :kind :here :holder who})]
+                        {:place :fixed :ends [(:id gone)]
+                         :stands (if (= :none here) [] [(:id (own who))])
+                         :starts (case here :none [state] :before [mark state] :after [state mark])}))
+            open (first (live line #{:lane}))
+            close (fn [line n]
+                    (t-steps r line n {:sender by :agree (owners line)
+                                       :target (fn [_ _] {:place :fixed :starts [] :ends [(:id open)]})}))
+            challenge (fn [line n]
+                        (assoc (base-act line r n by :fixed) :stands [(:id (own by))]
+                               :starts [(start {:id (+ 30000 (* 10 n)) :kind :challenge :holder by
+                                                :payload [:body [:person (:person gone)]]})]))
+            remove-her (fn [line n]
+                         (t-steps r line n {:sender by :target removal :time (+ (:timer os) (g/between r 0 2))
+                                            :agree (filterv #(not= (:id gone) (:id %)) (owners line))}))]
+        (when (and (own by) (own (t/person (:person gone))))
+          (concat (when (and open (g/chance r 0.5)) [close]) [challenge remove-her]))))))
+
+(defn- old-voice-steps
+  "Voices given under a state that another has replaced: an owner act seats
+  one more owner; then an act that takes T, for which she and the others
+  speak, each voice given under the state before hers or under the current
+  one (law 53, `:dies-with-state`)."
+  [r line n]
+  (let [[sid os] (g/current-state (:items line))]
+    (when (and os (< (count (:seats os)) 4))
+      (let [by (:holder (g/pick r (owners line)))
+            add (fn [line n] (t-steps r line n {:sender by :agree (owners line) :target (fn [who fresh] (owner-target r line who fresh :add))}))
+            then (fn [line n]
+                   (let [now (owners line)]
+                     (when (seq now)
+                       (t-steps r line n {:agree (if (g/chance r 0.8) now (g/some-of r 0.7 now))
+                                          :under (fn [_] (if (g/chance r 0.7) sid (peek (states-of-line line))))}))))]
+        (when by [add then])))))
 
 ;; ------------------------------------------------------------ the other acts
 
@@ -191,6 +271,73 @@
         (assoc (base-act line r n who [:part part]) :stands [(:id src)]
                :starts [(start {:id (+ 30000 (* 10 n)) :kind kind :holder to :src (:id src) :hangs (= :lent kind)
                                 :payload [:body [:right (if (g/chance r 0.1) (g/wider r rt) (g/narrower r rt))]]})])))))
+
+(defn- own-id
+  "The id of the i-th item an act starts, as the machine makes it: two acts
+  that say the same then say it in the same words."
+  [act i]
+  (str (t/act-id-text (:id act)) "#" i))
+
+(defn- cover-steps
+  "A permission and covers of one exact act (laws 26, 29): it is given or
+  lent, part-wide or at once on one act to come; then narrowed, by one act
+  for each narrowing or by one act for all, to that act, to a second one,
+  back to the whole part, to another part, the rights kept, taken or asked
+  for again; then its holder sends another act, the act, the second one, and
+  the act again, in some order."
+  [r {:keys [parts parties] :as line} n]
+  (when-let [own (g/pick r (owners line))]
+    (let [part (g/pick r parts)
+          by (:holder own)
+          q (or (g/pick r (remove #{by} (filter t/person? parties))) by)
+          all {:see true :write true :give true}
+          half {:see (g/chance r 0.8) :write (g/chance r 0.8) :give (g/chance r 0.5)}
+          none {:see false :write false :give false}
+          first-cover (g/weighted r {:part 5 :act 2})
+          covers (g/pick r [[:act] [:act :act] [:act :second] [:act :part] [:act :part] [:act :second :part]
+                            [:part :act] [:part :part] [:part :part] [:elsewhere] [:elsewhere] [:elsewhere :part]
+                            [:part :elsewhere] [:act :elsewhere] []])
+          narrowings (vec (map-indexed (fn [i c] [c (cond (and (zero? i) (< 1 (count covers)) (g/chance r 0.4)) none
+                                                          (g/chance r 0.6) all
+                                                          :else half)])
+                                       covers))
+          one-act? (g/chance r 0.5)
+          who (g/pick r [:giver :holder])
+          writes (g/shuffle-with r (cond-> [:act] (some #{:second} covers) (conj :second)
+                                     (g/chance r 0.7) (conj :other) (g/chance r 0.5) (conj :act)))
+          plan (vec (concat [[:permission]]
+                            (if one-act? (when (seq narrowings) [[:narrow narrowings]]) (map (fn [x] [:narrow [x]]) narrowings))
+                            (map (fn [w] [:write w]) writes)))
+          number (fn [w] (+ n (.indexOf ^java.util.List plan [:write w])))
+          id (+ 30000 (* 10 n))
+          kind (g/pick r [:given :lent])
+          right (fn [c rights]
+                  (merge rights (case c
+                                  :part {:part part}
+                                  :elsewhere {:part (or (g/pick r (remove #{part} parts)) 77)}
+                                  (:act :second) {:part part :exact (number c)})))
+          cell {:act [1 1] :second [1 2] :other [1 (g/between r 1 2)]}
+          value {:act (g/between r 0 9) :second (g/between r 0 9) :other (+ 10 (g/between r 0 9))}]
+      (map-indexed
+       (fn [step [what x]]
+         (fn [line n]
+           (case what
+             :permission
+             (assoc (base-act line r n by [:part part]) :stands [(:id own)]
+                    :starts [(start {:id id :kind kind :holder q :src (:id own) :hangs (= :lent kind)
+                                     :payload [:body [:right (right first-cover all)]]})])
+             :narrow
+             (assoc (base-act line r n (if (= :giver who) by q) [:part part]) :stands (if (= :giver who) [(:id own)] [])
+                    :starts (vec (map-indexed (fn [i [c rights]]
+                                                (start {:id (+ 30000 (* 10 n) i) :kind :narrowing :holder q :src id
+                                                        :payload [:body [:right (right c rights)]]}))
+                                              x)))
+             :write
+             (let [act (base-act line r n q [:part part])]
+               (assoc act :stands [id]
+                      :starts [(start {:id (own-id act 0) :kind :row :holder q :slot (cell x) :src id
+                                       :payload [:body [:row [:value (value x)] nil nil]]})])))))
+       plan))))
 
 (defn- takes-away-step
   "A permission narrowed or ended, by its holder, by who gave or lent it, or
@@ -332,7 +479,7 @@
           (assoc-in a [:id 3] (+ 2 (:lane line))))
       ;; two items into one slot, or a second mark
       9 (if starts?
-          (update a :starts conj (assoc (last (:starts a)) :id (+ 5 (:id (last (:starts a))))))
+          (update a :starts conj (update (last (:starts a)) :id #(if (number? %) (+ 5 %) (own-id a (count (:starts a))))))
           a)
       ;; a right that is not the sender's to pass, an owner state that is not lawful
       10 (update a :starts (fn [ss] (mapv (fn [st]
@@ -365,21 +512,30 @@
               (update :agent-of merge (into {} (for [st (:starts a) :when (= :agentof (:kind st)) :when (not (get (:agent-of line) (:holder st)))]
                                                  [(:holder st) (:who a)]))))))))
 
+(def ^:private plans
+  "The steps that give several acts in a row, each made when the line has
+  come to it."
+  {:t t-steps :cover cover-steps :silence silence-steps :old-voice old-voice-steps})
+
 (defn- acts-of
-  "`n` acts or a few more: each step gives one act or several in a row."
+  "`n` acts or a few more: each step gives one act or several in a row. What
+  is in the row is a function of the line and the act's number, and gives an
+  act, or more such functions, or nothing."
   [r line n steps weights]
   (loop [line line k (inc (count (:sent line))) queue [] guard 0]
     (if (or (and (< n k) (empty? queue)) (< (* 20 n) guard))
       (:sent line)
       (if-let [[f & more] (seq queue)]
         (let [line (update line :clock + (g/between r 0 3))
-              a (f line k)
-              bad (when (g/chance r (:flaws line 0.18)) (flaw r line a))
-              line' (update (if (or bad (= :again (:drawn a))) line (after line a)) :sent conj (dissoc (or bad a) :drawn))]
-          (recur line' (inc k) (vec more) (inc guard)))
+              a (f line k)]
+          (if-not (map? a)
+            (recur line k (into (vec a) more) (inc guard))
+            (let [bad (when (g/chance r (:flaws line 0.18)) (flaw r line a))
+                  line' (update (if (or bad (= :again (:drawn a))) line (after line a)) :sent conj (dissoc (or bad a) :drawn))]
+              (recur line' (inc k) (vec more) (inc guard)))))
         (let [kind (g/weighted r weights)
-              fs (case kind
-                   :t (t-steps r line k)
+              fs (if-let [plan (get plans kind)]
+                   (plan r line k)
                    (when-let [a ((get steps kind) r line k)]
                      [(fn [line _] (cond-> (assoc-in a [:stamp :time] (:clock line)) (= :again kind) (assoc :drawn :again)))]))]
           (recur line k (vec fs) (inc guard)))))))
@@ -408,6 +564,17 @@
 
 (def ^:private key-numbers {:person.1 11 :person.2 12 :person.3 13 :person.4 14})
 
+(defn- with-voice-settings
+  "The items of a lane with law 53's settings in each owner state, and in
+  each that a voice names."
+  [items settings]
+  (let [in-body (fn [b] (if (= :owners (first b)) (update b 1 assoc :voice settings) b))]
+    (mapv (fn [it]
+            (if (= :names (first (:payload it)))
+              (update-in it [:payload 1 :starts] (fn [ss] (mapv #(update % :payload in-body) ss)))
+              (update-in it [:payload 1] in-body)))
+          items)))
+
 (defn- lane-history [r i]
   (let [persons (vec (take (g/between r 2 4) (g/shuffle-with r [1 2 3 4])))
         parties (into (mapv t/person persons) [:agent.9])
@@ -423,6 +590,7 @@
                             (assoc it :holder :everyone)
                             :else it))
                     (:items st))
+        items (cond-> items (g/chance r 0.4) (with-voice-settings (some-voice-settings r)))
         st (g/end-some r (assoc st :items items) 0.08)
         pols (policies r persons)
         lane (g/between r 0 2)
@@ -431,7 +599,7 @@
                     :challenged (set (map #(second (second (:payload %))) (filter #(= :challenge (:kind %)) items))))]
     (cond-> {:name (str "s" i) :items items :ended (:ended st) :reached (g/clocks r items) :policies pols
              :acts (acts-of r line (g/between r 8 14) steps
-                            {:row 5 :right 4 :away 3 :t 4 :mark 4 :limit 2 :empty 1 :again 2})
+                            {:row 5 :right 4 :away 3 :t 4 :mark 4 :limit 2 :empty 1 :again 2 :cover 4 :silence 4 :old-voice 3})
              :record [] :questions [["run" "run"]]}
       ;; the line says which lane it is where its ids hold one
       (pos? lane) (assoc :line (str "lane" lane)))))
@@ -494,7 +662,7 @@
                      acts)]
     {:name (str "b" i) :line "base" :items [] :ended [] :reached [] :policies []
      :acts (acts-of r line (+ 4 (g/between r 6 14)) steps
-                    {:t 7 :key 6 :maker 4 :agent 3 :hand 4 :row 2 :right 1 :limit 1 :mark 1 :away 1 :empty 1 :again 1})
+                    {:t 7 :key 6 :maker 4 :agent 3 :hand 4 :row 2 :right 1 :limit 1 :mark 1 :away 1 :empty 1 :again 1 :cover 1 :old-voice 1})
      :record [] :questions [["run" "run"]]}))
 
 (defn cases
