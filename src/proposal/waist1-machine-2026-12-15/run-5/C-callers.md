@@ -1,6 +1,6 @@
 Written on 16 December 2026, and made ready the same day after sitting 3 (`R5/sitting-3-answers.md`); not started. The list of callers is to be held against the tree again on the day C1 starts.
 
-Model opus, effort xhigh. Two sessions, each fresh, each started by the launcher: `launch C1`, then `launch C2 --wait`. Each is sent `Read and execute src/proposal/waist1-machine-2026-12-15/run-5/C-callers.md, part C<n>`. C1 waits on builds A to G merged, with A2's two parts, and on `fix/auth-before-first-act` merged. C2 waits on run 5's part H3 (a commit on `path2/module` whose message begins `H3 done:`, per C1's report: runtime requires the read path and `:held`'s new form from H3, not only H2) and on C1.
+Model opus, effort xhigh. Started by the launcher (`launch C1`, `launch C1b`, then `launch C2 --wait`). C1 waits on builds A to G merged, with A2's two parts, and on `fix/auth-before-first-act` merged. C1b (`R5/C1b-callers-mend.md`) fixes H3-independent RC1 breaks + the complete wire DoS guard on `path2/callers`. C2 waits on `C1b done:` on `path2/callers` AND on the post-review store mend (`H4 done:` on `path2/module`, after H3 + RH2 + RH3).
 
 # C · The runtime, the wire, the command line and Auth on the new act
 
@@ -75,41 +75,24 @@ Of 16 December, sitting 3 (`R5/sitting-3-answers.md`, answer B and
 - Auth keeps picks where it kept a lane's and a making act's UUIDs.
 - The pure proofs of the runtime, the wire and Auth pass.
 
-**C2, what needs the module (and C1's catches in `R5/callers-report.md`).**
-- **Loading H's store without merging:** `/mnt/data/projects/Softland-path2-module` is among your read directories (read-only; do NOT edit it). Because `path2/callers` branched from `path2/store` before H1–H3, run `:runtime` (and `:wire`/`:command` when needed) with `-Sdeps` replacing `"src-store"` with `"/mnt/data/projects/Softland-path2-module/src-store"` so H3's real store module and read path replace the stale `src-store` on this branch without merging:
+**C2, what needs the module (and the H3-dependent catches from `R5/callers-report.md`, `RC1`, and `H3`'s section of `R4/builds/H-report.md`).**
+*(Note: Wire DoS, `write e k nil`, `send-file!` journal, `send-her-making`, `send-all-now`, and Auth `module_harness.clj` arity are owned by `C1b` — do not duplicate; verify they remain green.)*
+- **Loading H's store without merging:** `/mnt/data/projects/Softland-path2-module` is among your read directories (read-only; do NOT edit it). Because `path2/callers` branched from `path2/store` before H1–H4, run `:runtime` (and `:wire`/`:command` when needed) with `-Sdeps` replacing `"src-store"` with `"/mnt/data/projects/Softland-path2-module/src-store"` so H4's real store module and read path replace the stale `src-store` on this branch without merging:
   `clojure -Sdeps '{:aliases {:runtime {:replace-paths ["/mnt/data/projects/Softland-path2-module/src-store" "src-auth" "src-wire" "src-runtime" "src-command" "test-wire" "test-runtime"] :replace-deps {org.clojure/clojure {:mvn/version "1.12.4"} com.rpl/rama {:mvn/version "1.6.0"} missionary/missionary {:mvn/version "b.46"} ring/ring-core {:mvn/version "1.11.0"} ring/ring-jetty-adapter {:mvn/version "1.11.0"} org.clojure/data.json {:mvn/version "2.4.0"}} :jvm-opts ["-Xss16m" "-Xmx4g"]}}}' -M:runtime …`
-- **Wire DoS neighbour of S-1 (C1's catch):** In `src-wire/softland/wire/frame.clj`, refuse integer tokens exceeding the door's `:number-bits` ceiling (256 bits) and refuse ratio tokens (`a/b`) during the single token scan before EDN reading (C1 measured 15–50 s per signed-in frame of 65k-digit integers or 32k/32k ratios). Show red first (timed), then under 10 ms warm; no store change needed.
-- `door/open` is given the function the module's query gives; an
-  answer is asked by lane and act id.
-- Read `:held` in H3's actual form in `http.clj` and the command line,
-  removing C1's temporary dual reading.
-- Wire pacing callers (`door/pacing/room-under`) against the base's
-  policy, and resolve C1's Law 60 / Law 55 findings (agent ids from
-  `ids/agent-id person pick`, `whose-agent` and base
-  `:softland.store/right-to-make-lanes` lend for an agent's `lane new`,
-  or document any remaining Auth/UI call for Sid if blocked).
-- Each send carries its sign-in outcome: who signed in, the id of the
-  sign-in way's piece of the policy, and when.
-- `setup` makes the first owner's person id and her keys, and sends
-  the base's first acts as road (b) has them, each with the deploy
-  stamp. Sent again after a crash, each is the same act (the same
-  pick). **Owner key handling (Sid locked, 17 December):** write the
-  active private key only to an explicit path (`--key-out`, e.g. a
-  `root`-owned `chmod 600` path or offline USB, never a default path
-  readable by `sid`-user AI agents, never in git, never in Softland,
-  never in logs or CLI arguments), and output the spare key once for
-  offline paper/USB storage.
-- **B8 (`run end`, Sid locked, 17 December):** `run end` also sends an
-  end-permission act in the store for what was lent to that run (so
-  Law 25 ends anything the run sub-lent) alongside closing the session
-  in Auth. If the command line does not yet record the run's lend ids,
-  keep the minimal tracking needed in the command's local state (or
-  note any gap in `callers-report.md`).
-- `serve` gives nobody but her a way in while the base has no owner or
-  no sign-in way.
-- `runtime/pure-proof` passes directly against H3's real `src-store`
-  (no scratch stand-ins), and the cluster proofs pass, each behind the
-  one lock.
+- `door/open` is given the function `door-reads/base-point-reader` gives (or `door-read` directly); an answer is asked by lane and act id.
+- **H3 read path migration & CLI catches (`RC1` + `H3` report "For C2"):**
+  - Migrate all runtime/CLI queries to H3's form (`{:through [[lane part]]}` — part always named; `{:asks [:lane] :lane ids/base-lane}` in `sign-in/born?`; `{:asks [:held who] :lane l :asker …}`; remove stale `:stores-own-facts`, `:with`, `:from-lane`, `:points-at`, and `first-act` requires).
+  - Read `:held` in H3's actual form (`{:id :kind :holder :part :see :write :give :exact :weight}`) in `http.clj` (`rights-of`) and `command/main.clj` (`allowing`, `stands-on-for`), removing C1's temporary dual reading, fixing `(contains? allows right)` false positives on `false`, and filtering `stands-on-for` by `--part` (`:part` / ownership covers all parts).
+  - Fix `give!` (`command/main.clj:688-715`) to require `:give` in `needs` when passing to another person or another person's agent (Laws 24, 60) and to return `:permission (ids/item-id act-id 0)` (needed for scripts and B8 `run end`).
+  - Fix `based-on-of` (`raised`, `command/main.clj:618-627`) for R2 opaque UUID row IDs (and update `command_pure_proof.clj`'s mock away from old `[[lane uuid] 0]`; align with whatever `:act` / `:based-on` read H4 lands).
+  - Thread `--part` into read commands (`read`, `entity`, `raised`, `watch`) and `sign-in/name-of` (Law 34), and make `seam/ownership-of` read live ownership instead of hardcoding birth ownership (`item-id 1`) if a person's ownership was replaced.
+- **Auth `:own-lane-pick` unbricking (Sid locked, 17 December):** Today `RootEntered` freezes `:own-lane-pick` forever on first `enter`, so if `her-making` is refused once (Law 54), the account is permanently bricked. Keep the same pick while `:own-lane-made?` is `false` on crash, timeout, or `:waits` (preserving idempotent retries), **but allow Auth to rotate `:own-lane-pick` while `:own-lane-made?` is still `false` when `her-making` returns a definitive gate `:refused`**, and freeze it permanently once `own-lane-made` succeeds. Prove red then green.
+- **`:signed-in` verifier context (Laws 30–31, `RC1` #5.3):** Pass verifier/caller context (not bare `who`) into `:signed-in`, so multi-verifier provenance is preserved and `send-her-making` / `send-now` cannot forge outcomes from `who` alone. Do not silently swallow `Throwable` in `outcome-of`. Each send carries its sign-in outcome: who signed in, the id of the sign-in way's piece of the policy, and when.
+- **Wire pacing & Law 60 / Law 55 (`RC1` #9.1):** Wire pacing callers (`door/pacing/room-under`) against the base's policy (`door-read`), update **both** `seam/make-agent-now` AND `sign-in/answer!` (`/yes` new-agent flow, `sign_in.clj:236`) to derive agent IDs via `ids/agent-id (person-party root) pick` keeping the UUID `pick` for `:softland.store/whose-agent` (Law 60), and wire `whose-agent` + base `:softland.store/right-to-make-lanes` lend for an agent's `lane new` (or document any remaining Auth/UI call for Sid if blocked).
+- `setup` makes the first owner's person id and her keys (active + spare), and sends the base's first acts as road (b) has them, each with the `:deploy` stamp (registering both the active key and the spare public key so Sid starts with a live backup key alongside the store's key-lockout guard). Sent again after a crash, each is the same act (the same pick). **Owner key handling (Sid locked, 17 December):** write the active private key only to an explicit path (`--key-out`, e.g. a `root`-owned `chmod 600` path or offline USB, never a default path readable by `sid`-user AI agents, never in git, never in Softland, never in logs or CLI arguments), and output the spare private key once for offline paper/USB storage.
+- **B8 (`run end`, Sid locked, 17 December):** `run end` also sends an end-permission act in the store for what was lent to that run (so Law 25 ends anything the run sub-lent) alongside closing the session in Auth. Keep minimal local tracking of run lend IDs in the command's local state (or note any gap in `callers-report.md`).
+- `serve` gives nobody but her a way in while the base has no owner or no sign-in way.
+- `runtime/pure-proof` passes directly against H4's real `src-store` (no scratch stand-ins), and the cluster proofs pass, each behind the one lock.
 
 ## What done is
 
@@ -121,7 +104,7 @@ Of 16 December, sitting 3 (`R5/sitting-3-answers.md`, answer B and
   1. No caller writes or reads an act id of the form before.
   2. The same act sent again after a crash of the command line gets
      the first answer.
-  3. The frame of S-1 (and in C2: oversized integer and ratio frames) is
+  3. The frame of S-1 (and C1b's oversized numeric, `#_`, ratio, and part-count frames) is
      refused in under 10 ms.
   4. No record of Auth holds a lane's id or an act's id that it did
      not make from a pick.

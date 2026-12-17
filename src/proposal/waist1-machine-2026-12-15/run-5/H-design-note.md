@@ -90,3 +90,44 @@ Kept whole in `R5/later.md`. From this design:
   the next list of fields;
 - a lane that chooses its speed (section 1);
 - the readers' copy of the base (above).
+
+## Addendum of 17 December 2026 (Sid's answers after H2 and RH1/RC1)
+
+Approved by Sid ("Yes to all", 17 December 2026). Stands where it differs
+from `R4/H-design.md` or earlier notes:
+
+- **Waiting in the lane in place of failing a batch (section 5.1).** An act
+  whose base point has not reached its task yet (or whose rules edition is
+  not held) is parked in a durable per-lane waiting run
+  (`$$streaming-waiting` / `$$streaming-waiting-lanes`, 15 tables in all) and
+  drained in order on a tick (`module/waiting.clj`). Forced by Rama 1.6.0
+  (throws end the worker after 3 retries; non-throw stream batch fails run
+  acts out of order). Sentence 3 of brief H reads "waits in its lane" in
+  place of "is failed".
+- **Gate ceilings (section 7).**
+  - `:reads` of one act: raised from `1,024` to **`8,192`** (lets an act
+    count up to 1,023 voices; heaviest act ~0.91 s against 3 s limit).
+  - `:policy-list`: **`256`** (new ceiling on live sign-in ways, one
+    person's live keys, one agent's live records, one holder's rights to make
+    lanes — copied whole to all 32 tasks on change).
+  - `persons-of-a-cell`: **`256`** (new ceiling on distinct writers tracked
+    in one un-replaced cell's `:held` map; conservative overcount beyond 256).
+  - `:chain-ceiling` (longest chain of lends): restored to **`16`** in code
+    (policy default stays **`8`**), matching section 7, instead of H2's `8`.
+- **Base key-lockout guard.** Refuse any key revocation in the base that
+  leaves the base's current owners who hold a live key with total weight
+  `< T`. Held in edition 1's `deployed` inputs (off in `as-the-lean`, so
+  Sentence 15 stays at 0 diffs against Lean edition 3), and carried into
+  Lean edition 4 (`R5/later.md`).
+- **Pre-vault "has signed in" rule (laws 16, 55).** Until the email vault is
+  built, a sender whose act just passed `signed-in?` through a live sign-in
+  way counts as signed-in for seating herself and making her own lane (same
+  as `c-judge` already holds for a person's first key), and the first
+  owner's deploy key marks `[:policy [:came-in first-owner]]` so she counts
+  as signed-in immediately after deploy. Seating another keyless person
+  still waits on the email vault.
+- **Form faults at the door (RH1 #9).** Accepted as declared for Act 1:
+  door-refused form faults (including the two lend-to-`:system` cases) hold
+  no id in `:ids`, and write content-hashed rows to `[:refused-unheld]`.
+  `answer-by-act-id` always prioritizes `:ids` over `:form`.
+
