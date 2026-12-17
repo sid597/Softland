@@ -153,15 +153,26 @@
       {:root (:holder it) :depth 0})))
 
 (defn- b-right
-  "A right in the form B reads a narrowing's: see, write, a set to give."
+  "A right in the form B reads a narrowing's: its part, the one exact act it
+  covers where it covers one (law 29), see, write, a set to give."
   [r]
-  {:part (:part r) :see (boolean (:see r)) :write (boolean (:write r))
-   :give (if (:give r) #{:see :write :give} #{})})
+  (cond-> {:part (:part r) :see (boolean (:see r)) :write (boolean (:write r))
+           :give (if (:give r) #{:see :write :give} #{})}
+    (:exact r) (assoc :exact (:exact r))))
 
 (defn- narrower
-  "What two narrowings of one permission leave: what both do (law 26)."
+  "What is left of the right `r1` once it is narrowed to `r2` (laws 25, 26;
+  the machine's `Right.meet`): the narrower of the two covers, and each right
+  that both have. Two covers that do not meet, two parts or two exact acts,
+  leave the cover of `r1` with no right, and no narrowing after it gives one
+  back."
   [r1 r2]
-  (merge-with (fn [x y] (if (set? x) (set/intersection x y) (and x y))) r1 r2))
+  (let [[one two] [(:exact r1) (:exact r2)]]
+    (if (or (not= (:part r1) (:part r2)) (and one two (not= one two)))
+      (assoc r1 :see false :write false :give #{})
+      (cond-> {:part (:part r1) :see (and (:see r1) (:see r2)) :write (and (:write r1) (:write r2))
+               :give (set/intersection (:give r1) (:give r2))}
+        (or one two) (assoc :exact (or one two))))))
 
 (defn- num-of [it] (let [[pk [k n]] (:payload it)] (when (and (= :body pk) (= :num k)) n)))
 
@@ -424,13 +435,16 @@
       (for [pl (distinct (map :place (rows-into-parts started)))] [:entry lane [:count pl] (at-of have pl)])
       (count-writes lane position effects have)
       (clock-writes lane position effects have)
-      ;; a permission's narrowings, as the right that is left (law 26)
-      (for [it started :when (= :narrowing (:kind it))
-            :let [prev (get have [:entry [:narrowed (:src it)]])
-                  r (second (second (:payload it)))]]
-        [:entry lane [:narrowed (:src it)]
+      ;; a permission's narrowings, as the right that is left (law 26): each
+      ;; narrows what those before it left, the first what the permission says,
+      ;; and those of one act go in their order
+      (for [[of its] (group-by :src (filter #(= :narrowing (:kind %)) started))
+            :let [from (or (:right (get have [:entry [:narrowed of]]))
+                           (some-> (right-in (get have [:entry [:started of]])) b-right))
+                  it (last its)]]
+        [:entry lane [:narrowed of]
          {:id (:id it) :holder (:holder it) :place (:place it)
-          :right (if prev (narrower (:right prev) (b-right r)) (b-right r))}])
+          :right (reduce narrower (concat (when from [from]) (map (comp b-right right-in) its)))}])
       (cell-writes lane started have)
       ;; the base's policy, by its pieces (the base's gate only)
       (when (:base? effects) (policy-writes lane started ends have))

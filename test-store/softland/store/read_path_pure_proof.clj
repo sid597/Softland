@@ -463,6 +463,20 @@
          (= (set askers) (see (given :anyone)))
          (= (disj (set askers) :not-signed-in) (see (given :anyone-signed-in))))))
 
+(defn s29-one-exact-act
+  "A permission on one exact act is no see of its part, and one narrowed to it
+  is none either, whatever it is narrowed to after that."
+  []
+  (let [pl hand/part-a
+        p3 (hand/person 3)
+        exact {:covers [:exact (second pl) (apply str (repeat 64 "a"))] :see true :write true :give false}
+        narrow (fn [pick of to] (hand/act owner (:lane lane) pick pl {:stands-on [(:own lane)] :facts [{:softland.store/narrowing {:of of :to to}}]}))
+        g (hand/item (:give acts-of-three) 0)
+        sees? (fn [& acts] (contains? (:sees (asked (run start (cons (:give acts-of-three) acts)) {:ask :sees :askers [p3] :part (second pl)})) p3))]
+    (and (sees?) (sees? (narrow :n1 g (hand/right pl true false false)))
+         (not (sees? (narrow :n1 g exact)))
+         (not (sees? (narrow :n1 g exact) (narrow :n2 g (hand/right pl true false false)))))))
+
 (defn s-too-many-is-said
   "Where more permissions stand in a run than a read looks at, and none that it
   looked at lets her see, it says so and does not say that she may not."
@@ -568,6 +582,8 @@
     #(with-redefs [softland.store.gate.stands/sees-item? (constantly true)] (s28-what-she-holds))]
    ["24. What is given to anyone reaches one who has not signed in; what is given to anyone signed in reaches only those who have." s-everyone
     #(with-redefs [sight/line-for (fn [have _] (softland.store.gate.join/view have))] (s-everyone))]
+   ["29. A permission narrowed to one exact act no longer shows its part, whatever it is narrowed to after that." s29-one-exact-act
+    #(with-redefs [seam/b-right (let [f @#'seam/b-right] (fn [r] (dissoc (f r) :exact)))] (s29-one-exact-act))]
    ["A read that stops at its bound on permissions says so, and does not say that she may not see; and one asker's many permissions do not make another's check dear." s-too-many-is-said
     #(with-redefs [sight/permissions-read 400] (with-redefs [seam/ceilings (assoc seam/ceilings :run-entries 1000)] (s-too-many-is-said)))]
    ["14. A fold of the index that throws refuses no act; the part is marked, and a read says so." s14-a-fold-that-throws

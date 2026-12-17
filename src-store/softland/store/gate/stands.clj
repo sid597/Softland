@@ -112,9 +112,9 @@
   {:see true :write true :give #{:see :write :give}})
 
 (defn- rights
-  "The rights an item says. `:exact` in `:holds`, when there, is the one
-  exact act of its part that the right covers (law 29); with none it covers
-  the part."
+  "The rights an item says. `:part` in `:holds` is the part they are on, and
+  `:exact`, when there, the one exact act of it that the right covers (law
+  29); with none it covers the part."
   [it]
   (if (= :ownership (:kind it))
     all-rights
@@ -123,6 +123,7 @@
       (cond-> {:see   (true? (:see h))
                :write (true? (:write h))
                :give  (if (coll? g) (set (filter #{:see :write :give} g)) #{})}
+        (some? (:part h)) (assoc :part (:part h))
         (some? (:exact h)) (assoc :exact (:exact h))))))
 
 (defn- covers-within?
@@ -140,15 +141,19 @@
        (covers-within? r s)))
 
 (defn- meet-rights
-  "The lower of two rights on one part (laws 25, 26): the narrower cover,
-  and of each right the lower. Where the covers do not meet, nothing is
-  left."
+  "The lower of two rights (laws 25, 26; the core's `Right.meet`): the
+  narrower cover, and of each right the lower. Where the covers do not meet,
+  two parts or two exact acts, nothing is left, and `r` keeps its cover. A
+  right that names no part is on the part of the other."
   [r s]
-  (let [c (cond (covers-within? r s) (:exact r) (covers-within? s r) (:exact s) :else ::none)]
+  (let [part (if (some? (:part r)) (:part r) (:part s))
+        apart? (and (some? (:part s)) (not= part (:part s)))
+        c (cond apart? ::none (covers-within? r s) (:exact r) (covers-within? s r) (:exact s) :else ::none)]
     (if (= ::none c)
       (assoc r :see false :write false :give #{})
       (cond-> {:see (and (:see r) (:see s)) :write (and (:write r) (:write s))
                :give (set/intersection (:give r) (:give s))}
+        (some? part) (assoc :part part)
         (some? c) (assoc :exact c)))))
 
 (defn- sees-part?

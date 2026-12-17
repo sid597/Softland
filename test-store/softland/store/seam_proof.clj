@@ -313,6 +313,44 @@
         taken [:judged :taken] backed [:judged [:refused :backed]]]
     (and (= [taken taken] before) (= [taken taken taken backed] after) (= [taken taken taken backed] gone))))
 
+(defn- as-narrowed
+  "Person 1 narrows what person 2 holds on the part, by one act for each
+  list of covers with the rights `{:see :write}`; then person 2 writes the
+  rows `row-act` makes of `picks`. The answers to the rows."
+  [narrowings picks]
+  (let [act (fn [pick its] (thing {:who p1 :pick [:narrow pick] :place part :stands-on [o1]
+                                   :facts (mapv (fn [[covers rights]] {:softland.store/narrowing {:of g2 :to (merge {:covers covers :see true :write true :give false} rights)}}) its)}))
+        row (fn [pick] (assoc-in (row-act pick) [:facts 0 :v] (str pick)))
+        [_ answers] (run-all (first-state nil) (concat (map-indexed act narrowings) (map row picks)))]
+    (assert (every? #{[:judged :taken]} (take (count narrowings) answers)))
+    (vec (drop (count narrowings) answers))))
+
+(defn- only-row [pick] [:exact (second part) (digest/content-hex (assoc-in (row-act pick) [:facts 0 :v] (str pick)))])
+(def ^:private taken [:judged :taken])
+(def ^:private not-backed [:judged [:refused :backed]])
+
+(defn s29-narrowed-to-one-act []
+  ;; narrowed to the act 1 it lets 1 through and not 2, and no narrowing after
+  ;; it, to the whole part or to the act 2, changes that for 2
+  (and (= [taken taken] (as-narrowed [] [2 1]))
+       (= [not-backed taken] (as-narrowed [[[(only-row 1) {}]]] [2 1]))
+       (= [not-backed taken] (as-narrowed [[[(only-row 1) {}]] [[part {}]]] [2 1]))
+       (= [not-backed taken] (as-narrowed [[[(only-row 1) {}] [part {}]]] [2 1]))
+       (= [not-backed not-backed] (as-narrowed [[[(only-row 1) {}]] [[(only-row 2) {}]] [[part {}]]] [2 1]))))
+
+(defn s26-another-part []
+  ;; narrowed to a part it is not on, it gives nothing, nor after a narrowing back
+  (let [elsewhere [:part (uuid-of :another-part)]]
+    (and (= [not-backed] (as-narrowed [[[elsewhere {}]]] [1]))
+         (= [not-backed] (as-narrowed [[[elsewhere {}]] [[part {}]]] [1])))))
+
+(defn s26-in-one-act []
+  ;; each narrowing of one act counts, in whatever order they are said
+  (let [none {:see false :write false}]
+    (and (= [taken] (as-narrowed [[[part {}] [part {}]]] [1]))
+         (= [not-backed] (as-narrowed [[[part none] [part {}]]] [1]))
+         (= [not-backed] (as-narrowed [[[part {}] [part none]]] [1])))))
+
 (defn s60-agents-records []
   ;; whose an agent is stays known while one record of it stands
   (let [lane ids/base-lane
@@ -465,6 +503,12 @@
     #(with-redefs [join/t-backed? (constantly true)] (s-policy-needs-T))]
    ["26. A narrowing only takes away, whatever is narrowed after it." s26-narrowed-stays
     #(with-redefs [seam/narrower (fn [r1 r2] (merge-with (fn [x y] (and x y)) r1 r2))] (s26-narrowed-stays))]
+   ["29. A permission narrowed to one exact act lets that act through and no other, whatever is narrowed after it or beside it." s29-narrowed-to-one-act
+    #(with-redefs [seam/b-right (let [f @#'seam/b-right] (fn [r] (dissoc (f r) :exact)))] (s29-narrowed-to-one-act))]
+   ["26. A permission narrowed to another part than its own gives nothing, and no narrowing after it gives it back." s26-another-part
+    #(with-redefs [seam/narrower (let [f @#'seam/narrower] (fn [r1 r2] (f r1 (assoc r2 :part (:part r1)))))] (s26-another-part))]
+   ["26. Of the narrowings of one permission in one act each counts." s26-in-one-act
+    #(with-redefs [seam/narrower (fn [_ r2] r2)] (s26-in-one-act))]
    ["60. Whose an agent is stays known while one record of it stands." s60-agents-records
     #(with-redefs [seam/policy-writes (let [f seam/policy-writes] (fn [lane started ends _] (f lane started ends {})))] (s60-agents-records))]
    ["An act that stands on a limit which another has replaced is refused." s-replaced-limit
