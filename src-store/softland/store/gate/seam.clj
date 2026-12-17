@@ -449,8 +449,10 @@
       ;; the base's policy, by its pieces (the base's gate only)
       (when (:base? effects) (policy-writes lane started ends have))
       ;; who has signed in, by the base's own record (laws 16, 30): a taken act
-      ;; of hers in her own record, through a way that lives
-      (when (and (:base? effects) (= [:rec sender] place-of-act) (some? way) (not= :deploy way))
+      ;; of hers in her own record, through a way that lives; or at deploy, when
+      ;; no way lives yet, the key of the base's first owner there
+      (when (and (:base? effects) (= [:rec sender] place-of-act) (some? way)
+                 (or (not= :deploy way) (some #(= :key (:kind %)) started)))
         (when (nil? (get have [:entry [:policy [:came-in sender]]])) [[:entry lane [:policy [:came-in sender]] true]]))))))
 
 (defn index-writes

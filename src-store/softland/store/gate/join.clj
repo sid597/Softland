@@ -50,13 +50,37 @@
   in the email vault. The vault is not built, so nothing writes one, and a
   store that asked for it alone could make no lane.
   `:her-own-record`: the base has taken an act of hers, in her own record,
-  that she sent through a live sign-in way; her first key is one."
+  that she sent through a live sign-in way; her first key is one, and so is
+  the key of the base's first owner at deploy.
+
+  `:chain-ceiling`: the longest chain of lends, whatever the base's policy
+  says (law 44). Where the policy says no number, `lends-by-default` is in
+  force.
+
+  Two rules are of the store alone (Sid, 17 December 2026), and the machine
+  has neither.
+  `:keep-base-signed-T?`: no act takes from the base the keys its owners need
+  to act at all. The base's fixed path is signed (law 32), so owners who hold
+  no key back nothing there. After an act that ends a key or states the
+  owners anew, the owners who still hold a live key weigh T or more together.
+  `:live-way-counts-as-signed-in?`: until the vault is built, a person who
+  came through a live sign-in way has signed in as far as her own act goes:
+  she may make a lane and be seated by it. Of another person whom an act
+  seats, the base's record is asked as before."
   {:act-size 3072
-   :signed-in-by #{:vault-entry :her-own-record}})
+   :signed-in-by #{:vault-entry :her-own-record}
+   :chain-ceiling 16
+   :keep-base-signed-T? true
+   :live-way-counts-as-signed-in? true})
 
 (def as-the-lean
-  "The inputs the machine has (`proofs/Machine/Core.lean`)."
-  {:act-size 16 :signed-in-by #{:vault-entry}})
+  "The inputs the machine has (`proofs/Machine/Core.lean`, `Table.v3`)."
+  {:act-size 16 :signed-in-by #{:vault-entry} :chain-ceiling 8
+   :keep-base-signed-T? false :live-way-counts-as-signed-in? false})
+
+(def lends-by-default
+  "The longest chain of lends where the base's policy says none (law 44)."
+  8)
 
 (defn- input [ctx k] (get (:inputs ctx deployed) k))
 
@@ -171,6 +195,17 @@
                                       (mapcat (fn [f] (when-not (act/row? f) ((juxt :holder :agent) (val (first f))))) (:facts act))
                                       (when base? (map :holder items))))))
 
+(defn- owners-after
+  "The owners, as `{:seats :T}`, that an act of the base leaves it, where the
+  act may take from them the keys they sign with: those it states anew, or
+  for an act that ends a key those of now. Nil for any other act, in a lane,
+  and where `:keep-base-signed-T?` is off."
+  [{:keys [act base?] :as ctx} have]
+  (when (and base? (input ctx :keep-base-signed-T?))
+    (or (last (payloads act :softland.store/owner-state))
+        (when (some #(= :key (:kind (have-item have %))) (:ends act))
+          (some->> (have-entry have [:owners]) (have-item have) :payload second second)))))
+
 (defn- limit-value [have place]
   (let [[pk [k n]] (:payload (some->> (have-entry have [:slot :limit place [0 0]]) (have-item have)))]
     (when (and (= :body pk) (= :num k)) n)))
@@ -180,7 +215,7 @@
   what has been read so far. An act that does not touch a matter does not
   pay for it: what only the base asks, only an agent, only an owner act,
   only where a limit is in force, is read only there."
-  [{:keys [act base?]} have]
+  [{:keys [act base?] :as ctx} have]
   (let [who (:who act)
         place (jf/core-place (:place act))
         part? (= :part (first (:place act)))
@@ -204,6 +239,7 @@
       (when opens? [(pol [:lanesbyright])])
       (for [p seated k [[:keys-of p] [:signed-in p] [:came-in p]]] (pol k))
       (when (at-keys? base? act) [(pol [:keys-of who])])
+      (for [p (map :person (:seats (owners-after ctx have)))] (pol [:keys-of p]))
       (for [p persons :when (or opens? (jf/agent? who))] (pol [:makers p]))
       (for [x agents k [[:agent x] [:makers x]]] (pol k))
       ;; a lend of a right to make lanes stands while the right it is lent from does
@@ -234,7 +270,7 @@
         by (input ctx :signed-in-by)]
     {:ways (vec (or (pv [:ways]) []))
      :keys (vec (for [p persons [kid _] (pv [:keys-of p])] [p kid]))
-     :maxlends (pv [:maxlends]) :cap (pv [:cap]) :lanesbyright (boolean (pv [:lanesbyright]))
+     :maxlends (pv [:maxlends]) :chain-ceiling (input ctx :chain-ceiling) :cap (pv [:cap]) :lanesbyright (boolean (pv [:lanesbyright]))
      :signedin (vec (filter #(or (and (by :vault-entry) (pv [:signed-in %]))
                                  (and (by :her-own-record) (pv [:came-in %])))
                             persons))
@@ -411,8 +447,8 @@
   [ctx have line a policy]
   (let [o (jf/c-opts policy (:base? ctx) (:started line))
         ;; laws 30, 56: she signed in through a live way to send this act, which
-        ;; is what a first key asks; law 16 asks of a new owner what the base's
-        ;; record says, the first owner at deploy apart
+        ;; is what a first key asks; law 16 asks of a new owner whether the
+        ;; policy has them signed in, the first owner at deploy apart
         o (if (or (some #(= :key (:kind %)) (:starts a)) (and (:deploy a) (signed-in? ctx have line policy a)))
             (update o :signed-in? (fn [f] (fn [x] (or (f x) (= x (:who a))))))
             o)
@@ -560,7 +596,8 @@
 (def ^:dynamic *outside* #{})
 
 (defn- b-opts [policy]
-  {:max-chain (:maxlends policy) :chain-ceiling 8 :one-owner-may {:give true :end-ordinary true}
+  {:max-chain (or (:maxlends policy) lends-by-default) :chain-ceiling (:chain-ceiling policy)
+   :one-owner-may {:give true :end-ordinary true}
    :outside *outside* :own-agent? (jf/own-agent? policy)})
 
 (defn- part-of [pl] (when (and (vector? pl) (= :part (first pl))) (second pl)))
@@ -760,6 +797,16 @@
          (or (< (count ws) 2) (every? #(< % T) ws))
          (apply distinct? (or (seq (map :person (:seats os))) [nil])))))
 
+(defn- locks-the-base?
+  "Whether the act leaves the base with owners who, of those that hold a
+  live key, weigh less than T together (`:keep-base-signed-T?`)."
+  [ctx have a]
+  (when-let [{:keys [seats T]} (owners-after ctx have)]
+    (let [ended (set (:ends a))
+          sets-one (set (keep #(when (= :key (:kind %)) (:holder %)) (:starts a)))
+          holds-a-key? (fn [p] (or (sets-one p) (some (complement ended) (keys (policy-value ctx have [:keys-of p])))))]
+      (< (transduce (comp (filter #(holds-a-key? (:person %))) (map :weight)) + 0 seats) T))))
+
 (defn code-refusal
   "The code's own refusers, the first of the refusers at every level, as the
   Lean's `refuser` asks them after Backed: the act's size with what it
@@ -770,7 +817,8 @@
   `code-fault` asks the second and third; the join holds the rest. With
   them, each rule of the act's form that the act breaks (`:broken`, the
   words of `softland.store.act/rules`): the door's own check, in the place
-  the Lean gives the code."
+  the Lean gives the code. Last, what the machine does not ask: the base
+  keeps the keys its owners need (`locks-the-base?`)."
   [ctx have line a policy dl da in]
   (let [states (keep #(when (= :ownerstate (:kind %)) (second (second (:payload %)))) (:starts a))
         base? (:base? ctx)]
@@ -788,7 +836,8 @@
                                 (or (not (or base? (some :signatures states)))
                                     (some #(= p (first %)) (:keys policy)))))))
                    (:starts a)))
-      :code)))
+      :code
+      (locks-the-base? ctx have a) :code)))
 
 (defn f-inputs
   "F's inputs. Its ceilings on bytes are off: brief A's check held the text
@@ -836,6 +885,15 @@
                                part (b-opts policy)))]
     (vec (distinct (concat by-c by-b)))))
 
+(defn- with-her-who-came
+  "The policy as this act finds it, with its sender among those who have
+  signed in, where she is a person who came through a way the policy holds
+  (`:live-way-counts-as-signed-in?`)."
+  [ctx policy {:keys [who way deploy]}]
+  (cond-> policy
+    (and (input ctx :live-way-counts-as-signed-in?) (jf/person? who) (not deploy) (some #{way} (:ways policy)))
+    (update :signedin conj who)))
+
 (defn judge
   "The verdict and effects of edition 1, in the Lean's order."
   [ctx have]
@@ -844,7 +902,7 @@
         a (jf/core-act arrived (:sent ctx) (:point ctx) #(have-item have %))
         persons (distinct (concat (persons-asked arrived (:base? ctx) have (:started line))
                                   (agents-asked arrived (:base? ctx) (:started line))))
-        policy (policy-of ctx have persons)
+        policy (with-her-who-came ctx (policy-of ctx have persons) a)
         ctx (assoc ctx :signed (delay (signature-holds? ctx have)))
         ctx (assoc ctx :voiced (delay (t-backed? ctx have line a policy)))
         dl (jf/d-line line)

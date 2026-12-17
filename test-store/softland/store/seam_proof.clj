@@ -1,7 +1,8 @@
 (ns softland.store.seam-proof
   "The seam and the join of brief H, part H1, pure, on the record in
   memory: the frame's sentences, the four of `R5/faults-before-act-1.md`,
-  and what the code's folds and the join hold of laws 21, 26, 49, 52 and 60.
+  what the code's folds and the join hold of laws 21, 26, 29, 44, 49, 52 and
+  60, and the two rules that the store adds to the laws (`join/deployed`).
   Each sentence is run as built, then once with its rule broken (a
   `with-redefs` of the one function that holds it), and must fail there.
 
@@ -440,9 +441,122 @@
         beside (mem/run-of once (:lane l) [:refused-unheld])]
     (and (= once twice) (= 2 (count beside)) (= 2 (mem/line-length once (:lane l))))))
 
+(defn- gate-with
+  "A gate of edition 1 with some of its inputs set otherwise."
+  [base? inputs]
+  {:base? base? :editions {1 (join/edition-of (merge join/deployed inputs))}})
+
+(defn- seats-another
+  "What a person's lane answers when she, its one owner, seats another."
+  [record gate n q]
+  (let [l (hand/lane n [:seats q])
+        new (hand/item (hand/act (:who l) (:lane l) :second [:fixed-path]) 0)
+        acts (hand/owners-act l :second [:fixed-path]
+                              [{:softland.store/ownership {:person (hand/person q)}}
+                               (hand/owner-state [[(:own l) (:who l) 1] [new (hand/person q) 1]] 2)])
+        out (map :answer (second (answers record gate (apply hand/her (:make l) acts))))]
+    (assert (= [taken taken] (take 2 out)))
+    (last out)))
+
 (defn s16-signed-in [gate]
-  (let [make #(peek (second (answers (no-lane-yet) gate (hand/her (:make (hand/lane % :signed-in))))))]
-    (and (= [:judged :taken] (:answer (make 2))) (= [:judged [:refused :code]] (:answer (make 7))))))
+  ;; persons 2 and 3 have sent their first keys into their own records; 7 sent nothing
+  (and (= taken (seats-another (no-lane-yet) gate 2 3))
+       (= [:judged [:refused :code]] (seats-another (no-lane-yet) gate 2 7))))
+
+(defn- deployed-now
+  "The lanes' record right after the base's first acts (road (b)): nobody has
+  come through a way yet."
+  []
+  (assoc mem/empty-record :copy (:copy (first (answers mem/empty-record base-gate hand/first-acts)))))
+
+(defn- makes [record gate n] (:answer (peek (second (answers record gate (hand/her (:make (hand/lane n :first))))))))
+
+(defn s16-the-way-she-came [gate]
+  ;; right after the deploy its first owner makes a lane, and so does person 3,
+  ;; who has no key and of whom the base holds nothing
+  (and (= taken (makes (deployed-now) gate 1))
+       (= taken (makes (deployed-now) gate 3))))
+
+(defn s16-of-herself-alone []
+  ;; person 1 may not seat person 4, of whom the base holds nothing
+  (= [:judged [:refused :code]] (seats-another (deployed-now) lanes-gate 1 4)))
+
+(defn s16-the-deploy-key []
+  ;; by the base's record alone: the first owner's key at deploy is in it, and
+  ;; nothing of person 3
+  (let [gate (gate-with false {:live-way-counts-as-signed-in? false})]
+    (and (= taken (makes (deployed-now) gate 1))
+         (= [:judged [:refused :code]] (makes (deployed-now) gate 3)))))
+
+;; the base keeps the keys its owners sign with
+
+(defn- ends-her-key [n key-item signer]
+  (hand/signed (hand/act (hand/person n) hand/base [:ends key-item] [:person (hand/person n)] {:ends [key-item]})
+               (if (= :first signer) (hand/key-of n) signer) (if (= :first signer) n [:spare n])))
+
+(defn s-the-one-owner-keeps-a-key [gate]
+  (let [spare (hand/another-key 1 [:spare 1])
+        say (fn [& acts] (mapv :answer (second (answers @a-base gate (apply hand/her acts)))))]
+    (and (= [[:judged [:refused :code]]] (say (ends-her-key 1 (hand/key-of 1) :first)))
+         ;; with a second key she may end the first, and then not the second
+         (= [taken taken [:judged [:refused :code]]]
+            (say spare (ends-her-key 1 (hand/key-of 1) :first) (ends-her-key 1 (hand/item spare 0) (hand/item spare 0))))
+         ;; who is no owner may end her only key
+         (= [taken] (say (ends-her-key 2 (hand/key-of 2) :first))))))
+
+(defn- three-owners
+  "Persons 1, 2 and 3 as the base's owners, each of weight 1, T 2: the acts
+  that seat them, their ownerships by person, and the function of what two of
+  them send to remove the third."
+  []
+  (let [who hand/first-owner
+        shape (hand/act who hand/base :three [:fixed-path])
+        own {1 hand/base-own 2 (hand/item shape 0) 3 (hand/item shape 1)}
+        state (fn [ns] (hand/owner-state (mapv (fn [n] [(own n) (hand/person n) 1]) ns) 2 {:signatures true}))
+        seat (assoc shape :facts [{:softland.store/ownership {:person p2}} {:softland.store/ownership {:person (hand/person 3)}} (state [1 2 3])])
+        v (hand/voice who :three-voice seat hand/base-own hand/base-state)
+        of-three (hand/item seat 2)]
+    {:seated [(hand/by-base-owner v) (hand/by-base-owner (hand/stands seat hand/base-state (hand/item v 0)))]
+     :remove (fn [gone by]
+               (let [a (hand/act who hand/base [:remove gone] [:fixed-path] {:facts [(state (remove #{gone} [1 2 3]))] :ends [(own gone)]})
+                     voices (mapv (fn [n] (hand/by n (hand/voice (hand/person n) [:voice-to-remove gone] a (own n) of-three))) by)]
+                 (conj voices (hand/by-base-owner (apply hand/stands a of-three (map #(hand/item % 0) voices))))))}))
+
+(defn s-T-of-the-owners-keep-keys [gate]
+  ;; person 3 ends their only key: 1 and 2 still weigh T. Then 1 and 2 may not
+  ;; remove 1, for of 2 and 3 only 2 could sign; they may remove 3
+  (let [{:keys [seated remove]} (three-owners)
+        say (fn [& acts] (mapv :answer (second (answers @a-base gate (apply hand/her (concat seated acts))))))
+        gone (ends-her-key 3 (hand/key-of 3) :first)]
+    (and (= [taken taken taken taken taken [:judged [:refused :code]]] (apply say gone (remove 1 [1 2])))
+         (= (repeat 6 taken) (apply say gone (remove 3 [1 2])))
+         ;; while all three hold keys, 1 may go; and of T's two keys neither may
+         (= (repeat 5 taken) (apply say (remove 1 [1 2])))
+         (= [taken taken taken [:judged [:refused :code]]] (say gone (ends-her-key 2 (hand/key-of 2) :first))))))
+
+(defn s44-chain-of-lends
+  "How many lends in a row a lane takes under the number of the base's
+  policy, none when it is nil, and the answer to the next, and to a row
+  written on the last."
+  [gate at-most]
+  (let [base (first (answers @a-base base-gate (apply hand/her (when at-most (hand/policy-acts :chain [(hand/piece :longest-chain-of-lends at-most)])))))
+        l (hand/lane 2 :chain)
+        lend (fn [[from-who from] i]
+               (let [to (if (even? i) (hand/person 3) (:who l))]
+                 (hand/act from-who (:lane l) [:lend i] hand/part-a {:stands-on [from] :facts [(hand/lent to from (hand/right hand/part-a true true true))]})))
+        lends (loop [i 0 from [(:who l) (:own l)] out []]
+                (if (= i 20) out (let [a (lend from i)] (recur (inc i) [(if (even? i) (hand/person 3) (:who l)) (hand/item a 0)] (conj out a)))))
+        [rec out] (answers (assoc mem/empty-record :copy (:copy base)) gate (apply hand/her (:make l) lends))
+        n (count (take-while #{taken} (map :answer (rest out))))
+        on-the-last (hand/act (if (odd? n) (hand/person 3) (:who l)) (:lane l) :on-the-last hand/part-a
+                              {:stands-on [(hand/item (nth lends (dec n)) 0)] :facts [(hand/row 1 :t "x")]})]
+    [n (:answer (nth out (inc n))) (:answer (peek (second (answers rec gate (hand/her on-the-last)))))]))
+
+(defn s44-the-ceiling [gate]
+  (and (= [8 not-backed taken] (s44-chain-of-lends gate nil))
+       (= [10 not-backed taken] (s44-chain-of-lends gate 10))
+       (= [16 not-backed taken] (s44-chain-of-lends gate 16))
+       (= [16 not-backed taken] (s44-chain-of-lends gate 17))))
 
 (defn s-a-throw []
   (let [l (hand/lane 2 :throws)
@@ -540,8 +654,6 @@
     #(with-redefs [seam/narrower (let [f @#'seam/narrower] (fn [r1 r2] (f r1 (assoc r2 :part (:part r1)))))] (s26-another-part))]
    ["26. Of the narrowings of one permission in one act each counts." s26-in-one-act
     #(with-redefs [seam/narrower (fn [_ r2] r2)] (s26-in-one-act))]
-   ["49. Of a thing that breaks a rule of the form and has a value over its bound, the bound is said, and no digest is made of it." s49-the-bound-is-said
-    #(with-redefs [seam/arrive declaration/check] (s49-the-bound-is-said))]
    ["60. Whose an agent is stays known while one record of it stands." s60-agents-records
     #(with-redefs [seam/policy-writes (let [f seam/policy-writes] (fn [lane started ends _] (f lane started ends {})))] (s60-agents-records))]
    ["An act that stands on a limit which another has replaced is refused." s-replaced-limit
@@ -553,8 +665,25 @@
     #(with-redefs [seam/over-long-list? (constantly false)] (s49-policy-list))]
    ["4. A thing that holds no id, run again after its row was written, gives the same row and moves no position." s4-unheld-run-again
     #(with-redefs [seam/number-of-a-row (let [n (atom 0)] (fn [_] (swap! n inc)))] (s4-unheld-run-again))]
-   ["16. Who has sent an act into her own record in the base through a live way has signed in, and may make a lane; another may not." #(s16-signed-in lanes-gate)
-    #(s16-signed-in {:base? false :editions {1 (join/edition-of (assoc join/deployed :signed-in-by #{:vault-entry}))}})]
+   ["16. Who has sent an act into her own record in the base through a live way has signed in, and may be seated by another; of whom the base holds nothing may not." #(s16-signed-in lanes-gate)
+    #(s16-signed-in (gate-with false {:signed-in-by #{:vault-entry}}))]
+   ["16. Until the vault is built, a person who comes through a live way may make a lane at once, with no key and no record in the base (the store's own rule, Sid, 17 December 2026)." #(s16-the-way-she-came lanes-gate)
+    #(s16-the-way-she-came (gate-with false {:live-way-counts-as-signed-in? false}))]
+   ["16. The way she came through says it of her alone: she may not seat another of whom the base holds nothing." s16-of-herself-alone
+    #(with-redefs [join/with-her-who-came (fn [_ policy _] (update policy :signedin into (map hand/person (range 1 9))))] (s16-of-herself-alone))]
+   ["16. The base's first owner has signed in by the key that they set at deploy." s16-the-deploy-key
+    #(with-redefs [seam/writes (let [f seam/writes]
+                                 (fn [lane position point effects have]
+                                   (f lane position point (cond-> effects (= :deploy (:way effects)) (dissoc :way)) have)))]
+       (s16-the-deploy-key))]
+   ["The base's one owner may not end their last key (the store's own rule, Sid, 17 December 2026)." #(s-the-one-owner-keeps-a-key base-gate)
+    #(s-the-one-owner-keeps-a-key (gate-with true {:keep-base-signed-T? false}))]
+   ["No act leaves the base with owners of whom those that hold a key weigh less than T, whether it ends a key or removes an owner (the same rule)." #(s-T-of-the-owners-keep-keys base-gate)
+    #(s-T-of-the-owners-keep-keys (gate-with true {:keep-base-signed-T? false}))]
+   ["44. A chain holds as many lends as the base's policy says, 8 where it says none, and never more than 16." #(s44-the-ceiling lanes-gate)
+    #(s44-the-ceiling (gate-with false {:chain-ceiling 8}))]
+   ["49. Of a thing that breaks a rule of the form and has a value over its bound, the bound is said, and no digest is made of it." s49-the-bound-is-said
+    #(with-redefs [seam/arrive declaration/check] (s49-the-bound-is-said))]
    ["An edition or a fold that throws refuses the act in the code's name, at its position." s-a-throw
     #(with-redefs [seam/guarded (fn [f] (f))] (try (s-a-throw) (catch Throwable _ false)))]
    ["43. A row in place of a cell's latest takes every live row of the cell out of its person's count, however many there are; one that names a row before it is stale." s43-a-cell
