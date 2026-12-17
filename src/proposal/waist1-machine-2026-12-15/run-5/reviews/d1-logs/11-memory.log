@@ -1,0 +1,7 @@
+QuorumPeerMain pid 95: resident 264 MiB, heap in use 45 MiB, started Thu Dec 17 09:10:17 2026
+daemon.conductor pid 143: resident 861 MiB, heap in use 177 MiB, started Thu Dec 17 09:10:18 2026
+daemon.supervisor pid 429: resident 791 MiB, heap in use 218 MiB, started Thu Dec 17 09:10:28 2026
+daemon.worker pid 156172: resident 2095 MiB, heap in use 247 MiB, started Thu Dec 17 09:21:25 2026
+-Xmx2048m -XX:MaxDirectMemorySize=2000m - Other (reserved=495302KB, committed=495302KB) (malloc=495302KB #1978) (peak=887654KB #3557) - Symbol (reserved=41846KB, committed=41846KB) 
+QuorumPeerMain pid 173754: resident 4 MiB, heap in use 0 MiB, started Thu Dec 17 09:21:37 2026
+the whole machine: 4200 MiB with the page cache, 3888 MiB without; at its most 7740 MiB

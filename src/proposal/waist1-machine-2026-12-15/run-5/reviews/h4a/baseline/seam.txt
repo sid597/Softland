@@ -1,0 +1,56 @@
+PASSED 6. The same act sent twice is one row and one answer.
+   shown red: FAILED with its rule broken
+PASSED 6. Another thing under a used id gets its own word and changes nothing.
+   shown red: FAILED with its rule broken
+PASSED 6. A thing whose id is not its sender's is refused and uses no id.
+   shown red: FAILED with its rule broken
+PASSED 6 (red case). An act whose id was made for another lane is refused and uses no id.
+   shown red: FAILED with its rule broken
+PASSED A making act whose lane id is not the hash of its maker and its pick is refused.
+   shown red: FAILED with its rule broken
+PASSED A cover of one exact act is used up by the act it lets through.
+   shown red: FAILED with its rule broken
+PASSED A voice that names no ownership of hers is refused (law 59).
+   shown red: FAILED with its rule broken
+PASSED 3. A record stamped ahead of its task's copy of the base waits, and is judged when the point has arrived.
+   shown red: FAILED with its rule broken
+PASSED 7. A refused act changes nothing but that its id is used and that it is found again; only a taken act moves a clock.
+   shown red: FAILED with its rule broken
+PASSED The rounds of reads stop at the seam's ceiling, and the act is refused in the code's name.
+   shown red: FAILED with its rule broken
+PASSED A record whose rules edition the table does not hold waits and writes nothing.
+   shown red: FAILED with its rule broken
+PASSED 21. An owner challenged and silent for the set time is removed by those who remain; not before it is over.
+   shown red: FAILED with its rule broken
+PASSED 21. Any taken act of hers on the fixed path stops her clock; an act of another does not.
+   shown red: FAILED with its rule broken
+PASSED 21. The clock keeps her latest act of each kind by who sent it, and the earliest challenge after it.
+   shown red: FAILED with its rule broken
+PASSED 49. An act that breaks a rule of the form holds its id, and Live comes before the code's word.
+   shown red: FAILED with its rule broken
+PASSED 52. A change of the base's policy takes T: without the voices it is refused.
+   shown red: FAILED with its rule broken
+PASSED 26. A narrowing only takes away, whatever is narrowed after it.
+   shown red: FAILED with its rule broken
+PASSED 60. Whose an agent is stays known while one record of it stands.
+   shown red: FAILED with its rule broken
+PASSED An act that stands on a limit which another has replaced is refused.
+   shown red: FAILED with its rule broken
+PASSED 49. A list of the base's policy holds at most as many entries as its ceiling: the act that would pass it is refused.
+   shown red: FAILED with its rule broken
+PASSED 4. A thing that holds no id, run again after its row was written, gives the same row and moves no position.
+   shown red: FAILED with its rule broken
+PASSED 16. Who has sent an act into her own record in the base through a live way has signed in, and may make a lane; another may not.
+   shown red: FAILED with its rule broken
+PASSED An edition or a fold that throws refuses the act in the code's name, at its position.
+   shown red: FAILED with its rule broken
+PASSED 43. A row in place of a cell's latest takes every live row of the cell out of its person's count, however many there are; one that names a row before it is stale.
+   shown red: FAILED with its rule broken
+PASSED 3. Only an act that would be judged keeps its turn behind one that waits in its lane; a stray and a thing refused for its form do not.
+   shown red: FAILED with its rule broken
+PASSED Two keys of the judge, or of two lanes, never share a place in a table, and one key has one place whatever class its numbers are of.
+   shown red: FAILED with its rule broken
+PASSED 19. Edition 1 names no table: it reads only what the seam hands it.
+   shown red: FAILED with its rule broken
+all sentences passed, each shown red
+clojure -M:store -m softland.store.$p-proof  20.85s user 0.81s system 201% cpu 10.732 total

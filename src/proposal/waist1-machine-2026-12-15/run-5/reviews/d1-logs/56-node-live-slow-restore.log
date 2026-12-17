@@ -1,0 +1,3 @@
+$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/restore.sh copies/live-slow node-live-slow
+/mnt/data/projects/research/softland/deploy-rehearsal/node-live-slow is not empty: nothing done
+== exit 1, 0 s, after 0 s for the lock, 09:52:58 UTC

@@ -1,0 +1,61 @@
+   the table of kinds:
+   row          part              write                  level 3                    until-replaced    naming may    ended by [] at 0
+   given        part              give                   level 2                    once              naming never  ended by [:giver :holder :one-owner] at 0
+   lent         part              lend                   level 2                    while-its-source  naming never  ended by [:holder :lender-above :one-owner] at 0
+   release      part              lend                   level 2                    while-its-source  naming never  ended by [:holder :lender-above :one-owner] at 0
+   hold         part              upload                 level 3                    once              naming never  ended by [:holder :owners-by-T] at 0
+   rule         part              one-owner              level 1                    until-replaced    naming never  ended by [] at 0
+   limit        part              one-owner              level 1                    until-replaced    naming never  ended by [] at 0
+   setting      part              one-owner              level 1                    until-replaced    naming never  ended by [] at 0
+   ownership    fixed-path        owner-act              level 1                    once              naming never  ended by [:owner-act] at 1
+   owner-state  fixed-path        owners-by-T            level 1                    until-replaced    naming must   ended by [] at 0
+   lane         fixed-path        the-making             level 1                    once              naming never  ended by [:owners-by-T] at 1
+   voice        fixed-path        herself                level 0                    while-its-source  naming never  ended by [:holder] at 0
+   challenge    fixed-path        one-owner              level 0                    a-mark            naming never  ended by [] at 0
+   here         fixed-path        herself                level 0                    a-mark            naming never  ended by [] at 0
+   global-rule  the-policy        owners-by-T-or-handed  level 1                    until-replaced    naming never  ended by [] at 0
+   sign-in-way  the-policy        owners-by-T-or-handed  level 1                    once              naming never  ended by [:handed :owners-by-T] at 1
+   cap          the-policy        owners-by-T-or-handed  level 1                    until-replaced    naming never  ended by [] at 0
+   lend-max     the-policy        owners-by-T-or-handed  level 1                    until-replaced    naming never  ended by [] at 0
+   lanes-by     the-policy        owners-by-T-or-handed  level 1                    until-replaced    naming never  ended by [] at 0
+   lanes-pace   the-policy        owners-by-T-or-handed  level 1                    until-replaced    naming never  ended by [] at 0
+   door-distances the-policy        owners-by-T-or-handed  level 1                    until-replaced    naming never  ended by [] at 0
+   hand         the-policy        owners-by-T            level 1                    once              naming never  ended by [:holder :one-owner] at 0
+   key          a-persons-record  her-own-key            level 1                    once              naming never  ended by [:holder :owners-by-T] at 0
+   maker        a-persons-record  one-owner              level 1                    once              naming never  ended by [:holder :one-owner] at 0
+   vault        a-persons-record  the-door               level 0                    once              naming never  ended by [:holder :owners-by-T] at 0
+   agentof      a-persons-record  her-own-record         level 1                    once              naming never  ended by [:the-record-owner] at 0
+   keyleave     a-persons-record  owners-by-T            level 1                    once              naming never  ended by [:owners-by-T] at 0
+   narrowing    part              one-who-may-end        level 0                    once              naming never  ended by [] at 0
+PASSED 1. Every kind of MACHINE.md §11 has exactly one entry, every field of an entry is one of its declared words, and the owner act and the close take T.
+RED    1. Every kind of MACHINE.md §11 has exactly one entry, every field of an entry is one of its declared words, and the owner act and the close take T.
+PASSED 2. The level of an act is the highest level of what it starts and ends: 0 for an act that only ends ids, for an "I am here", for a challenge, for a narrowing and for any voice, whatever act it names (law 20, D4); 1 for a control; 2 for a permission; 3 for a row.
+RED    2. The level of an act is the highest level of what it starts and ends: 0 for an act that only ends ids, for an "I am here", for a challenge, for a narrowing and for any voice, whatever act it names (law 20, D4); 1 for a control; 2 for a permission; 3 for a row.
+PASSED 3. A limit refuses only an ordinary write into a part or the giving of a permission, a stored rule only an ordinary write into its own part, and neither refuses anything on the fixed path, an act that only takes away, or the setting or lifting of a rule, a limit or a setting.
+RED    3. A limit refuses only an ordinary write into a part or the giving of a permission, a stored rule only an ordinary write into its own part, and neither refuses anything on the fixed path, an act that only takes away, or the setting or lifting of a rule, a limit or a setting.
+PASSED 4. The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the items the party it goes to (a person herself; for an agent the person whose agent it is by the base's record, else the agent; for a run or a stored reaction the person at the root of its lend) holds in that part, and the act's own items of a kind the table counts (rows, gives, lends, releases) count with it; a hold does not (law 19, K340).
+RED    4. The limit in force is the lower of the lane's limit and the base's cap; a setting above the cap is kept and the cap is what refuses; the count is of the items the party it goes to (a person herself; for an agent the person whose agent it is by the base's record, else the agent; for a run or a stored reaction the person at the root of its lend) holds in that part, and the act's own items of a kind the table counts (rows, gives, lends, releases) count with it; a hold does not (law 19, K340).
+PASSED 5. A limit counts what the party holds now, not a lifetime total (law 51, K334): ending a permission frees room, a row counts while it is a live row of its cell, and another's write into the cell without :replaces does not move her count.
+RED    5. A limit counts what the party holds now, not a lifetime total (law 51, K334): ending a permission frees room, a row counts while it is a live row of its cell, and another's write into the cell without :replaces does not move her count.
+PASSED 6. A closed lane takes an act that only takes away (a narrowing among them), any voice whatever act it names, and what removal by silence needs, and refuses every other act of levels 1 to 3 (law 20).
+RED    6. A closed lane takes an act that only takes away (a narrowing among them), any voice whatever act it names, and what removal by silence needs, and refuses every other act of levels 1 to 3 (law 20).
+PASSED 7. A stored rule can only refuse. A rule that looks only at the act runs the same for a sender who may see the part and one who may not. A rule that reads its part refuses a sender who may not see it only on an act on which it reads.
+RED    7. A stored rule can only refuse. A rule that looks only at the act runs the same for a sender who may see the part and one who may not. A rule that reads its part refuses a sender who may not see it only on an act on which it reads.
+PASSED 8. A global rule is given the act alone.
+RED    8. A global rule is given the act alone.
+PASSED 9. By default a write with :replaces is refused unless the row it names is the latest of its cell; under the other two values of :stale the two histories of staleLatestOrNotReplaced and staleLatestOrAllLive give the answers the Lean gives.
+RED    9. By default a write with :replaces is refused unless the row it names is the latest of its cell; under the other two values of :stale the two histories of staleLatestOrNotReplaced and staleLatestOrAllLive give the answers the Lean gives.
+PASSED 10. The making of a lane is refused in the policy's name when the base's policy does not allow its maker, and no other act on a fixed path is judged by the policy.
+RED    10. The making of a lane is refused in the policy's name when the base's policy does not allow its maker, and no other act on a fixed path is judged by the policy.
+PASSED 11. An act that only takes away, and an "I am here", within the ceilings, are allowed whatever limits, rules and close the lane has.
+RED    11. An act that only takes away, and an "I am here", within the ceilings, are allowed whatever limits, rules and close the lane has.
+PASSED 12. An act over a ceiling of the code is refused at every level, before any other refuser is asked and with nothing read but the act.
+RED    12. An act over a ceiling of the code is refused at every level, before any other refuser is asked and with nothing read but the act.
+   agrees mustTake (Pairs.lean, `hClosed`, run on `Table.v3`) nil
+   agrees theLevelZeroLemma (`hHeld`, then `g4` after `eHeld`, on `Table.v3`) nil
+   agrees theLevelZeroLemma (`g4` after `hHeld`, on `Table.v3`) nil
+   agrees levelZeroNeedsLimitsThatCountActs (`tHeld`: a count of things held, the Lean's variant) nil
+   agrees levelZeroNeedsLimitsThatCountActs (`tHeld`, `g4` after `eHeld`) nil
+PASSED 13. The histories of Pairs.lean for mustTake and levelZeroNeedsLimitsThatCountActs give the answers the Lean gives.
+13 of 13 sentences hold, each shown red where it has a copy
+exit 0

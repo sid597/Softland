@@ -1,0 +1,23 @@
+    7 s: the first acts are in, on 8 tasks
+    9 s: 610 queries asked once, the same of the record in memory: no difference {:some-left-out 305, :all-given 305}
+PASSED 9. A fact sits at [lane part entity key], and a reader who may not see a part is given no row and no count of it, at any hop and at any past point.
+   shown red: FAILED with its rule broken
+    22 s: 200 races, in half of them the news of a right's end held back 25 ms; writes that the gate took before the end: 266 ; after it: 534 ; of those, given to the reader: 0 ; races that came to rest: 200
+    22 s: with no fence, in 24 races: 53 rows given after the end
+PASSED 10. In 200 races of an end of a permission against a write, nothing is given to the reader whose right ended.
+   shown red: FAILED with its rule broken
+    22 s: held after the races: {:live-reads 0, :pushes 0}
+    22 s: 8 live reads through two layers while 60 acts were taken: {:same [true true true true true true true true], :firsts true, :opened {:live-reads 8, :pushes 7}, :anew 28, :left true, :over {:live-reads 0, :pushes 0}}
+PASSED A live read follows: at rest, what it was told, put together, is what a read asked once gives, for those who gain and lose a right meanwhile too; readers of one thing share its pushes, and one who leaves holds nothing.
+   shown red: FAILED with its rule broken
+    31 s: the base kept live under a lane, her right given and ended 12 times with writes behind each end: {{:follows true, :given-after 0} 12} {:live-reads 0, :pushes 0}
+PASSED A live read through a lane and the base follows the base's batches: what is given there comes, and nothing that was written after her right there ended, though it was sent together with the end.
+   shown red: FAILED with its rule broken
+    34 s: past the bounds: [:keep-more-reads-live :serve-a-read-that-large {:part #uuid "9d6d5006-fdc9-3c05-9698-11cb297a24f1", :lane #uuid "fb2c7c9c-f63b-8876-8d35-56d1150f70ba", :most 6, :because :it-grew-too-large, :could-not :keep-the-read-live}]
+PASSED A read that is past a bound says so in a word, opens nothing and holds nothing; one that grows past it is ended; and by pages it is read whole.
+   shown red: FAILED with its rule broken
+    47 s: held then and now: [{:live-reads 1, :pushes 3} {:live-reads 0, :pushes 0}] ; ended by: [:a-check-failed :the-store-ended-a-push :its-function-threw] ; words: [:get-an-answer-within-its-wait :get-an-answer-within-its-wait :read-inside-an-askers-function :read-inside-an-askers-function :read-the-query :keep-that-query-live :keep-that-query-live :find-the-module]
+PASSED A live read that could not be told of an end of her right does not stay open: a check that fails, a push that Rama ends and a function that throws each end it, with the reason; and no call throws.
+   shown red: FAILED with its rule broken
+all 6 sentences passed, each shown red
+exit 0

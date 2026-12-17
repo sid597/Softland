@@ -1,0 +1,34 @@
+10:30:34
+Module operation in progress: softland.store.module/Store
+10:30:39
+10:30:42 "moduleState":"UPDATE_FLUSH_FALLING"
+10:30:52 "moduleState":"UPDATE_FLUSH_FALLING"
+10:31:03 "moduleState":"UPDATE_FLUSH_FALLING"
+10:31:13 "moduleState":"UPDATE_FLUSH_FALLING"
+10:31:24 "moduleState":"UPDATE_FLUSH_FALLING"
+10:31:35 "moduleState":"UPDATE_FLUSH_FALLING"
+10:31:45 "moduleState":"UPDATE_FLUSH_FALLING"
+10:31:56 "moduleState":"UPDATE_FLUSH_FALLING"
+10:32:06 "moduleState":"UPDATE_FLUSH_FALLING"
+10:32:17 "moduleState":"UPDATE_FLUSH_FALLING"
+10:32:35
+the conductor is ended and started again
+conductor 63
+zookeeper runs already
+supervisor runs already
+10:32:56 the node is up: /mnt/data/projects/research/softland/deploy-rehearsal/node-red
+10:32:58 "moduleState":"UPDATE_FLUSH_FALLING"
+10:33:09 "moduleState":"UPDATE_FLUSH_FALLING"
+10:33:19 "moduleState":"UPDATE_FLUSH_FALLING"
+10:33:30 "moduleState":"UPDATE_FLUSH_FALLING"
+10:33:41 "moduleState":"UPDATE_FLUSH_FALLING"
+10:33:51 "moduleState":"UPDATE_FLUSH_FALLING"
+10:34:02 "moduleState":"UPDATE_FLUSH_FALLING"
+10:34:13 "moduleState":"UPDATE_FLUSH_FALLING"
+10:34:23 "moduleState":"UPDATE_FLUSH_FALLING"
+10:34:34 "moduleState":"UPDATE_FLUSH_FALLING"
+10:34:44 "moduleState":"UPDATE_FLUSH_FALLING"
+10:34:55 "moduleState":"UPDATE_FLUSH_FALLING"
+10:35:05 "moduleState":"UPDATE_FLUSH_FALLING"
+10:35:16 "moduleState":"UPDATE_FLUSH_FALLING"
+10:35:26 "moduleState":"UPDATE_FLUSH_FALLING"

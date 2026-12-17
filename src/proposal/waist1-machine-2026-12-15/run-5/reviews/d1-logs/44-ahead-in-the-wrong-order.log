@@ -1,0 +1,4 @@
+$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/hand.sh node-2 softland.store.node-hand ahead /mnt/data/projects/research/softland/deploy-rehearsal/node-2/copies/wrong-order
+== ahead /mnt/data/projects/research/softland/deploy-rehearsal/node-2/copies/wrong-order at 09:40:41.689
+   the base's depot makes 5352 base points; acts of lanes that name a later one: 0 
+== exit 0, 13 s, after 0 s for the lock, 09:40:49 UTC

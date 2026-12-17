@@ -1,0 +1,32 @@
+PASSED 9. What a lane answers of a part is what all acts ever taken say, now and at any past point, by pages of any size; and to one who may not see it, that and nothing else.
+   shown red: FAILED with its rule broken
+PASSED 9. One who may not see a part is given no row and no count of it: her answer is the same before and after an act writes there.
+   shown red: FAILED with its rule broken
+PASSED 9. A read through layers is the cover of those that she may see, and stops at the first that she may not see, or goes past it when she asks; it says where.
+   shown red: FAILED with its rule broken
+PASSED 38, 39. A value, a hide and an inherit are shown as what they are; rows beside each other are a conflict, the newest shown; a text that is no value throws nothing.
+   shown red: FAILED with its rule broken
+PASSED 10. Under any order of pushes and checks, a row is given only where, at some moment since it was written, she had the right; and at rest she has been told what a read asked once gives.
+   shown red: FAILED with its rule broken
+PASSED 10. At rest each layer of a live read holds what the algebra of the fence comes to.
+   shown red: FAILED with its rule broken
+PASSED 40. A refused act is read by its sender, the lane's owners and the person whose agent sent it, and no setting of the lane widens that.
+   shown red: FAILED with its rule broken
+PASSED 40. The refused acts come by pages in the order of the line, and no page tells a number of it.
+   shown red: FAILED with its rule broken
+PASSED 36. A writer is told what judged her, seeing or not, and nobody else is.
+   shown red: FAILED with its rule broken
+PASSED 28. What a party holds is told to her, to who gave it and to the owners, and is what stands.
+   shown red: FAILED with its rule broken
+PASSED 24. What is given to anyone reaches one who has not signed in; what is given to anyone signed in reaches only those who have.
+   shown red: FAILED with its rule broken
+PASSED A read that stops at its bound on permissions says so, and does not say that she may not see; and one asker's many permissions do not make another's check dear.
+   shown red: FAILED with its rule broken
+PASSED 14. A fold of the index that throws refuses no act; the part is marked, and a read says so.
+   shown red: FAILED with its rule broken
+PASSED A query that is none is turned away with its word and never throws; and an answer's `:next` goes on to the end, no place twice.
+   shown red: FAILED with its rule broken
+PASSED A word that is not declared is not made, and none carries a part of an answer.
+   shown red: FAILED with its rule broken
+all sentences passed, each shown red
+clojure -M:store -m softland.store.$p-proof  34.58s user 0.80s system 302% cpu 11.702 total

@@ -1,0 +1,15 @@
+$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/during.sh node-2 b5 20 /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/copy-data.sh frozen node-2 copies/frozen
+-- 09:35:42 begins: /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/copy-data.sh frozen node-2 copies/frozen
+directory has vanished: "/mnt/data/projects/research/softland/deploy-rehearsal/node-2/data/objects/softland.store.module%2FStore/0bac1a37-e464-b674-3a5b-e00c488ffc4e/local/%24%24microbatch-line/15/0/tmp"
+file has vanished: "/mnt/data/projects/research/softland/deploy-rehearsal/node-2/data/workers/3003/heartbeat/version-000000000000267"
+rsync warning: some files vanished before they could be transferred (code 24) at main.c(1381) [sender=3.2.8]
+the copy while it runs: 1027 ms, 1.9G
+frozen for 518 ms
+-- 09:35:43 ended with 0
+the sender ended with 0:
+== traffic b5 /mnt/data/projects/research/softland/deploy-rehearsal/node-2/stop-b5 20 at 09:35:27.794
+   7135 acts acked from 09:35:27.917 to 09:35:54.489 = 269 a second
+   base : 751 acts; one waited 14 ms at the median, 306 ms for 99 in 100, 807 ms at most; no append acked for 807 ms at most, from 09:35:42.984 to 09:35:43.791
+   lanes : 6384 acts; one waited 20 ms at the median, 320 ms for 99 in 100, 858 ms at most; no append acked for 484 ms at most, from 09:35:43.296 to 09:35:43.780
+   every lane's last act and the base's last were answered 894 ms after the last append
+== exit 0, 33 s, after 0 s for the lock, 09:35:55 UTC

@@ -1,0 +1,11 @@
+$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/during.sh node-2 c1 20 /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/hand.sh node-2 softland.store.depots-copy copy /mnt/data/projects/research/softland/deploy-rehearsal/node-2/copies/depots
+-- 09:38:41 begins: /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/hand.sh node-2 softland.store.depots-copy copy /mnt/data/projects/research/softland/deploy-rehearsal/node-2/copies/depots
+copy 78732 things of *streaming-depot, 8247 things of *microbatch-depot in 1113 ms
+-- 09:38:49 ended with 0
+the sender ended with 0:
+== traffic c1 /mnt/data/projects/research/softland/deploy-rehearsal/node-2/stop-c1 20 at 09:38:27.142
+   8210 acts acked from 09:38:27.245 to 09:38:59.822 = 252 a second
+   base : 850 acts; one waited 16 ms at the median, 308 ms for 99 in 100, 641 ms at most; no append acked for 662 ms at most, from 09:38:47.108 to 09:38:47.770
+   lanes : 7360 acts; one waited 22 ms at the median, 334 ms for 99 in 100, 690 ms at most; no append acked for 602 ms at most, from 09:38:47.154 to 09:38:47.756
+   every lane's last act and the base's last were answered 992 ms after the last append
+== exit 0, 40 s, after 0 s for the lock, 09:39:01 UTC

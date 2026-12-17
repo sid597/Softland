@@ -1,0 +1,19 @@
+$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/during.sh node-1 n10 100 /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/box.sh on node-1 bin/store-node /mnt/data/projects/research/softland/deploy-rehearsal/node-1 update target/softland-modules.jar softland.store.module/Store /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/overrides/bracket-1000m.yaml
+-- 09:23:44 begins: /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/box.sh on node-1 bin/store-node /mnt/data/projects/research/softland/deploy-rehearsal/node-1 update target/softland-modules.jar softland.store.module/Store /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/overrides/bracket-1000m.yaml
+09:23:47 update of softland.store.module/Store 
+12-17 09:23:51.983 INFO  [main] buted.command.deploy - preparing module {:replication-factor 1, :use-internal-hostnames? false, :action :update, :jar-path /mnt/data/projects/research/softland/deploy-rehearsal/node-1/deploys/20261217-092347-update/modules.jar, :module-class softland.store.module/Store, :config-overrides {worker.child.opts -Xmx2048m -XX:NativeMemoryTracking=summary, worker.max.direct.memory.size 1000m}, :module-source :jar, :conductor #object[rpl.rama.generated.RamaConductor$Client 0x6bf33ea8 rpl.rama.generated.RamaConductor$Client@6bf33ea8]}
+12-17 09:23:53.639 INFO  [main] buted.command.deploy - Executing module to capture deploy info
+12-17 09:23:54.239 INFO  [rama deploy command instance-zk-client-curator-thread-0] eal-zookeeper-client - Connection state changed {:connection-state :connected, :error-state? false}
+12-17 09:23:54.428 INFO  [main] buted.command.deploy - Building deploy jar {:location /tmp/rama-deploy-command17464895250406934582/built-module.jar}
+12-17 09:23:54.621 INFO  [main] buted.command.deploy - Uploading jar to conductor {:jar-id softland.store.module_PERCENT_2FStore_8af2ce24_abf5_47a4_b404_5a7d6852372c.jar, :module-name softland.store.module/Store}
+12-17 09:23:54.748 INFO  [main] buted.command.deploy - Submitting deploy plan to conductor
+12-17 09:23:54.768 INFO  [main] buted.command.deploy - Done!
+09:24:25 softland.store.module/Store runs as instance 12fc2ac7-3182-988f-fe68-842a8fb888d4
+-- 09:24:25 ended with 0
+the sender ended with 0:
+== traffic n10 /mnt/data/projects/research/softland/deploy-rehearsal/node-1/stop-n10 100 at 09:23:29.837
+   9709 acts acked from 09:23:29.953 to 09:24:36.241 = 146 a second
+   lanes : 9104 acts; one waited 20 ms at the median, 378 ms for 99 in 100, 7168 ms at most; no append acked for 6936 ms at most, from 09:24:13.067 to 09:24:20.003
+   base : 605 acts; one waited 14 ms at the median, 407 ms for 99 in 100, 7000 ms at most; no append acked for 7000 ms at most, from 09:24:13.059 to 09:24:20.059
+   every lane's last act and the base's last were answered 851 ms after the last append
+== exit 0, 73 s, after 0 s for the lock, 09:24:37 UTC

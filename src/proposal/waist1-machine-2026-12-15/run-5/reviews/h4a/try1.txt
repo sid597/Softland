@@ -1,0 +1,70 @@
+sentence 8's pairs: 5 of 550 hold an owner state whose clock only some acts stop; each is asked with the store's one word
+sentence 8's pairs: 550 histories, 352 compared, 1060 acts, 1057 same before a first difference; 3 histories differ; 198 not expressible in the store's form {:a-first-state-vault 20, :a-key-held-by-another-than-its-sender 1, :a-release 20, :a-stored-reaction 35, :an-id-no-item-has 4, :a-global-rule-in-the-policy 2, :a-vault 1, :a-first-state-release 1, :a-start-of-an-id-the-base-holds 7, :a-caused-id 7, :a-row-that-names-bytes 25, :a-challenge-against-no-seat 1, :a-rule 32, :an-id-sent-again-naming-its-items-otherwise 10, :a-row-held-by-another-than-its-sender 6, :a-voice-under-no-item 2, :a-row-whose-source-its-act-does-not-stand-on 4, :a-first-state-hand 2, :a-voice-on-a-content-in-no-act's-form 1, :a-first-state-rule 3, :an-owner-state-of-another-slot 3, :a-start-of-an-id-already-started 3, :a-setting 4, :a-voice-held-by-another-than-its-sender 4}
+   the machine's answers: {"again.refused.code" 1, "again.refused.live" 2, "again.taken" 7, "judged.refused.backed" 74, "judged.refused.close" 8, "judged.refused.code" 17, "judged.refused.limit" 24, "judged.refused.live" 60, "judged.refused.policy" 9, "judged.refused.rule" 1, "judged.taken" 857}
+   an act that stands on a permission narrowed to one exact act: 3, the machine's answers {"judged.taken" 3}
+   an act that names a voice given under a replaced state, where a voice does not die with its state: 1, the machine's answers {"judged.taken" 1}
+   refused at the door :payload-not-of-its-kind, the machine judged.refused.backed: 2 ["pairs/g-f006Red" "pairs/e3-k276Guard"]
+   refused at the door :stray, the machine again.refused.code: 1 ["pairs/e3-readNeon10Red"]
+   refused at the door :stray, the machine judged.refused.live: 1 ["pairs/e3-readFable1Red-4"]
+sentence 9's drawn histories: 906 histories, 37 compared, 372 acts, 372 same before a first difference; 0 histories differ; 869 not expressible in the store's form {:a-voice-for-another-act-that-the-form-writes-alike 28, :an-i-am-here-held-by-another 48, :a-release 69, :a-first-state-hold 23, :an-owner-state-that-replaces-one-its-act-does-not-stand-on 6, :a-stored-reaction 46, :a-global-rule-in-the-policy 93, :a-first-state-release 136, :a-caused-id 45, :a-row-that-names-bytes 83, :a-rule 40, :an-id-named-twice 7, :an-id-sent-again-naming-its-items-otherwise 12, :a-cause 3, :a-first-state-rule 144, :a-start-of-an-id-already-started 36, :a-setting 50}
+   the machine's answers: {"again.refused.backed" 6, "again.refused.code" 1, "again.refused.live" 4, "again.taken" 5, "judged.refused.backed" 92, "judged.refused.close" 4, "judged.refused.code" 37, "judged.refused.limit" 17, "judged.refused.live" 62, "judged.taken" 143, "used" 1}
+the base's first acts: 200 histories, 191 compared, 662 acts, 662 same before a first difference; 0 histories differ; 9 not expressible in the store's form {:an-i-am-here-held-by-another 4, :a-row-that-names-bytes 1, :a-caused-id 1, :a-release 1, :a-setting 1, :an-id-sent-again-naming-its-items-otherwise 1}
+   the machine's answers: {"again.taken" 1, "judged.refused.backed" 111, "judged.refused.code" 145, "judged.refused.live" 10, "judged.taken" 395}
+drawn in the store's form, a lane already made: 481 histories, 418 compared, 5119 acts, 4435 same before a first difference; 104 histories differ; 63 not expressible in the store's form {:a-row-whose-source-its-act-does-not-stand-on 30, :an-id-sent-again-naming-its-items-otherwise 1, :a-challenge-against-no-seat 10, :an-owner-state-that-replaces-one-its-act-does-not-stand-on 5, :a-start-of-an-id-already-started 4, :an-id-no-item-has 9, :a-voice-from-an-item-nothing-names 4}
+   the machine's answers: {"again.refused.backed" 6, "again.refused.close" 1, "again.refused.code" 6, "again.refused.limit" 1, "again.refused.live" 8, "again.taken" 30, "judged.refused.backed" 768, "judged.refused.close" 138, "judged.refused.code" 338, "judged.refused.limit" 117, "judged.refused.live" 1067, "judged.refused.rule" 1, "judged.taken" 2613, "used" 25}
+   an act that stands on a permission narrowed again after it was narrowed to one exact act: 166, the machine's answers {"again.refused.backed" 1, "judged.refused.backed" 119, "judged.refused.code" 9, "judged.refused.live" 22, "judged.taken" 15}
+   an act that stands on a permission narrowed to another part than its own: 139, the machine's answers {"judged.refused.backed" 122, "judged.refused.code" 9, "judged.refused.live" 7, "judged.taken" 1}
+   an act that stands on a permission narrowed to one exact act: 232, the machine's answers {"again.refused.backed" 1, "again.taken" 1, "judged.refused.backed" 144, "judged.refused.code" 12, "judged.refused.live" 42, "judged.taken" 32}
+   an act that stands on a permission that one act narrowed more than once: 148, the machine's answers {"judged.refused.backed" 101, "judged.refused.code" 11, "judged.refused.limit" 1, "judged.refused.live" 17, "judged.taken" 18}
+   an act that removes an owner and starts a mark beside the owner state, in an open lane: 45, the machine's answers {"judged.refused.backed" 26, "judged.refused.code" 1, "judged.refused.live" 18}
+   an act that removes an owner and starts a mark beside the owner state, in a closed lane: 21, the machine's answers {"judged.refused.backed" 15, "judged.refused.live" 6}
+   an act that names a voice given under a replaced state, where a voice does not die with its state: 24, the machine's answers {"again.taken" 1, "judged.refused.backed" 1, "judged.refused.code" 1, "judged.refused.live" 9, "judged.taken" 12}
+   refused at the door :payload-not-of-its-kind, the machine judged.refused.backed: 2 ["s459" "s631"]
+   refused at the door :payload-not-of-its-kind, the machine judged.refused.live: 2 ["s421" "s567"]
+drawn in the store's form, a lane being made: 80 histories, 69 compared, 417 acts, 417 same before a first difference; 0 histories differ; 11 not expressible in the store's form {:a-row-whose-source-its-act-does-not-stand-on 8, :an-owner-state-that-replaces-one-its-act-does-not-stand-on 2, :a-start-of-an-id-already-started 1}
+   the machine's answers: {"again.refused.backed" 5, "again.refused.code" 8, "again.refused.live" 5, "again.refused.policy" 1, "again.taken" 8, "judged.refused.backed" 31, "judged.refused.close" 5, "judged.refused.code" 65, "judged.refused.live" 126, "judged.refused.policy" 5, "judged.taken" 148, "used" 10}
+   refused at the door :payload-not-of-its-kind, the machine used: 1 ["m404"]
+   refused at the door :stray, the machine again.refused.code: 1 ["m304"]
+drawn in the store's form, the base: 240 histories, 224 compared, 3305 acts, 3149 same before a first difference; 27 histories differ; 16 not expressible in the store's form {:a-voice-from-an-item-nothing-names 1, :a-row-whose-source-its-act-does-not-stand-on 4, :a-leave-in-another-record 1, :an-id-no-item-has 2, :a-start-of-an-id-already-started 1, :an-agent-recorded-by-another-than-her-person 3, :a-challenge-against-no-seat 3, :a-key-of-no-person 1}
+   the machine's answers: {"again.refused.backed" 3, "again.refused.live" 4, "again.taken" 25, "judged.refused.backed" 344, "judged.refused.code" 168, "judged.refused.live" 453, "judged.taken" 2287, "used" 21}
+   an act that stands on a permission narrowed again after it was narrowed to one exact act: 44, the machine's answers {"judged.refused.backed" 33, "judged.refused.code" 3, "judged.refused.live" 5, "judged.taken" 3}
+   an act that stands on a permission narrowed to another part than its own: 29, the machine's answers {"judged.refused.backed" 26, "judged.refused.live" 3}
+   an act that stands on a permission narrowed to one exact act: 69, the machine's answers {"judged.refused.backed" 44, "judged.refused.code" 3, "judged.refused.live" 13, "judged.taken" 9}
+   an act that stands on a permission that one act narrowed more than once: 61, the machine's answers {"judged.refused.backed" 37, "judged.refused.live" 16, "judged.taken" 8}
+   refused at the door :payload-not-of-its-kind, the machine judged.refused.live: 1 ["b598"]
+drawn in the store's form: 711 histories compared (500 at least)
+ 66 first differences at an act that stands on a permission narrowed to one exact act
+ 55 first differences at an act that stands on a permission that one act narrowed more than once
+ 53 first differences at an act that stands on a permission narrowed to another part than its own
+ 43 first differences at an act that stands on a permission narrowed again after it was narrowed to one exact act
+ 8 first differences at an act that removes an owner and starts a mark beside the owner state, in an open lane
+ 7 first differences at an act that names a voice given under a replaced state, where a voice does not die with its state
+ 5 first differences at an act that removes an owner and starts a mark beside the owner state, in a closed lane
+ 1 first differences at an act that does none of these
+ kind 92 [:answer "judged.refused.backed" "judged.taken" [:row] 0]
+ kind 20 [:state "judged.taken" "judged.taken" [:row] 0]
+ kind 13 [:answer "judged.refused.backed" "judged.taken" [:ownerstate :here] 1]
+ kind 3 [:answer "judged.taken" "judged.refused.backed" [:ownership :ownerstate] 0]
+ kind 2 [:answer "judged.taken" "judged.refused.backed" [:ownerstate] 0]
+ kind 1 [:answer "judged.refused.backed" "judged.refused.code" [:row :row] 0]
+ kind 1 [:answer "judged.refused.backed" "judged.refused.limit" [:row] 0]
+ kind 1 [:answer "judged.taken" "judged.refused.backed" [:ownerstate] 1]
+ kind 1 [:answer "judged.taken" "judged.refused.backed" [] 1]
+ first difference: pairs/e3-k307Red act 3 :answer lean judged.refused.backed build judged.taken {}
+ first difference: pairs/e3-k307Twin act 3 :state lean judged.taken build judged.taken {}
+   lean  started=101,102,103,100,99,301,380,501 ended=301 reached=part5@0.0.-
+   build started=101,102,103,100,99,301,380,501 ended=- reached=part5@0.0.-
+ first difference: pairs/e4v5-readNeon5_d7_narrowedParentNotEnded act 4 :state lean judged.taken build judged.taken {}
+   lean  started=101,102,103,100,200,P.p1.5.580#0,P.p4.5.581#0,P.p4.5.583#0,P.a4_9.5.584#0 ended=P.p1.5.580#0,P.p4.5.581#0 reached=part5@0.0.-
+   build started=101,102,103,100,200,P.p1.5.580#0,P.p4.5.581#0,P.p4.5.583#0,P.a4_9.5.584#0 ended=P.p4.5.581#0 reached=part5@0.0.-
+ first difference: s43 act 11 :answer lean judged.refused.backed build judged.taken {}
+ first difference: s53 act 12 :answer lean judged.refused.backed build judged.taken {}
+ first difference: s57 act 5 :answer lean judged.refused.backed build judged.taken {}
+ first difference: s103 act 4 :answer lean judged.refused.backed build judged.taken {}
+ first difference: s441 act 4 :answer lean judged.refused.backed build judged.taken {}
+ first difference: s517 act 8 :answer lean judged.refused.backed build judged.taken {}
+ first difference: s540 act 14 :answer lean judged.refused.backed build judged.taken {}
+ first difference: s0 act 8 :answer lean judged.taken build judged.refused.backed {}
+ first difference: s173 act 5 :answer lean judged.taken build judged.refused.backed {}
+FAILED 15. Brief G's harness agrees with the Lean on every history it runs through the module's step.
+clojure -Sdeps '{:aliases {:cmp {:extra-paths ["proofs/compare/src"]}}}'  -m   32.22s user 0.47s system 242% cpu 13.500 total

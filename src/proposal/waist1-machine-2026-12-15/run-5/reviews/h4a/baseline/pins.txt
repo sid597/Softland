@@ -1,0 +1,4 @@
+    edition 1 : {"[:again :taken]" 6, "[:again [:refused :live]]" 4, "[:judged :taken]" 89, "[:judged [:refused :backed]]" 13, "[:judged [:refused :code]]" 3, "[:judged [:refused :limit]]" 6, "[:judged [:refused :live]]" 75, "[:refused-unheld :payload-not-of-its-kind]" 2, "[:used]" 10}
+PASSED 17. The fixture of each edition gives its pinned digest, and a change to the first edition's code turns its pin red.
+   shown red: FAILED with its rule broken
+clojure -M:store -m softland.store.$p-proof  13.51s user 0.56s system 194% cpu 7.253 total

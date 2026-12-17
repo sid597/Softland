@@ -1,0 +1,13 @@
+$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/peak.sh node-2 /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/box.sh on node-2 bin/store-node /mnt/data/projects/research/softland/deploy-rehearsal/node-2 update target/softland-modules.jar softland.store.module/Store ops/store-worker.yaml
+09:30:54 update of softland.store.module/Store 
+12-17 09:30:59.178 INFO  [main] buted.command.deploy - preparing module {:replication-factor 1, :use-internal-hostnames? false, :action :update, :jar-path /mnt/data/projects/research/softland/deploy-rehearsal/node-2/deploys/20261217-093054-update/modules.jar, :module-class softland.store.module/Store, :config-overrides {worker.child.opts -Xmx2048m, worker.max.direct.memory.size 1536m}, :module-source :jar, :conductor #object[rpl.rama.generated.RamaConductor$Client 0x6bf33ea8 rpl.rama.generated.RamaConductor$Client@6bf33ea8]}
+12-17 09:31:00.805 INFO  [main] buted.command.deploy - Executing module to capture deploy info
+12-17 09:31:01.391 INFO  [rama deploy command instance-zk-client-curator-thread-0] eal-zookeeper-client - Connection state changed {:connection-state :connected, :error-state? false}
+12-17 09:31:01.596 INFO  [main] buted.command.deploy - Building deploy jar {:location /tmp/rama-deploy-command16170107429775447942/built-module.jar}
+12-17 09:31:01.771 INFO  [main] buted.command.deploy - Uploading jar to conductor {:jar-id softland.store.module_PERCENT_2FStore_e4f635f1_6b9c_405b_b54e_b386295f6b59.jar, :module-name softland.store.module/Store}
+12-17 09:31:01.885 INFO  [main] buted.command.deploy - Submitting deploy plan to conductor
+12-17 09:31:01.905 INFO  [main] buted.command.deploy - Done!
+09:31:31 softland.store.module/Store runs as instance 0bac1a37-e464-b674-3a5b-e00c488ffc4e
+at the most, resident: 8645 MiB in all Rama processes, 6178 MiB of it in 4 workers
+on disk at the most: 41901 MiB; now 25588 MiB, of which 1638 MiB are written and the rest is reserved
+== exit 0, 39 s, after 0 s for the lock, 09:31:31 UTC

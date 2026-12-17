@@ -1,0 +1,11 @@
+$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/box.sh on node-depots bin/store-node /mnt/data/projects/research/softland/deploy-rehearsal/node-depots launch target/softland-modules.jar softland.store.module/Store ops/store-worker.yaml 32 2 1
+09:53:30 launch of softland.store.module/Store --tasks 32 --threads 2 --workers 1
+12-17 09:53:35.339 INFO  [main] buted.command.deploy - preparing module {:replication-factor 1, :config-overrides {worker.child.opts -Xmx2048m, worker.max.direct.memory.size 1536m}, :module-class softland.store.module/Store, :tasks 32, :threads 2, :module-source :jar, :use-internal-hostnames? false, :action :launch, :dynamic-options #rpl.rama.distributed.types.InputDynamicOptions{:module nil, :topology nil, :pstate nil, :depot nil}, :conductor #object[rpl.rama.generated.RamaConductor$Client 0x603c842f rpl.rama.generated.RamaConductor$Client@603c842f], :jar-path /mnt/data/projects/research/softland/deploy-rehearsal/node-depots/deploys/20261217-095330-launch/modules.jar, :workers 1}
+12-17 09:53:36.991 INFO  [main] buted.command.deploy - Executing module to capture deploy info
+12-17 09:53:38.711 INFO  [rama deploy command instance-zk-client-curator-thread-0] eal-zookeeper-client - Connection state changed {:connection-state :connected, :error-state? false}
+12-17 09:53:38.893 INFO  [main] buted.command.deploy - Building deploy jar {:location /tmp/rama-deploy-command6687131465838891828/built-module.jar}
+12-17 09:53:39.069 INFO  [main] buted.command.deploy - Uploading jar to conductor {:jar-id softland.store.module_PERCENT_2FStore_6cbf0ea2_8833_4527_9768_ec4685a485c8.jar, :module-name softland.store.module/Store}
+12-17 09:53:39.217 INFO  [main] buted.command.deploy - Submitting deploy plan to conductor
+12-17 09:53:39.366 INFO  [main] buted.command.deploy - Done!
+09:53:50 softland.store.module/Store runs as instance f1ebc32c-544a-da89-3b94-4c0bfbfea506
+== exit 0, 22 s, after 0 s for the lock, 09:53:50 UTC

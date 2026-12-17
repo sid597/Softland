@@ -1,0 +1,13 @@
+$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/during.sh node-2 k1 50 /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/kill-worker.sh node-2
+-- 09:28:51 begins: /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/kill-worker.sh node-2
+killed: 11021 
+09:28:54 running again: 36227 
+-- 09:28:54 ended with 0
+the sender ended with 0:
+== traffic k1 /mnt/data/projects/research/softland/deploy-rehearsal/node-2/stop-k1 50 at 09:28:36.830
+   3457 acts acked from 09:28:36.950 to 09:29:09.142 = 107 a second
+   base : 305 acts; one waited 13 ms at the median, 297 ms for 99 in 100, 15940 ms at most; no append acked for 15991 ms at most, from 09:28:51.585 to 09:29:07.576
+   lanes : 3152 acts; one waited 20 ms at the median, 344 ms for 99 in 100, 16483 ms at most; no append acked for 15891 ms at most, from 09:28:51.630 to 09:29:07.521
+   sends that the door could not do and that were sent again: {[:read-the-lanes-depot "rpl.rama.distributed.exceptions.QueryTopologyInvokeFailed"] 2, [:stamp-the-base-point nil] 4, [:append-cleanly "rpl.rama.distributed.exceptions.CallbackException"] 3}
+   every lane's last act and the base's last were answered 1233 ms after the last append
+== exit 0, 39 s, after 0 s for the lock, 09:29:10 UTC

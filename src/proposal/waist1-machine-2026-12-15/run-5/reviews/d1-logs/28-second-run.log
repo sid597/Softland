@@ -1,0 +1,22 @@
+$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/peak.sh node-2 /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/during.sh node-2 s1 100 /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/box.sh on node-2 bin/store-node /mnt/data/projects/research/softland/deploy-rehearsal/node-2 launch target/softland-modules.jar softland.store.second-run/SecondRun ops/store-worker.yaml 32 2 1
+-- 09:29:45 begins: /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/box.sh on node-2 bin/store-node /mnt/data/projects/research/softland/deploy-rehearsal/node-2 launch target/softland-modules.jar softland.store.second-run/SecondRun ops/store-worker.yaml 32 2 1
+09:29:48 launch of softland.store.second-run/SecondRun --tasks 32 --threads 2 --workers 1
+12-17 09:29:52.952 INFO  [main] buted.command.deploy - preparing module {:replication-factor 1, :config-overrides {worker.child.opts -Xmx2048m, worker.max.direct.memory.size 1536m}, :module-class softland.store.second-run/SecondRun, :tasks 32, :threads 2, :module-source :jar, :use-internal-hostnames? false, :action :launch, :dynamic-options #rpl.rama.distributed.types.InputDynamicOptions{:module nil, :topology nil, :pstate nil, :depot nil}, :conductor #object[rpl.rama.generated.RamaConductor$Client 0x603c842f rpl.rama.generated.RamaConductor$Client@603c842f], :jar-path /mnt/data/projects/research/softland/deploy-rehearsal/node-2/deploys/20261217-092948-launch/modules.jar, :workers 1}
+12-17 09:29:54.699 INFO  [main] buted.command.deploy - Executing module to capture deploy info
+12-17 09:29:56.436 INFO  [rama deploy command instance-zk-client-curator-thread-0] eal-zookeeper-client - Connection state changed {:connection-state :connected, :error-state? false}
+12-17 09:29:56.619 INFO  [main] buted.command.deploy - Building deploy jar {:location /tmp/rama-deploy-command12624936246019505027/built-module.jar}
+12-17 09:29:56.790 INFO  [main] buted.command.deploy - Uploading jar to conductor {:jar-id softland.store.second_run_PERCENT_2FSecondRun_84e297f6_e068_4b12_b79e_cd5b820172a2.jar, :module-name softland.store.second-run/SecondRun}
+12-17 09:29:56.907 INFO  [main] buted.command.deploy - Submitting deploy plan to conductor
+12-17 09:29:56.937 INFO  [main] buted.command.deploy - Done!
+09:30:15 softland.store.second-run/SecondRun runs as instance 0b9d4274-a5c8-b2ca-b16c-eb54a3b96403
+-- 09:30:15 ended with 0
+the sender ended with 0:
+== traffic s1 /mnt/data/projects/research/softland/deploy-rehearsal/node-2/stop-s1 100 at 09:29:30.882
+   8401 acts acked from 09:29:33.216 to 09:30:26.534 = 158 a second
+   base : 529 acts; one waited 15 ms at the median, 410 ms for 99 in 100, 511 ms at most; no append acked for 612 ms at most, from 09:30:07.230 to 09:30:07.842
+   lanes : 7872 acts; one waited 21 ms at the median, 416 ms for 99 in 100, 545 ms at most; no append acked for 441 ms at most, from 09:30:07.360 to 09:30:07.801
+   every lane's last act and the base's last were answered 1000 ms after the last append
+at the most, resident: 6583 MiB in all Rama processes, 4143 MiB of it in 3 workers
+du: cannot access '/mnt/data/projects/research/softland/deploy-rehearsal/node-2/data/objects/softland.store.module%2FStore/a6d24842-e5df-7561-e0ea-34802ae8f91b/local/%24%24microbatch-index/5/0/tmp/158': No such file or directory
+on disk at the most: 40837 MiB; now 40837 MiB, of which 1672 MiB are written and the rest is reserved
+== exit 0, 63 s, after 0 s for the lock, 09:30:28 UTC

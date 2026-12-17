@@ -1,0 +1,34 @@
+    the cluster: Rama 1.6.0 in process, 32 tasks, 8 threads, 2 workers; 3 runs of each heavy act, 11 of each refusal
+    heavy acts of a lane, from the event's begin to behind its last write:
+        q gives 1,024 on, from as many permissions, and ends 1,024 : the middle 862.15 ms, the slowest 864.05 ms ([:judged :taken])
+        q lends 1,024 to her agent, from as many permissions : the middle 362.15 ms, the slowest 363.03 ms ([:judged :taken])
+        q writes 1,024 rows under 1,024 permissions : the middle 132.65 ms, the slowest 139.71 ms ([:judged :taken])
+        an agent lends 1,024 on, from as many lends : the middle 415.82 ms, the slowest 423.58 ms ([:judged :taken])
+        an agent writes 1,024 rows on 1,024 lends : the middle 139.6 ms, the slowest 144.37 ms ([:judged :taken])
+        1,024 rows, each in place of another : the middle 123.76 ms, the slowest 131.13 ms ([:judged :taken])
+        18 MiB of text in 1,024 rows : the middle 146.6 ms, the slowest 148.37 ms ([:judged :taken])
+        1,024 marks : the middle 29.0 ms, the slowest 36.95 ms ([:judged :taken])
+    heavy acts of the base, until the batch with its copies on 32 tasks was done:
+        1,024 agents of one person : the middle 343.29 ms, the slowest 365.28 ms ([:judged :taken])
+    things over a ceiling:
+        :facts : the middle 0.49 ms, the slowest 0.65 ms ([:refused-unheld :too-many-facts-for-the-store])
+        :stands-on : the middle 0.15 ms, the slowest 0.35 ms ([:refused-unheld :stands-on-too-long-for-the-store])
+        :ends : the middle 0.15 ms, the slowest 0.24 ms ([:refused-unheld :ends-too-long-for-the-store])
+        :based-on : the middle 0.13 ms, the slowest 0.25 ms ([:refused-unheld :too-many-based-on-for-the-store])
+        :id-text : the middle 0.17 ms, the slowest 0.25 ms ([:refused-unheld :id-too-long])
+        :depth : the middle 0.16 ms, the slowest 0.47 ms ([:refused-unheld :too-deep-for-the-store])
+        :token-text : the middle 0.12 ms, the slowest 0.2 ms ([:refused-unheld :number-or-keyword-too-long])
+        :number-bits : the middle 0.12 ms, the slowest 0.2 ms ([:refused-unheld :number-or-keyword-too-long])
+        :trailing-zeros : the middle 0.15 ms, the slowest 0.32 ms ([:refused-unheld :decimal-with-too-many-zeros])
+        [:parts 65,537 numbers] : the middle 2.78 ms, the slowest 8.89 ms ([:refused-unheld :too-many-parts-for-the-store])
+        [:parts a million numbers] : the middle 2.8 ms, the slowest 4.73 ms ([:refused-unheld :too-many-parts-for-the-store])
+        [:parts a map of 200,000] : the middle 2.97 ms, the slowest 3.63 ms ([:refused-unheld :too-many-parts-for-the-store])
+        [:thing-bytes one over] : the middle 0.27 ms, the slowest 0.31 ms ([:refused-unheld :thing-too-large-for-the-store])
+        [:thing-bytes 30 million quotes] : the middle 0.28 ms, the slowest 0.72 ms ([:refused-unheld :thing-too-large-for-the-store])
+    over one of the two ceilings on the bytes of the values' texts, which A's check asks when it has made the text; not held to the 10 ms:
+        :value-bytes : the middle 74.08 ms, the slowest 100.67 ms ([:refused-unheld :value-too-large-for-the-store])
+        :act-bytes : the middle 64.69 ms, the slowest 67.7 ms ([:refused-unheld :act-too-large-for-the-store])
+PASSED 20. The heaviest thing that passes brief A's ceilings is decided in under a tenth of the microbatch's phase time on this machine, and a thing over a ceiling is refused in under 10 ms.
+   shown red: FAILED with its rule broken
+all 1 sentences passed, each shown red
+exit 0
