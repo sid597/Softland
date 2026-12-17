@@ -357,10 +357,13 @@
         (and (vector? pl) (= :rec (first pl))) [:record (second pl)]
         :else pl))
 
-(defn f-start [st]
+(defn f-start
+  "A row's value is not handed on: F reads what an owner state holds, and
+  of a value only its size, which brief A's check held."
+  [st]
   (let [[pk pv] (:payload st)]
     (cond-> {:kind (fk (:kind st)) :slot (:slot st) :replaces (:replaces st) :id (:id st)
-             :holds (if (= :body pk) pv (:payload st))}
+             :holds (cond (= :row (:kind st)) nil (= :body pk) pv :else (:payload st))}
       (= :names pk) (assoc :names pv))))
 
 (defn f-act [a]

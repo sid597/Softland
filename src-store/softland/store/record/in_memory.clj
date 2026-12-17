@@ -79,14 +79,22 @@
     [:entry lane key value]
     [:run lane key number value]
     [:index lane part key number value]
-    [:copy key point value]"
+    [:copy key point value]
+    [:stray word]                 one more of them on this task
+
+  A nil under a key or a number of a run takes it out, as the gates' tables
+  do."
   [record [table & args]]
   (case table
+    :stray (let [[word] args] (update-in record [:strays word] (fnil inc 0)))
     :ids (let [[lane id v] args] (assoc-in record [:ids [lane id]] v))
     :line (let [[lane pos row] args] (update-in record [:line lane] (fnil assoc (sorted-map)) pos row))
     :things (let [[lane pos x] args] (update-in record [:things lane] (fnil assoc (sorted-map)) pos x))
-    :entry (let [[lane k v] args] (assoc-in record [:entries [lane k]] v))
-    :run (let [[lane k n v] args] (update-in record [:runs [lane k]] (fnil assoc (sorted-map)) n v))
+    :entry (let [[lane k v] args] (if (nil? v) (update record :entries dissoc [lane k]) (assoc-in record [:entries [lane k]] v)))
+    :run (let [[lane k n v] args]
+           (if (nil? v)
+             (update-in record [:runs [lane k]] (fnil dissoc (sorted-map)) n)
+             (update-in record [:runs [lane k]] (fnil assoc (sorted-map)) n v)))
     :index (let [[lane part k n v] args] (update-in record [:index [lane part k]] (fnil assoc (sorted-map)) n v))
     :copy (let [[k p v] args] (update-in record [:copy k] (fnil assoc (sorted-map)) p v))))
 

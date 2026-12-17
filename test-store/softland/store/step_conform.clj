@@ -386,7 +386,7 @@
   "What the code's `writes` reads of the line, from the record as it is."
   [record]
   (reify clojure.lang.ILookup
-    (valAt [_ [shape k]] (when (= :entry shape) (mem/entry record lane-uuid k)))
+    (valAt [_ rd] (seam/read-one record lane-uuid rd))
     (valAt [this rd other] (or (.valAt this rd) other))))
 
 (defn- root-of
@@ -403,8 +403,8 @@
 
 (defn record-of-first-state
   "The record as the code's `writes` makes it of the first state: each item
-  as if one act had started it, in their order, then the ended ids and the
-  clocks. A state that a history begins with keeps no sender: the machine
+  as if one act had started it, in their order, then the ended ids, as if
+  one act had ended them, and the clocks. A state that a history begins with keeps no sender: the machine
   reads an \"I am here\", a voice, a challenge and an owner state there as
   acts of their holder's, and nothing else as hers (`timedOut`, law 21)."
   [hc ids base?]
@@ -416,10 +416,11 @@
                                                        :sender (when (#{:here :voice :challenge :ownerstate} (:kind it)) (:holder it))
                                                        :counted-to (when (#{:row :given :lent} (:kind it)) (root-of items (:src it)))}
                                                       (reading record))))
-                       mem/empty-record (map-indexed vector items))]
+                       mem/empty-record (map-indexed vector items))
+        record (mem/apply-puts record (seam/writes lane-uuid -1 (:stamp (last items))
+                                                   {:starts [] :ends (mapv ids (:ended hc)) :base? base?} (reading record)))]
     (mem/apply-puts record
-                    (concat (for [e (:ended hc)] [:entry lane-uuid [:ended (get ids e)] -1])
-                            (for [[pl st] (:reached hc)]
+                    (concat (for [[pl st] (:reached hc)]
                               [:entry lane-uuid [:reached (place pl)] (cond-> (update st :edition + edition-shift)
                                                                         (not= :fixed pl) (dissoc :time))])
                             (when-not base? (policy-copy (:policies hc) ids))
@@ -439,7 +440,7 @@
     :refused-unheld "judged.refused.code"
     :again (str "again." (t/verdict-text v))
     :used "used"
-    :fail (str "fail." (name v))))
+    :waits (str "fail." (name v))))
 
 (defn digest-text [started ended reached back]
   (str "started=" (t/nats-text (map back started))
@@ -503,10 +504,14 @@
                                             (sort-by :n (:acts hc)))))
               lane-uuid (cond (= "base" (some-> (:line hc) name)) ids/base-lane
                               (not-any? #(#{:lane :ownerstate} (:kind %)) (:items hc))
-                              ;; the first act that makes it under an id of its sender's
-                              (if-let [m (first (filter (fn [a] (and (some #(= :lane (:kind %)) (:starts a))
-                                                                     (= [:picked (:who a)] (vec (take 2 (:id a))))))
-                                                        (sort-by :n (:acts hc))))]
+                              ;; of the acts that make it under an id of their sender's, the one
+                              ;; the machine took, or the first: the store makes a lane's id from
+                              ;; its maker (R2), so two makers' acts are for two lanes there
+                              (if-let [m (let [makes (filter (fn [a] (and (some #(= :lane (:kind %)) (:starts a))
+                                                                          (= [:picked (:who a)] (vec (take 2 (:id a))))))
+                                                             (sort-by :n (:acts hc)))]
+                                           (or (first (filter #(str/starts-with? (get lean (str "run." (:n %)) "") "judged.taken") makes))
+                                               (first makes)))]
                                 (ids/lane-id (party (:who m)) (uuid-of [:pick (nth (:id m) 2)]))
                                 (uuid-of [:lane :case]))
                               :else (uuid-of [:lane :case]))]
@@ -514,7 +519,7 @@
           first-ids (into {} (map (fn [it] [(:id it) (uuid-of [:item (:id it)])])) (:items hc))
           part-names (into {} (for [n (range 0 256)] [(uuid-of [:part n]) n]))
           record0 (record-of-first-state hc first-ids base?)
-          editions (into {} (for [e (range 1 40)] [e join/edition]))]
+          editions (into {} (for [e (range 1 40)] [e (join/edition-of join/as-the-lean)]))]
       (loop [record record0 ids first-ids back (into {} (map (fn [[k v]] [v k])) first-ids)
              started (mapv #(get first-ids (:id %)) (:items hc)) ended (set (map first-ids (:ended hc)))
              model {:items (:items hc) :started-ids (set (map :id (:items hc)))
@@ -528,7 +533,7 @@
                 ids (if (mem/held record lane-uuid act-id) (merge ids (get-in model [:ids-at act-id])) ids)
                 {th :thing own :own} (thing ids a model)
                 _ (when (twin-voice? ids a th model ended) (inexpressible :a-voice-for-another-act-with-the-same-digest))
-                {record' :record ans :answer puts :puts notes :notes} (seam/step record {:lane lane-uuid :base? base? :editions editions} th)
+                {record' :record ans :answer puts :puts notes :notes} (seam/step record {:base? base? :editions editions} th)
                 back' (merge back (into {} (map (fn [[k v]] [v k])) own))
                 started' (into started (keep (fn [[t _ k _]] (when (and (= :entry t) (= :started (first k))) (second k))) puts))
                 ended' (into ended (keep (fn [[t _ k _]] (when (and (= :entry t) (= :ended (first k))) (second k))) puts))
@@ -555,7 +560,7 @@
                                                                  [[(:holder st) (second (body (:payload st)))] (get own (:id st))]))))
                          model)]
             (recur record' (merge ids own) back' started' ended' model' more
-                   (conj out {:n (:n a) :act a :build text :lean lans :notes (select-keys notes [:why :stray :form]) :record-before record :thing th
+                   (conj out {:n (:n a) :act a :build text :lean lans :notes (select-keys notes [:why :threw :stray :form]) :record-before record :thing th
                               :build-digest (digest-text started' ended' reached back')
                               :lean-digest (some-> ldig lean-digest)}))))))))
     (catch clojure.lang.ExceptionInfo e
@@ -580,6 +585,8 @@
        :first (first (keep-indexed
                       (fn [i s]
                         (cond
+                          ;; a step whose judge threw refuses in the code's name: no agreement counts
+                          (:threw (:notes s)) (assoc s :i i :what :threw)
                           (and (not= (:lean s) (:build s)) (not (at-the-door s))) (assoc s :i i :what :answer)
                           (not= (:lean-digest s) (:build-digest s)) (assoc s :i i :what :state)))
                       steps))})))

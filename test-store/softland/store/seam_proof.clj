@@ -12,8 +12,11 @@
             [softland.store.door.signature :as signature]
             [softland.store.gate.join :as join]
             [softland.store.gate.join-forms :as jf]
+            [softland.store.gate.rules :as rules]
             [softland.store.gate.seam :as seam]
-            [softland.store.record.in-memory :as mem])
+            [softland.store.hand :as hand]
+            [softland.store.record.in-memory :as mem]
+            [softland.store.record.keys :as keys])
   (:import [java.util UUID]))
 
 (defn uuid-of [x] (UUID/nameUUIDFromBytes (.getBytes (pr-str x) "UTF-8")))
@@ -22,7 +25,7 @@
 (def part [:part (uuid-of :part)])
 (def way (uuid-of :way))
 (def editions (into {} (for [e (range 1 8)] [e join/edition])))
-(def gate {:lane lane :base? false :editions editions})
+(def gate {:base? false :editions editions})
 
 (def p1 :person.1)
 (def p2 :person.2)
@@ -90,10 +93,11 @@
 
 (defn s6-not-hers []
   ;; a thing whose id is not made from its sender: refused in the code's
-  ;; name, a row of the line, and no id held
+  ;; name, a row beside the line, no position in it, and no id held
   (let [th (assoc (row-act 1) :act-id (ids/act-id p1 lane (uuid-of [:pick 1])))
         [rec [a]] (run-all (first-state nil) [th])]
-    (and (= [:refused-unheld :code] a) (nil? (mem/held rec lane (:act-id th))) (= 1 (mem/line-length rec lane)))))
+    (and (= [:refused-unheld :code] a) (nil? (mem/held rec lane (:act-id th))) (= 0 (mem/line-length rec lane))
+         (= 1 (count (mem/run-of rec lane [:refused-unheld]))))))
 
 (defn s6-other-lane []
   ;; faults-before-act-1, a red case under sentence 6: an act whose id was
@@ -121,8 +125,8 @@
   ;; maker and its pick is refused; one whose lane id is, is taken
   (let [good (ids/lane-id :person.3 (uuid-of [:pick 5]))
         bad (uuid-of :not-made)
-        a (:answer (seam/step (empty-lane good) {:lane good :editions editions} (making-act good 5)))
-        b (:answer (seam/step (empty-lane bad) {:lane bad :editions editions} (making-act bad 5)))]
+        a (:answer (seam/step (empty-lane good) gate (making-act good 5)))
+        b (:answer (seam/step (empty-lane bad) gate (making-act bad 5)))]
     (and (= [:judged :taken] a) (= [:judged [:refused :code]] b))))
 
 (defn s-exact-used-up []
@@ -150,14 +154,14 @@
     (and (= [:judged :taken] a) (= [:judged [:refused :live]] b) (= [:judged [:refused :backed]] c d))))
 
 (defn s3-ahead []
-  ;; a record stamped ahead of its task's copy of the base fails, writes
+  ;; a record stamped ahead of its task's copy of the base waits: it writes
   ;; nothing, and is judged as any other once the point has arrived
   (let [rec (first-state nil)
         th (assoc (row-act 1) :base-point 1)
         r1 (seam/step rec gate th)
         rec2 (mem/apply-puts rec [[:copy :point 1 {:position 1}]])
         r2 (seam/step rec2 gate th)]
-    (and (= [:fail :ahead-of-the-copy] (:answer r1)) (= rec (:record r1)) (empty? (:puts r1))
+    (and (= [:waits :ahead-of-the-copy] (:answer r1)) (= rec (:record r1)) (empty? (:puts r1))
          (= [:judged :taken] (:answer r2)))))
 
 (defn s7-refused-changes-nothing []
@@ -173,12 +177,12 @@
 (defn s-rounds-ceiling []
   ;; the rounds of reads stop at the seam's ceiling and refuse in the code's name
   (let [greedy (assoc join/edition :needs (fn [_ have] [[:entry [:wanted (count have)]]]))
-        r (seam/step (first-state nil) {:lane lane :editions {1 greedy}} (row-act 1))]
+        r (seam/step (first-state nil) {:editions {1 greedy}} (row-act 1))]
     (= [:judged [:refused :code]] (:answer r))))
 
 (defn s-no-edition []
-  (let [r (seam/step (first-state nil) {:lane lane :editions {2 join/edition}} (row-act 1))]
-    (and (= [:fail :edition-not-held] (:answer r)) (empty? (:puts r)))))
+  (let [r (seam/step (first-state nil) {:editions {2 join/edition}} (row-act 1))]
+    (and (= [:waits :edition-not-held] (:answer r)) (empty? (:puts r)))))
 
 ;; law 21's clock, as the code keeps it: a lane of two owners, T 3, the timer
 ;; on at 10. A removal is sent by the owner who remains, with her voice for it.
@@ -275,7 +279,7 @@
                               (concat (seam/writes lane -1 {:base 0 :edition 1 :time 0} {:starts [voice] :ends []} {})
                                       [[:entry lane [:policy [:ways]] [way]] [:entry lane [:policy [:signed-in p2]] true]
                                        [:entry lane [:ways-ever] true]]))
-          ans (fn [stands] (:answer (seam/step rec {:lane lane :base? true :editions editions} (cap stands 1))))]
+          ans (fn [stands] (:answer (seam/step rec {:base? true :editions editions} (cap stands 1))))]
       (and (= [:judged [:refused :backed]] (ans [o2]))
            (= [:judged [:refused :backed]] (ans [state o2]))
            (= [:judged :taken] (ans [state voice-id]))))))
@@ -329,11 +333,100 @@
   (let [src (str (slurp "src-store/softland/store/gate/join.clj") (slurp "src-store/softland/store/gate/join_forms.clj"))]
     (not (re-find #"record\.in-memory|record\.tables|module\.|:ids lane|:entries" src))))
 
+;; ---------------------------------------- the store's form, by the maker's hand
+
+(def ^:private base-gate (rules/gate rules/editions-name true))
+(def ^:private lanes-gate (rules/gate rules/editions-name false))
+
+(defn- answers
+  "The pure step over sends, stamped with the newest point: the record and
+  the outcomes, in their order."
+  [record gate sends]
+  (reduce (fn [[rec out] s]
+            (let [r (seam/step rec gate (hand/stamped s {:time (count out) :base (mem/copy-whole-to rec)}))]
+              [(:record r) (conj out r)]))
+          [record []] sends))
+
+(def ^:private a-base
+  (delay (first (answers mem/empty-record base-gate
+                         (concat hand/first-acts (mapcat #(hand/her (hand/came-in %)) [2 3]) (hand/her (:record (hand/agent-of 2))))))))
+(defn- no-lane-yet [] (assoc mem/empty-record :copy (:copy @a-base)))
+
+(defn s49-policy-list []
+  ;; her first key stands in the list, then 300 more
+  (let [[_ out] (answers @a-base base-gate (mapcat #(hand/her (hand/another-key 2 [:k %])) (range 300)))
+        taken (count (filter #(= [:judged :taken] (:answer %)) out))
+        refused (drop taken out)]
+    (and (= (dec (:policy-list seam/ceilings)) taken)
+         (every? #(and (= [:judged [:refused :code]] (:answer %)) (= :a-list-of-the-policy-over-its-ceiling (:why (:notes %)))) refused)
+         (seq refused))))
+
+(defn s4-unheld-run-again []
+  ;; as after a worker went down: the same records once more, over their own rows
+  (let [l (hand/lane 2 :again)
+        [made _] (answers (no-lane-yet) lanes-gate (hand/her (:make l)))
+        things [(assoc (hand/stamped (first (hand/her (hand/write l 1 hand/part-a 1 :t "x"))) {:time 5 :base 1}) :facts 7)
+                (assoc (hand/stamped (first (hand/her (hand/write l 2 hand/part-a 1 :t "x"))) {:time 5 :base 1}) :who (hand/person 3))
+                (hand/stamped (first (hand/her (hand/write l 3 hand/part-a 1 :t "x"))) {:time 5 :base 1})]
+        once (reduce (fn [rec x] (:record (seam/step rec lanes-gate x))) made things)
+        twice (reduce (fn [rec x] (:record (seam/step rec lanes-gate x))) once things)
+        beside (mem/run-of once (:lane l) [:refused-unheld])]
+    (and (= once twice) (= 2 (count beside)) (= 2 (mem/line-length once (:lane l))))))
+
+(defn s16-signed-in [gate]
+  (let [make #(peek (second (answers (no-lane-yet) gate (hand/her (:make (hand/lane % :signed-in))))))]
+    (and (= [:judged :taken] (:answer (make 2))) (= [:judged [:refused :code]] (:answer (make 7))))))
+
+(defn s-a-throw []
+  (let [l (hand/lane 2 :throws)
+        [made _] (answers (no-lane-yet) lanes-gate (hand/her (:make l)))
+        act (hand/stamped (first (hand/her (hand/write l 1 hand/part-a 1 :t "x"))) {:time 5 :base (mem/copy-whole-to made)})
+        with (fn [m] (seam/step made {:base? false :editions {1 (merge join/edition m)}} act))
+        boom (fn [& _] (throw (ex-info "boom" {})))
+        outs [(with {:judge boom}) (with {:needs boom}) (with-redefs [seam/clock-writes boom] (with {}))]]
+    (and (every? #(= [:judged [:refused :code]] (:answer %)) outs)
+         (= [:the-judge-threw :the-judge-threw :a-fold-threw] (map #(:why (:notes %)) outs))
+         (every? #(= 2 (mem/line-length (:record %) (:lane l))) outs))))
+
+(defn s43-a-cell []
+  ;; 300 rows in one cell from two persons, none in place of another; then one in place of all
+  (let [l (hand/lane 2 :cell) q (hand/person 3)
+        give (hand/act (:who l) (:lane l) :give hand/part-a {:stands-on [(:own l)] :facts [(hand/given q (:own l) (hand/right hand/part-a true true false))]})
+        his (fn [pick more] (hand/act q (:lane l) pick hand/part-a {:stands-on [(hand/item give 0)] :facts [(hand/row 1 :t pick more)]}))
+        rows (for [i (range 300)] (if (even? i) (his i nil) (hand/write l i hand/part-a 1 :t i)))
+        [rec out] (answers (no-lane-yet) lanes-gate (apply hand/her (:make l) give rows))
+        held (fn [rec p] (:held (mem/entry rec (:lane l) [:person-count hand/part-a p])))
+        [after more] (answers rec lanes-gate (hand/her (his :all {:replaces (hand/item (last rows) 0)})))
+        ;; stale: it names a row that is no longer the latest
+        [_ late] (answers after lanes-gate (hand/her (his :late {:replaces (hand/item (last rows) 0)})))]
+    (and (every? #(= [:judged :taken] (:answer %)) (concat out more))
+         ;; the give counts to its giver too
+         (= [150 151] [(held rec q) (held rec (:who l))])
+         (= [1 1] [(held after q) (held after (:who l))])
+         (= :refused (first (second (:answer (first late))))))))
+
+(defn s-keeps-its-turn []
+  (let [l (hand/lane 2 :turn)
+        x (hand/stamped (first (hand/her (hand/write l 1 hand/part-a 1 :t "x"))) {:time 5 :base 1})
+        turn? #(seam/keeps-its-turn? (seam/begin lanes-gate %))]
+    (and (turn? x) (turn? (assoc x :base-point 1000))
+         (not-any? turn? ["a text" (assoc x :facts 7) (assoc x :who (hand/person 3)) (assoc x :lane hand/base)
+                          (assoc x :facts (mapv #(hand/row % :t 1) (range 1025)))]))))
+
+(defn s-keys []
+  (let [l1 (:lane (hand/lane 1 :a)) l2 (:lane (hand/lane 1 :b))
+        ks (for [l [l1 l2] k [[:started l1] [:started l2] [:ended l1] [:points] [:point] [:a "b"] [:a :b] [[:a] :b] [:a [:b]] ["a b"] ["a" "b"] [:a nil] [:a]]]
+             (keys/under-lane l k))]
+    (and (apply distinct? ks)
+         (= (keys/under-lane l1 [:last (int 1)]) (keys/under-lane l1 [:last 1])))))
+
 (def sentences
   [["6. The same act sent twice is one row and one answer." s6-again
     #(with-redefs [mem/held (fn [& _] nil)] (s6-again))]
    ["6. Another thing under a used id gets its own word and changes nothing." s6-used
-    #(with-redefs [digest/hex-of (let [f digest/hex-of] (fn [x] (f (dissoc x :facts))))] (s6-used))]
+    #(with-redefs [digest/hex-of (let [f digest/hex-of] (fn [x] (f (dissoc x :facts))))
+                    digest/weighed (let [f digest/weighed] (fn [x & more] (apply f (dissoc x :facts) more)))]
+       (s6-used))]
    ["6. A thing whose id is not its sender's is refused and uses no id." s6-not-hers
     #(with-redefs [softland.store.door.declaration/stray-reason (constantly nil)] (s6-not-hers))]
    ["6 (red case). An act whose id was made for another lane is refused and uses no id." s6-other-lane
@@ -347,14 +440,14 @@
                                    (fn [ctx have line a policy]
                                      (if (some (fn [st] (= :voice (:kind st))) (:starts a)) :taken (f ctx have line a policy))))]
        (s-voice-on-hers))]
-   ["3. A record stamped ahead of its task's copy of the base fails, and is judged when the point has arrived." s3-ahead
+   ["3. A record stamped ahead of its task's copy of the base waits, and is judged when the point has arrived." s3-ahead
     #(with-redefs [mem/copy-whole-to (constantly 5)] (s3-ahead))]
    ["7. A refused act changes nothing but that its id is used; only a taken act moves a clock." s7-refused-changes-nothing
     #(with-redefs [seam/writes (fn [lane & _] [[:entry lane [:reached part] {:base 0}]])] (s7-refused-changes-nothing))]
    ["The rounds of reads stop at the seam's ceiling, and the act is refused in the code's name." s-rounds-ceiling
     #(with-redefs [seam/ceilings {:rounds Long/MAX_VALUE :reads Long/MAX_VALUE :run-entries 256}]
        (try (deref (future (s-rounds-ceiling)) 3000 false) (catch Throwable _ false)))]
-   ["A record whose rules edition the table does not hold fails and writes nothing." s-no-edition
+   ["A record whose rules edition the table does not hold waits and writes nothing." s-no-edition
     #(with-redefs [seam/step (fn [rec g th] {:answer [:judged :taken] :puts [[:x]]})] (s-no-edition))]
    ["21. An owner challenged and silent for the set time is removed by those who remain; not before it is over." s21-silence
     #(with-redefs [seam/clock-writes (constantly [])] (s21-silence))]
@@ -378,6 +471,20 @@
                                   ;; the judge is not shown which limit is the latest
                                   (fn [ctx have] (remove (fn [[_ k]] (and (vector? k) (= [:slot :limit] (take 2 k)))) (join/needs ctx have))))]
        (s-replaced-limit))]
+   ["49. A list of the base's policy holds at most as many entries as its ceiling: the act that would pass it is refused." s49-policy-list
+    #(with-redefs [seam/over-long-list? (constantly false)] (s49-policy-list))]
+   ["4. A thing that holds no id, run again after its row was written, gives the same row and moves no position." s4-unheld-run-again
+    #(with-redefs [seam/number-of-a-row (let [n (atom 0)] (fn [_] (swap! n inc)))] (s4-unheld-run-again))]
+   ["16. Who has sent an act into her own record in the base through a live way has signed in, and may make a lane; another may not." #(s16-signed-in lanes-gate)
+    #(s16-signed-in {:base? false :editions {1 (join/edition-of (assoc join/deployed :signed-in-by #{:vault-entry}))}})]
+   ["An edition or a fold that throws refuses the act in the code's name, at its position." s-a-throw
+    #(with-redefs [seam/guarded (fn [f] (f))] (try (s-a-throw) (catch Throwable _ false)))]
+   ["43. A row in place of a cell's latest takes every live row of the cell out of its person's count, however many there are; one that names a row before it is stale." s43-a-cell
+    #(with-redefs [seam/cell-writes (let [f seam/cell-writes] (fn [& args] (map (fn [p] (assoc-in p [3 :held] {})) (apply f args))))] (s43-a-cell))]
+   ["3. Only an act that would be judged keeps its turn behind one that waits in its lane; a stray and a thing refused for its form do not." s-keeps-its-turn
+    #(with-redefs [seam/keeps-its-turn? (constantly true)] (s-keeps-its-turn))]
+   ["Two keys of the judge, or of two lanes, never share a place in a table, and one key has one place whatever class its numbers are of." s-keys
+    #(with-redefs [keys/under-lane (fn [l k] (str l " " (clojure.string/join " " (flatten k))))] (s-keys))]
    ["19. Edition 1 names no table: it reads only what the seam hands it." s19-names-no-table
     #(with-redefs [slurp (fn [_] "(:require [softland.store.record.in-memory :as mem])")] (s19-names-no-table))]])
 
