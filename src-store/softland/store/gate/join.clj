@@ -20,7 +20,9 @@
 
   What edition 1 cannot judge in the store's form is refused before the
   judge by brief A's check (a cause, a release, a rule, a hold): the form
-  holds none."
+  holds none. The rules of that form that an act breaks come with it
+  (`:broken`), and are the code's word in the code's place: after Live and
+  Backed."
   (:require [softland.store.act :as act]
             [softland.store.door.digest :as digest]
             [softland.store.door.ids :as ids]
@@ -59,11 +61,18 @@
        (sort-by (juxt :position :index))
        vec))
 
+(defn- at-keys?
+  "The act sits in a person's record in the base, where her keys are."
+  [base? act]
+  (and base? (= :person (first (:place act)))))
+
 (defn- ids-to-read
   "The ids whose items the judge reads: those the act names, each item's
   source up its chain, the narrowings and the slot items folded for it,
-  the owner state and its seats, the items a challenge or a voice names."
-  [arrived have]
+  the owner state and its seats, the items a challenge or a voice names,
+  and at a person's keys the key that signs, one key the sender holds now
+  and the last she was ever given (laws 32, 56)."
+  [arrived base? have]
   (let [items (items-of-have have)
         head (have-entry have [:owners])
         open (have-entry have [:open])
@@ -75,24 +84,59 @@
         held (mapcat (fn [[[shape k] v]] (when (and (= :last shape) (vector? k) (= :held-by (first k))) (map second v))) have)]
     (distinct
      (concat (jf/named-ids arrived)
+             (when (at-keys? base? arrived)
+               (concat (some-> (get-in arrived [:signature :key]) list)
+                       (take 1 (sort-by str (keys (policy-value {:base? base?} have [:keys-of (:who arrived)]))))))
              (keep :src items) (keep :replaces items) (keep :against items)
              (mapcat (fn [it] (let [[pk pv] (:payload it)] (when (= :body pk) (when (= :owners (first pv)) (map :id (:seats (second pv))))))) items)
              (keep (fn [it] (let [[pk _ under] (:payload it)] (when (= :names pk) under))) items)
              (keep identity [head open first-item first-state])
              slots narrowings counted held))))
 
+(def ^:private leaves-read
+  "How many of the latest leaves for a new first key the judge reads (law
+  56). A leave before them is not seen, and the key is then refused."
+  8)
+
+(defn- payloads
+  "The payloads of the act's `:facts` of one kind."
+  [act k]
+  (keep #(when-not (act/row? %) (get % k)) (:facts act)))
+
+(defn- clock-persons
+  "The persons whose clock of law 21 the act reads or moves beside its
+  sender's: the one it challenges, the one it seats, the one it removes."
+  [act have]
+  (when (= [:fixed-path] (:place act))
+    (let [holder #(let [it (have-item have %)] (when (= :ownership (:kind it)) (:holder it)))]
+      (distinct (concat (keep #(holder (:against %)) (payloads act :softland.store/challenge))
+                        (map :person (payloads act :softland.store/ownership))
+                        (keep holder (:ends act)))))))
+
+(defn- counted-to
+  "Law 43: the person the act is counted to, from what has been read."
+  [act base? have items]
+  (let [who (:who act)
+        p (when (jf/agent? who) (ffirst (policy-value {:base? base?} have [:agent who])))]
+    (jf/count-root {:agents (if p [[who p]] [])} items {:who who :stands (:stands-on act)})))
+
 (defn needs
   "The reads still wanted: every key the view below reads, for the act and
   what has been read so far."
-  [{:keys [act base? point]} have]
+  [{:keys [act base?]} have]
   (let [who (:who act)
         place (jf/core-place (:place act))
         items (items-of-have have)
-        ids (ids-to-read act have)
+        ids (ids-to-read act base? have)
         persons (distinct (concat [who]
                                   (keep #(when (jf/person? (:holder %)) (:holder %)) items)
                                   (keep (fn [f] (when-not (act/row? f) (:person (val (first f))))) (:facts act))))
-        root-keys (fn [] (let [r (have-entry have [:root-of who])] (when r [r])))
+        ;; whose agent each is, and what right to make lanes each is lent: the
+        ;; sender, those she gives or lends to and records (laws 24, 55, 60), and
+        ;; in the base those whose records the act may end
+        agents (distinct (filter jf/agent? (concat [who]
+                                                   (mapcat (fn [f] (when-not (act/row? f) ((juxt :holder :agent) (val (first f))))) (:facts act))
+                                                   (when base? (map :holder items)))))
         slot-reads (for [[i f] (map-indexed vector (:facts act))
                          :let [st (jf/core-start act (ids/item-id (:act-id act) i) f #(have-item have %))]
                          :when (some? (:slot st))]
@@ -103,19 +147,30 @@
        [:entry [:slot :limit place [0 0]]] [:entry [:count place]]]
       slot-reads
       (for [id ids k [[:started id] [:ended id] [:narrowed id] [:replaced id]]] [:entry k])
+      ;; an item of a slot stands while it is the latest there
+      (for [it items :when (and (some? (:slot it)) (not= :row (:kind it)))] [:entry [:slot (:kind it) (:place it) (:slot it)]])
       (for [k policy-names] (policy-read base? k))
       (for [p persons k [[:keys-of p] [:signed-in p] [:makers p]]] (policy-read base? k))
-      (when (jf/agent? who) [(policy-read base? [:agent who]) (policy-read base? [:makers who])])
+      (for [x agents k [[:agent x] [:makers x]]] (policy-read base? k))
+      ;; a lend of a right to make lanes stands while the right it is lent from does
+      (for [x agents [_ p] (policy-value {:base? base?} have [:makers x])] (policy-read base? [:makers p]))
+      ;; the clock of law 21 (the keys `softland.store.gate.seam/clock-writes` writes)
+      (for [p (clock-persons act have) k jf/fixed-acts] [:entry [:clock p k]])
+      (when (at-keys? base? act)
+        [[:last [:held-by who :key] 1] [:last [:held-by who :keyleave] leaves-read]])
       (when-let [kid (get-in act [:signature :key])] [(policy-read base? [:key kid])])
       ;; the rows of each cell the act writes (the stale rule reads them)
       (for [f (:facts act) :when (act/row? f)] [:last [:rows place [(:e f) (:k f)]] 256])
       ;; the person the act is counted to, and what she holds in the part
       (when (= :part (first (:place act)))
-        (let [root (or (some (fn [id] (let [it (have-item have id)] (when (= who (:holder it)) (or (:root it) (:holder it)))))
-                             (:stands-on act))
-                       (when (jf/agent? who) (some-> (policy-value {:base? base?} have [:agent who])))
-                       who)]
-          [[:last [:counted place root] 256] [:entry [:person-count place root]]]))))))
+        (let [root (counted-to act base? have items)]
+          (concat
+           [[:last [:counted place root] 256] [:entry [:person-count place root]]]
+           ;; whether each row counted is live in its cell (law 43)
+           (for [[_ id] (get have [:last [:counted place root] 256])
+                 :let [it (have-item have id)]
+                 :when (= :row (:kind it))]
+             [:entry [:replacing place (:slot it)]]))))))))
 
 ;; ------------------------------------------------------------- the view
 
@@ -129,16 +184,35 @@
      :maxlends (pv [:maxlends]) :cap (pv [:cap]) :lanesbyright (boolean (pv [:lanesbyright]))
      :global (vec (or (pv [:global]) []))
      :signedin (vec (filter #(pv [:signed-in %]) persons))
-     :makers (vec (mapcat (fn [p] (map (fn [[x pp id]] [x pp id]) (pv [:makers p]))) persons))
-     :agents (vec (keep (fn [p] (when-let [q (pv [:agent p])] (when (not= :gone q) [p q]))) persons))}))
+     ;; [holder root id from]: a person's own right, or a lend of one to her
+     ;; agent, which stands while the right it is lent from does (laws 25, 55)
+     :makers (vec (mapcat (fn [p] (keep (fn [[x pp id from]]
+                                          (when (or (nil? from) (some #(= from (nth % 2)) (pv [:makers pp]))) [x pp id]))
+                                        (pv [:makers p])))
+                          persons))
+     :agents (vec (keep (fn [p] (when-let [q (ffirst (pv [:agent p]))] [p q])) persons))}))
+
+(defn open-challenges
+  "The challenges that law 21's clock holds open, one for each ownership
+  read whose holder has one, in C's form. Each kind of act she may send on
+  the fixed path has an entry: her latest of it, and the earliest challenge
+  after that. Of the kinds the owner state says stop her clock, the latest
+  act's entry holds the earliest challenge that no act of hers answers."
+  [have items]
+  (let [stops (jf/stops-of (second (jf/current-state items)))]
+    (vec (for [it items :when (= :ownership (:kind it))
+               :let [entries (keep #(have-entry have [:clock (:holder it) %]) stops)
+                     open (:challenge (last (sort-by #(or (:position %) Long/MIN_VALUE) entries)))]
+               :when open]
+           (jf/open-challenge (:id it) open)))))
 
 (defn view
-  "The part of the line the judge reads: {:started :ended :reached}, the
-  items in the order they were started, with the folds the code keeps."
+  "The part of the line the judge reads: {:started :ended :open-challenges},
+  the items in the order they were started, with the folds the code keeps."
   [ctx have]
   (let [items (items-of-have have)
         ended (set (keep (fn [[[shape k] v]] (when (and (= :entry shape) (vector? k) (= :ended (first k)) (some? v)) (second k))) have))]
-    {:started items :ended ended}))
+    {:started items :ended ended :open-challenges (open-challenges have items)}))
 
 (defn- narrowings-of
   "The right left on each permission read, as one narrowing of B's form."
@@ -233,6 +307,34 @@
       (seq (:ends a)) [:refused :backed]
       :else :taken)))
 
+(defn- states-of [a] (keep #(when (= :ownerstate (:kind %)) (second (second (:payload %)))) (:starts a)))
+
+(defn- must-sign?
+  "Law 32, the Lean's `mustSign`: an act on the fixed path is signed in the
+  base and in a lane that opted in; a making act, when its lane is born with
+  signatures on."
+  [ctx have line a]
+  (boolean
+   (and (= :fixed (:place a))
+        (if (and (not (:base? ctx)) (nil? (have-entry have [:open])) (nil? (have-entry have [:owners])))
+          (some :signatures (states-of a))
+          (or (:base? ctx) (:signatures (second (jf/current-state (:started line)))))))))
+
+(defn- on-keys?
+  "The Lean's `onKeys`: in a person's record, it starts or ends a key."
+  [line a]
+  (and (vector? (:place a)) (= :rec (first (:place a)))
+       (boolean (or (some #(= :key (:kind %)) (:starts a))
+                    (some #(= :key (:kind (jf/by-id (:started line) %))) (:ends a))))))
+
+(defn- leave-for?
+  "The Lean's `leaveFor` (law 56): a live leave of the owners for her to add
+  a new first key, with no key of hers started after it."
+  [line who]
+  (let [hers (filter #(= who (:holder %)) (:started line))
+        since (reverse (take-while #(not= :key (:kind %)) (reverse hers)))]
+    (boolean (some #(and (= :keyleave (:kind %)) (not ((:ended line) (:id %)))) since))))
+
 (defn- c-word [w]
   (case w
     (:does-nothing :not-one-owner-state :not-on-the-fixed-path :unlawful-owner-state :not-signed-in :holds-no-key) :code
@@ -245,23 +347,30 @@
   close (asked again with the lane open), Backed before C's check of one
   owner state (asked again with the first state alone)."
   [ctx have line a policy]
-  (let [o (merge (jf/c-opts policy) {})
-        o (if (and (:deploy a) (signed-in? ctx have line policy a))
+  (let [o (jf/c-opts policy (:base? ctx) (:started line))
+        ;; laws 30, 56: she signed in through a live way to send this act, which
+        ;; is what a first key asks; law 16 asks of a new owner what the base's
+        ;; record says, the first owner at deploy apart
+        o (if (or (some #(= :key (:kind %)) (:starts a)) (and (:deploy a) (signed-in? ctx have line policy a)))
             (update o :signed-in? (fn [f] (fn [x] (or (f x) (= x (:who a))))))
             o)
+        ;; law 56: on the owners' leave, a new first key while she holds none
+        o (if (leave-for? line (:who a)) (assoc o :first-key-means :whenever-she-holds-none) o)
         ca0 (jf/c-act-bare a (:started line))
         ca0 (assoc ca0 :signed? (signed? ctx have))
         pl (:place a)
-        ca0 (if (and (vector? pl) (= :rec (first pl)) (seq (:starts a)) (every? #(= :key (:kind %)) (:starts a)))
-              (assoc ca0 :place [:keys (second pl)])
-              ca0)
+        ca0 (if (on-keys? line a) (assoc ca0 :place [:keys (second pl)]) ca0)
         content (voices/content ca0)
         j (jf/judged line (:digest a) content)
-        ca (update ca0 :starts (fn [sts] (mapv (fn [st] (if (= :voice (:kind st))
-                                                          (-> st (assoc-in [:holds :signed?] (:signed? ca0))
+        ca (update ca0 :starts (fn [sts] (mapv (fn [st]
+                                                 (case (:kind st)
+                                                   :voice (-> st (assoc-in [:holds :signed?] (:signed? ca0))
                                                               (assoc-in [:holds :agrees-to]
                                                                         (jf/c-agrees-to (second (:payload (jf/by-id (:starts a) (:id st)))) (:digest a) content)))
-                                                          st)) sts)))
+                                                   ;; a further key is signed by one she holds now (law 56)
+                                                   :signing-key (cond-> st (:signed? ca0) (assoc :holds {:signed-by (get-in a [:signature :key])}))
+                                                   st))
+                                               sts)))
         close? #{:closed :timer-changes-after-close}
         lanes (set (keep #(when (= :lane (:kind %)) (:id %)) (:started line)))
         ask (fn [ca j]
@@ -291,14 +400,16 @@
 
 (defn t-backed?
   "The Lean's `tBacked`: the act is backed by T of the current owner state
-  (C's `owner-act-backed?` for an owner act, `backed?` for any other)."
+  (C's `owner-act-backed?` for an owner act, `backed?` for any other); by
+  nothing where the line has none."
   [ctx have line a policy]
-  (let [o (jf/c-opts policy)
+  (let [o (jf/c-opts policy (:base? ctx) (:started line))
         ca (assoc (jf/c-act-bare a (:started line)) :signed? (signed? ctx have))
         content (voices/content ca)
         j (jf/judged line (:digest a) content)
         vctx (voices/context o j ca)]
-    (boolean (if (= :owner-act (:kind vctx)) (voices/owner-act-backed? vctx) (voices/backed? o j ca)))))
+    (boolean (when (:current vctx)
+               (if (= :owner-act (:kind vctx)) (voices/owner-act-backed? vctx) (voices/backed? o j ca))))))
 
 (defn- hangs? [it] (boolean (:hangs it)))
 
@@ -388,66 +499,150 @@
   {:max-chain (:maxlends policy) :chain-ceiling 8 :one-owner-may {:give true :end-ordinary true}
    :outside *outside* :own-agent? (jf/own-agent? policy)})
 
-(def ^:private not-built-starts
-  {:upload "an upload: a hold on bytes" :the-making "the making of a lane" :the-door "a vault entry"})
-
 (defn- part-of [pl] (when (and (vector? pl) (= :part (first pl))) (second pl)))
 
+(defn- owns-now?
+  "The Lean's `ownsNow` (law 59): an ownership of hers is among the ids the
+  act stands on."
+  [line a]
+  (boolean (some #(let [it (jf/by-id (:started line) %)] (and (= :ownership (:kind it)) (= (:who a) (:holder it)))) (:stands a))))
+
+(defn- piece? [kind] (and (not= :hand kind) (= :the-policy (:sits (jf/table-entry kind)))))
+
+(defn- handed?
+  "Law 22: she stands on a hand of hers of this piece of the policy."
+  [line a kind]
+  (boolean (some #(let [it (jf/by-id (:started line) %)]
+                    (and (= :hand (:kind it)) (= (:who a) (:holder it)) (= [:body [:piece kind]] (:payload it))))
+                 (:stands a))))
+
+(defn- lends-the-right?
+  "Laws 24, 55, 60: a right to make lanes that she holds and stands on, lent
+  to her own agent."
+  [line a policy st]
+  (let [src (jf/by-id (:started line) (:src st))]
+    (boolean (and (= :maker (:kind src)) (= (:who a) (:holder src)) (some #{(:id src)} (:stands a))
+                  (jf/agent? (:holder st)) ((jf/own-agent? policy) (:who a) (:holder st))
+                  ;; law 44: a chain of one lend, under the policy's number
+                  (<= 1 (or (:maxlends policy) 1))))))
+
+(defn seats-account?
+  "The Lean's `seatsAccount` (law 17): each seat is a live ownership the act
+  keeps or one it starts, held by the seat's person; each live ownership is
+  a seat or ended by the act; each ownership it starts is a seat."
+  [line a os]
+  (let [own (filter #(and (= :ownership (:kind %)) (not ((:ended line) (:id %)))) (:started line))
+        new (filter #(= :ownership (:kind %)) (:starts a))
+        ends (set (:ends a))
+        is? (fn [s it] (and (= (:id s) (:id it)) (= (:person s) (:holder it))))
+        seat? (fn [it] (some #(= (:id it) (:id %)) (:seats os)))]
+    (boolean (and (every? (fn [s] (or (and (some #(is? s %) own) (not (ends (:id s)))) (some #(is? s %) new))) (:seats os))
+                  (every? #(or (seat? %) (ends (:id %))) own)
+                  (every? seat? new)
+                  (or (empty? (:seats os)) (apply distinct? (map :id (:seats os))))))))
+
+(def ^:private c-starts
+  "The kinds whose start C judges, as an act of its own."
+  #{:here :challenge :voice :key})
+
+(def ^:private c-ends #{:voice :key})
+
+(defn- c-acts
+  "The act as C judges it. C's act is one thing the owners do; the Lean asks
+  each start and end by itself, so each mark, voice and key is an act to C,
+  and what is left of an owner act or a close is one."
+  [line a]
+  (let [ended-kind #(:kind (jf/by-id (:started line) %))]
+    (concat (for [st (:starts a) :when (c-starts (:kind st))] (assoc a :starts [st] :ends []))
+            (for [e (:ends a) :when (c-ends (ended-kind e))] (assoc a :starts [] :ends [e]))
+            (when (or (some #(= :ownerstate (:kind %)) (:starts a)) (some #(= :lane (ended-kind %)) (:ends a)))
+              [(assoc a :starts (vec (remove #(c-starts (:kind %)) (:starts a)))
+                      :ends (vec (remove #(c-ends (ended-kind %)) (:ends a))))]))))
+
+(defn- start-backed?
+  "The Lean's `startBacked` for one start, but for what C judges (`c-acts`)."
+  [ctx line a policy seen voiced st]
+  (let [who (:who a) items (:started line) kind (:kind st)
+        yes? #(= :yes (:answer %))
+        act {:who who :stands (:stands a)}]
+    (boolean
+     (and
+      ;; law 56: a kind of the base's sits only in the base
+      (or (:base? ctx) (not (kinds/base-only (:sits (jf/table-entry kind)))))
+      (or (not= :everyone (:holder st)) (#{:given :narrowing} kind))
+      (case kind
+        :row (and (part-of (:place a))
+                  (yes? (stands/may-write seen (cond-> (assoc act :digest (:digest a)) (:src st) (assoc :src (:src st)))
+                                          (part-of (:place a)) (b-opts policy))))
+        :given (yes? (stands/may-start seen act (jf/b-start a st) (b-opts policy)))
+        :lent (if (= [:body [:none]] (:payload st))
+                (lends-the-right? line a policy st)
+                (yes? (stands/may-start seen act (jf/b-start a st) (b-opts policy))))
+        ;; law 26: a narrowing names a permission that stands
+        :narrowing (and (stands/stands? seen (:src st) {}) (yes? (stands/may-end seen act (:src st) (b-opts policy))))
+        (:limit :setting) (owns-now? line a)
+        :maker (and (jf/person? (:holder st)) (owns-now? line a))
+        :ownership (some (fn [os] (some #(and (= (:id %) (:id st)) (= (:person %) (:holder st))) (:seats os))) (states-of a))
+        ;; C asks whether the state is lawful before whether T backs it; the
+        ;; Lean asks the code after Backed
+        :ownerstate (and (seats-account? line a (second (second (:payload st)))) @voiced)
+        (:hand :keyleave) (and (jf/person? (:holder st)) @voiced)
+        ;; law 60: she records her own agent, whose id is made from her (R2)
+        :agentof (and (= [:rec who] (:place a)) (jf/agent? (:holder st))
+                      (= (ids/party-uuid (:holder st)) (ids/agent-id who (:pick st))))
+        ;; law 59: hers by an ownership the act names, whoever had a seat before
+        (:here :challenge :voice) (owns-now? line a)
+        :key true
+        (and (piece? kind) (or @voiced (handed? line a kind))))))))
+
+(defn- end-backed?
+  "The Lean's `endBacked` for one end, but for what C judges (`c-acts`)."
+  [line a policy seen voiced it]
+  (let [who (:who a) kind (:kind it)]
+    (boolean
+     (case kind
+       (:given :lent) (= :yes (:answer (stands/may-end seen {:who who :stands (:stands a)} (:id it) (b-opts policy))))
+       (:hand :maker) (or (= who (:holder it)) (owns-now? line a))
+       :agentof (and (= [:rec who] (:place a)) (= (:place it) (:place a)))
+       :keyleave @voiced
+       :ownership (some (fn [os] (not-any? #(= (:id it) (:id %)) (:seats os))) (states-of a))
+       :lane @voiced
+       (:voice :key) true
+       (and (piece? kind) (or @voiced (handed? line a kind)))))))
+
 (defn standing
-  "The sender's standing by F's table, after Live and where the act sits:
-  `:taken`, `[:refused why]`, or `[:not-built what]`."
+  "The sender's standing, after Live and where the act sits, as the Lean's
+  `Backed` asks it: `:taken` or `[:refused why]`. First what it asks of every
+  act (the sign-in, who sends it, its signature, a voice alone), then each
+  start and each end. B answers for the permissions, C for what the owners
+  do together; the join holds what is only a look at the table and at what
+  the act stands on. C's words that come after Backed (the code's, the
+  close's) come last."
   [ctx have line a policy]
-  (let [seen (b-seen line have)
-        items (:started line)
-        bo (b-opts policy)
-        entry jf/table-entry
-        starters (map #(:started-by (entry (:kind %))) (:starts a))
+  (let [items (:started line)
+        seen (b-seen line have)
+        voiced (delay (t-backed? ctx have line a policy))
+        hers? (delay (signed? ctx have))
         ended (keep #(jf/by-id items %) (:ends a))
-        cites-hand? (some #(= :hand (:kind (jf/by-id items %))) (:stands a))
-        c-act? (or (some #{:owners-by-T :owner-act :herself :her-own-key} starters)
-                   (some #(= :challenge (:kind %)) (:starts a))
-                   (some #(#{:lane :voice :key :hold :vault :ownership} (:kind %)) ended)
-                   (and (some #{:owners-by-T-or-handed} starters) (not cites-hand?)))
-        parts (concat
-               (for [st (:starts a) :let [sb (:started-by (entry (:kind st)))]]
-                 (cond
-                   (not-built-starts sb) [:not-built (not-built-starts sb)]
-                   (and (= :owners-by-T-or-handed sb) cites-hand?) [:not-built "a change of the policy by its hand"]
-                   (#{:give :lend} sb) (let [r (stands/may-start seen {:who (:who a) :stands (:stands a)} (jf/b-start a st) bo)]
-                                         (if (= :yes (:answer r)) :taken [:refused :backed]))
-                   (= :write sb) (if (and (part-of (:place a))
-                                          (= :yes (:answer (stands/may-write seen (cond-> {:who (:who a) :stands (:stands a) :digest (:digest a)}
-                                                                                     (:src st) (assoc :src (:src st)))
-                                                                             (part-of (:place a)) bo))))
-                                   :taken [:refused :backed])
-                   (= :one-who-may-end sb)
-                   (let [r (stands/may-end seen {:who (:who a) :stands (:stands a)} (:src st) bo)]
-                     (if (= :yes (:answer r)) :taken [:refused :backed]))
-                   (and (= :one-owner sb) (not= :challenge (:kind st)))
-                   (if (some #(let [it (jf/by-id items %)] (and (= :ownership (:kind it)) (= (:who a) (:holder it)))) (:stands a))
-                     :taken [:refused :backed])
-                   :else :c))
-               (for [it ended :let [eb (:ended-by (entry (:kind it)))]]
-                 (cond
-                   (empty? eb) [:refused :backed]
-                   (#{:given :lent :release} (:kind it))
-                   (let [r (stands/may-end seen {:who (:who a) :stands (:stands a)} (:id it) bo)] (if (= :yes (:answer r)) :taken [:refused :backed]))
-                   (#{:hand :maker} (:kind it)) [:not-built (str "the end of a " (name (:kind it)))]
-                   (and (contains? eb :handed) cites-hand?) [:not-built "an end by a hand"]
-                   :else :c)))
-        parts (map #(if (= :c %) (if c-act? (c-judge ctx have line a policy) [:refused :backed]) %) parts)
-        parts (if (and (empty? (:starts a)) (empty? (:ends a))) [:taken] parts)]
-    (or (when-not (signed-in? ctx have line policy a) [:refused :backed])
-        (when (first-seat? ctx have line a) (birth-standing ctx have line a false))
-        (when (making? ctx have line a)
-          (if (= (:lane a) (ids/lane-id (:who a) (:pick a)))
-            (birth-standing ctx have line a true)
+        making? (making? ctx have line a)
+        refused? (fn [ok] (when-not ok [:refused :backed]))]
+    (or (refused? (signed-in? ctx have line policy a))
+        ;; law 23: `:system` sends only the door's kinds, and the store's form holds none
+        (refused? (not (and (= :system (:who a)) (or (seq (:starts a)) (seq (:ends a)) (seq (:stands a))))))
+        (refused? (or (not (must-sign? ctx have line a)) @hers?))
+        (refused? (or (not (on-keys? line a)) @hers? (first-key? line a)))
+        (refused? (or (not-any? #(= :voice (:kind %)) (:starts a)) (and (= 1 (count (:starts a))) (empty? (:ends a)))))
+        (if (or making? (first-seat? ctx have line a))
+          (let [born (birth-standing ctx have line a making?)]
             ;; R2: a lane's id is made from its maker and the making act's pick
-            [:refused :code]))
-        (when (some #{:the-making} starters) [:refused :backed])
-        (first (filter #(= :refused (first %)) (filter vector? parts)))
-        (first (filter #(= :not-built (first %)) (filter vector? parts)))
-        (if c-act? (c-judge ctx have line a policy) :taken))))
+            (if (and (= :taken born) making? (not= (:lane a) (ids/lane-id (:who a) (:pick a))))
+              [:refused :code]
+              born))
+          (or (refused? (every? #(start-backed? ctx line a policy seen voiced %) (:starts a)))
+              (refused? (every? #(end-backed? line a policy seen voiced %) ended))
+              (let [words (remove #{:taken} (map #(c-judge ctx have line % policy) (c-acts line a)))]
+                (some (fn [w] (some #{[:refused w]} words)) [:live :backed :code :close]))
+              :taken)))))
 
 ;; ------------------------------------------------------------ the refusers
 
@@ -456,7 +651,7 @@
 
 (defn f-given [ctx have line a policy]
   (let [seen (b-seen line have)
-        o (jf/c-opts policy)
+        o (jf/c-opts policy (:base? ctx) (:started line))
         ca (jf/c-act-bare a (:started line))
         content (voices/content ca)
         j (jf/judged line (:digest a) content)
@@ -464,11 +659,13 @@
         root (jf/count-root policy (:started line) a)
         holds (:holds (voices/current-owner-state j))
         timer-on? (fn [content] (boolean (voices/switches-the-timer-on? holds content)))
-        taken (keep (fn [id] (let [it (have-item have id)]
+        taken (keep (fn [[n id]] (let [it (have-item have id)]
                                (when it (cond-> {:id id :root root :place (:place it) :kind (jf/fk (:kind it))
                                                  :slot (:slot it) :replaces (:replaces it)}
-                                          (have-entry have [:replaced id]) (assoc :kind :replaced-row)))))
-                    (map second (get have [:last [:counted (:place a) root] 256])))]
+                                          ;; a row before the last that replaces in its cell is not live (law 43)
+                                          (and (= :row (:kind it)) (< n (or (have-entry have [:replacing (:place it) (:slot it)]) n)))
+                                          (assoc :kind :replaced-row)))))
+                    (get have [:last [:counted (:place a) root] 256]))]
     {:open? (not (voices/closed? j))
      :limit (some (fn [it] (let [[_ [k n]] (:payload it)] (when (= :num k) n))) (latest-of have :limit (:place a)))
      :cap (:cap policy)
@@ -501,11 +698,15 @@
   owner state lawful, and each ownership it starts held by a person signed
   in (or the base's first owner while the deploy's lock is open) who holds
   a key where the base or the owner state asks for signatures. D's
-  `code-fault` asks the second and third; the join holds the rest."
+  `code-fault` asks the second and third; the join holds the rest. With
+  them, each rule of the act's form that the act breaks (`:broken`, the
+  words of `softland.store.act/rules`): the door's own check, in the place
+  the Lean gives the code."
   [ctx have line a policy dl da in]
   (let [states (keep #(when (= :ownerstate (:kind %)) (second (second (:payload %)))) (:starts a))
         base? (:base? ctx)]
     (cond
+      (seq (:broken ctx)) :code
       (< 16 (+ (count (:starts a)) (count (:ends a)) (count (:stands a)))) :code
       (editions/code-fault dl da in) :code
       (not (every? lawful-state? states)) :code
@@ -570,7 +771,7 @@
         a (jf/core-act arrived (:sent ctx) point #(have-item have %))
         persons (distinct (concat [(:who a)] (keep #(when (jf/person? (:holder %)) (:holder %)) (:started line0))
                                   (keep #(when (jf/person? (:holder %)) (:holder %)) (:starts a))
-                                  (when (jf/agent? (:who a)) [(:who a)])))
+                                  (filter jf/agent? (cons (:who a) (map :holder (:starts a))))))
         policy (policy-of ctx have persons)
         line line0
         seen (b-seen line have)
@@ -592,7 +793,6 @@
           :else
           (let [s (standing ctx have line a policy)]
             (cond
-              (and (vector? s) (= :not-built (first s))) (do (swap! notes assoc :not-built (second s)) [:refused :code])
               (vector? s) s
               (code-refusal ctx have line a policy dl da in) [:refused :code]
               :else
@@ -604,11 +804,14 @@
                 (swap! notes assoc :level lv)
                 (if r [:refused (:refused-by r)] :taken))))))
         taken? (= :taken verdict)
-        root (jf/count-root policy (:started line) a)]
+        root (jf/count-root policy (:started line) a)
+        used (if taken? (binding [*outside* outside] (used-up ctx have line a policy)) [])]
     {:verdict verdict
      :effects (if taken?
                 {:starts (mapv (fn [st] (assoc st :place (:place a) :stamp (:stamp a) :giver (:who a))) (:starts a))
-                 :ends (vec (distinct (concat (:ends a) (binding [*outside* outside] (used-up ctx have line a policy)))))
+                 :ends (vec (distinct (concat (:ends a) used)))
+                 ;; what the act used up, which she did not end (laws 21, 53)
+                 :used used
                  :counted-to root
                  :adds-a-point? (and (:base? ctx)
                                      (or (= :policy (:place a)) (and (vector? (:place a)) (= :rec (first (:place a))))

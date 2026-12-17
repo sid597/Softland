@@ -1,6 +1,7 @@
 (ns softland.store.seam-proof
   "The seam and the join of brief H, part H1, pure, on the record in
-  memory: the frame's sentences, and the four of `R5/faults-before-act-1.md`.
+  memory: the frame's sentences, the four of `R5/faults-before-act-1.md`,
+  and what the code's folds and the join hold of laws 21, 26, 49, 52 and 60.
   Each sentence is run as built, then once with its rule broken (a
   `with-redefs` of the one function that holds it), and must fail there.
 
@@ -140,8 +141,13 @@
   ;; that names no ownership of hers is refused; one on hers is taken
   (let [[_ [a]] (run-all (first-state nil) [(voice-act [state o2])])
         [_ [b]] (run-all (first-state nil) [(voice-act [state o1])])
-        [_ [c]] (run-all (first-state nil) [(voice-act [state])])]
-    (and (= [:judged :taken] a) (= :refused (first (second b))) (= :refused (first (second c))))))
+        [_ [c]] (run-all (first-state nil) [(voice-act [state])])
+        ;; nor one by an owner in a state that is no longer current
+        left {:id (uuid-of :later) :kind :ownerstate :holder :system :slot [0 0] :place :fixed :replaces state
+              :payload [:body [:owners {:seats [{:id o1 :person p1 :weight 1}] :T 1 :timer nil :signatures false}]]}
+        [_ [d]] (run-all (mem/apply-puts (first-state nil) (seam/writes lane -1 {:base 0 :edition 1 :time 0} {:starts [left] :ends [o2]} {}))
+                         [(voice-act [])])]
+    (and (= [:judged :taken] a) (= [:judged [:refused :live]] b) (= [:judged [:refused :backed]] c d))))
 
 (defn s3-ahead []
   ;; a record stamped ahead of its task's copy of the base fails, writes
@@ -173,6 +179,149 @@
 (defn s-no-edition []
   (let [r (seam/step (first-state nil) {:lane lane :editions {2 join/edition}} (row-act 1))]
     (and (= [:fail :edition-not-held] (:answer r)) (empty? (:puts r)))))
+
+;; law 21's clock, as the code keeps it: a lane of two owners, T 3, the timer
+;; on at 10. A removal is sent by the owner who remains, with her voice for it.
+
+(def timed
+  {:seats [{:ownership o1 :person p1 :weight 2} {:ownership o2 :person p2 :weight 2}]
+   :T 3 :timer 10 :counting :weights :signatures false
+   :voice {:dies-with-state true :taken-back true :lent false}
+   :stops-clock :any-taken-act-on-the-fixed-path})
+
+(defn timed-state
+  "The lane of two owners with `T` and the timer on, as the code's `writes`
+  makes it of the acts that started it."
+  []
+  (let [os {:seats (mapv (fn [s] {:id (:ownership s) :person (:person s) :weight (:weight s)}) (:seats timed))
+            :T (:T timed) :timer (:timer timed) :signatures false}
+        items [{:id o1 :kind :ownership :holder p1 :payload [:body [:none]] :place :fixed}
+               {:id o2 :kind :ownership :holder p2 :payload [:body [:none]] :place :fixed}
+               {:id state :kind :ownerstate :holder :system :slot [0 0] :place :fixed :payload [:body [:owners os]]}
+               {:id open-id :kind :lane :holder :system :payload [:body [:none]] :place :fixed}]]
+    (mem/apply-puts mem/empty-record
+                    (concat (apply concat (for [[i it] (map-indexed vector items)]
+                                            (seam/writes lane (- i 100) {:base 0 :edition 1 :time 0} {:starts [it] :ends []} {})))
+                            [[:copy :point 0 {:position 0}] [:copy [:ways] 0 [way]]
+                             [:copy [:signed-in p1] 0 true] [:copy [:signed-in p2] 0 true]
+                             [:copy [:signed-in :person.3] 0 true]]))))
+
+(defn fixed-act [who pick time stands facts & [ends]]
+  (thing {:who who :pick pick :place [:fixed-path] :time time :stands-on stands :facts facts :ends ends}))
+
+(defn removal
+  "Person 1 removes person 2, whose time has run out: her voice for it, then
+  the owner act, which leaves one seat and T at the lower number."
+  [time]
+  (let [facts [{:softland.store/owner-state (assoc timed :seats [(first (:seats timed))] :T 2)}]
+        act (fn [stands] (fixed-act p1 [:removal time] (inc time) stands facts [o2]))
+        voice (fixed-act p1 [:voice time] time [o1]
+                         [{:softland.store/voice {:agrees-to (digest/content-hex (act [])) :under state}}])]
+    [voice (act [state (ids/item-id (:act-id voice) 0)])]))
+
+(defn challenge [time] (fixed-act p1 [:challenge time] time [o1] [{:softland.store/challenge {:against o2}}]))
+(defn here [who own time] (fixed-act who [:here time] time [own] [{:softland.store/i-am-here {}}]))
+
+(defn- last-answer [things] (peek (second (run-all (timed-state) things))))
+
+(defn s21-silence []
+  ;; she is challenged at 5 and sends nothing on the fixed path: the removal is
+  ;; refused at 14, and taken at 15 and after
+  (and (= [:judged [:refused :backed]] (last-answer (into [(challenge 5)] (removal 13))))
+       (= [:judged :taken] (last-answer (into [(challenge 5)] (removal 14))))
+       ;; a second challenge does not start her clock again
+       (= [:judged :taken] (last-answer (into [(challenge 5) (challenge 12)] (removal 14))))))
+
+(defn s21-her-act []
+  ;; an act of hers on the fixed path after the challenge stops her clock; an
+  ;; act of another does not, nor one of hers that is refused
+  (and (= [:judged [:refused :backed]] (last-answer (into [(challenge 5) (here p2 o2 9)] (removal 20))))
+       (= [:judged :taken] (last-answer (into [(challenge 5) (here p1 o1 9)] (removal 20))))
+       (= [:judged :taken] (last-answer (into [(challenge 5) (here p2 o1 9)] (removal 20))))
+       ;; a challenge after her act starts it again, from that challenge
+       (= [:judged [:refused :backed]] (last-answer (into [(challenge 5) (here p2 o2 9) (challenge 12)] (removal 20))))
+       (= [:judged :taken] (last-answer (into [(challenge 5) (here p2 o2 9) (challenge 12)] (removal 21))))))
+
+(defn s21-the-entry []
+  ;; what the clock keeps: her latest act of its kind and who sent it, not the
+  ;; holder of the item it started
+  (let [[rec _] (run-all (timed-state) [(here p2 o2 3) (challenge 5)])
+        clock #(mem/entry rec lane [:clock %1 %2])]
+    (and (= 0 (:position (clock p2 :here))) (= 5 (get-in (clock p2 :here) [:challenge :time]))
+         (= 5 (get-in (clock p2 :voice) [:challenge :time]))
+         (= 1 (:position (clock p1 :challenge))) (nil? (clock p1 :here)))))
+
+(defn s-a-broken-rule []
+  ;; an act of the form that breaks a rule of the form (`act/rules`) is judged:
+  ;; it holds its id, its row says the rule, and Live comes before the code
+  (let [two (fn [stands pick] (thing {:who p2 :pick pick :place part :stands-on stands
+                                      :facts [{:e (uuid-of :e) :k :title :v "x"} {:e (uuid-of :e) :k :title :v "y"}]}))
+        th (two [g2] 1)
+        [rec [a b]] (run-all (first-state nil) [th (two [(uuid-of :nothing)] 2)])]
+    (and (= [:judged [:refused :code]] a) (= [:judged [:refused :live]] b)
+         (some? (mem/held rec lane (:act-id th)))
+         (= [:cell-named-twice] (:broken (get-in rec [:line lane 0]))))))
+
+(defn s-policy-needs-T []
+  ;; the base's policy changes by T (law 52): an owner who names no voice is
+  ;; refused, one who names a voice for the act is not
+  (with-redefs [lane ids/base-lane]
+    (let [cap (fn [stands pick] (thing {:who p2 :pick pick :place [:policy] :stands-on stands
+                                        :facts [{:softland.store/piece {:piece :cap :value {:counts :items-started :at-most 3}}}]}))
+          voice-id (uuid-of :a-voice)
+          voice {:id voice-id :kind :voice :holder p2 :src o2 :hangs true :place :fixed
+                 :payload [:names [:digest (digest/content-hex (cap [] 1))] state]}
+          rec (mem/apply-puts (first-state nil)
+                              (concat (seam/writes lane -1 {:base 0 :edition 1 :time 0} {:starts [voice] :ends []} {})
+                                      [[:entry lane [:policy [:ways]] [way]] [:entry lane [:policy [:signed-in p2]] true]
+                                       [:entry lane [:ways-ever] true]]))
+          ans (fn [stands] (:answer (seam/step rec {:lane lane :base? true :editions editions} (cap stands 1))))]
+      (and (= [:judged [:refused :backed]] (ans [o2]))
+           (= [:judged [:refused :backed]] (ans [state o2]))
+           (= [:judged :taken] (ans [state voice-id]))))))
+
+(defn s-replaced-limit []
+  ;; an item of a slot stands while it is the latest there: an act that stands
+  ;; on a limit which another has replaced is refused
+  (let [limit (fn [pick n] (thing {:who p1 :pick pick :place part :stands-on [o1] :facts [{:softland.store/limit {:at-most n}}]}))
+        [l1 l2] [(limit 1 5) (limit 2 6)]
+        on (fn [l pick] (thing {:who p1 :pick pick :place part :stands-on [o1 (ids/item-id (:act-id l) 0)]
+                                :facts [{:e (uuid-of :e) :k :title :v "x"}]}))
+        [_ answers] (run-all (first-state nil) [l1 (on l1 3) l2 (on l1 4) (on l2 5)])]
+    (= [[:judged :taken] [:judged :taken] [:judged :taken] [:judged [:refused :live]] [:judged :taken]] answers)))
+
+(defn s26-narrowed-stays []
+  ;; a narrowing only takes away: one after it gives nothing back, the right to
+  ;; give among it; and what no longer stands is not narrowed
+  (let [right (fn [see write give] {:covers part :see see :write write :give give})
+        act (fn [who pick stands facts & [ends]] (thing {:who who :pick pick :place part :stands-on stands :facts facts :ends ends}))
+        item #(ids/item-id (:act-id %) 0)
+        given (act p1 1 [o1] [{:softland.store/given (assoc (right true true true) :holder p2 :from o1)}])
+        narrow (fn [who pick stands of r] (act who pick stands [{:softland.store/narrowing {:of of :to r}}]))
+        on (fn [pick] (act p2 pick [(item given)] [{:softland.store/given (assoc (right true false false) :holder :person.3 :from (item given))}]))
+        lent (act p2 6 [(item given)] [{:softland.store/lent (assoc (right true false false) :holder :person.3 :from (item given))}])
+        [_ before] (run-all (first-state nil) [given (on 2)])
+        [_ after] (run-all (first-state nil) [given (narrow p1 3 [o1] (item given) (right true true false))
+                                              (narrow p1 4 [o1] (item given) (right true true true)) (on 5)])
+        [_ gone] (run-all (first-state nil) [given lent (act p1 7 [o1] [] [(item given)])
+                                             (narrow :person.3 8 [] (item lent) (right false false false))])
+        taken [:judged :taken] backed [:judged [:refused :backed]]]
+    (and (= [taken taken] before) (= [taken taken taken backed] after) (= [taken taken taken backed] gone))))
+
+(defn s60-agents-records []
+  ;; whose an agent is stays known while one record of it stands
+  (let [lane ids/base-lane
+        x (ids/party :agent (ids/agent-id p1 (uuid-of :agent)))
+        record (fn [n] {:id (uuid-of [:record n]) :kind :agentof :holder x :place [:rec p1] :payload [:body [:none]]})
+        key [:policy [:agent x]]
+        after (fn [rec starts ends]
+                (mem/apply-puts rec (seam/writes lane 0 {:base 0 :edition 1} {:starts starts :ends (map :id ends) :base? true}
+                                                 (into {[:entry key] (mem/entry rec lane key)}
+                                                       (for [it ends] [[:entry [:started (:id it)]] it])))))
+        held #(map first (mem/entry % lane key))
+        two (-> mem/empty-record (after [(record 1)] []) (after [(record 2)] []))]
+    (and (= [p1 p1] (held two)) (= [p1] (held (after two [] [(record 2)]))) (= [p1] (held (after two [] [(record 1)])))
+         (empty? (held (-> two (after [] [(record 1)]) (after [] [(record 2)])))))))
 
 (defn s19-names-no-table []
   ;; the judge names no table: edition 1's namespaces require nothing of the
@@ -207,6 +356,28 @@
        (try (deref (future (s-rounds-ceiling)) 3000 false) (catch Throwable _ false)))]
    ["A record whose rules edition the table does not hold fails and writes nothing." s-no-edition
     #(with-redefs [seam/step (fn [rec g th] {:answer [:judged :taken] :puts [[:x]]})] (s-no-edition))]
+   ["21. An owner challenged and silent for the set time is removed by those who remain; not before it is over." s21-silence
+    #(with-redefs [seam/clock-writes (constantly [])] (s21-silence))]
+   ["21. Any taken act of hers on the fixed path stops her clock; an act of another does not." s21-her-act
+    #(with-redefs [seam/clock-writes (let [f seam/clock-writes]
+                                       ;; whoever sent it, the act is read as the remover's
+                                       (fn [lane position effects have] (f lane position (assoc effects :sender p1) have)))]
+       (s21-her-act))]
+   ["21. The clock keeps her latest act of each kind by who sent it, and the earliest challenge after it." s21-the-entry
+    #(with-redefs [seam/clock-kinds [:other]] (s21-the-entry))]
+   ["49. An act that breaks a rule of the form holds its id, and Live comes before the code's word." s-a-broken-rule
+    #(with-redefs [seam/broken-rules (constantly [])] (s-a-broken-rule))]
+   ["52. A change of the base's policy takes T: without the voices it is refused." s-policy-needs-T
+    #(with-redefs [join/t-backed? (constantly true)] (s-policy-needs-T))]
+   ["26. A narrowing only takes away, whatever is narrowed after it." s26-narrowed-stays
+    #(with-redefs [seam/narrower (fn [r1 r2] (merge-with (fn [x y] (and x y)) r1 r2))] (s26-narrowed-stays))]
+   ["60. Whose an agent is stays known while one record of it stands." s60-agents-records
+    #(with-redefs [seam/policy-writes (let [f seam/policy-writes] (fn [lane started ends _] (f lane started ends {})))] (s60-agents-records))]
+   ["An act that stands on a limit which another has replaced is refused." s-replaced-limit
+    #(with-redefs [gate (assoc-in gate [:editions 1 :needs]
+                                  ;; the judge is not shown which limit is the latest
+                                  (fn [ctx have] (remove (fn [[_ k]] (and (vector? k) (= [:slot :limit] (take 2 k)))) (join/needs ctx have))))]
+       (s-replaced-limit))]
    ["19. Edition 1 names no table: it reads only what the seam hands it." s19-names-no-table
     #(with-redefs [slurp (fn [_] "(:require [softland.store.record.in-memory :as mem])")] (s19-names-no-table))]])
 

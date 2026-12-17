@@ -9,9 +9,14 @@
     1. brief A's check of what arrived (`declaration/check`): the test of
        a stray first (the act id is the hash of its sender, its lane and
        her pick, and the sign-in names the sender), then the ceilings, the
-       form and the rules. A stray is a row refused in the code's name and
-       holds no id; a thing over a ceiling or of a wrong form is a row
-       refused with its word and holds no id. The lane goes on.
+       form. A stray is a row refused in the code's name and holds no id; a
+       thing over a ceiling or of a wrong form is a row refused with its
+       word and holds no id. The lane goes on. The rules of A's form
+       (`act/rules`: an empty act, a cell named twice, a place that only the
+       base has) are asked of an act that has the form, so an act that
+       breaks one is judged: its id is held, the edition answers in the
+       Lean's order, where Live and Backed come before the code, and the
+       broken rules' words go into its row. It is never taken.
     2. the record of ids: an id held answers `[:again verdict]` when the
        same thing came (law 54's digest), else `[:used]`; neither is
        judged, and neither changes anything.
@@ -39,9 +44,12 @@
      :copies (fn [ctx have effects] -> [[key value]])   the base only
      :pin    hex}                              the digest of its kept answers
 
-  `ctx` is {:act :lane :base? :point :position :digest}. `have` is a map
-  from a read to what it gave. The edition names no table."
-  (:require [softland.store.door.declaration :as declaration]
+  `ctx` is {:act :lane :base? :point :position :digest :broken}, `:broken`
+  being the words of the rules of A's form that the act breaks. `have` is a
+  map from a read to what it gave. The edition names no table."
+  (:require [clojure.set :as set]
+            [softland.store.act :as act]
+            [softland.store.door.declaration :as declaration]
             [softland.store.door.digest :as digest]
             [softland.store.record.in-memory :as mem]))
 
@@ -122,12 +130,62 @@
   {:part (:part r) :see (boolean (:see r)) :write (boolean (:write r))
    :give (if (:give r) #{:see :write :give} #{})})
 
+(defn- narrower
+  "What two narrowings of one permission leave: what both do (law 26)."
+  [r1 r2]
+  (merge-with (fn [x y] (if (set? x) (set/intersection x y) (and x y))) r1 r2))
+
 (defn- num-of [it] (let [[pk [k n]] (:payload it)] (when (and (= :body pk) (= :num k)) n)))
+
+(def clock-kinds
+  "The kinds of act on the fixed path that law 21's clock tells apart (the
+  Lean's `FixedAct`)."
+  [:here :voice :challenge :owner-act :close :take-back :other])
+
+(defn- clock-kinds-of
+  "What an act on the fixed path was, as the clock reads it (the Lean's
+  `fixedActsOf`): the kinds it starts and ends; `:other` for one of none."
+  [starts ends have]
+  (or (seq (distinct
+            (concat (keep #(get {:here :here :voice :voice :challenge :challenge :ownerstate :owner-act} (:kind %)) starts)
+                    (keep #(get {:voice :take-back :lane :close} (:kind (get have [:entry [:started %]]))) ends))))
+      [:other]))
+
+(defn clock-writes
+  "The clock of law 21, for a taken act on the fixed path. Under `[:clock
+  person kind]`: `:position`, her latest act of that kind (an act of hers is
+  one she sent, D14), and `:challenge`, the earliest challenge against her
+  after it. Her act clears the challenge of its kinds; a challenge enters
+  each kind that holds none; a new ownership of hers clears them all (a
+  challenge is against the ownership she held: laws 21, 26). So the entry of
+  her latest act among any set of kinds holds the earliest challenge those
+  kinds do not answer."
+  [lane position {:keys [sender starts ends used place-of-act]} have]
+  (when (= :fixed place-of-act)
+    (let [challenges (for [it starts :when (= :challenge (:kind it))]
+                       [(second (second (:payload it))) {:id (:id it) :holder (:holder it) :position position :time (get-in it [:stamp :time])}])
+          seated (set (map :holder (filter #(= :ownership (:kind %)) starts)))
+          did (when (= :person (act/party-kind sender)) (set (clock-kinds-of starts (remove (set used) ends) have)))]
+      (for [p (distinct (concat (when did [sender]) seated (map first challenges)))
+            k clock-kinds
+            :let [was (get have [:entry [:clock p k]])
+                  hers? (and (= p sender) (contains? did k))
+                  kept (cond-> was
+                         (or hers? (seated p)) (dissoc :challenge)
+                         hers? (assoc :position position))
+                  now (if-let [c (and (nil? (:challenge kept)) (some (fn [[q c]] (when (= p q) c)) challenges))]
+                        (assoc kept :challenge c)
+                        kept)]
+            :when (not= was now)]
+        [:entry lane [:clock p k] now]))))
 
 (defn policy-writes
   "The base's policy as entries by piece, from what a taken act of the
   base started and ended: the live sign-in ways; the latest of each number;
-  each person's live keys; whose each agent is; the rights to make lanes."
+  each person's live keys; whose each agent is, by each live record of it,
+  `[person id]`, the first first; the rights to make lanes, each `[holder
+  person id from]`: a person's own, or a lend of one to her
+  agent, `from` being the right it is lent from, whose end ends it."
   [lane started ends have]
   (let [old (fn [k] (get have [:entry [:policy k]]))
         gone (keep #(get have [:entry [:started %]]) ends)
@@ -150,26 +208,33 @@
         key-items (concat (for [it (of-kind :key started)]
                             [:entry lane [:policy [:key (:id it)]] {:holder (:holder it) :scheme :ed25519 :public (num-of it)}])
                           (for [it (of-kind :key gone)] [:entry lane [:policy [:key (:id it)]] :gone]))
-        agents (concat (for [it (of-kind :agentof started)] [:entry lane [:policy [:agent (:holder it)]] (second (:place it))])
-                       (for [it (of-kind :agentof gone)] [:entry lane [:policy [:agent (:holder it)]] :gone]))
-        maker-holders (distinct (map :holder (concat (of-kind :maker started) (of-kind :maker gone))))
-        makers (for [h maker-holders]
+        [claims unclaimed] [(of-kind :agentof started) (of-kind :agentof gone)]
+        agents (for [x (distinct (map :holder (concat claims unclaimed)))]
+                 [:entry lane [:policy [:agent x]]
+                  (vec (concat (remove (fn [[_ id]] (some #(= id (:id %)) unclaimed)) (old [:agent x]))
+                               (for [it claims :when (= x (:holder it))] [(second (:place it)) (:id it)])))])
+        right-to-make? #(or (= :maker (:kind %)) (and (= :lent (:kind %)) (= [:body [:none]] (:payload %))))
+        [made unmade] [(filter right-to-make? started) (filter right-to-make? gone)]
+        makers (for [h (distinct (map :holder (concat made unmade)))]
                  [:entry lane [:policy [:makers h]]
-                  (vec (concat (remove (fn [[_ _ id]] (some #(= id (:id %)) (of-kind :maker gone))) (old [:makers h]))
-                               (for [it (of-kind :maker started) :when (= h (:holder it))] [h h (:id it)])))])]
+                  (vec (concat (remove (fn [[_ _ id]] (some #(= id (:id %)) unmade)) (old [:makers h]))
+                               (for [it made :when (= h (:holder it))]
+                                 (if (= :maker (:kind it)) [h h (:id it)] [h (:root it) (:id it) (:src it)]))))])]
     (concat ways latest lanesby keys key-items agents makers)))
 
 (defn writes
   "The puts into `entries`, `runs` and `index` from a taken act's effects,
   with the folds among them. One function of the code, used by every
   edition (design 3.2): an edition gives what is started and ended, and
-  this says where each lands. `effects` is {:starts [item] :ends [id]
-  :counted-to person}; an item is {:id :kind :holder :place :payload :slot
-  :src :hangs :replaces}."
+  this says where each lands. `effects` is {:starts [item] :ends [id] :used
+  [id] :counted-to person}, `:used` being those of the ends that the act used
+  up and did not name; an item is {:id :kind :holder :place :payload :slot
+  :src :hangs :replaces}. The frame adds `:sender`, `:place-of-act` and
+  `:base?`."
   [lane position point effects have]
   (let [{:keys [starts ends counted-to]} effects
-        started (for [it starts]
-                  (merge it {:position position :point point} (root-and-depth it have)))]
+        started (for [[i it] (map-indexed vector starts)]
+                  (merge it {:position position :index i :point point} (root-and-depth it have)))]
     (vec
      (concat
       (for [it started] [:entry lane [:started (:id it)] it])
@@ -201,21 +266,23 @@
            (for [[pl n] parts]
              [:entry lane [:person-count pl counted-to]
               (+ (long n) (long (or (get have [:entry [:person-count pl counted-to]]) 0)))]))))
-      ;; the clock of law 21: the position of her latest act on the fixed path
-      (when (and counted-to (= :fixed (:place-of-act effects)))
-        [[:entry lane [:clock counted-to] position]])
+      (clock-writes lane position effects have)
       ;; a permission's narrowings, as the right that is left (law 26)
       (for [it started :when (= :narrowing (:kind it))
             :let [prev (get have [:entry [:narrowed (:src it)]])
                   r (second (second (:payload it)))]]
         [:entry lane [:narrowed (:src it)]
          {:id (:id it) :holder (:holder it) :place (:place it)
-          :right (if prev (merge-with #(and %1 %2) (:right prev) (b-right r)) (b-right r))}])
+          :right (if prev (narrower (:right prev) (b-right r)) (b-right r))}])
       ;; the rows of a cell, in the order they were written (law 39)
       (for [[i it] (map-indexed vector started) :when (= :row (:kind it))]
         [:run lane [:rows (:place it) (:slot it)] (+ (* 1024 position) i) {:id (:id it) :slot (:slot it) :replaces (:replaces it)}])
-      ;; a row that another row replaces
-      (for [it started :when (and (= :row (:kind it)) (:replaces it))] [:entry lane [:replaced (:replaces it)] (:id it)])
+      ;; a row that another row replaces, and the last of a cell that replaces:
+      ;; a row before it is no live row of the cell (laws 39, 43)
+      (for [[i it] (map-indexed vector started) :when (and (= :row (:kind it)) (:replaces it))
+            put [[:entry lane [:replaced (:replaces it)] (:id it)]
+                 [:entry lane [:replacing (:place it) (:slot it)] (+ (* 1024 position) i)]]]
+        put)
       ;; what an act counted to a person started in a part (laws 19, 43)
       (when counted-to
         (for [[i it] (map-indexed vector started)
@@ -232,6 +299,31 @@
 
 ;; -------------------------------------------------------------- the step
 
+(defn broken-rules
+  "The words of every rule of `act/rules` that an act in its one form
+  breaks, in their order."
+  [arrived]
+  (vec (keep (fn [[rule word]] (when-not ((get @#'act/rule-checks rule) arrived) word)) act/rules)))
+
+(defn arrive
+  "Brief A's check of what arrived, with the rules of its form told apart
+  from the form: `{:stray word}`, `{:refuse word}`, or `{:ok arrived :broken
+  words}`. The stray test, the ceilings, the form and the bounds on its
+  values hold first, as A's check holds them; only an act that passes them
+  all comes out with its broken rules."
+  [thing]
+  (let [checked (declaration/check thing)]
+    (if-not (contains? (set (map second act/rules)) (:refuse checked))
+      (cond-> checked (:ok checked) (assoc :broken []))
+      (or (try
+            (let [[verdict got] (act/as-shape declaration/shapes :arrived thing)
+                  broken (when (not= :no verdict) (broken-rules got))]
+              (when (seq broken)
+                (when-let [arrived (:ok (#'declaration/with-texts got))]
+                  {:ok arrived :broken broken})))
+            (catch Throwable _ nil))
+          checked))))
+
 (defn- refused-row [lane position arrived word]
   [[:line lane position {:act-id (:act-id arrived) :verdict [:refused word] :who (:who arrived)}]])
 
@@ -241,11 +333,12 @@
   the base's, and the table of editions (a map from a number to an
   edition). The answer is `[:judged verdict]`, `[:again verdict]`,
   `[:used]`, `[:refused-unheld word]` for a stray or a thing of a wrong
-  form (a row of the line, no id held), or `[:fail why]` for a record the
+  form (a row of the line, no id held; `:notes` says which: `:stray` or
+  `:form`), or `[:fail why]` for a record the
   gate cannot judge yet (nothing written)."
   [record {:keys [lane base? editions]} thing]
   (let [position (mem/line-length record lane)
-        checked (declaration/check thing)]
+        checked (arrive thing)]
     (cond
       (:stray checked)
       (let [puts (refused-row lane position thing :code)]
@@ -254,10 +347,12 @@
 
       (:refuse checked)
       (let [puts (refused-row lane position thing (:refuse checked))]
-        {:record (mem/apply-puts record puts) :answer [:refused-unheld (:refuse checked)] :puts puts})
+        {:record (mem/apply-puts record puts) :answer [:refused-unheld (:refuse checked)] :puts puts
+         :notes {:form (:refuse checked)}})
 
       :else
       (let [arrived (:ok checked)
+            broken (:broken checked)
             act-id (:act-id arrived)
             sent-digest (digest/hex-of thing)
             held (mem/held record lane act-id)]
@@ -278,12 +373,18 @@
 
               :else
               (let [ctx {:act arrived :sent thing :lane lane :base? base? :point point :position position
-                         :digest sent-digest :editions editions}
-                    {:keys [verdict effects notes] :as judged} (judge-in-rounds record edition ctx)
+                         :digest sent-digest :editions editions :broken broken}
+                    judged (judge-in-rounds record edition ctx)
+                    ;; whatever an edition answers, an act that breaks a rule of the form is not taken
+                    judged (if (and (seq broken) (= :taken (:verdict judged)))
+                             (assoc judged :verdict [:refused :code] :effects {:starts [] :ends []})
+                             judged)
+                    {:keys [verdict effects notes]} judged
                     taken? (= :taken verdict)
-                    row {:act-id act-id :verdict verdict :place place :point point
-                         :door-time (get arrived declaration/time-part) :who (:who arrived)
-                         :counted-to (:counted-to effects)}
+                    row (cond-> {:act-id act-id :verdict verdict :place place :point point
+                                 :door-time (get arrived declaration/time-part) :who (:who arrived)
+                                 :counted-to (:counted-to effects)}
+                          (seq broken) (assoc :broken broken))
                     frame [[:line lane position row]
                            [:ids lane act-id {:digest sent-digest :verdict verdict :position position
                                               :place place :point point}]
@@ -293,7 +394,7 @@
                                   (when (and base? (:adds-a-point? effects))
                                     [[:entry lane [:points] (inc (long base-now))]])))
                     have (:have notes)
-                    code (when taken? (writes lane position point (assoc effects :place-of-act (:place-of-act notes) :base? base?) (or have {})))
+                    code (when taken? (writes lane position point (assoc effects :place-of-act (:place-of-act notes) :base? base? :sender (:who arrived)) (or have {})))
                     new-point (inc (long base-now))
                     copies (when (and taken? base? (:adds-a-point? effects))
                              (cons [:copy :point new-point {:position position
