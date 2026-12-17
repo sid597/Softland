@@ -37,16 +37,18 @@
   (:import [jakarta.servlet.http HttpServletRequest HttpServletResponse]
            [java.nio ByteBuffer]
            [java.time Duration]
+           [java.util Collections]
            [java.util.concurrent CompletableFuture ConcurrentHashMap Executors ScheduledExecutorService
             ThreadFactory TimeUnit TimeoutException]
            [java.util.concurrent.atomic AtomicLong]
-           [org.eclipse.jetty.server HttpConfiguration HttpConnectionFactory Request Server
-            ServerConnector]
+           [org.eclipse.jetty.server ConnectionLimit Connector HttpConfiguration HttpConnectionFactory
+            Request Server ServerConnector]
            [org.eclipse.jetty.servlet ServletContextHandler ServletHandler]
            [org.eclipse.jetty.util.thread QueuedThreadPool]
            [org.eclipse.jetty.websocket.api Session WebSocketListener WebSocketPingPongListener
             WriteCallback]
-           [org.eclipse.jetty.websocket.server JettyWebSocketCreator JettyWebSocketServerContainer]
+           [org.eclipse.jetty.websocket.server JettyServerUpgradeResponse JettyWebSocketCreator
+            JettyWebSocketServerContainer]
            [org.eclipse.jetty.websocket.server.config JettyWebSocketServletContainerInitializer]))
 
 (def ^:private noop-write-callback
@@ -67,6 +69,22 @@
 (def send-ms
   "How long one write of a frame to a connection of the line may wait for
   the system to read it before the write is a failure."
+  30000)
+
+(def default-max-pongs-waiting
+  "How many outgoing WebSocket pongs may wait to be written on one
+  connection before it is disconnected. Jetty's `setMaxOutgoingFrames`
+  ignores control frames, so waiting pongs are counted here."
+  16)
+
+(def default-max-connections
+  "How many concurrent TCP connections Jetty accepts at once before
+  deferring further accepts until a connection closes."
+  2000)
+
+(def default-http-idle-ms
+  "How long an idle or incomplete plain HTTP connection is kept before
+  Jetty closes it. Upgraded WebSocket connections use `idle-ms` (60 s)."
   30000)
 
 (defn- sent!
@@ -95,12 +113,18 @@
   "`sessions` is the map of open sessions, from a session to
   `[connection heard]`, where `heard` holds when the connection was last
   heard from (`System/nanoTime`). Every frame that comes, a ping or a pong
-  too, counts as heard."
-  [the-seam caller max-frame-bytes ^ConcurrentHashMap sessions]
+  too, counts as heard. `max-pongs-waiting` bounds in-flight pong control
+  frames so a client that floods pings without reading cannot exhaust heap."
+  [the-seam caller max-frame-bytes ^ConcurrentHashMap sessions max-pongs-waiting]
   (let [connection (volatile! nil)
         session-of (volatile! nil)
         heard (AtomicLong. (System/nanoTime))
-        heard! (fn [] (.set heard (System/nanoTime)))]
+        heard! (fn [] (.set heard (System/nanoTime)))
+        pongs (AtomicLong. 0)
+        pong-limit (long max-pongs-waiting)
+        pong-written (reify WriteCallback
+                       (writeFailed [_ _] (.decrementAndGet pongs))
+                       (writeSuccess [_] (.decrementAndGet pongs)))]
     (reify
       WebSocketListener
       (onWebSocketConnect [_ session]
@@ -128,11 +152,17 @@
           (.close session 1003 "the line carries text")))
       WebSocketPingPongListener
       (onWebSocketPing [_ payload]
-        ;; A listener that hears pings answers them itself.
+        ;; A listener that hears pings answers them itself. Bound waiting
+        ;; pongs so a peer that pings without reading is disconnected.
         (heard!)
         (when-let [^Session session @session-of]
-          (try (.sendPong (.getRemote session) ^ByteBuffer payload noop-write-callback)
-               (catch Throwable _ nil))))
+          (if (< pong-limit (.incrementAndGet pongs))
+            (do (.decrementAndGet pongs)
+                (.remove sessions session)
+                (try (.disconnect session) (catch Throwable _ nil))
+                (when-let [connection @connection] (line/closed! connection)))
+            (try (.sendPong (.getRemote session) ^ByteBuffer payload pong-written)
+                 (catch Throwable _ (.decrementAndGet pongs))))))
       (onWebSocketPong [_ _payload]
         (heard!))
       (onWebSocketClose [_ _status _reason]
@@ -145,7 +175,7 @@
           (line/closed! connection))))))
 
 (defn- servlet-handler
-  ^ServletHandler [the-seam handler line-path accept sessions]
+  ^ServletHandler [the-seam handler line-path accept sessions max-pongs-waiting]
   (proxy [ServletHandler] []
     (doHandle [_ ^Request base-request ^HttpServletRequest request ^HttpServletResponse response]
       (try
@@ -156,8 +186,11 @@
               (if-let [caller (:caller accepted)]
                 (let [container (JettyWebSocketServerContainer/getContainer (.getServletContext request))
                       creator (reify JettyWebSocketCreator
-                                (createWebSocket [_ _req _resp]
-                                  (listener the-seam caller (:max-frame-bytes accepted) sessions)))]
+                                (createWebSocket [_ _req resp]
+                                  ;; Negotiate no extensions (disabling permessage-deflate)
+                                  ;; so frame byte bounds apply to wire bytes too.
+                                  (.setExtensions ^JettyServerUpgradeResponse resp (Collections/emptyList))
+                                  (listener the-seam caller (:max-frame-bytes accepted) sessions max-pongs-waiting)))]
                   (.upgrade container creator request response))
                 (servlet/update-servlet-response response accepted)))
             (servlet/update-servlet-response response (handler request-map))))
@@ -167,17 +200,23 @@
 (defn serve
   "Takes a map:
 
-    :the-seam   an opened seam
-    :handler    the Ring handler of the pages (`softland.runtime.http`)
-    :line-path  the path of the line, such as \"/line\"
-    :accept     a function from a Ring request map to
-                {:caller :max-frame-bytes} or a Ring response
-    :host       the address to listen on; \"127.0.0.1\" when left out
-    :port       the port; 0 for one that the system picks
+    :the-seam           an opened seam
+    :handler            the Ring handler of the pages (`softland.runtime.http`)
+    :line-path          the path of the line, such as \"/line\"
+    :accept             a function from a Ring request map to
+                        {:caller :max-frame-bytes} or a Ring response
+    :host               the address to listen on; \"127.0.0.1\" when left out
+    :port               the port; 0 for one that the system picks
+    :max-connections    concurrent connection limit (`default-max-connections`)
+    :http-idle-ms       plain HTTP connector idle timeout (`default-http-idle-ms`)
+    :max-pongs-waiting  in-flight pong cap per WebSocket (`default-max-pongs-waiting`)
 
   The server is started and not joined."
-  [{:keys [the-seam handler line-path accept host port]}]
+  [{:keys [the-seam handler line-path accept host port max-connections http-idle-ms max-pongs-waiting]}]
   (let [sessions (ConcurrentHashMap.)
+        pong-cap (max 1 (long (or max-pongs-waiting default-max-pongs-waiting)))
+        conn-cap (max 1 (int (or max-connections default-max-connections)))
+        conn-idle (max 1 (long (or http-idle-ms default-http-idle-ms)))
         pool (doto (QueuedThreadPool.)
                (.setVirtualThreadsExecutor (Executors/newVirtualThreadPerTaskExecutor)))
         server (Server. pool)
@@ -188,9 +227,9 @@
                                                           (.setSendServerVersion false)))]))
                     (.setHost (or host "127.0.0.1"))
                     (.setPort (int (or port 0)))
-                    (.setIdleTimeout 200000))
+                    (.setIdleTimeout conn-idle))
         context (doto (ServletContextHandler.)
-                  (.setServletHandler (servlet-handler the-seam handler line-path accept sessions))
+                  (.setServletHandler (servlet-handler the-seam handler line-path accept sessions pong-cap))
                   (.setAllowNullPathInfo true)
                   (JettyWebSocketServletContainerInitializer/configure nil))
         pinger (Executors/newSingleThreadScheduledExecutor
@@ -198,6 +237,7 @@
                   (newThread [_ runnable]
                     (doto (Thread. runnable "softland-line-ping") (.setDaemon true)))))]
     (.addConnector server connector)
+    (.addBean server (ConnectionLimit. conn-cap ^"[Lorg.eclipse.jetty.server.Connector;" (into-array Connector [connector])))
     (.setHandler server context)
     (.start server)
     (.scheduleAtFixedRate ^ScheduledExecutorService pinger

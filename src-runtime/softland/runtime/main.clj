@@ -57,6 +57,13 @@
     --trusted-proxy a,b    the addresses of the proxies in front of the
                            runtime whose `X-Forwarded-For` is believed for
                            the pace of sign-ins
+    --allow-visitors       a flag: accept unauthenticated `/line` upgrades
+                           as visitors. Off by default (returns HTTP 401)
+                           until a part is given to everyone
+    --max-connections n    Jetty concurrent connection limit (default 2000)
+    --http-idle-ms n       plain HTTP connector idle timeout in ms (default
+                           30000; WebSocket idle stays 60000)
+    --max-pongs-waiting n  in-flight WebSocket pong cap per socket (default 16)
     --<number> n           any of the seam's numbers by its name, such as
                            --secret-ms or --max-watches-per-connection
                            (`softland.runtime.seam/default-numbers`), for a
@@ -112,7 +119,8 @@
 
 (def ^:private takes-a-value
   (into #{"--port" "--host" "--origin" "--conductor" "--conductor-port" "--google-client-id"
-          "--first-person-email" "--person" "--trusted-proxy" "--key-out" "--sign-in-way"}
+          "--first-person-email" "--person" "--trusted-proxy" "--key-out" "--sign-in-way"
+          "--max-connections" "--http-idle-ms" "--max-pongs-waiting"}
         (map (fn [k] (str "--" (name k))))
         (keys seam/default-numbers)))
 
@@ -121,7 +129,7 @@
   (loop [args args got {}]
     (if-let [[flag & more] (seq args)]
       (cond
-        (contains? #{"--stand-in-google" "--thrown-away"} flag)
+        (contains? #{"--stand-in-google" "--thrown-away" "--allow-visitors"} flag)
         (recur more (assoc got (keyword (subs flag 2)) true))
 
         (contains? takes-a-value flag)
@@ -137,7 +145,7 @@
   part could not be opened, or `:email-key` is no key for addresses, it
   gives a map that holds `:could-not`, and nothing is left open. It writes
   nothing."
-  [{:keys [cluster origin google stand-in trusted-proxies email-key numbers way-word]}]
+  [{:keys [cluster origin google stand-in trusted-proxies email-key numbers way-word allow-visitors?]}]
   (if-not (seam/email-key? email-key)
     seam/no-email-key
     (let [module (rama/get-module-name store/Store)
@@ -172,6 +180,7 @@
                             :origin origin
                             :stand-in stand-in
                             :trusted-proxies trusted-proxies
+                            :allow-visitors? allow-visitors?
                             :google (when (and google (not stand-in))
                                       {:client-id (:client-id google)
                                        :issuers google/issuers
@@ -198,9 +207,25 @@
     cluster))
 
 (defn serve!
-  [{:keys [the-seam handler accept]} host port]
-  (jetty/serve {:the-seam the-seam :handler handler :line-path "/line" :accept accept
-                :host host :port port}))
+  ([started host port] (serve! started host port nil))
+  ([{:keys [the-seam handler accept]} host port opts]
+   (jetty/serve (merge {:the-seam the-seam :handler handler :line-path "/line" :accept accept
+                        :host host :port port}
+                       opts))))
+
+(defn proxy-warning
+  "When `origin` starts with `https://` and `trusted-proxies` is empty,
+  returns a loud warning line; nil otherwise. The runtime speaks plain HTTP
+  itself, so an `https://` origin means a reverse proxy sits in front;
+  without `--trusted-proxy`, every client shares the proxy's address and 30
+  posts in 10 s from any stranger lock everyone out of signing in."
+  [origin trusted-proxies]
+  (when (and (str/starts-with? (str origin) "https://")
+             (empty? trusted-proxies))
+    (str "WARNING: --origin is " origin " (HTTPS) with no --trusted-proxy set. "
+         "Behind a reverse proxy, every request appears from the proxy's address, so 30 posts in 10 s "
+         "from any stranger will lock everyone out of signing in (HTTP 429). "
+         "Pass --trusted-proxy <proxy-address> (e.g. 127.0.0.1) and configure the proxy to set X-Forwarded-For.")))
 
 (defn- end!
   [status line]
@@ -250,10 +275,15 @@
   [& args]
   (let [[command & more] args
         {:keys [port host origin conductor conductor-port google-client-id stand-in-google thrown-away
-                first-person-email person trusted-proxy key-out sign-in-way] :as given} (arguments more)
+                first-person-email person trusted-proxy key-out sign-in-way allow-visitors
+                max-connections http-idle-ms max-pongs-waiting] :as given} (arguments more)
         {way-word :way way-end :end} (way-word-of sign-in-way)
         numbers (into {} (keep (fn [k] (when-let [n (some-> (get given k) parse-long)] [k n])))
                       (keys seam/default-numbers))
+        jetty-opts (cond-> {}
+                     (some-> max-connections parse-long) (assoc :max-connections (parse-long max-connections))
+                     (some-> http-idle-ms parse-long) (assoc :http-idle-ms (parse-long http-idle-ms))
+                     (some-> max-pongs-waiting parse-long) (assoc :max-pongs-waiting (parse-long max-pongs-waiting)))
         trusted-proxies (when (seq trusted-proxy)
                           (set (remove str/blank? (map str/trim (str/split trusted-proxy #",")))))
         port (or (some-> port parse-long) 8500)
@@ -279,6 +309,7 @@
                           :google (when (seq client-id) {:client-id client-id})
                           :stand-in (when stand-in-google (stand-in/make))
                           :trusted-proxies trusted-proxies
+                          :allow-visitors? allow-visitors
                           :email-key email-key
                           :numbers numbers
                           :way-word way-word})
@@ -369,7 +400,9 @@
             (when-let [shut (sign-in/way-in the-seam)]
               (println (str "Nobody signs in and no act is taken until the base has its owner and a live sign-in way "
                             "of the word " (name way-word) ": " (pr-str shut))))
-            (let [{:keys [^Server server]} (serve! started host port)]
+            (let [{:keys [^Server server]} (serve! started host port jetty-opts)]
+              (when-let [warn (proxy-warning origin trusted-proxies)]
+                (println warn))
               (println (str "Softland's runtime listens on " origin
                             (if conductor
                               (str ", on the cluster whose conductor is at " conductor ".")

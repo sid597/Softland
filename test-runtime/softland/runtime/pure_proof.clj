@@ -54,6 +54,8 @@
             [softland.runtime.first-acts :as first-acts]
             [softland.runtime.google :as google]
             [softland.runtime.google-stand-in :as stand-in]
+            [softland.runtime.http :as http]
+            [softland.runtime.jetty :as jetty]
             [softland.runtime.main :as main]
             [softland.runtime.seam :as seam]
             [softland.runtime.sign-in :as sign-in]
@@ -67,13 +69,17 @@
             [softland.store.record.in-memory :as mem]
             [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
+            [softland.wire.frame :as frame]
             [softland.wire.proof :refer [check finish]]
             [softland.wire.words :as words])
-  (:import [java.nio.charset StandardCharsets]
+  (:import [java.io BufferedInputStream ByteArrayInputStream ByteArrayOutputStream]
+           [java.net InetSocketAddress Socket]
+           [java.nio.charset StandardCharsets]
            [java.nio.file Files LinkOption]
            [java.nio.file.attribute FileAttribute PosixFilePermissions]
            [java.security MessageDigest]
-           [java.util HexFormat UUID]))
+           [java.util Base64 HexFormat UUID]
+           [org.eclipse.jetty.server ConnectionLimit Server ServerConnector]))
 
 ;; -------------------------------------------------------- the check of an ID token
 
@@ -949,6 +955,178 @@
                 (empty? @opened))
            {:res res :opened @opened})))
 
+(defn- raw-ws-handshake
+  [port extra-headers]
+  (let [sock (doto (Socket.) (.connect (InetSocketAddress. "127.0.0.1" (int port)) 5000) (.setSoTimeout 5000))
+        out (.getOutputStream sock)
+        in (BufferedInputStream. (.getInputStream sock))
+        key (.encodeToString (Base64/getEncoder) (.getBytes "pure-proof-wskey" StandardCharsets/US_ASCII))
+        req (str "GET /line HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                 "Sec-WebSocket-Key: " key "\r\nSec-WebSocket-Version: 13\r\n"
+                 (apply str (map (fn [[k v]] (str k ": " v "\r\n")) extra-headers))
+                 "\r\n")]
+    (.write out (.getBytes req StandardCharsets/ISO_8859_1))
+    (.flush out)
+    (let [buf (ByteArrayOutputStream.)
+          head (loop [state 0]
+                 (let [b (.read in)]
+                   (if (neg? b)
+                     (String. (.toByteArray buf) StandardCharsets/ISO_8859_1)
+                     (do (.write buf b)
+                         (let [state (cond (and (= b 13) (or (= state 0) (= state 2))) (inc state)
+                                           (and (= b 10) (or (= state 1) (= state 3))) (inc state)
+                                           :else 0)]
+                           (if (= state 4)
+                             (String. (.toByteArray buf) StandardCharsets/ISO_8859_1)
+                             (recur state)))))))]
+      {:sock sock :in in :out out :head head})))
+
+(defn- outer-boundary-checks
+  "ROB Findings 1, 2, 4, 5, 6, 7: unauthenticated /line rejection by default,
+  global window cap on POST /sign-in/program asks, --trusted-proxy warning,
+  ConnectionLimit & shorter HTTP idle timeout, disabled permessage-deflate,
+  and pending WebSocket pong bound."
+  []
+  ;; 1. Default http/accept rejects unauthenticated /line upgrades with 401.
+  (let [the-seam (seam/open {:door nil :read-path nil :auth nil :standing nil :email-key drive/email-key})
+        default-opts (http/options-of {:the-seam the-seam :origin "https://softland.test"})
+        visitor-opts (http/options-of {:the-seam the-seam :origin "https://softland.test" :allow-visitors? true})
+        req {:remote-addr "127.0.0.1" :headers {}}
+        rej (http/accept default-opts req)
+        [_ rej-body] (frame/read-one (:body rej))
+        ok (http/accept visitor-opts req)]
+    (seam/close! the-seam)
+    (check "By default (`:allow-visitors?` false), `http/accept` rejects unauthenticated `/line` upgrades with HTTP 401 `{:could-not :find-her-sign-in :why :no-credential}`; with `:allow-visitors? true`, it upgrades as `seam/visitor`."
+           (and (= 401 (:status rej))
+                (= {:could-not :find-her-sign-in :why :no-credential} rej-body)
+                (nil? (:caller rej))
+                (seam/caller? (:caller ok))
+                (= {:visitor true} (seam/about (:caller ok)))
+                (= words/max-visitor-frame-bytes (:max-frame-bytes ok)))
+           {:rej rej :rej-body rej-body :ok ok}))
+
+  ;; 2. Global window cap on POST /sign-in/program asks across distinct addresses,
+  ;;    checked before way-in / Auth, leaving browser sign-in unaffected.
+  (let [the-seam (seam/open {:door nil :read-path :rp :auth :au :standing nil :email-key drive/email-key
+                             :door-read (fn [_] {:base-point 1 :ways [{:id a-way :word :google}]})
+                             :numbers {:max-program-asks 3 :program-ask-window-ms 600000}})
+        si (stand-in/make)
+        opts (http/options-of {:the-seam the-seam :origin "https://softland.test"
+                               :stand-in si :trusted-proxies #{"127.0.0.1"}})
+        h (http/handler opts)
+        way-in-calls (atom 0)
+        auth-ask-calls (atom 0)
+        browser-enter-calls (atom 0)
+        ask-body (fn [] (ByteArrayInputStream.
+                         (.getBytes (frame/write {:hash (credential/hash-of (credential/make-secret))
+                                                  :asking-hash (credential/hash-of (credential/make-secret))
+                                                  :asks "bot"})
+                                    StandardCharsets/UTF_8)))]
+    (try
+      (with-redefs [read-path/read-once (fn [_ _] (swap! way-in-calls inc) {:made true :owners {:seats [{:seat 1}]}})
+                    auth/ask (fn [_ {:keys [code]}] (swap! auth-ask-calls inc) {:asked code})
+                    auth/enter (fn [_ _] (swap! browser-enter-calls inc) {:refused :not-invited})]
+        (let [resps (mapv (fn [i]
+                            (h {:request-method :post :uri "/sign-in/program" :remote-addr "127.0.0.1"
+                                :headers {"x-forwarded-for" (format "2001:db8:1:%x::1" i)}
+                                :body (ask-body)}))
+                          (range 5))
+              way-in-before-browser @way-in-calls
+              statuses (mapv :status resps)
+              [_ fourth] (frame/read-one (:body (nth resps 3)))
+              browser (h {:request-method :post :uri "/sign-in/stand-in" :remote-addr "127.0.0.1"
+                          :headers {"origin" "https://softland.test" "x-forwarded-for" "203.0.113.55"}
+                          :body (ByteArrayInputStream. (.getBytes "sub=1&email=a%40b.c&name=A" StandardCharsets/UTF_8))})]
+          (check "Global cross-address window cap on unauthenticated `POST /sign-in/program` asks stops requests across distinct IPv6 /64s at `:max-program-asks` with HTTP 429 `:take-more` (`:program-asks-paced`) before calling `way-in` or Auth, while browser sign-in stays unaffected."
+                 (and (= 30 (:max-program-asks seam/default-numbers))
+                      (= 600000 (:program-ask-window-ms seam/default-numbers))
+                      (= [200 200 200 429 429] statuses)
+                      (= {:could-not :take-more :why :program-asks-paced :most 3} fourth)
+                      (= 3 way-in-before-browser @auth-ask-calls)
+                      (= 4 @way-in-calls)
+                      (= 403 (:status browser))
+                      (= 1 @browser-enter-calls))
+                 {:statuses statuses :fourth fourth :way-in-before way-in-before-browser
+                  :way-in-after @way-in-calls :auth-ask @auth-ask-calls
+                  :browser (:status browser) :browser-enter @browser-enter-calls})))
+      (finally (seam/close! the-seam))))
+
+  ;; 3. --trusted-proxy startup warning on https:// origin.
+  (check "`main/proxy-warning` warns loudly when `--origin` starts with `https://` and `--trusted-proxy` is empty, and returns nil when a trusted proxy is given or the origin is HTTP."
+         (and (string? (main/proxy-warning "https://softland.example" nil))
+              (string? (main/proxy-warning "https://softland.example" #{}))
+              (str/includes? (main/proxy-warning "https://softland.example" nil) "--trusted-proxy")
+              (nil? (main/proxy-warning "https://softland.example" #{"127.0.0.1"}))
+              (nil? (main/proxy-warning "http://localhost:8500" nil))))
+
+  ;; 4. Jetty ConnectionLimit, HTTP idle timeout, no permessage-deflate, and pong cap.
+  (let [the-seam (seam/open {:door nil :read-path nil :auth nil :standing nil :email-key drive/email-key})
+        opts-default (http/options-of {:the-seam the-seam :origin "https://softland.test"})
+        srv-default (jetty/serve {:the-seam the-seam :handler (http/handler opts-default)
+                                  :line-path "/line" :accept #(http/accept opts-default %)
+                                  :host "127.0.0.1" :port 0})
+        opts-vis (http/options-of {:the-seam the-seam :origin "https://softland.test" :allow-visitors? true})
+        srv-tight (jetty/serve {:the-seam the-seam :handler (http/handler opts-vis)
+                                :line-path "/line" :accept #(http/accept opts-vis %)
+                                :host "127.0.0.1" :port 0
+                                :max-connections 8 :http-idle-ms 600 :max-pongs-waiting 4})]
+    (try
+      (let [^Server s-def (:server srv-default)
+            ^ServerConnector c-def (first (.getConnectors s-def))
+            ^ConnectionLimit lim-def (.getBean s-def ConnectionLimit)
+            ^Server s-t (:server srv-tight)
+            ^ServerConnector c-t (first (.getConnectors s-t))
+            ^ConnectionLimit lim-t (.getBean s-t ConnectionLimit)
+            ;; permessage-deflate offered on srv-tight: must NOT be negotiated!
+            ws-def (raw-ws-handshake (:port srv-tight) [["Sec-WebSocket-Extensions" "permessage-deflate; client_no_context_takeover"]])
+            _ (try (.close ^Socket (:sock ws-def)) (catch Throwable _ nil))
+            ;; Stalled HTTP body on srv-tight (http-idle-ms = 600): must finish quickly!
+            t0 (System/currentTimeMillis)
+            stalled-ms (with-open [sock (doto (Socket.) (.connect (InetSocketAddress. "127.0.0.1" (int (:port srv-tight))) 5000)
+                                          (.setSoTimeout 5000))]
+                         (let [out (.getOutputStream sock)]
+                           (.write out (.getBytes "POST /sign-in/program HTTP/1.1\r\nHost: x\r\nContent-Length: 60000\r\n\r\n{" StandardCharsets/ISO_8859_1))
+                           (.flush out)
+                           (.read (.getInputStream sock))
+                           (- (System/currentTimeMillis) t0)))
+            ;; Unread ping flood on srv-tight (max-pongs-waiting = 4): server must disconnect!
+            ;; Use 125-byte ping payloads so loopback TCP send buffer fills fast and pongs queue up.
+            ws-ping (raw-ws-handshake (:port srv-tight) [])
+            ping-closed? (try
+                           (let [out (:out ws-ping)
+                                 payload (byte-array 125 (byte 65))
+                                 ping (let [b (byte-array (+ 6 125))]
+                                        (aset b 0 (unchecked-byte 0x89))
+                                        (aset b 1 (unchecked-byte (bit-or 0x80 125)))
+                                        (System/arraycopy payload 0 b 6 125)
+                                        b)
+                                 chunk (let [b (byte-array (* 200 (alength ping)))]
+                                         (dotimes [i 200] (System/arraycopy ping 0 b (* i (alength ping)) (alength ping)))
+                                         b)]
+                             (loop [i 0]
+                               (if (< i 800)
+                                 (do (.write out chunk) (.flush out) (recur (inc i)))
+                                 false)))
+                           (catch Throwable _ true)
+                           (finally (try (.close ^Socket (:sock ws-ping)) (catch Throwable _ nil))))]
+        (check "Jetty attaches `ConnectionLimit` (default 2000, configurable), lowers plain HTTP idle timeout to 30 s (configurable, while WebSocket idle stays 60 s), disables `permessage-deflate`, and disconnects WebSockets whose unread pings exceed `:max-pongs-waiting` (default 16, configurable)."
+               (and (= 2000 (.getMaxConnections lim-def))
+                    (= 30000 (.getIdleTimeout c-def))
+                    (= 60000 jetty/idle-ms)
+                    (= 16 jetty/default-max-pongs-waiting)
+                    (= 8 (.getMaxConnections lim-t))
+                    (= 600 (.getIdleTimeout c-t))
+                    (str/includes? (:head ws-def) "101 Switching Protocols")
+                    (not (str/includes? (str/lower-case (:head ws-def)) "permessage-deflate"))
+                    (< stalled-ms 4000)
+                    (true? ping-closed?))
+               {:lim-def (.getMaxConnections lim-def) :idle-def (.getIdleTimeout c-def)
+                :head (:head ws-def) :stalled-ms stalled-ms :ping-closed? ping-closed?}))
+      (finally
+        (jetty/stop! srv-tight)
+        (jetty/stop! srv-default)
+        (seam/close! the-seam)))))
+
 (defn -main
   "Runs every check, prints the counts, and ends the process with a status."
   [& _]
@@ -967,4 +1145,5 @@
   (agent-id-checks)
   (first-acts-checks)
   (start-checks)
+  (outer-boundary-checks)
   (finish))

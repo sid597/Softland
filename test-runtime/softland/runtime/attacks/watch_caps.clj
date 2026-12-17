@@ -43,8 +43,8 @@
     (fn [{:keys [cluster stand-in]}]
       (let [copy-default (h/start-copy! {:cluster cluster :stand-in stand-in})
             caps {:max-watches-per-root 4 :max-visitor-watches 3}
-            copy-a (h/start-copy! {:cluster cluster :stand-in stand-in :numbers caps})
-            copy-b (h/start-copy! {:cluster cluster :stand-in stand-in :numbers caps})]
+            copy-a (h/start-copy! {:cluster cluster :stand-in stand-in :numbers caps :allow-visitors? true})
+            copy-b (h/start-copy! {:cluster cluster :stand-in stand-in :numbers caps :allow-visitors? true})]
         (try
           (h/setup-first-person! copy-default)
           (let [defaults (seam/numbers-of (:the-seam copy-default))

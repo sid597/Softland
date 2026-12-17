@@ -126,6 +126,14 @@
     :max-sign-in-posts-per-address
                   beyond it a post is refused with 429 before it reaches
                   Google or Auth
+    :program-ask-window-ms, :max-program-asks
+                  global (cross-address) sliding window cap on
+                  unauthenticated `POST /sign-in/program` asks, checked
+                  before `way-in` and Auth so requests spread across many
+                  addresses (e.g. an IPv6 /48) cannot grow Auth's `*asks`
+                  depot without bound. Tradeoff: exhausting this cap blocks
+                  new program sign-in asks until the window moves on, while
+                  browser sign-in is unaffected
     :max-watches-per-root
                   live watches of one root, a person and every agent
                   beneath her, across all connections, in one copy
@@ -145,6 +153,8 @@
    :invitation-ms (* 7 24 60 60 1000)
    :sign-in-window-ms 10000
    :max-sign-in-posts-per-address 30
+   :program-ask-window-ms 600000
+   :max-program-asks 30
    :max-watches-per-root 256
    :max-visitor-watches 64
    :max-watches-per-connection 128
@@ -319,7 +329,7 @@
     no-email-key
     (->Seam door read-path auth standing email-key
             (merge default-numbers (select-keys numbers (keys default-numbers)))
-            {:sign-in (atom {}) :polls (atom {}) :sessions (atom {}) :watches (atom {})}
+            {:sign-in (atom {}) :program-asks (atom {}) :polls (atom {}) :sessions (atom {}) :watches (atom {})}
             (Executors/newVirtualThreadPerTaskExecutor)
             ;; A timer that is cancelled leaves the queue at once: a timer of a
             ;; standing can be set hours ahead, and a cancelled one that stayed
@@ -642,6 +652,18 @@
 (defn give-back-sign-in!
   [^Seam seam address]
   (given-back! (:sign-in (.-ration-state seam)) (let [s (str address)] (if (seq s) s "unknown"))))
+
+(defn ration-program-ask!
+  "Global (cross-address) sliding window cap on unauthenticated
+  `POST /sign-in/program` asks, checked before `way-in` and Auth.
+  Exhausting this cap returns 429 `:take-more` (`:why :program-asks-paced`)
+  and blocks new program asks until the window moves on; browser sign-in
+  stays unaffected."
+  [^Seam seam]
+  (let [numbers (.-numbers seam)
+        limit (long (:max-program-asks numbers))]
+    (when-not (paced! (:program-asks (.-ration-state seam)) :all limit (:program-ask-window-ms numbers))
+      (words/could-not :take-more {:why :program-asks-paced :most limit}))))
 
 (defn ration-poll!
   "Paces the polls of one ask that proved it. `code` is the ask's code."
