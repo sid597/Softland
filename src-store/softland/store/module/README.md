@@ -104,7 +104,8 @@ module that mirrors the two depots under the same names and calls
 - Set `worker.max.direct.memory.size` with `--configOverrides`, at the launch
   and again at every update: `ops/store-worker.yaml` holds the value and how
   it was found, and `bin/store-node` deploys with no file that lacks it. At
-  Rama's default of 500 MB this module launches and then cannot be updated
+  Rama's default of 500 MB this module launches, and then neither an update
+  nor the restart of a worker that ended comes through
   (`R5/deploy-report.md`). It cannot be raised through `worker.child.opts`.
 
 ## A copy of the store

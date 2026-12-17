@@ -4,7 +4,9 @@
 #
 # The memory outside the heap: 15 tables on 32 tasks take 1 MiB each at rest,
 # and a worker that starts over kept tables takes up to twice that while it has
-# room (965 MiB as measured). 1,536 is that with half as much again. It is a
+# room (965 MiB as measured). 1,536 is that with half as much again. With too
+# little the store launches, and then a worker that ends does not come back (500) and
+# an update hangs with the store closed to writes (700); 900 passed. It is a
 # limit and not a reservation. With T tables it is about T x 32 x 2 x 1.6 MiB:
 # raise it before a module with more tables is deployed. Written into
 # worker.child.opts it has no effect: Rama puts its own flag after those.

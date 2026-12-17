@@ -122,7 +122,7 @@ deploy() { # launch|update, jar, module var, overrides, more flags...
     if [[ "$state" == RUNNING && -n "$moved" ]]; then die "$(now) the $action was given up: $module still runs as $target"; fi
     sleep 1
   done
-  die "$(now) the $action did not end in $DEPLOY_WAIT_SECS s: state $state"
+  die "$(now) the $action did not end in $DEPLOY_WAIT_SECS s: state $state. When new workers die in $RELEASE/logs, no command ends it: copy the depots and put them into a new node (softland.store.depots-copy)"
 }
 
 case "$COMMAND" in
