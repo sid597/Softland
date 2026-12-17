@@ -31,6 +31,10 @@
 #   D1m      D1 done on path2/deploy (the deploy's mend before act 1)
 #   RC2a     C2a on path2/callers and H4m on path2/module (a review of
 #            C2a, in scratch copies; it changes nothing in the repository)
+#   ROB      H4m on path2/module, C2a on path2/callers and D1 on path2/deploy
+#            (outer-boundary attack, in scratch copies; changes nothing in
+#            the repository; defaults to codex so it is independent of both
+#            opus and gemini)
 #   C2b      Sid's two fast-forward merges: C2a (cloud/c2a-callers-act-1)
 #            onto path2/callers and H4m (claude/sweet-newton-ai4ieo) onto
 #            path2/module. The callers on a cluster. C2 itself was never
@@ -40,9 +44,9 @@
 # H1 and C1 make their worktree from path2/store when they start; D1 makes
 # its own, path2/deploy, from H3's last commit.
 #
-# D1m, C2b and RC2a open in pi, on Sid's word of 17 December; the others in
-# Claude Code. LAUNCH_AGENT=claude or LAUNCH_AGENT=pi before the command
-# turns any one of them. pi runs on the model of Sid's pi settings unless
+# D1m, C2b and RC2a open in pi, on Sid's word of 17 December; ROB opens in
+# codex (independent of both opus and gemini); the others in Claude Code.
+# LAUNCH_AGENT=claude, pi, or codex before the command turns any one of them. pi runs on the model of Sid's pi settings unless
 # PI_MODEL names another (provider/id). pi asks nothing before a tool runs
 # and has no settings of this kind, so a pi session is given tools/pi-guard.ts,
 # which refuses a few commands by their text, and a note that says so.
@@ -69,7 +73,7 @@ MERGED=(fix/auth-before-first-act fix/store-confirmed-bugs path2/act-door
         path2/allowed-intents path2/conformance)
 
 usage() {
-  echo "usage: launch A2a|A2b|RA2|A2c|V|M1|M2|H1|H1b|H2|H3|H4a|C1|C1b|C2|C2b|RC2a|D1|D1m [--print | --wait [hours]]" >&2
+  echo "usage: launch A2a|A2b|RA2|A2c|V|M1|M2|H1|H1b|H2|H3|H4a|C1|C1b|C2|C2b|RC2a|ROB|D1|D1m [--print | --wait [hours]]" >&2
   exit 2
 }
 S="${1:-}"
@@ -108,11 +112,12 @@ case "$S" in
   D1m) MODEL=opus;  EFFORT=xhigh; PROMPT=D1m-deploy-mend-act-1.md; PART=""; DIRS=("$DEPLOY" "$REHEARSAL"); AGENT=pi ;;
   C2b) MODEL=opus;  EFFORT=xhigh; PROMPT=C2b-callers-on-a-cluster.md; PART=""; DIRS=("$CALLERS" "$MODULE"); AGENT=pi ;;
   RC2a) MODEL=fable; EFFORT=xhigh; PROMPT=RC2a-review-C2a.md; PART=""; DIRS=("$REVIEWS"); AGENT=pi ;;
+  ROB)  MODEL=opus;  EFFORT=xhigh; PROMPT=ROB-outer-boundary-attack.md; PART=""; DIRS=("$REVIEWS"); AGENT=codex ;;
   *) usage ;;
 esac
 LINE="Read and execute $R5/$PROMPT$PART"
 AGENT="${LAUNCH_AGENT:-$AGENT}"
-case "$AGENT" in claude|pi) ;; *) echo "LAUNCH_AGENT is claude or pi" >&2; exit 2 ;; esac
+case "$AGENT" in claude|pi|codex) ;; *) echo "LAUNCH_AGENT is claude, pi, or codex" >&2; exit 2 ;; esac
 cd "$ROOT"
 
 [ -f "$R5/$PROMPT" ] || { echo "missing prompt: $R5/$PROMPT" >&2; exit 1; }
@@ -174,6 +179,13 @@ pending() {
         || WAITING+=("C2a on path2/callers: Sid's fast-forward merge of cloud/c2a-callers-act-1")
       done_on path2/module "H4m done" \
         || WAITING+=("H4m on path2/module: Sid's fast-forward merge of claude/sweet-newton-ai4ieo") ;;
+    ROB)
+      done_on path2/callers "C2a done" \
+        || WAITING+=("C2a on path2/callers: Sid's fast-forward merge of cloud/c2a-callers-act-1")
+      done_on path2/module "H4m done" \
+        || WAITING+=("H4m on path2/module: Sid's fast-forward merge of claude/sweet-newton-ai4ieo")
+      done_on path2/deploy "D1 done:" \
+        || WAITING+=("a commit 'D1 done:' on path2/deploy") ;;
     C1b)
       done_on path2/callers "C1 done:" || WAITING+=("a commit 'C1 done:' on path2/callers") ;;
     C2)
@@ -219,6 +231,11 @@ if [ "$AGENT" = pi ]; then
   [ -f "$GUARD" ] || { echo "missing: $GUARD" >&2; exit 1; }
   CMD=(pi --name "$S" --thinking "$EFFORT" -e "$GUARD" --append-system-prompt "$PI_NOTE")
   [ -z "${PI_MODEL:-}" ] || CMD+=(--model "$PI_MODEL")
+  CMD+=("$LINE")
+elif [ "$AGENT" = codex ]; then
+  command -v codex >/dev/null || { echo "codex is not on the path" >&2; exit 1; }
+  CMD=(codex -C "$ROOT")
+  for d in "${DIRS[@]}"; do CMD+=(--add-dir "$d"); done
   CMD+=("$LINE")
 else
   # --add-dir takes several folders, so it comes first: the next option ends it.
