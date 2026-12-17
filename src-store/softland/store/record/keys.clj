@@ -39,7 +39,10 @@
 ;; --------------------------------------------------------------- the reads
 
 (defn address
-  "`[table key number]` of one read of the seam."
+  "`[table key number]` of one read of the seam. It checks nothing and
+  relies on the seam: a read of an edition reaches it only once the seam's
+  `read-over?` let it through, so it is a vector of a known shape whose
+  number, where it has one, is a whole number that a long holds (RH2 10)."
   [lane [shape k n]]
   (case shape
     :held [:ids (act-key lane k) nil]

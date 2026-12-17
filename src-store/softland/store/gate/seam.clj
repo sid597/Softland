@@ -48,7 +48,10 @@
   (`:why`): the throw depends on the act and the tables alone, so a second
   run gives it again, and a throw in a gate's event would end its worker, at
   each start anew. An error of the machine's own (`VirtualMachineError`) is
-  let through.
+  let through. So is held what an edition gives the frame: a read of no form
+  (`read-over?`) is refused before any read is made of it, an answer of the
+  judge of no form (`an-answer`) is one that throws, and an edition's copies
+  are made under the same guard before the act is settled.
 
   An edition is a value:
 
@@ -121,10 +124,16 @@
 (def ^:private shapes-of-a-read #{:entry :at-or-below :first :last :base})
 
 (defn- read-over?
-  "A read of no shape, or of more of a run than the ceiling."
-  [[shape _ n]]
-  (or (not (shapes-of-a-read shape))
-      (and (#{:first :last} shape) (not (<= 0 (long n) (long (:run-entries ceilings)))))))
+  "A read of no shape, or of more of a run than the ceiling. A read is a
+  vector, and the number of a read of a run is a whole number that a long
+  holds: a gate's tables are read by a long (`softland.store.record.keys`),
+  and anything else would throw there, past the seam (RH2 10)."
+  [rd]
+  (or (not (vector? rd))
+      (let [[shape _ n] rd]
+        (or (not (shapes-of-a-read shape))
+            (and (#{:at-or-below :first :last} shape) (not (and (integer? n) (<= Long/MIN_VALUE n Long/MAX_VALUE))))
+            (and (#{:first :last} shape) (not (<= 0 (long n) (long (:run-entries ceilings)))))))))
 
 ;; ------------------------------------------------------------- the point
 
@@ -646,6 +655,21 @@
 (defn- code-refuses [why]
   {:verdict [:refused :code] :effects {:starts [] :ends []} :notes why})
 
+(defn- an-answer
+  "The judge's answer, when it has the form the frame reads: a map whose
+  verdict is `:taken` or `[:refused word]`, whose effects and notes are maps
+  or nil. Any other throws, under the guard: an answer of no form is the
+  judge's failing as a throw is, and the frame would otherwise throw on it
+  past the seam, or keep a verdict that is none."
+  [judged]
+  (let [{:keys [verdict effects notes]} (when (map? judged) judged)]
+    (if (and (map? judged)
+             (or (= :taken verdict) (and (vector? verdict) (= 2 (count verdict)) (= :refused (first verdict)) (keyword? (second verdict))))
+             (or (nil? effects) (map? effects))
+             (or (nil? notes) (map? notes)))
+      judged
+      (throw (ex-info "an answer of the judge of no form" {})))))
+
 (defn- over-a-ceiling?
   "Whether `wanted`, after what was spent, passes the ceilings of `rounds`
   and `reads` (keys of `ceilings`), or holds a read that passes its own."
@@ -662,13 +686,28 @@
                             (and it (= (get-in ctx [:act :who]) (:holder it)) (nil? (get have [:entry [:ended id]])))))
                  (get-in ctx [:act :stands-on]))))
 
+(defn- point-made?
+  "A taken act of the base that makes a point: the frame copies it to every
+  task, with the edition's copies."
+  [{:keys [base? judged]}]
+  (boolean (and (= :taken (:verdict judged)) base? (:adds-a-point? (:effects judged)))))
+
+(defn- edition-copies
+  "What the edition copies to every task of an act that makes a point, as
+  `[k v]` pairs, or `{::threw class}`: made under the guard, before the act
+  is settled, so that a throw refuses it (RH2 10)."
+  [{:keys [edition ctx have judged] :as state}]
+  (if (and (point-made? state) (:copies edition))
+    (guarded #(mapv (fn [[k v]] [k v]) ((:copies edition) ctx have (:effects judged))))
+    []))
+
 (defn- settled
   "The outcome of a judged act: the record's rows, and for a taken act the
   code's."
-  [{:keys [ctx lane base? checked reached judged have thing weighed edition base-now rounds asked] :as state} code]
+  [{:keys [ctx lane checked reached judged thing weighed base-now rounds asked copied] :as state} code]
   (let [arrived (:ok checked)
         {:keys [act-id place who]} arrived
-        {:keys [verdict effects notes counted-to]} judged
+        {:keys [verdict notes counted-to]} judged
         {:keys [point position]} ctx
         taken? (= :taken verdict)
         broken (:broken ctx)
@@ -677,8 +716,8 @@
         not-kept (when-not taken? (cond (keyword? weight) weight (< bound (long weight)) :too-heavy))
         ;; what a reader of the refusal is told beside the word
         why (select-keys notes [:why :threw :limit])
-        point-made? (and taken? base? (:adds-a-point? effects))
-        new-point (when point-made? (inc (long base-now)))
+        makes-a-point? (point-made? state)
+        new-point (when makes-a-point? (inc (long base-now)))
         door-time (get arrived declaration/time-part)]
     (done state
           {:answer [:judged verdict]
@@ -690,16 +729,15 @@
                      (into (when-not not-kept [[:things lane position thing]]))
                      (conj [:ids lane act-id (merge {:digest hex :verdict verdict :position position :place place :point point :time door-time} why)])
                      (into (when taken? [[:entry lane [:reached place] (later-of (or reached {}) point)]]))
-                     (into (when point-made? [[:entry lane [:points] new-point]]))
+                     (into (when makes-a-point? [[:entry lane [:points] new-point]]))
                      (into (when-not taken? (refused-index lane position who act-id)))
                      (into code))
-           :copies (if-not point-made?
+           :copies (if-not makes-a-point?
                      []
                      (-> [[:copy :point new-point {:position position :door-time door-time}]]
                          (into (for [[t _ k v] code :when (and (= :entry t) (vector? k) (= :policy (first k)))]
                                  [:copy (second k) new-point v]))
-                         (into (when (:copies edition)
-                                 (for [[k v] ((:copies edition) ctx have effects)] [:copy k new-point v])))))
+                         (into (for [[k v] copied] [:copy k new-point v]))))
            :notes (assoc (dissoc notes :have) :reads asked :rounds rounds :index-reads (:index-asked state 0))})))
 
 (defn- verdict-in
@@ -719,7 +757,7 @@
   (let [wanted (guarded #(vec (remove (fn [rd] (contains? have rd)) (distinct ((:needs edition) ctx have)))))]
     (cond
       (threw? wanted) (verdict-in state wanted)
-      (empty? wanted) (verdict-in state (guarded #((:judge edition) ctx have)))
+      (empty? wanted) (verdict-in state (guarded #(an-answer ((:judge edition) ctx have))))
       (over-a-ceiling? state wanted [:rounds :reads]) (verdict-in state (code-refuses {:why :reads-over-a-ceiling}))
       :else (want state :judge wanted))))
 
@@ -772,7 +810,10 @@
       (and (seq (second got)) (over-a-ceiling? state (second got) [:rounds :reads])) (refuse {:why :reads-over-a-ceiling})
       (seq (second got)) (want state :folds (second got))
       (some over-long-list? (first got)) (refuse {:why :a-list-of-the-policy-over-its-ceiling})
-      :else (next-index (assoc state :verdict-puts (first got))))))
+      :else (let [copied (edition-copies state)]
+              (if (threw? copied)
+                (refuse {:why :the-judge-threw :threw (::threw copied)})
+                (next-index (assoc state :verdict-puts (first got) :copied copied)))))))
 
 (defn- to-the-judge
   "What the frame needs is at hand: the point, the guard, then the edition."

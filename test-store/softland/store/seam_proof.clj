@@ -569,6 +569,59 @@
          (= [:the-judge-threw :the-judge-threw :a-fold-threw] (map #(:why (:notes %)) outs))
          (every? #(= 2 (mem/line-length (:record %) (:lane l))) outs))))
 
+(defn- as-the-module
+  "One arrival driven as the module's walk drives it: the addresses of each
+  round (`keys/addresses`) are made before its reads are made from memory,
+  so a read that a gate's tables could not be read by throws here as it would
+  there. The record in memory alone forgives some (RH2 10)."
+  [record gate thing]
+  (let [lane (seam/lane-of thing)]
+    (loop [state (seam/begin gate thing)]
+      (keys/addresses state)
+      (let [wanted (seam/reads state)]
+        (if (empty? wanted)
+          (seam/outcome state)
+          (recur (seam/resume state (mapv #(seam/read-one record lane %) wanted))))))))
+
+(defn- past-the-seam
+  "An act of a lane, driven as the module drives it, through edition 1 with
+  `m` merged in."
+  [m]
+  (let [l (hand/lane 2 :past)
+        [made _] (answers (no-lane-yet) lanes-gate (hand/her (:make l)))
+        act (hand/stamped (first (hand/her (hand/write l 1 hand/part-a 1 :t "x"))) {:time 5 :base (mem/copy-whole-to made)})]
+    (as-the-module made {:base? false :editions {1 (merge join/edition m)}} act)))
+
+(defn- refused-by-the-code? [out why]
+  (and (= [:judged [:refused :code]] (:answer out)) (= why (:why (:notes out)))))
+
+(defn s-copies-that-throw []
+  ;; her further key makes a point of the base, so the edition's copies are made
+  (let [act (hand/stamped (first (hand/her (hand/another-key 2 :past))) {:time 50 :base (mem/copy-whole-to @a-base)})
+        with (fn [copies] (as-the-module @a-base {:base? true :editions {1 (assoc join/edition :copies copies)}} act))
+        boom (with (fn [& _] (throw (ex-info "boom" {}))))
+        kept (with (fn [& _] {[:x] 1}))]
+    (and (refused-by-the-code? boom :the-judge-threw)
+         (empty? (:copies boom))
+         (= [:judged :taken] (:answer kept))
+         (some (fn [[t k _ v]] (and (= :copy t) (= [:x] k) (= 1 v))) (:copies kept)))))
+
+(defn s-reads-of-no-form []
+  (let [asks (fn [rd] (past-the-seam {:needs (constantly [rd])}))]
+    (and (= [:judged :taken] (:answer (past-the-seam {})))
+         (every? #(refused-by-the-code? (asks %) :reads-over-a-ceiling)
+                 [[:first [:x] nil] [:at-or-below [:x] nil] [:last [:x] "2"] [:at-or-below [:x] 1e30]
+                  [:at-or-below [:x] (bigint 1e30)] [:first [:x] 1.5] :entry '(:entry [:x]) [:held 1] [:copy [:x] 0]])
+         ;; a whole number of another class than a long is no fault
+         (not-any? #(refused-by-the-code? (asks %) :reads-over-a-ceiling)
+                   [[:at-or-below [:x] (bigint 3)] [:at-or-below [:x] (int 3)] [:first [:x] (short 2)]]))))
+
+(defn s-answers-of-no-form []
+  (let [answers-with (fn [f] (past-the-seam {:judge (fn [ctx have] (f ((:judge join/edition) ctx have)))}))]
+    (every? #(refused-by-the-code? (answers-with %) :the-judge-threw)
+            [#(assoc % :notes 7) #(assoc % :effects [:x]) (fn [_] [:taken]) (fn [_] nil)
+             #(assoc % :verdict :yes) #(assoc % :verdict [:refused "a text"]) #(assoc % :verdict [:refused])])))
+
 (defn s43-a-cell []
   ;; 300 rows in one cell from two persons, none in place of another; then one in place of all
   (let [l (hand/lane 2 :cell) q (hand/person 3)
@@ -726,6 +779,15 @@
     #(with-redefs [seam/arrive declaration/check] (s49-the-bound-is-said))]
    ["An edition or a fold that throws refuses the act in the code's name, at its position." s-a-throw
     #(with-redefs [seam/guarded (fn [f] (f))] (try (s-a-throw) (catch Throwable _ false)))]
+   ["An edition whose copies throw refuses the act in the code's name, and nothing of it is copied: the copies are made under the guard before the act is settled (RH2 10, H4m)." s-copies-that-throw
+    #(with-redefs [seam/edition-copies (fn [{:keys [edition ctx have judged]}] (vec ((:copies edition) ctx have (:effects judged))))]
+       (try (s-copies-that-throw) (catch Throwable _ false)))]
+   ["A read that an edition asks and that a gate's tables cannot be read by, no vector, of no shape of the judge's, or whose number is none or one that a long does not hold, refuses the act in the code's name before any read is made of it, as the module makes its reads (RH2 10, H4m)." s-reads-of-no-form
+    #(with-redefs [seam/read-over? (fn [[shape _ n]] (or (not (#{:entry :at-or-below :first :last :base} shape))
+                                                         (and (#{:first :last} shape) (not (<= 0 (long n) 256)))))]
+       (try (s-reads-of-no-form) (catch Throwable _ false)))]
+   ["An answer of the judge of no form, one that is no map, whose verdict is neither taken nor refused for a word, or whose notes or effects are no map, is the judge's failing: the act is refused in the code's name (H4m)." s-answers-of-no-form
+    #(with-redefs [seam/an-answer identity] (try (s-answers-of-no-form) (catch Throwable _ false)))]
    ["43. A row in place of a cell's latest takes every live row of the cell out of its person's count, however many there are; one that names a row before it is stale." s43-a-cell
     #(with-redefs [seam/cell-writes (let [f seam/cell-writes] (fn [& args] (map (fn [p] (assoc-in p [3 :held] {})) (apply f args))))] (s43-a-cell))]
    ["3. Only an act that would be judged keeps its turn behind one that waits in its lane; a stray and a thing refused for its form do not." s-keeps-its-turn
