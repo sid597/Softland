@@ -622,6 +622,24 @@
             [#(assoc % :notes 7) #(assoc % :effects [:x]) (fn [_] [:taken]) (fn [_] nil)
              #(assoc % :verdict :yes) #(assoc % :verdict [:refused "a text"]) #(assoc % :verdict [:refused])])))
 
+(defn s-ways-with-words []
+  ;; the base has the way of `:email` from its first acts; one of `:key` is
+  ;; added, then one of `:phone`, then that of `:key` is ended
+  (let [key-acts (hand/policy-acts :way-of-a-key [(hand/piece :sign-in-way :key)])
+        phone-acts (hand/policy-acts :way-of-a-phone [(hand/piece :sign-in-way :phone)])
+        [kw pw] [(hand/item (second key-acts) 0) (hand/item (second phone-acts) 0)]
+        steps (reductions (fn [rec acts] (first (answers rec base-gate (apply hand/her acts))))
+                          @a-base [key-acts phone-acts (hand/policy-acts :end-the-way-of-a-key [] [kw])])
+        at (fn [rec k p] (mem/copy-at rec k p))
+        ways (fn [rec] (at rec [:ways-with-words] (mem/copy-whole-to rec)))
+        e {:id hand/way :word :email} k {:id kw :word :key} p {:id pw :word :phone}
+        end (last steps)]
+    (and (= [[e] [e k] [e k p] [e p]] (map ways steps))
+         ;; the judge's list of the ways, by id, is the same
+         (= (map :id (ways end)) (at end [:ways] (mem/copy-whole-to end)))
+         ;; a task's copy as of the point before still gives the ended way
+         (= [e k p] (at end [:ways-with-words] (dec (mem/copy-whole-to end)))))))
+
 (defn s43-a-cell []
   ;; 300 rows in one cell from two persons, none in place of another; then one in place of all
   (let [l (hand/lane 2 :cell) q (hand/person 3)
@@ -788,6 +806,11 @@
        (try (s-reads-of-no-form) (catch Throwable _ false)))]
    ["An answer of the judge of no form, one that is no map, whose verdict is neither taken nor refused for a word, or whose notes or effects are no map, is the judge's failing: the act is refused in the code's name (H4m)." s-answers-of-no-form
     #(with-redefs [seam/an-answer identity] (try (s-answers-of-no-form) (catch Throwable _ false)))]
+   ["The base keeps, at each of its points, its live sign-in ways in the order they were added, each with the word its piece was given, which is what the door's read gives as `:ways`: an ended way leaves them, one added later goes last, and the judge's list of the ways is the same (17 December; H4m)." s-ways-with-words
+    #(with-redefs [seam/policy-writes (let [f seam/policy-writes]
+                                        (fn [& args] (map (fn [[t l k v :as put]] (if (= k [:policy [:ways-with-words]]) [t l k (mapv (fn [w] (dissoc w :word)) v)] put))
+                                                          (apply f args))))]
+       (s-ways-with-words))]
    ["43. A row in place of a cell's latest takes every live row of the cell out of its person's count, however many there are; one that names a row before it is stale." s43-a-cell
     #(with-redefs [seam/cell-writes (let [f seam/cell-writes] (fn [& args] (map (fn [p] (assoc-in p [3 :held] {})) (apply f args))))] (s43-a-cell))]
    ["3. Only an act that would be judged keeps its turn behind one that waits in its lane; a stray and a thing refused for its form do not." s-keeps-its-turn

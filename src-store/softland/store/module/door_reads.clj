@@ -4,7 +4,8 @@
   stood there together.
 
     door-read         [lane] -> {:depot :base-point :rules-edition
-                                 :pace-of-making-lanes :door-distances}
+                                 :pace-of-making-lanes :door-distances
+                                 :ways}
     depot-of-lane     [lane] -> the word of the lane's depot
     answer-by-act-id  [lane act-id] -> nil, or {:verdict :reason :stamp
                                                 :time :digest}
@@ -14,7 +15,12 @@
   stamped with it can be judged there at once. The read has to be made on the
   task of the act's own lane: another task can be ahead. The two numbers of
   the policy that a door paces by (laws 49, 55, 58) are as of that point,
-  nil while the base has set none.
+  nil while the base has set none. So are `:ways`, the base's live sign-in
+  ways, in the order they were added, each `{:id <the way's id> :word <the
+  value its piece of the policy was given>}`, and none while it has none
+  (17 December, `R5/H-design-note.md`; H4m). A copy of the base made before
+  H4m holds no such entry and gives none: such a store is made again from
+  its depots.
 
   `answer-by-act-id` reads the record of ids. It gives nil for an act that is
   not judged: none has come, or it waits in its lane
@@ -41,9 +47,9 @@
 
 (defn- edition-in [named] (rules/newest (rules/table named)))
 
-(defn- read-of [lane base-point edition pace distances]
+(defn- read-of [lane base-point edition pace distances ways]
   {:depot (depot-word lane) :base-point base-point :rules-edition edition
-   :pace-of-making-lanes pace :door-distances distances})
+   :pace-of-making-lanes pace :door-distances distances :ways (vec ways)})
 
 (defn- answer-of
   "The answer in the form that the door compares (`softland.store.door.words/
@@ -69,8 +75,9 @@
     (keys/last-number *last :> *point)
     (local-select> [(keypath (keys/copy-key [:pace])) (sorted-map-range-to *point {:max-amt 1 :inclusive? true})] $$copy :> *pace)
     (local-select> [(keypath (keys/copy-key [:distances])) (sorted-map-range-to *point {:max-amt 1 :inclusive? true})] $$copy :> *distances)
+    (local-select> [(keypath (keys/copy-key [:ways-with-words])) (sorted-map-range-to *point {:max-amt 1 :inclusive? true})] $$copy :> *ways)
     (edition-in rules :> *edition)
-    (read-of *lane *point *edition (keys/one-value *pace) (keys/one-value *distances) :> *read)
+    (read-of *lane *point *edition (keys/one-value *pace) (keys/one-value *distances) (keys/one-value *ways) :> *read)
     (|origin))
 
   (<<query-topology topologies "depot-of-lane" [*lane :> *depot]

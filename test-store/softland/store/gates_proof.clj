@@ -510,6 +510,10 @@
         other (:lane (first (get of-task 1)))
         _ (dotimes [t 4] (foreign-append! copy-depot {:lane (nth (:pkeys u) t) :copies (if (zero? t) early (into early late))} :append-ack))
         _ (cluster/batches-done! u 4)
+        ;; the door's read of a lane on the task one point behind, and of one on a task that is not (H4m)
+        ways-on (let [q (foreign-query ipc (:name u) "door-read")] (fn [lane] (:ways (foreign-invoke-query q lane))))
+        ways {:behind (ways-on (:lane l1)) :ahead (ways-on other)}
+        _ (noted "the door's read of a lane on the task one point behind gives the ways" (pr-str (:behind ways)) "; of a lane on another task:" (pr-str (:ahead ways)))
         d (cluster/open-door u)
         made (mapv #(send! d (first (hand/her (:make %)))) [l1 l2 l3 l4])
         right-answer (send! d [(hand/write l2 :in-time A 1 :t "x") {:who (:who l2) :verifier second-way :at 0}])
@@ -541,6 +545,7 @@
     (noted "with no guard, the same act at once:" (pr-str (select-keys (:early broken) [:verdict :reason :stamp])))
     {:made? (every? accepted? made)
      :right (accepted? right-answer)
+     :ways ways
      :failed (:failed wrong)
      :held? (and (pos? (:failed wrong)) (nil? (:early wrong)) (= way-ended (:base (:stamp (:after wrong)))) (= never-ahead (verdict-of (:after wrong))))
      :in-order? (and (zero? (:of-the-lane wrong)) (= 10 (:beside wrong)) (some? (:all? wrong)) (seq (:line by-the-module)) (empty? differs)
@@ -675,7 +680,8 @@
                   (empty? (one-event-faults walk-forms gate-forms (conj waiting-forms '(deframafn judge-second [] (yield-if-overtime))))))))
 
     ;; ---------------------------------------------------------- 3 and 4
-    (let [{:keys [made? right failed held? in-order? held-with-no-guard?]} (uneven! ipc)]
+    (let [{:keys [made? right failed held? in-order? held-with-no-guard? ways]} (uneven! ipc)
+          both [{:id hand/way :word :email} {:id second-way :word :key}]]
       (check! "3. An act is never judged at a base point that its task's copy of the base does not hold; a record stamped ahead waits in its lane and is judged when the point has arrived, with the same verdict as a record that was never ahead."
               (and made? (empty? differs) held? in-order?)
               held-with-no-guard?)
@@ -683,7 +689,10 @@
       (noted "a door that reads the task of another lane, where that task is one point further: its act and those behind it were looked at in vain" failed "times; through a door that reads the lane's own nothing waited, and its act was taken:" right)
       (check! "4. The door stamps only a base point and a rules edition that the act's own task holds: in 10,000 acts sent while the base changes, no stamp is ahead. A door that reads another task is shown to fail it."
               (and (zero? failed-in-traffic) (<= 10000 (count stamps)) (< 20 (count (distinct stamps))) right)
-              (zero? failed)))
+              (zero? failed))
+      (check! "The door's read gives the base's live sign-in ways as of the base point it gives, in the order they were added, each with the word its piece was given: on a task one point behind, the way ended at the next point is still among them. A read of another task is shown to give other ways (H4m)."
+              (and (= both (:behind ways)) (= (take 1 both) (:ahead ways)))
+              (= both (:ahead ways))))
 
     ;; ---------------------------------------------------------- 6 to 8
     (check! "6. The same act sent twice is one row and one answer; another thing under its id gets its own word and changes nothing; a thing whose id is not its sender's is refused and uses no id."

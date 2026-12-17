@@ -234,7 +234,8 @@
 
 (defn policy-writes
   "The base's policy as entries by piece, from what a taken act of the
-  base started and ended: the live sign-in ways; the latest of each number,
+  base started and ended: the live sign-in ways, in the order they were
+  added, and the word of each; the latest of each number,
   those the door paces by among them (laws 49, 55, 58); each person's live
   keys; whose each agent is, by each live record of it,
   `[person id]`, the first first; the rights to make lanes, each `[holder
@@ -245,10 +246,16 @@
         gone (keep #(get have [:entry [:started %]]) ends)
         of-kind (fn [k xs] (filter #(= k (:kind %)) xs))
         ways (when (or (seq (of-kind :signinway started)) (seq (of-kind :signinway gone)))
-               [[:entry lane [:policy [:ways]]
-                 ;; a way is named by its item's id: the sign-in's `:verifier`
-                 (vec (distinct (concat (remove (set (map :id (of-kind :signinway gone))) (old [:ways]))
-                                        (map :id (of-kind :signinway started)))))]])
+               (let [ended (set (map :id (of-kind :signinway gone)))
+                     ;; a way is named by its item's id: the sign-in's `:verifier`
+                     live (vec (distinct (concat (remove ended (old [:ways])) (map :id (of-kind :signinway started)))))
+                     words (into (into {} (map (juxt :id :word)) (old [:ways-with-words]))
+                                 (map (fn [it] [(:id it) (num-of it)])) (of-kind :signinway started))]
+                 [[:entry lane [:policy [:ways]] live]
+                  ;; the same ways in the form the door's read gives them, each with
+                  ;; the word its piece was given (`softland.store.module.door-reads`):
+                  ;; one entry, so that the read costs one seek more and not two
+                  [:entry lane [:policy [:ways-with-words]] (mapv (fn [id] {:id id :word (get words id)}) live)]]))
         latest (for [[kind k] [[:lendmax [:maxlends]] [:cap [:cap]] [:lanespace [:pace]] [:doordistances [:distances]]]
                      it (take-last 1 (of-kind kind started))]
                  [:entry lane [:policy k] (num-of it)])

@@ -1,7 +1,7 @@
 ;; Rules edition 1: acts as the door appends them, and the digest of all that the pure
 ;; step makes of them. Written by `softland.store.pins-proof`, which says when it may be again.
 {:edition 1
- :digest "94ce3d157adda9ce66c6cd1318222517132bc19076f68950463605d74037550f"
+ :digest "dcbee26a0ddb23dcf30dd15fb9991bf04d43ba6be11aff8235d50e613c1d2362"
  :base
  [{:who :person.1, :act-id #uuid "99726e29-de0a-8549-bfc9-2daf0e32f04b", :place [:person :person.1], :pick #uuid "5a3fc452-d4ca-357e-b1ce-5e6fc7feb17c", :lane #uuid "854baadd-043a-8101-a02d-6512de3ba73c", :rules-edition 1, :signed-in {:who :person.1, :verifier :deploy, :at 0}, :stands-on [], :base-point 0, :facts [#:softland.store{:key {:scheme :ed25519, :public "4e235133e3d8c51912bbe027d13d143904f248e7989d0b96b2a7a236fecdaa04"}}], :version 1, :ends [], :door-time 0}
   {:who :person.1, :act-id #uuid "aedd33b9-f2ae-882c-bc05-01ad5400a1c1", :place [:fixed-path], :pick #uuid "9f43e9bd-7483-3664-84d6-dddf5bee91fd", :signature {:key #uuid "7f031c72-ce5c-8461-a793-c3de776cde0e", :bytes "d083b695fe6b38cb349a803c250aee3fe886dd6e619b7da074cebac2298165ff5f460a8197ab0141b1e70b292834d98dbe084df28c0964eff3b90b9a02171206"}, :lane #uuid "854baadd-043a-8101-a02d-6512de3ba73c", :rules-edition 1, :signed-in {:who :person.1, :verifier :deploy, :at 0}, :stands-on [], :base-point 0, :facts [#:softland.store{:ownership {:person :person.1}} #:softland.store{:owner-state {:seats [{:ownership #uuid "354d8687-e804-8ca0-b627-cffbe899393a", :person :person.1, :weight 1}], :T 1, :counting :weights, :timer nil, :signatures true, :voice {:dies-with-state true, :taken-back true, :lent false}, :stops-clock :any-taken-act-on-the-fixed-path}}], :version 1, :ends [], :door-time 1}
