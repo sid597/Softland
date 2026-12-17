@@ -25,7 +25,8 @@
   if every sound act before it was taken; about one in five then gets one
   flaw. What is drawn decides nothing: both sides judge each act, and only
   the machine's answer is held against the step's."
-  (:require [softland.compare.conform.gen :as g]
+  (:require [clojure.string :as str]
+            [softland.compare.conform.gen :as g]
             [softland.compare.conform.text :as t]
             [softland.store.gate.voices :as voices]))
 
@@ -277,6 +278,15 @@
   that say the same then say it in the same words."
   [act i]
   (str (t/act-id-text (:id act)) "#" i))
+
+(defn- with-own-ids
+  "`a`, whose id a flaw may have changed from that of `was`, with the items
+  it starts named from its own id again: the store names no item from the id
+  of another act (law 54)."
+  [was a]
+  (let [old (str (t/act-id-text (:id was)) "#") new (str (t/act-id-text (:id a)) "#")
+        own #(if (and (string? %) (str/starts-with? % old)) (str new (subs % (count old))) %)]
+    (update a :starts (fn [ss] (mapv #(update % :id own) ss)))))
 
 (defn- cover-steps
   "A permission and covers of one exact act (laws 26, 29): it is given or
@@ -530,7 +540,7 @@
               a (f line k)]
           (if-not (map? a)
             (recur line k (into (vec a) more) (inc guard))
-            (let [bad (when (g/chance r (:flaws line 0.18)) (flaw r line a))
+            (let [bad (when (g/chance r (:flaws line 0.18)) (with-own-ids a (flaw r line a)))
                   line' (update (if (or bad (= :again (:drawn a))) line (after line a)) :sent conj (dissoc (or bad a) :drawn))]
               (recur line' (inc k) (vec more) (inc guard)))))
         (let [kind (g/weighted r weights)
@@ -607,11 +617,12 @@
 (defn- making-history
   "A lane from before its making act (law 55)."
   [r i]
-  (let [by-agent? (g/chance r 0.6) p (g/between r 1 3) maker (if by-agent? :agent.9 (t/person p))
+  (let [by-agent? (g/chance r 0.5) p (g/between r 1 3) maker (if by-agent? :agent.9 (t/person p))
         claimed (if (g/chance r 0.85) p (inc p))
         right? (g/chance r 0.85) by-right? (g/chance r 0.5)
         pol (assoc g/pol0 :agents [[9 claimed]] :lanesbyright by-right?
-                   :signedin (if (g/chance r 0.9) [1 2 3 4] [4])
+                   ;; or the base's record holds nothing of the maker
+                   :signedin (if (g/chance r 0.6) [1 2 3 4] [4])
                    :makers (vec (concat (when right? [[(t/person p) p 49] [:agent.9 p 50]]))))
         signatures (g/chance r 0.3)
         line {:items [] :ended [] :parts [5 6] :parties (distinct [maker (t/person p) (t/person (inc p)) :agent.9])

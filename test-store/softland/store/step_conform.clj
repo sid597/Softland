@@ -23,8 +23,12 @@
   store's digest of the two is one, and a voice or a cover of one exact act
   that names the one reaches the other. Two acts that the form tells apart
   are never counted so: were their digests one, the history would be a
-  difference. A history is compared up to its first difference, as level 2
-  does.
+  difference. And so are three where the form says less, or the store's ids
+  say more: a row written under a lowered right with another right beside it
+  (`row-beside-another-right?`), a lane that two makers would make under two
+  ids (`lane-of-another-maker?`), and an act under an id that the machine
+  holds for a thing the door refused. Each is counted by its word. A history
+  is compared up to its first difference, as level 2 does.
 
   The store's owner state has one word for what stops a challenged owner's
   clock, every taken act of hers on the fixed path. The machine's pairs hold
@@ -590,14 +594,46 @@
                                (take-while seq (iterate rest named))))))
                  (:stands a))))
 
-(defn- cover-beside-a-row?
-  "Whether the act writes a row under one right and stands on another beside
-  it that has a cover of one exact act. A row of the store's form does not
-  say which of the rights that its act names it is written under, and the
-  act then uses up each cover that reaches it; the machine's row names one."
+(defn- lowered?
+  "Whether the permission at `id`, or one that it hangs on, writes less than
+  its part: it is on one exact act, has no write, or was narrowed."
+  [items id]
+  (loop [id id fuel 20]
+    (let [it (some #(when (= id (:id %)) %) items)
+          [k r] (body (:payload it))]
+      (cond (nil? it) false
+            (and (= :right k) (or (:exact r) (:digest r) (not (:write r)))) true
+            (some #(and (= :narrowing (:kind %)) (= id (:src %))) items) true
+            (and (:hangs it) (:src it) (pos? fuel)) (recur (:src it) (dec fuel))
+            :else false))))
+
+(defn- row-beside-another-right?
+  "Whether the act writes a row and stands on two rights or more, where it
+  matters which of them the row is written under. The machine's row names
+  one; a row of the store's form does not, and is written under any that lets
+  it. So the two differ where the one named is lowered and the machine, whose
+  answer is `lean`, refused the row, for another may let it through: a row
+  that the machine took, the store must take. And they differ where a right
+  beside the one named has a cover of one exact act, for the store's act uses
+  up each cover that reaches it."
+  [a model lean]
+  (let [items (:items model)
+        sources (set (map :src (filter #(= :row (:kind %)) (:starts a))))
+        rights (filter (fn [id] (some #(and (= id (:id %)) (#{:ownership :given :lent} (:kind %))) items)) (:stands a))]
+    (boolean (and (seq sources) (next rights)
+                  (or (and (str/starts-with? lean "judged.refused.backed") (some #(lowered? items %) sources))
+                      (some #(and (not (sources %)) (seq (acts-covered items %))) rights))))))
+
+(defn- lane-of-another-maker?
+  "Whether the act would make the lane, not made yet, and is not from the
+  maker whose lane the case is: the store makes a lane's id from its maker
+  and her pick (R2), so the two make two lanes, where the machine's line is
+  one."
   [a model]
-  (let [sources (set (map :src (filter #(= :row (:kind %)) (:starts a))))]
-    (boolean (and (seq sources) (some #(and (not (sources %)) (seq (acts-covered (:items model) %))) (:stands a))))))
+  (let [[k who pick] (:id a)]
+    (boolean (and (= :picked k) (= who (:who a)) (some #(= :lane (:kind %)) (:starts a))
+                  (not-any? #(= :lane (:kind %)) (:items model))
+                  (not= lane-uuid (ids/lane-id (party who) (uuid-of [:pick pick])))))))
 
 (defn- digests-of-acts
   "The function of `digest-of-act` for a case: the digest of its act n, with
@@ -750,8 +786,13 @@
                 {th :thing own :own} (thing ids a model)
                 _ (when (twin-voice? ids a model ended) (inexpressible :a-voice-for-another-act-that-the-form-writes-alike))
                 _ (when (twin-cover? a model acts-by-n) (inexpressible :a-cover-of-another-act-that-the-form-writes-alike))
-                _ (when (cover-beside-a-row? a model) (inexpressible :a-cover-beside-the-right-its-row-is-written-under))
+                _ (when (row-beside-another-right? a model (get lean (str "run." (:n a)) "")) (inexpressible :a-right-beside-the-one-its-row-is-written-under))
+                _ (when (and (not base?) (lane-of-another-maker? a model)) (inexpressible :a-lane-of-another-maker))
                 {record' :record ans :answer puts :puts notes :notes} (seam/step record {:base? base? :editions editions} th)
+                at-the-door? (or (:form notes) (:stray notes))
+                _ (when (and (not at-the-door?) (contains? (:refused-at-the-door model) (:id a))
+                             (re-find #"^(again|used)" (get lean (str "run." (:n a)) "")))
+                    (inexpressible :an-id-held-by-what-the-door-refused))
                 back' (merge back (into {} (map (fn [[k v]] [v k])) own))
                 started' (into started (keep (fn [[t _ k _]] (when (and (= :entry t) (= :started (first k))) (second k))) puts))
                 ended' (into ended (keep (fn [[t _ k _]] (when (and (= :entry t) (= :ended (first k))) (second k))) puts))
@@ -768,6 +809,7 @@
                 taken? (= [:judged :taken] ans)
                 model (-> model (assoc-in [:sent (:act-id th)] (mapv :id (:starts a)))
                           (update-in [:ids-at act-id] #(or % (merge ids own)))
+                          (cond-> at-the-door? (update :refused-at-the-door (fnil conj #{}) (:id a)))
                           ;; an act sent again names its own items again
                           (assoc-in [:own-starts (:id a)] (:starts a)))
                 model' (if taken?
