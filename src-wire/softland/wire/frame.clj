@@ -7,12 +7,25 @@
   text. A client that speaks JSON, an agent's harness among them, carries
   that text inside its own form.
 
-  What is read. `clojure.edn` and nothing else: no code is evaluated, and a
-  tag that EDN does not know is no form. `#uuid` and `#inst` are EDN's own.
-  A text holds exactly one form; anything after it but blank space is
-  turned away, so that a frame cannot carry a second thing past the check.
-  A text that is nested so deep that the reader runs out of stack is turned
-  away as no EDN.
+  What is read. A frame is a text that `write` could have written. Of the
+  forms that begin with `#`, `write` makes two of the values that the door
+  takes, `#uuid` and `#{` (`written-hash-forms`), and it makes no metadata;
+  so a text that holds any other form that begins with `#`, or a `^`, is no
+  frame: `#:`, `#_`, `##`, `#inst` and every tag but `uuid` among them.
+  This turns the scan round (RC1b, the first break): it used to pass what
+  EDN's reader reads and refuse each costly case of it in turn; now it
+  passes what the writer makes and refuses the rest, so a quirk of the
+  reader that nobody has found yet is turned away with the ones found
+  (`#:`, whose namespace the reader puts on every key of a map, held a
+  thread for 8 s). The text is then read by `clojure.edn` and nothing
+  else: no code is evaluated. A text holds exactly one form; anything after
+  it but blank space is turned away, so that a frame cannot carry a second
+  thing past the check. A text that is nested so deep that the reader runs
+  out of stack is turned away as no EDN.
+
+  A text that a person typed by hand is not a frame: a tool may read it
+  more freely, and then writes it as the wire does, and holds what it
+  wrote to the rules of a frame (`softland.command.main`, `send`).
 
   A form that holds a string, a keyword, a symbol or a character with
   half of a surrogate pair alone is no frame. EDN's reader makes one from a
@@ -41,9 +54,8 @@
   alone, and a string is as long as a value can be.
 
   The pass takes a text apart as EDN's reader does (`scan`), so that
-  nothing hides a number from it: a number ends at a `#` and a symbol does
-  not, and the form after a `#_` is read, and paid for, though it is thrown
-  away.
+  nothing hides a number or a form from it: a number ends at a `#` and a
+  symbol does not, and a `#` inside a keyword or a symbol begins no form.
 
   What is not bounded here. The size: a face tests the bytes of a frame
   against the bounds of `softland.wire.words` before it reads one. And how
@@ -89,6 +101,20 @@
   takes, and no query that finds a thing, holds one. The same number in
   its normal form, `1E+10000M` for a 1 and 10,000 zeros, ends in none."
   (:trailing-zeros ceilings/ceilings))
+
+(def written-hash-forms
+  "The forms that begin with `#` that `write` makes of a value that the door
+  takes (`softland.store.act/value?`), each as its head: `#uuid`, which a
+  UUID prints as before its text in a string, and `#{`, a set. Every other
+  value of the store prints with no `#` in front of a form: nil, a yes or a
+  no, a string, a keyword, a whole number, a decimal, a double that is a
+  number, a vector and a map. What else prints with one is no value of the
+  store: a double that is no number (`##NaN`, `##Inf`), an instant
+  (`#inst`), a pattern, a record, a var and any other object. `write` binds
+  `*print-namespace-maps*` and `*print-meta*` off, so it makes no `#:` and
+  no `^`. The wire's pure proof holds this set to what `write` makes of
+  values at random."
+  #{"#uuid" "#{"})
 
 (def ^:private enders
   "For each ASCII code, whether EDN's reader ends every token at it: blank
@@ -158,8 +184,12 @@
   "One pass over a text, which takes it apart as EDN's reader does, and
   hands each token to `seen` as `(seen start end number?)`: the token is
   `[start, end)` of the text, and `number?` says whether the reader reads
-  it as a number. Gives the first value of `seen` that is not nil, and
-  stops there; nil when it gives none.
+  it as a number. Each form that begins with a `#` or a `^` where a token
+  could begin is handed on too, before what follows it, as
+  `(seen start end :dispatch)`: `[start, end)` is its head, the `#` and
+  the tag after it, or the `#` and the one character after it, or the `^`.
+  Gives the first value of `seen` that is not nil, and stops there; nil
+  when it gives none.
 
   - A string is passed over, and so is a comment. The rest of a string that
     does not end is handed on as one token that is no number.
@@ -193,11 +223,14 @@
             (== 35 ch)
             (let [after (if (< (inc i) n) (long (int (.charAt text (inc i)))) -1)]
               (cond
-                (or (== 95 after) (== 58 after) (== 35 after)) (recur (+ i 2))
                 (Character/isLetter (int after))
                 (let [end (token-end text (inc i) false)]
-                  (or (seen (inc i) end false) (recur end)))
-                :else (recur (inc i))))
+                  (or (seen i end :dispatch) (seen (inc i) end false) (recur end)))
+                :else
+                (or (seen i (min n (+ i 2)) :dispatch)
+                    (if (or (== 95 after) (== 58 after) (== 35 after)) (recur (+ i 2)) (recur (inc i))))))
+
+            (== 94 ch) (or (seen i (inc i) :dispatch) (recur (inc i)))
 
             (ends-a-token? ch) (recur (inc i))
 
@@ -211,8 +244,9 @@
   outside a string (`scan`)."
   [^String text]
   (let [longest (long-array 1)]
-    (scan text (fn [start end _]
-                 (aset longest 0 (max (aget longest 0) (- (long end) (long start))))
+    (scan text (fn [start end kind]
+                 (when-not (= :dispatch kind)
+                   (aset longest 0 (max (aget longest 0) (- (long end) (long start)))))
                  nil))
     (aget longest 0)))
 
@@ -266,16 +300,26 @@
 
     (loop [i start] (and (< i end) (or (== 47 (int (.charAt text i))) (recur (inc i))))) :a-ratio))
 
+(defn- written-head?
+  "Whether `[start, end)` of the text is the head of a form of
+  `written-hash-forms`."
+  [^String text ^long start ^long end]
+  (and (<= (- end start) 5) (contains? written-hash-forms (subs text start end))))
+
 (def faults
-  "Why `read-one` and `read-each` turn a text away. The first four are
+  "Why `read-one` and `read-each` turn a text away. The first five are
   `token-fault`'s, said before the text is read."
-  #{:a-token-too-long :a-number-too-long :a-decimal-with-too-many-zeros :a-ratio
+  #{:a-form-the-wire-does-not-write :a-token-too-long :a-number-too-long :a-decimal-with-too-many-zeros :a-ratio
     :not-edn :empty :more-than-one-form :an-unpaired-surrogate})
 
 (defn token-fault
   "Why a text is no frame before it is read, or nil. One pass, which stops
   at the first:
 
+    :a-form-the-wire-does-not-write
+                        a form that begins with `#` and is not one of
+                        `written-hash-forms`, or metadata, `^`: `write`
+                        makes neither of a value that the door takes
     :a-token-too-long   a token outside a string of more than
                         `max-token-chars` characters, a number too
     :a-decimal-with-too-many-zeros
@@ -285,10 +329,11 @@
     :a-ratio            a number with a `/` in it. `4/2`, which EDN reads
                         as 2, is one too: nothing prints a 2 so"
   [^String text]
-  (scan text (fn [start end number?]
+  (scan text (fn [start end kind]
                (cond
+                 (= :dispatch kind) (when-not (written-head? text start end) :a-form-the-wire-does-not-write)
                  (< (long max-token-chars) (- (long end) (long start))) :a-token-too-long
-                 number? (number-fault text (long start) (long end))))))
+                 kind (number-fault text (long start) (long end))))))
 
 (defn- carried-whole?
   "True when no string, keyword, symbol or character of the form, or of the

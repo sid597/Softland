@@ -399,7 +399,7 @@
   is in the act's answer. `:status` is what a face over HTTP gives the
   word."
   {:read-the-frame
-   {:says "the text held no one EDN form within the bounds; `:why` is `:too-large`, of its bytes, or one of `softland.wire.frame/faults`: `:a-token-too-long`, `:a-number-too-long`, `:a-decimal-with-too-many-zeros`, `:a-ratio`, `:not-edn`, `:empty`, `:more-than-one-form` or `:an-unpaired-surrogate`"
+   {:says "the text held no one EDN form within the bounds; `:why` is `:too-large`, of its bytes, or one of `softland.wire.frame/faults`: `:a-form-the-wire-does-not-write`, `:a-token-too-long`, `:a-number-too-long`, `:a-decimal-with-too-many-zeros`, `:a-ratio`, `:not-edn`, `:empty`, `:more-than-one-form` or `:an-unpaired-surrogate`"
     :status 400}
    :read-the-word
    {:says "the thing is no word of the form, or its number is that of a live watch; `:why` is the check's reason and `:at` the part, or, from the line, `:no-number` or `:number-in-use` at `:id`"

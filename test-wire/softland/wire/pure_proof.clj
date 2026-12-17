@@ -28,6 +28,7 @@
             [softland.store.door.ceilings :as ceilings]
             [softland.store.door.declaration :as declaration]
             [softland.store.door.ids :as ids]
+            [softland.store.door.text :as text]
             [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame]
@@ -317,7 +318,7 @@
   `tokens-read`."
   [text]
   (let [tokens (ArrayList.)]
-    (#'frame/scan text (fn [start end number?] (.add tokens [(boolean number?) (- (long end) (long start))]) nil))
+    (#'frame/scan text (fn [start end kind] (when-not (= :dispatch kind) (.add tokens [(boolean kind) (- (long end) (long start))])) nil))
     (vec tokens)))
 
 (defn- scanned-as-read?
@@ -407,28 +408,31 @@
            (and (= 300 frame/max-number-chars) (every? #{[300 :ok :a-number-too-long]} (vals at-bound)))
            at-bound))
   (let [number (times 301 "7")
-        hidden {"after a #_" (str "[#_" number " 1]") "after a number and a #_" (str "[1#_" number "]")
-                "after two of them" (str "[#_#_1 " number " 2]") "after a number and a #" (str "[1#" number "]")
-                "after a #:" (str "#:" number "{}") "after a ##" (str "##" number) "in a set" (str "#{" number "}")
-                "in a set after a number" (str "[1#{" number "}]") "as metadata" (str "^" number " {}")
+        hidden {"in a set" (str "#{" number "}") "in a set after a number" (str "[1#{" number "}]")
                 "right after a string" (str "[\"a\"" number "]") "after a comment" (str "; a\n" number)
-                "with a sign after a #_" (str "[1#_-" number "]") "after a tag" (str "#uuid " number)
-                "in a map" (str "{:a#_b " number "}") "after a character" (str "[\\a " number "]")}
-        seen (update-vals hidden why)]
-    (check (str "No place hides a number from the scan: one that is too long is found " (str/join ", " (keys hidden)) ". So is, after a #_, a decimal with too many zeros and a ratio.")
+                "after a tag" (str "#uuid " number) "in a map" (str "{:a#_b " number "}") "after a character" (str "[\\a " number "]")}
+        before {"after a #_" (str "[#_" number " 1]") "after a number and a #_" (str "[1#_" number "]")
+                "after two of them" (str "[#_#_1 " number " 2]") "after a number and a #" (str "[1#" number "]")
+                "after a #:" (str "#:" number "{}") "after a ##" (str "##" number) "as metadata" (str "^" number " {}")
+                "with a sign after a #_" (str "[1#_-" number "]")}
+        seen (update-vals hidden why)
+        seen-before (update-vals before why)]
+    (check (str "No place hides a number from the scan: one that is too long is found " (str/join ", " (keys hidden)) ". The places that hid one from scans before are no frame, whatever follows them: " (str/join ", " (keys before)) ".")
            (and (every? #{:a-number-too-long} (vals seen))
-                (= [:a-decimal-with-too-many-zeros :a-decimal-with-too-many-zeros :a-ratio :a-ratio]
+                (every? #{:a-form-the-wire-does-not-write} (vals seen-before))
+                (= (repeat 4 :a-form-the-wire-does-not-write)
                    (mapv why [(str "[#_7" (times 65 "0") "M 1]") (str "[1#_7" (times 65 "0") "M]") "[#_1/2 1]" "[1#_32764/32764]"])))
-           seen))
+           [seen seen-before]))
   (check "A ratio is no frame: 1/2, one with a sign, one of equal halves, one inside an act, and 4/2, which EDN reads as 2. A `/` in a symbol, in a keyword, and alone is no ratio."
          (= [:a-ratio :a-ratio :a-ratio :a-ratio :a-ratio :ok :ok :ok]
             (mapv why ["1/2" "-1/2" "32764/32764" "{:word :send :act {:facts [{:e :n :k :v :v 1/2}]}}" "4/2" "[a/b]" ":a/b" "/"])))
   (let [id :a#1/b
         act (assoc an-act :facts [{:e id :k id :v 1}])]
-    (check "What EDN writes with a `#` is read as before: a UUID, an instant, a set, the numbers that are none, a map whose keys share a namespace, and a form that is thrown away, also right after a number; and a keyword with a `#` in it, `:a#1/b`, which the store takes as an id, in an act."
-           (and (= [[:ok [#uuid "36f0101c-7668-4998-8ae8-239266573e6b" #inst "2026-12-17"]] [:ok [#{1 -2} ##Inf]] [:ok {:a/b 1}]
-                    [:ok [1 3]] [:ok [4]] [:ok {:k 2}]]
-                   (mapv frame/read-one ["[#uuid \"36f0101c-7668-4998-8ae8-239266573e6b\" #inst \"2026-12-17\"]" "[#{1 -2} ##Inf]" "#:a{:b 1}"
+    (check "Of what EDN writes with a `#`, a UUID and a set are read, and a keyword with a `#` in it, `:a#1/b`, which the store takes as an id, in an act; an instant, a number that is none, a map whose keys share a namespace and a form that is thrown away, also right after a number, are no frame."
+           (and (= [[:ok [#uuid "36f0101c-7668-4998-8ae8-239266573e6b" #{1 -2}]]
+                    [:no :a-form-the-wire-does-not-write] [:no :a-form-the-wire-does-not-write] [:no :a-form-the-wire-does-not-write]
+                    [:no :a-form-the-wire-does-not-write] [:no :a-form-the-wire-does-not-write] [:no :a-form-the-wire-does-not-write]]
+                   (mapv frame/read-one ["[#uuid \"36f0101c-7668-4998-8ae8-239266573e6b\" #{1 -2}]" "[#inst \"2026-12-17\"]" "[##Inf]" "#:a{:b 1}"
                                          "[1#_2 3]" "[#_#_1 :two #_[3] 4]" "{:k #_:old 2}"]))
                 (contains? (act/parse act) :ok)
                 (= [:ok {:word :send :act act}] (frame/read-one (frame/write {:word :send :act act}))))
@@ -459,7 +463,7 @@
         seen (update-vals frames timed)]
     (check (str "A frame with a number that costs the reader time is turned away in under 10 ms, before the number is read: in one frame that a visitor can send, of at most " words/max-visitor-frame-bytes " bytes, and in a frame of fifty of them: " (str/join ", " (keys numbers)) ". Timed on a wire that has refused such frames before, as a running one has.")
            (and (every? (fn [[[n _] text]] (or (not= 1 n) (<= (count text) words/max-visitor-frame-bytes))) frames)
-                (every? (fn [[got ms]] (and (= :no (first got)) (contains? #{:a-number-too-long :a-ratio :a-decimal-with-too-many-zeros} (second got)) (< ms 10.0)))
+                (every? (fn [[got ms]] (and (= :no (first got)) (contains? #{:a-number-too-long :a-ratio :a-decimal-with-too-many-zeros :a-form-the-wire-does-not-write} (second got)) (< ms 10.0)))
                         (vals seen)))
            (update-vals seen (fn [[got ms]] [got (format "%.2f ms" ms)])))
     (println "       the slowest of them:" (format "%.2f ms" (reduce max (map second (vals seen))))))
@@ -474,7 +478,7 @@
                 (= {:ok series} (words/check series)))
            {:tokens tokens :chars (count text) :why (why text)}))
   (check "A text of many forms is read form by form under the rules of one frame: each in its order, none of an empty text, and the word for the first thing that no frame could carry, or for a text that is no EDN to its end."
-         (= [[:ok [{:a 1} {:b 2} [3]]] [:ok []] [:ok []] [:no :a-ratio] [:no :a-number-too-long] [:no :an-unpaired-surrogate] [:no :not-edn] [:no :not-edn] [:no :not-edn]]
+         (= [[:ok [{:a 1} {:b 2} [3]]] [:ok []] [:ok []] [:no :a-ratio] [:no :a-form-the-wire-does-not-write] [:no :an-unpaired-surrogate] [:no :not-edn] [:no :a-form-the-wire-does-not-write] [:no :not-edn]]
             (mapv frame/read-each ["{:a 1}\n{:b 2} ; two\n[3]" "" " ; nothing\n" "{:a 1} {:b 1/2}" (str "{:a 1} #_" (times 301 "7")) "{:a 1} \"\\ud834\""
                                    "{:a 1} {:b" "{:a 1}] #_[2" nil]))))
 
@@ -482,8 +486,8 @@
   (check "A text that holds one EDN form gives the form, with a UUID and a set as what they are."
          (= [:ok {:word :send :act {:facts #{1 2} :id #uuid "36f0101c-7668-4998-8ae8-239266573e6b"}}]
             (frame/read-one "  {:word :send :act {:facts #{1 2} :id #uuid \"36f0101c-7668-4998-8ae8-239266573e6b\"}}\n")))
-  (check "A text with no form, with two forms, with a form that does not end, or with a tag that EDN does not know is no frame."
-         (= [[:no :empty] [:no :more-than-one-form] [:no :not-edn] [:no :not-edn] [:no :not-edn] [:no :not-edn]]
+  (check "A text with no form, with two forms, with a form that does not end, or with a tag that EDN does not know is no frame; a tag is one that the wire does not write."
+         (= [[:no :empty] [:no :more-than-one-form] [:no :not-edn] [:no :a-form-the-wire-does-not-write] [:no :a-form-the-wire-does-not-write] [:no :not-edn]]
             [(frame/read-one "  ") (frame/read-one "{} {}") (frame/read-one "{:word") (frame/read-one "#=(+ 1 2)")
              (frame/read-one "#softland/evil {}") (frame/read-one nil)]))
   (check "The longest token of a text is the longest that EDN's reader can read outside a string: a string and a comment are passed over, a symbol goes on through `#` and `'`, the character after a backslash begins a token whatever it is, and the rest of a string that does not end is one token."
@@ -545,11 +549,12 @@
             (mapv (comp frame/read-one frame/write)
                   [{:word :send :act {:facts [{:v "a\ud834"}]}} {:k (keyword "a\ud834")} {:k (symbol "a\ud834")}
                    {:k (char 0xD834)} {:k "🚀"}])))
-  (check "Metadata is walked as the form is: a text whose metadata holds half of a surrogate pair alone, on the whole form or on a part of it, is no frame; metadata that holds none leaves the frame as it is."
-         (= [[:no :an-unpaired-surrogate] [:no :an-unpaired-surrogate] [:ok {:word :who-am-i}]]
-            [(frame/read-one "^{:x \"a\\ud834\"} {:word :who-am-i}")
-             (frame/read-one "[^\"a\\ud834\" sym]")
-             (frame/read-one "^{:x \"ok\"} {:word :who-am-i}")]))
+  (check "Metadata is no frame, since `write` writes none: on the whole form or on a part of it, with half of a surrogate pair alone in it or with none. The walk of a form read in memory still goes through its metadata."
+         (and (= [[:no :a-form-the-wire-does-not-write] [:no :a-form-the-wire-does-not-write] [:no :a-form-the-wire-does-not-write]]
+                 [(frame/read-one "^{:x \"a\\ud834\"} {:word :who-am-i}")
+                  (frame/read-one "[^\"a\\ud834\" sym]")
+                  (frame/read-one "^{:x \"ok\"} {:word :who-am-i}")])
+              (false? (#'frame/carried-whole? (with-meta {:word :who-am-i} {:x "a\ud834"})))))
   (check "What is written is one line that reads back as the same thing, also when a string holds a line end."
          (let [thing {:softland.store/depot :streaming :text "a\nb" :n 12345678901234567890N :id (UUID/randomUUID)}
                text (frame/write thing)]
@@ -600,6 +605,111 @@
            {:seen seen :bound words/max-frame-bytes}))
   (check "A map whose keys share a namespace is written whole, with no prefix in front of the map."
          (str/starts-with? (frame/write {:softland.store/depot 1 :softland.store/permission 2}) "{:softland.store/")))
+
+;; ------------------------------------------- what the writer of a frame writes
+
+(def ^:private a-form-not-written
+  "The word with which the scan turns away a form that `frame/write` does not
+  make. Named here as a keyword, so that the checks read on a scan that has
+  no such word."
+  :a-form-the-wire-does-not-write)
+
+(defn- hash-heads
+  "Each form of a text written by `frame/write` that begins with `#` or `^`,
+  as its head: `#{`, or `#` and the tag that follows, or `#` and the one
+  character after it, or `^`. Read off the text by a walk of its own and not
+  by the scan's: strings are passed over, and a `#` counts only where a
+  token begins, at the start, after blank space, a comma, or a bracket."
+  [^String text]
+  (let [no-strings (str/replace text #"\"(?:\\.|[^\"\\])*\"" "\"\"")]
+    (set (map first (re-seq #"(?<=^|[\s,\[\]{}()])(#\{|#[\p{L}][^\s,\[\]{}()\"]*|#.?|\^)" no-strings)))))
+
+(def ^:private scalars-the-door-takes
+  "Values of every kind that a fact can hold (`softland.store.act/value?`),
+  among them strings and keywords that hold `#`, `^` and the other
+  characters where a form begins, numbers of each class to 256 bits, and
+  decimals with exponents to a million."
+  (let [bits (gen/choose 1 256)
+        big (gen/fmap (fn [[n seed neg?]] (let [b (BigInteger. (int n) (Random. seed))] (if neg? (.negate b) b)))
+                      (gen/tuple bits gen/large-integer gen/boolean))]
+    (gen/one-of
+     [(gen/return nil) gen/boolean gen/string gen/string-ascii
+      (gen/fmap str/join (gen/vector (gen/elements ["a" "#" "#_" "#:" "##Inf" "#inst" "#uuid" "^" "\"" "\\" "{" "}" ";" " " "\n" "é" "🚀" "/"]) 0 8))
+      gen/keyword gen/keyword-ns
+      (gen/elements (map keyword ["a#1/b" "a#_" "a##" "a#:b" "a^b" "a#uuid"]))
+      gen/uuid gen/large-integer
+      (gen/fmap bigint big) big
+      (gen/double* {:NaN? false :infinite? false})
+      (gen/fmap (fn [[u scale]] (BigDecimal. ^BigInteger u (int scale))) (gen/tuple big (gen/choose -1000000 1000000)))])))
+
+(def ^:private values-the-door-takes
+  (gen/such-that (fn [v] (and (act/value? v) (nil? (ceilings/over {:v v}))))
+                 (gen/recursive-gen (fn [inner] (gen/one-of [(gen/vector inner 0 4) (gen/set inner {:max-elements 4})
+                                                             (gen/map inner inner {:max-elements 4})]))
+                                    scalars-the-door-takes)
+                 100))
+
+(defn- holds-a-big-integer?
+  "Whether a value holds a `java.math.BigInteger`. `write` prints one with
+  no `N`, so one that fits in a long is read back as a long, whose one text
+  in the door has no `N` either: another digest. EDN's reader makes no
+  `BigInteger`, so no act read from a text holds one; `callers-report.md`,
+  C2a, says so."
+  [v]
+  (boolean (some (fn [x] (instance? BigInteger x)) (tree-seq coll? seq v))))
+
+(defn- written-checks []
+  (let [trials 2000
+        heads (atom #{})
+        result (tc/quick-check trials
+                               (prop/for-all [v values-the-door-takes]
+                                 (let [text (frame/write v)
+                                       [outcome back] (frame/read-one text)]
+                                   (swap! heads into (hash-heads text))
+                                   (and (= :ok outcome) (= v back)
+                                        (or (holds-a-big-integer? v) (= (text/text v) (text/text back)))))))
+        named (some-> (resolve 'softland.wire.frame/written-hash-forms) deref)]
+    (check (str "A frame is a text that `frame/write` could have written. Of " trials " values that the door takes, at random and of each kind, nested, with `#`, `^` and quotes in their strings and keywords, what `write` makes begins a form with `#` only as " (pr-str (sort @heads)) ", and never with `^`; these are `frame/written-hash-forms`, and each text is a frame, read back as the value it was, and as the same one text in the door, but where a `java.math.BigInteger` that fits in a long is read back as that long.")
+           (and (:pass? result) (= #{"#uuid" "#{"} @heads) (= @heads named))
+           {:result (select-keys result [:pass? :seed :shrunk]) :heads @heads :named named}))
+  (let [acts-made [an-act (acts/making {:maker :person.asha :person :person.asha :pick (UUID/randomUUID) :stands-on []})
+                   (acts/permission {:who :person.asha :lane (UUID/randomUUID) :pick (UUID/randomUUID) :holder :agent.00000000-0000-4000-8000-0000000000a2
+                                     :from (UUID/randomUUID) :rights #{:see :write} :lent? true})]
+        texts (map (fn [act] (frame/write {:word :send :act act :wait-ms 5})) acts-made)]
+    (check "Every act that a caller builds, sent in a word, is written with no `#` form but `#uuid` and `#{`, and is read back as it went."
+           (and (every? (fn [text] (every? #{"#uuid" "#{"} (hash-heads text))) texts)
+                (every? (fn [[act text]] (= [:ok {:word :send :act act :wait-ms 5}] (frame/read-one text))) (map vector acts-made texts)))))
+  (let [after-hash (map char (concat (range 0 0x300) [0x2028 0xD834 0xFFFF 0x1100 0x3B1]))
+        cases (for [c after-hash
+                    :when (not= \{ c)
+                    wrap [(fn [f] f) (fn [f] (str "[1 " f " 2]")) (fn [f] (str "{:a " f "}"))]]
+                (wrap (str "#" c "x")))
+        tags ["#inst \"2026-12-17\"" "#UUID \"36f0101c-7668-4998-8ae8-239266573e6b\"" "#uuid2 \"36f0101c-7668-4998-8ae8-239266573e6b\""
+              "#uuidx 1" "#uui \"a\"" "#u 1" "#a.b/c {}" "#softland/evil {}" "#object[a]" "#js {}" "#queue []" "#inst\"2026\""]
+        others ["#:a{:b 1}" "#:a{_/nil 1}" "#::{:b 1}" "#_1 2" "[1#_2 3]" "{:k #_:old 2}" "##Inf" "##-Inf" "##NaN" "#=(+ 1 2)" "#\"re\""
+                "#'v" "#<x>" "#^:a b" "#?(:clj 1)" "#!x" "#" "[#]" "1#2" "[1#{} 2]#" "^:a {}" "^{:x 1} {:word :who-am-i}" "[^\"s\" sym]" "{:a ^:b [1]}"]
+        refused (fn [text] (= [:no a-form-not-written] (frame/read-one text)))
+        not-refused (remove refused (concat cases tags others))]
+    (check (str "No other form that begins with `#` is a frame, and no metadata: `#` followed by each of " (count after-hash) " characters but `{`, alone, in a vector and in a map; every tag but `uuid`, `#inst` among them; and `#:`, `#_`, `##`, `#=`, `#\"`, `#'`, `#<`, `#^`, `#?`, a `#` that ends a text, and `^`. Each is `" a-form-not-written "`, before the text is read.")
+           (empty? not-refused)
+           (vec (take 8 not-refused))))
+  (let [base52 (fn [i] (let [alpha "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+                         (loop [n (long i) sb (StringBuilder.)]
+                           (.append sb (.charAt alpha (int (mod n 52))))
+                           (let [q (quot n 52)] (if (pos? q) (recur (dec q) sb) (.toString sb))))))
+        ns-map (fn [ns-len n-keys kw?] (let [sb (StringBuilder. (str "#:" (times ns-len "a") "{"))]
+                                        (dotimes [i n-keys] (.append sb (str (when kw? ":") (base52 i) " 0 ")))
+                                        (.toString (.append sb "}"))))
+        frames {"a visitor's, a namespace of 32,768 letters over 5,800 symbols" (ns-map 32768 5800 false)
+                "a visitor's, the same over 5,000 keywords" (ns-map 32768 5000 true)
+                "a signed-in person's, a namespace of 65,535 letters over 200,000 symbols" (ns-map 65535 200000 false)
+                "one key whose name and namespace are each at the bound of a token" (str "#:" (times 65536 "a") "{:" (times 65535 "b") " 1}")}
+        _ (dotimes [_ 3] (doseq [t (vals frames)] (frame/read-one t)))
+        timed (update-vals frames (fn [t] (let [began (System/nanoTime) got (frame/read-one t)] [got (/ (- (System/nanoTime) began) 1e6) (count t)])))]
+    (check (str "The frames of RC1b's first break are refused in under 10 ms, before the reader builds a keyword: " (str/join "; " (keys frames)) ". Timed on a wire that has refused them before.")
+           (and (<= (count (frames "a visitor's, a namespace of 32,768 letters over 5,800 symbols")) words/max-visitor-frame-bytes)
+                (every? (fn [[got ms]] (and (= [:no a-form-not-written] got) (< ms 10.0))) (vals timed)))
+           (update-vals timed (fn [[got ms n]] [(if (= :ok (first got)) :ok got) (format "%.2f ms" ms) n])))))
 
 ;; -------------------------------------------------------- the acts of a caller
 
@@ -732,5 +842,6 @@
   (frame-checks)
   (number-checks)
   (acts-checks)
+  (written-checks)
   (watching-checks)
   (finish))

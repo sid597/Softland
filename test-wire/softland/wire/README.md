@@ -8,7 +8,7 @@ sentence.
 | File | What it checks | State that it changes |
 |---|---|---|
 | [proof.clj](proof.clj) | Nothing: it is what the proofs share, one way to say a check and to end the process with a status. | The counts of the run, in memory. |
-| [pure_proof.clj](pure_proof.clj) | By cases: a credential, the words and their check, one frame (its longest token, its numbers, the frames made to be slow, timed, one after a `#` among them, and a series of acts with more than 65,536 tokens, which reads), that the scan finds the tokens the reader reads, over texts made at random, the acts a caller builds, held against the store's own check, and what waits for a slow reader. | None. |
+| [pure_proof.clj](pure_proof.clj) | By cases: a credential, the words and their check, one frame (its longest token, its numbers, the frames made to be slow, timed, one after a `#` among them, and a series of acts with more than 65,536 tokens, which reads), that the scan finds the tokens the reader reads, over texts made at random, that a frame is what the writer makes (every form beginning with `#` that it writes of values of the door's at random, and no other: each character after a `#`, every tag but `uuid`, metadata, RC1b's `#:` frames timed), the acts a caller builds, held against the store's own check, and what waits for a slow reader. | None. |
 
 **What a pass shows.** Each rule of the forms holds for the cases written; and
 for 500 random runs of a live read's messages, a reader for whom a part waited
