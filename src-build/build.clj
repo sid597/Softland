@@ -1,8 +1,11 @@
 (ns build
   (:require [build.slug-font :as slug-font]
             [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [clojure.tools.build.api :as b]
-            [clojure.tools.logging :as log]))
+            [clojure.tools.logging :as log])
+  (:import [java.io BufferedInputStream BufferedOutputStream DataInputStream DataOutputStream]
+           [java.util.zip ZipFile]))
 
 (def build-version
   (b/git-process {:git-args "describe --tags --long --always --dirty"}))
@@ -41,18 +44,101 @@
              :basis (b/create-basis {:project deps})})
     (log/info "module jar: target/land-modules.jar")))
 
+(def ^:private log4j2-plugins-path
+  "META-INF/org/apache/logging/log4j/core/config/plugins/Log4j2Plugins.dat")
+
+(defn- merge-log4j2-plugins!
+  "Merges every `Log4j2Plugins.dat` across the basis jars into `class-dir` so
+  both Log4j2's built-in plugins and Rama's custom plugins survive uberjarring."
+  [basis class-dir]
+  (let [merged (atom {})]
+    (doseq [cp-entry (:classpath-roots basis)
+            :let [f (io/file cp-entry)]
+            :when (and (.isFile f) (.endsWith (.getName f) ".jar"))]
+      (with-open [zf (ZipFile. f)]
+        (when-let [entry (.getEntry zf log4j2-plugins-path)]
+          (with-open [dis (DataInputStream. (BufferedInputStream. (.getInputStream zf entry)))]
+            (dotimes [_ (.readInt dis)]
+              (let [cat (.readUTF dis)
+                    n (.readInt dis)]
+                (dotimes [_ n]
+                  (let [k (.readUTF dis)
+                        cls (.readUTF dis)
+                        nm (.readUTF dis)
+                        printable (.readBoolean dis)
+                        defer (.readBoolean dis)]
+                    (swap! merged assoc-in [cat k]
+                           {:key k :class cls :name nm :printable printable :defer defer})))))))))
+    (when (seq @merged)
+      (let [out-file (io/file class-dir log4j2-plugins-path)]
+        (.mkdirs (.getParentFile out-file))
+        (with-open [dos (DataOutputStream. (BufferedOutputStream. (io/output-stream out-file)))]
+          (.writeInt dos (count @merged))
+          (doseq [[cat entries] (sort-by key @merged)]
+            (.writeUTF dos cat)
+            (.writeInt dos (count entries))
+            (doseq [[_ {:keys [key class name printable defer]}] (sort-by key entries)]
+              (.writeUTF dos key)
+              (.writeUTF dos class)
+              (.writeUTF dos name)
+              (.writeBoolean dos (boolean printable))
+              (.writeBoolean dos (boolean defer)))))))))
+
 (defn softland-modules-jar
-  "The jar that Rama deploys: the source of the store (`src-store`), and no
-  library, since the cluster gives Clojure and Rama. Auth's source is added
-  where its module is deployed."
+  "The jar that Rama deploys: the source of the store (`src-store`), Auth
+  (`src-auth`), and the compiled SoftlandRocksDBOptionsBuilder, with no
+  library bundled, since the cluster's unpacked release supplies Clojure,
+  Rama, RocksDB and Nippy."
   [_argmap]
-  (b/delete {:path "target/softland-modules"})
-  (b/copy-dir {:target-dir "target/softland-modules/classes"
-               :src-dirs ["src-store"]
-               :include "**.clj"})
-  (b/jar {:class-dir "target/softland-modules/classes"
-          :jar-file "target/softland-modules.jar"})
-  (log/info "module jar: target/softland-modules.jar"))
+  (let [dir "target/softland-modules/classes"
+        jar-file "target/softland-modules.jar"
+        basis (b/create-basis {:project "deps.edn" :aliases [:store-module]})]
+    (b/delete {:path "target/softland-modules"})
+    (b/delete {:path jar-file})
+    (b/javac {:src-dirs ["ops/rocksdb"]
+              :class-dir dir
+              :basis basis
+              :javac-opts ["--release" "21" "-proc:none"]})
+    (b/copy-dir {:target-dir dir
+                 :src-dirs ["src-store" "src-auth"]
+                 :include "**.clj"
+                 :ignores [#"env\.clj"]})
+    (b/jar {:class-dir dir
+            :jar-file jar-file})
+    (log/info "module jar:" jar-file)))
+
+(defn runtime-jar
+  "Self-contained uberjar for a bare server with no `.m2` and no `clojure` CLI:
+  runs `setup`, `serve` (`softland.runtime.main`), and the Clojure CLI
+  (`softland.command.main`). Bundles the exact `:runtime` dependency graph
+  (excluding test trees and any `env.clj`) so Jetty 11 supersedes Rama's
+  transitive Jetty 9.4 cleanly with no classpath collision against
+  `<root>/release/lib/*`."
+  [_argmap]
+  (let [dir "target/softland-runtime/classes"
+        jar-file "target/softland-runtime.jar"
+        src-dirs ["src-store" "src-auth" "src-wire" "src-runtime" "src-command"]
+        deps-edn (-> (slurp "deps.edn") edn/read-string)
+        rt-deps (get-in deps-edn [:aliases :runtime :replace-deps])
+        basis (b/create-basis {:project {:paths []
+                                         :mvn/repos (:mvn/repos deps-edn)
+                                         :deps rt-deps}})]
+    (b/delete {:path "target/softland-runtime"})
+    (b/delete {:path jar-file})
+    (b/copy-dir {:target-dir dir
+                 :src-dirs src-dirs
+                 :include "**.clj"
+                 :ignores [#"env\.clj"]})
+    (merge-log4j2-plugins! basis dir)
+    (b/uber {:class-dir dir
+             :uber-file jar-file
+             :basis basis
+             :conflict-handlers {log4j2-plugins-path :ignore}
+             :exclude [#"(?i)^META-INF/[^/]+\.(SF|DSA|RSA)$"
+                       #"(?i)^META-INF/LICENSE.*$"
+                       #"(?i)^META-INF/NOTICE.*$"
+                       #"^module-info\.class$"]})
+    (log/info "runtime jar:" jar-file)))
 
 (defn build-slug-font
   "Generate Slug assets for the default DejaVu Sans Mono font bundle."
