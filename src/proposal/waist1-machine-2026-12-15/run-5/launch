@@ -27,8 +27,10 @@
 #   H4a      H3 done on path2/module (red-first harness + judge/seam mend)
 #   C1b      C1 done on path2/callers (H3-independent RC1 mend + wire DoS)
 #   C2       C1b done on path2/callers, and H4b done on path2/module (full store mend)
+#   D1       H3 done on path2/module (the store alone on a real cluster)
 #
-# H1 and C1 make their worktree from path2/store when they start.
+# H1 and C1 make their worktree from path2/store when they start; D1 makes
+# its own, path2/deploy, from H3's last commit.
 set -euo pipefail
 
 ROOT=/mnt/data/projects/Softland
@@ -43,12 +45,15 @@ FENCE=/mnt/data/projects/Softland-path2-read-cover-fence
 INTENTS=/mnt/data/projects/Softland-path2-allowed-intents
 MODULE=/mnt/data/projects/Softland-path2-module
 CALLERS=/mnt/data/projects/Softland-path2-callers
+DEPLOY=/mnt/data/projects/Softland-path2-deploy
+PROBES=/mnt/data/projects/Softland-path2-module-probes
+REHEARSAL=/mnt/data/projects/research/softland/deploy-rehearsal
 MERGED=(fix/auth-before-first-act fix/store-confirmed-bugs path2/act-door
         path2/stands path2/voices path2/line-editions path2/read-cover-fence
         path2/allowed-intents path2/conformance)
 
 usage() {
-  echo "usage: launch A2a|A2b|RA2|A2c|V|M1|M2|H1|H1b|H2|H3|H4a|C1|C1b|C2 [--print | --wait [hours]]" >&2
+  echo "usage: launch A2a|A2b|RA2|A2c|V|M1|M2|H1|H1b|H2|H3|H4a|C1|C1b|C2|D1 [--print | --wait [hours]]" >&2
   exit 2
 }
 S="${1:-}"
@@ -60,7 +65,7 @@ case "$MODE" in
   *) usage ;;
 esac
 
-MAKE_DIR=""; MAKE_BRANCH=""
+MAKE_DIR=""; MAKE_BRANCH=""; MAKE_FROM="$STORE"
 case "$S" in
   A2a) MODEL=opus;  EFFORT=xhigh; PROMPT=A2-act-door-changes.md; PART=", part 1"; DIRS=("$ACT_DOOR") ;;
   A2b) MODEL=opus;  EFFORT=xhigh; PROMPT=A2-act-door-changes.md; PART=", part 2"; DIRS=("$ACT_DOOR") ;;
@@ -82,6 +87,8 @@ case "$S" in
        MAKE_DIR="$CALLERS"; MAKE_BRANCH=path2/callers ;;
   C1b) MODEL=opus;  EFFORT=xhigh; PROMPT=C1b-callers-mend.md; PART=""; DIRS=("$CALLERS") ;;
   C2)  MODEL=opus;  EFFORT=xhigh; PROMPT=C-callers.md; PART=", part C2"; DIRS=("$CALLERS" "$MODULE") ;;
+  D1)  MODEL=opus;  EFFORT=xhigh; PROMPT=D1-rehearsal-cluster.md; PART=""; DIRS=("$DEPLOY" "$PROBES" "$REHEARSAL")
+       MAKE_DIR="$DEPLOY"; MAKE_BRANCH=path2/deploy; MAKE_FROM=b19682b1 ;;
   *) usage ;;
 esac
 LINE="Read and execute $R5/$PROMPT$PART"
@@ -139,6 +146,7 @@ pending() {
     H2) done_on path2/module "H1 done:" || WAITING+=("a commit 'H1 done:' on path2/module") ;;
     H3) done_on path2/module "H2 done:" || WAITING+=("a commit 'H2 done:' on path2/module") ;;
     H4a) done_on path2/module "H3 done:" || WAITING+=("a commit 'H3 done:' on path2/module") ;;
+    D1) done_on path2/module "H3 done:" || WAITING+=("a commit 'H3 done:' on path2/module") ;;
     C1b)
       done_on path2/callers "C1 done:" || WAITING+=("a commit 'C1 done:' on path2/callers") ;;
     C2)
@@ -172,7 +180,7 @@ CMD=(claude --add-dir "${DIRS[@]}" --model "$MODEL" --effort "$EFFORT"
 if [ "$MODE" = --print ]; then
   printf 'cd %s\n' "$ROOT"
   if [ -n "$MAKE_DIR" ] && [ ! -d "$MAKE_DIR" ]; then
-    printf '(first: the worktree %s on %s, made from %s)\n' "$MAKE_DIR" "$MAKE_BRANCH" "$STORE"
+    printf '(first: the worktree %s on %s, made from %s)\n' "$MAKE_DIR" "$MAKE_BRANCH" "$MAKE_FROM"
   fi
   printf 'claude'
   for a in "${CMD[@]:1}"; do
@@ -227,7 +235,7 @@ if [ -n "$MAKE_DIR" ] && [ ! -d "$MAKE_DIR" ]; then
   if has_branch "$MAKE_BRANCH"; then
     git worktree add "$MAKE_DIR" "$MAKE_BRANCH"
   else
-    git worktree add -b "$MAKE_BRANCH" "$MAKE_DIR" "$STORE"
+    git worktree add -b "$MAKE_BRANCH" "$MAKE_DIR" "$MAKE_FROM"
   fi
 fi
 
