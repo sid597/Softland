@@ -615,6 +615,7 @@
   {:holds "What a party holds on a part is what her standing permissions on it hold, and all of it on every part for an owner."
    :two-ids "The form with two ids reads as the form with one: it comes from what it is lent from when it is lent, else from what it was given from, and hangs exactly when it is lent."
    :exact "A cover of one exact act lets that act through once: the act uses it up, and a second act under it is refused (laws 26, 29)."
+   :narrowed "A narrowing only takes away: what is left covers what both covers have in common, two parts or two exact acts have nothing in common, and no later narrowing gives any of it back (laws 25, 26, 29)."
    :everyone "Only an owner gives to everyone, from her ownership; everyone holds only a give, nothing is lent from it, and what it holds reaches persons alone (laws 24, 25)."
    :sees "A permission is seen by its holder, its giver while what she gave from stands, a lender above while her lend stands, and an owner (law 28)."})
 
@@ -667,6 +668,32 @@
       #(stands/used-by {:started [o101 gv l4] :ended #{}} {:who ag9 :stands [4] :srcs [4] :digest :d1} 5) [4 3]]
      ["a part-wide cover is not used"
       #(stands/used-by {:started [o101 (assoc ln :holds {:part 5 :write true})] :ended #{}} act 5) []]]))
+
+(def ^:private narrowed-cases
+  (let [gv {:id 3 :kind :given :holder B :place [:part 5] :from 101 :hangs? false :given-by A
+            :holds (assoc all :part 5)}
+        to (fn [i more] {:id (+ 10 i) :kind :narrowing :holder B :place [:part 5] :from 3 :holds (merge all {:part 5} more)})
+        ;; what B may write under it after the narrowings: the act :d1, the act :d2
+        writes (fn [& narrowings]
+                 (let [s {:started (into [o101 gv] (map-indexed to) narrowings) :ended #{}}]
+                   (mapv #(:answer (stands/may-write s {:who B :stands [3] :src 3 :digest %} 5)) [:d1 :d2])))]
+    [["not narrowed" #(writes) [:yes :yes]]
+     ["to no more than it is" #(writes {}) [:yes :yes]]
+     ["to one exact act" #(writes {:exact :d1}) [:yes :no]]
+     ["to one exact act, then to its part" #(writes {:exact :d1} {}) [:yes :no]]
+     ["to two exact acts" #(writes {:exact :d1} {:exact :d2}) [:no :no]]
+     ["to two exact acts, then to its part" #(writes {:exact :d1} {:exact :d2} {}) [:no :no]]
+     ["to another part" #(writes {:part 6}) [:no :no]]
+     ["to another part, then to its own" #(writes {:part 6} {}) [:no :no]]
+     ["to an act of another part" #(writes {:part 6 :exact :d1}) [:no :no]]
+     ["its write taken, then asked for again" #(writes {:write false} {}) [:no :no]]]))
+
+(def ^:private narrowed-copies
+  "`meet-rights` with one of its rules out."
+  (let [f @#'stands/meet-rights]
+    [["the last narrowing alone counts" (fn [_ s] s)]
+     ["the part of a right is not read" (fn [r s] (f (dissoc r :part) (dissoc s :part)))]
+     ["the exact act of a right is not read" (fn [r s] (f (dissoc r :exact) (dissoc s :exact)))]]))
 
 (def ^:private everyone-cases
   (let [all-give {:id 600 :kind :given :holder :anyone :place [:part 5] :from 101 :hangs? false
@@ -829,8 +856,14 @@
                                    (println (if found "FAILED" "PASSED") (extra k))
                                    (when found (println "       found:" (pr-str found)))
                                    (nil? found))))
-                          [[:holds holds-cases] [:two-ids two-id-cases] [:exact exact-cases]
+                          [[:holds holds-cases] [:two-ids two-id-cases] [:exact exact-cases] [:narrowed narrowed-cases]
                            [:everyone everyone-cases] [:sees sees-cases]])
+                    (into (map (fn [[rule copy]]
+                                 (let [found (with-redefs-fn {#'stands/meet-rights copy} #(check-cases narrowed-cases))]
+                                   (println "    copy:" rule "->" (if found (pr-str found) "the check passed"))
+                                   (println (if found "RED" "NOT RED") (extra :narrowed))
+                                   (some? found))))
+                          narrowed-copies)
                     (into (map red) (range 1 13)))
         failed (count (remove true? results))]
     (println (if (zero? failed) "All held." (str failed " failed.")))
