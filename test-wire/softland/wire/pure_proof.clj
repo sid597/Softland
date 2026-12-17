@@ -6,13 +6,16 @@
 
   It checks, each by cases: a credential (`softland.wire.credential`), the
   words and their check (`softland.wire.words`), one frame
-  (`softland.wire.frame`), and what waits for a slow reader
+  (`softland.wire.frame`), the acts that a caller builds
+  (`softland.wire.acts`), and what waits for a slow reader
   (`softland.wire.watching`). The checks of a frame and of what waits are
   the ones of the server's pure proof of 20 November 2026, carried as they
   were: the two namespaces came over unchanged but for their names. Two
   checks of a frame were added on 7 December 2026, with the frame's test of
   half of a surrogate pair; and on the same day, the checks of the scan
   that passes over a string, one of them over texts that test.check makes.
+  The checks of what a number can be, with the frames that took the reader
+  milliseconds each before, are of 17 December 2026 (RC1, C1b).
 
   State. It changes nothing outside its own process."
   (:require [clojure.edn :as edn]
@@ -21,6 +24,7 @@
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [softland.store.act :as act]
+            [softland.store.door.additions :as additions]
             [softland.store.door.ceilings :as ceilings]
             [softland.store.door.declaration :as declaration]
             [softland.store.door.ids :as ids]
@@ -137,13 +141,19 @@
                (refused (dissoc (:answer each) :lane))
                (refused (assoc (:answer each) :lane :notes))])
            [(refused (assoc (:answer each) :act-id [(:lane an-act) uuid])) (refused (dissoc (:answer each) :lane))])
-    (check "A send carries no act id: the door makes it from the act's who, lane and pick. A send or a series that names one beside its act, as the words before did, is turned away at that part, and so is the series' entry of the form before, an act with its act id."
+    (check "A send carries no act id: the door makes it from the act's who, lane and pick. A send or a series that names one beside its act, as the words before did, is turned away at that part. So is, at `:acts`, a series one of whose entries is the entry of the form before, `{:act act :act-id uuid}`, first or after an act, one that holds the `:act` alone, and an act that holds an act id of its own; and an entry that is a pair is no map."
            (= [{:refuse :part-not-known :at :act-id} {:refuse :part-not-known :at :act-id}
-               {:refuse :not-a-plain-map :at :acts}]
+               {:refuse :part-not-known :at :acts} {:refuse :part-not-known :at :acts} {:refuse :part-not-known :at :acts}
+               {:refuse :part-not-known :at :acts} {:refuse :not-a-plain-map :at :acts}]
               [(refused (assoc (:send each) :act-id uuid))
                (refused (assoc (:send-all each) :act-id uuid))
+               (refused {:word :send-all :acts [{:act an-act :act-id uuid}]})
+               (refused {:word :send-all :acts [an-act {:act an-act :act-id uuid}]})
+               (refused {:word :send-all :acts [{:act an-act}]})
+               (refused {:word :send-all :acts [(assoc an-act :act-id uuid)]})
                (refused {:word :send-all :acts [[uuid an-act]]})])
-           [(refused (assoc (:send each) :act-id uuid)) (refused {:word :send-all :acts [[uuid an-act]]})])
+           (mapv (fn [acts] (refused {:word :send-all :acts acts}))
+                 [[{:act an-act :act-id uuid}] [an-act {:act an-act :act-id uuid}] [{:act an-act}] [(assoc an-act :act-id uuid)] [[uuid an-act]]]))
     (check "A lane is made by sending its making act, which its maker builds: `:make-lane` is no word."
            (= {:refuse :word-not-known :at :word}
               (refused {:word :make-lane :uuid uuid})))
@@ -242,7 +252,12 @@
     (check "A word of the runtime's own is made only when it is declared, and each has what it says and a status."
            (and (= {:could-not :find-her-sign-in :why :over} (words/could-not :find-her-sign-in {:why :over}))
                 (nil? (words/could-not :make-tea nil))
-                (every? (fn [[_ {:keys [says status]}]] (and (string? says) (integer? status))) words/could-nots)))))
+                (every? (fn [[_ {:keys [says status]}]] (and (string? says) (integer? status))) words/could-nots))))
+  (let [says (get-in words/could-nots [:read-the-frame :says])
+        unsaid (remove (fn [why] (str/includes? says (str "`" why "`"))) (conj frame/faults :too-large))]
+    (check "What the runtime says when it could not read a frame names every word with which a text is turned away, and `:too-large`."
+           (and (seq frame/faults) (empty? unsaid))
+           (vec unsaid))))
 
 ;; ------------------------------------------------------------------- one frame
 
@@ -266,23 +281,27 @@
 (def ^:private reads-of-a-token
   #{"clojure.lang.EdnReader.readToken" "clojure.lang.EdnReader.readNumber"})
 
-(defn- longest-read-token
-  "The length of the longest token that clojure.edn reads of a text, as the
-  reader itself reads it: it reads one form after another until the text
-  ends or a form is no EDN. A token is a run of reads that `readToken` or
-  `readNumber` asks for; each such run ends with the one read that the
-  token does not keep, which stands for the token's first character, read
-  by its caller. Between two tokens the reader always reads once for
-  itself, so two runs never touch."
+(defn- tokens-read
+  "The tokens that clojure.edn reads of a text, as the reader itself reads
+  them, in order, each as [whether it is read as a number, its length]: it
+  reads one form after another until the text ends or a form is no EDN. A
+  token is a run of reads that `readToken` or `readNumber` asks for; each
+  such run ends with the one read that the token does not keep, which
+  stands for the token's first character, read by its caller. Between two
+  tokens the reader always reads once for itself, so two runs never touch."
   [^String text]
   (let [runs (ArrayList.)
         run (long-array 1)
-        close! (fn [] (when (pos? (aget run 0)) (.add runs (aget run 0)) (aset run 0 0)))
+        asks (volatile! nil)
+        close! (fn [] (when (pos? (aget run 0))
+                        (.add runs [(= "clojure.lang.EdnReader.readNumber" @asks) (aget run 0)])
+                        (aset run 0 0)))
         reader (proxy [PushbackReader] [(StringReader. text)]
                  (read
-                   ([] (if (contains? reads-of-a-token (caller-of-read))
-                         (aset run 0 (inc (aget run 0)))
-                         (close!))
+                   ([] (let [caller (caller-of-read)]
+                         (if (contains? reads-of-a-token caller)
+                           (do (vreset! asks caller) (aset run 0 (inc (aget run 0))))
+                           (close!)))
                        (proxy-super read))
                    ([buffer] (proxy-super read buffer))
                    ([buffer offset length] (proxy-super read buffer offset length))))
@@ -291,7 +310,28 @@
       (loop [] (when-not (identical? end (edn/read {:eof end} reader)) (recur)))
       (catch Throwable _ nil))
     (close!)
-    (reduce max 0 runs)))
+    (vec runs)))
+
+(defn- tokens-scanned
+  "The tokens that the scan hands on, in order, in the form of
+  `tokens-read`."
+  [text]
+  (let [tokens (ArrayList.)]
+    (#'frame/scan text (fn [start end number?] (.add tokens [(boolean number?) (- (long end) (long start))]) nil))
+    (vec tokens)))
+
+(defn- scanned-as-read?
+  "Whether the scan hands on every token that the reader reads, in the
+  reader's order, each number as a number and whole. A symbol at which the
+  reader gives up, at an `@` in it for one, can go on in the scan."
+  [text]
+  (let [read (tokens-read text)
+        scanned (tokens-scanned text)]
+    (and (<= (count read) (count scanned))
+         (every? true? (map (fn [[number? length] [as-number? scanned-length]]
+                              (and (= number? as-number?)
+                                   (if number? (= length scanned-length) (<= (long length) (long scanned-length)))))
+                            read scanned)))))
 
 (def ^:private texts-at-random
   "Texts of EDN's own characters, among them the ones where a token, a
@@ -303,14 +343,140 @@
              (gen/frequency
               [[6 (gen/elements [" " "," "\n" "\r" "\t" "\"" "\\" ";" "^" "(" ")" "[" "]" "{" "}" "#" "'"
                                  ":" "/" "@" "~" "`" "_" "<" "." "+" "-" "N" "M" "u" "o" "x" "e" "r" "0" "7"
-                                 "a" "é" "ᄀ" "\u2028"])]
+                                 "a" "é" "ᄀ" "٣" "\u2028"])]
                [3 (gen/fmap (fn [[piece n]] (apply str (repeat n piece)))
                             (gen/tuple (gen/elements ["7" "0" "a" "f" "N" "#" "'" "x" "ᄀ"]) (gen/choose 0 120)))]
                [2 (gen/elements ["\\\"" "\\\\" "\\u0041" "\\1" "\\n" "\\newline" "\\u" "\\o" "#_" "#{" "#:a{"
                                  "##Inf" "#inst \"2020\"" "#uuid " "#a " "1/2" "1.5e3M" "0x1F" "2r101" "+1" "-7"
-                                 ":a/b" "nil" "true" "\"a\\\"b\"" "; x\n"])]
+                                 ":a/b" "nil" "true" "\"a\\\"b\"" "; x\n" "1#_" "#_7" "#_#_" "a#_7" ":a#7/b" "-7#"
+                                 "#:7" "##7" "#a#7 " "^7 " "\\7" "+#_7" "7'7"])]
                [2 (gen/fmap frame/write gen/any-printable-equatable)]])
              0 40)))
+
+(defn- times [n piece] (apply str (repeat n piece)))
+
+(defn- why
+  "The word with which a text is turned away, or `:ok`."
+  [text]
+  (let [[outcome got] (frame/read-one text)]
+    (if (= :ok outcome) :ok got)))
+
+(defn- a-series-of
+  "A `:send-all` of `n` acts of as many rows each."
+  [n rows]
+  (let [lane (UUID/randomUUID)
+        stands-on (UUID/randomUUID)]
+    {:word :send-all :wait-ms 5
+     :acts (mapv (fn [i] (acts/rows {:who :person.asha :lane lane :pick (UUID/randomUUID) :stands-on [stands-on]
+                                     :facts (mapv (fn [k] {:e (keyword (str "e" i)) :k (keyword (str "k" k)) :v k}) (range rows))}))
+                 (range n))}))
+
+(defn- number-checks []
+  (let [most (long frame/max-decimal-zeros)
+        zeros (times most "0")
+        over (times (inc most) "0")]
+    (check "A decimal's digits end in at most as many zeros as the door's ceiling, 64: with 64 it is read and with 65 it is not, with a sign and without, behind zeros that lead, with its zeros before the point, after it or on both sides, and with an exponent, which moves no digit."
+           (and (= 64 most)
+                (every? (fn [of] (= [:ok :a-decimal-with-too-many-zeros] [(why (of zeros)) (why (of over))]))
+                        [(fn [z] (str "1" z "M")) (fn [z] (str "-1" z "M")) (fn [z] (str "+1" z "M")) (fn [z] (str "001" z "M"))
+                         (fn [z] (str "1." z "M")) (fn [z] (str "3" (subs z 0 30) "." (subs z 30) "M"))
+                         (fn [z] (str "1" z "E5M")) (fn [z] (str "1" z "e-5M")) (fn [z] (str "-2.5" z "E+7M"))])))
+    (check "The zeros are counted only where they cost: a decimal whose digits are all zeros is zero and is read, and so are zeros that no digit comes before them, an exponent of any size in the normal form, and a whole number and a double, which end in no M. The count itself says so: nil for what is no decimal and for zero."
+           (and (= (repeat 7 :ok) (mapv why [(str "0." over "M") (str "0" over "M") (str "-0." over "M") (str "0." over "1M") "1E+10000M" (str "1" over) (str "1" over ".0")]))
+                (= [2 4 0 64 nil nil nil nil nil]
+                   (mapv (fn [text] (frame/decimal-zeros text 0 (count text)))
+                         ["100M" "100.00M" "1E+10000M" (str "1" zeros "M") "0.000M" "100" "1x0M" "M" "100M0"]))))
+    (check "A decimal with too many zeros, a number too long and a ratio are nothing to the wire inside a string, inside a comment, and in the name of a keyword or a symbol that goes on through a `#`."
+           (every? (fn [number] (= (repeat 5 :ok) (mapv why [(str "\"" number "\"") (str "[\"a\\\" " number "\"]") (str "[1 ; " number "\n 2]")
+                                                             (str ":a#" (str/replace number "/" "x")) (str "[a#" (str/replace number "/" "#") " 1]")])))
+                   [(str "1" over "M") (times 301 "7") "1/2"])))
+  (let [;; each way to write a number, as a function of its length
+        forms {"a whole number" (fn [n] (times n "7"))
+               "one with a sign" (fn [n] (str "-" (times (dec n) "7")))
+               "one with an N" (fn [n] (str (times (dec n) "7") "N"))
+               "one padded with zeros" (fn [n] (str (times (dec n) "0") "1"))
+               "a decimal" (fn [n] (str (times (dec n) "7") "M"))
+               "a decimal with a point" (fn [n] (str "+0." (times (- n 4) "7") "M"))
+               "a double" (fn [n] (str "0." (times (- n 2) "7")))
+               "one in hex" (fn [n] (str "0x" (times (- n 2) "f")))
+               "one in octal" (fn [n] (str "0" (times (dec n) "7")))
+               "one in base 2" (fn [n] (str "-2r" (times (- n 3) "1")))
+               "one in base 36" (fn [n] (str "36r" (times (- n 3) "z")))}
+        at-bound (update-vals forms (fn [of] [(count (of 300)) (why (of 300)) (why (of 301))]))]
+    (check (str "A number of 300 characters is read and one of 301 is not, however it is written: " (str/join ", " (keys forms)) ".")
+           (and (= 300 frame/max-number-chars) (every? #{[300 :ok :a-number-too-long]} (vals at-bound)))
+           at-bound))
+  (let [number (times 301 "7")
+        hidden {"after a #_" (str "[#_" number " 1]") "after a number and a #_" (str "[1#_" number "]")
+                "after two of them" (str "[#_#_1 " number " 2]") "after a number and a #" (str "[1#" number "]")
+                "after a #:" (str "#:" number "{}") "after a ##" (str "##" number) "in a set" (str "#{" number "}")
+                "in a set after a number" (str "[1#{" number "}]") "as metadata" (str "^" number " {}")
+                "right after a string" (str "[\"a\"" number "]") "after a comment" (str "; a\n" number)
+                "with a sign after a #_" (str "[1#_-" number "]") "after a tag" (str "#uuid " number)
+                "in a map" (str "{:a#_b " number "}") "after a character" (str "[\\a " number "]")}
+        seen (update-vals hidden why)]
+    (check (str "No place hides a number from the scan: one that is too long is found " (str/join ", " (keys hidden)) ". So is, after a #_, a decimal with too many zeros and a ratio.")
+           (and (every? #{:a-number-too-long} (vals seen))
+                (= [:a-decimal-with-too-many-zeros :a-decimal-with-too-many-zeros :a-ratio :a-ratio]
+                   (mapv why [(str "[#_7" (times 65 "0") "M 1]") (str "[1#_7" (times 65 "0") "M]") "[#_1/2 1]" "[1#_32764/32764]"])))
+           seen))
+  (check "A ratio is no frame: 1/2, one with a sign, one of equal halves, one inside an act, and 4/2, which EDN reads as 2. A `/` in a symbol, in a keyword, and alone is no ratio."
+         (= [:a-ratio :a-ratio :a-ratio :a-ratio :a-ratio :ok :ok :ok]
+            (mapv why ["1/2" "-1/2" "32764/32764" "{:word :send :act {:facts [{:e :n :k :v :v 1/2}]}}" "4/2" "[a/b]" ":a/b" "/"])))
+  (let [id :a#1/b
+        act (assoc an-act :facts [{:e id :k id :v 1}])]
+    (check "What EDN writes with a `#` is read as before: a UUID, an instant, a set, the numbers that are none, a map whose keys share a namespace, and a form that is thrown away, also right after a number; and a keyword with a `#` in it, `:a#1/b`, which the store takes as an id, in an act."
+           (and (= [[:ok [#uuid "36f0101c-7668-4998-8ae8-239266573e6b" #inst "2026-12-17"]] [:ok [#{1 -2} ##Inf]] [:ok {:a/b 1}]
+                    [:ok [1 3]] [:ok [4]] [:ok {:k 2}]]
+                   (mapv frame/read-one ["[#uuid \"36f0101c-7668-4998-8ae8-239266573e6b\" #inst \"2026-12-17\"]" "[#{1 -2} ##Inf]" "#:a{:b 1}"
+                                         "[1#_2 3]" "[#_#_1 :two #_[3] 4]" "{:k #_:old 2}"]))
+                (contains? (act/parse act) :ok)
+                (= [:ok {:word :send :act act}] (frame/read-one (frame/write {:word :send :act act}))))
+           (act/parse act)))
+  (let [random (Random. 20261217)
+        whole (fn [] (let [n (BigInteger. (int (inc (.nextInt random 256))) random)] (if (.nextBoolean random) n (.negate n))))
+        numbers (concat (repeatedly 2000 (fn [] (bigint (whole))))
+                        (remove (fn [n] (= :trailing-zeros (ceilings/over {:v n})))
+                                (repeatedly 2000 (fn [] (BigDecimal. ^BigInteger (whole) (int (- (.nextInt random 2000000) 1000000))))))
+                        (repeatedly 2000 (fn [] (Double/longBitsToDouble (.nextLong random))))
+                        [(bigint (.subtract (.pow BigInteger/TWO 256) BigInteger/ONE)) (bigint (.negate (.pow BigInteger/TWO 255)))
+                         Double/MAX_VALUE Double/MIN_VALUE Long/MIN_VALUE (BigDecimal. (.pow BigInteger/TEN 64))])
+        numbers (remove (fn [n] (and (double? n) (Double/isNaN n))) numbers)
+        longest (reduce max (map (comp count frame/write) numbers))
+        not-back (remove (fn [n] (= [:ok n] (frame/read-one (frame/write n)))) numbers)]
+    (check (str "Every number that the door's ceilings let through is read back from what is written of it: " (count numbers) " whole numbers, decimals and doubles at random, up to 256 bits, with exponents up to a million, and the largest of each kind; the longest is written in " longest " characters. The longest way to write 256 bits, in base 2 with a sign, is read too.")
+           (and (every? (fn [n] (nil? (ceilings/over {:v n}))) numbers) (empty? not-back) (< longest frame/max-number-chars)
+                (= :ok (why (str "-2r" (times 256 "1")))))
+           (vec (take 3 not-back))))
+  (let [digits (fn [seed] (let [random (Random. seed)] (apply str "7" (repeatedly 32699 #(.nextInt random 10)))))
+        numbers {"#_7000...0M" (str "#_7" (times 65000 "0") "M 1") "1#_7000...0M" (str "1#_7" (times 65000 "0") "M")
+                 "9999...9M" (str (times 65000 "9") "M") "36rzzz" (str "36r" (times 65000 "z")) "1#_36rzzz" (str "1#_36r" (times 65000 "z"))
+                 "0xfff" (str "0x" (times 65000 "f")) "0777" (str "0" (times 65000 "7")) "a ratio" (str (digits 1) "/" (digits 2))
+                 "1#_ and a ratio" (str "1#_" (digits 1) "/" (digits 2)) "32764/32764" "32764/32764" "1#_32764/32764" "1#_32764/32764"}
+        frames (into {} (mapcat (fn [[named number]] [[[1 named] (str "[" number "]")] [[50 named] (str "[" (str/join " " (repeat 50 number)) "]")]])) numbers)
+        timed (fn [text] (let [began (System/nanoTime) got (frame/read-one text)] [got (/ (- (System/nanoTime) began) 1e6)]))
+        _ (doseq [_ (range 3) text (vals frames)] (frame/read-one text))
+        seen (update-vals frames timed)]
+    (check (str "A frame with a number that costs the reader time is turned away in under 10 ms, before the number is read: in one frame that a visitor can send, of at most " words/max-visitor-frame-bytes " bytes, and in a frame of fifty of them: " (str/join ", " (keys numbers)) ". Timed on a wire that has refused such frames before, as a running one has.")
+           (and (every? (fn [[[n _] text]] (or (not= 1 n) (<= (count text) words/max-visitor-frame-bytes))) frames)
+                (every? (fn [[got ms]] (and (= :no (first got)) (contains? #{:a-number-too-long :a-ratio :a-decimal-with-too-many-zeros} (second got)) (< ms 10.0)))
+                        (vals seen)))
+           (update-vals seen (fn [[got ms]] [got (format "%.2f ms" ms)])))
+    (println "       the slowest of them:" (format "%.2f ms" (reduce max (map second (vals seen))))))
+  (let [series (a-series-of words/max-acts-of-one-word 12)
+        text (frame/write series)
+        tokens (count (tokens-scanned text))]
+    (check (str "A frame is held to no count of tokens: a `:send-all` of the most acts that one word carries, " words/max-acts-of-one-word " of twelve rows each, " tokens " tokens, more than the parts that the door lets one act have, each act in the store's form and within the door's ceilings, is within the bound on a frame's bytes, is read back as it was and passes the words' check.")
+           (and (< (long (:parts ceilings/ceilings)) tokens)
+                (<= (count text) words/max-frame-bytes)
+                (every? (fn [act] (and (contains? (act/parse act) :ok) (nil? (ceilings/over act)))) (:acts series))
+                (= [:ok series] (frame/read-one text))
+                (= {:ok series} (words/check series)))
+           {:tokens tokens :chars (count text) :why (why text)}))
+  (check "A text of many forms is read form by form under the rules of one frame: each in its order, none of an empty text, and the word for the first thing that no frame could carry, or for a text that is no EDN to its end."
+         (= [[:ok [{:a 1} {:b 2} [3]]] [:ok []] [:ok []] [:no :a-ratio] [:no :a-number-too-long] [:no :an-unpaired-surrogate] [:no :not-edn] [:no :not-edn] [:no :not-edn]]
+            (mapv frame/read-each ["{:a 1}\n{:b 2} ; two\n[3]" "" " ; nothing\n" "{:a 1} {:b 1/2}" (str "{:a 1} #_" (times 301 "7")) "{:a 1} \"\\ud834\""
+                                   "{:a 1} {:b" "{:a 1}] #_[2" nil]))))
 
 (defn- frame-checks []
   (check "A text that holds one EDN form gives the form, with a UUID and a set as what they are."
@@ -320,8 +486,8 @@
          (= [[:no :empty] [:no :more-than-one-form] [:no :not-edn] [:no :not-edn] [:no :not-edn] [:no :not-edn]]
             [(frame/read-one "  ") (frame/read-one "{} {}") (frame/read-one "{:word") (frame/read-one "#=(+ 1 2)")
              (frame/read-one "#softland/evil {}") (frame/read-one nil)]))
-  (check "The longest token of a text is its longest run outside a string with no blank space, comma or character at which EDN ends a symbol: a string is passed over, `#` and `'` count as in a symbol, the character after a backslash begins a run whatever it is, a comment's runs count, and the rest of a string that does not end is one run."
-         (= [0 2 5 4 7 5 4 2 4 6 3]
+  (check "The longest token of a text is the longest that EDN's reader can read outside a string: a string and a comment are passed over, a symbol goes on through `#` and `'`, the character after a backslash begins a token whatever it is, and the rest of a string that does not end is one token."
+         (= [0 2 5 4 7 5 4 2 4 0 3]
             (mapv frame/longest-token ["" "{:a 1}" "[12345 \"ab cd\"]" "1234,5678" "#{1234567}" "a#b'c"
                                        "\\\"abc\"" "\"a\\\"bc\" 12" "; \"x\n1234" ";abcdef" "\"abc"])))
   (check "A text with a token over the bound outside a string is no frame, and is turned away before it is read, in less time than reading the token takes: a number alone, in a query, and in hex; after a quote inside a comment, after a backslash and a quote, which is a character, and inside a string that does not end."
@@ -351,15 +517,15 @@
     (check "The frame of S-1 is refused in under 10 ms: a decimal whose digits end in more zeros than the door's ceiling lets through, 65,533 of them, alone in a set, two, four and eight of them in a set, nine as the keys of a map, and one in the value of an act's row, is no frame, and is turned away before the reader builds a set or a map, so before any of them is hashed. Timed on a wire that has refused such a frame before, as a running one has."
            (every? (fn [[got ms]] (and (= [:no :a-decimal-with-too-many-zeros] got) (< ms 10.0))) timed)
            (mapv (fn [[got ms]] [got (format "%.2f ms" ms)]) timed)))
-  (check "A token at the bound is read, a number of that many digits; and a string is held to no token's bound: a string as long as the store's longest value, with no blank space in it, is read."
-         (let [digits (apply str (repeat frame/max-token-chars "7"))
+  (check "A token at the bound is read, a keyword of that many characters; and a string is held to no token's bound: a string as long as the store's longest value, with no blank space in it, is read."
+         (let [letters (apply str (repeat (dec frame/max-token-chars) "k"))
                longest (apply str (repeat (:value-bytes declaration/text-ceilings) "7"))]
-           (and (= :ok (first (frame/read-one digits)))
+           (and (= [:ok (keyword letters)] (frame/read-one (str ":" letters)))
+                (= [:no :a-token-too-long] (frame/read-one (str ":k" letters)))
                 (= [:ok longest] (frame/read-one (str "\"" longest "\""))))))
   (let [trials 3000
-        result (tc/quick-check trials (prop/for-all [text texts-at-random]
-                                        (<= (longest-read-token text) (frame/longest-token text))))]
-    (check (str "For " trials " texts that test.check makes of EDN's own characters, runs of digits and letters, escapes, tags and printed forms, no token that clojure.edn reads outside a string is longer than the scan counts: so when the scan passes a text, the reader reads no token over the bound.")
+        result (tc/quick-check trials (prop/for-all [text texts-at-random] (scanned-as-read? text)))]
+    (check (str "For " trials " texts that test.check makes of EDN's own characters, runs of digits and letters, escapes, tags, discards and printed forms, the scan hands on each token that clojure.edn reads outside a string, in the reader's order, and each number as a number, whole: so when the scan passes a text, the reader reads no token over the bounds.")
            (:pass? result)
            (select-keys result [:seed :shrunk])))
   (check "A text that nests deeper than the reader's stack is turned away and does not throw."
@@ -435,6 +601,65 @@
   (check "A map whose keys share a namespace is written whole, with no prefix in front of the map."
          (str/starts-with? (frame/write {:softland.store/depot 1 :softland.store/permission 2}) "{:softland.store/")))
 
+;; -------------------------------------------------------- the acts of a caller
+
+(defn- acts-checks []
+  (let [her :person.00000000-0000-4000-8000-0000000000a1
+        agent :agent.00000000-0000-4000-8000-0000000000a2
+        run :run.00000000-0000-4000-8000-0000000000a3
+        [lane other-lane lend row] (repeatedly 4 #(UUID/randomUUID))
+        pick (fn [] (UUID/randomUUID))
+        making (acts/making {:maker her :person her :pick (pick) :stands-on []})
+        held (acts/ownership-of making)
+        in-hers (fn [f more] (f (merge {:who her :lane (:lane making) :pick (pick)} more)))
+        built {"a lane's making act by her" making
+               "one by an agent of hers, with settings and signatures"
+               (acts/making {:maker agent :person her :pick (pick) :stands-on [lend] :signatures? true
+                             :settings {:builds-on [lane other-lane] :marked-keys #{:colour :owner} :depot :streaming :who-may-read-acts :members}})
+               "rows" (in-hers acts/rows {:stands-on [held] :facts [{:e :chair-7 :k :colour :v :green} {:e her :k :person/name :v "Asha"}]})
+               "rows in a part by name, that hide, inherit and replace, based on what she read"
+               (in-hers acts/rows {:who agent :part :a-part :stands-on [lend] :based-on {row 4}
+                                   :facts [{:e :chair-7 :k :colour :is :hide} {:e :chair-7 :k :legs :is :inherit} {:e :chair-7 :k :name :v nil :is :hide}
+                                           {:e :chair-7 :k :age :v 3 :replaces row}]})
+               "a right lent to an agent" (in-hers acts/permission {:holder agent :from held :rights #{:see :write} :lent? true})
+               "one lent on to a run, in a part by name" (in-hers acts/permission {:who agent :holder run :part :a-part :from lend :rights #{:see} :lent? true})
+               "a right given to a person" (in-hers acts/permission {:holder :person.00000000-0000-4000-8000-0000000000b2 :from held :rights #{:see :write :give} :lent? false})}
+        built (update built "rows in a part by name, that hide, inherit and replace, based on what she read"
+                      (fn [act] (update act :facts (fn [facts] (mapv (fn [fact] (if (:is fact) (dissoc fact :v) fact)) facts)))))
+        through (fn [act]
+                  (let [ready (additions/prepared act {:signed-in {:who (:who act) :verifier :deploy :at 0} :door-time 1 :base-point (fn [_] 0)})
+                        arrived (declaration/check (:thing ready))]
+                    {:parsed (or (:refuse (act/parse act)) :ok)
+                     :door (or (:could-not ready) :ok)
+                     :arrived (or (:refuse arrived) (:stray arrived) (when (contains? arrived :ok) :ok))
+                     :frame (= [:ok {:word :send :act act}] (frame/read-one (frame/write {:word :send :act act})))
+                     :ids (= [(:lane act) (ids/act-id (:who act) (:lane act) (:pick act))] [(:lane ready) (:act-id ready)])
+                     :no-act-id (not-any? (partial contains? act) declaration/stamp-parts)}))
+        seen (update-vals built through)]
+    (check (str "Each act that a caller builds is in the store's form, is prepared by the door under the id made from its who, lane and pick, and passes the check with which a gate begins, and a frame carries it as it is; none names an act id or another stamp of the door's: " (str/join "; " (keys built)) ".")
+           (every? #{{:parsed :ok :door :ok :arrived :ok :frame true :ids true :no-act-id true}} (vals seen))
+           (into {} (remove (fn [[_ got]] (= #{:ok true} (set (vals got))))) seen))
+    (let [made-by-agent (get built "one by an agent of hers, with settings and signatures")
+          by-index (fn [act i] (ids/item-id (ids/act-id (:who act) (:lane act) (:pick act)) i))
+          state (fn [act] (get-in act [:facts 2 :softland.store/owner-state]))
+          lent (get-in (get built "a right lent to an agent") [:facts 0 :softland.store/lent])
+          given (get-in (get built "a right given to a person") [:facts 0 :softland.store/given])]
+      (check "A making act's lane is made from its maker and its pick, whoever the owner is; its one seat is the person's, under the ownership that the act starts at its index 1, which `ownership-of` names; T and her weight are 1, and it signs only where it is told to. Its settings come in the order of their names."
+             (and (= [(ids/lane-id her (:pick making)) (ids/lane-id agent (:pick made-by-agent))] [(:lane making) (:lane made-by-agent)])
+                  (= (by-index making 1) held) (= (by-index made-by-agent 1) (acts/ownership-of made-by-agent))
+                  (= [[{:ownership held :person her :weight 1}] 1 false] ((juxt :seats :T :signatures) (state making)))
+                  (= [[{:ownership (by-index made-by-agent 1) :person her :weight 1}] 1 true] ((juxt :seats :T :signatures) (state made-by-agent)))
+                  (= [:builds-on :depot :marked-keys :who-may-read-acts]
+                     (mapv (comp :name :softland.store/setting) (subvec (:facts made-by-agent) 3))))
+             [making made-by-agent])
+      (check "Rows and a right go into the part whose id is the lane's when none is named, and into the one that is named; a right names what it is from, on which its act stands, its holder, and the rights that it carries and no other."
+             (and (= [:part (:lane making)] (:place (get built "rows")) (:place (get built "a right lent to an agent")) (:covers lent) (:covers given))
+                  (= [:part :a-part] (:covers (get-in (get built "one lent on to a run, in a part by name") [:facts 0 :softland.store/lent])))
+                  (= {:holder agent :covers [:part (:lane making)] :from held :see true :write true} lent)
+                  (= [held true true true] ((juxt :from :see :write :give) given))
+                  (= [held] (:stands-on (get built "a right lent to an agent"))))
+             [lent given]))))
+
 ;; ------------------------------------------------------ what waits for a reader
 
 (defn- random-messages
@@ -505,5 +730,7 @@
   (credential-checks)
   (words-checks)
   (frame-checks)
+  (number-checks)
+  (acts-checks)
   (watching-checks)
   (finish))

@@ -219,7 +219,8 @@
 
     :not-a-word          the thing is no plain map, or threw while read
     :word-not-known      its `:word` names none of `words`
-    :part-not-known      it holds a part that its word does not have
+    :part-not-known      it holds a part that its word does not have, or an
+                         act of `:acts` holds an `:act` or an `:act-id`
     :part-has-no-form    a part that names no reason of its own did not fit
     :not-given           the part that carries the store's form is absent
     :not-a-plain-map     that part, or an act of `:acts`, is no plain map
@@ -291,6 +292,15 @@
     (nil? thing) {:refuse :not-given :at part}
     (not (plain-map? thing)) {:refuse :not-a-plain-map :at part}))
 
+(defn- act-of-a-series-fault
+  "An entry of `:acts` is the act itself. One that holds an `:act` or an
+  `:act-id` is the entry of the form before, an act beside its act id, or
+  names an act id that is the door's to make. Nothing else of it is read."
+  [act]
+  (or (carried-fault :acts act)
+      (when (or (contains? act :act) (contains? act :act-id))
+        {:refuse :part-not-known :at :acts})))
+
 (defn- acts-fault
   "The count is taken with a bound, before any entry is read."
   [acts]
@@ -299,7 +309,7 @@
     (not (vector? acts)) {:refuse :acts-not-a-series :at :acts}
     (empty? acts) {:refuse :acts-not-a-series :at :acts}
     (< max-acts-of-one-word (count acts)) {:refuse :too-many-acts :at :acts}
-    :else (some (fn [act] (carried-fault :acts act)) acts)))
+    :else (some act-of-a-series-fault acts)))
 
 (defn- part-at-fault
   "`thing` is one that the engine refused under the word's shape. Gives the
@@ -369,7 +379,8 @@
   left out. A wait that was left out is `default-wait-ms` for a send and 0
   for `:answer`; a wait is cut to `longest-wait-ms`. The part that carries
   a form of the store's is as it arrived: the check reads nothing inside
-  it.
+  it, but for the two names that an act of a series cannot hold
+  (`act-of-a-series-fault`).
 
   Limits. It does not judge an act or a query: the store does. It does not
   hold a who against a caller: the seam does. A thing that has no end does
@@ -388,7 +399,7 @@
   is in the act's answer. `:status` is what a face over HTTP gives the
   word."
   {:read-the-frame
-   {:says "the text held no one EDN form within the bounds; `:why` is `:too-large`, `:a-token-too-long`, `:not-edn`, `:empty`, `:more-than-one-form` or `:an-unpaired-surrogate`"
+   {:says "the text held no one EDN form within the bounds; `:why` is `:too-large`, of its bytes, or one of `softland.wire.frame/faults`: `:a-token-too-long`, `:a-number-too-long`, `:a-decimal-with-too-many-zeros`, `:a-ratio`, `:not-edn`, `:empty`, `:more-than-one-form` or `:an-unpaired-surrogate`"
     :status 400}
    :read-the-word
    {:says "the thing is no word of the form, or its number is that of a live watch; `:why` is the check's reason and `:at` the part, or, from the line, `:no-number` or `:number-in-use` at `:id`"
