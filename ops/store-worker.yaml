@@ -1,0 +1,12 @@
+# What each worker of the store's module is started with. Given with
+# --configOverrides at the launch and again at every update, since an update
+# does not inherit it (bin/store-node refuses a file without the second line).
+#
+# The memory outside the heap: 15 tables on 32 tasks take 1 MiB each at rest,
+# and a worker that starts over kept tables takes up to twice that while it has
+# room (965 MiB as measured). 1,536 is that with half as much again. It is a
+# limit and not a reservation. With T tables it is about T x 32 x 2 x 1.6 MiB:
+# raise it before a module with more tables is deployed. Written into
+# worker.child.opts it has no effect: Rama puts its own flag after those.
+worker.child.opts: "-Xmx2048m"
+worker.max.direct.memory.size: "1536m"
