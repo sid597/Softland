@@ -14,6 +14,7 @@
             [softland.store.gate.join-forms :as jf]
             [softland.store.gate.rules :as rules]
             [softland.store.gate.seam :as seam]
+            [softland.store.gate.voices :as voices]
             [softland.store.hand :as hand]
             [softland.store.record.in-memory :as mem]
             [softland.store.record.keys :as keys])
@@ -236,6 +237,22 @@
        (= [:judged :taken] (last-answer (into [(challenge 5)] (removal 14))))
        ;; a second challenge does not start her clock again
        (= [:judged :taken] (last-answer (into [(challenge 5) (challenge 12)] (removal 14))))))
+
+(defn s21-nothing-beside-it []
+  ;; the same removal, taken by itself; with an "I am here" of hers in the same
+  ;; act, before the owner state or after it, it is no removal by silence, in an
+  ;; open lane and in one that is closed
+  (let [closed (fn [rec] (mem/apply-puts rec [[:entry lane [:ended open-id] 0]]))
+        mark {:softland.store/i-am-here {}}
+        answer (fn [lane-state more]
+                 (let [facts (more {:softland.store/owner-state (assoc timed :seats [(first (:seats timed))] :T 2)})
+                       act (fn [stands] (fixed-act p1 :removal 16 stands facts [o2]))
+                       voice (fixed-act p1 :voice 15 [o1] [{:softland.store/voice {:agrees-to (digest/content-hex (act [])) :under state}}])]
+                   (peek (second (run-all (lane-state (timed-state)) [(challenge 5) voice (act [state o1 (ids/item-id (:act-id voice) 0)])])))))]
+    (every? (fn [lane-state]
+              (and (= [:judged :taken] (answer lane-state vector))
+                   (= [:judged [:refused :backed]] (answer lane-state #(vector % mark)) (answer lane-state #(vector mark %)))))
+            [identity closed])))
 
 (defn s21-her-act []
   ;; an act of hers on the fixed path after the challenge stops her clock; an
@@ -490,6 +507,9 @@
     #(with-redefs [seam/step (fn [rec g th] {:answer [:judged :taken] :puts [[:x]]})] (s-no-edition))]
    ["21. An owner challenged and silent for the set time is removed by those who remain; not before it is over." s21-silence
     #(with-redefs [seam/clock-writes (constantly [])] (s21-silence))]
+   ["21. A removal by silence starts the owner state and nothing beside it, in an open lane and in a closed one, in whatever order the act says them." s21-nothing-beside-it
+    #(with-redefs [voices/removal-by-silence? (let [f voices/removal-by-silence?] (fn [c] (f (assoc-in c [:act :starts-in-all] 1))))]
+       (s21-nothing-beside-it))]
    ["21. Any taken act of hers on the fixed path stops her clock; an act of another does not." s21-her-act
     #(with-redefs [seam/clock-writes (let [f seam/clock-writes]
                                        ;; whoever sent it, the act is read as the remover's

@@ -260,7 +260,9 @@
     (case (:kind it)
       :ownerstate (assoc base :replaces (:replaces it) :holds (c-holds (second (second (:payload it)))))
       :voice (let [[_ content under] (:payload it)]
-               (assoc base :holds {:given-under under :agrees-to (c-agrees-to content act-hex act-content) :signed? true}))
+               ;; the ownership it was given from, which C counts it for
+               (assoc base :src (:src it)
+                      :holds {:given-under under :agrees-to (c-agrees-to content act-hex act-content) :signed? true}))
       :challenge (assoc base :holds {:against (or (:against it)
                                                   (let [p (second (second (:payload it)))
                                                         [_ os] (current-state (subvec (vec items) 0 i))]
@@ -268,7 +270,9 @@
       base)))
 
 (defn c-act-bare
-  "The act in C's form, with no content of its own yet."
+  "The act in C's form, with no content of its own yet. `:starts-in-all` is
+  how many items the act she sent starts: C's form leaves the ownerships out
+  (a seat says them), and the join may hand C a part of the act."
   [a items]
   (let [[_ os] (current-state items)
         against (fn [p] (or (some #(when (= p (:person %)) (:id %)) (:seats os)) [:no-seat p]))]
@@ -278,6 +282,7 @@
                                     (assoc x :holds {:against (or (:against st) (against (second (second (:payload st)))))})
                                     x)))
                        (remove #(= :ownership (:kind %)) (:starts a))))
+     :starts-in-all (:starts-in-all a (count (:starts a)))
      :ends (set (:ends a))
      :stands (set (:stands a))}))
 

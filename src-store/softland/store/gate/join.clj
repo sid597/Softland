@@ -614,9 +614,11 @@
 (defn- c-acts
   "The act as C judges it. C's act is one thing the owners do; the Lean asks
   each start and end by itself, so each mark, voice and key is an act to C,
-  and what is left of an owner act or a close is one."
+  and what is left of an owner act or a close is one. Each keeps how many
+  items the whole act starts: a removal by silence starts one (law 21)."
   [line a]
-  (let [ended-kind #(:kind (item-in line %))]
+  (let [ended-kind #(:kind (item-in line %))
+        a (assoc a :starts-in-all (count (:starts a)))]
     (concat (for [st (:starts a) :when (c-starts (:kind st))] (assoc a :starts [st] :ends []))
             (for [e (:ends a) :when (c-ends (ended-kind e))] (assoc a :starts [] :ends [e]))
             (when (or (some #(= :ownerstate (:kind %)) (:starts a)) (some #(= :lane (ended-kind %)) (:ends a)))

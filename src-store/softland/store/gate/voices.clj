@@ -203,14 +203,18 @@
 
 (defn speaks-for
   "The ownership of the current owner state that `voice` counts for, for
-  content `c`, or nil: a live voice that agrees to `c`, from an owner in
-  the state it was given under who is still an owner now."
+  content `c`, or nil: a live voice that agrees to `c`, given from an
+  ownership that the current state seats (the machine's `tBacked`). The
+  voice says that ownership, `:src`. Where it outlives the state it was given
+  under, it may have been given from a seat that state did not have. A voice
+  that says none is read by the seat its owner had in the state it was given
+  under."
   [opts judged c voice]
   (let [now (:holds (current-owner-state judged))
         under (:holds (item-of judged (get-in voice [:holds :given-under])))]
     (when (and (live-voice? opts judged voice)
                (= c (get-in voice [:holds :agrees-to])))
-      (when-let [o (counts-for opts under voice)]
+      (when-let [o (or (:src voice) (counts-for opts under voice))]
         (when (silence/seat now o) o)))))
 
 (defn backers
@@ -487,9 +491,14 @@
 ;; ------------------------------------------------- removal, and a closed lane
 
 (defn removal-by-silence?
-  "Whether this owner act is a removal by silence at its judging point."
+  "Whether this owner act is a removal by silence at its judging point. It
+  starts the owner state and nothing else (the machine's `bySilence`): an act
+  that starts a mark or an ownership beside it changes more than law 21 lets
+  the reduced sets change. `:starts-in-all`, where the caller gives it, counts
+  the starts of the act she sent, of which `act` may be a part."
   [{:keys [opts judged act holds now]}]
-  (silence/removal-by-silence? opts (:started judged) holds (proposed act) (set (:ends act)) now))
+  (and (= 1 (:starts-in-all act (count (:starts act))))
+       (silence/removal-by-silence? opts (:started judged) holds (proposed act) (set (:ends act)) now)))
 
 (defn owner-act-backed?
   "An owner act is backed when it stands on the current owner state (it
