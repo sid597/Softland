@@ -770,7 +770,20 @@
                           :stands-on [(acts/ownership-of {:who her :lane (:lane making) :pick lane-pick})]
                           :facts [{:e her :k :person/name :v "Asha"}]})
         [_ hers] (judged (assoc mem/empty-record :copy (:copy base)) lanes-gate [[making through-way] [write through-way]])
-        [_ wrong-way] (judged (assoc mem/empty-record :copy (:copy base)) lanes-gate [[making (assoc through-way :verifier (UUID/randomUUID))]])]
+        [_ wrong-way] (judged (assoc mem/empty-record :copy (:copy base)) lanes-gate [[making (assoc through-way :verifier (UUID/randomUUID))]])
+        run (keyword (str "run." (UUID/randomUUID)))
+        part (acts/default-part (:lane making))
+        own (acts/ownership-of {:who her :lane (:lane making) :pick lane-pick})
+        lend (acts/permission {:who her :lane (:lane making) :pick (UUID/randomUUID) :part part :holder run
+                               :from own :rights #{:see :write} :lent? true})
+        permission (ids/item-id (ids/act-id her (:lane making) (:pick lend)) 0)
+        end (fn [stands-on] (acts/ending {:who her :lane (:lane making) :part part :pick (UUID/randomUUID)
+                                          :stands-on stands-on :ends [permission]}))
+        ending (end [own])
+        [_ lent] (judged (assoc mem/empty-record :copy (:copy base)) lanes-gate
+                         [[making through-way] [lend through-way] [ending through-way] [ending through-way]])
+        [_ bare] (judged (assoc mem/empty-record :copy (:copy base)) lanes-gate
+                         [[making through-way] [lend through-way] [(end []) through-way]])]
     (check "The same person and keys make the same five first acts, of one digest each, so a run of setup that was cut off sends them again; another person makes others."
            (and (= five (first-acts/acts person keys :google))
                 (= (map digest/hex-of five) (map digest/hex-of (first-acts/acts person keys :google)))
@@ -792,7 +805,13 @@
     (check "Her making act and a write in her new lane, each through the way that setup added, whose id is the one the door's read gives for its word, are taken by the store's own gate; a making act through a way the base does not hold is refused."
            (and (= [[:judged :taken] [:judged :taken]] hers)
                 (not= [[:judged :taken]] wrong-way))
-           [hers wrong-way])))
+           [hers wrong-way])
+    (check "What she lends to a run in her lane is a permission at item 0 of the lending act, and the act that `run end` sends to end it, placed on the part and standing on what she lent it from, is taken by the store's own gate; sent again, it gets its first answer again. Standing on nothing, she may not name it (law 59), and it is refused."
+           (and (= [:judged :taken] (nth lent 1))
+                (= [:judged :taken] (nth lent 2))
+                (= :taken (last (nth lent 3)))
+                (= [:judged [:refused :live]] (nth bare 2)))
+           [lent bare])))
 
 (defn -main
   "Runs every check, prints the counts, and ends the process with a status."

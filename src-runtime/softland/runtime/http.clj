@@ -510,12 +510,10 @@
 
 (defn- rights-of
   "The rights that one entry of the store's read of `:held` says it holds
-  now: each of `:see`, `:write` and `:give` that is true in it. The entry's
-  form is the read path's (brief H); this reads a right as a key of the
-  entry or of its `:allows`."
+  now: each of `:see`, `:write` and `:give` that is true in it, in the
+  read path's form (`{:id :kind :holder :part :see :write :give}`)."
   [entry]
-  (into #{} (filter (fn [right] (or (true? (get entry right)) (true? (get-in entry [:allows right])))))
-        [:see :write :give]))
+  (into #{} (filter (fn [right] (true? (get entry right)))) [:see :write :give]))
 
 (defn- holds-words
   "What an agent holds in her own lane, said from the store's read of what
@@ -591,7 +589,7 @@
                 ;; a page that was lent before is answered from the first
                 ;; act.
                 held (sign-in/held-now the-seam caller standing)
-                at-this-yes (some (fn [entry] (when (= (:permission ids) (:permission entry)) entry))
+                at-this-yes (some (fn [entry] (when (= (:permission ids) (:id entry)) entry))
                                   (when (sequential? (:held held)) (:held held)))
                 holds (holds-words held)
                 ;; A send that was answered cannot lend it when it is sent

@@ -122,6 +122,21 @@
    :facts [{:softland.store/whose-agent {:agent agent :pick pick}}]
    :ends []})
 
+(defn ending
+  "An act that ends what it names, with no fact, on the part of what it
+  ends, standing on `stands-on`: what lets her name each, as the store
+  reads it (law 59), such as what she gave or lent a permission from. The
+  gate judges whether she may end each (laws 25, 26)."
+  [{:keys [who lane pick part stands-on ends]}]
+  {:version 1
+   :who who
+   :lane lane
+   :pick pick
+   :place [:part part]
+   :stands-on (vec stands-on)
+   :facts []
+   :ends (vec ends)})
+
 (def ^:private right-names
   "A permission's three rights, in the order the form declares them."
   [:see :write :give])
