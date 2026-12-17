@@ -1,0 +1,3 @@
+# One value in the search for the least that an update of the store passes at.
+worker.child.opts: "-Xmx2048m -XX:NativeMemoryTracking=summary"
+worker.max.direct.memory.size: "1000m"

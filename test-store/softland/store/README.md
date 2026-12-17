@@ -21,6 +21,8 @@ sentence that it prints; this page does not tell them again.
 
 [hand.clj](hand.clj) makes the acts that the proofs send, and
 [cluster_hand.clj](cluster_hand.clj) launches, sends and reads whole tables.
+[node_hand.clj](node_hand.clj) does the last two on a store that already runs on
+a real node.
 
 ## How they lean on each other
 
@@ -32,7 +34,8 @@ proof alone; it has to be caught one floor down.
 ## What none of them reaches
 
 - A real cluster. Two workers in one process are not two machines, and nothing
-  here loses a node, a disk or the network.
+  here loses a node, a disk or the network. One real node was run by hand with
+  `node_hand.clj` (`R5/deploy-report.md`, 17 December 2026).
 - A store with years of data in it. Every table was warm and small, so no time
   that a proof prints holds a disk.
 - A push that Rama itself ends under load. The read path's proof hands the read
