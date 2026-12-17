@@ -614,7 +614,7 @@
           ;; *enters: an enter whose :says is a vector, on the account's partition.
           r5 (appended "*enters" (s/->EnterEvent (UUID/randomUUID) (s/account-key :google "unfit-2") :google "unfit-2"
                                                  ["not" "a" "map"] (email-hash "unfit-2@example.com") nil (UUID/randomUUID)
-                                                 (UUID/randomUUID) 70))
+                                                 70))
           w5 (client/enter c {:account [:google "unfit-2"] :says {} :email-hash (email-hash "unfit-2@example.com") :code-hash nil
                               :own-lane-pick (UUID/randomUUID) :at 80})
           ;; *asks: an ask whose :ends is nil, on the code's partition.
