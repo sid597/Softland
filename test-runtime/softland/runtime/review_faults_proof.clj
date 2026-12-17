@@ -8,6 +8,7 @@
             [softland.command.client :as client]
             [softland.command.main :as cmd-main]
             [softland.runtime.drive :as drive]
+            [softland.runtime.first-acts :as first-acts]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.jetty :as jetty]
             [softland.runtime.line :as line]
@@ -108,10 +109,8 @@
         own (perm/lent-at-yes hello lane)
         big-val (apply str (repeat 60000 "x"))
         _ (client/say me {:word :send
-                          :act {:version 1 :who who :lane lane
-                                :permission (perm/permission-id own)
-                                :facts [{:e :blob :k :data :v big-val}]}
-                          :act-id (UUID/randomUUID)})
+                          :act (perm/rows-act {:who who :lane lane :stands-on own
+                                               :facts [{:e :blob :k :data :v big-val}]})})
         _ (client/close! me)
         socks (atom [])]
     (try
@@ -125,7 +124,7 @@
           (dotimes [i 120]
             (let [frame (ws-client-frame
                          (frame/write {:id i :word :read
-                                       :query {:asks [:place :blob :data] :asker who :lanes [lane]}}))]
+                                       :query {:asks [:place :blob :data] :asker who :through [[lane lane]]}}))]
               (.write out frame)))
           (.flush out)))
       ;; Wait long enough for >40 ping ticks (40 * 4 = 160 pings > 24 carriers on old code).
@@ -329,7 +328,10 @@
         first-person {:sub "rev-1" :email "rev1@example.com" :name "Rev One"}
         second-person {:sub "rev-2" :email "rev2@example.com" :name "Rev Two"}]
     (try
-      (sign-in/setup! (:the-seam copy) {:email (:email first-person)})
+      (sign-in/setup! (:the-seam copy) {:email (:email first-person)
+                                        :person (UUID/randomUUID)
+                                        :keys (first-acts/new-keys)
+                                        :way :google})
       (let [cookie-a (:cookie (drive/sign-in url first-person))
             ;; Only she, at a browser, invites.
             at-browser (drive/browser-line url cookie-a)
