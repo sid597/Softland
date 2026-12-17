@@ -55,8 +55,8 @@ Sid's to approve, so the design ends in a page for him.
 
 ## What the reviews found and the cut left for after act 1
 
-`R5/ACT-1-CUT.md`, "After act 1": 25 rows of what the reviews of
-17 December found, each with where it came from and when it is due,
+`R5/ACT-1-CUT.md`, "After act 1": 42 rows of what the reviews and
+builds of 17 December found, each with where it came from and when it is due,
 most of them before the second person. The same page says what the cut moved
 of Sid's own calls: reading back an act, "layer" to "part", the end of
 the first key before an owner is seated, and the number of the
