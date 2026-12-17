@@ -3,14 +3,18 @@
 # conductor, one supervisor and their workers, all on this machine.
 #
 #   bin/store-node <root> install <rama zip>
-#   bin/store-node <root> up | stop | status
+#   bin/store-node <root> up | stop | force-stop | status
 #   bin/store-node <root> launch <jar> <module var> <overrides> <tasks> <threads> <workers>
 #   bin/store-node <root> update <jar> <module var> <overrides>
 #   bin/store-node <root> destroy <module name>
 #   bin/store-node <root> backup <new folder>
+#   bin/store-node <root> copy <jar> <folder>
+#   bin/store-node <root> put-back <jar> <folder>
 #
 # The root has no default, and a folder that `install` did not make is
-# refused, so no command reaches a cluster that it was not told of.
+# refused. Every command that speaks to Rama also checks that this root's own
+# conductor holds port 1973, and `up` refuses when another process holds
+# ports 2000, 1973 or 8888, so no command reaches another cluster.
 #
 #   <root>/release   the unpacked release: its programs, rama.yaml, its logs
 #   <root>/data      everything that a backup needs: ZooKeeper's data, the
@@ -25,7 +29,7 @@
 # and it clears its old snapshots by itself.
 set -euo pipefail
 
-usage() { sed -n '2,12p' "$0"; exit 2; }
+usage() { sed -n '2,15p' "$0"; exit 2; }
 die() { echo "$*" >&2; exit 1; }
 [[ $# -ge 2 ]] || usage
 
@@ -33,22 +37,140 @@ ROOT="$(realpath -m "$1")"; COMMAND="$2"; shift 2
 RELEASE="$ROOT/release"; DATA="$ROOT/data"; MARK="$ROOT/made-by-store-node"
 STOP_WAIT_SECS="${STORE_NODE_STOP_WAIT_SECS:-900}"
 DEPLOY_WAIT_SECS="${STORE_NODE_DEPLOY_WAIT_SECS:-1200}"
+MIN_NOFILE="${STORE_NODE_MIN_NOFILE:-65536}"
 
 need_root() { [[ -f "$MARK" ]] || die "$ROOT was not made by 'store-node install': nothing done"; }
 rama() { (cd "$RELEASE" && ./rama "$@"); }
 now() { date +%H:%M:%S; }
 
-# The processes of this root and of no other.
+# The processes of this root and of no other: exact `-Drama.home=$RELEASE`
+# argv match in /proc (no regex, never matches shells or another root whose
+# path starts with the same prefix).
 pids() { # a part of the main class
-  pgrep -f -- "-Drama.home=$RELEASE .*$1" || true
+  python3 - "$RELEASE" "$1" <<'PY'
+import glob, os, sys
+release, cls = sys.argv[1], sys.argv[2]
+target = f"-Drama.home={release}"
+skip = {os.getpid(), os.getppid()}
+shells = {"sh", "bash", "dash", "zsh"}
+for path in sorted(glob.glob("/proc/[0-9]*/cmdline")):
+    pid = int(path.split("/")[2])
+    if pid in skip:
+        continue
+    try:
+        raw = open(path, "rb").read()
+    except OSError:
+        continue
+    args = [a.decode("utf-8", "replace") for a in raw.split(b"\x00") if a]
+    if not args or os.path.basename(args[0]) in shells:
+        continue
+    if target in args and any(cls in a for a in args):
+        print(pid)
+PY
 }
+
+# True when any process on this machine listens on the given TCP port.
+port_in_use() { # port
+  python3 - "$1" <<'PY'
+import socket, sys
+port = int(sys.argv[1])
+hex_port = f"{port:04X}"
+found_proc = False
+for tbl in ("/proc/net/tcp", "/proc/net/tcp6"):
+    try:
+        with open(tbl) as f:
+            found_proc = True
+            next(f, None)
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 4 and parts[3] == "0A" and parts[1].endswith(":" + hex_port):
+                    sys.exit(0)
+    except OSError:
+        pass
+if not found_proc:
+    s = socket.socket()
+    try:
+        s.settimeout(0.5)
+        if s.connect_ex(("127.0.0.1", port)) == 0:
+            sys.exit(0)
+    finally:
+        s.close()
+sys.exit(1)
+PY
+}
+
+# True when a process of THIS root (`pids <class>`) owns a LISTEN socket on
+# the given TCP port. Proves the port belongs to this root and no other.
+owns_port() { # class, port
+  python3 - "$RELEASE" "$1" "$2" <<'PY'
+import glob, os, sys
+release, cls, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
+hex_port = f"{port:04X}"
+inodes = set()
+for tbl in ("/proc/net/tcp", "/proc/net/tcp6"):
+    try:
+        with open(tbl) as f:
+            next(f, None)
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 10 and parts[3] == "0A" and parts[1].endswith(":" + hex_port):
+                    inodes.add(parts[9])
+    except OSError:
+        pass
+if not inodes:
+    sys.exit(1)
+target = f"-Drama.home={release}"
+skip = {os.getpid(), os.getppid()}
+shells = {"sh", "bash", "dash", "zsh"}
+for path in sorted(glob.glob("/proc/[0-9]*/cmdline")):
+    pid = int(path.split("/")[2])
+    if pid in skip:
+        continue
+    try:
+        args = [a.decode("utf-8", "replace") for a in open(path, "rb").read().split(b"\x00") if a]
+    except OSError:
+        continue
+    if not args or os.path.basename(args[0]) in shells:
+        continue
+    if target in args and any(cls in a for a in args):
+        try:
+            for fd in os.listdir(f"/proc/{pid}/fd"):
+                try:
+                    link = os.readlink(f"/proc/{pid}/fd/{fd}")
+                except OSError:
+                    continue
+                if link.startswith("socket:[") and link[8:-1] in inodes:
+                    sys.exit(0)
+        except OSError:
+            pass
+sys.exit(1)
+PY
+}
+
+need_own_conductor() {
+  [[ -n "$(pids daemon.conductor)" ]] || die "no conductor of $ROOT runs: nothing done"
+  owns_port daemon.conductor 1973 || die "port 1973 does not belong to $ROOT's conductor: nothing done"
+}
+
+need_nofile() {
+  local soft hard
+  soft="$(ulimit -Sn)"
+  hard="$(ulimit -Hn)"
+  if [[ "$hard" != "unlimited" && "$hard" -lt "$MIN_NOFILE" ]]; then
+    die "open-file hard limit (ulimit -Hn) is $hard, need at least $MIN_NOFILE (a 32-task store opens >3,300 files and crashes on updates at 4096): raise it in /etc/security/limits.d/99-softland.conf or LimitNOFILE=$MIN_NOFILE"
+  fi
+  if [[ "$soft" != "unlimited" && "$soft" -lt "$MIN_NOFILE" ]]; then
+    ulimit -Sn "$MIN_NOFILE" 2>/dev/null \
+      || die "could not raise open-file soft limit from $soft to $MIN_NOFILE: run 'ulimit -n $MIN_NOFILE' or raise LimitNOFILE=$MIN_NOFILE"
+  fi
+}
+
 until_true() { # seconds, command...
   local end=$(( $(date +%s) + $1 )); shift
   until "$@"; do [[ $(date +%s) -lt $end ]] || return 1; sleep 1; done
 }
-port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
-conductor_ready() { [[ "$(rama conductorReady 2>/dev/null | tail -1)" == *true* ]]; }
-one_supervisor() { [[ "$(rama numSupervisors 2>/dev/null | tail -1)" == *1* ]]; }
+conductor_ready() { owns_port daemon.conductor 1973 && [[ "$(rama conductorReady 2>/dev/null | tail -1)" == *true* ]]; }
+one_supervisor() { [[ -n "$(pids daemon.supervisor)" ]] && [[ "$(rama numSupervisors 2>/dev/null | tail -1 | tr -d '[:space:]')" == "1" ]]; }
 
 start() { # name, a part of its main class, command...
   local name="$1" class="$2"; shift 2
@@ -57,17 +179,28 @@ start() { # name, a part of its main class, command...
 }
 
 up() {
+  # Refuse before starting any daemon if another cluster holds this node's ports.
+  if port_in_use 2000 && ! owns_port quorum.QuorumPeerMain 2000; then
+    die "port 2000 is already in use by another process (not $ROOT): stop that cluster first"
+  fi
+  if port_in_use 1973 && ! owns_port daemon.conductor 1973; then
+    die "port 1973 is already in use by another process (not $ROOT): stop that cluster first"
+  fi
+  if port_in_use 8888 && ! owns_port daemon.conductor 8888; then
+    die "port 8888 is already in use by another process (not $ROOT): stop that cluster first"
+  fi
+  need_nofile
   mkdir -p "$DATA/zookeeper"
   start zookeeper quorum.QuorumPeerMain java -Xmx512m "-Drama.home=$RELEASE" \
     "-Dlog4j.configurationFile=file:$RELEASE/log4j2.properties" -Dlogfile.name=zookeeper.log \
     "-Dlogfile.path=$RELEASE/logs/zookeeper.log" -Drama.log4j.appender=file -Dzookeeper.jmx.log4j.disable=true \
     -cp "$RELEASE/rama.jar:$RELEASE/lib/*" org.apache.zookeeper.server.quorum.QuorumPeerMain "$RELEASE/zoo.cfg"
-  until_true 60 port_open 2000 || die "ZooKeeper did not open its port: $RELEASE/logs/zookeeper.log"
+  until_true 60 owns_port quorum.QuorumPeerMain 2000 || die "ZooKeeper of $ROOT did not open port 2000: $RELEASE/logs/zookeeper.log"
   start conductor daemon.conductor ./rama conductor
-  until_true 60 port_open 1973 || die "the conductor did not open its port: $RELEASE/logs/conductor.log"
+  until_true 60 owns_port daemon.conductor 1973 || die "the conductor of $ROOT did not open port 1973: $RELEASE/logs/conductor.log"
   start supervisor daemon.supervisor ./rama supervisor
-  until_true 180 conductor_ready || die "the conductor is not ready: $RELEASE/logs/conductor.log"
-  until_true 120 one_supervisor || die "the supervisor did not report: $RELEASE/logs/supervisor.log"
+  until_true 180 conductor_ready || die "the conductor of $ROOT is not ready: $RELEASE/logs/conductor.log"
+  until_true 120 one_supervisor || die "the supervisor of $ROOT did not report: $RELEASE/logs/supervisor.log"
   echo "$(now) the node is up: $ROOT"
 }
 
@@ -77,7 +210,7 @@ up() {
 # its stop goes on stopping at its next start.
 stop() {
   local log="$RELEASE/logs/conductor.log" before
-  [[ -n "$(pids daemon.conductor)" ]] || die "no conductor of $ROOT runs"
+  need_own_conductor
   before=$(wc -l < "$log")
   rama shutdownCluster || true
   stopped() { tail -n +"$((before + 1))" "$log" | grep -q CLUSTER-SHUTDOWN-COMPLETE; }
@@ -88,6 +221,40 @@ stop() {
     until_true 30 eval "[[ -z \"\$(pids $class)\" ]]" || die "a process of $class is still there"
   done
   echo "$(now) the node is stopped, cleanly: $ROOT"
+}
+
+# Ends every process of THIS root without speaking to localhost:1973. For a
+# node that hangs in an update, after its depots have been copied (step 11).
+# Kills the supervisor first so it does not restart workers.
+force_stop() {
+  local class p any=""
+  for class in daemon.supervisor daemon.worker daemon.conductor quorum.QuorumPeerMain; do
+    local ps; ps="$(pids "$class")"
+    [[ -n "$ps" ]] || continue
+    any=yes
+    for p in $ps; do kill -TERM "$p" 2>/dev/null || true; done
+    if ! until_true 15 eval "[[ -z \"\$(pids $class)\" ]]"; then
+      for p in $(pids "$class"); do kill -KILL "$p" 2>/dev/null || true; done
+      until_true 15 eval "[[ -z \"\$(pids $class)\" ]]" || die "a process of $class did not exit after SIGKILL"
+    fi
+  done
+  if [[ -n "$any" ]]; then
+    echo "$(now) the node was force-stopped: $ROOT"
+  else
+    echo "$(now) no process of $ROOT was running"
+  fi
+}
+
+depots_copy() { # copy|put-back, jar, folder
+  local what="$1" jar="$2" dir="$3"
+  need_own_conductor
+  [[ -f "$jar" ]] || die "no such jar: $jar"
+  java -Xss2m -Xmx2g \
+    -Drama.log4j.appender=file -Dlogfile.name=depots-copy.log \
+    "-Dlogfile.path=$RELEASE/logs/depots-copy.log" \
+    "-Dlog4j.configurationFile=file:$RELEASE/log4j2.properties" \
+    -cp "$jar:$RELEASE/rama.jar:$RELEASE/lib/*" \
+    clojure.main -m softland.store.depots-copy "$what" "$dir"
 }
 
 status_field() { # module name, field
@@ -104,6 +271,7 @@ need_memory() {
 
 deploy() { # launch|update, jar, module var, overrides, more flags...
   local action="$1" jar="$2" module="$3" overrides="$4"; shift 4
+  need_own_conductor
   [[ -f "$jar" && -f "$overrides" ]] || die "no such file: $jar or $overrides"
   need_memory "$overrides"
   local before; before="$(status_field "$module" readTargetId)"
@@ -139,10 +307,12 @@ case "$COMMAND" in
     echo "a node at $ROOT, its data in $DATA" ;;
   up) need_root; up ;;
   stop) need_root; stop ;;
+  force-stop) need_root; force_stop ;;
   status)
     need_root
     for class in quorum.QuorumPeerMain daemon.conductor daemon.supervisor daemon.worker; do
       for p in $(pids "$class"); do
+        [[ -r "/proc/$p/status" ]] || continue
         awk -v c="$class" -v p="$p" '/^VmRSS/ {printf "%-24s pid %-6s resident %6.0f MiB\n", c, p, $2/1024}' "/proc/$p/status"
       done
     done ;;
@@ -150,7 +320,9 @@ case "$COMMAND" in
     need_root; [[ $# -eq 6 ]] || usage
     deploy launch "$1" "$2" "$3" --tasks "$4" --threads "$5" --workers "$6" ;;
   update) need_root; [[ $# -eq 3 ]] || usage; deploy update "$1" "$2" "$3" ;;
-  destroy) need_root; [[ $# -eq 1 ]] || usage; printf '%s\n' "$1" | rama destroy "$1" ;;
+  destroy) need_root; [[ $# -eq 1 ]] || usage; need_own_conductor; printf '%s\n' "$1" | rama destroy "$1" ;;
+  copy) need_root; [[ $# -eq 2 ]] || usage; depots_copy copy "$1" "$2" ;;
+  put-back) need_root; [[ $# -eq 2 ]] || usage; depots_copy put-back "$1" "$2" ;;
   backup)
     # Rama's way for the free licence: stop cleanly, copy, start again.
     need_root; [[ $# -eq 1 ]] || usage
