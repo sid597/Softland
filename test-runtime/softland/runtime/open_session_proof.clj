@@ -8,6 +8,7 @@
             [softland.auth.client :as auth]
             [softland.command.client :as client]
             [softland.runtime.drive :as drive]
+            [softland.runtime.first-acts :as first-acts]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.jetty :as jetty]
             [softland.runtime.main :as main]
@@ -119,7 +120,10 @@
         served-b (main/serve! copy-b "127.0.0.1" port-b)
         first-person {:sub "os-1" :email "os1@example.com" :name "Session Person"}]
     (try
-      (sign-in/setup! (:the-seam copy-a) {:email (:email first-person)})
+      (sign-in/setup! (:the-seam copy-a) {:email (:email first-person)
+                                          :person (UUID/randomUUID)
+                                          :keys (first-acts/new-keys)
+                                          :way :google})
       ;; Sign in without completing the name box first, so we can inspect GET /sign-in/name
       (let [signed-raw (drive/request :post (str url-a "/sign-in/stand-in?next=%2F")
                                       {:origin url-a
