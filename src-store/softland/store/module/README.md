@@ -2,55 +2,97 @@
 
 [Parent: store](../README.md) · [Store source entry](../../../README.md).
 
-This folder holds the topologies of the store's module: the two gates, the
-walk of one thing that both gates call, and the two reads by which the door
-reads the module. Each file requires Rama. [module.clj](../module.clj), one
-folder up, declares the module `Store` and its two depots of acts, and calls
-the files here to add the gates and the reads. The module has those two depots
-and no other, and no topology appends to a depot.
+The topologies of the store's module: the base's gate, the lanes' gate, and
+what the door reads. Every file here requires Rama. [module.clj](../module.clj),
+one folder up, declares the module `Store` with its two depots of acts and
+adds these to it. No topology appends to a depot.
 
-| File | Responsibility | State and lifetime |
+| File | What it does | What it owns |
 |---|---|---|
-| [walk.clj](walk.clj) | The walk of one thing: the decision of one thing that arrived on a gate's depot, as one Rama operation that is handed the calling gate's six tables and its depot word. It reads rows, calls pure checks and writes rows, all on the task where it is called, the lane's line among them, and gives back the rows of an accept that a gate may copy. | None of its own. It borrows the calling gate's six PStates for one call. Nothing in the memory of a process. |
-| [streaming_gate.clj](streaming_gate.clj) | The stream topology `streaming-gate`: one event is one call of the walk. | It owns the six PStates of the streaming record, durable in the cluster: the answers, the facts, the facts by value, the line, the things, and what it keeps for a task, which holds the last stamp of each lane, the rows by who and the strays. Every row of a streaming lane is on the lane's task. It borrows no PState, appends to no depot and reads no clock. Nothing in the memory of a process. |
-| [microbatch_gate.clj](microbatch_gate.clj) | The microbatch topology `microbatch-gate`: for one record, the walk on the lane's task, and then the copy of an accept's rows of facts to every other task. | It owns the six PStates of the microbatch record, durable in the cluster, with the same six schemas. A fact's row and a row of the facts by value are on every task; an answer, a lane's last stamp, its line, its things and its rows by who are on the lane's task alone. It borrows no PState, appends to no depot and reads no clock. Nothing in the memory of a process. |
-| [door_reads.clj](door_reads.clj) | The two query topologies, for lanes of both depots: the answer by act-id, and the depot of a lane. Each is one read of one row on the lane's task. | None. It borrows the two gates' PStates to read. |
+| [walk.clj](walk.clj) | Judges one arrival: makes the reads that the seam asks for, then the writes that it gives. Both gates call it. It names no key of the judge. | Nothing. It borrows the calling gate's tables for one call. |
+| [waiting.clj](waiting.clj) | The lanes' gate's two operations: an act that arrives is judged, or waits in its lane when its point is not here yet; and the look at the lanes that wait. | Nothing. It borrows the lanes' gate's tables. |
+| [streaming_gate.clj](streaming_gate.clj) | The lanes' gate, for every lane but the base: one act is one event on its lane's task. | The six tables of the lanes' record, and two for what waits. |
+| [microbatch_gate.clj](microbatch_gate.clj) | The base's gate: one act is one event on the base's task; then what the act changed in the policy goes to every task, under its new base point. | The six tables of the base's record, and `$$copy`, on every task. |
+| [door_reads.clj](door_reads.clj) | Three query topologies: what the door reads before a send, the depot of a lane, and the answer to an act by its id. | Nothing. It borrows both gates' tables. |
 
-## How the files relate
+What a gate decides is in no file here. The reads and the writes of an act
+are the seam's ([gate/seam.clj](../gate/seam.clj)) and the rules edition's
+([gate/join.clj](../gate/join.clj)); where each lands in a table is
+[record/keys.clj](../record/keys.clj)'s. So a new key of the judge changes
+nothing in this folder.
 
-Both gates decide with one walk. [walk.clj](walk.clj) holds the dataflow of a
-decision once: it reads rows, calls pure functions and writes rows. The checks
-are [gate/](../gate/README.md)'s, the form of what arrived is
-[door/](../door/README.md)'s, and each row and each schema is
-[record/](../record/README.md)'s. A decision is made of the thing and of rows
-of the calling gate's own record on the task of the call. The stamp is counted
-in the act's lane, and the time on the act, which the door wrote, is a label
-beside it that no check reads. Neither gate reads a clock or a table of the other gate: for
-a lane that starts with the other depot a gate answers from the lane id alone.
+## One act
 
-Each depot partitions by the thing's lane, so a lane is one partition and its
-things have the depot's order. A gate hands the walk each thing of a partition
-on the partition's task, which is the lane's task. The walk never gives its
-task back between its first read and its last write, so the next thing of the
-lane is decided against the rows that this one wrote.
+1. The depots partition by lane, so an act arrives on its lane's task, in the
+   lane's order.
+2. The seam checks its form and its ceilings. A thing refused there is a row
+   beside the line and holds no id.
+3. One read by its id. An act judged before is found there and writes nothing.
+4. Its point is the later of its stamp and its place's clock. When this task's
+   copy of the base does not hold that point, the act waits (below).
+5. The rules edition at that point asks for reads, in rounds, and answers. All
+   rows of the act are written.
 
-The two gates differ in the kind of topology and in where a fact's row lives.
+Steps 2 to 5 are one event: no other act runs on the task between the first
+read and the last write, and a reader sees all its rows or none.
 
-The streaming gate is a stream topology. An event is the walk and nothing else:
-no partitioner, no append and no wait. It does not use what the walk gives back,
-so every row of a streaming lane stays on the lane's task. An append to its
-depot can wait for the event.
+## The base's copy
 
-The microbatch gate is a microbatch topology. After the walk it goes to every
-task and writes the rows of an accept's facts, and of its facts by value, on
-each task but the deciding one. It copies nothing of the line: the base's line
-and its things stay on the base's task. So a read of a microbatch lane's facts needs
-one task, whichever it is, and a maker still reads her answer on the lane's
-task. A batch is committed on every task or on none, and a second attempt of a
-batch makes the same rows. An append to its depot does not wait for the gate.
+Every change of the policy or of a person's record makes the next base point.
+The base's gate writes what changed on every task, under that point. A lanes'
+gate reads its own task's copy at the act's point and never asks another task.
+Only what a gate reads is copied.
 
-The reads borrow both gates' PStates, and they write nothing. A query by act-id
-or by lane goes straight to the lane's task and reads one row there.
+A door stamps the point that the lane's own task holds (`door-read`), so in a
+live store the point is always there.
 
-What the gates do not check, and the builders' choices, are in
-[the store's map](../README.md).
+## An act whose point is not here yet
+
+It waits in a run of its lane, and the lane's later acts behind it. Twice a
+second each task looks at its waiting lanes and judges, in order, what can be
+judged by then. Other lanes go on. The sender's append is acked and her act has
+no answer yet; `answer-by-act-id` gives nil for it.
+
+An operator sees what waits in `$$streaming-waiting-lanes` under `lanes`. In a
+live store it is empty. A lane that stays there holds an act that no door
+stamped, or the module lacks a rules edition that it once had.
+
+Why it is not failed and run again: [waiting.clj](waiting.clj).
+
+## Failure
+
+| What fails | What Rama does | What is left |
+|---|---|---|
+| A worker, at the lanes' gate | Runs its records again from its last checkpoint, in order. | An act already judged is found by its id. The count of strays can be too high. |
+| A worker, or a batch, at the base's gate | Sets every table of the gate back, on all tasks, and runs the batch again. | Nothing twice. |
+| An act whose judging throws | Nothing: the seam refuses it in the code's name, at its position. | A row with `:the-judge-threw` or `:a-fold-threw`. |
+| A stream batch, for want of a copy on another node | Keeps the worker, holds later records back, and runs the batch again. | Nothing: the order of every lane held (`R4/night/two-nodes.md`, question 11). |
+| A stream batch in which an event waits for something | Fails it after 5 seconds, keeps the worker, and runs it again after later records. | A lane's order is lost. No event of the gates may wait, and none does. |
+
+## Starting a second run
+
+A second module over the same depots makes the same tables (law 4). It is a
+module that mirrors the two depots under the same names and calls
+`softland.store.module/add-gates-and-reads`.
+
+- With the same number of tasks, give it `softland.store.module/given`.
+- With another number, give it `{:hop? true}` beside the table of editions.
+  Each act then goes to its lane's task first, and the lanes' gate is a
+  microbatch topology. Rama takes only a power of two as a number of tasks.
+- Both gates can be started at once; acts then wait for the base. To keep
+  that short, launch it with `add-base-gate` alone, wait until the base's
+  depot is read, and add `add-lanes-gate` by an update.
+
+`test-store/softland/store/second_run_proof.clj` does each of these.
+
+## Launching
+
+- The number of tasks is the launch's and is fixed for the module's life. Sid
+  gave 32 (16 December 2026). Nothing in the code names it.
+- A table of rules editions with a gap throws where the module is defined, so
+  it cannot be deployed.
+- Set `worker.max.direct.memory.size` with `--configOverrides`, at the launch
+  and again at every update. With Rama's default of 500 MB an update of 32 tasks
+  with 13 tables failed and the store stood closed to writes for 11 minutes
+  (`R4/night/two-nodes.md`); this module has 15. It cannot be raised through
+  `worker.child.opts`.
