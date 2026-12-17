@@ -231,3 +231,148 @@ A fresh session should review `git diff 085f8697..2c34ea05` (27 files,
 - `seam/send-her-making`, which is the one send for a who that has no
   caller;
 - the journal of `send-file!` across a crash.
+
+## C1b: mend of H3-independent RC1 breaks (17 December 2026)
+
+Each break that RC1 found in C1 (`39c24bbb`) and that needs neither brief
+H's module nor its read path is mended, except that one new cost of the
+wire, found here, is open (below, "Open"). Each fix was shown red on the
+source of `39c24bbb` with the new tests, then green.
+
+### The proofs
+
+| Proof | On C1's source, new tests | Now |
+|---|---|---|
+| `softland.wire.pure-proof` (51 at C1) | 57 passed, 9 failed | 66 passed, 0 failed |
+| `softland.runtime.command-pure-proof` (54 at C1) | 53 passed, 6 failed | 59 passed, 0 failed |
+| `softland.runtime.pure-proof` (40 at C1), over stand-ins | 39 passed, 5 failed | 44 passed, 0 failed |
+| the same, over `path2/module`'s `src-store` at `b19682b1`, read only | not run | 44 passed, 0 failed |
+| `module-harness unfit-record`, behind the cluster lock | `ArityException`, 10 arguments to `->EnterEvent`, exit 1 | 2 passed, 0 failed |
+| `module-harness reruns` | not run | 14 passed, 0 failed |
+| `reference-proof 7` | not run | 239 passed, 0 failed |
+| `module-check` | not run | 51 passed, 0 failed |
+
+- The runtime's pure proof still does not load on this branch by its own
+  command: `gate/first_act.clj` names `declaration/permission-value`, which
+  brief A took out. It needs the stand-ins, or H3's `src-store`, until C2.
+  Its docstring says so.
+- The harness's mode is `unfit-record`; the page wrote `unfit-records`. It
+  starts an in-process cluster.
+- The runtime's cluster proofs were not run. They are C2's.
+
+### What a frame costs now
+
+Warm, in ms, the last of up to three reads, on this machine. C1 read every
+frame of this table; now each is refused before a number is made.
+
+| The number | One, in 64 KiB (a visitor) | Fifty in one frame, about 3.3 MB |
+|---|---|---|
+| `[#_7000…0M 1]` | 41.28 → 1.85 | 2,024.80 → 0.51 |
+| `[1#_7000…0M]` | 40.40 → 0.69 | not run |
+| `1#_36rzz…` | 110.33 → 0.06 | not run |
+| `1#_` and a ratio | 23.51 → 0.32 | 1,071.37 → 0.21 |
+| `9999…9M` | 41.05 → 0.55 | 1,997.33 → 0.16 |
+| `36rzz…` | 108.67 → 0.06 | 5,326.38 → 0.06 |
+| `0xff…` | 61.27 → 0.06 | 2,926.19 → 0.06 |
+| `0777…` | 33.58 → 1.18 | 1,568.98 → 0.26 |
+| a ratio, 32,700 digits a side | 22.87 → 0.10 | 1,081.11 → 0.21 |
+
+- The pure proof holds each of its attack frames under 10 ms. Its slowest
+  was 5,332.74 ms on C1's source, and 0.52 ms in the last run.
+- The first frame that a new process reads took 18.5 ms, while the JVM
+  compiled the scan.
+- The ratios of the C1 column had repeated digits, whose common divisor is
+  cheap to find. RC1's took 155 ms, so that column says too little there.
+- Small tokens have no bound on their count, as Sid said on 17 December:
+  1 million one-digit numbers read in 155 ms, and 12.6 million (25.2 MB) in
+  1.96 s. Both are about what they were.
+
+### What was built
+
+**The wire** (`42245f1f`).
+- One scan walks a text as the EDN reader does and hands on each token
+  outside strings and comments. A number ends at `#`. A symbol or a keyword
+  does not, since the reader goes on through it. So this is not the page's
+  blind split at `#`: the store takes `:a#1/b` as an id, and a blind split
+  would have refused it as a ratio. 3,000 random texts in the proof hold the
+  scan to `clojure.edn`'s own tokens, and 60,000 more passed once outside it.
+- New words: `:a-number-too-long`, over 300 characters, and `:a-ratio`. A
+  run over 65,536 characters is still `:a-token-too-long`. `4/2`, which EDN
+  reads as 2, is refused too.
+- `:read-the-frame` names every word, and a test holds the list to
+  `frame/faults`.
+- `words/check` refuses an entry of `:send-all` that holds `:act` or
+  `:act-id`: `:part-not-known` at `:acts`. Before, it answered `:ok`.
+- `frame/read-each` reads a file of forms under a frame's rules.
+
+**The command line** (`3cd70f23`).
+- `write e k nil` sends `{:e e :k k :is :hide}`, and `act/parse` gives `:ok`.
+  There is no `--inherit` flag: an act in a file that `send` takes can say
+  `:is :inherit`.
+- `send` reads the whole file with the wire's reader, and refuses with the
+  journal untouched a text that no frame could carry, an empty file, a thing
+  that is no map, and a `:pick` that is no UUID, nil among them. The result
+  holds `:why`, and `:at` for the act's place.
+- A journal that does not hold, whole, a who, an act and a UUID pick in each
+  entry is not written over. Twelve forms are tested, the one of
+  `{:uuids … :session …}` and an empty file among them.
+- One more way to poison the journal, which RC1 did not name: a number of
+  296 hex digits is short enough to read and prints as about 357 decimal
+  digits, which do not read. So the journal's text is read back before it is
+  written.
+- `keep!` forces the new file, moves it, then forces the directory. The test
+  holds the order of the calls. No machine was stopped to try it.
+
+**The runtime** (`3564eb22`).
+- `send-her-making` takes only the act that `acts/making` builds for that
+  person and pick, and only for a who that is `:person.` and a UUID.
+  `ids/party-uuid`, which the page names, gives nil for a person, so the
+  check goes through the UUID and back.
+- `send-all-now` holds every act against the sender and against the series'
+  one who before anything else. A mixed series sends nothing and gets one
+  `:send-as-another`. Nobody's sign-in is asked for unless an act is sent.
+- The print of `(:gave done)` is gone.
+
+**Auth** (`75591e3b`): the harness's `->EnterEvent` takes its nine fields.
+
+### Open
+
+- **A set or a map whose members share one hash.** EDN's reader builds it in
+  time that grows with the square of the count. Strings made of `Aa` and
+  `BB` have one hash: 2,000 of them in 54 KB, which a visitor can send, read
+  in about 10 ms; 8,192 in 238 KB in 154 ms; 32,768 in 1.1 MB in 1.8 s. By
+  the same growth a signed-in frame of 25 MB would hold a thread for about a
+  quarter of an hour; I did not run that. No bound on numbers reaches it,
+  and C1 has the same reader. It was not in this page, so I built nothing.
+  My position: it should be closed before strangers can sign in, by a bound
+  on members of one hash in one set or map, in a reader of our own or in
+  the scan.
+- **`src-server`** (the server of 20 November) reads frames with
+  `frame/longest-token`. Its pure proof does not compile on this branch:
+  `declaration/ceiling` was taken out of the store before C1b. So the
+  change of the scan was not checked there.
+
+### For the review
+
+A fresh session should review `C1b`, or `C1b` and `C2` together. Worth
+breaking first: the scan against the reader (`frame/scan`); the journal
+across a crash; a series that mixes two whos.
+
+`git diff --stat 39c24bbb..HEAD`, before the commit of this section:
+
+```
+ src-command/softland/command/README.md             |  10 +-
+ src-command/softland/command/main.clj              | 152 ++++++---
+ src-runtime/softland/runtime/main.clj              |   3 +-
+ src-runtime/softland/runtime/seam.clj              |  78 +++--
+ src-wire/softland/wire/README.md                   |   2 +-
+ src-wire/softland/wire/frame.clj                   | 351 ++++++++++++++-------
+ src-wire/softland/wire/words.clj                   |  19 +-
+ test-auth/softland/auth/module_harness.clj         |   2 +-
+ test-runtime/softland/runtime/README.md            |   7 +-
+ .../softland/runtime/command_pure_proof.clj        | 173 +++++++++-
+ test-runtime/softland/runtime/pure_proof.clj       | 132 ++++++--
+ test-wire/softland/wire/README.md                  |  13 +-
+ test-wire/softland/wire/pure_proof.clj             | 283 +++++++++++++++--
+ 13 files changed, 952 insertions(+), 273 deletions(-)
+```
