@@ -1,0 +1,19 @@
+[Unit]
+Description=Softland Rama Supervisor
+After=softland-conductor.service
+Requires=softland-conductor.service
+
+[Service]
+Type=simple
+User=softland
+Group=softland
+WorkingDirectory=/srv/softland/node/release
+LimitNOFILE=65536
+# KillMode=process ensures restarting Supervisor does not SIGTERM running Rama workers.
+KillMode=process
+ExecStart=/srv/softland/node/release/rama supervisor
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

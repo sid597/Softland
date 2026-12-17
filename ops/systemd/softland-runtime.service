@@ -1,0 +1,28 @@
+[Unit]
+Description=Softland Runtime (serve)
+After=softland-supervisor.service network-online.target
+Wants=softland-supervisor.service network-online.target
+
+[Service]
+Type=simple
+User=softland
+Group=softland
+WorkingDirectory=/srv/softland
+LimitNOFILE=65536
+# /etc/softland/runtime.conf (chmod 0600, owned by root:softland or softland:softland) holds:
+#   SOFTLAND_EMAIL_KEY=<43-char base64url>
+#   SOFTLAND_GOOGLE_CLIENT_ID=<your Google OAuth client id>
+#   SOFTLAND_ORIGIN=https://<your-domain>
+EnvironmentFile=/etc/softland/runtime.conf
+ExecStart=/usr/bin/java -Xmx1g -Xss2m -XX:+ExitOnOutOfMemoryError \
+  -cp /srv/softland/target/softland-runtime.jar \
+  clojure.main -m softland.runtime.main serve \
+  --conductor localhost --conductor-port 1973 \
+  --host 127.0.0.1 --port 8500 \
+  --trusted-proxy 127.0.0.1 \
+  --origin ${SOFTLAND_ORIGIN}
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

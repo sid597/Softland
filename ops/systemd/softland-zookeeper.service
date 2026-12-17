@@ -1,0 +1,25 @@
+[Unit]
+Description=Softland Rama ZooKeeper (standalone)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=softland
+Group=softland
+WorkingDirectory=/srv/softland/node/release
+LimitNOFILE=65536
+ExecStart=/usr/bin/java -Xmx512m -XX:+ExitOnOutOfMemoryError \
+  -Drama.home=/srv/softland/node/release \
+  -Dlog4j.configurationFile=file:/srv/softland/node/release/log4j2.properties \
+  -Dlogfile.name=zookeeper.log \
+  -Dlogfile.path=/srv/softland/node/release/logs/zookeeper.log \
+  -Drama.log4j.appender=file \
+  -Dzookeeper.jmx.log4j.disable=true \
+  -cp /srv/softland/node/release/rama.jar:/srv/softland/node/release/lib/* \
+  org.apache.zookeeper.server.quorum.QuorumPeerMain /srv/softland/node/release/zoo.cfg
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
