@@ -17,10 +17,12 @@
             [com.rpl.rama :as rama]
             [softland.runtime.cluster-proof :as cluster-proof]
             [softland.runtime.drive :as drive]
+            [softland.runtime.first-acts :as first-acts]
             [softland.runtime.main :as main]
             [softland.runtime.sign-in :as sign-in]
             [softland.wire.proof :refer [check finish]])
-  (:import [java.io Closeable]))
+  (:import [java.io Closeable]
+           [java.util UUID]))
 
 (defn- arguments
   "Takes the arguments of the command line. Gives a map of them."
@@ -42,7 +44,10 @@
         copies (atom [])]
     (println "The log of the copy is in" (.getPath logs))
     (try
-      (sign-in/setup! (:the-seam mine) {:email (:email first-person)})
+      (sign-in/setup! (:the-seam mine) {:email (:email first-person)
+                                        :person (UUID/randomUUID)
+                                        :keys (first-acts/new-keys)
+                                        :way :google})
       (let [b (cluster-proof/copy! {:conductor conductor :conductor-port conductor-port
                                     :port (cluster-proof/free-port) :logs logs :numbers nil})]
         (swap! copies conj b)
