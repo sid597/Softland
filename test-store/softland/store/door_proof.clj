@@ -505,8 +505,8 @@
      :depth          [(assoc her-act :facts [(row (nested 258))]) (assoc her-act :facts [(row (nested 257))])]
      :id-text        [(assoc her-act :facts [{:e (keyword (apply str (repeat 256 "e"))) :k :t :v 1}])
                       (assoc her-act :facts [{:e (keyword (apply str (repeat 255 "e"))) :k :t :v 1}])]
-     :token-text     [(assoc her-act :facts [(row (keyword (apply str (repeat 65536 "v"))))])
-                      (assoc her-act :facts [(row (keyword (apply str (repeat 65535 "v"))))])]
+     :keyword-bytes  [(assoc her-act :facts [(row (keyword (apply str (repeat 1024 "v"))))])
+                      (assoc her-act :facts [(row (keyword (apply str (repeat 1023 "v"))))])]
      :number-bits    [(assoc her-act :facts [(row (.shiftLeft BigInteger/ONE (int (:number-bits ceilings/ceilings))))])
                       (assoc her-act :facts [(row (.shiftLeft BigInteger/ONE (int (dec (:number-bits ceilings/ceilings)))))])]
      :trailing-zeros [(assoc her-act :facts [(row (zeros 65))]) (assoc her-act :facts [(row (zeros 64))])]
@@ -516,14 +516,15 @@
                       (assoc her-act :facts [(row (apply str (repeat (- (:thing-bytes ceilings/ceilings) 1000) "b")))])]}))
 
 (def ^:private ceiling-cases
-  [["The numbers are held to literals, so a change to one fails here (RA2, Break 2; a ceiling cannot be lowered while an edition that took more is read, law 49): the eleven ceilings, :facts, :stands-on and :ends 1,024, :based-on 4,096, :depth 260, :id-text 256, :token-text 65,536, :number-bits 256, :trailing-zeros 64, :parts 65,536 and :thing-bytes 25,165,824, 24 MiB; :value-bytes 1,048,576 and :act-bytes 18,874,368; and the pacing's two, 64 of each of its two kinds in a window and 8,192 bytes for a thing of either (Sid, 16 December 2026, on R5/A2-read.md questions 1 to 3)."
-    (fn [] [ceilings/ceilings ceilings/ceiling-order declaration/text-ceilings pacing/free-pace pacing/free-bytes])
-    [{:facts 1024 :stands-on 1024 :ends 1024 :based-on 4096 :depth 260 :id-text 256 :token-text 65536
+  [["The numbers are held to literals, so a change to one fails here (RA2, Break 2; a ceiling cannot be lowered while an edition that took more is read, law 49): the eleven ceilings, :facts, :stands-on and :ends 1,024, :based-on 4,096, :depth 260, :id-text 256, :keyword-bytes 1,024, :number-bits 256, :trailing-zeros 64, :parts 65,536 and :thing-bytes 25,165,824, 24 MiB; :value-bytes 1,048,576 and :act-bytes 18,874,368; and the pacing's two, 64 of each of its two kinds in a window and 8,192 bytes for a thing of either (Sid, 16 December 2026, on R5/A2-read.md questions 1 to 3). :keyword-bytes is H4m's, a session's number put to Sid and not typed by him; the bound on a token's text, 65,536 characters, stays the declaration's."
+    (fn [] [ceilings/ceilings ceilings/ceiling-order declaration/text-ceilings pacing/free-pace pacing/free-bytes declaration/max-token-text])
+    [{:facts 1024 :stands-on 1024 :ends 1024 :based-on 4096 :depth 260 :id-text 256 :keyword-bytes 1024
       :number-bits 256 :trailing-zeros 64 :parts 65536 :thing-bytes 25165824}
-     [:facts :stands-on :ends :based-on :depth :id-text :token-text :number-bits :trailing-zeros :parts :thing-bytes]
+     [:facts :stands-on :ends :based-on :depth :id-text :keyword-bytes :number-bits :trailing-zeros :parts :thing-bytes]
      {:value-bytes 1048576 :act-bytes 18874368}
      {:takes-away 64 :i-am-here 64}
-     8192]]
+     8192
+     65536]]
 
    ["[A 18] A thing over a ceiling (bytes, parts, depth, entries of :facts, :stands-on, :ends or :based-on, id length, the length of a keyword in a value, bits of a number, zeros of a decimal) is turned away with nothing appended and no digest taken."
     (fn []
@@ -544,7 +545,7 @@
         (into {} (map (fn [c] [c (:refuse (declaration/check (stamped (first (get each c)))))])) ceilings/ceiling-order)))
     (into {} (map (fn [c] [c (get ceilings/refusal-words c)])) ceilings/ceiling-order)]
 
-   ["An id or a word in a setting's or a piece's value is held to the length of an id, as a row's key is: a marked key of 256 letters, or of 60,000, in a setting's value, and a sign-in way of 256 letters in a piece's, are turned away by :id-text, and a marked key of 255 letters is appended. A keyword of 300 letters in a row's value is a value's, held to :token-text, and is appended; in :based-on, which holds ids and numbers and no value, it is held to :id-text."
+   ["An id or a word in a setting's or a piece's value is held to the length of an id, as a row's key is: a marked key of 256 letters, or of 60,000, in a setting's value, and a sign-in way of 256 letters in a piece's, are turned away by :id-text, and a marked key of 255 letters is appended. A keyword of 300 letters in a row's value is a value's, held to :keyword-bytes, and is appended; in :based-on, which holds ids and numbers and no value, it is held to :id-text."
     (fn []
       (let [kw (fn [n] (keyword (apply str (repeat n "k"))))
             marked (fn [n] (assoc her-act :place [:fixed-path] :facts [{:softland.store/setting {:name :marked-keys :value #{(kw n)}}}]))]
@@ -556,6 +557,21 @@
                (assoc her-act :based-on {(u 61) (kw 300)})])))
     [{:could-not :fit-the-ceilings :ceiling :id-text} {:could-not :fit-the-ceilings :ceiling :id-text}
      {:could-not :fit-the-ceilings :ceiling :id-text} :appended :appended {:could-not :fit-the-ceilings :ceiling :id-text}]]
+
+   ["A keyword in a value is held to the bytes of the UTF-8 of its printed text, colon, namespace and name, which Rama's writer counts in 16 bits and cannot write from 32,768 (RH2 4, H4m): 341 'あ' (1,024 bytes) are appended and 342 (1,027) turned away, as are a namespace and a name of 511 letters each (1,024) and of 512 (1,026); RH2's keyword of 25,000 'あ' (25,001 characters, 75,000 bytes), and one of 32,768 letters, are turned away by :keyword-bytes, and the gate's check refuses each that reached its depot without a door as :number-or-keyword-too-long."
+    (fn []
+      (let [in-v (fn [kw] (assoc-in her-act [:facts 0 :v] kw))
+            kw (fn [n s] (keyword (apply str (repeat n s))))
+            stamped (fn [x] (assoc x :act-id (ids/act-id asha lane (u 2)) :door-time 1 :rules-edition 1 :base-point 0 :signed-in sign-in))
+            things [(in-v (kw 341 "あ")) (in-v (kw 342 "あ"))
+                    (in-v (keyword (apply str (repeat 511 "n")) (apply str (repeat 511 "k"))))
+                    (in-v (keyword (apply str (repeat 512 "n")) (apply str (repeat 512 "k"))))
+                    (in-v (kw 25000 "あ")) (in-v (kw 32768 "k"))]]
+        [(mapv #(word-of (through-the-door %)) things)
+         (mapv #(:refuse (declaration/check (stamped %))) (drop 4 things))]))
+    (let [over {:could-not :fit-the-ceilings :ceiling :keyword-bytes}]
+      [[:appended over :appended over over over]
+       [:number-or-keyword-too-long :number-or-keyword-too-long]])]
 
    ["The door and the gate's check hold one thing to one ceiling: the check walks the record without the door's five stamps, whose own form bounds them, so a thing at the edge of the parts or of the bytes that the door appends is not refused by the check for that ceiling, and one a part or a byte past it is turned away by the door and refused by the check of a record that holds it (RA2, Break 5): a vector of the most numbers within the parts, and a string of the most letters within the bytes, which the check refuses as a value over 1 MiB."
     (fn []

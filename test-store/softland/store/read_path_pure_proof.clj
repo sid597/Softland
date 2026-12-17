@@ -17,6 +17,7 @@
   `softland.store.read-path`. Those are the read path's proof's, on a
   cluster."
   (:require [clojure.set :as set]
+            [softland.store.door.text :as text]
             [softland.store.gate.rules :as rules]
             [softland.store.gate.seam :as seam]
             [softland.store.gate.sight :as sight]
@@ -463,6 +464,20 @@
          (= (set askers) (see (given :anyone)))
          (= (disj (set askers) :not-signed-in) (see (given :anyone-signed-in))))))
 
+(defn s29-one-exact-act
+  "A permission on one exact act is no see of its part, and one narrowed to it
+  is none either, whatever it is narrowed to after that."
+  []
+  (let [pl hand/part-a
+        p3 (hand/person 3)
+        exact {:covers [:exact (second pl) (apply str (repeat 64 "a"))] :see true :write true :give false}
+        narrow (fn [pick of to] (hand/act owner (:lane lane) pick pl {:stands-on [(:own lane)] :facts [{:softland.store/narrowing {:of of :to to}}]}))
+        g (hand/item (:give acts-of-three) 0)
+        sees? (fn [& acts] (contains? (:sees (asked (run start (cons (:give acts-of-three) acts)) {:ask :sees :askers [p3] :part (second pl)})) p3))]
+    (and (sees?) (sees? (narrow :n1 g (hand/right pl true false false)))
+         (not (sees? (narrow :n1 g exact)))
+         (not (sees? (narrow :n1 g exact) (narrow :n2 g (hand/right pl true false false)))))))
+
 (defn s-too-many-is-said
   "Where more permissions stand in a run than a read looks at, and none that it
   looked at lets her see, it says so and does not say that she may not."
@@ -539,6 +554,32 @@
          (and (<= 3 (count pages)) (apply distinct? pages)
               (= (set pages) (set (keys (:places (once record (through owner :through [{:lane l :part pa :at nil}]))))))))))
 
+(defn s-the-order-of-the-index
+  "RH3's case (P1-2): keys of one entity, and entities, of which one's text
+  begins with another's."
+  []
+  (let [ks [:user :user/a :user-1 :user1 :userA :user_ :usera]
+        e (ffirst all-cells)
+        rows (vec (concat (for [k ks] {:e e :k k :v (name k)}) (for [x ks] {:e x :k :a :v (name x)})))
+        rec (hand/made-of start gate [(hand/stamped (first (hand/her (hand/act owner (:lane lane) :the-order hand/part-a {:stands-on [(:own lane)] :facts rows})))
+                                                    {:base base-point})])
+        read (fn [asks] (let [[from to] (rows/ends-of asks)]
+                          (mapv (juxt :e :k) (:rows (lanes/ask rec `rules/editions (:lane lane)
+                                                               {:ask :rows :asker owner :part (second hand/part-a) :from from :to to :most 100 :chars 100000})))))
+        ;; a text before every other that begins with it
+        in-order (vec (sort-by text/text ks))]
+    (and (= [:user :user-1 :user/a :user1 :userA :user_ :usera] in-order)
+         (= (vec (concat (for [k in-order] [e k]) (for [x in-order] [x :a]))) (read [:range :first :last]))
+         (= (mapv #(vector e %) in-order) (read [:range [e :user] [e]]))
+         (= [[e :user]] (read [:range [e] [e :user]]))
+         (= [[e :user-1] [e :user/a] [e :user1] [e :userA]] (read [:range [e :user-1] [e :userA]]))
+         (= [[:user :a] [:user-1 :a] [:user/a :a]] (read [:range [:user] [:user/a]]))
+         (= [[:user :a]] (read [:entity :user]))
+         (every? #(:ok (query/check {:asks % :asker owner :through [[(:lane lane) (second hand/part-a)]]}))
+                 [[:range [e :user] [e :user/a]] [:range [e :user] [e :user-1]] [:range [:user] [:user/a]] [:range [:user] [:user-1]]])
+         ;; a cell's text reads back as its place
+         (every? #(= % (rows/place-of-cell (rows/cell-text %))) (concat (for [k ks] [e k]) (for [x ks] [x x]))))))
+
 (defn s-the-words []
   (and (nil? (words/word :no-such-word nil))
        (= {:could-not :reach-the-store :threw "x"} (words/word :reach-the-store {:threw "x" :places {1 2} :could-not :nothing}))))
@@ -568,18 +609,27 @@
     #(with-redefs [softland.store.gate.stands/sees-item? (constantly true)] (s28-what-she-holds))]
    ["24. What is given to anyone reaches one who has not signed in; what is given to anyone signed in reaches only those who have." s-everyone
     #(with-redefs [sight/line-for (fn [have _] (softland.store.gate.join/view have))] (s-everyone))]
+   ["29. A permission narrowed to one exact act no longer shows its part, whatever it is narrowed to after that." s29-one-exact-act
+    #(with-redefs [seam/b-right (let [f @#'seam/b-right] (fn [r] (dissoc (f r) :exact)))] (s29-one-exact-act))]
    ["A read that stops at its bound on permissions says so, and does not say that she may not see; and one asker's many permissions do not make another's check dear." s-too-many-is-said
     #(with-redefs [sight/permissions-read 400] (with-redefs [seam/ceilings (assoc seam/ceilings :run-entries 1000)] (s-too-many-is-said)))]
    ["14. A fold of the index that throws refuses no act; the part is marked, and a read says so." s14-a-fold-that-throws
-    #(with-redefs [seam/stale-index (constantly [])] (s14-a-fold-that-throws))]
+    #(with-redefs [seam/stale-index (constantly [])] (s14-a-fold-that-throws))
+    ;; it breaks a fold for the whole process while it runs (H4m)
+    :alone]
    ["A query that is none is turned away with its word and never throws; and an answer's `:next` goes on to the end, no place twice." s-the-query
     #(with-redefs [answer/goes-on (fn [[_ a b] _] [:range a b])] (s-the-query))]
+   ["A range of a part gives every place between its ends and no other, in the order of places, where an id stands before every other whose text begins with its own (RH3 P1-2, H4m)." s-the-order-of-the-index
+    #(with-redefs [rows/cell-text (fn [[e k]] (text/text [e k]))] (s-the-order-of-the-index))]
    ["A word that is not declared is not made, and none carries a part of an answer." s-the-words
     #(with-redefs [words/carried (assoc words/carried :places "")] (s-the-words))]])
 
 (defn -main [& _]
-  (let [results (doall
-                 (pmap (fn [[text ok?]] (try [text (boolean (ok?)) nil] (catch Throwable t [text false t]))) sentences))
+  (let [run (fn [[text ok?]] (try [text (boolean (ok?)) nil] (catch Throwable t [text false t])))
+        ;; a sentence `:alone` alters what the others stand on while it runs: it
+        ;; runs after them, by itself
+        together (doall (pmap #(when-not (= :alone (get % 3)) (run %)) sentences))
+        results (mapv (fn [sentence got] (or got (run sentence))) sentences together)
         ;; the breaks one by one: each alters what the others stand on
         reds (doall (for [[_ _ red] sentences] (try (boolean (red)) (catch Throwable t (.getName (class t))))))
         ok (every? true? (mapv (fn [[text pass t] broken]

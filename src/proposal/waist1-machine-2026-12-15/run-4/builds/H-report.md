@@ -1052,3 +1052,407 @@ the second needs `gate/first_act`, which did not load before H3 either.
 
 With this, sentences 2 to 21 of the brief each have a proof that passes, and
 sentence 1 its two verdicts. Nothing here was started for real data.
+
+## H4a: judge, seam, voices, stands and red-first harness mend (17 December 2026)
+
+**Done.** The harness was made to fail on the store of `b19682b1` before any
+line of the store was changed. Every bug of `RH1` that the brief lists is
+fixed, and Sid's three calls of 17 December are in. On the machine's inputs the
+store and the Lean agree on 28,167 compared histories of eight seeds.
+
+Branch `path2/module`, from `b19682b1`. Kept output:
+`/mnt/data/projects/research/softland/path2-module/h4a/`.
+
+A session does not judge its own build: a fresh session of another model
+reads H4a (or H4a and H4b together) before act 1.
+
+### The harness, red first
+
+Build G's drawn histories held none of the shapes that `RH1` broke, so 0
+differences said nothing about them. `step_draw` now draws them, `step_conform`
+translates and compares them, and a run in which one of the shapes is not
+reached fails.
+
+| The store of `b19682b1`, seed 20261215, 10,000 acts | Histories that differ |
+|---|---|
+| the harness as H3 left it | 0 (it did not see them) |
+| the harness of step 1 (`before-red.txt`) | 134: 3 pairs, 104 in lanes, 27 in the base |
+| the harness as committed now (`red-final-harness-on-b19682b1.txt`) | 125: 3 pairs, 100 in lanes, 22 in the base |
+
+First differences of the last run by what the act does; one act can be in
+several rows.
+
+| The act | First differences | Doing nothing else of this list |
+|---|---|---|
+| stands on a permission narrowed to one exact act | 59 | 11 |
+| ... narrowed to another part than its own | 52 | 32 |
+| ... that one act narrowed more than once | 48 | 6 |
+| ... narrowed again after an exact act | 45 | 0 |
+| removes an owner and starts a mark beside it, closed lane | 7 | 7 |
+| the same, open lane | 4 | 4 |
+| names a voice that outlives its owner state | 7 | 7 |
+
+**The first harness was itself wrong in four places.** With the store fixed,
+two histories still differed for a fault of the drawing: a flaw that changed an
+act's sender left its item named from the old id. Seeds of 40,000 acts then found three kinds of history that
+only the two *forms* tell apart. They are counted as "not expressible" under a
+word each, over the eight seeds:
+
+- 13: a row under a lowered right with another right beside it. The machine's
+  row names the right it is written under; the store's does not (H1). Where the
+  machine *takes* such a row, it is still compared.
+- 6: a lane that two makers would make. The store's id of a lane holds its
+  maker (R2), so there they are two lanes.
+- 1: an act under an id that the machine holds for a thing the door refused.
+
+A reviewer should look at these three first: each takes histories out of the
+comparison (`row-beside-another-right?`, `lane-of-another-maker?`,
+`:refused-at-the-door` in `step_conform.clj`).
+
+### What was fixed
+
+| `RH1` | What was wrong | Now | Held by |
+|---|---|---|---|
+| 2 (4a, 4a-2, 4a-3) | the frame's fold dropped the one exact act of a narrowing, so any act passed | `seam/b-right` keeps it; `seam/narrower` and `stands/meet-rights` follow the machine's `Right.meet` | `seam-proof`, `stands-proof` |
+| 6 (4b) | of two narrowings in one act the last won | narrowings of one permission are folded in their order, from what was left before | `seam-proof` |
+| 7 (4c) | a narrowing to another part still left the first part | two parts have nothing in common: nothing is left, and nothing gives it back | `seam-proof`, `stands-proof` |
+| 8 (3d, 3d-2) | a removal by silence with an "I am here" beside it was taken, by the order of the two, and always in a closed lane | a removal starts one item of the whole act (`:starts-in-all`) | `seam-proof` |
+| 12 (4g) | where voices outlive their state, a voice was read by a seat in the state it was given under | it counts for the ownership it was given from, while the current state seats it. The store fills that only with an ownership of the sender's own that the act names | `voices-proof`, sentence 4 |
+| 13.2 (2c) | a thing with a broken rule and a value over 1 MiB got the rule's word, and was digested | the bound is the word, and no digest is made | `seam-proof` |
+
+`gate/sight.clj` needed no change: it reads the same folds. A sentence in
+`read-path-pure-proof` holds that someone narrowed to one exact act no longer
+sees the part. Build B's own proof had no case of a narrowing at all; it has
+ten now.
+
+### Sid's calls of 17 December
+
+- **Chains of lends: 16 in the code, 8 where the base's policy says none.**
+  Policy 10 takes 10 lends and refuses the eleventh; policy 16 and policy 17
+  both take 16 and refuse the seventeenth. An act that *sets* the policy to 17
+  is taken, and 16 is in force. I read "17 refused" as the seventeenth lend:
+  refusing the act that sets it would be a new rule. The Lean's is 8
+  (`Table.v3`, `maxChain := some 8`), so `as-the-lean` stays at 8.
+- **`:keep-base-signed-T?`.** An act of the base that ends a key or states the
+  owners anew is refused (`:code`) when the owners left with a live key weigh
+  less than T. Proved: the one owner's last key is refused; with two keys the
+  first end is taken and the second refused; of A, B, C at T 2, once C has
+  ended their key, A and B may not remove A and may remove C.
+- **`:live-way-counts-as-signed-in?`.** Right after a road (b) deploy, person 1
+  makes a lane, and so does person 3, who has no key and no record. Person 1
+  may not seat person 4, of whom the base holds nothing. Besides, the first
+  owner's key at deploy now records `[:came-in]`.
+
+Both rules are inputs of `join/deployed` and off in `as-the-lean`. With **one
+rule on** beside the machine's inputs, seed 20261215, 10,000 acts:
+
+| The rule | Histories that differ | First at an act the rule is about | At another act | Acts it is about that were answered as the Lean does |
+|---|---|---|---|---|
+| `:keep-base-signed-T?` | 35 | 35 | 0 | 0 |
+| `:live-way-counts-as-signed-in?` | 12 | 12 | 0 | 0 |
+
+What a rule is about is read by the harness itself, from the record before the
+act (`triggers`), and not by the store's own function.
+
+### Sentence 15, green
+
+| Seeds | Histories compared | Acts | Differences |
+|---|---|---|---|
+| 20261215, 10,000 acts | 1,304 | 11,069 | 0 |
+| 20261216 to 20261223, 40,000 acts each | 28,167 | 307,683 | 0 |
+
+Of 60,823 histories in the eight seeds 32,656 are not expressible in the
+store's form; most are build G's own draws, of kinds the store does not have.
+Shown red twice: the same harness on the old store (125), and the new store
+with a content digest that leaves out a row's value (7). All of it is in
+`sentence-15-green.txt`.
+
+### `RH1`'s scripts, run again unedited
+
+1f, 2c, 3d (both orders), 3d-2, 4a, 4a-2, 4a-3, 4b, 4c and 4g all give the
+right answer now (`rh1-rerun.txt`). The scripts print `BREAK` whatever the
+answer is, so read the answers.
+
+### Every proof
+
+| Proof | |
+|---|---|
+| act, door | 42 and 48 checks |
+| stands | 20 (19 before) |
+| voices | 17 of 17, 52 red copies (51 before) |
+| editions, allowed, intents, cover-fence | 19, 13, 4, 13 |
+| seam | 38 (27 before), each shown red |
+| read-path-pure | 16 (15 before), each shown red |
+| pins | passes, the pin written anew |
+| gates-proof, second-run-proof, weight-proof | 13 of 13, 4 of 4, 1 of 1, on the in-process cluster |
+| read-path-proof | 6 of 6, each shown red, on the in-process cluster |
+
+The heaviest act is decided in 0.86 s of the 3 s (0.85 s at H2).
+
+**Two sentences changed their text.** Sentence 16 of `seam-proof` said that
+someone who sent nothing into their own record may not make a lane. That is no
+longer so; it now says it of someone whom *another* seats. Sentence 4 of
+`voices-proof` names the ownership a voice says.
+
+**The pin of edition 1 was written anew**, from `c342a931…` to `94ce3d15…`. The
+whole move comes from the two sign-in changes: the fixture's persons 1 and 5
+make their lanes before the base holds a record of theirs, which was refused
+and is taken, and their later acts in those lanes follow. With the live-way
+rule off and the deploy key not recorded, the digest is `c342a931…` again, so
+no other change of this build touches an act of the fixture. That is also its
+limit: it holds no narrowing, no removal by silence and no chain of lends.
+
+### For H4b, or for Sid
+
+1. **An agent cannot speak with a voice that was lent to it.** The machine has
+   this (`voiceLent`); the join never passes `:voice-can-be-lent?`, and the
+   harness draws no such voice. The store refuses, so it errs to the safe side.
+2. **The base can still be locked between the first key and the first seat.**
+   Run: at deploy, the first key is taken, its end is taken, and a new first
+   key is then refused (`:backed`), from that person and from any other. The
+   rule as Sid gave it speaks of the owners and T, and there are none yet. Only
+   a base that holds nothing but a key is lost, by a deploy that ends what it
+   just set. Recommendation: refuse that end too, as a line of H4b, once Sid
+   has said so; it is a new rule, so it was not added here.
+3. **The pin's fixture** could hold a narrowing, a removal by silence and a
+   chain of lends before act 1; after that it may not be written again.
+4. Left for H4b as the brief says: the read path's additions, "layer" to
+   "part", and what RH2 and RH3 report.
+
+### `git diff --stat b19682b1..HEAD`
+
+At `e77e7d68`, before the commit that adds this section to this file.
+
+```
+ .../compare/src/softland/compare/conform/text.clj  |  46 +-
+ src-store/softland/store/gate/join.clj             |  88 +++-
+ src-store/softland/store/gate/join_forms.clj       |   9 +-
+ src-store/softland/store/gate/seam.clj             |  52 ++-
+ src-store/softland/store/gate/stands.clj           |  19 +-
+ src-store/softland/store/gate/voices.clj           |  19 +-
+ test-store/softland/store/editions/edition_1.edn   |   2 +-
+ test-store/softland/store/read_path_pure_proof.clj |  16 +
+ test-store/softland/store/seam_proof.clj           | 216 +++++++++-
+ test-store/softland/store/stands_proof.clj         |  35 +-
+ test-store/softland/store/step_conform.clj         | 472 +++++++++++++++++----
+ test-store/softland/store/step_draw.clj            | 245 +++++++++--
+ test-store/softland/store/voices_proof.clj         |  11 +-
+ 13 files changed, 1062 insertions(+), 168 deletions(-)
+```
+
+## H4m: the store's mend before act 1 (17 December 2026)
+
+**Built, with the cluster proofs owed.** The five things of
+`R5/H4m-store-mend-act-1.md`, each shown red on `1546126a` with the review's
+own case, then green, each held by a sentence of a proof that is shown red.
+Every proof that needs Clojure alone passes but one sentence with a time limit,
+which this machine cannot measure. Nothing that needs a cluster or the Lean's
+program was run.
+
+Run in a cloud clone while Sid's machine was off (`R5/CLOUD.md`). Step 0: the
+clone was at `85356a1` (`main`); the build branches from `1546126a`
+(`path2/module`). `java` 21 runs. `clojure` was not there: github.com refused
+its installer (403), so the same tarball came from download.clojure.org, its
+SHA-256 checked, installed under the home folder. `lake` was not there, and
+github.com refused `elan`: `step-conform` is not run.
+
+Branch `claude/sweet-newton-ai4ieo`, from `1546126a`, in the clone's root.
+That is the branch this session was given; the session can push no other, so
+it is not `cloud/h4m-…`. Kept output, with the scripts that made it:
+`R5/reviews/h4m/` on this branch.
+
+A session does not judge its own build: a fresh session of another model reads
+H4m before act 1.
+
+### The five
+
+| # | From | What was wrong | Now | Held by |
+|---|---|---|---|---|
+| 1 | RH2 4 | the door let in a keyword of 65,536 characters; Rama's writer throws from 32,768 bytes | a keyword in a value is held to `keyword-bytes`, 1,024 bytes of the UTF-8 of its printed text (colon, namespace, slash, name); the door says it could not fit the ceilings and names `:keyword-bytes` (it named `:token-text`), the gate's check says `:number-or-keyword-too-long`, as before; no caller's code names the old one | `door-proof`, a new sentence |
+| 2 | RH2 1, RH3 P0-1 | the index's reads were counted with the judge's, so an act at the ceiling was refused for what only the index needs | the index is worked out once the verdict's writes have all their reads, and its reads are counted apart, against `:index-rounds` 32 and `:index-reads` 8,192; past them, or if its fold throws, its parts are stale and the act is taken | `seam-proof`, two sentences |
+| 3 | RH2 10 | an edition's copies and a read with no number threw past the seam | the copies are made under the guard before the act is settled; a read must be a vector of the judge's shapes whose number, where it has one, is a whole number a long holds; the third place: the judge's answer is checked for its form | `seam-proof`, three sentences |
+| 4 | Sid's call of 17 December | the door's read had no sign-in ways | `door-read` gives `:ways`, the live ways at its base point, in the order added, each `{:id :word}` | `seam-proof`, one sentence; `gates-proof`, one (owed) |
+| 5 | RH3 P1-2 | the index put `[e :user]` after `[e :user-1]`: its `]` stands after `-`, `/`, the digits and the capitals | each id in a cell's text is ended by a space, `[e :user ]`, so an id comes before every other that begins with its text | `read-path-pure-proof`, one sentence |
+
+### The reds, and the same cases green
+
+`red-1546126a.txt` and `green-2b48b563.txt`, made by `h4m_reds.clj`. It runs
+RH2's functions from its script unedited (`rh2_pure_attack.clj`, a copy), RH3's
+attacks 1 and 6 cut from its script unedited (`rh3_cases.clj`), and H4m's own
+probes beside them, each marked. In the red file the letter `あ` shows as `?`:
+that run did not write UTF-8. RH3's script prints its labels ("OMITS …",
+"INCLUDES …") whatever it finds: read the keys.
+
+| Case | On `1546126a` | Now |
+|---|---|---|
+| RH2 10d, a keyword of 25,000 `あ` (75,000 bytes) | the door appends it | turned away, `:keyword-bytes` |
+| 32,767 and 32,768 letters; 1,024 letters; 342 `あ` | appended | turned away |
+| 1,023 letters; 341 `あ` (1,024 bytes with the colon) | appended | appended |
+| RH2 P1, 340 chains of 7 and 6 single stands-on | refused at 8,188 reads; taken at 8,192 with no index | taken at 8,192, the same with no index |
+| RH3 attack 1, at a ceiling of 16 | refused with the index, taken without | taken both ways |
+| RH3 attack 1, at 8,192 | k = 908 with 6 rows: refused with the index | no such act found |
+| RH2 P4, copies that throw | thrown out of `seam/step` | refused, `:the-judge-threw` |
+| RH2 P4b, `[:first k nil]` | NullPointerException out of the seam | refused, `:reads-over-a-ceiling` |
+| RH2 P4b, `[:at-or-below k nil]`, as the module makes its address | NullPointerException in `keys/address` (memory alone forgave it) | refused |
+| H4m: `[:last k "2"]`, `[:at-or-below k 1e30]`, a read that is no vector | thrown out of the seam | refused |
+| H4m: the judge's notes no map; its effects a vector | thrown out of the seam | refused, `:the-judge-threw` |
+| H4m: the judge answers a vector | `[:judged nil]` kept in the line | refused, `:the-judge-threw` |
+| RH3 attack 6, the order of keys | `:user-1 :user/a :user1 :userA :user :user_ :usera` | `:user :user-1 :user/a :user1 :userA :user_ :usera` |
+| RH3 attack 6, `[:range [:e :user] [:e :user/a]]` | turned away, ends out of order | taken |
+| RH3 attack 6, `[:range [:e :user] [:e]]` | 3 keys | all 7 |
+| RH3 attack 6, `[:range [:e] [:e :user]]` | 5 keys | `:user` alone |
+
+Item 4 has no review case. Its sentence on the seam of `7ef135f7`, before the
+fold kept the words: false (`red-item-4.txt`). `door-proof` with item 1's two
+files as they were: 44 passed, 5 failed, the sentence with 250 ms among them
+(`door-proof-red.txt`). Each new
+sentence is also shown red in its proof by a `with-redefs` of the one function
+that holds it.
+
+### Every proof, at `2b48b563`
+
+`proofs-at-2b48b563/`, made by `run-proofs.sh`.
+
+| Proof | |
+|---|---|
+| act | 42 checks |
+| door | 48 of 49: the one that fails is the door's whole step under 250 ms, which this machine cannot measure (`R5/CLOUD.md`: no claim about time) |
+| allowed, cover-fence, editions, intents | 13, 13, 19, 4 |
+| stands, voices | 20, 17 (52 red copies) |
+| seam | 44 (38 before), each shown red |
+| read-path-pure | 17 (16 before), each shown red; three runs in a row |
+| pins | passes, the pin written anew twice (below) |
+| step-conform | not run: no `lake`, github.com refused |
+| gates, second-run, weight, read-path | not run: cloud. Owed |
+
+**The pin of edition 1 moved twice, and nothing else moved it.** Item 4's new
+entry: with `[:policy [:ways-with-words]]` and its copies taken out of every
+table, the fixture gives the pin as it was, `94ce3d15…` (`pin-item-4.txt`,
+`pin_check.clj`). Item 5's cell text: with the old text the fixture gives
+`dcbee26a…`, the pin after item 4 (`pin-item-5.txt`). So no answer of the
+fixture moved, and no table but those two. It is now `c277a34b…`.
+
+### The keyword, and what Rama's writer bounds
+
+Rama 1.6.0 writes a record with Nippy 3.2.0. `h4m_writer_bounds.clj` froze and
+thawed each kind of value the door lets in, at the door's own bounds
+(`writer-bounds.txt`):
+
+| Kind | At the door's bound | Rama's writer |
+|---|---|---|
+| keyword | 32,768 bytes of namespace, slash and name | throws `Keyword too long`: its count is 16 bits |
+| string | 1 MiB of 4-byte letters; 24 MiB | writes it |
+| whole number | 256 bits; 217,706 bits | writes it |
+| decimal | 256 bits, scale at both ends of an int | writes it |
+| double, long, uuid, nil, true, false | the extremes | writes it |
+| vector, set, map | 65,536 parts; 65,535; 32,767 entries | writes it |
+| depth | 260 deep, on the main thread | writes it |
+
+Only the keyword has a bound of the writer that the door did not hold. Not
+probed, and owed: Rama's own framing of an append with the heaviest thing the
+door lets in, and the depth on a task's own thread.
+
+### Every change beyond the page
+
+1. **Item 1.** The door's ceiling `:token-text` (65,536 characters) is now
+   `:keyword-bytes`, and counts bytes. `declaration/max-token-text` keeps
+   65,536 as its own number: it bounds the text of a number, which the reader
+   needs, and the callers' wire reads it. `weight-proof`'s case is now a
+   keyword of 1,025 bytes (a cluster proof, not run).
+2. **Item 2.** Two new numbers of the seam, `:index-rounds` and
+   `:index-reads`, the same as the act's. The notes of an outcome give
+   `:index-reads`. The red of "the rounds stop at the ceiling" was a whole map
+   of the seam's numbers; it now raises the two it is about and keeps the
+   others, the new ones among them.
+3. **Item 3.** Copies that throw, and an answer of no form, refuse with
+   `:why :the-judge-threw`, not RH2's `:a-fold-threw`: the copies are the
+   edition's step, as `:needs` is, and a fold is the code's. An answer of no
+   form gives `:threw "clojure.lang.ExceptionInfo"`. What an edition may ask is
+   narrower than before in two ways edition 1 never uses: a read written as a
+   list is refused (it worked), and a number that is no whole number (1.5) is
+   refused where memory read it.
+4. **Item 4.** The base keeps the ways in the door's form as one entry,
+   `[:policy [:ways-with-words]]`, beside `[:ways]`, which the judge reads by
+   id. Both are written by the one fold from the same lists, and copied to
+   every task at each point, so the door's read costs one seek more, not one
+   per way. When the base has no way, `:ways` is `[]`. A copy of the base made
+   before H4m holds no such entry and gives `[]`: such a store is made again
+   from its depots. A sentence was added to `gates-proof` for the read on a
+   task one point behind (owed).
+5. **Item 5.** A note at `rows/cell-text` says what a store that already holds
+   rows must do (below).
+6. **`160154ea` does not load**: the note of item 5 left a docstring open.
+   `2b48b563` closes it. The proofs were run at `2b48b563`.
+7. **`read-path-pure-proof` ran one global break beside its other
+   sentences.** `s14-a-fold-that-throws` redefines `rows/row` for the whole
+   process while it runs, and `-main` ran every sentence in `pmap` beside it.
+   Any sentence that stepped a gate meanwhile had its index marked stale and
+   failed: 2 of 4 runs here. Shown directly: `s-as-the-reference` is false
+   beside it and true alone (`race.txt`). Since H3. Its sentence is marked
+   `:alone` and runs after the others. This mends no finding of the cut; it
+   makes "every proof passes" checkable. Sid can turn it back.
+
+### A store that already holds rows
+
+The index is made again from the depots (law 4), so its keys may change, and
+they do: a row under the old text `[e k] 0…` lies outside every range a read
+now asks, so an old index is not read wrong, it is not read at all. Rama does
+not make a table again when a module is updated. So a store that holds rows is
+deployed afresh with its depots' records sent again in their order (the second
+run of law 4), or, being a rehearsal, dropped. No store keeps acts for good
+yet. The same holds for item 4's entry in a copy of the base. And for item 1:
+a thing with a keyword between 1,025 and 32,767 bytes that a store appended
+before H4m stays in its depot, and a second run judges it with the check of
+H4m, which refuses it where it was taken.
+
+### Owed on Sid's machine
+
+- `gates-proof`, with its new sentence on `:ways`; `second-run-proof`;
+  `weight-proof`, with its keyword of 1,025 bytes; `read-path-proof`, which
+  reads the new keys of the index.
+- Sentence 20's two times, and `door-proof`'s sentence with 250 ms.
+- One act at each of the door's ceilings sent through a cluster, a keyword of
+  1,024 bytes among them, and the heaviest thing the door lets in through
+  Rama's append.
+- `step-conform` at 0 differences on the machine's inputs.
+
+### What comes to Sid
+
+1. **The keyword's number: 1,024 bytes.** A session's number, shown to you and
+   not typed by you; `door-ceilings/keyword-bytes`, one place. Anything under
+   32,768 is writable. Every keyword the door takes as an id (256 characters,
+   so at most 766 bytes) fits under 1,024.
+2. **Rama's writer has no other bound the door does not hold**, by Nippy
+   alone. Its framing of an append and the depth on a task's thread are owed.
+3. **Found, not among the five, and sorted by the cut's tests:**
+   - The other half of RH2 1: the verdict's own writes still count against
+     the act's ceiling. RH2's case, 310 chains of 7 and 1,024 rows, is judged
+     taken at 7,450 reads and refused when its writes would pass 8,192. Not
+     the index, and it needs hundreds of lends: "later" by "what does not
+     count". Not mended.
+   - What an edition puts is written as it is given: a value Rama's writer
+     cannot write, a function say, would throw at the write. An edition is
+     the code's own, and no person reaches it. Later, if ever.
+4. **For the reviewer, first:** `an-answer` and `read-over?` in
+   `gate/seam.clj` (what they let through), the `:why` of item 3,
+   `[:policy [:ways-with-words]]` as a second entry, and the `:alone` mark in
+   `read-path-pure-proof`.
+
+### `git diff --stat 1546126a..2b48b563`
+
+```
+ src-store/softland/store/door/ceilings.clj         |  53 +++++--
+ src-store/softland/store/door/declaration.clj      |   9 +-
+ src-store/softland/store/gate/seam.clj             | 174 ++++++++++++++++-----
+ src-store/softland/store/module/door_reads.clj     |  17 +-
+ src-store/softland/store/read_path/query.clj       |   7 +-
+ src-store/softland/store/record/keys.clj           |   5 +-
+ src-store/softland/store/record/rows.clj           |  25 ++-
+ test-store/softland/store/door_proof.clj           |  32 +++-
+ test-store/softland/store/editions/edition_1.edn   |   2 +-
+ test-store/softland/store/gates_proof.clj          |  13 +-
+ test-store/softland/store/read_path_pure_proof.clj |  40 ++++-
+ test-store/softland/store/seam_proof.clj           | 131 +++++++++++++++-
+ test-store/softland/store/weight_proof.clj         |  11 +-
+ 13 files changed, 426 insertions(+), 93 deletions(-)
+```

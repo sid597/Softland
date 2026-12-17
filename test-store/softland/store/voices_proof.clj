@@ -249,6 +249,13 @@
          ;; a voice of a party who is no owner in the state it was given under
          (= #{:oa} (v/backers opts (with-items J1 (vi :v1 ana :s1 x) (vi :v2 dee :s0 x)) c))
          (= #{:oa :od} (v/backers opts (with-items J1 (vi :v1 ana :s1 x) (vi :v2 dee :s1 x)) c))
+         ;; a voice that says the ownership it was given from counts for it while
+         ;; the current state seats it, whatever state it was given under; where
+         ;; a voice dies with its state, it is dead all the same
+         (= #{:oa :od} (v/backers opts (with-items J1 (vi :v1 ana :s1 x) (assoc (vi :v2 dee :s0 x) :src :od)) c))
+         (= #{:oa} (v/backers opts (with-items J1 (vi :v1 ana :s1 x) (assoc (vi :v2 dee :s1 x) :src :no-seat)) c))
+         (= #{:oa} (v/backers (assoc opts :voice-dies-with-its-state? true)
+                              (with-items J1 (vi :v1 ana :s1 x) (assoc (vi :v2 dee :s0 x) :src :od)) c))
          ;; a second voice of the same owner
          (= #{:oa} (v/backers opts (with-items J1 (vi :v1 ana :s1 x) (vi :v2 ana :s1 x)) c))
          (false? (v/backed? opts (with-items J1 (vi :v1 ana :s1 x) (vi :v2 ana :s1 x)) x))
@@ -803,11 +810,13 @@
   (sentence 3 "An act that takes T is backed exactly when the owners whose live voices name its content reach T, each owner counted once."
             check-3
             [["each owner counted once" {#'v/backers (backers-copy (assoc all-rules :once? false))}]])
-  (sentence 4 "A voice for other content, a voice of a party who is no owner in the state it was given under, and a second voice of the same owner each add nothing; a voice that names an owner state other than the current one is kept when it arrives (law 53), one that names no owner state is refused, and one that names no ownership of her own that the current owner state seats is refused (laws 53, 59)."
+  (sentence 4 "A voice for other content, a voice of a party who is no owner in the state it was given under, and a second voice of the same owner each add nothing; a voice that says the ownership it was given from counts for that one, exactly while the current owner state seats it; a voice that names an owner state other than the current one is kept when it arrives (law 53), one that names no owner state is refused, and one that names no ownership of her own that the current owner state seats is refused (laws 53, 59)."
             check-4
             [["the voice names this content" {#'v/backers (backers-copy (assoc all-rules :same-content? false))}]
              ["an owner in the state it was given under" {#'v/backers (backers-copy (assoc all-rules :under-its-own-state? false))}]
              ["each owner counted once" {#'v/backers (backers-copy (assoc all-rules :once? false))}]
+             ["the ownership a voice says it was given from"
+              {#'v/speaks-for (let [f v/speaks-for] (fn [opts judged c voice] (f opts judged c (dissoc voice :src))))}]
              ["the check of the state a voice names on arrival" (dropping #'v/voice-checks :names-no-owner-state)]
              ["a voice stands on an ownership of hers that it names (act 1, voice on nothing)"
               (with-the-check #'v/voice-checks :not-an-owner voice-read-from-the-state-it-is-given-under)]])

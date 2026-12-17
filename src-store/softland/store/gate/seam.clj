@@ -39,15 +39,19 @@
        is at hand, each read it misses is made, and it is run again. So no
        edition has to know what a fold needs.
     7. the index, which only reads look at: `index-writes` for a taken act,
-       worked out apart from the verdict's writes, so that one that throws
-       refuses nothing (law 14); and for a refused act the two entries by
-       which it is found again (law 40).
+       worked out once the verdict's writes have all their reads, with reads
+       of its own counted apart, so that one that throws or reads too much
+       marks its parts stale and refuses nothing (law 14); and for a refused
+       act the two entries by which it is found again (law 40).
 
   An edition or a fold that throws on an act refuses it in the code's name
   (`:why`): the throw depends on the act and the tables alone, so a second
   run gives it again, and a throw in a gate's event would end its worker, at
   each start anew. An error of the machine's own (`VirtualMachineError`) is
-  let through.
+  let through. So is held what an edition gives the frame: a read of no form
+  (`read-over?`) is refused before any read is made of it, an answer of the
+  judge of no form (`an-answer`) is one that throws, and an edition's copies
+  are made under the same guard before the act is settled.
 
   An edition is a value:
 
@@ -90,8 +94,12 @@
   (the sign-in ways; one person's live keys; the live records of one agent;
   one holder's rights to make lanes). Each is one value, written whole on
   every task when it changes, so without a bound one person could make each
-  of her acts in the base dearer than the one before."
-  {:rounds 32 :reads 8192 :run-entries 256 :policy-list 256})
+  of her acts in the base dearer than the one before.
+
+  `:index-rounds` and `:index-reads`, new with H4m: what the index of a
+  taken act may read beside the act's own reads (law 14), the same numbers
+  as the act's. Past them its parts are stale, and the act is taken."
+  {:rounds 32 :reads 8192 :run-entries 256 :policy-list 256 :index-rounds 32 :index-reads 8192})
 
 (def kept-weight
   "The heaviest refused act that a gate keeps beside its row, in the bytes
@@ -116,10 +124,16 @@
 (def ^:private shapes-of-a-read #{:entry :at-or-below :first :last :base})
 
 (defn- read-over?
-  "A read of no shape, or of more of a run than the ceiling."
-  [[shape _ n]]
-  (or (not (shapes-of-a-read shape))
-      (and (#{:first :last} shape) (not (<= 0 (long n) (long (:run-entries ceilings)))))))
+  "A read of no shape, or of more of a run than the ceiling. A read is a
+  vector, and the number of a read of a run is a whole number that a long
+  holds: a gate's tables are read by a long (`softland.store.record.keys`),
+  and anything else would throw there, past the seam (RH2 10)."
+  [rd]
+  (or (not (vector? rd))
+      (let [[shape _ n] rd]
+        (or (not (shapes-of-a-read shape))
+            (and (#{:at-or-below :first :last} shape) (not (and (integer? n) (<= Long/MIN_VALUE n Long/MAX_VALUE))))
+            (and (#{:first :last} shape) (not (<= 0 (long n) (long (:run-entries ceilings)))))))))
 
 ;; ------------------------------------------------------------- the point
 
@@ -153,15 +167,26 @@
       {:root (:holder it) :depth 0})))
 
 (defn- b-right
-  "A right in the form B reads a narrowing's: see, write, a set to give."
+  "A right in the form B reads a narrowing's: its part, the one exact act it
+  covers where it covers one (law 29), see, write, a set to give."
   [r]
-  {:part (:part r) :see (boolean (:see r)) :write (boolean (:write r))
-   :give (if (:give r) #{:see :write :give} #{})})
+  (cond-> {:part (:part r) :see (boolean (:see r)) :write (boolean (:write r))
+           :give (if (:give r) #{:see :write :give} #{})}
+    (:exact r) (assoc :exact (:exact r))))
 
 (defn- narrower
-  "What two narrowings of one permission leave: what both do (law 26)."
+  "What is left of the right `r1` once it is narrowed to `r2` (laws 25, 26;
+  the machine's `Right.meet`): the narrower of the two covers, and each right
+  that both have. Two covers that do not meet, two parts or two exact acts,
+  leave the cover of `r1` with no right, and no narrowing after it gives one
+  back."
   [r1 r2]
-  (merge-with (fn [x y] (if (set? x) (set/intersection x y) (and x y))) r1 r2))
+  (let [[one two] [(:exact r1) (:exact r2)]]
+    (if (or (not= (:part r1) (:part r2)) (and one two (not= one two)))
+      (assoc r1 :see false :write false :give #{})
+      (cond-> {:part (:part r1) :see (and (:see r1) (:see r2)) :write (and (:write r1) (:write r2))
+               :give (set/intersection (:give r1) (:give r2))}
+        (or one two) (assoc :exact (or one two))))))
 
 (defn- num-of [it] (let [[pk [k n]] (:payload it)] (when (and (= :body pk) (= :num k)) n)))
 
@@ -209,7 +234,8 @@
 
 (defn policy-writes
   "The base's policy as entries by piece, from what a taken act of the
-  base started and ended: the live sign-in ways; the latest of each number,
+  base started and ended: the live sign-in ways, in the order they were
+  added, and the word of each; the latest of each number,
   those the door paces by among them (laws 49, 55, 58); each person's live
   keys; whose each agent is, by each live record of it,
   `[person id]`, the first first; the rights to make lanes, each `[holder
@@ -220,10 +246,16 @@
         gone (keep #(get have [:entry [:started %]]) ends)
         of-kind (fn [k xs] (filter #(= k (:kind %)) xs))
         ways (when (or (seq (of-kind :signinway started)) (seq (of-kind :signinway gone)))
-               [[:entry lane [:policy [:ways]]
-                 ;; a way is named by its item's id: the sign-in's `:verifier`
-                 (vec (distinct (concat (remove (set (map :id (of-kind :signinway gone))) (old [:ways]))
-                                        (map :id (of-kind :signinway started)))))]])
+               (let [ended (set (map :id (of-kind :signinway gone)))
+                     ;; a way is named by its item's id: the sign-in's `:verifier`
+                     live (vec (distinct (concat (remove ended (old [:ways])) (map :id (of-kind :signinway started)))))
+                     words (into (into {} (map (juxt :id :word)) (old [:ways-with-words]))
+                                 (map (fn [it] [(:id it) (num-of it)])) (of-kind :signinway started))]
+                 [[:entry lane [:policy [:ways]] live]
+                  ;; the same ways in the form the door's read gives them, each with
+                  ;; the word its piece was given (`softland.store.module.door-reads`):
+                  ;; one entry, so that the read costs one seek more and not two
+                  [:entry lane [:policy [:ways-with-words]] (mapv (fn [id] {:id id :word (get words id)}) live)]]))
         latest (for [[kind k] [[:lendmax [:maxlends]] [:cap [:cap]] [:lanespace [:pace]] [:doordistances [:distances]]]
                      it (take-last 1 (of-kind kind started))]
                  [:entry lane [:policy k] (num-of it)])
@@ -424,19 +456,24 @@
       (for [pl (distinct (map :place (rows-into-parts started)))] [:entry lane [:count pl] (at-of have pl)])
       (count-writes lane position effects have)
       (clock-writes lane position effects have)
-      ;; a permission's narrowings, as the right that is left (law 26)
-      (for [it started :when (= :narrowing (:kind it))
-            :let [prev (get have [:entry [:narrowed (:src it)]])
-                  r (second (second (:payload it)))]]
-        [:entry lane [:narrowed (:src it)]
+      ;; a permission's narrowings, as the right that is left (law 26): each
+      ;; narrows what those before it left, the first what the permission says,
+      ;; and those of one act go in their order
+      (for [[of its] (group-by :src (filter #(= :narrowing (:kind %)) started))
+            :let [from (or (:right (get have [:entry [:narrowed of]]))
+                           (some-> (right-in (get have [:entry [:started of]])) b-right))
+                  it (last its)]]
+        [:entry lane [:narrowed of]
          {:id (:id it) :holder (:holder it) :place (:place it)
-          :right (if prev (narrower (:right prev) (b-right r)) (b-right r))}])
+          :right (reduce narrower (concat (when from [from]) (map (comp b-right right-in) its)))}])
       (cell-writes lane started have)
       ;; the base's policy, by its pieces (the base's gate only)
       (when (:base? effects) (policy-writes lane started ends have))
       ;; who has signed in, by the base's own record (laws 16, 30): a taken act
-      ;; of hers in her own record, through a way that lives
-      (when (and (:base? effects) (= [:rec sender] place-of-act) (some? way) (not= :deploy way))
+      ;; of hers in her own record, through a way that lives; or at deploy, when
+      ;; no way lives yet, the key of the base's first owner there
+      (when (and (:base? effects) (= [:rec sender] place-of-act) (some? way)
+                 (or (not= :deploy way) (some #(= :key (:kind %)) started)))
         (when (nil? (get have [:entry [:policy [:came-in sender]]])) [[:entry lane [:policy [:came-in sender]] true]]))))))
 
 (defn index-writes
@@ -503,8 +540,10 @@
   "Brief A's check of what arrived, with the rules of its form told apart
   from the form: `{:stray word}`, `{:refuse word}`, or `{:ok arrived :broken
   words}`. The stray test, the ceilings, the form and the bounds on its
-  values hold first, as A's check holds them; only an act that passes them
-  all comes out with its broken rules."
+  values hold first; only an act that passes them all comes out with its
+  broken rules. A's check asks the rules before the bounds on the values, so
+  of an act that breaks both it says the rule. Here the bound is the word:
+  it is what tells `refused-unheld` to make no digest of the thing."
   [thing]
   (let [checked (declaration/check thing)]
     (if-not (contains? (set (map second act/rules)) (:refuse checked))
@@ -513,8 +552,8 @@
             (let [[verdict got] (act/as-shape declaration/shapes :arrived thing)
                   broken (when (not= :no verdict) (broken-rules got))]
               (when (seq broken)
-                (when-let [arrived (:ok (#'declaration/with-texts got))]
-                  {:ok arrived :broken broken})))
+                (let [texted (#'declaration/with-texts got)]
+                  (cond-> texted (:ok texted) (assoc :broken broken)))))
             (catch Throwable _ nil))
           checked))))
 
@@ -623,9 +662,27 @@
 (defn- code-refuses [why]
   {:verdict [:refused :code] :effects {:starts [] :ends []} :notes why})
 
-(defn- over-a-ceiling? [{:keys [rounds asked]} wanted]
-  (or (<= (long (:rounds ceilings)) (long rounds))
-      (< (long (:reads ceilings)) (+ (long asked) (count wanted)))
+(defn- an-answer
+  "The judge's answer, when it has the form the frame reads: a map whose
+  verdict is `:taken` or `[:refused word]`, whose effects and notes are maps
+  or nil. Any other throws, under the guard: an answer of no form is the
+  judge's failing as a throw is, and the frame would otherwise throw on it
+  past the seam, or keep a verdict that is none."
+  [judged]
+  (let [{:keys [verdict effects notes]} (when (map? judged) judged)]
+    (if (and (map? judged)
+             (or (= :taken verdict) (and (vector? verdict) (= 2 (count verdict)) (= :refused (first verdict)) (keyword? (second verdict))))
+             (or (nil? effects) (map? effects))
+             (or (nil? notes) (map? notes)))
+      judged
+      (throw (ex-info "an answer of the judge of no form" {})))))
+
+(defn- over-a-ceiling?
+  "Whether `wanted`, after what was spent, passes the ceilings of `rounds`
+  and `reads` (keys of `ceilings`), or holds a read that passes its own."
+  [{:keys [rounds asked]} wanted [most-rounds most-reads]]
+  (or (<= (long (get ceilings most-rounds)) (long rounds))
+      (< (long (get ceilings most-reads)) (+ (long asked) (count wanted)))
       (some read-over? wanted)))
 
 (defn- standing-of-hers?
@@ -636,13 +693,28 @@
                             (and it (= (get-in ctx [:act :who]) (:holder it)) (nil? (get have [:entry [:ended id]])))))
                  (get-in ctx [:act :stands-on]))))
 
+(defn- point-made?
+  "A taken act of the base that makes a point: the frame copies it to every
+  task, with the edition's copies."
+  [{:keys [base? judged]}]
+  (boolean (and (= :taken (:verdict judged)) base? (:adds-a-point? (:effects judged)))))
+
+(defn- edition-copies
+  "What the edition copies to every task of an act that makes a point, as
+  `[k v]` pairs, or `{::threw class}`: made under the guard, before the act
+  is settled, so that a throw refuses it (RH2 10)."
+  [{:keys [edition ctx have judged] :as state}]
+  (if (and (point-made? state) (:copies edition))
+    (guarded #(mapv (fn [[k v]] [k v]) ((:copies edition) ctx have (:effects judged))))
+    []))
+
 (defn- settled
   "The outcome of a judged act: the record's rows, and for a taken act the
   code's."
-  [{:keys [ctx lane base? checked reached judged have thing weighed edition base-now rounds asked] :as state} code]
+  [{:keys [ctx lane checked reached judged thing weighed base-now rounds asked copied] :as state} code]
   (let [arrived (:ok checked)
         {:keys [act-id place who]} arrived
-        {:keys [verdict effects notes counted-to]} judged
+        {:keys [verdict notes counted-to]} judged
         {:keys [point position]} ctx
         taken? (= :taken verdict)
         broken (:broken ctx)
@@ -651,8 +723,8 @@
         not-kept (when-not taken? (cond (keyword? weight) weight (< bound (long weight)) :too-heavy))
         ;; what a reader of the refusal is told beside the word
         why (select-keys notes [:why :threw :limit])
-        point-made? (and taken? base? (:adds-a-point? effects))
-        new-point (when point-made? (inc (long base-now)))
+        makes-a-point? (point-made? state)
+        new-point (when makes-a-point? (inc (long base-now)))
         door-time (get arrived declaration/time-part)]
     (done state
           {:answer [:judged verdict]
@@ -664,17 +736,16 @@
                      (into (when-not not-kept [[:things lane position thing]]))
                      (conj [:ids lane act-id (merge {:digest hex :verdict verdict :position position :place place :point point :time door-time} why)])
                      (into (when taken? [[:entry lane [:reached place] (later-of (or reached {}) point)]]))
-                     (into (when point-made? [[:entry lane [:points] new-point]]))
+                     (into (when makes-a-point? [[:entry lane [:points] new-point]]))
                      (into (when-not taken? (refused-index lane position who act-id)))
                      (into code))
-           :copies (if-not point-made?
+           :copies (if-not makes-a-point?
                      []
                      (-> [[:copy :point new-point {:position position :door-time door-time}]]
                          (into (for [[t _ k v] code :when (and (= :entry t) (vector? k) (= :policy (first k)))]
                                  [:copy (second k) new-point v]))
-                         (into (when (:copies edition)
-                                 (for [[k v] ((:copies edition) ctx have effects)] [:copy k new-point v])))))
-           :notes (assoc (dissoc notes :have) :reads asked :rounds rounds)})))
+                         (into (for [[k v] copied] [:copy k new-point v]))))
+           :notes (assoc (dissoc notes :have) :reads asked :rounds rounds :index-reads (:index-asked state 0))})))
 
 (defn- verdict-in
   "The edition has answered. Whatever it answers, an act that breaks a rule
@@ -693,8 +764,8 @@
   (let [wanted (guarded #(vec (remove (fn [rd] (contains? have rd)) (distinct ((:needs edition) ctx have)))))]
     (cond
       (threw? wanted) (verdict-in state wanted)
-      (empty? wanted) (verdict-in state (guarded #((:judge edition) ctx have)))
-      (over-a-ceiling? state wanted) (verdict-in state (code-refuses {:why :reads-over-a-ceiling}))
+      (empty? wanted) (verdict-in state (guarded #(an-answer ((:judge edition) ctx have))))
+      (over-a-ceiling? state wanted [:rounds :reads]) (verdict-in state (code-refuses {:why :reads-over-a-ceiling}))
       :else (want state :judge wanted))))
 
 (defn- over-long-list?
@@ -702,21 +773,54 @@
   [[table _ k v]]
   (and (= :entry table) (vector? k) (= :policy (first k)) (coll? v) (< (long (:policy-list ceilings)) (count v))))
 
-(defn- next-fold [{:keys [ctx lane base? judged have] :as state}]
-  (let [{:keys [act point position]} ctx
-        effects (assoc (:effects judged) :place-of-act (get-in judged [:notes :place-of-act]) :base? base?
-                       :sender (:who act) :way (get-in act [:signed-in :verifier]) :door-time (get act declaration/time-part))
-        got (guarded #(folded writes lane position point effects have))
+(defn- folds-of
+  "The effects as the folds take them: the edition's, and what the frame
+  adds of the act."
+  [{:keys [ctx base? judged]}]
+  (let [{:keys [act]} ctx]
+    (assoc (:effects judged) :place-of-act (get-in judged [:notes :place-of-act]) :base? base?
+           :sender (:who act) :way (get-in act [:signed-in :verifier]) :door-time (get act declaration/time-part))))
+
+(defn- index-spent
+  "What the index of an act has read, apart from the act's own reads."
+  [state]
+  {:rounds (:index-rounds state 0) :asked (:index-asked state 0)})
+
+(defn- next-index
+  "The index of a taken act, once the verdict's writes are whole (law 14).
+  Nothing of the index is read before the verdict has all its reads, so it
+  can neither make the verdict dearer nor, by a read it made first, cheaper;
+  and its own reads count against `ceilings` apart from the act's
+  (`index-spent`, `:index-rounds`, `:index-reads`). A fold that throws, or that would read
+  past them, marks the parts of the act's rows stale, and the act is taken
+  all the same."
+  [{:keys [ctx lane have verdict-puts] :as state}]
+  (let [{:keys [point position]} ctx
+        effects (folds-of state)
         indexed (guarded #(folded index-writes lane position point effects have))
-        [index wants] (if (threw? indexed) [(stale-index lane (:starts effects)) nil] indexed)
-        [puts missing] (when-not (threw? got) [(into (first got) index) (vec (distinct (concat (second got) wants)))])
+        stale #(settled state (into verdict-puts (stale-index lane (:starts effects))))]
+    (cond
+      (threw? indexed) (stale)
+      (empty? (second indexed)) (settled state (into verdict-puts (first indexed)))
+      (over-a-ceiling? (index-spent state) (second indexed) [:index-rounds :index-reads]) (stale)
+      :else (want state :index (second indexed)))))
+
+(defn- next-fold
+  "The verdict's writes of a taken act. Their reads are the act's, counted
+  with the judge's against `ceilings`."
+  [{:keys [ctx lane have] :as state}]
+  (let [{:keys [point position]} ctx
+        got (guarded #(folded writes lane position point (folds-of state) have))
         refuse (fn [why] (settled (update state :judged merge (code-refuses why)) nil))]
     (cond
       (threw? got) (refuse {:why :a-fold-threw :threw (::threw got)})
-      (and (empty? missing) (some over-long-list? puts)) (refuse {:why :a-list-of-the-policy-over-its-ceiling})
-      (empty? missing) (settled state puts)
-      (over-a-ceiling? state missing) (refuse {:why :reads-over-a-ceiling})
-      :else (want state :folds missing))))
+      (and (seq (second got)) (over-a-ceiling? state (second got) [:rounds :reads])) (refuse {:why :reads-over-a-ceiling})
+      (seq (second got)) (want state :folds (second got))
+      (some over-long-list? (first got)) (refuse {:why :a-list-of-the-policy-over-its-ceiling})
+      :else (let [copied (edition-copies state)]
+              (if (threw? copied)
+                (refuse {:why :the-judge-threw :threw (::threw copied)})
+                (next-index (assoc state :verdict-puts (first got) :copied copied)))))))
 
 (defn- to-the-judge
   "What the frame needs is at hand: the point, the guard, then the edition."
@@ -741,14 +845,16 @@
   "The state after the reads it wanted, `got` being what each gave, in their
   order."
   [{:keys [stage wanted base? checked] :as state} got]
-  (let [more (fn [] (-> state (update :have into (map vector wanted got)) (update :rounds inc) (update :asked + (count wanted))))]
+  (let [more (fn [rounds asked]
+               (-> state (update :have into (map vector wanted got)) (update rounds (fnil inc 0)) (update asked (fnil + 0) (count wanted))))]
     (case stage
       :held (if-let [entry (first got)]
               (done state {:answer [:held entry] :puts [] :copies [] :notes {}})
               (want state :frame [[:line-end] [:entry [:reached (:place (:ok checked))]] (if base? [:entry [:points]] [:whole])]))
       :frame (to-the-judge state got)
-      :judge (next-round (more))
-      :folds (next-fold (more)))))
+      :judge (next-round (more :rounds :asked))
+      :folds (next-fold (more :rounds :asked))
+      :index (next-index (more :index-rounds :index-asked)))))
 
 (defn outcome
   "What the arrival comes to, once no read is wanted: {:answer :puts :copies

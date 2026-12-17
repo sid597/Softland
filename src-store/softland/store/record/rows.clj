@@ -4,9 +4,9 @@
   makes the rows and their keys (`softland.store.gate.seam/index-writes`), the
   read path the two ends of what it reads.
 
-  The index holds of each part two runs, each in the order of the text of
-  `[entity key]` and then of `:at`, so a cell's rows are neighbours, an
-  entity's cells too, and a whole part is one run:
+  The index holds of each part two runs, each in the order of a cell's text
+  (`cell-text`, the ids of `[entity key]`) and then of `:at`, so a cell's
+  rows are neighbours, an entity's cells too, and a whole part is one run:
 
     [:live part]   the rows that no later one has taken the place of, with
                    their values. A push watches this run and no other
@@ -48,7 +48,18 @@
 (defn- at-text [at]
   (let [s (Long/toString (long at))] (str (subs "0000000000000000000" (count s)) s)))
 
-(defn cell-text [[e k]] (text/text [e k]))
+(defn cell-text
+  "The text of a cell `[entity key]`, which its rows' keys begin with: the
+  one text of each id, each ended by a space, in brackets. The space puts an
+  id before every other that begins with its text, as an index in the order
+  of places must (RH3 P1-2): `[:e :user ]` before `[:e :user-1 ]`, where the
+  text of `[:e :user]` put `]`, which stands after `-`, `/`, the digits and
+  the capitals, in its place. An id's text holds no character below `!`, and
+  a space only in a UUID's own, at the same place in each. It reads back as
+  `[entity key]` (`place-of-cell`). An index made before H4m holds its rows
+  under the text of `[entity key]`, which reads miss: it is made again from
+  the depots, and not mended in place."
+  [[e k]] (str "[" (text/text e) " " (text/text k) " ]"))
 
 (defn row-key [place at] (str (cell-text place) " " (at-text at)))
 
@@ -63,9 +74,9 @@
   (edn/read-string cell))
 
 ;; Two ends of a run, the first in it and the last not. Every text of a cell
-;; begins with `[`, a space parts its two ids and ends the cell's text in a
-;; row's key, no text of an id holds a space outside a UUID's own, which is the
-;; same in each, and `!` is the character after the space.
+;; begins with `[`, a space ends each of its ids and its text in a row's key,
+;; no text of an id holds a space outside a UUID's own, which is the same in
+;; each, and `!` is the character after the space.
 
 (defn ends-of-a-cell [cell] [(str cell " ") (str cell "!")])
 

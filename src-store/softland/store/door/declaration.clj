@@ -57,8 +57,13 @@
   thing that holds a big whole number or a decimal of more bits than the
   door's `:number-bits`, 256, is over that ceiling. The form's own bound,
   `softland.store.act/max-number-bits`, the bits of a number of this many
-  digits, is higher, and a release can raise the door's up to it."
-  (:token-text ceilings/ceilings))
+  digits, is higher, and a release can raise the door's up to it.
+
+  A keyword in a value is held tighter by the door, to the bytes that Rama
+  can write (`softland.store.door.ceilings/keyword-bytes`). This number was
+  that ceiling until H4m; it stays the bound on a token's text, so a number
+  can still be raised to it."
+  65536)
 
 (def text-ceilings
   "The store's ceilings on the texts of what an act starts, held in the last

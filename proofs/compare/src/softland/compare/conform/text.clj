@@ -14,7 +14,8 @@
     right    {:part p :see :write :give}
     row val  [:value n] :hide :inherit
     rule     [:vmax n] [:rmax n] [:big over n] [:stale m]
-    owners   {:seats [{:id :person :weight}] :T :timer :signatures}
+    owners   {:seats [{:id :person :weight}] :T :timer :signatures}, and where it
+             says them :voice {:dies-with-state :taken-back :lent} and :stops
     body     [:none] [:right r] [:row val digest based-on] [:owners os]
              [:rule r] [:num n] [:person n] [:piece kind]
     payload  [:body body] or [:names content under], content {:place :starts :ends}
@@ -142,16 +143,41 @@
 (defn rules-text [rs] (if (empty? rs) "-" (str/join ";" (map rule-text rs))))
 (defn parse-rules [s] (if (= "-" s) [] (mapv parse-rule (str/split s #";"))))
 
-(defn owners-text [{:keys [seats T timer signatures]}]
-  (str "owners/" T "/" (opt-text timer) "/" (bit signatures) "/"
-       (if (empty? seats) "-" (str/join "," (map #(str (:id %) ":" (:person %) ":" (:weight %)) seats)))))
+(def all-stops
+  "The acts on the fixed path that stop a challenged owner's clock when an
+  owner state does not say which: all of them, by the machine's letters."
+  "hvcoxty")
 
-(defn parse-owners [[t timer sig seats]]
-  {:T (parse-long t) :timer (parse-opt timer) :signatures (= "1" sig)
-   :seats (if (= "-" seats) []
-              (mapv (fn [x] (let [[i p w] (str/split x #":")]
-                              {:id (parse-id i) :person (parse-long p) :weight (parse-long w)}))
-                    (str/split seats #",")))})
+(def voice-settings
+  "Law 53's three settings of an owner state, in the order of the machine's
+  three bits."
+  [:dies-with-state :taken-back :lent])
+
+(def ^:dynamic *owner-settings?*
+  "Whether an owner state that is read keeps the settings the machine wrote
+  after its seats (`:voice`, `:stops`). Off, they are dropped, so that the
+  machine is then asked of the case with each at its default: so the harness
+  of the builds B to F has them. The store's harness turns it on."
+  false)
+
+(defn owners-text
+  "An owner state; its settings only where it says some (`:voice`, `:stops`)."
+  [{:keys [seats T timer signatures voice stops]}]
+  (str "owners/" T "/" (opt-text timer) "/" (bit signatures) "/"
+       (if (empty? seats) "-" (str/join "," (map #(str (:id %) ":" (:person %) ":" (:weight %)) seats)))
+       (when (or voice stops)
+         (let [voice (merge {:dies-with-state true :taken-back true :lent false} voice)]
+           (str "/" (str/join (map #(bit (get voice %)) voice-settings)) ":" (or stops all-stops))))))
+
+(defn parse-owners [[t timer sig seats settings]]
+  (cond-> {:T (parse-long t) :timer (parse-opt timer) :signatures (= "1" sig)
+           :seats (if (= "-" seats) []
+                      (mapv (fn [x] (let [[i p w] (str/split x #":")]
+                                      {:id (parse-id i) :person (parse-long p) :weight (parse-long w)}))
+                            (str/split seats #",")))}
+    (and settings *owner-settings?*)
+    (merge (let [[bits stops] (str/split settings #":" 2)]
+             {:voice (zipmap voice-settings (map #(= \1 %) bits)) :stops stops}))))
 
 (defn body-text [[k a b c]]
   (case k
