@@ -289,15 +289,26 @@
 (defn- status-of
   "A `send` that holds both a \"could not\" and a refusal gives 1: the run
   did not finish, and the refusal is in what is printed. The `:lanes` of
-  `raised` are maps; those of a read's answer are ids, and are passed by."
+  `raised` are maps; those of a read's answer are ids, and are passed by.
+  For `run end`, any unsettled, refused, or timed-out entry in `:ended`, or
+  a failed or missing `:closed`, gives 1."
   [result]
   (let [each (concat [result] (:results result) (filter map? (:lanes result)))
         could-not? (fn [r] (or (:could-not r) (:could-not (:answer r))
                                (= :not-mine (get-in r [:answer :answer]))))
-        refused? (fn [r] (= :refused (get-in r [:answer :answer])))]
+        refused? (fn [r] (= :refused (get-in r [:answer :answer])))
+        ended (:ended result)
+        closed (:closed result)
+        run-end-failed? (or (and (sequential? ended)
+                                 (boolean (some (fn [e] (not= :accepted (:answer e))) ended)))
+                            (and (map? closed) (boolean (:could-not closed)))
+                            (and (contains? result :closed) (nil? closed)))]
     (cond
       (= :read-the-command (:could-not result)) 2
-      (or (some could-not? each) (:could-not (:ended result)) (= :over (:state result))) 1
+      (or (some could-not? each)
+          (and (map? ended) (:could-not ended))
+          run-end-failed?
+          (= :over (:state result))) 1
       (or (some refused? each) (= :no (:state result))) 3
       :else 0)))
 
@@ -565,13 +576,15 @@
 
 (defn- act-key
   "What tells one act of a file from another, as the store tells them: law
-  54's digest of the act as the file holds it, which is the text the door
-  takes its digest of, without the door's stamps and a signature
-  (`softland.store.door.digest/hex-of`). The who and the pick that the
-  command line adds to it are the same for both of two acts that one entry
-  could serve."
+  54's digest of the act without `:who` (which `sent-of` always overwrites),
+  beside its `:signature` (when present), so that adding or fixing a
+  signature on a previously refused act gets a fresh pick instead of reusing
+  the dead refused pick, and adding or removing `:who` sends no duplicate."
   [act]
-  (digest/hex-of act))
+  (let [bare (dissoc act :who)]
+    [(digest/hex-of bare)
+     (when (contains? bare :signature)
+       (text/text (:signature bare)))]))
 
 (defn- journal-of
   "A pick belongs to its act and not to the act's place in the file: an act
@@ -632,20 +645,39 @@
           (if (identical? end form) [:ok forms] (recur (conj forms form))))))
     (catch Throwable _ [:no :not-edn])))
 
+(defn- door-readable?
+  "True when the door can take a digest of `form` without falling back to
+  `#unreadable`, `#other` (symbols, characters, records) or `#too-deep`."
+  [form]
+  (and (some? (digest/readable-hex-of form))
+       (let [bad? (volatile! false)]
+         (try
+           (text/feed form (fn [_]) (fn [_])
+                      (fn [_ ^String part-text]
+                        (when (or (str/starts-with? part-text "#other ")
+                                  (= "#too-deep" part-text))
+                          (vreset! bad? true))))
+           (not @bad?)
+           (catch Throwable _ false)))))
+
 (defn- as-the-wire-reads
   "The form as the wire carries it: written as the wire writes it, and read
   back under the rules of a frame. [:ok form], the form read back, which is
-  the same thing (`same-thing?`); [:no why], why being one of
-  `softland.wire.frame/faults` for a form that no frame could carry, or
+  the same thing (`same-thing?`) and readable by the store's door
+  (`door-readable?`); [:no why], why being one of
+  `softland.wire.frame/faults` for a form that no frame could carry,
   `:changes-when-written` for one that is read back as another thing
   (RC1b, the second break: `#:a{_/nil 1}` is read as a map whose key is the
-  symbol `nil`, which is written `{nil 1}`, and read back with the key nil)."
+  symbol `nil`, which is written `{nil 1}`, and read back with the key nil),
+  or `:not-door-readable` for one the door's digest cannot read
+  (`#unreadable`, `#other` symbols/characters, or `#too-deep`)."
   [form]
   (let [[outcome back] (frame/read-one (frame/write form))]
     (cond
       (= :no outcome) [:no back]
-      (same-thing? form back) [:ok back]
-      :else [:no :changes-when-written])))
+      (not (same-thing? form back)) [:no :changes-when-written]
+      (not (door-readable? back)) [:no :not-door-readable]
+      :else [:ok back])))
 
 (defn- acts-of-file
   "The acts that a file holds: [:ok acts], one or more, each a map, whose
@@ -669,8 +701,11 @@
           (empty? got) [:no (not-sent :no-acts nil (said "The file holds no act"))]
           no-map [:no (not-sent :not-a-plain-map no-map (said "A thing in the file is no act, which is a map"))]
           not-carried (let [[i why] not-carried]
-                        [:no (not-sent why i (said (if (= :changes-when-written why)
+                        [:no (not-sent why i (said (case why
+                                                     :changes-when-written
                                                      "An act of the file is another thing once it is written as the wire writes it"
+                                                     :not-door-readable
+                                                     "An act of the file holds a value that the store's door cannot read"
                                                      "An act of the file is one that no frame could carry")))])
           no-pick [:no (not-sent :pick-is-no-uuid no-pick (said "An act of the file names a :pick that is no UUID"))]
           :else [:ok (mapv second carried)])))))
@@ -999,37 +1034,99 @@
           {:run (run-party (:open opened))})))
     false))
 
+(defn- run-uuid-of
+  "The session UUID of a `:run.<uuid>` party, or nil."
+  [who]
+  (when (= :run (act/party-kind who))
+    (try (UUID/fromString (subs (name who) (count "run.")))
+         (catch IllegalArgumentException _ nil))))
+
+(defn- end-entry
+  "Projects one end-act response into `{:permission :answer ...}`, keeping
+  `:could-not` on the send OR on `:answer` (so failed answer reads never
+  print `nil`) and `:reason` when the gate refused."
+  [permission sent]
+  (let [ans (or (:could-not sent)
+                (:could-not (:answer sent))
+                (get-in sent [:answer :answer]))
+        reason (get-in sent [:answer :reason])]
+    (cond-> {:permission permission :answer ans}
+      (some? reason) (assoc :reason reason))))
+
+(defn- end-accepted?
+  [sent]
+  (= :accepted (get-in sent [:answer :answer])))
+
+(defn- end-prunable?
+  "True when the permission is definitively no longer live in the store and
+  should be removed from `:lent-to-runs`: either the ending act was accepted,
+  or the gate refused it `:live` (the lend never existed or its source/lend
+  already ended)."
+  [sent]
+  (or (end-accepted? sent)
+      (and (= :refused (get-in sent [:answer :answer]))
+           (= :live (get-in sent [:answer :reason])))))
+
+(defn- send-end-acts!
+  "Sends each ending act of `lent`. Acts whose lender matches `connection`'s
+  own `:who` or `(run-party (:session hello))` go on `connection`; cross-run
+  lends (`:run.<other>`) connect in that lender's own run session."
+  [flags connection hello lent]
+  (let [conn-whos (cond-> #{(:who hello)}
+                    (some? (:session hello)) (conj (run-party (:session hello))))]
+    (mapv (fn [{:keys [who lane part from permission]}]
+            (let [act (acts/ending {:who who :lane lane :part part
+                                    :pick (end-pick permission)
+                                    :stands-on [from]
+                                    :ends [permission]})
+                  sent (if (or (contains? conn-whos who) (nil? (run-uuid-of who)))
+                         (client/say connection {:word :send :act act})
+                         (with-line* (assoc flags :run (run-uuid-of who) ::leave-file true)
+                           (fn [other-conn _ _ _] (client/say other-conn {:word :send :act act}))
+                           false))]
+              [permission sent]))
+          lent)))
+
 (defn- run-end!
   "Connects in the run's session, ends in the store each permission that
   this program lent to the run and kept (`give`, B8), so that what the run
-  lent on from them falls too (law 25), and then closes the session. Each
-  end is an act of the lender's that ends the permission, standing on what
-  it was lent from so that she may name it (law 59), under a pick made
-  from its id, so a run end said again sends the same acts. A permission
-  whose end was taken is no longer kept. A lend that this program did not
-  make, or made before it kept them, is not ended here. Gives `{:ended
-  [answer ...] :closed result}`."
+  lent on from them falls too (law 25), and closes the session only when
+  every kept lend's ending act was accepted — so any timeout, failed answer
+  read, refusal, or cross-run failure leaves the session open for a retry
+  and exits 1. Each end is an act of the lender's that ends the permission,
+  standing on what it was lent from so that she may name it (law 59), under
+  a pick made from its id, so a run end said again sends the same acts. A
+  permission whose end was accepted or definitively refused `:live` (already
+  gone) is no longer kept. If the run's session was already closed while
+  program-owned lends remain, those ending acts are still sent without
+  needing the run's session. A lend that this program did not make, or made
+  before it kept them, is not ended here. Gives `{:ended [answer ...]
+  :closed result}`."
   [flags [run-session]]
   (let [file (file-of flags)
         session (str run-session)
-        lent (get-in (kept file) [:lent-to-runs session])
+        lent (vec (get-in (kept file) [:lent-to-runs session]))
         got (with-line* (assoc flags :run run-session ::leave-file true)
-              (fn [connection _hello _ _]
-                (let [ended (mapv (fn [{:keys [who lane part from permission]}]
-                                    [permission
-                                     (client/say connection {:word :send
-                                                             :act (acts/ending {:who who :lane lane :part part
-                                                                                :pick (end-pick permission)
-                                                                                :stands-on [from]
-                                                                                :ends [permission]})})])
-                                  lent)]
-                  {:ended ended :closed (client/say connection {:word :close-session})}))
+              (fn [connection hello _ _]
+                (let [ended (send-end-acts! flags connection hello lent)
+                      all-ok? (every? (fn [[_ sent]] (end-accepted? sent)) ended)]
+                  {:ended ended
+                   :closed (when all-ok?
+                             (client/say connection {:word :close-session}))}))
               false)
-        taken (set (keep (fn [[permission sent]] (when (= :accepted (get-in sent [:answer :answer])) permission))
-                         (:ended got)))]
-    (drop-lent-to-run! file session taken)
+        got (if (and (= :find-her-session (:could-not got)) (seq lent))
+              (let [fallback (with-line* (assoc (dissoc flags :run) ::leave-file true)
+                               (fn [connection hello _ _]
+                                 {:ended (send-end-acts! flags connection hello lent)
+                                  :closed got})
+                               false)]
+                (if (contains? fallback :ended) fallback got))
+              got)
+        pruned (set (keep (fn [[permission sent]] (when (end-prunable? sent) permission))
+                          (:ended got)))]
+    (drop-lent-to-run! file session pruned)
     (if (contains? got :ended)
-      (update got :ended (fn [ended] (mapv (fn [[p sent]] {:permission p :answer (or (:could-not sent) (get-in sent [:answer :answer]))}) ended)))
+      (update got :ended (fn [ended] (mapv (fn [[p sent]] (end-entry p sent)) ended)))
       got)))
 
 (defn- sign-out!

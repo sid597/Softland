@@ -559,7 +559,36 @@
                    (mapv (comp :answer first :results :result) runs))
                 (not-any? (set (:picks kept)) (:picks edited))
                 (= (:picks kept) (:picks same)))
-           [(mapv (comp :answer first :results :result) runs) (:picks kept) (:picks edited)])))
+           [(mapv (comp :answer first :results :result) runs) (:picks kept) (:picks edited)]))
+  (let [sig1 {:key (UUID/randomUUID) :bytes "aa"}
+        sig2 {:key (UUID/randomUUID) :bytes "bb"}
+        base-act (an-act-of-a-file 1)
+        signed1 (assoc base-act :signature sig1)
+        signed2 (assoc base-act :signature sig2)
+        with-who (assoc base-act :who :person.other)
+        j0 (command 'journal-of :agent.a nil [base-act] (fn [] (UUID/randomUUID)))
+        j-sig1 (command 'journal-of :agent.a (:sent j0) [signed1] (fn [] (UUID/randomUUID)))
+        j-sig1-again (command 'journal-of :agent.a (:sent j-sig1) [signed1] (fn [] (UUID/randomUUID)))
+        j-sig2 (command 'journal-of :agent.a (:sent j-sig1) [signed2] (fn [] (UUID/randomUUID)))
+        j-who (command 'journal-of :agent.a (:sent j0) [with-who] (fn [] (UUID/randomUUID)))]
+    (check "The journal includes `:signature` in `act-key` (so adding or fixing a signature on a previously refused unsigned act gets a fresh pick, while resending the same signed act keeps its pick) and ignores `:who` (which `sent-of` always overwrites, so adding or removing `:who` sends no duplicate)."
+           (and (not= (:picks j0) (:picks j-sig1))
+                (= (:picks j-sig1) (:picks j-sig1-again))
+                (not= (:picks j-sig1) (:picks j-sig2))
+                (= (:picks j0) (:picks j-who)))
+           {:j0 (:picks j0) :sig1 (:picks j-sig1) :sig1-again (:picks j-sig1-again)
+            :sig2 (:picks j-sig2) :who (:picks j-who)}))
+  (let [deep270 (str (apply str (repeat 270 "[")) 1 (apply str (repeat 270 "]")))
+        unreadable {"overflowing BigDecimal 100E2147483647M" "100E2147483647M"
+                    "a symbol" "foo"
+                    "a character" "\\a"
+                    "a 270-deep nested vector" deep270}
+        seen (update-vals unreadable (fn [v] (first (sending nil [(str (head 0) "\n" (head v))]))))]
+    (check (str "Values that the store's door cannot digest (`#unreadable`, `#other`, `#too-deep`) are refused before anything is sent or journaled: " (str/join ", " (keys unreadable)) ".")
+           (every? (fn [r] (and (= [:run-the-command :not-door-readable 1 0] (told r))
+                                (nil? (:journal r))))
+                   (vals seen))
+           (update-vals seen (juxt told :journal)))))
 
 (defn- kept-on-disk-checks []
   (let [[write names] (map (partial ns-resolve 'softland.command.main) ['write-through! 'hold-names!])
@@ -755,47 +784,104 @@
            kept-after)))
 
 (defn- run-end-checks []
-  (let [who (keyword (str "person." (UUID/randomUUID)))
+  (let [who (keyword (str "agent." (UUID/randomUUID)))
         session (UUID/randomUUID)
+        other-run (UUID/randomUUID)
         hello {:who who :root (UUID/randomUUID) :sign-in (UUID/randomUUID) :session session :own-lane (UUID/randomUUID)}
-        [lane from p1 p2 p3] (repeatedly 5 #(UUID/randomUUID))
+        [lane from p1 p2 p3 p-live p-err p-cross] (repeatedly 8 #(UUID/randomUUID))
         lent [{:who who :lane lane :part lane :from from :permission p1}
               {:who who :lane lane :part :p :from from :permission p2}]
         other {(str (UUID/randomUUID)) [{:who who :lane lane :part lane :from from :permission p3}]}
         file (a-kept-file {:url "http://127.0.0.1:1" :lent-to-runs (assoc other (str session) lent)})
-        run-end (fn [refuse]
+        closed? (atom false)
+        run-end (fn [respond]
                   (let [said (atom [])
+                        sessions-used (atom [])
                         say (fn say ([_ word] (swap! said conj word)
                                  (case (:word word)
-                                   :send {:answer {:answer (if (refuse (first (get-in word [:act :ends]))) :refused :accepted)}}
-                                   :close-session {:closed true}
+                                   :send (respond (:act word))
+                                   :close-session (do (reset! closed? true) {:closed session})
                                    {}))
                               ([c word _] (say c word)))
-                        line (fn [_flags f _] (f nil hello nil nil))]
+                        line (fn [flags f _]
+                               (swap! sessions-used conj (:run flags))
+                               (if (and (= session (:run flags)) @closed?)
+                                 {:could-not :find-her-session :why :closed}
+                                 (f nil (assoc hello :session (:run flags)) nil nil)))]
                     (with-redefs-fn {(ns-resolve 'softland.command.main 'with-line*) line
                                      #'client/say say}
-                      (fn [] {:result (command 'run "run" ["end" (str session) "--as" (str file)])
-                              :said @said
-                              :kept (second (frame/read-one (slurp file)))}))))
-        first-end (run-end #{p2})
-        again (run-end #{})
+                      (fn [] (let [res (command 'run "run" ["end" (str session) "--as" (str file)])]
+                               {:result res
+                                :status (command 'status-of res)
+                                :said @said
+                                :sessions @sessions-used
+                                :closed? @closed?
+                                :kept (second (frame/read-one (slurp file)))})))))
+        first-end (run-end (fn [a] {:answer {:answer (if (= p2 (first (:ends a))) :nothing-yet :accepted)}}))
+        again (run-end (fn [_] {:answer {:answer :accepted}}))
         sent (filterv #(= :send (:word %)) (:said first-end))]
-    (check "`run end` sends, before it closes the run's session, an act that ends each permission this program lent to the run (B8): its lender's, on the part, standing on what it was lent from (law 59), ending that one id, with no fact, under a pick made from the id, so that a run end said again sends the same act; then it closes the session."
-           (and (= [:send :send :close-session] (mapv :word (:said first-end)))
+    (check "`run end` sends an act that ends each permission this program lent to the run (B8), standing on what it was lent from (law 59) under a deterministic pick, and does NOT close the run's session while any lend fails to end: on timeout (`:nothing-yet`), the session stays open, the command exits 1, and retrying `run end` sends the remaining act under the same pick and then closes the session with exit 0."
+           (and (= [:send :send] (mapv :word (:said first-end)))
+                (false? (:closed? first-end))
+                (= 1 (:status first-end))
                 (= [[p1] [p2]] (mapv (comp :ends :act) sent))
                 (every? (fn [{a :act}] (and (= who (:who a)) (= lane (:lane a)) (= [from] (:stands-on a)) (= [] (:facts a))
                                             (contains? (act/parse a) :ok)))
                         sent)
                 (= [[:part lane] [:part :p]] (mapv (comp :place :act) sent))
+                (= [:send :close-session] (mapv :word (:said again)))
+                (true? (:closed? again))
+                (= 0 (:status again))
                 (= [(:act (second sent))] (mapv :act (filter #(= :send (:word %)) (:said again)))))
-           {:said (:said first-end) :parsed (mapv (comp act/parse :act) sent)})
-    (check "A permission whose end was taken is no longer kept, and one whose end was not taken is kept for the next `run end`; what was lent to other runs is left as it was. It gives each end's answer and what closing gave."
+           {:first first-end :again again})
+    (check "A permission whose end was taken is no longer kept, and one that did not settle stays for retry; what was lent to other runs stays untouched."
            (and (= {(str session) [(second lent)]} (select-keys (:lent-to-runs (:kept first-end)) [(str session)]))
                 (= other (dissoc (:lent-to-runs (:kept again)) (str session)))
                 (not (contains? (:lent-to-runs (:kept again)) (str session)))
-                (= {:ended [{:permission p1 :answer :accepted} {:permission p2 :answer :refused}] :closed {:closed true}}
-                   (:result first-end)))
-           [(:result first-end) (:kept first-end) (:kept again)])))
+                (= {:ended [{:permission p1 :answer :accepted} {:permission p2 :answer :nothing-yet}] :closed nil}
+                   (:result first-end))
+                (= {:ended [{:permission p2 :answer :accepted}] :closed {:closed session}}
+                   (:result again)))
+           [(:result first-end) (:result again) (:kept first-end) (:kept again)])
+    ;; Failed answer read projects `:could-not` under `:answer` (never nil) and does not close session.
+    (let [_ (reset! closed? false)
+          _ (spit file (str (frame/write {:url "http://127.0.0.1:1"
+                                          :lent-to-runs {(str session) [{:who who :lane lane :part lane :from from :permission p-err}]}}) "\n"))
+          err-end (run-end (fn [_] {:lane lane :act-id (UUID/randomUUID) :answer {:could-not :read-the-answer}}))]
+      (check "`run end` projects `(:could-not (:answer sent))` so a failed answer read reports `:read-the-answer` (never `nil`), keeps the lend, leaves the session open, and exits 1."
+             (and (= 1 (:status err-end))
+                  (false? (:closed? err-end))
+                  (= {:ended [{:permission p-err :answer :read-the-answer}] :closed nil} (:result err-end))
+                  (= [p-err] (mapv :permission (get-in (:kept err-end) [:lent-to-runs (str session)]))))
+             err-end))
+    ;; Already-gone lend (`:refused :live`) is pruned cleanly, reports `:reason :live` and exit 1,
+    ;; leaves the session open, and retrying `run end` closes cleanly with exit 0.
+    (let [_ (reset! closed? false)
+          _ (spit file (str (frame/write {:url "http://127.0.0.1:1"
+                                          :lent-to-runs {(str session) [{:who who :lane lane :part lane :from from :permission p-live}]}}) "\n"))
+          live1 (run-end (fn [_] {:answer {:answer :refused :reason :live}}))
+          live2 (run-end (fn [_] {:answer {:answer :accepted}}))]
+      (check "An already-gone lend refused `:live` by the gate is pruned from `:lent-to-runs`, reported with `:reason :live` and exit 1 without silently closing with exit 0, and retrying `run end` then closes the session with exit 0."
+             (and (= 1 (:status live1))
+                  (false? (:closed? live1))
+                  (= {:ended [{:permission p-live :answer :refused :reason :live}] :closed nil} (:result live1))
+                  (nil? (:lent-to-runs (:kept live1)))
+                  (= 0 (:status live2))
+                  (true? (:closed? live2))
+                  (= {:ended [] :closed {:closed session}} (:result live2)))
+             [live1 live2]))
+    ;; Cross-run lend connects in the lender's own run session.
+    (let [_ (reset! closed? false)
+          _ (spit file (str (frame/write {:url "http://127.0.0.1:1"
+                                          :lent-to-runs {(str session) [{:who (keyword (str "run." other-run))
+                                                                         :lane lane :part lane :from from :permission p-cross}]}}) "\n"))
+          cross (run-end (fn [_] {:answer {:answer :accepted}}))]
+      (check "A lend made by another run (`--run <other>`) has its ending act sent over `<other>`'s own run session, and once accepted closes the target run with exit 0."
+             (and (= 0 (:status cross))
+                  (= [session other-run] (:sessions cross))
+                  (true? (:closed? cross))
+                  (= {:ended [{:permission p-cross :answer :accepted}] :closed {:closed session}} (:result cross)))
+             cross))))
 
 ;; ------------------------------------------------------------ the exit status
 
@@ -819,6 +905,18 @@
            [(status {:results [refused could-not]}) (status {:results [refused answer-could-not]})])
     (check "A `watch` that ended with a word that holds `:could-not` gives 1."
            (= 1 (status {:ended could-not})) (status {:ended could-not}))
+    (check "A `run end` with any unsettled, refused, timed-out, or nil `:ended` entry, or a `:closed` that failed or is nil, gives 1; one whose every end was accepted and whose session closed gives 0."
+           (= [1 1 1 1 1 1 0 0]
+              (mapv status [{:ended [] :closed {:could-not :reach-auth}}
+                            {:ended [{:permission (UUID/randomUUID) :answer :nothing-yet}] :closed nil}
+                            {:ended [{:permission (UUID/randomUUID) :answer :refused}] :closed {:closed (UUID/randomUUID)}}
+                            {:ended [{:permission (UUID/randomUUID) :answer :read-the-answer}] :closed nil}
+                            {:ended [{:permission (UUID/randomUUID) :answer nil}] :closed {:closed (UUID/randomUUID)}}
+                            {:ended [{:permission (UUID/randomUUID) :answer :accepted}] :closed nil}
+                            {:ended [{:permission (UUID/randomUUID) :answer :accepted}] :closed {:closed (UUID/randomUUID)}}
+                            {:ended [] :closed {:closed (UUID/randomUUID)}}]))
+           (mapv status [{:ended [] :closed {:could-not :reach-auth}}
+                         {:ended [{:permission (UUID/randomUUID) :answer :nothing-yet}] :closed nil}]))
     (check "A `sign-in` whose ask ran out, `{:state :over}`, gives 1."
            (= 1 (status {:state :over})) (status {:state :over}))
     (check "An act that a gate refused gives 3, as the result and as a result of `send`."
