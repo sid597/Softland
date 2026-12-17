@@ -29,6 +29,24 @@
            [java.math BigDecimal BigInteger]
            [java.util ArrayList]))
 
+(def keyword-bytes
+  "The most bytes of the UTF-8 of a keyword's printed text inside a value:
+  its colon, its namespace, the slash and its name. A session's number,
+  1,024, put to Sid twice and not typed by him (`R5/ACT-1-CUT.md`); his to
+  change, here alone.
+
+  Why bytes, and why under 32,768. Rama 1.6.0 writes a record with Nippy
+  3.2.0, which writes a keyword's namespace, slash and name with their
+  count of UTF-8 bytes in 16 bits, and throws `Keyword too long` from
+  32,768 (RH2 4: a keyword of 32,768 letters, or of 25,000 `あ`, passed
+  the door and ended its append in an error). Its writer has no other
+  bound on what the door lets in: strings, numbers and collections are
+  counted in 32 bits, and how deep a value goes is `:depth` (H4m's report,
+  `R4/builds/H-report.md`). The ceiling before counted 65,536 characters,
+  which is the bound on a token's text (`softland.store.door.declaration/
+  max-token-text`): that bound is the reader's, and a number keeps it."
+  1024)
+
 (def ceilings
   "The numbers. Today's where the list before had one; the others are new
   with this list of fields, and each is a session's, Sid's to stop.
@@ -47,11 +65,12 @@
   it.
 
   `:id-text` 256 characters, today's (`max-id-text`): the text of a keyword
-  outside a value, an id or a word of the form. `:token-text` 65,536
-  characters, today's (`max-token-text`): a keyword inside a value. Inside
-  a value is under a row's `:v`. The act's `:based-on` is not: it holds ids
-  and whole numbers (sitting 3, line 2). Nor is a setting's or a piece's
-  `:value`: in edition 1 each holds ids, words of the form and numbers
+  outside a value, an id or a word of the form. `:keyword-bytes`
+  (`keyword-bytes`): a keyword inside a value, by the bytes of the UTF-8
+  of its printed text, its colon, namespace and name. Inside a value is
+  under a row's `:v`. The act's `:based-on` is not: it holds ids and whole
+  numbers (sitting 3, line 2). Nor is a setting's or a piece's `:value`: in
+  edition 1 each holds ids, words of the form and numbers
   (`softland.store.act/setting-values`, `piece-values`), so a marked key
   there is held to the length of a row's key.
 
@@ -99,7 +118,7 @@
    :based-on       4096
    :depth          (+ act/max-depth 4)
    :id-text        256
-   :token-text     65536
+   :keyword-bytes  keyword-bytes
    :number-bits    256
    :trailing-zeros 64
    :parts          65536
@@ -108,7 +127,7 @@
 (def ceiling-order
   "The order of the checks, which is the order of `ceilings` above: the
   four counts, then what the walk meets."
-  [:facts :stands-on :ends :based-on :depth :id-text :token-text :number-bits :trailing-zeros :parts :thing-bytes])
+  [:facts :stands-on :ends :based-on :depth :id-text :keyword-bytes :number-bits :trailing-zeros :parts :thing-bytes])
 
 (def refusal-words
   "The word of each ceiling when a gate meets a thing over it that reached
@@ -122,7 +141,7 @@
    :based-on       :too-many-based-on-for-the-store
    :depth          :too-deep-for-the-store
    :id-text        :id-too-long
-   :token-text     :number-or-keyword-too-long
+   :keyword-bytes  :number-or-keyword-too-long
    :number-bits    :number-or-keyword-too-long
    :trailing-zeros :decimal-with-too-many-zeros
    :parts          :too-many-parts-for-the-store
@@ -131,7 +150,7 @@
 
 (def ^:private value-slots
   "The keys under which a value sits: a keyword inside is a value's token,
-  held to `:token-text`; any other keyword is an id or a word of the form,
+  held to `:keyword-bytes`; any other keyword is an id or a word of the form,
   held to `:id-text`. The act's `:based-on`, a setting's `:value` and a
   piece's `:value` are not among them (`ceilings`, `:id-text`)."
   #{:v})
@@ -230,12 +249,20 @@
       (max (long w) (+ 7 (count (.getName (class x))))))))
 
 (defn- keyword-fault
-  "The characters of a keyword's printed text, its colon among them, as
-  `softland.store.door.declaration/id-text` counts an id's."
+  "Outside a value, the characters of a keyword's printed text, its colon
+  among them, as `softland.store.door.declaration/id-text` counts an id's.
+  Inside one, the bytes of the UTF-8 of that text. A character is one byte
+  at least, so a text of more characters than the ceiling is over it
+  before its bytes are counted."
   [k in-value?]
-  (let [chars (+ 1 (count (name k)) (if-let [n (namespace k)] (inc (count n)) 0))]
+  (let [nm (name k)
+        ns (namespace k)
+        chars (+ 1 (count nm) (if ns (inc (count ns)) 0))]
     (if in-value?
-      (when (< (long (:token-text ceilings)) chars) :token-text)
+      (let [most (long (:keyword-bytes ceilings))]
+        (when (or (< most chars)
+                  (< most (+ 1 (long (text/utf8-count nm)) (if ns (inc (long (text/utf8-count ns))) 0))))
+          :keyword-bytes))
       (when (< (long (:id-text ceilings)) chars) :id-text))))
 
 (defn- number-fault

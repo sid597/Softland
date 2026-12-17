@@ -123,7 +123,7 @@
       [:id-text (own-act [:over :id-text r] A [(hand/row 1 (keyword (apply str (repeat 257 "k"))) 1)])]]
      (map (fn [[k v]] (with-v k v)))
      [[:depth (too-deep 300)]
-      [:token-text (keyword (apply str (repeat 65537 "k")))]
+      [:keyword-bytes (keyword (apply str (repeat 1024 "k")))]
       [:number-bits (bigint (.shiftLeft BigInteger/ONE 257))]
       [:trailing-zeros (BigDecimal. (str "1." (apply str (repeat 65 "0"))))]
       [[:parts "65,537 numbers"] (vec (range 65537))]
@@ -133,10 +133,13 @@
       [[:thing-bytes "30 million quotes"] (apply str (repeat 30000000 "\""))]])))
 
 (defn- never-in-a-depot?
-  "Rama's serializer throws on a keyword of more than 65,535 bytes, so the
-  append fails and no gate meets one. It is timed against the pure step."
+  "Rama's serializer, Nippy, throws on a keyword whose namespace, slash and
+  name are more than 32,767 bytes of UTF-8 (RH2 4), so the append fails and
+  no gate meets one; such a thing is timed against the pure step. The door's
+  `:keyword-bytes` is far under it, so no case of this list is one today."
   [a]
-  (let [v (:v (first (:facts a)))] (and (keyword? v) (< 65535 (count (name v))))))
+  (let [v (:v (first (:facts a)))]
+    (and (keyword? v) (< 32767 (alength (.getBytes (subs (str v) 1) "UTF-8"))))))
 
 (defn- over-a-text
   "The two ceilings on the bytes of the texts of an act's values. They are
