@@ -509,6 +509,18 @@
    (fn [{:keys [person at]}]
      (s/->OwnLaneMadeEvent person at))))
 
+(defn own-lane-refused
+  "Her own lane's making act, sent under the pick `:refused`, was refused
+  for good by the store's gate: `{:person P :refused K :pick K' :at t}`
+  gives `{:turned P}` when K is no longer hers, K' in its place when this
+  call turned it; `{:refused :own-lane-made}` when her lane was made under
+  K, which is then hers for good; or `{:refused :no-such-person}`."
+  [client input]
+  (guarded-write
+   client :own-lane-refused input #(.-d-root-events ^Client %)
+   (fn [{:keys [person refused pick at]}]
+     (s/->OwnLaneRefusedEvent person refused pick at))))
+
 (defn begin-sign-in
   [client input]
   (guarded-write

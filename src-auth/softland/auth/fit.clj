@@ -147,6 +147,7 @@
    :take-back      {:person id? :claim claim? :invite id? :at time-val?}
    :unlink         {:account account? :link id? :person id? :at time-val?}
    :own-lane-made {:person id? :at time-val?}
+   :own-lane-refused {:person id? :refused id? :pick id? :at time-val?}
    :begin-sign-in  {:root id? :actor id? :sign-in id? :kind kind? :hash hash-str? :until time-val?
                     :label (or-nil text?) :at time-val?}
    :replace-secret {:root id? :sign-in id? :old-hash hash-str? :new-hash hash-str? :until time-val?

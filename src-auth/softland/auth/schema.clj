@@ -89,6 +89,7 @@
 
 ;; *root-events (partitioned by :root-id UUID)
 (defrecord OwnLaneMadeEvent [root-id at] IRootEvent)
+(defrecord OwnLaneRefusedEvent [root-id refused pick at] IRootEvent)
 (defrecord BeginSignInEvent [root-id actor sign-in kind hash until label at] IRootEvent)
 (defrecord ReplaceSecretEvent [root-id sign-in old-hash new-hash until previous-until at] IRootEvent)
 (defrecord EndSignInEvent [root-id sign-in at] IRootEvent)
@@ -404,6 +405,9 @@
 
      (instance? OwnLaneMadeEvent ev)
      (and (uuid? (:root-id ev)) (long-val? (:at ev)))
+
+     (instance? OwnLaneRefusedEvent ev)
+     (and (uuid? (:root-id ev)) (uuid? (:refused ev)) (uuid? (:pick ev)) (long-val? (:at ev)))
 
      (instance? BeginSignInEvent ev)
      (and (uuid? (:root-id ev)) (uuid? (:actor ev)) (uuid? (:sign-in ev)) (contains? #{:browser :program} (:kind ev))
@@ -736,12 +740,15 @@
                   :write-v (assoc acc :says (:says ev) :says-at (:at ev))))))
 
 (defn enter-step-1b-read-flag
-  "Step E1b, on H(P)."
+  "Step E1b, on H(P). The pick of her own lane is her root's, as it stands:
+  `own-lane-refused` can turn it while her lane is not made, and the link
+  keeps the one of the moment it was made."
   [st r]
-  {:done? true
-   :result {:person (:linked-person st)
-            :own-lane-pick (:linked-lane-pick st)
-            :own-lane-made? (boolean (when (instance? RootEntered r) (:own-lane-made? r)))}})
+  (let [entered? (instance? RootEntered r)]
+    {:done? true
+     :result {:person (:linked-person st)
+              :own-lane-pick (if entered? (:own-lane-pick r) (:linked-lane-pick st))
+              :own-lane-made? (boolean (when entered? (:own-lane-made? r)))}}))
 
 (defn enter-step-2-probe
   "Step E2, on H(curr-claim): strictly read-only probe of `$$claims[C]`.
@@ -1060,6 +1067,24 @@
         (not (:own-lane-made? r))
         (assoc :write-k (k-root P) :write-v (assoc r :own-lane-made? true)))
       {:done? true :result {:refused :no-such-person}})))
+
+;; ------------------------------------------------ Slice a: own-lane-refused
+
+(defn own-lane-refused-step
+  "On H(P). Her own lane's making act, under the pick `refused`, was refused
+  for good by the store's gate. While `refused` is the pick she holds and
+  her lane is not marked as made, the pick becomes `pick`. `{:turned P}`
+  says that `refused` is no longer hers, turned now or before; a pick that
+  was turned never comes back, so the same event twice gives the same. Her
+  lane made under it keeps it for good (Sid, 17 December)."
+  [^OwnLaneRefusedEvent ev r]
+  (let [P (:root-id ev)]
+    (cond
+      (not (instance? RootEntered r)) {:done? true :result {:refused :no-such-person}}
+      (not= (:refused ev) (:own-lane-pick r)) {:done? true :result {:turned P}}
+      (:own-lane-made? r) {:done? true :result {:refused :own-lane-made}}
+      :else {:done? true :result {:turned P}
+             :write-k (k-root P) :write-v (assoc r :own-lane-pick (:pick ev))})))
 
 ;; ------------------------------------------- Slice b: root plans & writes
 

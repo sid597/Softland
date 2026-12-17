@@ -1,6 +1,6 @@
 (ns softland.auth.histories
   "The generator of the histories that the checks of Auth send: random
-  sequences of calls of the fourteen writes, made to meet the state often,
+  sequences of calls of the fifteen writes, made to meet the state often,
   with repeats of calls that were taken, inputs that do not fit, and a
   clock that moves on and now and then goes back, as a slower copy of the
   runtime would; and now and then one write whose `:at` is far ahead, as a
@@ -31,14 +31,14 @@
   (apply str (repeat n "x")))
 
 (def write-kinds
-  "The fourteen writes."
-  [:invite :enter :take-back :unlink :own-lane-made :begin-sign-in :replace-secret :end-sign-in :make-actor
+  "The fifteen writes."
+  [:invite :enter :take-back :unlink :own-lane-made :own-lane-refused :begin-sign-in :replace-secret :end-sign-in :make-actor
    :end-actor :open-session :close-session :ask :answer-ask])
 
 (def weighted-kinds
   "The writes that a history makes, each as many times as its weight."
   (vec (mapcat (fn [[k n]] (repeat n k))
-               [[:invite 6] [:enter 8] [:take-back 3] [:unlink 3] [:own-lane-made 3] [:begin-sign-in 12] [:replace-secret 8]
+               [[:invite 6] [:enter 8] [:take-back 3] [:unlink 3] [:own-lane-made 3] [:own-lane-refused 2] [:begin-sign-in 12] [:replace-secret 8]
                 [:end-sign-in 5] [:make-actor 10] [:end-actor 6] [:open-session 14] [:close-session 4]
                 [:ask 5] [:answer-ask 9]])))
 
@@ -229,6 +229,11 @@
                                     :else [(pick rnd (:accounts w)) (uuid-of rnd) (a-root w state)])]
                 [w [:unlink {:account account :link L :person P :at now}]])
       :own-lane-made [w [:own-lane-made {:person (a-root w state) :at now}]]
+      ;; mostly of the pick that she holds, now and then of another
+      :own-lane-refused (let [P (a-root w state)
+                              held (get-in state [:persons P :own-lane-pick])]
+                          [w [:own-lane-refused {:person P :refused (if (and held (chance? rnd 0.8)) held (uuid-of rnd))
+                                                 :pick (uuid-of rnd) :at now}]])
       :begin-sign-in (let [P (a-root w state)
                            [w H] (fresh-hash w)
                            A (one-of w (conj (agents-of state P) P) 0.9 (:agents w))]
@@ -390,6 +395,7 @@
              {:account [(keyword (str "goo" lone "gle")) "1"]} {:says {"name" (str "A" lone "sha")}}
              {:says {(str "na" lone-low "me") "Asha"}}]
      :own-lane-made [{:person "a person"}]
+     :own-lane-refused [{:refused "a pick"} {:pick nil}]
      :begin-sign-in [{:kind :robot} {:hash (apply str (repeat 64 "A"))} {:hash (apply str (repeat 63 "a"))}
                      {:label long-text} {:until "5"} {:root "a root"} {:label (str "lap" lone "top")}]
      :replace-secret [{:old-hash nil} {:new-hash "x"} {:previous-until 1.5}]

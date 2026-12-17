@@ -316,6 +316,12 @@ unlink            {:account [provider subject] :link L :person P :at t}
 own-lane-made     {:person P :at t}
                   -> {:made P}   {:refused :no-such-person}
 
+own-lane-refused  {:person P :refused K :pick K' :at t}
+                  -> {:turned P}                    K is not hers: K' in its
+                                                    place, now or before
+                     {:refused :own-lane-made}      her lane was made under K
+                     {:refused :no-such-person}
+
 begin-sign-in     {:root P :actor A :sign-in G :kind K :hash H :until t1
                    :label text-or-nil :at t}
                   -> {:begun G}
@@ -583,6 +589,20 @@ every enter says true, one that is sent again among them. Only an enter does:
 no sign-in of hers begins before her lane is made, so the flag of `who-is`
 informs and nothing acts on it. `own-lane-made` of a person who waits is
 refused with `:no-such-person`: she has no lane yet.
+
+**own-lane-refused** (Sid, 17 December 2026). A making act that the store's
+gate refuses for good is refused again each time it is sent, so a pick that
+never turned would shut her out for ever. When the runtime has her making
+act's answer and it is `:refused`, it calls `own-lane-refused` with the pick
+it sent, `K`, and a new one, `K'`. While `K` is the pick she holds and her
+lane is not marked as made, `K'` takes its place, and every enter after it
+gives `K'`, a copy of her first enter too. A crash, a timeout or an answer
+that waits turns nothing: the same act is sent again under `K`. `{:turned
+P}` says that `K` is no longer hers, turned by this call or before; a pick
+that was turned never comes back, so the call sent again gives the same.
+Once her lane is made its pick is hers for good: a call that names it is
+refused with `:own-lane-made`. An enter gives the pick as it stands at that
+enter, as it gives `:own-lane-made?`.
 
 **begin-sign-in.** From now on the secret whose hash is `H` stands for the
 actor `A`, until `t1`. `A` is under the root `P` and is live. A sign-in id is

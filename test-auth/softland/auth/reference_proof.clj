@@ -89,6 +89,7 @@
 (def ^:private session-2 (id 32))
 (def ^:private pick-1 (id 41))
 (def ^:private pick-2 (id 42))
+(def ^:private pick-3 (id 43))
 (def ^:private asha-google [:google "108200000000000000001"])
 (def ^:private bo-google [:google "208300000000000000002"])
 (def ^:private asha-code {:by :code :hash (h 1)})
@@ -121,6 +122,7 @@
    :enter {:account asha-google :says {"name" "Asha"} :email-hash nil :code-hash (h 1)
            :own-lane-pick pick-1 :at 110}
    :own-lane-made {:person asha :at 120}
+   :own-lane-refused {:person asha :refused pick-1 :pick pick-3 :at 120}
    :begin-sign-in {:root asha :actor asha :sign-in sign-in-1 :kind :browser :hash (h 101)
                    :until 100000 :label nil :at 130}
    :replace-secret {:root asha :sign-in sign-in-1 :old-hash (h 101) :new-hash (h 102)
@@ -238,13 +240,13 @@
 ;; ------------------------------------------------- the rules for every call
 
 (def ^:private write-fns
-  "The fourteen writes of the client, in the order of the contract."
-  [r/invite r/enter r/take-back r/unlink r/own-lane-made r/begin-sign-in r/replace-secret r/end-sign-in
+  "The fifteen writes of the client, in the order of the contract."
+  [r/invite r/enter r/take-back r/unlink r/own-lane-made r/own-lane-refused r/begin-sign-in r/replace-secret r/end-sign-in
    r/make-actor r/end-actor r/open-session r/close-session r/ask r/answer-ask])
 
 (def ^:private contract-names
-  "The twenty-two functions of the contract."
-  '[open close! invite enter take-back unlink own-lane-made begin-sign-in replace-secret end-sign-in
+  "The twenty-three functions of the contract."
+  '[open close! invite enter take-back unlink own-lane-made own-lane-refused begin-sign-in replace-secret end-sign-in
     make-actor end-actor open-session close-session ask answer-ask who-is ask-of under invitation-of
     accounts-of watch-root])
 
@@ -267,7 +269,7 @@
                   (for [v odd] (nil? (r/close! v)))
                   (for [v odd] (= unfit (second (r/step r/empty-state v))))
                   (for [v odd] (= unfit (second (r/step r/empty-state [:invite v])))))]
-    (check "No call throws for what a caller gives: each of the twenty-two functions, given things of no form (an infinite sequence and a map whose order throws among them), gives a map that holds :could-not, close! gives nil, and step gives :read-the-event."
+    (check "No call throws for what a caller gives: each of the twenty-three functions, given things of no form (an infinite sequence and a map whose order throws among them), gives a map that holds :could-not, close! gives nil, and step gives :read-the-event."
            (every? true? outcomes)))
 
   (check "Auth checks an id only within its root: an id of a sign-in, an agent and a session that another root holds is taken under this one."
@@ -282,6 +284,7 @@
                [asha-waits (c :take-back)]
                [asha-in (c :unlink)]
                [asha-in (c :own-lane-made)]
+               [asha-in (c :own-lane-refused)]
                [asha-in (c :begin-sign-in)]
                [signed-in (c :replace-secret)]
                [signed-in (c :end-sign-in)]
@@ -298,8 +301,8 @@
                                  (= (:state once) (:state twice))
                                  (= (:last once) (:last twice)))))
                         cases)]
-    (check "A write that arrives twice leaves the same state as once, and the second call gives the result of the first: so for each of the fourteen writes."
-           (and (= 14 (count cases)) (empty? failing)) (map (comp first second) failing)))
+    (check "A write that arrives twice leaves the same state as once, and the second call gives the result of the first: so for each of the fifteen writes."
+           (and (= 15 (count cases)) (empty? failing)) (map (comp first second) failing)))
 
   (let [{:keys [state last]} (run [(c :invite) (c :invite :invited-by agent-1 :at 999 :ends 5000)])]
     (check "An invite of a person whose invitation waits under the claim and is not over is a repeat, with another op too: it gives {:invited P} and keeps the first :invited-by, :at and :ends."
@@ -728,7 +731,30 @@
             [(last-of (conj asha-waits (c :own-lane-made))) (last-of (conj asha-in (c :own-lane-made :person cy)))]))
 
   (check "own-lane-made again gives {:made P} and changes nothing."
-         (unchanged? (conj asha-in (c :own-lane-made)) (c :own-lane-made :at 130) {:made asha})))
+         (unchanged? (conj asha-in (c :own-lane-made)) (c :own-lane-made :at 130) {:made asha}))
+
+  ;; Her making act refused for good by the store's gate (Sid, 17 December):
+  ;; the pick turns, while her lane is not made, so that a refusal does not
+  ;; shut her out for ever; once made, it is hers for good.
+  (let [{:keys [state results]} (run (conj asha-in (c :own-lane-refused) (c :enter :at 115) (c :begin-sign-in)))]
+    (check "own-lane-refused of the pick that she holds, while her lane is not made, says that it is turned; every enter after it gives the new pick, a copy of her first enter too, and who-is says it."
+           (and (= {:turned asha} (nth results 2))
+                (= {:person asha :own-lane-pick pick-3 :own-lane-made? false} (nth results 3))
+                (= pick-3 (:own-lane-pick (who state sign-in-1))))
+           results))
+
+  (check "own-lane-refused sent again says turned and changes nothing, after her lane is made under the new pick too; one that names a pick she does not hold changes nothing."
+         (and (unchanged? (conj asha-in (c :own-lane-refused)) (c :own-lane-refused :at 125) {:turned asha})
+              (unchanged? (conj asha-in (c :own-lane-refused) (c :own-lane-made)) (c :own-lane-refused :at 125) {:turned asha})
+              (unchanged? (conj asha-in (c :own-lane-refused)) (c :own-lane-refused :refused pick-2 :pick pick-1 :at 125) {:turned asha})))
+
+  (check "A crash, a timeout or a making act that waits turns no pick: an enter again, offering another, gives the pick that she holds."
+         (= pick-1 (:own-lane-pick (last-of (conj asha-in (c :enter :own-lane-pick pick-3 :at 115))))))
+
+  (check "Once her lane is marked as made, its pick is hers for good: own-lane-refused is refused with :own-lane-made and changes nothing. Of a person who waits, or of an id that is no person, it is refused with :no-such-person."
+         (and (unchanged? (conj asha-in (c :own-lane-made)) (c :own-lane-refused :at 130) {:refused :own-lane-made})
+              (= [{:refused :no-such-person} {:refused :no-such-person}]
+                 [(last-of (conj asha-waits (c :own-lane-refused))) (last-of (conj asha-in (c :own-lane-refused :person cy)))]))))
 
 ;; ------------------------------------------------------------ begin-sign-in
 
@@ -1366,8 +1392,8 @@
 
 (def ^:private client-writes
   "The client's function of each write."
-  {:invite r/invite :enter r/enter :take-back r/take-back :unlink r/unlink :own-lane-made r/own-lane-made :begin-sign-in r/begin-sign-in
-   :replace-secret r/replace-secret :end-sign-in r/end-sign-in :make-actor r/make-actor
+  {:invite r/invite :enter r/enter :take-back r/take-back :unlink r/unlink :own-lane-made r/own-lane-made :own-lane-refused r/own-lane-refused
+   :begin-sign-in r/begin-sign-in :replace-secret r/replace-secret :end-sign-in r/end-sign-in :make-actor r/make-actor
    :end-actor r/end-actor :open-session r/open-session :close-session r/close-session :ask r/ask
    :answer-ask r/answer-ask})
 
@@ -1381,8 +1407,8 @@
   reference: the functions, two copies of the runtime, watch-root, and
   close!."
   []
-  (check "The reference has the twenty-two functions of the contract under their own names."
-         (and (= 22 (count contract-names))
+  (check "The reference has the twenty-three functions of the contract under their own names."
+         (and (= 23 (count contract-names))
               (every? #(fn? (some-> (ns-resolve 'softland.auth.reference %) deref)) contract-names)))
 
   (let [[a b] (two-clients)]
@@ -1527,7 +1553,7 @@
    [:invite "an invite whose op was answered gives that answer again and changes nothing; any other is refused with :claim-in-use exactly when the claim names another person at its :at, by a link or an invitation that is not over, and its op's answer is kept; and one of a person whose links stand under the claim, while no invitation of hers waits that is not over, made by another than her, gives {:invited P} and changes no claim"]
    [:take-back "a take-back gives {:taken-back P}, leaves no invitation of its op waiting under its claim, and changes nothing else: no link and no other invitation"]
    [:unlink "an unlink gives {:unlinked P}, after which the link that it names does not stand on the account, or {:refused :another-persons} when that link stands there for another person, which changes nothing"]
-   [:repeat "a write that arrives twice gives the result of the first, by the parts that bind, an enter with :own-lane-made? as it stands, and leaves the state as once, but for what its own time thins from what is watched, the time that a repeat of open-session moves on while the session and its sign-in stand at the repeat's :at, and the :says of an enter whose :at is later than the kept one's; a replacement that arrives after a newer one is no repeat: it is refused when its sign-in is not live or its old hash is not the hash now, and taken when that hash has come back"]
+   [:repeat "a write that arrives twice gives the result of the first, by the parts that bind, an enter with the pick of her own lane and :own-lane-made? as they stand, and leaves the state as once, but for what its own time thins from what is watched, the time that a repeat of open-session moves on while the session and its sign-in stand at the repeat's :at, and the :says of an enter whose :at is later than the kept one's; a replacement that arrives after a newer one is no repeat: it is refused when its sign-in is not live or its old hash is not the hash now, and taken when that hash has come back"]
    [:refusal "a write that is refused changes nothing but what its time thins from what is watched"]
    [:no-revival "an end is never taken back: no later call makes an ended sign-in, a closed session or an ended actor live again"]
    [:only-an-end-ends "who-is says :ended? of a sign-in and :closed? of a session from an end-sign-in, an end-actor or a close-session on, and from no other write: a time that passes, by whatever clock, ends nothing"]
@@ -1686,9 +1712,11 @@
 
 (defn- bound-parts
   "The parts of a result that a repeat must give again: all of it, but for
-  enter, whose :own-lane-made? says how the flag stands at the repeat."
+  enter, whose :own-lane-made? says how the flag stands at the repeat, and
+  whose :own-lane-pick how the pick stands, which own-lane-refused can turn
+  while her lane is not made (Sid, 17 December)."
   [kind result]
-  (if (= kind :enter) (select-keys result [:person :own-lane-pick]) result))
+  (if (= kind :enter) (select-keys result [:person]) result))
 
 (defn- repeat-violations
   "Checks a repeat of the taken call `j` of the world: it gives the first

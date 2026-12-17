@@ -48,7 +48,7 @@
             AskEvent AnswerAskEvent BeginSignInEvent CloseSessionEvent
             EndActorEvent EndSignInEvent EnterEvent IAccountState IAskState
             IClaimState IEnterOpState IInviteOpState ILiveEntry IRootDatum InviteEvent
-            MakeActorEvent OpenSessionEvent OwnLaneMadeEvent
+            MakeActorEvent OpenSessionEvent OwnLaneMadeEvent OwnLaneRefusedEvent
             ReplaceSecretEvent TakeBackEvent UnlinkEvent]))
 
 (def ^:private source-opts
@@ -340,6 +340,15 @@
         (s/k-root (get *ev :root-id) :> *rk)
         (local-select> [(keypath *rk)] $$root-data :> *r)
         (s/own-lane-made-step *ev *r :> *act)
+        (s/act-write-k *act :> *wk)
+        (<<if (some? *wk)
+          (local-transform> [(keypath *wk) (termval (s/act-write-v *act))] $$root-data))
+        (ack-return> (s/act-result *act))
+
+        (case> OwnLaneRefusedEvent)
+        (s/k-root (get *ev :root-id) :> *rk)
+        (local-select> [(keypath *rk)] $$root-data :> *r)
+        (s/own-lane-refused-step *ev *r :> *act)
         (s/act-write-k *act :> *wk)
         (<<if (some? *wk)
           (local-transform> [(keypath *wk) (termval (s/act-write-v *act))] $$root-data))

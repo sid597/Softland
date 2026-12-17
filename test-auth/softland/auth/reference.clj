@@ -6,14 +6,14 @@
 
   What it gives:
 
-  - `step`, the fourteen writes as a pure state machine: `(step state call)`
+  - `step`, the fifteen writes as a pure state machine: `(step state call)`
     gives `[state' result]`, where a call is `[:invite {...}]`,
     `[:enter {...}]` and so on. `empty-state` is where it starts.
   - The pure reads of a state: `who-is`, `ask-of`, `under`,
     `invitation-of`, `accounts-of`, and `live-under`, which is what is
     watched under a root: the value that `watch-root` hands to its function.
   - `cluster`, a thing that stands for a cluster in which Auth is launched
-    under the names that it is given; and the twenty-two functions of the
+    under the names that it is given; and the twenty-three functions of the
     contract under their own names, `open` among them, which takes such a
     thing and a module's name, so that a program can stand on it. The reads
     take a client or a state.
@@ -259,6 +259,7 @@
    :take-back {:person id? :claim claim? :invite id? :at time?}
    :unlink {:account account? :link id? :person id? :at time?}
    :own-lane-made {:person id? :at time?}
+   :own-lane-refused {:person id? :refused id? :pick id? :at time?}
    :begin-sign-in {:root id? :actor id? :sign-in id? :kind kind? :hash hash? :until time?
                    :label (or-nil text?) :at time?}
    :replace-secret {:root id? :sign-in id? :old-hash hash? :new-hash hash? :until time?
@@ -651,6 +652,24 @@
     [(assoc-in state [:persons person :own-lane-made?] true) {:made person}]
     (refuse state :no-such-person)))
 
+(defn- write-own-lane-refused
+  "own-lane-refused: her own lane's making act, sent under the pick
+  `refused`, was refused for good by the store's gate. While `refused` is
+  the pick she holds and her lane is not marked as made, the pick becomes
+  `pick`, which every enter after gives. `{:turned P}` says that `refused`
+  is no longer hers: this call turned it, or it was turned before, and then
+  nothing changes. Since a pick that was turned never comes back, the same
+  call sent again gives the same. Her lane made under `refused` keeps it for
+  good: `:own-lane-made`. A person who waits, or no person, is
+  `:no-such-person` (Sid, 17 December)."
+  [state {:keys [person refused pick]} _]
+  (let [p (get-in state [:persons person])]
+    (cond
+      (not (entered? state person)) (refuse state :no-such-person)
+      (not= refused (:own-lane-pick p)) [state {:turned person}]
+      (:own-lane-made? p) (refuse state :own-lane-made)
+      :else [(assoc-in state [:persons person :own-lane-pick] pick) {:turned person}])))
+
 (defn- begin
   "Begins the sign-in `G` of the root `P` from `g`, which holds its actor,
   kind, hash, until and label, at the time `at`, last in the order in which
@@ -989,6 +1008,7 @@
    :take-back write-take-back
    :unlink write-unlink
    :own-lane-made write-own-lane-made
+   :own-lane-refused write-own-lane-refused
    :begin-sign-in write-begin-sign-in
    :replace-secret write-replace-secret
    :end-sign-in write-end-sign-in
@@ -1404,6 +1424,11 @@
   "own-lane-made through the client: `{:person P :at t}`."
   [client input]
   (write! client :own-lane-made input))
+
+(defn own-lane-refused
+  "own-lane-refused through the client: `{:person P :refused K :pick K' :at t}`."
+  [client input]
+  (write! client :own-lane-refused input))
 
 (defn begin-sign-in
   "begin-sign-in through the client: `{:root :actor :sign-in :kind :hash
