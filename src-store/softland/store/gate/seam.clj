@@ -517,8 +517,10 @@
   "Brief A's check of what arrived, with the rules of its form told apart
   from the form: `{:stray word}`, `{:refuse word}`, or `{:ok arrived :broken
   words}`. The stray test, the ceilings, the form and the bounds on its
-  values hold first, as A's check holds them; only an act that passes them
-  all comes out with its broken rules."
+  values hold first; only an act that passes them all comes out with its
+  broken rules. A's check asks the rules before the bounds on the values, so
+  of an act that breaks both it says the rule. Here the bound is the word:
+  it is what tells `refused-unheld` to make no digest of the thing."
   [thing]
   (let [checked (declaration/check thing)]
     (if-not (contains? (set (map second act/rules)) (:refuse checked))
@@ -527,8 +529,8 @@
             (let [[verdict got] (act/as-shape declaration/shapes :arrived thing)
                   broken (when (not= :no verdict) (broken-rules got))]
               (when (seq broken)
-                (when-let [arrived (:ok (#'declaration/with-texts got))]
-                  {:ok arrived :broken broken})))
+                (let [texted (#'declaration/with-texts got)]
+                  (cond-> texted (:ok texted) (assoc :broken broken)))))
             (catch Throwable _ nil))
           checked))))
 

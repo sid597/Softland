@@ -7,6 +7,7 @@
 
     clojure -M:store -m softland.store.seam-proof"
   (:require [clojure.string :as str]
+            [softland.store.door.declaration :as declaration]
             [softland.store.door.digest :as digest]
             [softland.store.door.ids :as ids]
             [softland.store.door.signature :as signature]
@@ -368,6 +369,16 @@
          (= [not-backed] (as-narrowed [[[part none] [part {}]]] [1]))
          (= [not-backed] (as-narrowed [[[part {}] [part none]]] [1])))))
 
+(defn s49-the-bound-is-said []
+  ;; two rows of one cell break a rule of the form, and one value is over its
+  ;; bound: the bound is the word, and no digest is made of the thing
+  (let [facts (fn [v] [{:e (uuid-of :e) :k :title :v v} {:e (uuid-of :e) :k :title :v "y"}])
+        th (fn [v] (thing {:who p2 :pick 1 :place part :stands-on [g2] :facts (facts v)}))
+        [rec [a]] (run-all (first-state nil) [(th (apply str (repeat 1100000 "a")))])
+        [_ [b]] (run-all (first-state nil) [(th "x")])]
+    (and (= [:refused-unheld :value-too-large-for-the-store] a) (= [:judged [:refused :code]] b)
+         (= [nil] (map :digest (vals (mem/run-of rec lane [:refused-unheld])))))))
+
 (defn s60-agents-records []
   ;; whose an agent is stays known while one record of it stands
   (let [lane ids/base-lane
@@ -529,6 +540,8 @@
     #(with-redefs [seam/narrower (let [f @#'seam/narrower] (fn [r1 r2] (f r1 (assoc r2 :part (:part r1)))))] (s26-another-part))]
    ["26. Of the narrowings of one permission in one act each counts." s26-in-one-act
     #(with-redefs [seam/narrower (fn [_ r2] r2)] (s26-in-one-act))]
+   ["49. Of a thing that breaks a rule of the form and has a value over its bound, the bound is said, and no digest is made of it." s49-the-bound-is-said
+    #(with-redefs [seam/arrive declaration/check] (s49-the-bound-is-said))]
    ["60. Whose an agent is stays known while one record of it stands." s60-agents-records
     #(with-redefs [seam/policy-writes (let [f seam/policy-writes] (fn [lane started ends _] (f lane started ends {})))] (s60-agents-records))]
    ["An act that stands on a limit which another has replaced is refused." s-replaced-limit
