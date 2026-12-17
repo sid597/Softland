@@ -593,3 +593,222 @@ Each is a default in code or config and theirs to change:
   untouched), `RD1` 11 (`node-hand` gaps and smaller faults), and systemd
   reboot supervision.
 
+---
+
+## D2
+
+Model: Gemini 4 Neon (`gemini-4-neon`), 18 December 2026, on branch
+`path2/deploy` from `8863f361` (merged `H4m` `03a31dad`, `C2b` `1636ff6f`, and
+`D1m` `0ad2aef9`). Every rehearsal script, log, measurement, and archived
+offsite copy lives under
+`/mnt/data/projects/research/softland/deploy-rehearsal/d2/`. Every heavy /
+cluster step ran behind `cluster.lock` inside isolated `ubuntu:24.04`
+containers (`nofile=65536`), and every container started in this session was
+stopped by ID.
+
+### VM size recommendation for Sid (measured RAM, RocksDB, NMT direct memory, FD, and disk)
+
+All measurements below are from fixed `peak.sh` / `memory.sh` (exact
+`/proc/*/cmdline` argv matching, `RD1 #10` self-match eliminated) on real
+32-task nodes with **Store (32 tasks) + Auth (32 tasks) + Runtime (`serve`) +
+Nginx** running together (`d2/logs/02-exp-a-sizing-tuned-16g.log`,
+`03-exp-b-bare-ubuntu-full-stack.log`, `06-exp-e1-sizing-32g.log`):
+
+| Scenario (32 tasks Store + 32 tasks Auth) | Store worker RSS / NMT direct | Auth worker RSS / NMT direct | Runtime RSS (`-Xmx`) | Peak anon RSS | Cgroup peak (incl. page cache) | Peak open FDs | Disk (`data/`) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Idle after launch (Store + Auth) | 1,449–1,517 MiB / 482 MiB | 1,078–1,098 MiB / 225 MiB | — | **4,208 MiB** | 5,546 MiB | 5,516 | — |
+| Idle + Runtime (`-Xmx1g`) + Nginx | 1,519–1,555 MiB / 482 MiB | 1,106–1,121 MiB / 225 MiB | 908–978 MiB (`-Xmx1g`) | **5,203 MiB** | 6,050 MiB | 5,612 | 3.8 GiB |
+| Normal user walk + CLI + Nginx | 1,522 MiB | 1,134 MiB | 955 MiB (`-Xmx1g`) | **5,233 MiB** | 6,404 MiB | 5,619 | 3.9 GiB |
+| Live **Store** update under active writes (normal) | 2,316 MiB (2 Store workers during swap) | 1,147 MiB | 976 MiB (`-Xmx1g`) | **6,420 MiB** (post) | **9,095 MiB** | 5,663+ | 3.9 GiB |
+| Live **Auth** update under active writes (normal) | 2,228 MiB | 1,413 MiB / **451 MiB NMT peak** | 981 MiB (`-Xmx1g`) | **6,634 MiB** (post) | **9,095 MiB** | 8,138 (in 02) | 3.9 GiB |
+| **Untuned** 2.4 GiB (160 × 16 MiB) `put-back` (D1m, Store alone, no Auth/Runtime) | **9,241 MiB (9.0 GiB)** — OOM-killed 12 GiB | — | — | — | OOM @ 12 GiB | — | 32 GiB |
+| **Tuned (`SoftlandRocksDBOptionsBuilder`)** 2.4 GiB `put-back` beside Auth (16 GiB, 0 swap) | **6,111 MiB** / **1,115 MiB NMT peak** (1,734 MiB heap) | 1,099 MiB / 225 MiB | — (`depots-copy -Xmx2g`) | **10,274 MiB** | 16,384 MiB (page cache reclaimed, 0 OOM) | 6,197 | 21 GiB |
+| Post-2.4 GiB Store + Auth + Runtime (`-Xmx1g`) → live **Auth** update (16 GiB, 0 swap) | 6,112 MiB / 1,088 MiB | 1,357 MiB / **451 MiB NMT peak** | 1,023 MiB (`-Xmx1g`, 356 MiB heap) | **11,676 MiB** | 16,384 MiB (0 OOM) | 8,138 | 21 GiB |
+| Post-2.4 GiB Store + Auth + Runtime (`-Xmx1g`) → live **Store** update (16 GiB, 0 swap) | 2,288 MiB post / **1,105 MiB NMT peak** | 1,364 MiB / 451 MiB | 1,022 MiB (`-Xmx1g`) | **12,715 MiB** | 16,384 MiB (0 OOM) | **12,008** | 21 GiB |
+| Store + Auth + Runtime (`-Xmx2g`) + **`SecondRun`** (32t) → live **Store** update (4 workers) | 2,300 MiB (Store) + 1,560 MiB (`SecondRun`) | 1,143 MiB | 1,032 MiB (`-Xmx2g`, 244 MiB heap) | **9,578 MiB** | **10,707 MiB** | **13,674** | 6.7 GiB |
+
+**Crisp VM sizing call for Sid (4 vCPU, 100 GB NVMe/SSD, 8 GB swap, `nofile=65536`):**
+
+| Tier | Fits safely? | Headroom & operational constraints |
+|---|---|---|
+| **16 GB RAM + 8 GB swap** | **Yes (minimum viable)** | Proven inside a 16 GiB / **0 swap** container across normal ops (**5.2 GiB anon**), live updates (**~9.1 GiB**), and even a 2.4 GiB 16-MiB-act restore + immediate live Store update (**12.7 GiB anon**, ~3.3 GiB free RAM + 8 GB swap). Keep Runtime at **`-Xmx1g`** (used 240–359 MiB heap) and destroy `SecondRun` before updating Store/Auth. |
+| **32 GB RAM + 8 GB swap** *(recommended)* | **Yes (comfortable)** | Leaves **~19 GiB free** even at the 12.7 GiB worst-case anon peak, keeps generous OS/RocksDB page cache hot for reads, and runs `SecondRun` + live Store update + Runtime `-Xmx2g` + concurrent `depots-copy` without ever touching swap. |
+
+### Items 1–7: every check passed
+
+1. **Deployable jars for a bare VM (`src-build/build.clj`, `ops/rocksdb/`):**
+   - `clojure -X:build softland-modules-jar` (2.0 s, 250 KB, 64 entries): packs
+     `src-store`, `src-auth`, and compiled `softland.deploy.SoftlandRocksDBOptionsBuilder`
+     (excluding `env.clj`).
+   - `clojure -X:build runtime-jar` (19.0 s, 243 MB): self-contained uberjar
+     packing `src-store`, `src-auth`, `src-wire`, `src-runtime`, `src-command`
+     and exact `:runtime` Maven deps (Jetty 11 superseding Rama's Jetty 9.4
+     with zero classpath collision against `<root>/release/lib/*`, plus merged
+     `Log4j2Plugins.dat` so Log4j2 initializes with zero errors). Runs `setup`,
+     `serve`, and `softland.command.main` (0.67 s CLI startup) cold on bare
+     `ubuntu:24.04` with no `.m2` and no `clojure` CLI (`03-exp-b-bare-ubuntu-full-stack.log`).
+2. **Auth module config, direct-memory overrides, and daily backup/restore (`ops/auth-worker.yaml`, `bin/store-node`, `depots_copy.clj`; `RD1 #8`):**
+   - Measured Auth on 32 tasks beside Store via NMT: **225 MiB** direct memory
+     at rest, **451.1 MiB** peak during live Auth update (49 MiB shy of Rama's
+     500 MB default — proving `RD1 #8` was a real update-crash hazard).
+   - Added `ops/auth-worker.yaml` (`-Xmx1024m -Xss2m`, `worker.max.direct.memory.size:
+     "1024m"`, `replication.replog.recency.cache.size: 16`, `SoftlandRocksDBOptionsBuilder`
+     with 128 MiB write buffers / 128 MiB block cache).
+   - Added `copy-auth!` / `put-back-auth!` in `depots_copy.clj` and `copy-auth`
+     / `put-back-auth` in `bin/store-node`: copies Auth's 4 depots in reverse
+     causal order (`*root-events`, `*asks`, `*enters`, `*invites`) in the same
+     `SLDC0001` manifest-verified format, and restores via a streaming k-way
+     merge ordered by monotone per-partition `:at` and causal event rank with
+     `:ack` on every append.
+   - Proven in `01-depots-copy-probes.log` (22/22 Store regression),
+     `01b-auth-depots-copy-probe.log` (10/10 Auth IPC checks including
+     same-millisecond chains, incremental copy, cross-module rejection, and
+     4→8 task restore), `08-final-regression-probes.log` (all 22+10+1 checks),
+     and end-to-end on a 32-task bare Ubuntu node (`03-exp-b-bare-ubuntu-full-stack.log`).
+   - *Live-copy note for Auth:* copying a running Auth node has a sub-50 ms
+     window if a `MakeActorEvent` (`*root-events`) and an `AnswerAskEvent`
+     (`*asks`) referencing that brand-new existing agent arrive simultaneously
+     between the two depot end reads; pre-update cold `store-node backup`
+     captures a quiescent snapshot with zero window.
+3. **Full-stack cold rehearsal on bare `ubuntu:24.04` (`03-exp-b-bare-ubuntu-full-stack.log`):**
+   - Zero `.m2`, zero `clojure`, zero repo; only Step-0 apt packages and Step-1
+     files in `/srv/softland`.
+   - `install` + `up` (26 s) → launch `Store` (22 s) + `Auth` (29 s) →
+     pre-setup `serve` exited `1` (`"This store is not born"`).
+   - `setup` with `SOFTLAND_EMAIL_KEY`, `--key-out /srv/keys/owner.edn`
+     (asserted absent before, `0600` after, spare key printed once) → all 5
+     road-(b) acts `:accepted`, `The base: born.`.
+   - Real Nginx TLS + `serve` (`-Xmx1g -Xss2m -XX:+ExitOnOutOfMemoryError
+     --trusted-proxy 127.0.0.1 --origin https://softland.local`): browser sign-in
+     (`Secure; HttpOnly; SameSite=Lax`) → making act → confirm name →
+     `POST /sign-in/program` → `POST /yes` → poll → bare Clojure CLI `who`,
+     `held`, `write`, `read`, `run new`, `give`, `run end` all passed.
+   - Live `Store` update (34 s) + live `Auth` update (34 s) + `Store` SIGKILL +
+     `Auth` SIGKILL under continuous WSS writes through Nginx → **385/385
+     acked acts**, max pause **11.1 s**, **0 lost acts**.
+   - Daily `flock` + `copy` Store (386 ms) + `copy-auth` Auth (541 ms) +
+     two-step `rsync` (13 s total) → clean stop `/srv/node-1` → cold restore
+     into `/srv/node-2` (89 s total: `put-back` 4.3 s, `put-back-auth` 1.1 s) →
+     all **385/385** acts + `:d2-bench` read back identically, existing CLI
+     credential authenticated and wrote new act `:after-restore`, fresh browser
+     re-sign-in returned the exact same person UUID (`named? false`), and
+     Store offsite copy verified `HELD` against the pure step (`04-exp-c-h4m-ceilings.log`).
+4. **Cgroup RAM, RocksDB tuning, direct memory, FD, and swap (`02-exp-a-sizing-tuned-16g.log`, `06-exp-e1-sizing-32g.log`; `RD1 #7`, `#10`):**
+   - Fixed `R5/rehearsal/peak.sh` and `memory.sh` (`RD1 #10`: replaced `pgrep -f`
+     with exact Python `/proc/*/cmdline` scanning skipping shells/self; added
+     `docker exec -i`, cgroup anon/peak/swap, open FDs, and Store/Auth worker
+     labels).
+   - Built `ops/rocksdb/softland/deploy/SoftlandRocksDBOptionsBuilder.java`:
+     first test with `allowStall=true` (256 MiB) hit Rama's 10 s foreign-append
+     timeout during sustained 16 MiB restores because synchronous RocksDB
+     stalls blocked the single-threaded task thread; switching to
+     `allowStall=false` + `512 MiB` shared `WriteBufferManager` + `256 MiB`
+     block cache + `maxBackgroundJobs=4` restored all 160 × 16 MiB acts (2.4 GiB)
+     in **32.6 s** with **0 timeouts** and cut peak Store worker RSS from
+     **9,241 MiB** (D1m untuned, OOM-killed 12 GiB) down to **6,111 MiB** (and
+     **2,288 MiB** post-update) inside a 16 GiB / 0-swap container alongside
+     Auth and Runtime.
+   - NMT during the 2.4 GiB restore measured Store direct memory peaking at
+     **1,115 MiB** (73% of D1's `1536m`), so `ops/store-worker.yaml` was raised
+     to **`worker.max.direct.memory.size: "2048m"`** (a cap, not a reservation).
+5. **`H4m`'s last owed check — every door ceiling on a real 32-task node (`04-exp-c-h4m-ceilings.log`):**
+   - Sent one act AT every ceiling in `ceilings.clj` (`03a31dad`) plus
+     `:value-bytes` and `:act-bytes`: `:facts=1024`, `:stands-on=1024`,
+     `:ends=1024`, `:based-on=4096`, `:depth=256` (nested vector, map, and set
+     on real `-Xss2m` task thread), `:id-text=256`, `:keyword-bytes=1024`
+     (ASCII 1,024 B, 341 × `'あ'` UTF-8 1,024 B, namespaced 511/511 1,024 B),
+     `:number-bits=256` (BigInt & BigDecimal), `:trailing-zeros=64`,
+     `:parts=65536` (vector length 65,511), `:value-bytes=1048576` (exact 1 MiB
+     string), and `:act-bytes=18874368` (exact 18 MiB including `18 × who`
+     bytes): **41 passed, 0 failed** (all 17 at-ceiling acts `:accepted`; all
+     14 over-ceiling door cases refused `:fit-the-ceilings` with nothing
+     appended; 257-deep `:v`, 1,048,577-byte value, and 18,874,369-byte act
+     refused by gate).
+   - Backed up with `bin/store-node copy` (898 ms), restored into a brand-new
+     32-task node with `bin/store-node put-back` (3,134 ms): **23 passed, 0
+     failed** (all 17 ceiling acts answered identically, all values intact) and
+     `node-hand hold` **`HELD` (no difference)**.
+6. **`C2b`'s last owed check — real-node multi-process & worker-kill proofs (`05a-cluster-proof.log`, `05b-worker-kill-proof.log`):**
+   - `softland.runtime.cluster-proof` on a real 32-task Store + Auth node
+     (`--conductor localhost --conductor-port 1973`): **84 passed, 0 failed**
+     (132 s), including 3 runtime copies, runtime SIGKILL, Store worker SIGKILL
+     mid-series, Auth worker SIGKILL under live watch, and 6,000 watched Auth
+     roots.
+   - `softland.runtime.worker-kill-proof` on a fresh real 32-task node:
+     **7 passed, 0 failed** (60 s).
+7. **Outer-boundary deploy perimeter (`ROB` Findings 1, 2, 3, 6, 7, 12, 14):**
+   - Listening sockets audited via `ss -tulpn` before & after `serve` + Nginx
+     (`03-exp-b-bare-ubuntu-full-stack.log`): Rama binds `*:1973`, `*:8888`,
+     `*:3000`, `*:3001`, `*:3002` on all IPv4+IPv6 addresses; ZooKeeper
+     (`127.0.0.1:2000`) and Runtime (`127.0.0.1:8500`) are loopback-only.
+   - Real IPv4 + IPv6 `nftables` default-deny firewall (`table inet softland_fw`)
+     tested in isolated network namespaces (`07-exp-e2-firewall-scan.log`):
+     before `up` `OPEN=[]` on IPv4/IPv6; after full stack up `OPEN=[443]` on
+     both IPv4 and IPv6 with external IPv4 & IPv6 HTTPS `/health` returning
+     `200 {:ready true}` and all Rama/Runtime ports filtered; flushing the
+     firewall (red control) exposed `[80, 443, 1973, 3000, 3001, 3002, 8888]`
+     on both IPv4 and IPv6.
+   - Real Nginx config (`ops/nginx-softland.conf`) rehearsed with TLS, HSTS,
+     `X-Content-Type-Options: nosniff`, `X-Forwarded-For $remote_addr`
+     overwrite, `limit_conn 24`, `limit_req`, `client_header_timeout 10s`
+     (measured closing slow incomplete header in **10.0 s**), and two-IP
+     rate-limit test (`127.0.0.10` hit `30×200 / 5×429`, forged
+     `X-Forwarded-For: 203.0.113.99` still `429`, `127.0.0.11` immediately
+     `200`; `03-exp-b-bare-ubuntu-full-stack.log`).
+   - Added complete systemd units (`ops/systemd/softland-{zookeeper,conductor,supervisor,runtime,backup}.service`
+     + `softland-backup.timer`) with `LimitNOFILE=65536`,
+     `-XX:+ExitOnOutOfMemoryError`, `Restart=always`, and `KillMode=process`,
+     plus operator checklists in `R5/deploy-steps.md` for Google OAuth
+     "Testing" mode (Sid as sole test user), `--key-out` absent before first
+     `setup`, and interactive unredirected terminal for the spare key.
+
+### Bug found & mended during D2 (meets Test 2 of `ACT-1-CUT.md`)
+
+- **`depots_copy.clj` `put-back!` hung for 30 minutes (and exited 1) if a lane's
+  last depot record was a `refused-unheld` ceiling refusal (`:value-too-large-for-the-store`
+  or `:act-too-large-for-the-store`):** discovered while running Item 5's
+  ceilings restore (`04-exp-c-h4m-ceilings.log`). By design (`seam.clj:615-626`),
+  `refused-unheld` ceiling refusals write a row to `$$streaming-runs` under
+  `[:refused-unheld]` and write NO entry to `$$ids` (`answer-by-act-id` is
+  always `nil`), so D1m's `wait-streaming-caught-up!` polled `answer-by-act-id`
+  until timeout. **Mended in `src-store/softland/store/depots_copy.clj`**
+  (`answered-or-unheld?`): waits until the lane's last non-stray act appears in
+  either `answer-by-act-id` OR `[:refused-unheld]` in `$$streaming-runs` /
+  `$$microbatch-runs`. Verified green on BOTH a store whose trailing act is
+  `:act-too-large-for-the-store` (`put-back` finished in 3.1 s,
+  `04-exp-c-h4m-ceilings.log`) AND D1m's negative waiting-act test (still
+  fails with `:streaming-gate-not-caught-up`, `08-final-regression-probes.log`).
+- *Operational observation (not a code bug, documented in `deploy-steps.md`):*
+  running `rama shutdownCluster` within 1 s of `SIGKILL`ing both Store and Auth
+  workers left Conductor in `cluster-wait-for-unseen` (`05-exp-d-c2b-proofs.log`).
+  `deploy-steps.md` Step 10 notes to wait at least 15 s after a worker restart
+  before running `store-node stop` or `backup`.
+
+### Changes beyond this page
+
+- **`ops/rocksdb/softland/deploy/SoftlandRocksDBOptionsBuilder.java`:** added
+  shared `WriteBufferManager` + `LRUCache` builder compiled into
+  `softland-modules.jar`, and configured in both `ops/store-worker.yaml` and
+  `ops/auth-worker.yaml`.
+- **Store `worker.max.direct.memory.size` raised from `1536m` to `2048m`** in
+  `ops/store-worker.yaml` after NMT peaked at `1,115 MiB` during the 2.4 GiB
+  large-act restore.
+- **Merged `Log4j2Plugins.dat` in `src-build/build.clj` (`runtime-jar`):**
+  prevented `rama-1.6.0.jar`'s 61-byte plugin cache from overwriting
+  `log4j-core`'s 21 KB cache in the uberjar.
+- **`bin/store-node status`** now labels each `daemon.worker` with its module
+  name (`Store`, `Auth`, `SecondRun`).
+
+### What waits for the final merge of `C2m`
+
+- `C2m` (running in parallel on `path2/callers`) lands the `RC2a` 1–4, 6 and
+  `ROB` 1, 2, 4, 5, 7 callers/runtime code mends. Once Sid merges `C2m` and
+  `D2` together:
+  1. Rebuild `target/softland-runtime.jar` (`clojure -X:build runtime-jar`;
+     `softland-modules.jar` needs no rebuild unless `src-auth` changed).
+  2. Optionally re-run `ROB`'s attack scripts (`scripts/run`) once against the
+     final merged tree to confirm all 5 runtime DoS mends hold alongside the
+     deploy perimeter.
+  3. Rent the VM (16 GB + 8 GB swap minimum, or 32 GB recommended) and follow
+     `R5/deploy-steps.md` → **Act 1**.
+

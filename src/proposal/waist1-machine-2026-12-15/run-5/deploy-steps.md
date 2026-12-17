@@ -1,408 +1,681 @@
-# The steps of the real deploy: the store alone
+# The steps of the real deploy: Act 1 (Store + Auth + Runtime)
 
-Written by D1 (17 December 2026) and mended by D1m (17 December 2026) from
-rehearsals on clusters that are thrown away, including a cold run on a bare
-Ubuntu 24.04 image with no `.m2` and no Clojure CLI. Each step stands beside
-the command that ran and what it printed. `D2` adds its own where a line
-begins **[D2]**. What each number rests on is in `deploy-report.md`; D1's logs
-are in `/mnt/data/projects/research/softland/deploy-rehearsal/logs/` and
-D1m's red/green logs (including the bare-machine walk) are in
-`/mnt/data/projects/research/softland/deploy-rehearsal/d1m/`.
+Written by D1 (17 December 2026), mended by D1m (17 December 2026), and
+completed for the full Act-1 stack by D2 (18 December 2026) from cold
+rehearsals on bare `ubuntu:24.04` with zero `.m2`, zero `clojure` CLI, and
+zero repository checkout on the server. Every command below ran on a throwaway
+32-task node; logs and scripts live under
+`/mnt/data/projects/research/softland/deploy-rehearsal/d2/` (and earlier
+store-only logs under `logs/` and `d1m/`).
 
-`<root>` is the folder of the node on its machine. No command below has a
-default root. Never give it `/mnt/data/rama`: `bin/store-node` refuses a
-folder that its own `install` did not make, refuses `up` when another cluster
-holds ports 2000, 1973 or 8888, and refuses every command that speaks to Rama
-unless `<root>`'s own conductor holds port 1973.
+`<root>` is the folder of the Rama node on the server (e.g. `/srv/softland/node`).
+No command below has a default root. Never give it `/mnt/data/rama`:
+`bin/store-node` refuses any folder its own `install` did not make, refuses
+`up` when another cluster holds ports 2000, 1973 or 8888, and refuses every
+command that speaks to Rama unless `<root>`'s own conductor holds port 1973.
 
-## 0. The machine (not rehearsed on rented hardware: yours to choose)
+---
 
-- Linux (**Ubuntu 24.04 LTS** rehearsed bare: `ubuntu:24.04`), 4 cores,
-  100 GB of disk. Memory is Sid's to choose after `D2` measures Store, Auth
-  and the runtime together (D1's 16 GB estimate had no Auth, no runtime, no
-  swap, and only 80-byte acts; writing 160 × 16 MiB ceiling acts grew one
-  Store worker's native RSS to 9.0 GiB via RocksDB write buffers). Configure
-  swap space (e.g. 8 GB) so updates and large restores cannot trigger the
-  Linux OOM-killer.
-- Packages on bare Ubuntu 24.04 (tested with nothing else installed):
+## 0. The machine, swap, open-file limit, firewall, and Google OAuth
 
-  ```
-  apt-get update && apt-get install -y \
-      openjdk-21-jre-headless python3 unzip procps rsync coreutils util-linux gawk
-  ```
+### 0a. Machine sizing (Sid's pick — see `deploy-report.md` "D2" for full measured table)
 
-  (Use `openjdk-21-jdk-headless` instead of `jre` if you also want `jcmd` /
-  `jstack` on the machine.) No `clojure` CLI and no `~/.m2` cache are needed
-  on the server.
-- **Open-file limit (`nofile`): at least 65,536.** Ubuntu 24.04 defaults to
-  soft `1024`, hard `4096`. On 32 tasks (15 tables = 480 RocksDB instances),
-  the Store worker opened **3,170** FDs at empty launch (**3,816** across all
-  Rama processes), **3,309** after 1,092 acts (**3,955** total), and peaked at
-  **4,933** in one worker (**8,750** total) during a module update
-  (`d1m/green/item6-green-bare-ubuntu.log`). At Ubuntu's default `4096` hard
-  limit, launch passes and the **first module update crashes with
-  `RocksDBException: Too many open files` and wedges the node**
-  (`d1m/red/item6-red-fd-limit.log`).
-  - Set permanently for login shells in `/etc/security/limits.d/99-softland.conf`:
+- **OS:** Ubuntu 24.04 LTS (`ubuntu:24.04`, rehearsed bare).
+- **CPU:** 4 vCPU cores.
+- **Disk:** 100 GB SSD/NVMe (Store + Auth touched across all 32 tasks + 2.4 GiB
+  of 16 MiB acts measured 21 GB actual; with `SecondRun` + cold backup keep
+  at least 100 GB).
+- **RAM:**
+  - **16 GB RAM + 8 GB swap (minimum viable, tested):** With D2's
+    `SoftlandRocksDBOptionsBuilder` and Runtime `-Xmx1g`, idle/normal runs at
+    **5.2 GiB anon**, live updates peak at **6.4–9.1 GiB** (normal) or
+    **12.7 GiB anon** immediately after a 2.4 GiB 16-MiB-act restore, leaving
+    ~3.3 GiB free RAM plus 8 GB swap. Do not run `SecondRun` + Store update +
+    `depots-copy` simultaneously on 16 GB.
+  - **32 GB RAM + 8 GB swap (recommended):** Holds Store + Auth + Runtime
+    (`-Xmx1g` or `-Xmx2g`) + `SecondRun` + live Store update (**9.6–12.7 GiB
+    anon**) with ~19 GiB free for OS/RocksDB page cache and zero swap pressure.
 
-    ```
-    * soft nofile 65536
-    * hard nofile 65536
-    ```
+### 0b. Swap space (8 GB)
 
-    Then log in again and verify `ulimit -Sn` and `ulimit -Hn` both print at
-    least `65536`. `bin/store-node up` refuses to start if `ulimit -Hn < 65536`
-    and raises the soft limit to `65536` automatically when the hard limit
-    allows it.
-  - Set `LimitNOFILE=65536` in any systemd unit (`[D2]`).
-- **A firewall that lets in nothing but the runtime's HTTPS and your SSH.**
-  Rama asks nobody who they are, and these ports listen on every address of
-  the machine: 1973 (conductor), 8888 (its page), 3000 and up (supervisor and
-  workers). Whoever reaches them can append to a depot and read every table.
-  ZooKeeper's, 2000, is held to `127.0.0.1`.
-- The clock kept by the system (the door stamps it on each act).
-- Something that starts the node after a reboot (e.g. systemd units with
-  `LimitNOFILE=65536`; do not use `Type=simple` on `bin/store-node up`).
-  **[D2]**
-
-## 1. The jar and files copied to the server
-
-On the machine with the repository:
-
+```bash
+fallocate -l 8G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+swapon --show
 ```
+
+### 0c. Packages on bare Ubuntu 24.04 (rehearsed with nothing else installed)
+
+```bash
+apt-get update && apt-get install -y \
+    openjdk-21-jre-headless python3 unzip procps rsync coreutils \
+    util-linux gawk nginx openssl iproute2 nftables certbot
+```
+
+(Use `openjdk-21-jdk-headless` instead of `jre` if you also want `jcmd` /
+`jstack` on the server.) No `clojure` CLI and no `~/.m2` cache are needed on
+the server.
+
+### 0d. Dedicated service user & open-file limit (`nofile >= 65536`)
+
+Ubuntu 24.04 defaults to soft `1024`, hard `4096`. On 32 tasks, Store + Auth
+open **5,516 FDs** at launch, **6,258 FDs** after large acts, **8,138 FDs**
+during an Auth update, **12,008 FDs** during a Store update, and **13,674 FDs**
+during a Store update beside `SecondRun` (`d2/logs/02-*`, `03-*`, `06-*`). At
+Ubuntu's default `4096` limit, the first update crashes RocksDB with
+`Too many open files` and wedges the node.
+
+```bash
+useradd --system --home /srv/softland --shell /bin/bash softland
+mkdir -p /srv/softland/backups/{store,auth} /etc/softland
+chown -R softland:softland /srv/softland
+chmod 0750 /etc/softland && chown root:softland /etc/softland
+
+cat >/etc/security/limits.d/99-softland.conf <<'EOF'
+* soft nofile 65536
+* hard nofile 65536
+EOF
+```
+
+Log out and back in (or start via the systemd units below, which all set
+`LimitNOFILE=65536`), and verify `ulimit -Sn` and `ulimit -Hn` both print at
+least `65536`. `bin/store-node up` refuses to start if `ulimit -Hn < 65536`.
+
+### 0e. Firewall (IPv4 + IPv6 default-deny inbound) — APPLY BEFORE `store-node up`
+
+**Rama asks nobody who they are.** Measured via `ss -tulpn` inside the bare
+Ubuntu 24.04 rehearsal (`d2/logs/03-exp-b-bare-ubuntu-full-stack.log`):
+
+| Port | Bind address | Process | External exposure |
+|---|---|---|---|
+| `443` (TCP) | `0.0.0.0:443`, `[::]:443` | `nginx` (TLS proxy) | **ALLOW** (public HTTPS + WSS `/line`) |
+| `22` (TCP) | `0.0.0.0:22`, `[::]:22` | `sshd` | **ALLOW** (your SSH; restrict by IP if possible) |
+| `80` (TCP) | `0.0.0.0:80`, `[::]:80` | `nginx` (HTTP→HTTPS redirect / ACME) | Optional (open temporarily for certbot HTTP-01 if not using DNS-01) |
+| `1973` (TCP) | `*:1973` (IPv4 + IPv6) | Rama Conductor | **DROP** (local only) |
+| `8888` (TCP) | `*:8888` (IPv4 + IPv6) | Rama Conductor Web UI | **DROP** (read only via SSH tunnel `ssh -L 8888:127.0.0.1:8888`) |
+| `3000` (TCP) | `*:3000` (IPv4 + IPv6) | Rama Supervisor | **DROP** (local only) |
+| `3001+` (TCP) | `*:3001`, `*:3002`, … | Rama Workers (Store, Auth, …) | **DROP** (local only) |
+| `2000` (TCP) | `127.0.0.1:2000` | ZooKeeper | Loopback only (**DROP** externally) |
+| `8500` (TCP) | `127.0.0.1:8500` | Softland Runtime (`serve`) | Loopback only (**DROP** externally) |
+
+Apply a default-deny inbound `nftables` ruleset covering **both IPv4 and IPv6**
+(`table inet`, rehearsed in `d2/logs/07-exp-e2-firewall-scan.log`) **before**
+running `store-node up`:
+
+```bash
+cat >/etc/nftables.conf <<'NFT'
+#!/usr/sbin/nft -f
+flush ruleset
+
+table inet softland_fw {
+    chain input {
+        type filter hook input priority 0; policy drop;
+        iifname "lo" accept
+        ct state established,related accept
+        ip protocol icmp accept
+        ip6 nexthdr ipv6-icmp accept
+        # Allow SSH and HTTPS only (add 80 temporarily only during certbot HTTP-01)
+        tcp dport { 22, 443 } accept
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}
+NFT
+nft -f /etc/nftables.conf
+systemctl enable --now nftables
+nft list ruleset
+```
+
+*(Also mirror the exact same default-deny rule in your cloud provider's
+network firewall / security group — allow only TCP `22` and `443` inbound on
+IPv4 and IPv6 — so both host and cloud layers enforce it independently.)*
+
+**Mandatory external port-scan check #1 (run from another machine BEFORE `store-node up`):**
+
+```bash
+nmap -Pn -sT -p 22,80,443,1973,2000,3000-3010,8500,8888 <SERVER_IPV4>
+nmap -6 -Pn -sT -p 22,80,443,1973,2000,3000-3010,8500,8888 <SERVER_IPV6>
+```
+
+Confirm nothing is `open` except `22` (SSH) on both IPv4 and IPv6. (You will
+re-run this exact scan in Step 7 after `serve` and `nginx` are up.)
+
+### 0f. System clock & Google OAuth client (`ROB` Finding 2)
+
+- Verify NTP clock sync (`timedatectl status` → `System clock synchronized: yes`;
+  the door stamps `:door-time` on every act).
+- In Google Cloud Console, create the OAuth 2.0 Web Client:
+  - **Publishing status:** keep in **"Testing"** mode (NOT "In production") with
+    **Sid's Google account as the sole Test User**, so no stranger can obtain a
+    valid Google ID token for this client ID (`ROB` Finding 2).
+  - **Authorized JavaScript origins:** `https://<your-domain>` (exact `--origin`,
+    no trailing slash).
+  - **Authorized redirect URIs:** `https://<your-domain>/sign-in/google`.
+
+---
+
+## 1. Build the jars and copy deploy files to the server
+
+On the machine with the repository (after merging `C2m` + `D2`):
+
+```bash
 clojure -X:build softland-modules-jar
+clojure -X:build runtime-jar
 ```
 
-3 s. It writes `target/softland-modules.jar` (~210 KB, 57 entries: the store's
-source, no library; Rama's unpacked release supplies Clojure, Rama and Nippy).
-**[D2]** adds Auth's source to it.
+- `target/softland-modules.jar` (~250 KB, 2 s): packs `src-store`, `src-auth`,
+  and compiled `softland.deploy.SoftlandRocksDBOptionsBuilder` (no libraries;
+  Rama's unpacked release supplies Clojure, Rama, RocksDB, and Nippy).
+- `target/softland-runtime.jar` (~243 MB, 19 s): self-contained uberjar for
+  `setup`, `serve` (`softland.runtime.main`), and the Clojure CLI
+  (`softland.command.main`) with Jetty 11 and merged `Log4j2Plugins.dat` — runs
+  cold on bare Ubuntu 24.04 with no `.m2`, no `clojure` CLI, and no classpath
+  collision with Rama's bundled Jetty 9.4.
 
-Copy all four to the server (into one deploy folder, e.g. `/srv/softland`):
+Copy these files to `/srv/softland` on the server:
 
-- `target/softland-modules.jar`
-- `bin/store-node`
-- `ops/store-worker.yaml`
-- `rama-1.6.0.zip`
+- `target/softland-modules.jar` → `/srv/softland/target/softland-modules.jar`
+- `target/softland-runtime.jar` → `/srv/softland/target/softland-runtime.jar`
+- `bin/store-node` → `/srv/softland/bin/store-node`
+- `ops/store-worker.yaml` → `/srv/softland/ops/store-worker.yaml`
+- `ops/auth-worker.yaml` → `/srv/softland/ops/auth-worker.yaml`
+- `ops/nginx-softland.conf` → `/srv/softland/ops/nginx-softland.conf`
+- `ops/systemd/*` → `/etc/systemd/system/`
+- `rama-1.6.0.zip` → `/srv/softland/rama-1.6.0.zip`
 
-## 2. The node
+---
 
-```
+## 2. Install and start the Rama node
+
+Run as `softland` inside `/srv/softland` (with `<root>` = `/srv/softland/node`,
+or a throwaway root for Step 5's dry run first):
+
+```bash
 bin/store-node <root> install rama-1.6.0.zip
 bin/store-node <root> up
 ```
 
 ```
 a node at /srv/node-1, its data in /srv/node-1/data
-18:17:35 the node is up: /srv/node-1
+19:34:40 the node is up: /srv/node-1
 ```
 
-26 s on bare Ubuntu 24.04 (`d1m/green/item6-green-bare-ubuntu.log`; 27 s in
-D1 `20-up`). ZooKeeper, the conductor and one supervisor run. The licence is
-the free one inside the release: nothing is installed and nothing is paid.
+26 s on bare Ubuntu 24.04 (`d2/logs/03-exp-b-bare-ubuntu-full-stack.log`).
+ZooKeeper (bound to `127.0.0.1:2000`), the Conductor, and one Supervisor run
+under Rama's free license.
 
-## 3. The launch
+---
 
-```
+## 3. Launch Store (32 tasks) and Auth (32 tasks)
+
+```bash
 bin/store-node <root> launch target/softland-modules.jar \
     softland.store.module/Store ops/store-worker.yaml 32 2 1
+
+bin/store-node <root> launch target/softland-modules.jar \
+    softland.auth.module/Auth ops/auth-worker.yaml 32 2 1
 ```
 
 ```
-18:17:37 launch of softland.store.module/Store --tasks 32 --threads 2 --workers 1
-18:18:02 softland.store.module/Store runs as instance 9ba872b7-…
+19:34:43 launch of softland.store.module/Store --tasks 32 --threads 2 --workers 1
+19:35:02 softland.store.module/Store runs as instance 56674a50-…
+19:35:04 launch of softland.auth.module/Auth --tasks 32 --threads 2 --workers 1
+19:35:31 softland.auth.module/Auth runs as instance faeecea7-…
 ```
 
-27 s (`d1m/green/item6-green-bare-ubuntu.log`; 27 s in D1 `21-launch`). **32
-is for the module's life** (must be a power of two). 2 threads and 1 worker
-can be changed later (`rama scaleExecutors`). `ops/store-worker.yaml` sets
-`-Xmx2048m -Xss2m`, `worker.max.direct.memory.size: "1536m"`, and
-`replication.replog.recency.cache.size: 4`; a file without direct memory is
-refused.
+22 s for `Store`, 29 s for `Auth` (`d2/logs/03-exp-b-bare-ubuntu-full-stack.log`).
+**32 tasks is fixed for each module's life** (must be a power of two).
 
-**[D2]** Auth's launch; the runtime's `setup`, which sends the base's first
-acts as the base's first owner; `serve`; the first sign-in.
+- `ops/store-worker.yaml`: `-Xmx2048m -Xss2m`, `worker.max.direct.memory.size:
+  "2048m"` (NMT peaked at `1,115 MiB` during 2.4 GiB large-act restore),
+  `replication.replog.recency.cache.size: 4`, and
+  `pstate.rocksdb.options.builder: "softland.deploy.SoftlandRocksDBOptionsBuilder"`
+  (512 MiB shared `WriteBufferManager` + 256 MiB block cache, `allow.stall=false`).
+- `ops/auth-worker.yaml`: `-Xmx1024m -Xss2m`, `worker.max.direct.memory.size:
+  "1024m"` (NMT peaked at `451 MiB` during live update — right under Rama's
+  500 MB default), `replication.replog.recency.cache.size: 16`, and
+  `SoftlandRocksDBOptionsBuilder` (128 MiB write buffers + 128 MiB block cache).
 
-## 4. Look that it stands
+---
 
-```
+## 4. Check node status and pre-setup guard
+
+```bash
 bin/store-node <root> status
 ```
 
 ```
-quorum.QuorumPeerMain    pid 2853   resident    150 MiB
-daemon.conductor         pid 2898   resident    844 MiB
-daemon.supervisor        pid 3189   resident    780 MiB
-daemon.worker            pid 3752   resident   1482 MiB
+quorum.QuorumPeerMain    pid 2982   resident    157 MiB
+daemon.conductor         pid 3029   resident    816 MiB
+daemon.supervisor        pid 3309   resident    806 MiB
+daemon.worker (Auth)     pid 11652  resident   1092 MiB
+daemon.worker (Store)    pid 3932   resident   1488 MiB
 ```
 
-(From bare Ubuntu 24.04 just after launch; after 1,092 acts the worker stood
-at `1562 MiB`, `d1m/green/item6-green-bare-ubuntu.log`. In D1, a store just
-launched held `1569 MiB` in `02-memory`, `1613 MiB` after 4,817 acts in
-`23-memory`, and `2316 MiB` after ~29,000 acts in `29-memory`.)
+Idle after launching Store + Auth: **4,356 MiB** tracked RSS, **4,208 MiB**
+cgroup anon, **5,516** open FDs. Confirm `serve` refuses to start before
+`setup` (exits `1` with `"This store is not born: it has no base."`).
 
-In the rehearsal, every table on every task was also held to what the pure
-step makes of the two depots (`softland.store.node-hand hold`). Note that
-`node-hand` lives in `test-store/` and is not inside `softland-modules.jar`;
-run it only from a machine with the repository, while the store is small.
+---
 
-## 5. A copy and put-back before the first act that stays
+## 5. Dry-run off-machine backup and restore BEFORE Act 1 is kept
 
-Before Act 1 is kept, rehearse a non-empty copy off the machine and a restore
-back on a throwaway root `<test-root>`:
+Before Act 1 is kept, rehearse the entire off-machine backup + restore path on
+a throwaway root `/srv/softland/dry-run-1` (do not run a second root while the
+first runs):
 
-1. Install, `up` and `launch` `<test-root>` (Steps 2–3), and send at least one
-   throwaway act so the copy is non-empty.
-2. Run Step 8 (`copy` + two-step `rsync` off the machine), then fetch that
-   off-machine folder back to `<fetched>`.
-3. **Stop `<test-root>` cleanly before starting a second root on the same
-   machine:**
-
+1. Run Steps 2–3 on `/srv/softland/dry-run-1`, run Step 6 `setup` into a
+   throwaway `--key-out /tmp/dry-owner.edn` (using a throwaway email key), and
+   confirm the base is born.
+2. Run Step 11 (`copy` Store + `copy-auth` Auth + two-step `rsync` to your
+   off-machine backup host), then fetch both folders back to `/srv/softland/fetched/{store,auth}`.
+3. **Stop `/srv/softland/dry-run-1` cleanly:**
+   ```bash
+   bin/store-node /srv/softland/dry-run-1 stop
    ```
-   bin/store-node <test-root> stop
-   ```
+4. Run Step 12 (`install`, `up`, `launch` Store + Auth, `put-back` Store,
+   `put-back-auth` Auth) into `/srv/softland/dry-run-2` from `/srv/softland/fetched/{store,auth}`.
+5. Start `serve` briefly against `/srv/softland/dry-run-2` with the throwaway
+   key and verify `/health` returns `{:ready true}` (store is born!).
+6. Stop `serve` and stop `/srv/softland/dry-run-2` cleanly (`bin/store-node
+   /srv/softland/dry-run-2 stop`), and remove `/tmp/dry-owner.edn` and the
+   throwaway offsite copies before installing the real Act-1 root
+   `/srv/softland/node`.
 
-4. Run Step 9 (`install`, `up`, `launch`, `put-back`) into `<test-restore>`
-   from `<fetched>`, and check `status` (and that the throwaway act answers).
-5. **Stop `<test-restore>` cleanly (`bin/store-node <test-restore> stop`)**
-   before installing and launching the real `<root>` for Act 1.
+---
 
-## 6. An update
+## 6. Birth the real Act-1 deployment (`setup`, road (b))
+
+### 6a. Generate `SOFTLAND_EMAIL_KEY` and store runtime config (`0600`)
+
+Generate one 32-byte key (43 base64url characters). **Keep a backup copy of
+this key apart from Rama backups** (e.g. password manager / offline USB; Rama
+cannot recover it, and every `setup` and `serve` invocation on this deployment
+must use the exact same key):
+
+```bash
+EMAIL_KEY="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
+install -m 0600 -o root -g softland /dev/null /etc/softland/runtime.conf
+cat >/etc/softland/runtime.conf <<EOF
+SOFTLAND_EMAIL_KEY=${EMAIL_KEY}
+SOFTLAND_GOOGLE_CLIENT_ID=<YOUR_GOOGLE_CLIENT_ID>
+SOFTLAND_ORIGIN=https://<YOUR_DOMAIN>
+EOF
+unset EMAIL_KEY
+```
+
+### 6b. Run `setup` interactively at an unredirected terminal (`ROB` Findings 12 & 14)
+
+- **Assert `--key-out` does NOT exist before the first `setup`** (`ROB`
+  Finding 12: if a file already exists there, `setup` reuses its keys without
+  generating new ones).
+- **Run `setup` directly at an interactive terminal with NOTHING redirected
+  (`no tee`, no `script`, no systemd/journald)** (`ROB` Finding 14) so the
+  spare private key is printed once to your screen, written to paper or an
+  offline USB stick, and never written to any log file.
+
+```bash
+# 1. Confirm key file does not exist yet
+test ! -e /etc/softland/owner-key.edn || { echo "STOP: owner-key.edn already exists!"; exit 1; }
+
+# 2. Run setup interactively (reads SOFTLAND_EMAIL_KEY from /etc/softland/runtime.conf)
+( set -a; source /etc/softland/runtime.conf; set +a
+  java -Xmx1g -Xss2m -cp /srv/softland/target/softland-runtime.jar \
+    clojure.main -m softland.runtime.main setup \
+    --conductor localhost --conductor-port 1973 \
+    --first-person-email <YOUR_GOOGLE_EMAIL> \
+    --key-out /etc/softland/owner-key.edn )
+```
+
+Expected output (rehearsed in `d2/logs/03-exp-b-bare-ubuntu-full-stack.log`):
 
 ```
+Addresses are hashed under the key whose mark is <8-hex-chars>.
+Her active key is in /etc/softland/owner-key.edn. Her spare key, printed this once and kept nowhere: put it away apart, on paper or a USB stick, before anything else.
+  spare private key (PKCS#8, hex): <hex — copy offline now, then clear terminal>
+Setup: the first person is <person-uuid>. Her first acts: accepted, accepted, accepted, accepted, accepted. She signs in before <7-day-ISO-time>; later, her sign-in is turned away as not invited, and this command, run again, invites her anew. The base: born.
+```
+
+Verify key-file permissions (`0600`) and protect `/etc/softland/owner-key.edn`
+offline as well:
+
+```bash
+stat -c '%a %U:%G %n' /etc/softland/owner-key.edn   # must show 600
+```
+
+If `setup` is interrupted mid-way (or the 7-day invitation expires before first
+sign-in), re-run the **exact same command with the same `--key-out`** — it
+replays the same five deterministic acts cleanly.
+
+---
+
+## 7. Reverse proxy (TLS + Nginx), `serve`, systemd supervision, and outer-boundary checks
+
+### 7a. TLS certificate and Nginx reverse proxy (`ROB` Findings 6, 7, 15)
+
+Obtain a Let's Encrypt certificate for `<YOUR_DOMAIN>` (open TCP 80 briefly or
+use DNS-01):
+
+```bash
+certbot certonly --standalone -d <YOUR_DOMAIN>
+```
+
+Install `ops/nginx-softland.conf` (rehearsed verbatim in
+`d2/logs/03-exp-b-bare-ubuntu-full-stack.log`):
+
+```bash
+sed "s/SOFTLAND_DOMAIN/<YOUR_DOMAIN>/g" /srv/softland/ops/nginx-softland.conf \
+  >/etc/nginx/sites-available/softland.conf
+ln -sf /etc/nginx/sites-available/softland.conf /etc/nginx/sites-enabled/softland.conf
+rm -f /etc/nginx/sites-enabled/default   # or move to sites-available/default.disabled
+nginx -t && systemctl reload nginx
+```
+
+What `ops/nginx-softland.conf` enforces:
+- TLS 1.2/1.3 on IPv4 (`0.0.0.0:443`) and IPv6 (`[::]:443`), HSTS
+  (`max-age=63072000; includeSubDomains`), and `X-Content-Type-Options: nosniff`.
+- `proxy_set_header X-Forwarded-For $remote_addr;` — **overwrites** any
+  client-forged `X-Forwarded-For` header cleanly (paired with `serve
+  --trusted-proxy 127.0.0.1`).
+- Per-IP connection cap (`limit_conn softland_conn 24;`), per-IP request cap
+  (`limit_req zone=softland_req`), and short slow-socket timeouts
+  (`client_header_timeout 10s; client_body_timeout 15s;`, rehearsed closing an
+  incomplete HTTP header in 10.0 s).
+- Unbuffered HTTP/1.1 WebSocket upgrade on `location = /line` (`proxy_read_timeout 90s;`).
+
+### 7b. Enable systemd units (Rama node + Runtime + hourly/daily off-machine backup)
+
+Before enabling the Rama systemd units, stop the foreground-started node cleanly
+(`bin/store-node /srv/softland/node stop`), then install and start the units
+under `ops/systemd/` (do **not** use `Type=simple` on `bin/store-node up`):
+
+- `softland-zookeeper.service` (`LimitNOFILE=65536`, `-Xmx512m -XX:+ExitOnOutOfMemoryError`)
+- `softland-conductor.service` (`LimitNOFILE=65536`)
+- `softland-supervisor.service` (`LimitNOFILE=65536`, `KillMode=process` so
+  restarting Supervisor never kills running workers)
+- `softland-runtime.service` (`LimitNOFILE=65536`,
+  `-Xmx1g -Xss2m -XX:+ExitOnOutOfMemoryError`, `Restart=always`, `RestartSec=3`,
+  `--host 127.0.0.1 --port 8500 --trusted-proxy 127.0.0.1 --origin ${SOFTLAND_ORIGIN}`)
+- `softland-backup.service` + `softland-backup.timer` (reads
+  `SOFTLAND_BACKUP_REMOTE` from `/etc/softland/backup.conf`, `0600`)
+
+```bash
+cp /srv/softland/ops/systemd/softland-*.{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now softland-zookeeper softland-conductor softland-supervisor softland-runtime
+systemctl enable --now softland-backup.timer
+```
+
+Check health through TLS:
+
+```bash
+curl -fsSI https://<YOUR_DOMAIN>/health
+curl -fsS  https://<YOUR_DOMAIN>/health   # expects {:ready true}
+```
+
+Confirm `Strict-Transport-Security` and `X-Content-Type-Options: nosniff` appear
+in the headers, and note the runtime's open-file hard limit in
+`/proc/$(pgrep -f softland.runtime.main)/limits` (`Max open files: 65536`).
+
+### 7c. Mandatory outer-boundary checks AFTER `serve` (`ROB` Findings 3 & 6)
+
+1. **External port-scan check #2 (from another machine, IPv4 + IPv6):**
+   ```bash
+   nmap -Pn -sT -p 22,80,443,1973,2000,3000-3010,8500,8888 <SERVER_IPV4>
+   nmap -6 -Pn -sT -p 22,80,443,1973,2000,3000-3010,8500,8888 <SERVER_IPV6>
+   ```
+   Confirm **only** `22` and `443` (and `80` if left open for HTTP→HTTPS
+   redirect) are `open`; `1973`, `2000`, `3000–3010`, `8500`, and `8888` MUST
+   all be `filtered`/`closed` on **both** IPv4 and IPv6.
+2. **Two-IP rate-limit check (`ROB` Finding 6):**
+   From outside IP A, send 31 `POST https://<YOUR_DOMAIN>/sign-in/program`
+   requests (valid EDN body) until the 31st returns `429 {:why :sign-in-paced
+   ...}`, and verify a 32nd from IP A with a forged `X-Forwarded-For: 203.0.113.99`
+   still returns `429`. Immediately send one from outside IP B (e.g. phone on
+   cellular) and confirm IP B receives `200` (not blocked by IP A).
+   *(Note: once `C2m` merges, its global unauthenticated ask window cap also
+   bounds total asks across all IPs — run this check within that global cap.)*
+
+---
+
+## 8. First sign-in and first kept act (Act 1)
+
+1. Open `https://<YOUR_DOMAIN>/` in your browser and sign in with your Google
+   account (the sole Test User on the OAuth client).
+2. Confirm the cookie attributes in browser DevTools: `Path=/; HttpOnly;
+   SameSite=Lax; Secure`.
+3. Your own lane's making act is sent automatically; confirm your name on
+   `/sign-in/name`.
+4. To connect the Clojure CLI from any machine with Java 21 + `softland-runtime.jar`
+   (no `.m2`, no `clojure` CLI):
+   ```bash
+   java -XX:TieredStopAtLevel=1 -cp softland-runtime.jar \
+     clojure.main -m softland.command.main sign-in https://<YOUR_DOMAIN>
+   ```
+   Open the printed `/yes?code=...` link in your browser and approve it, then
+   verify:
+   ```bash
+   java -XX:TieredStopAtLevel=1 -cp softland-runtime.jar clojure.main -m softland.command.main who
+   java -XX:TieredStopAtLevel=1 -cp softland-runtime.jar clojure.main -m softland.command.main held
+   java -XX:TieredStopAtLevel=1 -cp softland-runtime.jar clojure.main -m softland.command.main write :hello :first :kept
+   java -XX:TieredStopAtLevel=1 -cp softland-runtime.jar clojure.main -m softland.command.main read :hello :first
+   ```
+
+---
+
+## 9. Live updates (Store and Auth)
+
+**Take a backup first (Step 11):** both `copy`/`copy-auth` (seconds) and, before
+major code or Rama upgrades, a whole-node cold `backup`.
+
+```bash
+# Update Store (34-47 s rehearsed; ~8.5 s write pause; 0 lost acked acts)
 bin/store-node <root> update target/softland-modules.jar \
     softland.store.module/Store ops/store-worker.yaml
+
+# Update Auth (33-36 s rehearsed; 0 lost acked acts)
+bin/store-node <root> update target/softland-modules.jar \
+    softland.auth.module/Auth ops/auth-worker.yaml
 ```
 
-```
-18:18:28 update of softland.store.module/Store
-18:19:07 softland.store.module/Store runs as instance ebb46282-…
-```
+**Always pass the overrides YAML file on every update: Rama does not inherit
+overrides across updates.** Before deploying a module with additional PStates,
+raise `worker.max.direct.memory.size` in its overrides file first. Do not run
+Store and Auth updates simultaneously.
 
-42 s on bare Ubuntu (`d1m/green/item6-green-bare-ubuntu.log`); 40 s in D1,
-where the store took no act for 8.5 s and each sender's act went through when
-it came back (`24-update`). **The overrides file is given again every time: an
-update does not inherit it.** Before a module with more tables is deployed,
-raise `worker.max.direct.memory.size` in it first; the file says by how much.
+---
 
-**Take a copy of the depots first (Step 8): it takes seconds.** An update
-whose new workers have too little direct memory leaves the store closed to
-writes. Rama gave it up after 115.5 s once (`06-update-default`), and the old
-module went on with nothing lost; another time it was still closed after 25
-minutes (`66-update-700m`). What to do then is in Step 11.
+## 10. Restarts and supervision
 
-## 7. A restart
+- **Worker crash:** Rama's Supervisor restarts any exited Store or Auth worker
+  automatically (~11–16 s write pause, zero lost acked acts; proven in
+  `cluster-proof`, `worker-kill-proof`, and the bare-Ubuntu walk).
+- **Runtime crash / OOM:** `-XX:+ExitOnOutOfMemoryError` terminates the JVM
+  immediately instead of wedging, and `softland-runtime.service` (`Restart=always`,
+  `RestartSec=3`) restarts it automatically (`ROB` Finding 1).
+- **Clean node stop / start:**
+  Wait at least 15 s after any recent worker crash/restart before running a
+  clean stop (running `shutdownCluster` immediately after a `SIGKILL` can leave
+  Conductor in `cluster-wait-for-unseen`; observed in `d2/logs/05-exp-d-*`).
+  ```bash
+  systemctl stop softland-runtime
+  bin/store-node <root> stop     # 6-8 s clean stop; kills nothing on timeout
+  # ... or via systemd:
+  systemctl start softland-zookeeper softland-conductor softland-supervisor softland-runtime
+  ```
+- **Emergency stop (hung update only, Step 14):**
+  ```bash
+  bin/store-node <root> force-stop
+  ```
 
-A worker that ends is started again by the supervisor: nothing to do. It was
-killed under load and the store took acts again after 16 s (`26-kill-worker`).
+---
 
-To stop the node cleanly, and to start it again:
+## 11. Backups (Store AND Auth, off-machine)
 
-```
-bin/store-node <root> stop
-bin/store-node <root> up
-```
+Two complementary backup layers (both free; Rama's built-in backup requires its
+paid license). **Keep `SOFTLAND_EMAIL_KEY` and `/etc/softland/owner-key.edn`
+apart from all Rama backups.**
 
-The clean stop took 6 s on bare Ubuntu (`d1m/green/item6-green-bare-ubuntu.log`;
-6 to 7 s in D1). If it does not come to its end it kills nothing and says so;
-leave it running and read `<root>/release/logs/conductor.log`.
+### 11a. Hourly / daily live off-machine depots copy (Store + Auth, zero downtime)
 
-Only when a node hangs in an update and cannot be stopped cleanly (Step 11),
-end its own processes after taking a depots copy:
+Automated by `softland-backup.timer` (`ops/systemd/softland-backup.service`),
+holding one `flock` across both copies and two-step `rsync` (chunk files first,
+`manifest.edn` last, never `--delete`):
 
-```
-bin/store-node <root> force-stop
-```
-
-## 8. The copies
-
-Two kinds. Both are free; Rama's own backups need its paid licence.
-
-**Every day, and as often as you like: the two depots, while the store runs.**
-
-```
-bin/store-node <root> copy target/softland-modules.jar <folder>
-```
-
-```
-copy 1088 things of *streaming-depot, 5 things of *microbatch-depot in 435 ms
-```
-
-(From bare Ubuntu 24.04, 6 s total with JVM start and `rsync`,
-`d1m/green/item6-green-bare-ubuntu.log`. On D1's larger store: 78,732 + 8,247
-things in 1,113 ms and an incremental 8,020 + 935 in 426 ms, `40-depots-copy`
-and `41-depots-copy-what-came-since`; on D1m's 2.4 GiB store of 160 × 16 MiB
-ceiling acts: 192 + 27 things in 9,972 ms, `d1m/green/item3-green-large-acts-attempt1.log`.)
-
-Under the hood `bin/store-node <root> copy` verifies `<root>`'s own conductor
-holds port 1973 and runs with `-Xss2m -Xmx2g` against
-`target/softland-modules.jar:<root>/release/rama.jar:<root>/release/lib/*`
-(no `.m2` and no Clojure CLI). Chunk files are bounded by bytes (16 MiB) and
-written via `.part` + `fsync` + atomic move; `<folder>/manifest.edn` is
-written last and in one move only after both `*streaming-depot` and
-`*microbatch-depot` finish. A copy into a folder belonging to another store is
-refused before anything is written.
-
-**Sending the copy off the machine so only a finished one lands there:**
-hold one `flock` across `copy` and a two-step `rsync` (chunk files first,
-`manifest.edn` second, never `--delete`):
-
-```
-flock <folder>.lock bash -c '
-  bin/store-node <root> copy target/softland-modules.jar <folder>
+```bash
+flock /srv/softland/backups/backup.lock bash -euo pipefail -c '
+  /srv/softland/bin/store-node <root> copy /srv/softland/target/softland-modules.jar /srv/softland/backups/store
+  /srv/softland/bin/store-node <root> copy-auth /srv/softland/target/softland-modules.jar /srv/softland/backups/auth
   rsync -a --exclude="*.part" --exclude="manifest.edn" --exclude="manifest.edn.tmp" \
-      <folder>/ <remote>:<dest>/
-  rsync -a <folder>/manifest.edn <remote>:<dest>/manifest.edn
+      /srv/softland/backups/store/ "${SOFTLAND_BACKUP_REMOTE}/store/"
+  rsync -a /srv/softland/backups/store/manifest.edn "${SOFTLAND_BACKUP_REMOTE}/store/manifest.edn"
+  rsync -a --exclude="*.part" --exclude="manifest.edn" --exclude="manifest.edn.tmp" \
+      /srv/softland/backups/auth/ "${SOFTLAND_BACKUP_REMOTE}/auth/"
+  rsync -a /srv/softland/backups/auth/manifest.edn "${SOFTLAND_BACKUP_REMOTE}/auth/manifest.edn"
 '
 ```
 
-Because `manifest.edn` is synced only after all chunk files it names have
-finished transferring, even an interrupted `rsync` leaves `<remote>:<dest>`
-with the previous complete copy (or no `manifest.edn` on the first run), never
-a torn one. Where `<remote>:<dest>` lives and the timer that runs this are
-**[D2]**.
+- Rehearsed on bare Ubuntu 24.04 (`d2/logs/03-exp-b-bare-ubuntu-full-stack.log`):
+  Store `copy` took **386 ms**, Auth `copy-auth` took **541 ms**, total with
+  JVM startup + two-step `rsync` **13 s**.
+- Both copies use framed `SLDC0001` byte-bounded chunks, per-file SHA-256
+  digests, store/module identity anchors, and atomic `manifest.edn` committed
+  last. Store reads `*streaming-depot` before `*microbatch-depot`; Auth reads
+  in reverse causal order (`*root-events`, `*asks`, `*enters`, `*invites`).
 
-**Before every update of a module, and before a new Rama: the whole node,
-stopped.**
+### 11b. Pre-update / pre-upgrade whole-node cold backup (38–45 s write pause)
 
-```
-bin/store-node <root> backup <new folder>
-```
-
-```
-18:20:48 the node is stopped, cleanly: /srv/node-2
-18:20:48 copied: 71M in /srv/copies/cold
-18:21:27 the node is up: /srv/node-2
+```bash
+systemctl stop softland-runtime
+bin/store-node <root> backup <new-folder>
+systemctl start softland-runtime
 ```
 
-45 s on bare Ubuntu (`d1m/green/item6-green-bare-ubuntu.log`; 38 s closed and
-`370M` in D1 `48-cold-copy`). This is the only copy here that holds Auth's
-tables, and what `depots-copy` lacks of Auth is open. **[D2]**
+**Never copy `<root>/data` while the node is running.** A running filesystem
+copy fails to start (`53-node-live-restore`).
 
-**Never copy the data folder of a node that runs.** A store put back from such
-a copy did not start (`53-node-live-restore`).
+---
 
-## 9. A restore
+## 12. Restore (Store AND Auth)
 
-Try it once from the copy that left the machine, before Act 1 is kept (Step 5).
+**On the same machine, stop `softland-runtime` and any running node first**
+(`bin/store-node <old-root> stop`, or `force-stop` if hung in an update) before
+starting `<new-root>`.
 
-**On the same machine, stop any running node first** (`bin/store-node <old root> stop`,
-or `bin/store-node <old root> force-stop` if hung in an update) before bringing
-up `<new root>`. `bin/store-node <new root> up` refuses while ports 2000, 1973
-or 8888 are held by another root.
+### 12a. Cold restore from daily off-machine depots copies (Store + Auth)
 
-**From the depots' copy**, into a new root, with a new launch:
-
-```
-bin/store-node <new root> install rama-1.6.0.zip
-bin/store-node <new root> up
-bin/store-node <new root> launch target/softland-modules.jar \
+```bash
+bin/store-node <new-root> install rama-1.6.0.zip
+bin/store-node <new-root> up
+bin/store-node <new-root> launch target/softland-modules.jar \
     softland.store.module/Store ops/store-worker.yaml 32 2 1
-bin/store-node <new root> put-back target/softland-modules.jar <folder>
+bin/store-node <new-root> launch target/softland-modules.jar \
+    softland.auth.module/Auth ops/auth-worker.yaml 32 2 1
+
+bin/store-node <new-root> put-back target/softland-modules.jar <fetched-store-dir>
+bin/store-node <new-root> put-back-auth target/softland-modules.jar <fetched-auth-dir>
 ```
 
-```
-put-back 5 things of *microbatch-depot, 1088 things of *streaming-depot in 8675 ms
-```
+Rehearsed end-to-end on bare Ubuntu 24.04 (`d2/logs/03-exp-b-bare-ubuntu-full-stack.log`):
+**89 s** from empty root to both modules restored (`put-back` 4.3 s,
+`put-back-auth` 1.1 s), with all 385 acts, existing CLI credentials, and fresh
+browser re-sign-in working immediately.
 
-74 s total on bare Ubuntu (`d1m/green/item6-green-bare-ubuntu.log`); on D1's
-95,934-thing copy, 27 s `up`, 22 s `launch`, and 235 s `put-back`
-(`54-node-depots-…`, roughly 4 minutes per 100,000 small acts); on D1m's
-2.4 GiB copy of 160 × 16 MiB ceiling acts, 30.5 s `put-back`
-(`d1m/green/item3-green-large-acts.log`).
+- **Let no writer (`softland-runtime`) start until BOTH `put-back` and
+  `put-back-auth` exit `0`.**
+- `put-back` verifies the entire Store manifest, every chunk SHA-256, and both
+  target depots empty before appending; waits for `microbatch-gate` + `$$copy`
+  convergence across all tasks before appending `*streaming-depot`; and waits
+  until every lane's last act is judged (including `[:refused-unheld]` ceiling
+  refusals) with `$$streaming-waiting` empty.
+- `put-back-auth` verifies the entire Auth manifest, every chunk SHA-256, and
+  all 4 target depots empty before appending; then replays every record via a
+  streaming k-way merge in monotone per-partition `:at` and causal event-rank
+  order with `:ack` on every append, rebuilding identical Auth PStates (even on
+  a different power-of-two task count).
+- Ensure `/etc/softland/runtime.conf` holds the **same `SOFTLAND_EMAIL_KEY`**
+  before starting `softland-runtime`.
 
-`put-back` verifies the folder, `manifest.edn`, every partition, every file's
-size, SHA-256 digest and internal store header, and that both target depots
-are empty before appending anything. It appends `*microbatch-depot` first and
-waits until `microbatch-gate` has processed every offset and propagated
-`$$copy` to every task; then it appends `*streaming-depot` and waits until
-`streaming-gate` has judged every lane and nothing remains waiting, failing
-non-zero otherwise. **Let no writer (`serve`) in until `put-back` exits 0.**
+### 12b. Cold restore from a whole-node `backup` (46 s)
 
-The jar must hold every rules edition present in the copy. The number of tasks
-must be a **power of two**; what was rehearsed is **32 and scaling down to 16**
-(`55-node-depots-on-16-tasks-…`; scaling up was not run and requires raising
-`worker.max.direct.memory.size` first).
-
-**From the whole node's copy**, into a new root (after stopping any running
-node on the machine):
-
-```
-bin/store-node <new root> install rama-1.6.0.zip
-cp -a <copy>/data/. <new root>/data/
-bin/store-node <new root> up
+```bash
+bin/store-node <new-root> install rama-1.6.0.zip
+cp -a <copy>/data/. <new-root>/data/
+bin/store-node <new-root> up
 ```
 
-46 s until the store answered (`51-node-cold-restore`). No launch: the copy
-holds the modules. The same Rama, 1.6.0.
+No `launch` needed (the copy holds both modules). Same Rama version (1.6.0).
 
-After either: `bin/store-node <new root> status` (and verify the store answers
-before opening `serve`).
+---
 
-## 10. A second run of the gates over the kept depots
+## 13. A second run of the gates over the kept depots (`SecondRun`)
 
-For tables to be made again by other code, beside the store that goes on:
-
-```
+```bash
 bin/store-node <root> launch target/softland-modules.jar \
     softland.store.second-run/SecondRun ops/store-worker.yaml 32 2 1
 bin/store-node <root> destroy softland.store.second-run/SecondRun
 ```
 
-**Launch `SecondRun` with the store's exact number of tasks (32).** Rama
-accepts another task count without error and silently routes mirrored depot
-partitions to the wrong tasks.
+- **Launch `SecondRun` with Store's exact task count (`32`).** Rama accepts a
+  different task count without error and silently routes mirrored depot
+  partitions to the wrong tasks.
+- Measured in D2 (`d2/logs/06-exp-e1-sizing-32g.log`): `SecondRun` adds
+  ~1.5 GiB RSS and ~3,140 open FDs; a live Store update beside Auth +
+  `SecondRun` + Runtime (`-Xmx2g`) peaked at **9,578 MiB anon** (**10,707 MiB**
+  cgroup peak, **13,674 open FDs**). On a 16 GB VM, destroy `SecondRun` before
+  updating `Store` or `Auth`.
 
-Its tables matched the store's own (`29-hold-second-run`), and no act of the
-store waited longer for it. In D1's rehearsal, `SecondRun`'s worker added
-1,939 MiB resident (`29-memory`: 6,048 MiB without page cache, 6,452 MiB with
-page cache), and updating `Store` beside it peaked at 8,645 MiB (8.44 GiB) in
-Rama RSS (`30-update-beside`). Check free memory first, and do not update
-`Store` while `SecondRun` stands unless at least 9 GiB are free for Rama
-alone.
+---
 
-## 11. When a worker does not come back
+## 14. When a worker does not come back
 
-The sign is in `<root>/release/logs/worker-*.log`: "Cannot reserve … bytes of
-direct buffer memory", and the supervisor starts the worker again every 10 s.
+Check `<root>/release/logs/worker-*.log` for `"Cannot reserve … bytes of direct
+buffer memory"` (or `OutOfMemoryError`).
 
-**Outside an update**, give the module more, without a deploy:
+- **Outside an update:** raise the limit in `ops/store-worker.yaml` or
+  `ops/auth-worker.yaml` and apply without redeploying:
+  ```bash
+  <root>/release/rama changeConfigOverrides softland.store.module/Store ops/store-worker.yaml
+  # or:
+  <root>/release/rama changeConfigOverrides softland.auth.module/Auth ops/auth-worker.yaml
+  ```
+- **Stuck inside an update (`UPDATE_FLUSH_FALLING`):** Rama refuses
+  `changeConfigOverrides` and clean `stop` hangs, but depots remain readable.
+  In order:
+  1. Copy **both** Store and Auth depots into new folders:
+     ```bash
+     bin/store-node <root> copy target/softland-modules.jar <new-store-folder>
+     bin/store-node <root> copy-auth target/softland-modules.jar <new-auth-folder>
+     ```
+  2. Stop `softland-runtime` and force-stop the hung node (freeing ports 2000,
+     1973, 8888):
+     ```bash
+     systemctl stop softland-runtime
+     bin/store-node <root> force-stop
+     ```
+  3. Raise the direct-memory setting in `ops/store-worker.yaml` /
+     `ops/auth-worker.yaml`, then restore both Store and Auth into `<new-root>`
+     using Step 12a before starting `softland-runtime`.
 
-```
-<root>/release/rama changeConfigOverrides softland.store.module/Store ops/store-worker.yaml
-```
+---
 
-The store took acts again ~17–20 s after `changeConfigOverrides`
-(`64-kill-worker-at-the-default`).
+## What was not rehearsed on rented cloud hardware
 
-**In an update**, Rama refuses that ("Module operation in progress"), clean
-`stop` hangs, and restarting the conductor changes nothing
-(`66b-way-out-of-a-stuck-update`). But the depots can still be read. In order:
-
-1. Copy the depots from the node that hangs into a new folder:
-
-   ```
-   bin/store-node <root> copy target/softland-modules.jar <new folder>
-   ```
-
-   (`66c-depots-copy-of-a-stuck-store`: 13,801 + 1,217 things in 398 ms.)
-2. **End the hanging node's own processes and free ports 2000, 1973 and 8888:**
-
-   ```
-   bin/store-node <root> force-stop
-   ```
-
-3. Bring up `<new root>` with enough memory in `ops/store-worker.yaml` and
-   restore with Step 9's first road: `install`, `up`, `launch`, `put-back`.
-   (95 s from empty root to last act in D1 `70-…`.)
-
-This brings back the store. What it means for Auth is open. **[D2]**
-
-## What this half does not show
-
-- A second machine, its network, its firewall, its disk.
-- A start after a reboot, and a real loss of power. The nearest that ran: every
-  process stopped at one moment and the files of that moment put back, which
-  came up whole (`52-node-frozen-…`).
-- Auth, `setup`, `serve`, a sign-in, the callers. **[D2]**
-- Tables with a year's data. The largest here held 95,934 small acts (D1) and
-  2.4 GiB of 16 MiB ceiling acts (D1m).
+- Rented cloud VM reboot / power-loss recovery and live Let's Encrypt ACME
+  issuance against public DNS (systemd units, firewall rules, Nginx TLS, and
+  cold restore were all rehearsed locally inside isolated Ubuntu 24.04
+  containers; verify once on the rented VM before Act 1 via Step 5 and Step 7c).
+- Live Google OAuth round-trip against `accounts.google.com` (rehearsed with
+  `--stand-in-google --thrown-away`, which runs the identical RS256 JWT path;
+  real Google OAuth with Sid as sole Test User is verified at Step 8).
+- Tables holding a year of production history (largest measured here: 95,934
+  small acts in D1 and 2.4 GiB of 160 × 16 MiB ceiling acts in D1m/D2).
