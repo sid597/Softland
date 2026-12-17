@@ -168,9 +168,9 @@
               vis-res (client/say vis {:word :open-session :driven-by {:kind :person}})
               vis-b (client/connect {:url url-b})]
           (client/close! vis)
-          (check "A visitor cannot open a session with :open-session and is refused with :find-her-sign-in; on a default runtime without `:allow-visitors?`, unauthenticated `/line` upgrades are refused with `:find-her-sign-in` `:no-credential`."
+          (check "A visitor cannot open a session with :open-session and is refused with :find-her-sign-in; on a default runtime without `:allow-visitors?`, unauthenticated `/line` upgrades are refused with HTTP 401 `:find-her-sign-in` `:no-credential`."
                  (and (= :find-her-sign-in (:could-not vis-res))
-                      (= {:could-not :find-her-sign-in :why :no-credential} vis-b))
+                      (= {:could-not :find-her-sign-in :why :no-credential :status 401} vis-b))
                  {:vis-res vis-res :vis-b vis-b}))
 
         ;; Signed-in program opens sessions with :open-session (model, person, omitted),
