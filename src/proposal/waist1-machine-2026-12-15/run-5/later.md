@@ -33,13 +33,16 @@ Sid's to approve, so the design ends in a page for him.
 | A piece of the policy by which the base's owners hold a rules edition back | `R4/H-design.md`, "Two things this page does not ask" | Brief H built | Before the base has an owner who does not deploy it |
 | A door's signature on a record, and a void by T | `R4/H-design.md`, section 5.3 | His word: it adds a field kept for good | Before a second program appends to a depot |
 | A lane that chooses its speed | 28 November; `R4/H-design.md`, section 1 | What says a lane's gate, readable by both gates | Not set |
-| How many voices one act can count | `R4/H-design.md`, section 9, row 1 | Brief H's report gives the number | When a lane's T needs more |
+| How many voices one act can count | `R4/H-design.md`, section 9, row 1 | Brief H's report gives the number (1,023 at `:reads 8192`) | When a lane's T needs more |
+| Remove the `256` cap on one person's live keys | 17 December (`H2` report / `H-design-note.md`) | Replace copied `[:keys-of p]` map with a live-key count (the cap is an artifact of H2's stored map shape, not a law) | Before anyone needs >256 keys |
+| List everyone who may see a part | 17 December (`H3` report) | Add one rebuildable index run per part on the read path | Before the second person |
+| Read base policy details, lane settings, limits, voices, challenges; and follow `:builds-on`, `:marked-keys`, `:who-may-read-acts` | 17 December (`H3` report; note any taken setting act stays in the permanent log) | Read-path queries and setting handlers | Before the second person |
 
 ## The machine
 
 | What | From | Due |
 |---|---|---|
-| No statement proved false of the core; the stuck statements; the breaker's number | The cut of 16 December | Before the second person (the core's edition 4, `R5/M-edition-4.md`) |
+| No statement proved false of the core; the stuck statements; the breaker's number; carry base key-lockout invariant (`owners with live key >= T`) into edition 4 | The cut of 16 December; 17 December (`H-design-note.md`) | Before the second person (the core's edition 4, `R5/M-edition-4.md`) |
 | The fusion proof on the core as it stands, and the store against the machine through the built module | The cut of 16 December | Before the second person (`R5/drafts/W-fusion-red-team.md`) |
 
 ## Steps of a deploy, not forms

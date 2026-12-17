@@ -1,12 +1,12 @@
-Written on 17 December 2026. Cross-model adversarial review of `H2` (commit `1ddb670f` on `path2/module`).
+Written on 17 December 2026. Cross-model adversarial review of `H2`'s module, gates, waiting, tables, and folds, archived at **`b19682b1`** (`H3 done:` on `path2/module`, so `seam.clj`, `record/keys.clj`, and `record/tables.clj` are tested at the live branch tip rather than stale `1ddb670f`).
 
-Run on a **different model/vendor than `opus`** (single session, 0 subagents; never `fable` in a fan-out loop). Work ONLY in a scratch archive at `/mnt/data/projects/research/softland/reviews/rh2/` made with `git archive 1ddb670f`. Do **NOT** edit `/mnt/data/projects/Softland` or `/mnt/data/projects/Softland-path2-module`.
+Run on a **different model/vendor than `opus`** (single session, 0 subagents; never `fable` in a fan-out loop). Work ONLY in a scratch archive at `/mnt/data/projects/research/softland/reviews/rh2/` made with `git archive b19682b1`. Do **NOT** edit `/mnt/data/projects/Softland` or `/mnt/data/projects/Softland-path2-module`.
 
-# RH2 · Adversarial Break of Brief H, Part H2 (`1ddb670f`)
+# RH2 · Adversarial Break of Brief H, Part H2 (Gates, Waiting & Folds, at `b19682b1`)
 
 ## The goal
 
-Try to **break** `H2` (`git diff b3d37448..1ddb670f`, 24 files, +4,132 −1,295): the Rama module, the two gates, the 15 tables, `waiting.clj`, `walk.clj`, `door_reads.clj`, the resumable `seam.clj` + `folded` `ILookup` + `cell-writes` / `count-writes` / `over-long-list?`, `rules.clj` + `pins_proof`, and the cluster proofs (`gates_proof`, `second_run_proof`, `weight_proof`).
+Try to **break** `H2`'s surfaces (`git diff b3d37448..1ddb670f` as they stand at `b19682b1`): the Rama module, the two gates, the 15 tables, `waiting.clj`, `walk.clj`, `door_reads.clj`, the resumable `seam.clj` + `folded` `ILookup` + `cell-writes` / `count-writes` / `over-long-list?`, `rules.clj` + `pins_proof`, and the cluster proofs (`gates_proof`, `second_run_proof`, `weight_proof`). (`RH3` separately breaks H3's read path and `gate/sight.clj` at `b19682b1`.)
 
 A review's job is to **break the change, not confirm it** (`.claude/skills/staff-product-architect.md`, `.agents/skills/rama-pitfalls/SKILL.md`, `.agents/skills/design-pitfalls/SKILL.md`). Load `rama` and `rama-pitfalls` skills before judging any Rama code.
 
@@ -29,12 +29,12 @@ The following items from `RH1` (and Sid's 17 Dec review) are **already known and
 
 ```bash
 mkdir -p /mnt/data/projects/research/softland/reviews/rh2
-git -C /mnt/data/projects/Softland archive 1ddb670f | tar -x -C /mnt/data/projects/research/softland/reviews/rh2
+git -C /mnt/data/projects/Softland archive b19682b1 | tar -x -C /mnt/data/projects/research/softland/reviews/rh2
 ```
 
 Read before attacking:
-- `git -C /mnt/data/projects/Softland diff --stat b3d37448..1ddb670f`
-- `R4/builds/H-report.md` (H2 section, at `1ddb670f`)
+- `git -C /mnt/data/projects/Softland diff --stat b3d37448..1ddb670f` (and `1ddb670f..b19682b1` on `seam.clj`, `keys.clj`, `tables.clj`, `walk.clj`)
+- `R4/builds/H-report.md` (H2 section, at `b19682b1`)
 - `R4/H-design.md` and `R5/H-design-note.md` (including the 17 Dec addendum on `main`)
 - `proofs/LAWS.md` (sixth pass)
 - `src-store/softland/store/module/{waiting,streaming_gate,microbatch_gate,walk,door_reads}.clj`, `module.clj`, `record/{tables,keys,in_memory}.clj`, `gate/{seam,join,rules}.clj`

@@ -114,10 +114,11 @@ from `R4/H-design.md` or earlier notes:
     in one un-replaced cell's `:held` map; conservative overcount beyond 256).
   - `:chain-ceiling` (longest chain of lends): restored to **`16`** in code
     (policy default stays **`8`**), matching section 7, instead of H2's `8`.
-- **Base key-lockout guard.** Refuse any key revocation in the base that
-  leaves the base's current owners who hold a live key with total weight
-  `< T`. Held in edition 1's `deployed` inputs (off in `as-the-lean`, so
-  Sentence 15 stays at 0 diffs against Lean edition 3), and carried into
+- **Base key-lockout invariant.** After any taken act in the base (whether
+  revoking a key OR changing the owner state via an owner act), the base's
+  current owners who hold a live key must still be able to reach `T` (total
+  weight `>= T`); any base act that breaks this invariant is refused. Held
+  in edition 1's `deployed` inputs (off in `as-the-lean`), and carried into
   Lean edition 4 (`R5/later.md`).
 - **Pre-vault "has signed in" rule (laws 16, 55).** Until the email vault is
   built, a sender whose act just passed `signed-in?` through a live sign-in
@@ -126,8 +127,25 @@ from `R4/H-design.md` or earlier notes:
   owner's deploy key marks `[:policy [:came-in first-owner]]` so she counts
   as signed-in immediately after deploy. Seating another keyless person
   still waits on the email vault.
+- **Verification of deployed-only rules.** Every rule that lives in
+  `join/deployed` and is off in `as-the-lean` (key-lockout invariant,
+  pre-vault live-way sender) must have (a) its own proof, shown red, and
+  (b) a `step_conform` comparison run with only that rule switched on in
+  which every differing history contains that rule's exact trigger.
 - **Form faults at the door (RH1 #9).** Accepted as declared for Act 1:
   door-refused form faults (including the two lend-to-`:system` cases) hold
   no id in `:ids`, and write content-hashed rows to `[:refused-unheld]`.
   `answer-by-act-id` always prioritizes `:ids` over `:form`.
+- **H3 read-path calls (17 December 2026, after `b19682b1`):**
+  - **Reading back her act (`:based-on`, law 39):** build in `H4b`, for the
+    act's sender and for those who see every part it touched.
+  - **Base live sign-in ways:** expose live `:ways` (each with its `:word`
+    value) in `door-read` in `H4b`, since the door stamps the verifier and
+    `serve` needs them (C2 Sentence 7).
+  - **Listing who may see a part, and unfollowed lane settings:** deferred
+    to `R5/later.md` (before the second person; note that any taken setting
+    act stays in the permanent log).
+  - **The word `"layer"` in `MODEL.md` / `read_path/query.clj`:** rename to
+    `"part"` in `H4b` with no new noun (a read goes through parts; `:through`
+    stays).
 

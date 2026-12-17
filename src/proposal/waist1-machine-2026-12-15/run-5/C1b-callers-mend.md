@@ -28,19 +28,19 @@ Work in this one session. Start no subagent.
 ## The work (show each fix red first, then green)
 
 ### 1. Wire scanner (`src-wire/softland/wire/frame.clj`, `words.clj`, `test-wire/softland/wire/pure_proof.clj`)
-RC1 broke `frame.clj` with `#_` discard bypasses (`[#_7000...000M 1]`, `[1#_36rzzz...]`, `[1#_32764/32764]`), 65k-digit `BigDecimal` with 0 trailing zeros (`9999...9M`, 43 ms each / 15.5 s per frame), radix/hex/octal integers (`36r` + 65k `z`s = 119 ms in a 64 KiB unauthenticated visitor frame / 42 s per signed-in frame), ratios (`32764/32764` = 155 ms / 51 s per frame), and 12.6M 1-digit ints (~4 s before `ceilings/over` runs).
+RC1 broke `frame.clj` with `#_` discard bypasses (`[#_7000...000M 1]`, `[1#_36rzzz...]`, `[1#_32764/32764]`), 65k-digit `BigDecimal` with 0 trailing zeros (`9999...9M`, 43 ms each / 15.5 s per frame), radix/hex/octal integers (`36r` + 65k `z`s = 119 ms in a 64 KiB unauthenticated visitor frame / 42 s per signed-in frame), and ratios (`32764/32764` = 155 ms / 51 s per frame).
 
 Replace the fragile per-kind guessing with one clean pre-reader rule in `frame.clj`'s single scan:
 - **Split runs at `#`:** `#` is an EDN reader macro (`EdnReader.isMacro` is true for `#` and no other non-delimiter ASCII char). Splitting runs at `#` stops `#_7000...000M`, `1#_36r...`, and `1#_32764/32764` from hiding numbers behind `#` or `#_`. (Check that valid EDN tags like `#uuid "..."` and `#inst "..."` and `#_` on valid small tokens still pass cleanly!)
 - **Keep `decimal-zeros` (> 64 trailing zeros -> `:a-decimal-with-too-many-zeros`)** for S-1 / door parity.
 - **One length cap on any number-like token** (any run outside strings/comments starting with a digit, or `+`/`-` followed by a digit): cap at **300 characters** (a 256-bit integer in base 2 `2r...` is 259 chars; anything over 300 chars cannot pass the door's `:number-bits` 256 ceiling except padded zeros, and rejecting >300 chars in O(1) kills huge `BigInt`, huge `BigDecimal` with 0 trailing zeros, huge `36r`/`0x`/octal ints, and huge `0000...1M` padding in one rule without re-implementing `EdnReader`'s grammar).
 - **Reject `/` inside any number-like token** (ratios like `a/b` are always `:malformed` at the door; rejecting them in the scan prevents any ratio parsing cost).
-- **Bound total tokens/parts during the same scan** against the door's `:parts` ceiling (`65,536` in `ceilings.clj`, with reasonable headroom for keys/syntax or exact container/token count so a 12.6M-int 25.3 MiB frame is refused in <10 ms warm without breaking valid ceiling-sized acts in `words_proof` / `pure_proof`). Verify `words` ceiling tests still pass!
-- **Show red first (timed)** on all of RC1's attack frames (64 KiB visitor frames + 50-token frames of `#_7000...0M`, `9999...9M`, `36r`+65k `z`, `0x`+65k `f`, octal `0777...`, `32764/32764`, `1#_32764/32764`, 1M 1-digit ints), then **under 10 ms warm** for every one of them.
+- **Do NOT add a 65,536 token-count bound in `frame.clj`:** a valid `:send-all` carries up to `max-acts-of-one-word = 1024` acts (`words.clj:78`), which can legitimately hold more than 65,536 small tokens; small tokens read linearly in bytes and are already bounded by `max-frame-bytes` (`max-visitor-frame-bytes` = 64 KiB for visitors).
+- **Show red first (timed)** on all of RC1's numeric/ratio/`#_` attack frames (64 KiB visitor frames + 50-token frames of `#_7000...0M`, `9999...9M`, `36r`+65k `z`, `0x`+65k `f`, octal `0777...`, `32764/32764`, `1#_32764/32764`), then **under 10 ms warm** for every one of them.
 - **Update `src-wire/softland/wire/words.clj:389`** (`:read-the-frame` docstring) to list `:a-decimal-with-too-many-zeros` and any new frame refusal word(s).
 - **Fix false test + add real unit tests in `test-wire/softland/wire/pure_proof.clj`:**
   - Fix lines 140–146 (`pure_proof.clj` passed `[[uuid an-act]]` and claimed old `{:act ... :act-id ...}` series entries were rejected, when `(words/check {:word :send-all :acts [{:act an-act :act-id uuid}]})` actually returned `{:ok ...}`!). Make `words/check` genuinely reject `:act-id` / `{:act ... :act-id ...}` entries on `:send-all`, and test the map form!
-  - Add boundary unit tests for `decimal-zeros` (64 vs 65, signed, sci-notation, `0.000M`, inside strings/comments, `#_` bypasses), the 300-char numeric cap, ratios (`1/2`, `32764/32764`), token/part bound, and `softland.wire.acts` (validating each built act through `act/parse` + `additions/prepared` + `declaration/check`, as `test-wire/softland/wire/README.md:11` already claims). Remove unused `ids` require if not used, or use it in the new tests.
+  - Add boundary unit tests for `decimal-zeros` (64 vs 65, signed, sci-notation, `0.000M`, inside strings/comments, `#_` bypasses), the 300-char numeric cap, ratios (`1/2`, `32764/32764`), a large valid `:send-all` frame with >65,536 tokens passing, and `softland.wire.acts` (validating each built act through `act/parse` + `additions/prepared` + `declaration/check`, as `test-wire/softland/wire/README.md:11` already claims). Remove unused `ids` require if not used, or use it in the new tests.
 
 ### 2. CLI `write e k nil` retract (`src-command/softland/command/main.clj`)
 - **Break (Law 38):** `write!` (`main.clj:585-593`) emits `{:e e :k k :v nil}` when `v` is `nil`, which `act/parse` unconditionally refuses with `{:refuse :row-says-no-state}`.
@@ -73,7 +73,7 @@ Fix all five RC1 journal bugs (`main.clj:137-159`, `:524-580`):
 ## What done is
 - Commits on `path2/callers`, in `/mnt/data/projects/Softland-path2-callers`, by concern, ending with a commit whose message begins **`C1b done:`**.
 - Every fix shown red first and green after:
-  - `clojure -M:wire -m softland.wire.pure-proof` PASSED (including all new DoS, `#_`, ratio, parts, `decimal-zeros`, `acts`, and `:send-all` old-entry tests; all attack frames < 10 ms warm).
+  - `clojure -M:wire -m softland.wire.pure-proof` PASSED (including all new DoS, `#_`, ratio, `decimal-zeros`, `acts`, and `:send-all` old-entry tests; all numeric/ratio/`#_` attack frames < 10 ms warm).
   - `clojure -M:runtime -m softland.runtime.command-pure-proof` PASSED (including `write e k nil` through `act/parse` and all 5 `send-file!` journal cases).
   - `clojure -M:auth -m softland.auth.reference-proof 7` PASSED.
   - `clojure -M:auth -m softland.auth.module-check` PASSED.

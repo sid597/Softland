@@ -24,8 +24,9 @@
 #   H1b      H1's checkpoint "H1 not done:" on path2/module (closes sentence 15
 #            to 0 differences and lands "H1 done:")
 #   H2, H3   the part before: a commit on path2/module "H<n> done:"
+#   H4a      H3 done on path2/module (red-first harness + judge/seam mend)
 #   C1b      C1 done on path2/callers (H3-independent RC1 mend + wire DoS)
-#   C2       C1b done on path2/callers, and H4 done on path2/module (store mend)
+#   C2       C1b done on path2/callers, and H4b done on path2/module (full store mend)
 #
 # H1 and C1 make their worktree from path2/store when they start.
 set -euo pipefail
@@ -47,7 +48,7 @@ MERGED=(fix/auth-before-first-act fix/store-confirmed-bugs path2/act-door
         path2/allowed-intents path2/conformance)
 
 usage() {
-  echo "usage: launch A2a|A2b|RA2|A2c|V|M1|M2|H1|H1b|H2|H3|C1|C1b|C2 [--print | --wait [hours]]" >&2
+  echo "usage: launch A2a|A2b|RA2|A2c|V|M1|M2|H1|H1b|H2|H3|H4a|C1|C1b|C2 [--print | --wait [hours]]" >&2
   exit 2
 }
 S="${1:-}"
@@ -76,6 +77,7 @@ case "$S" in
   H1b) MODEL=opus;  EFFORT=xhigh; PROMPT=H1b-finish-H1.md; PART="";      DIRS=("$MODULE") ;;
   H2)  MODEL=opus;  EFFORT=xhigh; PROMPT=S-brief-H.md; PART=", part H2"; DIRS=("$MODULE") ;;
   H3)  MODEL=opus;  EFFORT=xhigh; PROMPT=S-brief-H.md; PART=", part H3"; DIRS=("$MODULE") ;;
+  H4a) MODEL=opus;  EFFORT=xhigh; PROMPT=H4a-store-mend-judge.md; PART=""; DIRS=("$MODULE") ;;
   C1)  MODEL=opus;  EFFORT=xhigh; PROMPT=C-callers.md; PART=", part C1"; DIRS=("$CALLERS")
        MAKE_DIR="$CALLERS"; MAKE_BRANCH=path2/callers ;;
   C1b) MODEL=opus;  EFFORT=xhigh; PROMPT=C1b-callers-mend.md; PART=""; DIRS=("$CALLERS") ;;
@@ -136,11 +138,12 @@ pending() {
         || WAITING+=("H1's checkpoint commit 'H1 not done:' on path2/module") ;;
     H2) done_on path2/module "H1 done:" || WAITING+=("a commit 'H1 done:' on path2/module") ;;
     H3) done_on path2/module "H2 done:" || WAITING+=("a commit 'H2 done:' on path2/module") ;;
+    H4a) done_on path2/module "H3 done:" || WAITING+=("a commit 'H3 done:' on path2/module") ;;
     C1b)
       done_on path2/callers "C1 done:" || WAITING+=("a commit 'C1 done:' on path2/callers") ;;
     C2)
       done_on path2/callers "C1b done:" || WAITING+=("a commit 'C1b done:' on path2/callers")
-      done_on path2/module "H4 done:"  || WAITING+=("a commit 'H4 done:' on path2/module") ;;
+      done_on path2/module "H4b done:"  || WAITING+=("a commit 'H4b done:' on path2/module") ;;
   esac
 }
 pending

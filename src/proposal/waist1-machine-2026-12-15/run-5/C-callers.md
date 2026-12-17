@@ -1,6 +1,6 @@
 Written on 16 December 2026, and made ready the same day after sitting 3 (`R5/sitting-3-answers.md`); not started. The list of callers is to be held against the tree again on the day C1 starts.
 
-Model opus, effort xhigh. Started by the launcher (`launch C1`, `launch C1b`, then `launch C2 --wait`). C1 waits on builds A to G merged, with A2's two parts, and on `fix/auth-before-first-act` merged. C1b (`R5/C1b-callers-mend.md`) fixes H3-independent RC1 breaks + the complete wire DoS guard on `path2/callers`. C2 waits on `C1b done:` on `path2/callers` AND on the post-review store mend (`H4 done:` on `path2/module`, after H3 + RH2 + RH3).
+Model opus, effort xhigh. Started by the launcher (`launch C1`, `launch C1b`, then `launch C2 --wait`). C1 waits on builds A to G merged, with A2's two parts, and on `fix/auth-before-first-act` merged. C1b (`R5/C1b-callers-mend.md`) fixes H3-independent RC1 breaks + the complete wire DoS guard on `path2/callers`. C2 waits on `C1b done:` on `path2/callers` AND on both halves of the post-review store mend (`H4b done:` on `path2/module`, after H3 + RH2 + RH3 + H4a + H4b).
 
 # C · The runtime, the wire, the command line and Auth on the new act
 
@@ -84,15 +84,15 @@ Of 16 December, sitting 3 (`R5/sitting-3-answers.md`, answer B and
   - Migrate all runtime/CLI queries to H3's form (`{:through [[lane part]]}` — part always named; `{:asks [:lane] :lane ids/base-lane}` in `sign-in/born?`; `{:asks [:held who] :lane l :asker …}`; remove stale `:stores-own-facts`, `:with`, `:from-lane`, `:points-at`, and `first-act` requires).
   - Read `:held` in H3's actual form (`{:id :kind :holder :part :see :write :give :exact :weight}`) in `http.clj` (`rights-of`) and `command/main.clj` (`allowing`, `stands-on-for`), removing C1's temporary dual reading, fixing `(contains? allows right)` false positives on `false`, and filtering `stands-on-for` by `--part` (`:part` / ownership covers all parts).
   - Fix `give!` (`command/main.clj:688-715`) to require `:give` in `needs` when passing to another person or another person's agent (Laws 24, 60) and to return `:permission (ids/item-id act-id 0)` (needed for scripts and B8 `run end`).
-  - Fix `based-on-of` (`raised`, `command/main.clj:618-627`) for R2 opaque UUID row IDs (and update `command_pure_proof.clj`'s mock away from old `[[lane uuid] 0]`; align with whatever `:act` / `:based-on` read H4 lands).
+  - Fix `based-on-of` (`raised`, `command/main.clj:618-627`) for R2 opaque UUID row IDs (and update `command_pure_proof.clj`'s mock away from old `[[lane uuid] 0]`; align with H4b's `:act` / `:based-on` readback).
   - Thread `--part` into read commands (`read`, `entity`, `raised`, `watch`) and `sign-in/name-of` (Law 34), and make `seam/ownership-of` read live ownership instead of hardcoding birth ownership (`item-id 1`) if a person's ownership was replaced.
 - **Auth `:own-lane-pick` unbricking (Sid locked, 17 December):** Today `RootEntered` freezes `:own-lane-pick` forever on first `enter`, so if `her-making` is refused once (Law 54), the account is permanently bricked. Keep the same pick while `:own-lane-made?` is `false` on crash, timeout, or `:waits` (preserving idempotent retries), **but allow Auth to rotate `:own-lane-pick` while `:own-lane-made?` is still `false` when `her-making` returns a definitive gate `:refused`**, and freeze it permanently once `own-lane-made` succeeds. Prove red then green.
 - **`:signed-in` verifier context (Laws 30–31, `RC1` #5.3):** Pass verifier/caller context (not bare `who`) into `:signed-in`, so multi-verifier provenance is preserved and `send-her-making` / `send-now` cannot forge outcomes from `who` alone. Do not silently swallow `Throwable` in `outcome-of`. Each send carries its sign-in outcome: who signed in, the id of the sign-in way's piece of the policy, and when.
 - **Wire pacing & Law 60 / Law 55 (`RC1` #9.1):** Wire pacing callers (`door/pacing/room-under`) against the base's policy (`door-read`), update **both** `seam/make-agent-now` AND `sign-in/answer!` (`/yes` new-agent flow, `sign_in.clj:236`) to derive agent IDs via `ids/agent-id (person-party root) pick` keeping the UUID `pick` for `:softland.store/whose-agent` (Law 60), and wire `whose-agent` + base `:softland.store/right-to-make-lanes` lend for an agent's `lane new` (or document any remaining Auth/UI call for Sid if blocked).
 - `setup` makes the first owner's person id and her keys (active + spare), and sends the base's first acts as road (b) has them, each with the `:deploy` stamp (registering both the active key and the spare public key so Sid starts with a live backup key alongside the store's key-lockout guard). Sent again after a crash, each is the same act (the same pick). **Owner key handling (Sid locked, 17 December):** write the active private key only to an explicit path (`--key-out`, e.g. a `root`-owned `chmod 600` path or offline USB, never a default path readable by `sid`-user AI agents, never in git, never in Softland, never in logs or CLI arguments), and output the spare private key once for offline paper/USB storage.
 - **B8 (`run end`, Sid locked, 17 December):** `run end` also sends an end-permission act in the store for what was lent to that run (so Law 25 ends anything the run sub-lent) alongside closing the session in Auth. Keep minimal local tracking of run lend IDs in the command's local state (or note any gap in `callers-report.md`).
-- `serve` gives nobody but her a way in while the base has no owner or no sign-in way.
-- `runtime/pure-proof` passes directly against H4's real `src-store` (no scratch stand-ins), and the cluster proofs pass, each behind the one lock.
+- `serve` gives nobody but her a way in while the base has no owner (`{:asks [:lane] :lane ids/base-lane}`) or no live sign-in way (read from `door-read`'s `:ways`, added in H4b).
+- `runtime/pure-proof` passes directly against H4b's real `src-store` (no scratch stand-ins), and the cluster proofs pass, each behind the one lock.
 
 ## What done is
 
@@ -104,7 +104,7 @@ Of 16 December, sitting 3 (`R5/sitting-3-answers.md`, answer B and
   1. No caller writes or reads an act id of the form before.
   2. The same act sent again after a crash of the command line gets
      the first answer.
-  3. The frame of S-1 (and C1b's oversized numeric, `#_`, ratio, and part-count frames) is
+  3. The frame of S-1 (and C1b's oversized numeric, `#_`, and ratio frames) is
      refused in under 10 ms.
   4. No record of Auth holds a lane's id or an act's id that it did
      not make from a pick.
