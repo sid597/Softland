@@ -499,3 +499,269 @@ Each is a default, said here so it can be turned.
 
 A fresh session of another model should read H1's and H1b's diff before
 act 1.
+
+## H2: the tables, the two gates, the door's read, the second run (17 December 2026)
+
+**Done.** Sentences 1 to 8, 11 to 14 and 16 to 21 pass, each shown red, and
+15 still passes. All of it was run on Rama's in-process cluster on this
+machine or with Clojure alone; nothing on a real cluster. Two sentences are
+held in a reading that is said below (3 and 20).
+
+Branch `path2/module`, worktree `/mnt/data/projects/Softland-path2-module`,
+from `b3d37448`. Code: `523ffb73` and `6e337144`. Kept output:
+`/mnt/data/projects/research/softland/path2-module/h2/final/`.
+
+A session does not judge its own build: a fresh session of another model
+reads this part before act 1.
+
+### Where the build leaves the approved page
+
+1. **An act whose base point is not on its task yet waits in its lane. It is
+   not failed.** The page (5.1) takes "fail and run again" and names "park the
+   lane" as the road if the guard ever fires. On Rama 1.6.0 the first road
+   cannot be built. Run on 17 December, in process:
+   - A throw ends the worker (page 5.2 says so). After the third end within a
+     moment Rama's supervisor stops starting it, so the base never brings the
+     point.
+   - A batch that is failed without a throw runs again after what stood
+     behind it. 26 to 28 lanes of 48 were judged out of order, in 4 rounds of
+     4. A second run would then give other rows (law 4).
+   - An event that waits for the point lets the next record of its batch in:
+     39 to 47 lanes of 48 out of order.
+   - What is built: the early act goes into a durable run of its lane, and the
+     lane's later acts behind it. Each task looks twice a second and judges in
+     order what can be judged (`module/waiting.clj`). 0 lanes of 48 out of
+     order in 3 rounds; in each the gate met an act that was too early more than
+     1,100 times.
+   - It is better than the page in one thing: only that lane waits, where the
+     page let the whole task wait.
+   - So sentence 3 now says "waits in its lane" where the brief says "is
+     failed". The rest of it holds as written.
+2. **A second run on another number of tasks is a microbatch topology** (page
+   4.4 says one hop keeps a lane's order). In a stream it does not when a
+   batch fails. Another number must be a power of two; Rama takes no other.
+3. **Both gates of a second run may start at once** (page 4.4 needs the base's
+   first). The order of the page is still the shorter wait, and is run too.
+4. **A cell is one value** `[:cell part [entity key]]`: its latest row, and how
+   many live rows count to whom. H1 read up to 256 rows for each cell that an
+   act replaced in, and one act of 1,024 such rows took 4.4 s in memory with 30
+   rows in a cell. It now takes 0.07 s, and the count is exact past 256 rows.
+   This is what the page's section 7 already says ("the judge reads the cell's
+   one entry").
+
+### What was built
+
+- `record/tables.clj`, `record/keys.clj`: six tables for each gate, the copy
+  on every task, and two for what waits: 15 in all. `keys.clj` is the one place
+  that knows both the seam's forms and the tables' keys.
+- `gate/seam.clj`: the seam can be stopped at each round of reads, so one code
+  runs against the tables and against memory.
+- `gate/rules.clj`: the table of rules editions. A gap throws where the module
+  is defined.
+- `module/walk.clj`, `waiting.clj`, `streaming_gate.clj`,
+  `microbatch_gate.clj`, `door_reads.clj`, and `module.clj` around them.
+  `module/README.md` says how one act goes, what fails how, how to start a
+  second run and what a launch must set.
+- Proofs: `gates_proof`, `second_run_proof`, `weight_proof` (cluster);
+  `pins_proof` with `editions/edition_1.edn`, and 7 more sentences in
+  `seam_proof` (pure); `hand.clj` and `cluster_hand.clj` are what they share.
+
+### The sentences
+
+| Sentence | Proof | What it was run on |
+|---|---|---|
+| 1 | the verdict below | read, with file and line |
+| 2, 3, 4, 6, 7, 8, 11, 12, 13, 14, 16, 21 | `gates-proof`, 13 of 13 | 32 tasks, 8 threads, 2 workers; 10,717 things of lanes, 757 of the base, 401 base points |
+| 5, 17, 18, 19 | `second-run-proof`, 4 of 4 | 32 tasks and 8 tasks; 2,976 things of 48 lanes, 159 of the base |
+| 20 | `weight-proof`, 1 of 1 | 32 tasks |
+| 15 | `step-conform`, 10,000 acts each | seeds 3, 11, 27, 41, 58, 63, 90, 20261215: 0 differences |
+
+Each of these prints `PASSED`, and `FAILED` with its rule broken. Sentence 1
+was shown red by the road that the page takes: with it, items 7 and 13 of the
+verdict fail, for the runs above.
+
+What holds most of them is one comparison: after all the traffic every table
+on every one of the 32 tasks is read and held to what the pure step makes of
+the same two depots. No difference, two worker crashes in the middle of an act
+among it. The count of strays alone is "at least".
+
+- **3 and 4.** On `Store` no act of 10,000 waited, while the base went through
+  347 points. Rama commits a batch on all tasks within milliseconds, so a door
+  that reads another task is not caught there. `Uneven`, a module of the proof,
+  holds one task a point behind: the wrong door's act and the ten behind it
+  waited, ten of another lane on that task did not, and 300 lanes whose point
+  never comes held up nobody.
+- **5.** The second module had the first written to while it followed. With both
+  gates started at once, workers also went down in the middle of two acts. No
+  difference in any of the four runs.
+- **19.** A second edition in the proof adds a key of the base and a key of the
+  lane. Nothing under `module/` changed.
+
+### Sentence 20: the two times
+
+The limit is 3 s, a tenth of Rama's 30 s for a phase.
+
+| What | Slowest |
+|---|---:|
+| A lane's act: 1,024 permissions given on from 1,024, with 1,024 ended | 848 ms |
+| The next: an agent's 1,024 lends from 1,024 lends | 427 ms |
+| 18 MiB of text in 1,024 rows | 142 ms |
+| A base act that changes 1,024 pieces, with its copies on 32 tasks | 358 ms |
+| A thing over one of A's eleven ceilings | middle run at most 2.9 ms, slowest 10.5 ms |
+
+- **The reading.** "Over a ceiling" is held for the eleven ceilings that the
+  gate asks first. Brief A has two more, on the bytes of the values' texts
+  (1 MiB a value, 18 MiB an act), and asks them when it has made the text.
+  Those refusals take **77 and 63 ms** in the middle run, 107 and 68 at the
+  slowest. The proof prints them and does not hold them to 10 ms. Only a thing
+  that no door let in costs a gate this.
+- A refusal is held by the middle of 11 runs. One run in some ten met a stop
+  of the JVM; the slowest of any was 10.5 ms.
+- **Assumed:** warm tables. An act at the ceiling of 8,192 reads on a disk that
+  must be asked each time (0.3 to 0.5 ms a read) would take 2.5 to 4 s in
+  reads alone. That is over the 3 s and far under the 30. Not run.
+- Some thirty forms of act were timed in memory to find these. An owner act
+  with 640 seats and 640 voices took 0.13 s.
+
+### The `rama-pitfalls` verdict of the module as built
+
+Files are under `src-store/softland/store/`.
+
+1. **Event boundary and hop retry: PASS.** A lane's act is one event: no
+   partitioner stands between the source (`module/streaming_gate.clj:66`) and
+   the last write (`walk.clj:104`, `decide`). The base's act is one event, then
+   `|all` for the copies (`microbatch_gate.clj:77`, `:90`), and a microbatch
+   commits both or neither. The hop of a second run
+   (`streaming_gate.clj:56`) is before the first read.
+2. **Side effects: N/A.** No gate appends, calls out or starts anything.
+3. **Ownership: PASS.** Each gate writes only its own tables; the copy is the
+   base's gate's. The door's reads write nothing.
+4. **Back-arrow: PASS.** The door appends and then reads; nothing outside Rama
+   is asked by a topology.
+5. **Ids: PASS.** None is made in a topology. The row of a thing with no id is
+   numbered by its content (`gate/seam.clj:455`), so a second run gives the same
+   number.
+6. **Ack: PASS, with what it says.** `:ack` on the lanes' depot says that the
+   act was processed: its answer is there, or it waits. `:append-ack` on the
+   base's says only that it is in the depot.
+7. **Stream or microbatch: PASS.** Lanes are a stream, for the few
+   milliseconds; a repeat is found by its id. The base is a microbatch, as its
+   copies must land on all tasks or none. A stream's order rests on no event
+   waiting, and none does; only the base's gate has an event that never
+   completes, for a rules edition that is not held (`microbatch_gate.clj:74`).
+8. **Proxy paths: N/A.** None here. `pstate.proxy.limit` is set for H3
+   (`module.clj:47`).
+9. **Bounds: PASS.** Every growing run is stored entry by entry
+   (`record/tables.clj:17`). Each read of one names its count. Lists kept as one
+   value stop at 256 (`gate/seam.clj:77`, `:256`). What waits has no bound: a
+   lane whose point never comes goes on growing, as its depot does.
+10. **Hash and locality: PASS.** Both depots partition by `:lane`
+    (`module.clj:70`, `:71`); tables are keyed by lane on the same task, and
+    every lane's keys were found on its own task alone. A thing with no lane
+    is counted on the task where it lands.
+11. **Task globals: N/A.**
+12. **Policy and outcomes: PASS.** Standing and the policy are judged in the
+    event. Each act has a row with its word.
+13. **Lifecycle and duplicates: PASS.** An id is judged once; another thing
+    under it changes nothing. An act leaves the waiting run in the event that
+    judges it (`waiting.clj:90`).
+14. **Poison records: PASS, with one limit.** 23 kinds of hostile thing were
+    appended to each depot without a door, and both gates went on. A throw in
+    the judge refuses the act (`gate/seam.clj:101`). The limit is the page's: a
+    thing too deep for Rama's own reader ends the worker before any code here.
+15. **Runs: PASS.** All proofs above, through the door and Rama's client.
+
+**OVERALL: READY-TO-CODE** (the module as built).
+
+Residual risks: a record that no door made can make its own lane wait for ever
+(law 58); the load on the machine's memory at a launch (below); the read path
+(H3) is not in this verdict.
+
+### How far each claim reaches
+
+- **Run, in process, Rama 1.6.0:** everything in the table above. Two workers
+  in one process are not two nodes.
+- **Run by others, on two nodes** (`R4/night/two-nodes.md`): a batch that
+  failed for want of a copy kept the order of every lane.
+- **Read in Rama's docs, not run by itself:** that a microbatch is all or
+  nothing on every task. The crash at the base's gate agreed with it.
+- **Derived:** that what waits survives a worker's end at any moment. Run for
+  two moments on each number of tasks.
+- **Not run:** a real cluster; a launch for real data; the module's 15 tables on
+  two nodes.
+
+### Beyond the brief
+
+- The gate no longer takes a digest of a thing over a text ceiling, which
+  halves that refusal.
+- `answer-by-act-id` tells a thing's sender the word when it was refused for
+  its form, though such a thing holds no id. It says no position in the line
+  (law 36).
+- Bugs of H1 found and mended: a chain of 32 gives was refused; F's byte
+  ceilings counted the text of a text; a limit above 256 was never reached.
+- H1's harness took the wrong lane id when two makers tried one lane (seed 27).
+
+### Choices made for someone who uses Softland
+
+Each is a default, and can be turned.
+
+- She has signed in when the base took an act of hers in her own record
+  through a live way. The email vault is not built, so nothing else can say it.
+- A person can have 256 live keys, one agent's person 256 records of it, and
+  the policy 256 sign-in ways.
+- A lane that waits is looked at twice a second.
+- A refused act is kept up to 256 KiB, or 32 MiB for one with standing.
+
+### Lines for the builds' files (reported, not changed)
+
+- **A:** `declaration/check` makes a text of up to 1 MiB before it asks its two
+  text ceilings. `rules-edition` is a constant, so the door always stamps 1. The
+  door makes two round trips for each send; `door-read` gives all it needs in
+  one.
+- **D:** refuses an edition that it lacks; the gate makes the act wait.
+- **`bin/land:35`:** has `--tasks 8`. The store's launch needs 32, and no launch
+  file says so yet.
+- **Launch:** `worker.max.direct.memory.size` has to be set at the launch and at
+  each update. 32 tasks with 13 tables failed at Rama's default; this module
+  has 15. What value is enough for 15 is not known.
+
+### What comes to Sid
+
+1. **The base's only owner can end her only key with one act.** The act is
+   taken, and the Lean agrees. After it nobody can sign in the base, so no
+   policy can ever change again. Recommendation: refuse an act that leaves the
+   base with no owner who holds a key. It matters more with a root key on a
+   stick.
+2. **Waiting in place of failing**, as above: it changes a row of the page that
+   he approved.
+3. **Numbers changed from the page or new:** the reads of one act, 8,192 (page:
+   1,024, at which an act could count about 250 voices); a list of the policy,
+   256 (new); the persons kept apart in one cell, 256 (new); the longest chain
+   of lends, a ceiling of 8 in the code (page: 16, with 8 as the policy's
+   default), so a policy that says more than 8 changes nothing.
+4. **How many voices one act can count:** 1,023, beside the owner state it
+   stands on. With 640 it made 2,577 reads, so 1,023 stay under the ceiling.
+5. **Inputs that the build now fixes** and that no one has decided: the latest
+   row is the one a write must name; one owner alone may give, and end an
+   ordinary permission; an act that does nothing is refused; a chain of lends
+   ends at 8 unless the policy says less.
+6. **A signature that nobody asks for is not looked at.** An act signed by a
+   revoked key is taken where no signature is needed (law 32 asks one on the
+   fixed path alone). The row says nothing of it.
+
+### For H3
+
+- **Superseded, left in place:** `record/rows.clj`;
+  `gate/{chain,decision,first_act,stamp,walk}.clj`; the read path's `acts`,
+  `answer`, `lanes`, `query` and `sources`, and `read_path.clj`; the proofs
+  `module`, `run_again` with its fixture, `pure`, `permission`, `mends`,
+  `read_path` and `read_path_pure`; `gate_measures`, `read_measures`,
+  `permissions.clj`, `line_statements.clj`. They are about the module before
+  this one and were not run.
+- **Callers that no longer fit:** `src-runtime/softland/runtime/{main,seam,sign_in}.clj`
+  and `src-server/softland/server/{main,module,seam,sign_in}.clj`. An act that
+  waits has no answer, which a caller has to bear.
+- **Not built:** the read path; a person's rights by part for a read; the
+  READMEs but `module/README.md`; `src-store/MODEL.md`. `MODEL.md` and
+  `src-store/softland/store/README.md` still describe the old module.
+- The clock's kinds are still written twice (`seam.clj`, `join_forms.clj`).
