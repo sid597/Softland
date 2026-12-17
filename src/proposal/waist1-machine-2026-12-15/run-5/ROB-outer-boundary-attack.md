@@ -1,6 +1,6 @@
 Written on 17 December 2026, after `H4m done, cluster proofs owed:` (`03a31dad` on `path2/module`), `C2a done, cluster proofs owed:` (`ca21bf99` on `path2/callers`), and `D1 done:` (`3c5710ca` on `path2/deploy`). It is the second and final review named by the cut for act 1 (`R5/ACT-1-CUT.md`, "Where the reviews end"): the attack on the outer boundary.
 
-Run on a model other than `gemini` (since `D1m` and `C2b` are built in pi on Gemini) — ideally `codex`, or `opus`/`claude` (`ACT-1-CUT.md`, last paragraph) — in one session, with no subagent. Started by `launch ROB` (defaults to `codex`; `LAUNCH_AGENT=claude` uses Claude Code) or directly in `/mnt/data/projects/Softland`. Work only in a scratch copy under `/mnt/data/projects/research/softland/reviews/rob/`. Change nothing in `/mnt/data/projects/Softland` or in any worktree. It runs in parallel beside `D1m`, `C2b`, and `RC2a`.
+Run on a model other than `opus` and `gemini` (since `C2a`/`H4m`/`D1` were built on `opus` and `D1m`/`C2b`/`RC2a` run in pi on Gemini) — `fable` via Claude Code (`launch ROB`) — in one session, with no subagent. Work only in a scratch copy under `/mnt/data/projects/research/softland/reviews/rob/`. Change nothing in `/mnt/data/projects/Softland` or in any worktree. It runs in parallel beside `D1m`, `C2b`, and `RC2a`.
 
 # ROB · Attack the Outer Boundary (`ca21bf99` + `03a31dad` + `3c5710ca`)
 
