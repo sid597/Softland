@@ -185,11 +185,11 @@
                    "answers" (or (cluster/until 300000 #(let [m (open cluster store) q (rama/foreign-query cluster store "door-read")]
                                                         (every? (fn [l] (:base-point (rama/foreign-invoke-query q (:lane l)))) (lanes-of (:tasks m) "answers"))))
                                  (throw (ex-info "the store does not answer after 5 minutes" {})))
-                   "copy-in-the-wrong-order" (let [[lanes base] depots-copy/depots
-                                                     of-the-base (depots-copy/copy! cluster store (first args) [base])]
+                   "copy-in-the-wrong-order" (let [[lanes base] depots-copy/depots]
                                                  ;; longer than a base point takes to reach the lanes' tasks (0.7 s)
-                                                 (Thread/sleep 5000)
-                                                 (say (pr-str of-the-base (depots-copy/copy! cluster store (first args) [lanes]))) true)
+                                                 (say (pr-str (depots-copy/copy! cluster store (first args)
+                                                                                 {:in-order [base lanes]
+                                                                                  :between-depots #(Thread/sleep 5000)}))) true)
                    "hold" (hold! cluster (or (first args) store)))))
              (catch Throwable t (say "THE RUN DID NOT REACH ITS END:" (str t) (pr-str (ex-data t))) (.printStackTrace t) false))]
     (shutdown-agents)
