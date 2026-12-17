@@ -614,7 +614,9 @@
    ["A read that stops at its bound on permissions says so, and does not say that she may not see; and one asker's many permissions do not make another's check dear." s-too-many-is-said
     #(with-redefs [sight/permissions-read 400] (with-redefs [seam/ceilings (assoc seam/ceilings :run-entries 1000)] (s-too-many-is-said)))]
    ["14. A fold of the index that throws refuses no act; the part is marked, and a read says so." s14-a-fold-that-throws
-    #(with-redefs [seam/stale-index (constantly [])] (s14-a-fold-that-throws))]
+    #(with-redefs [seam/stale-index (constantly [])] (s14-a-fold-that-throws))
+    ;; it breaks a fold for the whole process while it runs (H4m)
+    :alone]
    ["A query that is none is turned away with its word and never throws; and an answer's `:next` goes on to the end, no place twice." s-the-query
     #(with-redefs [answer/goes-on (fn [[_ a b] _] [:range a b])] (s-the-query))]
    ["A range of a part gives every place between its ends and no other, in the order of places, where an id stands before every other whose text begins with its own (RH3 P1-2, H4m)." s-the-order-of-the-index
@@ -623,8 +625,11 @@
     #(with-redefs [words/carried (assoc words/carried :places "")] (s-the-words))]])
 
 (defn -main [& _]
-  (let [results (doall
-                 (pmap (fn [[text ok?]] (try [text (boolean (ok?)) nil] (catch Throwable t [text false t]))) sentences))
+  (let [run (fn [[text ok?]] (try [text (boolean (ok?)) nil] (catch Throwable t [text false t])))
+        ;; a sentence `:alone` alters what the others stand on while it runs: it
+        ;; runs after them, by itself
+        together (doall (pmap #(when-not (= :alone (get % 3)) (run %)) sentences))
+        results (mapv (fn [sentence got] (or got (run sentence))) sentences together)
         ;; the breaks one by one: each alters what the others stand on
         reds (doall (for [[_ _ red] sentences] (try (boolean (red)) (catch Throwable t (.getName (class t))))))
         ok (every? true? (mapv (fn [[text pass t] broken]

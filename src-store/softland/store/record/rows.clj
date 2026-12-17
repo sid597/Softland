@@ -58,7 +58,7 @@
   a space only in a UUID's own, at the same place in each. It reads back as
   `[entity key]` (`place-of-cell`). An index made before H4m holds its rows
   under the text of `[entity key]`, which reads miss: it is made again from
-  the depots, and not mended in place.
+  the depots, and not mended in place."
   [[e k]] (str "[" (text/text e) " " (text/text k) " ]"))
 
 (defn row-key [place at] (str (cell-text place) " " (at-text at)))
