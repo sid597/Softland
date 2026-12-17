@@ -473,20 +473,22 @@
 
 (defn enter
   "`{:account [provider subject] :says {...} :email-hash H-or-nil
-  :code-hash H-or-nil :own-lane L :making-uuid U :at t}` gives
-  `{:person P :own-lane L' :making-uuid U' :own-lane-made? bool}` or
-  `{:refused :not-invited}`. `U` is the UUID of the act that makes her own
-  lane; the ones that her first enter offered come back at every enter. The op of the call,
+  :code-hash H-or-nil :own-lane-pick K :at t}` gives
+  `{:person P :own-lane-pick K' :own-lane-made? bool}` or
+  `{:refused :not-invited}`. `K` is the pick of the act that makes her own
+  lane: the store makes the lane's id from her and it, and the act's id
+  from her, the lane and it, so Auth keeps no id of either. The pick that
+  her first enter offered comes back at every enter. The op of the call,
   made here, is the id of the link that it makes, which `accounts-of`
   gives as `:link`."
   [client input]
   (guarded-write
    client :enter input #(.-d-enters ^Client %)
-   (fn [{:keys [account says email-hash code-hash own-lane making-uuid at]}]
+   (fn [{:keys [account says email-hash code-hash own-lane-pick at]}]
      (let [[provider subject] account
            ak (s/account-key provider subject)]
        (s/->EnterEvent (UUID/randomUUID) ak provider subject says email-hash code-hash
-                       own-lane making-uuid at)))))
+                       own-lane-pick at)))))
 
 (defn unlink
   "`{:account [provider subject] :link L :person P :at t}` gives
@@ -506,6 +508,18 @@
    client :own-lane-made input #(.-d-root-events ^Client %)
    (fn [{:keys [person at]}]
      (s/->OwnLaneMadeEvent person at))))
+
+(defn own-lane-refused
+  "Her own lane's making act, sent under the pick `:refused`, was refused
+  for good by the store's gate: `{:person P :refused K :pick K' :at t}`
+  gives `{:turned P}` when K is no longer hers, K' in its place when this
+  call turned it; `{:refused :own-lane-made}` when her lane was made under
+  K, which is then hers for good; or `{:refused :no-such-person}`."
+  [client input]
+  (guarded-write
+   client :own-lane-refused input #(.-d-root-events ^Client %)
+   (fn [{:keys [person refused pick at]}]
+     (s/->OwnLaneRefusedEvent person refused pick at))))
 
 (defn begin-sign-in
   [client input]

@@ -498,15 +498,22 @@
                    "<button name=\"say\" value=\"no\">No</button></form>"))))))
 
 (defn- lent
-  "What the two boxes of a post ask to lend: an `:allows` of the store's, or
-  nil when neither is ticked."
+  "What the two boxes of a post ask to lend: a set of the store's rights,
+  `:see` and `:write`, or nil when neither is ticked."
   [form]
   (let [see? (= "yes" (get form "see"))
         write? (= "yes" (get form "write"))]
     (when (or see? write?)
-      (cond-> {}
-        see? (assoc :see true)
-        write? (assoc :write :all)))))
+      (cond-> #{}
+        see? (conj :see)
+        write? (conj :write)))))
+
+(defn- rights-of
+  "The rights that one entry of the store's read of `:held` says it holds
+  now: each of `:see`, `:write` and `:give` that is true in it, in the
+  read path's form (`{:id :kind :holder :part :see :write :give}`)."
+  [entry]
+  (into #{} (filter (fn [right] (true? (get entry right)))) [:see :write :give]))
 
 (defn- holds-words
   "What an agent holds in her own lane, said from the store's read of what
@@ -515,11 +522,11 @@
   [held]
   (if (or (:could-not held) (not (sequential? (:held held))))
     "what it holds in your own lane could not be read"
-    (let [allows (map :allows (:held held))
+    (let [rights (into #{} (mapcat rights-of) (:held held))
           may (cond-> []
-                (some :see allows) (conj "see")
-                (some :write allows) (conj "write")
-                (some :give allows) (conj "give"))]
+                (rights :see) (conj "see")
+                (rights :write) (conj "write")
+                (rights :give) (conj "give"))]
       (if (empty? may)
         "it holds nothing in your own lane"
         (str "in your own lane it may " (str/join " and " may))))))
@@ -576,13 +583,13 @@
             actor-matches? (and mine? yes? (= (:actor-named got) (:actor standing)))]
         (cond
           (and actor-matches? new? allows)
-          (let [ids (sign-in/ids-of-a-yes (:root standing) (:sign-in standing))
+          (let [ids (sign-in/lent-at-yes caller standing)
                 sent (sign-in/lend! the-seam caller standing allows)
                 ;; What stands, whatever the send answered: a post again of
                 ;; a page that was lent before is answered from the first
                 ;; act.
                 held (sign-in/held-now the-seam caller standing)
-                at-this-yes (some (fn [entry] (when (= (:permission ids) (:permission entry)) entry))
+                at-this-yes (some (fn [entry] (when (= (:permission ids) (:id entry)) entry))
                                   (when (sequential? (:held held)) (:held held)))
                 holds (holds-words held)
                 ;; A send that was answered cannot lend it when it is sent
@@ -591,7 +598,7 @@
                 ;; act.
                 for-good? (contains? #{:accepted :refused :not-mine} (get-in sent [:answer :answer]))]
             (cond
-              (= allows (:allows at-this-yes))
+              (and at-this-yes (= allows (rights-of at-this-yes)))
               (page 200 (str "<p>Done. The program is signed in as " (escaped named) ": " holds "; go back to it.</p>"))
 
               for-good?

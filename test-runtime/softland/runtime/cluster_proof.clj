@@ -48,6 +48,7 @@
             [softland.command.client :as client]
             [softland.runtime.checks :as checks]
             [softland.runtime.drive :as drive]
+            [softland.runtime.first-acts :as first-acts]
             [softland.runtime.main :as main]
             [softland.runtime.permissions :as perm]
             [softland.runtime.seam :as seam]
@@ -154,13 +155,14 @@
       {:line connection :hello (client/hello connection)})))
 
 (defn- act-of
-  "Builds one act of one fact in the hello's own lane, under what her yes
-  lent the program."
-  [hello e k v]
-  (let [lane (:own-lane hello)]
-    {:version 1 :who (:who hello) :lane lane
-     :permission (perm/permission-id (perm/lent-at-yes hello lane))
-     :facts [{:e e :k k :v v}]}))
+  "Builds one act of one fact in the hello's own lane, standing on what her
+  yes lent the program, with an explicit pick so resending is one act."
+  ([hello e k v] (act-of hello e k v (UUID/randomUUID)))
+  ([hello e k v pick]
+   (let [lane (:own-lane hello)]
+     (perm/rows-act {:who (:who hello) :lane lane :pick pick
+                     :stands-on (perm/lent-at-yes hello lane)
+                     :facts [{:e e :k k :v v}]}))))
 
 (defn- arguments
   "Takes the arguments of the command line. Gives a map of them."
@@ -174,25 +176,25 @@
   [{:keys [a b restart!]} credential]
   (let [me (line (:url a) credential nil)
         hello (:hello me)
-        before-uuid (UUID/randomUUID)
+        lane (:own-lane hello)
         before-act (act-of hello :kiln-1 :fired 1)
-        before (client/say (:line me) {:word :send :act before-act :act-id before-uuid})
-        on-its-way-uuid (UUID/randomUUID)
+        before (client/say (:line me) {:word :send :act before-act})
         on-its-way (act-of hello :kiln-1 :fired 2)
-        unheard (future (client/say (:line me) {:word :send :act on-its-way :act-id on-its-way-uuid} 15000))
+        unheard (future (client/say (:line me) {:word :send :act on-its-way} 15000))
         _ (kill! (:process a))
         cut-off @unheard
         other (line (:url b) credential (:session hello))
-        once (client/say (:line other) {:word :send :act on-its-way :act-id on-its-way-uuid})
-        twice (client/say (:line other) {:word :send :act on-its-way :act-id on-its-way-uuid})
-        earlier (client/say (:line other) {:word :send :act before-act :act-id before-uuid})
+        once (client/say (:line other) {:word :send :act on-its-way})
+        twice (client/say (:line other) {:word :send :act on-its-way})
+        earlier (client/say (:line other) {:word :send :act before-act})
         read (client/say (:line other) {:word :read :query {:asks [:place :kiln-1 :fired] :asker (:who hello)
-                                                            :lanes [(:own-lane hello)]}})]
+                                                            :through [[lane lane]]}})]
     (check "A copy of the runtime that is killed takes its connections with it and nothing else: the word that was on its way is not answered, and the system connects to another copy with the same credential, in the same session."
            (and (:could-not cut-off) (= (:session hello) (:session (:hello other))))
            {:cut-off cut-off :other (:hello other)})
-    (check "An act that was on its way when the copy was killed is sent again under the same UUID through another copy, and is taken once: both sends after the break read one answer with one stamp, and the place holds what the act wrote."
+    (check "An act that was on its way when the copy was killed is sent again under the same pick through another copy, and is taken once: both sends after the break read one answer with one act-id and digest, and the place holds what the act wrote."
            (and (= :accepted (get-in once [:answer :answer]))
+                (= (:act-id once) (:act-id twice))
                 (= (:digest once) (:digest twice)) (= (:answer once) (:answer twice))
                 (= 2 (:value (:place read))))
            [once twice read])
@@ -214,11 +216,12 @@
   [url credential]
   (let [me (line url credential nil)
         hello (:hello me)
-        series (mapv (fn [n] {:act (act-of hello (keyword (str "tile-" n)) :laid n) :act-id (UUID/randomUUID)})
+        lane (:own-lane hello)
+        series (mapv (fn [n] (act-of hello (keyword (str "tile-" n)) :laid n))
                      (range 40))
         results (atom {})
-        send-one (fn [n {:keys [act act-id]}]
-                   (let [got (client/say (:line me) {:word :send :act act :act-id act-id :wait-ms 5000} 30000)]
+        send-one (fn [n act]
+                   (let [got (client/say (:line me) {:word :send :act act :wait-ms 5000} 30000)]
                      (when (= :accepted (get-in got [:answer :answer]))
                        (swap! results assoc n got))
                      got))
@@ -230,35 +233,48 @@
           back (wait-for (fn [] (let [now (worker-of (rama/get-module-name store/Store))]
                                   (when (and now (not= (.pid ^ProcessHandle now) (.pid ^ProcessHandle worker))) now)))
                          120000)
-          ;; Every act is sent again under its UUID, until each has its
+          ;; Every act is sent again under its pick, until each has its
           ;; answer or the tries are spent.
           _ (loop [tries 60]
-              (doseq [[n entry] (map-indexed vector series)
+              (doseq [[n act] (map-indexed vector series)
                       :when (not (contains? @results n))]
-                (send-one n entry))
+                (send-one n act))
               (when (and (< (count @results) (count series)) (pos? tries))
                 (Thread/sleep 2000)
                 (recur (dec tries))))
-          answers (mapv (fn [n] (:answer (get @results n))) (range (count series)))
-          second-pass (mapv (fn [entry] (:answer (client/say (:line me) (assoc entry :word :send :wait-ms 5000) 30000)))
+          taken (mapv (fn [n] (get @results n)) (range (count series)))
+          answers (mapv :answer taken)
+          second-pass (mapv (fn [act] (:answer (client/say (:line me) {:word :send :act act :wait-ms 5000} 30000)))
                             series)
+          read-back (mapv (fn [n]
+                            (get-in (client/say (:line me) {:word :read
+                                                            :query {:asks [:place (keyword (str "tile-" n)) :laid]
+                                                                    :asker (:who hello)
+                                                                    :through [[lane lane]]}}
+                                                30000)
+                                    [:place :value]))
+                          (range (count series)))
           not-answered-at-first (count (remove (fn [got] (= :accepted (get-in got [:answer :answer]))) first-results))]
       (check "Rama's worker of the store's module is killed while a series of acts is on its way, and the supervisor starts it again."
              (and worker back) {:killed (some-> ^ProcessHandle worker .pid) :back (some-> ^ProcessHandle back .pid)})
       ;; How many acts the kill cut off is printed, not held: Rama's client
       ;; sends an append again while the worker comes back, so a run can
       ;; have none cut off.
-      (check "After the worker is killed mid-series, each act that had no answer then is sent again under its UUID until it has its answer, and in the end every act of the series is accepted."
+      (check "After the worker is killed mid-series, each act that had no answer then is sent again under its pick until it has its answer, and in the end every act of the series is accepted."
              (and (some? worker)
                   (= (count series) (count (filter (fn [answer] (= :accepted (:answer answer))) answers))))
              {:killed? (some? worker)
               :not-answered-at-first not-answered-at-first
               :accepted (count (filter (fn [answer] (= :accepted (:answer answer))) answers))})
-      (check "Each act of the series was taken once across the kill: forty acts have forty stamps, and a second sending of all of them reads the same forty answers."
+      ;; Law 36: `:stamp` is the judging point, not a line position. Once-only
+      ;; acceptance is checked by forty distinct act-ids, identical answers
+      ;; (including `:time`) on a second sending, and every tile reading back.
+      (check "Each act of the series was taken once across the kill: forty acts have forty distinct act-ids, a second sending of all of them reads the same forty answers, and all forty values read back."
              (and (some? worker)
-                  (= (count series) (count (distinct (map :stamp answers))))
-                  (= answers second-pass))
-             {:killed? (some? worker) :stamps (count (distinct (map :stamp answers)))})
+                  (= (count series) (count (distinct (map :act-id taken))))
+                  (= answers second-pass)
+                  (= (vec (range (count series))) read-back))
+             {:killed? (some? worker) :act-ids (count (distinct (map :act-id taken)))})
       (client/close! (:line me)))))
 
 (defn auth-worker-killed!
@@ -333,9 +349,12 @@
     (try
       (check "This process opens the store's door and read path and Auth on the cluster."
              (not (:could-not mine)) mine)
-      (let [done (sign-in/setup! (:the-seam mine) {:email (:email first-person)})]
-        (check "The setup makes the base when it is not made, and a first person of this run with a permission in the base that a gate accepts."
-               (and (uuid? (:person done)) (= :accepted (:answer (:gave done))))
+      (let [done (sign-in/setup! (:the-seam mine) {:email (:email first-person)
+                                                   :person (UUID/randomUUID)
+                                                   :keys (first-acts/new-keys)
+                                                   :way :google})]
+        (check "The setup sends the base's five first acts (road (b)) and invites the first person of this run."
+               (and (uuid? (:person done)) (= (repeat 5 :accepted) (:acts done)) (= :born (:base done)))
                done))
       (let [start! (fn [numbers] (let [started (copy! {:conductor conductor :conductor-port conductor-port
                                                        :port (free-port) :logs logs :numbers numbers})]

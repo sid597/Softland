@@ -115,6 +115,12 @@ a session since 2 December, and nothing read this one, so `enter` takes and
 gives one id, `:making-uuid`, a UUID. An enter with a session beside it, or
 with the two under `:making`, does not fit.
 
+**16 December 2026, by brief C of run 5:** the store makes the act's id from
+who, lane and pick, and the lane's id from its maker and the pick, so
+`enter` takes and gives one pick, `:own-lane-pick`, in place of `:own-lane`
+and `:making-uuid`. An enter with either of those does not fit; a session
+still does not.
+
 **5. A call whose client is no client.** "No call throws for what a caller
 gave", and "a call that could not be made gives `{:could-not <word> ...}`". The
 contract's words are `:read-the-event`, `:reach-the-module`, `:closed` and
@@ -175,7 +181,7 @@ its runtime sent the act once more.
 
 **Turned by a session's default of 22 November, Sid's to turn, to (a).** A repeat's result comes from
 what stands, never from a memory of calls. An enter of an account that has a
-link gives its person, the fixed own lane and `:making-uuid`, and `:own-lane-made?` as
+link gives its person, the fixed pick of her own lane, and `:own-lane-made?` as
 it stands at that enter, a copy of the first enter among them. The spec's rule
 for every call names it as the one part of a repeat's result that says how
 things stand now. The broken copy `:enter-repeats-what-it-gave` takes (b).

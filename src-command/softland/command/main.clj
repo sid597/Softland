@@ -23,20 +23,31 @@
   Every command takes `--as file`, the file that holds the sign-in, when
   it is not the default. A command that writes or reads takes `--lane id`,
   the lane, when it is not the person's own; one that writes takes
-  `--permission uuid`, the permission that the act names. `read`, `entity`
-  and `points-at` take `--lanes a,b,c` in its place: a list of lanes,
-  nearest first, which is the query's `:lanes`. With both, the command is
-  not run. `raised` is not run without `--lanes`. `acts` takes `--lane`
-  alone, since a read of acts is of one lane.
+  `--stands-on id`, what the act stands on (law 59), and `--part id`, the
+  part that it writes into when it is not the tools' default, the part
+  whose id is the lane's own (`softland.wire.acts/default-part`). `read` and
+  `entity` take `--lanes a,b,c` in its place: a list of lanes, nearest
+  first, each read in the part of `--part` or the tools' default part
+  (the query's `:through`). With both, the command is not run. `raised`
+  is not run without `--lanes`, and is not built: reading an act back
+  comes after act 1.
 
-  The permission of an act. No client makes a permission's id: with no
-  `--permission`, `write` and `give` first ask the runtime what this
+  What an act stands on. No client makes an id of the store's: with no
+  `--stands-on`, `write` and `give` first ask the runtime what this
   program holds in the act's lane, the store's read of `:held` asked as
-  itself (as its run, with `--run`), and name the oldest permission there
-  that allows
-  the act: writing for `write`, seeing for `give … see`, seeing and
-  writing for `give … act`. When none allows it, the act is not sent.
-  `send` asks nothing: an act in a file names its own permission.
+  itself (as its run, with `--run`), and stand on the first entry there,
+  in the store's order (ownerships, then permissions, the latest first),
+  that allows the act: writing for `write`, seeing and giving for
+  `give … see`, and seeing, writing and giving for `give … act` (laws 24,
+  60: a borrower passing a right on always needs `:give`). When none
+  allows it, the act is not sent. `send` asks nothing: an act in a file
+  names what it stands on.
+
+  Every act is built in the store's list of fields by the wire's
+  `softland.wire.acts`, with a `:pick` and no act id: the door makes the
+  act's id from who, lane and pick. A command makes a new pick each time it
+  is run, so a command run twice is two acts; a file that is sent keeps its
+  picks in its journal, so a file sent twice is its acts once.
 
   Values. `e`, `k`, `v`, a who, a lane, a permission and an id are read as
   EDN; a UUID is typed bare, or as EDN writes one. Plain words stay text:
@@ -53,7 +64,7 @@
   of the session that it is in. Who it is and where the person's own lane
   is come from the runtime's hello each time. For `send`, a journal beside
   the file that is sent, `<file>.sent.edn`: who sent each act, the act, and
-  its UUID.
+  its pick.
 
   Two commands at once. Each change of the file is made while the command
   holds the file (`with-file-lock`), and is made to what the file holds
@@ -63,20 +74,20 @@
   `new-session`. A run is a sitting of its own beside that one, and a party
   of its own, `:run.<id>`, whose id is its session's: `run new` opens one
   and prints its who, and writes nothing into the file; a command given
-  `--run id` (`write`, `give`, `send`, `held`, `read`, `entity`,
-  `points-at`, `acts`, `raised` and `watch`) connects in that session and
-  writes and asks as the run, under what is given to the run; `run end id`
-  closes it. An act names no session, so what one sitting sent is the same
+  `--run id` (`write`, `give`, `send`, `held`, `read`, `entity`, `raised`
+  and `watch`) connects in that session and writes and asks as the run,
+  under what is given to the run; `run end id` ends in the store what this
+  program lent to the run, which `give` keeps in the file, and closes it. An act names no session, so what one sitting sent is the same
   act in another.
 
   It prints one EDN form, the result. The exit status is the first of
   these that holds. 2: the command could not be read. 1: a \"could not\":
   the result or its `:answer` holds `:could-not`, or a result of `send` or
-  its `:answer`, a lane of `raised`, or the word that a `watch` ended with
+  its `:answer`, or the word that a `watch` ended with
   holds it, or the ask of `sign-in` ran out; or the store answered an act
   `:not-mine`, one of `send` too: it took that act from no sending of this
   one. A file that is sent again after `new-session` gets its first
-  answers: its acts go under the UUIDs that they had, and are the acts
+  answers: its acts go under the picks that they had, and are the acts
   that the store holds under them, since an act names no session. 3:
   a refusal: a gate refused an act, one of `send` too, or she said no to
   the sign-in. 0: otherwise.
@@ -88,7 +99,10 @@
   `:wrong-number-of-arguments`, `:argument-not-known`, `:flag-not-known`,
   `:flag-with-no-value`, `:flag-given-twice`, `:flags-not-together`,
   `:flag-not-given` or `:value-does-not-read`, with the argument or the
-  flag under `:at`. `:find-a-permission` names
+  flag under `:at`. `:run-the-command` says why under `:said`, and of a
+  file that `send` did not send also under `:why`, with the place of the act
+  in the file, from 0, under `:at` where one act is at fault.
+  `:find-a-permission` names
   the lane in which no permission that this program holds allows the act,
   under `:lane`, and what it holds there, under `:held`."
   (:require [clojure.edn :as edn]
@@ -96,13 +110,17 @@
             [clojure.string :as str]
             [softland.command.client :as client]
             [softland.store.act :as act]
-            [softland.store.door.declaration :as declaration]
+            [softland.store.door.digest :as digest]
+            [softland.store.door.ids :as ids]
+            [softland.store.door.text :as text]
+            [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame])
-  (:import [java.io File PushbackReader]
+  (:import [java.io File IOException PushbackReader StringReader]
+           [java.nio ByteBuffer]
            [java.nio.channels FileChannel]
            [java.nio.charset StandardCharsets]
-           [java.nio.file CopyOption Files OpenOption StandardCopyOption StandardOpenOption]
+           [java.nio.file CopyOption Files OpenOption Path StandardCopyOption StandardOpenOption]
            [java.nio.file.attribute FileAttribute PosixFilePermissions]
            [java.util UUID]))
 
@@ -139,9 +157,30 @@
                                    (PosixFilePermissions/fromString "rw-------"))])
        (catch Throwable _ (make-array FileAttribute 0))))
 
+(defn- write-through!
+  "Writes the bytes into a file that exists, and returns when the disk holds
+  them."
+  [^Path path ^bytes bytes]
+  (with-open [channel (FileChannel/open path (into-array OpenOption [StandardOpenOption/WRITE]))]
+    (let [buffer (ByteBuffer/wrap bytes)]
+      (while (.hasRemaining buffer) (.write channel buffer)))
+    (.force channel true)))
+
+(defn- hold-names!
+  "Returns when the disk holds the names in a directory, so that a file that
+  was moved into it is still there after the machine stops. Nothing on a
+  system that opens no directory as a file."
+  [^Path directory]
+  (try
+    (with-open [channel (FileChannel/open directory (into-array OpenOption [StandardOpenOption/READ]))]
+      (.force channel true))
+    (catch IOException _ nil)))
+
 (defn- keep!
   "The file is `rw-------` from birth: there is no window in which another
-  user reads it. It takes no lock: the caller holds the file
+  user reads it. When this returns, the disk holds it: a machine that stops
+  right after finds the file whole, and one that stops before finds the one
+  that was there. It takes no lock: the caller holds the file
   (`with-file-lock`), or goes through `update-kept!`."
   [^File file thing]
   (let [parent (or (.getParentFile (.getAbsoluteFile file)) (io/file "."))
@@ -150,13 +189,14 @@
         bytes (.getBytes (str (frame/write thing) "\n") StandardCharsets/UTF_8)
         tmp (Files/createTempFile (.toPath parent) ".softland-" ".tmp" (owner-only))]
     (try
-      (Files/write tmp bytes (make-array java.nio.file.OpenOption 0))
+      (write-through! tmp bytes)
       (try (Files/move tmp target
                        (into-array CopyOption [StandardCopyOption/REPLACE_EXISTING
                                                StandardCopyOption/ATOMIC_MOVE]))
            (catch Throwable _
              (Files/move tmp target
                          (into-array CopyOption [StandardCopyOption/REPLACE_EXISTING]))))
+      (hold-names! (.getParent target))
       (catch Throwable t
         (try (Files/deleteIfExists tmp) (catch Throwable _ nil))
         (throw t))))
@@ -406,59 +446,76 @@
   (if (contains? flags :run) (run-party (:session hello)) (:who hello)))
 
 (defn- act-of
-  "The act names `permission`, which the command found before it: the one
-  that `--permission` gives, or one that this program holds
-  (`permission-for`). It makes no permission's id, and names no session."
-  [hello flags permission facts]
-  {:version 1
-   :who (who-of hello flags)
-   :lane (lane-of hello flags)
-   :permission permission
-   :facts facts})
+  "Rows into the part of `--part`, or the tools' default part, standing on
+  `stands-on`, which the command found before it: what `--stands-on`
+  gives, or a permission that this program holds (`stands-on-for`). A new
+  pick; no act id, and no session."
+  [hello flags stands-on facts]
+  (acts/rows {:who (who-of hello flags)
+              :lane (lane-of hello flags)
+              :pick (UUID/randomUUID)
+              :part (:part flags)
+              :stands-on [stands-on]
+              :facts facts}))
 
 (defn- lanes-of
   [hello flags]
   (if (contains? flags :lanes) (:lanes flags) [(lane-of hello flags)]))
 
+(defn- part-of
+  "The part a command reads or writes in `lane`: `--part`, or the tools'
+  default part (law 34: a read names its part)."
+  [flags lane]
+  (if (contains? flags :part) (:part flags) (acts/default-part lane)))
+
 (defn- query-of
+  "A read of facts, asked as this program or its run, through the layers of
+  its lanes, each with its part, nearest first (the read path's form)."
   [hello flags asks]
   {:asks asks
    :asker (who-of hello flags)
-   :lanes (lanes-of hello flags)})
+   :through (mapv (fn [lane] [lane (part-of flags lane)]) (lanes-of hello flags))})
 
 (defn- held-query
   "What this program holds in a lane, asked as itself, or as its run with
-  `--run`."
+  `--run`: what one lane answers, `:lane`."
   [hello flags lane]
   (let [who (who-of hello flags)]
     {:asks [:held who]
      :asker who
-     :lanes [lane]}))
+     :lane lane}))
 
 (defn- allowing
-  "The first permission of a read of what is held that allows each right
-  of `needs`, which is the oldest: the read gives them oldest first. Nil
-  when none does."
-  [answer needs]
-  (some (fn [{:keys [permission allows]}]
-          (when (every? (fn [right] (contains? allows right)) needs) permission))
+  "The first entry of a read of what is held (the read path's form, `{:id
+  :kind :holder :part :see :write :give :exact :weight}`: her ownerships
+  first, then her permissions that stand, the latest first) that backs an
+  act on `part` with each right of `needs`: an ownership, which covers
+  every part of the lane with every right; or a permission on that part
+  whose each right is true, and that covers no one exact act. Its `:id`,
+  or nil."
+  [answer needs part]
+  (some (fn [{:keys [id kind] :as entry}]
+          (when (or (= :ownership kind)
+                    (and (= part (:part entry)) (not (contains? entry :exact))
+                         (every? (fn [right] (true? (get entry right))) needs)))
+            id))
         (:held answer)))
 
-(defn- permission-for
-  "The permission that an act names: the one that `--permission` gives;
-  else the oldest that this program holds in `lane` and that allows each
-  right of `needs`, read from the runtime. Gives [:ok id], or [:no result]
+(defn- stands-on-for
+  "What an act stands on: what `--stands-on` gives; else what this program
+  holds in `lane` that backs an act on `part` with each right of `needs`
+  (`allowing`), read from the runtime. Gives [:ok id], or [:no result]
   with what the command gives in place of sending: the read's word, or
   `:find-a-permission`."
-  [connection hello flags lane needs]
-  (if (contains? flags :permission)
-    [:ok (:permission flags)]
+  [connection hello flags lane part needs]
+  (if (contains? flags :stands-on)
+    [:ok (:stands-on flags)]
     (let [answer (client/say connection {:word :read :query (held-query hello flags lane)})]
       (if (:could-not answer)
         [:no answer]
-        (if-let [id (allowing answer needs)]
+        (if-let [id (allowing answer needs part)]
           [:ok id]
-          [:no {:could-not :find-a-permission :lane lane :held (vec (:held answer))}])))))
+          [:no {:could-not :find-a-permission :lane lane :part part :held (vec (:held answer))}])))))
 
 ;; ---------------------------------------------------------------- the commands
 
@@ -497,81 +554,203 @@
 
               :else got)))))))
 
-(defn- journal-of
-  "A UUID belongs to its act and not to the act's place in the file: an act
-  takes the UUID of a kept entry of the same who and the same act that no
-  act before it took in this run, so two equal acts of one file are two
-  acts. Entries of another who stay as they were. Gives {:uuids, in the
-  file's order, :sent, the entries to keep}.
+(defn- same-thing?
+  "Whether two things are one: equal as Clojure says, and of one text as the
+  door writes it (`softland.store.door.text`). Clojure's equality alone
+  holds `1` and `1N`, and `[1 2]` and `(1 2)`, to be one, which the door
+  digests as two; the door's text alone holds a keyword `:a/b` and one whose
+  name is `a/b` with no namespace to be one, which Clojure tells apart."
+  [a b]
+  (and (= a b) (= (text/text a) (text/text b))))
 
-  No session is part of what makes an act the same, since an act names
-  none: a sending that was cut off and is made again after `new-session`
-  keeps its UUIDs, the store takes no act twice, and the answers are the
-  first."
-  [who entries acts make-uuid]
+(defn- act-key
+  "What tells one act of a file from another, as the store tells them: law
+  54's digest of the act as the file holds it, which is the text the door
+  takes its digest of, without the door's stamps and a signature
+  (`softland.store.door.digest/hex-of`). The who and the pick that the
+  command line adds to it are the same for both of two acts that one entry
+  could serve."
+  [act]
+  (digest/hex-of act))
+
+(defn- journal-of
+  "A pick belongs to its act and not to the act's place in the file: an act
+  takes the pick of a kept entry of the same who and the same act that no
+  act before it took in this run, so two equal acts of one file are two
+  acts. Two acts are the same when the store would take them as one: of one
+  digest (`act-key`), so an act edited from `1` to `1N` is another act and
+  gets a pick of its own (RC1b, the fourth break). The entry that an act
+  takes holds the act as this file holds it. An act of the file that holds
+  its own `:pick`, which must be a UUID (`acts-of-file`), keeps it. Entries
+  of another who stay as they were. Gives {:picks, in the file's order,
+  :sent, the entries to keep}.
+
+  The door makes an act's id from who, lane and pick, so the same pick is
+  the same act. No session is part of it, since an act names none: a
+  sending that was cut off, by a crash of the command line or of its
+  machine, and is made again, after `new-session` too, keeps its picks;
+  the store takes no act twice, and the answers are the first."
+  [who entries acts make-pick]
   (let [mine (first (reduce (fn [[sent free] act]
-                              (let [[entry & others] (get free [who act])]
-                                [(conj sent (or entry {:who who :act act :uuid (make-uuid)}))
-                                 (assoc free [who act] others)]))
-                            [[] (group-by (juxt :who :act) entries)]
+                              (let [k [who (act-key act)]
+                                    [entry & others] (get free k)]
+                                [(conj sent {:who who :act act
+                                             :pick (cond entry (:pick entry)
+                                                         (contains? act :pick) (:pick act)
+                                                         :else (make-pick))})
+                                 (assoc free k others)]))
+                            [[] (group-by (juxt :who (comp act-key :act)) entries)]
                             acts))
         others (filterv (fn [entry] (not= who (:who entry))) entries)]
-    {:uuids (mapv :uuid mine) :sent (into others mine)}))
+    {:picks (mapv :pick mine) :sent (into others mine)}))
+
+(defn- sent-of
+  "The acts that a file sends: each as the file holds it, with the who of
+  this program, or of its run, and the pick that its journal keeps."
+  [who acts picks]
+  (mapv (fn [act pick] (assoc act :who who :pick pick)) acts picks))
+
+(defn- not-sent
+  "Why a file was not sent, with nothing sent and no journal written. `at`
+  is the place of the act in the file, from 0, or nil."
+  [why at said]
+  (cond-> {:could-not :run-the-command :why why :said said}
+    (some? at) (assoc :at at)))
+
+(defn- forms-typed
+  "Every form of a text that a person typed: [:ok forms] or [:no :not-edn].
+  Read by `clojure.edn` with its own tags, and so more freely than a frame
+  (`softland.wire.frame`): a `#_`, a map whose keys share a namespace and a
+  comment are hers to type. A file is hers and on her own disk, so what the
+  reader costs is hers too. No code is evaluated."
+  [^String text]
+  (try
+    (let [reader (PushbackReader. (StringReader. text))
+          end (Object.)]
+      (loop [forms []]
+        (let [form (edn/read {:eof end} reader)]
+          (if (identical? end form) [:ok forms] (recur (conj forms form))))))
+    (catch Throwable _ [:no :not-edn])))
+
+(defn- as-the-wire-reads
+  "The form as the wire carries it: written as the wire writes it, and read
+  back under the rules of a frame. [:ok form], the form read back, which is
+  the same thing (`same-thing?`); [:no why], why being one of
+  `softland.wire.frame/faults` for a form that no frame could carry, or
+  `:changes-when-written` for one that is read back as another thing
+  (RC1b, the second break: `#:a{_/nil 1}` is read as a map whose key is the
+  symbol `nil`, which is written `{nil 1}`, and read back with the key nil)."
+  [form]
+  (let [[outcome back] (frame/read-one (frame/write form))]
+    (cond
+      (= :no outcome) [:no back]
+      (same-thing? form back) [:ok back]
+      :else [:no :changes-when-written])))
+
+(defn- acts-of-file
+  "The acts that a file holds: [:ok acts], one or more, each a map, whose
+  `:pick` is a UUID when it names one, each as the wire reads it; or [:no
+  result]. A file that a person typed is no frame: it is read more freely
+  (`forms-typed`), and then each act is written as the wire writes it and
+  held to a frame's rules, and is the same thing read back
+  (`as-the-wire-reads`), or nothing is sent and the result gives the act's
+  place in the file."
+  [^File file]
+  (let [[outcome got] (forms-typed (slurp file))
+        at-fault (fn [bad?] (first (keep-indexed (fn [i act] (when (bad? act) i)) got)))
+        said (fn [text] (str text ": " (.getPath file)))]
+    (if (= :no outcome)
+      [:no (not-sent got nil (said "The file of acts could not be read"))]
+      (let [no-map (at-fault (complement map?))
+            carried (when-not no-map (mapv as-the-wire-reads got))
+            not-carried (first (keep-indexed (fn [i [outcome why]] (when (= :no outcome) [i why])) carried))
+            no-pick (at-fault (fn [act] (and (map? act) (contains? act :pick) (not (uuid? (:pick act))))))]
+        (cond
+          (empty? got) [:no (not-sent :no-acts nil (said "The file holds no act"))]
+          no-map [:no (not-sent :not-a-plain-map no-map (said "A thing in the file is no act, which is a map"))]
+          not-carried (let [[i why] not-carried]
+                        [:no (not-sent why i (said (if (= :changes-when-written why)
+                                                     "An act of the file is another thing once it is written as the wire writes it"
+                                                     "An act of the file is one that no frame could carry")))])
+          no-pick [:no (not-sent :pick-is-no-uuid no-pick (said "An act of the file names a :pick that is no UUID"))]
+          :else [:ok (mapv second carried)])))))
+
+(defn- sent-before
+  "What a journal holds: [:ok entries], none when there is no such file; or
+  [:no result] for a file that is there and is not a journal of this form,
+  whole: not readable, empty, of another form, the one before among them,
+  whose entries held a UUID in place of a pick, or with an entry that does
+  not hold who sent the act, the act and its pick."
+  [^File journal]
+  (let [held (kept journal)
+        entry? (fn [e] (and (map? e) (contains? e :who) (map? (:act e)) (uuid? (:pick e))))]
+    (cond
+      (not (.exists journal)) [:ok []]
+      (and (sequential? (:sent held)) (every? entry? (:sent held))) [:ok (vec (:sent held))]
+      :else [:no (not-sent :journal-does-not-read nil (str "The journal could not be read: " (.getPath journal)))])))
+
+(defn- keep-sent!
+  "Keeps the entries in the journal, when they are not what it holds. Nil,
+  or a result with nothing written when the journal, written and read back,
+  is not what it was to keep (`same-thing?`): a whole number that the file
+  holds in base 16 can be one whose digits in base 10 are too many to read,
+  and a value can be read back as another (RC1b, the second break). Each
+  act is held to this before (`acts-of-file`); this holds the journal whole."
+  [^File journal held sent]
+  (let [[outcome got] (frame/read-one (frame/write {:sent sent}))]
+    (cond
+      (= :no outcome) (not-sent got nil "An act of the file does not read once it is written")
+      (not (same-thing? {:sent sent} got)) (not-sent :changes-when-written nil "The journal is another thing once it is written")
+      (not (same-thing? sent held)) (keep! journal {:sent sent}))))
 
 (defn- send-file!
   "The file holds EDN maps, one after another; each is an act without its
-  `:who`, which is this program's, or its run's with `--run`. The UUID of
+  `:who`, which is this program's, or its run's with `--run`. The file is
+  hers and no frame: it is read more freely, and each act is sent as the
+  wire writes it, the same thing (`acts-of-file`). The pick of
   each act is kept in
   `<file>.sent.edn`, with the act and who sent it, before anything is sent,
-  so a run that was cut off sends the same acts again under the same UUIDs,
-  and the store takes each once. A journal that is on disk and cannot be
-  read is not written over."
+  so a run that was cut off sends the same acts again under the same picks,
+  and the store takes each once. A file that does not hold acts, and a
+  journal that is on disk and does not read as one, end the command with
+  nothing sent, and the journal stays as it was."
   [connection hello flags path]
   (let [who (who-of hello flags)
-        file (io/file path)
-        acts (with-open [reader (PushbackReader. (io/reader file))]
-               (doall (take-while (fn [form] (not= ::end form))
-                                  (repeatedly (fn [] (edn/read {:eof ::end} reader))))))
-        journal (io/file (str path ".sent.edn"))
-        outcome (with-file-lock journal
-                  (fn []
-                    (let [exists? (.isFile journal)
-                          held-map (kept journal)
-                          raw-sent (:sent held-map)]
-                      (if (and exists?
-                               (or (nil? held-map)
-                                   (and (contains? held-map :sent)
-                                        (not (and (sequential? raw-sent)
-                                                  (every? (fn [e] (and (map? e) (uuid? (:uuid e)))) raw-sent))))))
-                        {:could-not :run-the-command
-                         :said (str "The journal could not be read: " (.getPath journal))}
-                        (let [held (vec raw-sent)
-                              {:keys [uuids sent]} (journal-of who held acts (fn [] (UUID/randomUUID)))]
-                          (when (not= sent held)
-                            (keep! journal {:sent sent}))
-                          {:uuids uuids})))))]
-    (if (:could-not outcome)
-      outcome
-      (client/say connection
-                  {:word :send-all
-                   :acts (mapv (fn [act uuid]
-                                 {:act (assoc act :who who) :act-id uuid})
-                               acts (:uuids outcome))}))))
+        [read? acts] (acts-of-file (io/file path))]
+    (if (= :no read?)
+      acts
+      (let [journal (io/file (str path ".sent.edn"))
+            outcome (with-file-lock journal
+                      (fn []
+                        (let [[readable? held] (sent-before journal)]
+                          (if (= :no readable?)
+                            held
+                            (let [{:keys [picks sent]} (journal-of who held acts (fn [] (UUID/randomUUID)))]
+                              (or (keep-sent! journal held sent) {:picks picks}))))))]
+        (if (:could-not outcome)
+          outcome
+          (client/say connection
+                      {:word :send-all
+                       :acts (sent-of who acts (:picks outcome))}))))))
 
 (defn- who!
   [flags _]
   (with-line flags (fn [_ hello] hello)))
 
 (defn- write!
+  "One row. The value nil is a retract: the row says `:is :hide` and holds
+  no value, since a row of the store says its state by a slot of its own and
+  never by a missing value (law 38). The third state, `:is :inherit`, has no
+  command of its own: an act in a file that `send` takes says it."
   [flags [e k v]]
   (with-line flags
     (fn [connection hello]
-      (let [[outcome got] (permission-for connection hello flags (lane-of hello flags) #{:write})]
+      (let [lane (lane-of hello flags)
+            [outcome got] (stands-on-for connection hello flags lane (part-of flags lane) #{:write})]
         (if (= :no outcome)
           got
           (client/say connection {:word :send
-                                  :act (act-of hello flags got [{:e e :k k :v v}])
-                                  :act-id (UUID/randomUUID)}))))))
+                                  :act (act-of hello flags got [(if (nil? v) {:e e :k k :is :hide} {:e e :k k :v v})])}))))))
 
 (defn- held!
   [flags _]
@@ -592,61 +771,15 @@
 
 (def ^:private entity! (reads :entity))
 
-(def ^:private points-at! (reads :points-at))
-
-(def ^:private acts! (reads :acts))
-
-(defn- based-on-of
-  "The `:based-on` of the act that wrote `fact`, from a read of one act of
-  the fact's lane at the fact's stamp; `:not-readable` when that act is
-  not given whole: withheld, given with no thing, or another act. An act
-  that names none holds the act form's default, none."
-  [got fact]
-  (let [entry (first (:acts got))]
-    (if (and (contains? entry :thing) (= (first fact) (:act-id entry)))
-      (get (:thing entry) :based-on {})
-      :not-readable)))
 
 (defn- raised!
-  "What each lane of `--lanes` holds at the place, the first lane and each
-  other held against it: each read in that lane alone. For each lane after
-  the first whose place holds a fact, the `:based-on` of the act that wrote
-  it, and `:stale?`, true when the first lane's fact at the place is not a
-  key of it. The first lane's own act is not read.
-
-  No `:stale?` when the act is not readable, nor when the first lane gives
-  no fact at the place: there is nothing to hold against. A lane that the
-  program may not see, or that is not made, says only that it is left
-  out. A read that could not be done puts its word in the lane's entry.
-
-  `:based-on` is a label that no gate checks (`softland.store.act`,
-  `:carried-stamp`): an act whose maker wrote none reads as stale."
-  [flags [e k]]
-  (with-line flags
-    (fn [connection hello]
-      (let [read (fn [lane asks] (client/say connection {:word :read :query (query-of hello (assoc flags :lanes [lane]) asks)}))
-            place-in (fn [lane]
-                       (let [got (read lane [:place e k])]
-                         (cond
-                           (:could-not got) (into {:lane lane} got)
-                           (seq (:left-out got)) {:lane lane :left-out (:why (first (:left-out got)))}
-                           :else (into {:lane lane} (dissoc (:place got) :lane)))))
-            [against & others] (:lanes flags)
-            held (place-in against)]
-        {:place [e k]
-         :against against
-         :lanes (into [held]
-                      (map (fn [lane]
-                             (let [here (place-in lane)]
-                               (if-let [fact (:fact here)]
-                                 (let [got (read lane [:acts (:stamp here) 1])
-                                       based-on (if (:could-not got) :not-readable (based-on-of got fact))]
-                                   (cond-> (assoc here :based-on based-on)
-                                     (:could-not got) (into got)
-                                     (and (map? based-on) (:fact held))
-                                     (assoc :stale? (not (contains? based-on (:fact held))))))
-                                 here))))
-                      others)}))))
+  "What each lane of `--lanes` holds at the place, held against the first
+  lane by the `:based-on` of the act that wrote each fact. Reading an act
+  back is after act 1 (`R5/ACT-1-CUT.md`), so it is not built: it answers
+  so, reads nothing and throws nothing."
+  [_flags [e k]]
+  {:could-not :run-the-command :why :not-built-yet :place [e k]
+   :said "raised needs an act read back, which comes after act 1"})
 
 (defn- watch!
   [flags [e k]]
@@ -666,44 +799,79 @@
 
 (declare could-not-read)
 
+(defn- end-pick
+  "The pick of the act that ends a permission: made from its id, so that
+  the end sent again is the same act."
+  [permission]
+  (UUID/nameUUIDFromBytes (.getBytes (str "softland/end/" permission) StandardCharsets/UTF_8)))
+
+(defn- lent-to-run!
+  "Keeps, in the sign-in file, a permission that this program lends to a
+  run, before it is sent, so that `run end` ends it (B8). Nil."
+  [flags holder entry]
+  (when (= :run (act/party-kind holder))
+    (update-kept! (file-of flags)
+                  (fn [now]
+                    (when now
+                      (update-in now [:lent-to-runs (subs (name holder) (count "run."))]
+                                 (fn [held] (vec (distinct (conj (vec held) entry))))))))
+    nil))
+
+(defn- drop-lent-to-run!
+  "Removes permissions in `drop-set` from `[:lent-to-runs session]` in
+  `file`, dropping the session key and `:lent-to-runs` when empty."
+  [file session drop-set]
+  (when (seq drop-set)
+    (update-kept! file
+                  (fn [now]
+                    (when now
+                      (let [left (vec (remove #(drop-set (:permission %)) (get-in now [:lent-to-runs session])))]
+                        (if (seq left)
+                          (assoc-in now [:lent-to-runs session] left)
+                          (let [remaining (dissoc (:lent-to-runs now) session)]
+                            (if (seq remaining)
+                              (assoc now :lent-to-runs remaining)
+                              (dissoc now :lent-to-runs))))))))))
+
 (defn- give!
+  "Gives `who` seeing, or seeing and writing, on a part of `lane`: the part
+  of `--part`, or the tools' default part. A right that this program holds
+  is lent, not given, when it or the holder is an agent or a run, so that
+  it falls with what it was lent from (law 26); to a person it is given,
+  with `:give` too for `act`. What it stands on must hold `:give` too
+  (laws 24, 60: this program acts as a borrower, and passing a right on
+  from a borrow — or to a run — needs `:give` in the store). Gives what the
+  send gave, with `:permission`, the id of the permission it gives: the
+  item at its act's index 0. A lend to a run is kept for `run end`, and
+  removed again if the gate definitively refuses the lend."
   [flags [who lane what]]
   (with-line flags
     (fn [connection hello]
-      (let [allows (case what
-                     "see" {:see true}
-                     "act" (if (act/borrower? who)
-                             {:see true :write :all}
-                             {:see true :write :all :give #{:see :write :give}})
+      (let [rights (case what
+                     "see" #{:see}
+                     "act" (if (act/borrower? who) #{:see :write} #{:see :write :give})
                      nil)
             needs (case what
-                    "see" #{:see}
-                    "act" #{:see :write}
-                    nil)]
-        (if-not allows
+                    "see" #{:see :give}
+                    "act" #{:see :write :give}
+                    nil)
+            part (part-of flags lane)]
+        (if-not rights
           (could-not-read "give" :argument-not-known what)
-          (let [[outcome under] (permission-for connection hello flags lane needs)]
+          (let [[outcome from] (stands-on-for connection hello flags lane part needs)]
             (if (= :no outcome)
-              under
-              (let [act (act-of hello (assoc flags :lane lane) under [])
-                    giver (:who act)
-                    perm-id (UUID/randomUUID)
-                    lent? (or (act/borrower? giver) (act/borrower? who))
-                    fact {:e perm-id
-                          :k declaration/permission-key
-                          :v (cond-> {:holder who
-                                      :allows allows
-                                      :covers [:default-group lane]
-                                      :given-by giver
-                                      :under under}
-                               lent? (assoc :lent-from under))}
-                    sent (client/say connection
-                                     {:word :send
-                                      :act (assoc act :facts [fact])
-                                      :act-id (UUID/randomUUID)})]
-                (if (:could-not sent)
-                  sent
-                  (assoc sent :permission perm-id))))))))))
+              from
+              (let [giver (who-of hello flags)
+                    act (acts/permission {:who giver :lane lane :pick (UUID/randomUUID) :part part
+                                          :holder who :from from :rights rights
+                                          :lent? (or (act/borrower? giver) (act/borrower? who))})
+                    permission (ids/item-id (ids/act-id giver lane (:pick act)) 0)
+                    _ (lent-to-run! flags who {:who giver :lane lane :part part :from from :permission permission})
+                    sent (client/say connection {:word :send :act act})]
+                (when (and (= :run (act/party-kind who))
+                           (= :refused (get-in sent [:answer :answer])))
+                  (drop-lent-to-run! (file-of flags) (subs (name who) (count "run.")) #{permission}))
+                (assoc sent :permission permission)))))))))
 
 (defn- invite!
   [flags _]
@@ -797,16 +965,24 @@
                 (with-line flags (fn [_ hello] hello)))))))))
 
 (defn- lane-new!
-  "Says `:make-lane` under a new UUID: the runtime makes a lane for her, in
-  which she is the owner and this program is lent seeing and writing, and
-  which builds on, marks and holds its acts to what the flags say."
+  "Sends the making act of a new lane, under a new pick: this program, or
+  its run, is its maker, and the lane's id is made from the maker and the
+  pick (law 55). Its owner is the person whose program this is. It builds
+  on and marks what the flags say; it stands on what `--stands-on` gives,
+  the lend of a right to make lanes, which the gate judges. Gives what the
+  send gave, with `:lane`, the new lane's id."
   [flags _]
   (with-line flags
-    (fn [connection _hello]
-      (client/say connection (cond-> {:word :make-lane :uuid (UUID/randomUUID)}
-                               (contains? flags :builds-on) (assoc :builds-on (vec (:builds-on flags)))
-                               (contains? flags :marked-keys) (assoc :marked-keys (set (:marked-keys flags)))
-                               (contains? flags :limits) (assoc :limits (:limits flags)))))))
+    (fn [connection hello]
+      (let [act (acts/making {:maker (who-of hello flags)
+                              :person (keyword (str "person." (:root hello)))
+                              :pick (UUID/randomUUID)
+                              :stands-on (when (contains? flags :stands-on) [(:stands-on flags)])
+                              :settings (cond-> {}
+                                          (contains? flags :builds-on) (assoc :builds-on (vec (:builds-on flags)))
+                                          (contains? flags :marked-keys) (assoc :marked-keys (set (:marked-keys flags))))})
+            sent (client/say connection {:word :send :act act})]
+        (if (:could-not sent) sent (assoc sent :lane (:lane act)))))))
 
 (defn- run-new!
   "Opens a session beside the file's, and prints the run that it is, its
@@ -824,12 +1000,37 @@
     false))
 
 (defn- run-end!
-  "Connects in the run's session and closes it. The file is left as it was."
+  "Connects in the run's session, ends in the store each permission that
+  this program lent to the run and kept (`give`, B8), so that what the run
+  lent on from them falls too (law 25), and then closes the session. Each
+  end is an act of the lender's that ends the permission, standing on what
+  it was lent from so that she may name it (law 59), under a pick made
+  from its id, so a run end said again sends the same acts. A permission
+  whose end was taken is no longer kept. A lend that this program did not
+  make, or made before it kept them, is not ended here. Gives `{:ended
+  [answer ...] :closed result}`."
   [flags [run-session]]
-  (with-line* (assoc flags :run run-session ::leave-file true)
-    (fn [connection _hello _ _]
-      (client/say connection {:word :close-session}))
-    false))
+  (let [file (file-of flags)
+        session (str run-session)
+        lent (get-in (kept file) [:lent-to-runs session])
+        got (with-line* (assoc flags :run run-session ::leave-file true)
+              (fn [connection _hello _ _]
+                (let [ended (mapv (fn [{:keys [who lane part from permission]}]
+                                    [permission
+                                     (client/say connection {:word :send
+                                                             :act (acts/ending {:who who :lane lane :part part
+                                                                                :pick (end-pick permission)
+                                                                                :stands-on [from]
+                                                                                :ends [permission]})})])
+                                  lent)]
+                  {:ended ended :closed (client/say connection {:word :close-session})}))
+              false)
+        taken (set (keep (fn [[permission sent]] (when (= :accepted (get-in sent [:answer :answer])) permission))
+                         (:ended got)))]
+    (drop-lent-to-run! file session taken)
+    (if (contains? got :ended)
+      (update got :ended (fn [ended] (mapv (fn [[p sent]] {:permission p :answer (or (:could-not sent) (get-in sent [:answer :answer]))}) ended)))
+      got)))
 
 (defn- sign-out!
   [flags _]
@@ -889,31 +1090,26 @@
    ["who"            {:args [] :does who!
                       :says "who this program is signed in as"}]
    ["held"           {:args [] :flags {:lane (value "id") :run (run-id "id")} :does held!
-                      :says "what this program holds in a lane: each permission that stands, oldest first, with what it allows now"}]
+                      :says "what this program holds in a lane: its ownerships there, then each permission of its that stands, the latest first, with what it allows now"}]
    ["write"          {:args [(value "e") (value "k") (value "v")]
-                      :flags {:lane (value "id") :permission (value "uuid") :run (run-id "id")} :does write!
+                      :flags {:lane (value "id") :part (value "id") :stands-on (value "id") :run (run-id "id")} :does write!
                       :note "a retract is typed with the value nil"
                       :says "one fact, written into a lane"}]
-   ["read"           {:args [(value "e") (value "k")] :flags {:lane (value "id") :lanes (values "id,id") :run (run-id "id")}
+   ["read"           {:args [(value "e") (value "k")] :flags {:lane (value "id") :lanes (values "id,id") :part (value "id") :run (run-id "id")}
                       :one-of [:lane :lanes] :does read!
-                      :says "one place, read once, through one lane or through a list of lanes, nearest first"}]
-   ["entity"         {:args [(value "e")] :flags {:lane (value "id") :lanes (values "id,id") :run (run-id "id")}
+                      :says "one place, read once, through one lane or through a list of lanes, nearest first, each in the part of --part or the tools' default part"}]
+   ["entity"         {:args [(value "e")] :flags {:lane (value "id") :lanes (values "id,id") :part (value "id") :run (run-id "id")}
                       :one-of [:lane :lanes] :does entity!
                       :says "every place of one entity, read once"}]
-   ["points-at"      {:args [(value "k") (value "thing")] :flags {:lane (value "id") :lanes (values "id,id") :run (run-id "id")}
-                      :one-of [:lane :lanes] :does points-at!
-                      :says "the places under one key whose value is the thing, read once, in the lanes that mark the key; `:orders` says which do"}]
-   ["raised"         {:args [(value "e") (value "k")] :flags {:lanes (needed (values "id,id")) :run (run-id "id")} :does raised!
-                      :note "the first lane is the one that the others are held against"
-                      :says "what each lane holds at one place, and for each lane after the first, the act's `:based-on` and whether the first lane's fact there is among it"}]
-   ["acts"           {:args [(value "start") (value "count")] :flags {:lane (value "id") :run (run-id "id")} :does acts!
-                      :says "a lane's decisions from a stamp, at most a count, each with its answer, and the act whole where this program may read it"}]
-   ["watch"          {:args [(value "e") (value "k")] :flags {:lane (value "id") :run (run-id "id")} :does watch!
+   ["raised"         {:args [(value "e") (value "k")] :flags {:lanes (needed (values "id,id")) :part (value "id") :run (run-id "id")} :does raised!
+                      :note "not built: reading an act back comes after act 1"
+                      :says "what each lane holds at one place, held against the first by the act that wrote it"}]
+   ["watch"          {:args [(value "e") (value "k")] :flags {:lane (value "id") :part (value "id") :run (run-id "id")} :does watch!
                       :says "one place, kept live until the program is stopped"}]
    ["send"           {:args [(text "file")] :flags {:run (run-id "id")} :does send!
                       :says "the acts of a file, sent in order, each once"}]
-   ["give"           {:args [(value "who") (value "lane") (assoc (text "see|act") :choices #{"see" "act"})] :flags {:permission (value "uuid") :run (run-id "id")} :does give!
-                      :says "gives a permission beneath the one that this program acts under; to a person, refused while it holds no :give"}]
+   ["give"           {:args [(value "who") (value "lane") (assoc (text "see|act") :choices #{"see" "act"})] :flags {:part (value "id") :stands-on (value "id") :run (run-id "id")} :does give!
+                      :says "gives, or lends, seeing or seeing and writing on a part of a lane, standing on what this program holds there, with the right to give when the holder is not this program or its run; lent when the giver or the holder is an agent or a run. Prints the permission's id"}]
    ["invite"         {:args [] :flags {:email (text "address")} :does invite!
                       :says "makes a person who waits for an account; prints the link for her, or names the email. Today only a person at a browser may say it: the runtime refuses it to a program"}]
    ["agent new"      {:args [(text "name")] :flags {:out (text "file")} :does agent-new!
@@ -928,12 +1124,12 @@
                       :says "a new secret for this sign-in"}]
    ["new-session"    {:args [] :flags {:model (text "name")} :does new-session!
                       :says "leaves the session and starts another, optionally naming the model that drives it"}]
-   ["lane new"       {:args [] :flags {:builds-on (values "id,id") :marked-keys (values "key,key") :limits (value "{:facts n}")} :does lane-new!
-                      :says "a lane made for her, in which she is the owner and this program is lent seeing and writing; it builds on, marks and holds its acts to what the flags say (each limit that `--limits` leaves out is the store's default). Prints the lane and the permission that this program holds there"}]
+   ["lane new"       {:args [] :flags {:builds-on (values "id,id") :marked-keys (values "key,key") :stands-on (value "id") :run (run-id "id")} :does lane-new!
+                      :says "sends the making act of a new lane, made by this program (or its run) with her as its one owner; it builds on and marks what the flags say, and stands on what --stands-on names, a lend of a right to make lanes. Prints what the send gave, with the lane"}]
    ["run new"        {:args [] :flags {:model (text "name")} :does run-new!
                       :says "opens a run beside this program's own sitting, optionally naming the model that drives it, and prints its who; the file is left as it was. What the run may do is what is given to it"}]
    ["run end"        {:args [(run-id "id")] :does run-end!
-                      :says "closes a run that `run new` opened"}]
+                      :says "ends in the store what this program lent to the run, then closes the run that `run new` opened"}]
    ["sign-out"       {:args [] :does sign-out!
                       :says "ends this program's sign-in"}]])
 

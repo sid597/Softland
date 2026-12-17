@@ -14,6 +14,7 @@
 | [http.clj](http.clj) | The pages of sign-in, of her name and of her answer to a program; a program's two requests; and who a connection to the line is. | None. |
 | [google.clj](google.clj) | The check of Google's ID token, and the fetch of Google's public keys. | None; the fetch keeps nothing. |
 | [google_stand_in.clj](google_stand_in.clj) | A stand-in for Google that signs ID tokens with a key pair of its own, for the proofs and for a store that is thrown away. | A key pair in the memory of the process. |
+| [first_acts.clj](first_acts.clj) | The base's first acts, which its first owner sends at deploy (road (b)), and her keys: the active one, written only to `--key-out`, and a spare. | The file of her keys, at the path `setup` is given. |
 | [main.clj](main.clj) | The program: `serve` and `setup`. It connects to Rama, opens everything, and serves the faces. | What it opened, until the process ends. |
 
 ## How the parts relate
@@ -48,17 +49,29 @@ and calls the store's door or its read path. The results go back as they are.
 
 [sign_in.clj](sign_in.clj) is called by [http.clj](http.clj) at a sign-in,
 after [google.clj](google.clj) passed the token, and by [main.clj](main.clj)
-for the setup. It is the one caller of the seam's `send-as-system` and
-`read-as-system`.
+for the setup. It is the one caller of the seam's `send-her-making`, by
+which her own lane's making act is sent for her at her first sign-in, and of
+`read-as-system`, and of `send-at-deploy`, by which `setup` sends the base's
+first acts, its first owner's (road (b); [first_acts.clj](first_acts.clj)).
+No act of the system's goes out (law 22). Every other act that the runtime
+builds is built by the wire's `acts.clj`, with a pick and no act id. Each
+send carries the outcome of its sign-in, `{:who :verifier :at}`, which the
+seam makes from the door's read on the act's lane: the base's live sign-in
+way of this runtime's word (`--sign-in-way`) and the base point of the read.
+Until the base has its owner and such a way, no sign-in and no act is taken
+(`sign-in/way-in`).
 
 ## Boundaries
 
 - Two files require the store's door and its read path: `seam.clj`, and
   `main.clj`, which only opens them. The seam calls the door's `send-act` in
   one place, and its `send-acts`, for a series, in one place.
+- `main.clj` opens one query of the store's, the door's read (`door-read`),
+  from which the door's base point and each send's sign-in outcome are made.
 - Four files require Auth's client: `main.clj`, `seam.clj`, `standing.clj` and
   `sign_in.clj`. No face does.
-- The runtime opens no table and no depot of Rama's itself.
+- The runtime opens no table and no depot of Rama's itself, and no query
+  but the door's read.
 - The seam writes no who into an act, and no asker into a query. The acts of
   the system are built in `sign_in.clj`, whole.
 - Nothing here requires Electric, the rig, the server of 20 November, the old
@@ -85,7 +98,9 @@ Each is a session's, kept and not decided.
   whether someone ended the thing, and its time is held against this copy's
   clock.
 - **Ids are made or derived here.** No system chooses the id of a person, an
-  actor, a sign-in or a session.
+  actor, a sign-in or a session. An agent's id is made as law 60 says, from
+  her and a pick, by the store's `ids/agent-id`, and she records that it is
+  hers when she makes it herself.
 - **Auth is handed nothing that names a person but her account's number**
   (Sid, 15 December 2026). An email goes as a hash under the runtime's key,
   `SOFTLAND_EMAIL_KEY`, and what the provider said is not handed on. Every

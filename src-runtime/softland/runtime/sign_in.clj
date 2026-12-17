@@ -16,25 +16,33 @@
 
   Auth first, the store second. A first sign-in writes in two modules: the
   link in Auth, and the act that makes her own lane in the store. Auth
-  fixes the lane's id and the UUID of the act that makes it at the first
-  `enter` of her account, and gives both back at every later one. The act
-  is built from those and from nothing else, so every copy of the runtime
-  sends the same thing with the same digest, and a gate takes it once. When the answer says accepted,
+  fixes the pick of that act at the first `enter` of her account, and
+  gives it back at every later one; the store makes the lane's id from her
+  and the pick, and the act's id from her, the lane and the pick. The act
+  is built from her and the pick and from nothing else
+  (`softland.wire.acts/making`), so every copy of the runtime sends the
+  same act with the same digest, and a gate takes it once. When the answer says accepted,
   Auth is told that the lane is made. A break anywhere between leaves a
   person whose lane is not marked as made, and the next `enter` of her
   account sends the act again. The other order would leave lanes that no
   account leads to.
 
-  The system writes the act that makes her own lane and, at setup, the act
-  that makes the base and the act that gives the first person a permission
-  in it. She herself writes her name, as a fact on her own id in her own
-  lane, under `name-key`."
+  The system writes no act (law 22). The act that makes her own lane is
+  hers, sent for her at her first sign-in
+  (`softland.runtime.seam/send-her-making`): she is its maker and its one
+  owner (law 55). The base's first acts are its first owner's, sent at
+  deploy (law 23, road (b)) by `setup!`, with her keys
+  (`softland.runtime.first-acts`). Until the base has its owner and a live
+  sign-in way of this runtime's, no sign-in is taken from anyone
+  (`way-in`). She herself writes her name, as a row on her own id in her own
+  lane, under `name-key`, standing on her ownership."
   (:require [clojure.string :as str]
             [missionary.core :as m]
             [softland.auth.client :as auth]
+            [softland.runtime.first-acts :as first-acts]
             [softland.runtime.seam :as seam]
-            [softland.store.door.declaration :as declaration]
-            [softland.store.gate.first-act :as first-act]
+            [softland.store.door.ids :as ids]
+            [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
             [softland.wire.words :as words])
   (:import [java.nio ByteBuffer]
@@ -73,54 +81,32 @@
   [id]
   (keyword (str "person." id)))
 
-(defn- first-permission
-  "A lane's first owner permission for `holder` (`CONTRACT.md` §2.1, §2.3)."
-  ([holder lane] (first-permission holder lane holder))
-  ([holder lane given-by]
-   {:id (first-act/first-permission-id lane)
-    :value {:holder holder
-            :allows declaration/owner-allows
-            :covers [:default-group lane]
-            :given-by given-by}}))
+(defn- agent-party
+  "The store's party ID for an agent UUID (`CONTRACT.md` §2.1: `:agent.<id>`)."
+  [id]
+  (keyword (str "agent." id)))
 
-(defn- permission-id
-  "The `:permission` slot of an act for `permission`."
-  [permission]
-  (:id permission))
-
-(defn- permission-fact
-  "The store fact that writes `permission`."
-  [permission]
-  {:e (:id permission) :k declaration/permission-key :v (:value permission)})
-
-(defn- making-act
-  "The act that makes a lane, in the form of
-  `softland.store.gate.first-act/making-act?`. Whom the lane is for is what
-  its first permission says, its holder: a making act holds nothing else of
-  her. When the lane is `first-act/base`, opens it to `:anyone` for reading
-  in the making act."
-  [lane holder]
-  (let [permission (first-permission holder lane first-act/system)
-        facts (cond-> [{:e lane :k :softland.store/depot :v (first-act/depot-at-making lane)}
-                       (permission-fact permission)]
-                (= first-act/base lane)
-                (conj {:e (first-act/first-anyone-id lane)
-                       :k declaration/permission-key
-                       :v {:holder :anyone
-                           :allows {:see true}
-                           :covers [:default-group lane]
-                           :given-by first-act/system
-                           :under (permission-id permission)}}))]
-    {:version 1
-     :who first-act/system
-     :lane lane
-     :facts facts}))
+(defn her-making
+  "The act that makes her own lane: hers, with the pick that Auth keeps for
+  it, standing on nothing, with no setting but the store's defaults. Its
+  lane is the one made from her and the pick."
+  [person pick]
+  (let [her (person-party person)]
+    (acts/making {:maker her :person her :pick pick :stands-on []})))
 
 (defn- accepted?
   [sent]
   (= :accepted (get-in sent [:answer :answer])))
 
+(defn- refused-for-good?
+  "The store's gate judged the act and refused it: its answer says so. A
+  word, a wait that passed and an answer that waits are not."
+  [sent]
+  (= :refused (get-in sent [:answer :answer])))
+
 ;; ------------------------------------------------------------------ a sign-in
+
+(declare enter-now! way-in)
 
 (defn enter!
   "An account that its provider has proven comes in. `:account` is
@@ -128,32 +114,47 @@
   or nil, of which Auth is given the hash alone; `:code-hash`, the hash of
   an invitation's code that came with the sign-in, or nil. An account that has no person and proves no claim gets
   `:take-that` with `:why :not-invited`. A person whose lane is marked as
-  made costs one write of Auth and nothing else."
+  made costs one write of Auth and nothing else.
+
+  Nothing is written while the base has no owner or no live way of this
+  runtime's (`way-in`): the word says so. When the
+  gate refuses her making act, Auth is told (`own-lane-refused`), so that
+  her next sign-in draws a new pick and sends a new act; a crash, a wait
+  that passed or an answer that waits sends the same act again (Sid, 17
+  December 2026)."
   [the-seam {:keys [account email code-hash]}]
+  (if-let [shut (way-in the-seam)]
+    shut
+    (enter-now! the-seam account email code-hash)))
+
+(defn- enter-now!
+  [the-seam account email code-hash]
   (let [client (seam/auth-of the-seam)
         entered (auth/enter client {:account account
                                     :says {}
                                     :email-hash (when email (seam/hash-of-email the-seam email))
                                     :code-hash code-hash
-                                    :own-lane (UUID/randomUUID)
-                                    :making-uuid (UUID/randomUUID)
+                                    :own-lane-pick (UUID/randomUUID)
                                     :at (seam/now-ms)})]
     (cond
       (:could-not entered) (words/could-not :reach-auth {:got entered})
       (:refused entered) (words/could-not :take-that {:why (:refused entered)})
-      (:own-lane-made? entered) (select-keys entered [:person :own-lane])
+      (:own-lane-made? entered) {:person (:person entered)
+                                 :own-lane (seam/own-lane-for (:person entered) (:own-lane-pick entered))}
       :else
-      (let [{:keys [person own-lane making-uuid]} entered
-            sent (seam/send-as-system the-seam
-                                      (making-act own-lane (person-party person))
-                                      making-uuid
-                                      answer-wait-ms)]
+      (let [{:keys [person own-lane-pick]} entered
+            act (her-making person own-lane-pick)
+            sent (seam/send-her-making the-seam act answer-wait-ms)]
         (if-not (accepted? sent)
-          (could-not :make-her-own-lane sent)
+          (let [turned (when (refused-for-good? sent)
+                         (auth/own-lane-refused client {:person person :refused own-lane-pick
+                                                        :pick (UUID/randomUUID) :at (seam/now-ms)}))]
+            (cond-> (could-not :make-her-own-lane sent)
+              turned (assoc :pick-turned (boolean (:turned turned)))))
           (let [marked (auth/own-lane-made client {:person person :at (seam/now-ms)})]
             (if (or (:could-not marked) (:refused marked))
               (words/could-not :reach-auth {:got marked})
-              {:person person :own-lane own-lane})))))))
+              {:person person :own-lane (:lane act)})))))))
 
 (defn begin-browser!
   "`:credential` is the text for the cookie. The runtime makes the secret
@@ -183,34 +184,44 @@
       (let [who (person-party root)
             answer (m/? (seam/call the-seam caller
                                    {:word :read
-                                    :query {:asks [:place who name-key] :asker (seam/who-of caller) :lanes [lane]}}))
+                                    :query {:asks [:place who name-key] :asker (seam/who-of caller)
+                                            :through [[lane (acts/default-part lane)]]}}))
             value (get-in answer [:place :value])]
         (when (string? value) value)))))
 
 (defn name!
-  "The caller must be the person herself. `uuid` is the act's, which the page made, so that a form that is posted twice is one
-  act."
-  [the-seam caller name uuid]
-  (let [who (seam/who-of caller)
-        lane (seam/own-lane-of caller)]
+  "The caller must be the person herself. `pick` is the act's, which the
+  page made, so that a form that is posted twice is one act. The row is
+  written into the tools' default part of her own lane, standing on her
+  ownership there."
+  [the-seam caller name pick]
+  (let [who (seam/who-of caller)]
     (m/? (seam/call the-seam caller
                     {:word :send
-                     :act {:version 1
-                           :who who
-                           :lane lane
-                           :permission (permission-id (first-permission who lane))
-                           :facts [{:e who :k name-key :v name}]}
-                     :act-id uuid
+                     :act (acts/rows {:who who
+                                      :lane (seam/own-lane-of caller)
+                                      :pick pick
+                                      :stands-on [(seam/ownership-of caller)]
+                                      :facts [{:e who :k name-key :v name}]})
                      :wait-ms answer-wait-ms}))))
 
 ;; -------------------------------------------------- a program's sign-in
+
+(declare ask-now! way-in her-record-of-agent)
 
 (defn ask!
   "`:hash` is the hash of the secret that becomes the program's credential
   at her yes, and `:asking-hash` the hash of the secret with which it asks
   how its ask stands; the program made both and keeps both. `:asks` is what
   the program says of itself. A code is made here at random; one that is in
-  use is made again, five times at most."
+  use is made again, five times at most. Nothing is written while the base
+  has no owner or no live way of this runtime's (`way-in`)."
+  [the-seam {:keys [hash asking-hash asks]}]
+  (if-let [shut (way-in the-seam)]
+    shut
+    (ask-now! the-seam {:hash hash :asking-hash asking-hash :asks asks})))
+
+(defn- ask-now!
   [the-seam {:keys [hash asking-hash asks]}]
   (let [client (seam/auth-of the-seam)]
     (loop [tries 5]
@@ -255,17 +266,21 @@
   "The caller is the person herself, signed in at a browser. For a yes,
   `:label` is the name of a new agent, `:agent` the id of a live agent of
   hers. A yes with neither names her, and Auth refuses it `:is-a-person`:
-  no program acts under her own id. A new agent's id is made from her root,
-  the code and its name: her page posted twice names one agent, and a new
-  agent of another name is another answer. Gives what
-  Auth gave, with `:actor-named`, the actor that this answer named: Auth
-  gives the answer that stands, which can be an earlier one."
+  no program acts under her own id. A new agent's id is made as law 60
+  says, from her and a pick (`softland.runtime.seam/agent-of`), the pick
+  being made from her root, the code and its name: her page posted twice
+  names one agent, and a new agent of another name is another answer. Gives
+  what Auth gave, with `:actor-named`, the actor that this answer named:
+  Auth gives the answer that stands, which can be an earlier one. For a new
+  agent, `:whose` is what her record that it is hers gave
+  (`her-record-of-agent`)."
   [the-seam caller code {:keys [yes? label agent]}]
   (if-not (seam/person? caller)
     (words/could-not :do-that-as-an-agent nil)
     (let [root (seam/root-of caller)
           now (seam/now-ms)
-          actor (cond (and yes? label) (id-from-text (str "softland/new-agent-at-yes/" root "/" code "/" label))
+          pick (when (and yes? label) (id-from-text (str "softland/new-agent-at-yes/" root "/" code "/" label)))
+          actor (cond pick (seam/agent-of root pick)
                       (and yes? agent) agent
                       :else root)
           got (auth/answer-ask (seam/auth-of the-seam)
@@ -280,23 +295,26 @@
       (cond
         (:could-not got) (words/could-not :reach-auth {:got got})
         (:refused got) (words/could-not :take-that {:why (:refused got)})
+        (and pick (= actor (get-in got [:yes :actor])))
+        (assoc got :actor-named actor :whose (her-record-of-agent the-seam caller actor pick))
         :else (assoc got :actor-named actor)))))
 
-(defn- agent-party
-  "The store's party ID for an agent UUID (`CONTRACT.md` §2.1: `:agent.<id>`)."
-  [id]
-  (keyword (str "agent." id)))
+(defn her-record-of-agent
+  "Her record that the agent is hers (law 60), sent as her own act through
+  the seam, under the agent's pick: the same yes sends the same act."
+  [the-seam caller agent pick]
+  (m/? (seam/call the-seam caller
+                  {:word :send
+                   :act (acts/whose-agent {:who (seam/who-of caller) :agent (agent-party agent) :pick pick})
+                   :wait-ms answer-wait-ms})))
 
-(defn ids-of-a-yes
-  "The ids of what one yes writes, made from her root and the sign-in that
-  the yes begins: `:permission`, the id of the permission that it lends,
-  and `:act`, the UUID of the act that writes it. Her page posted twice,
-  and a copy of the runtime that was cut off, send the same act. No client
-  makes them: a program finds what it holds by asking (the store's read of
-  `:held`). The first 16 bytes of a SHA-256, marked as a UUID of version 8.
-  The text that is hashed keeps the prefix that it had under the wire's
-  `lent-at-yes`, so a page posted before the move and again after writes
-  at the same ids."
+
+(defn pick-of-a-yes
+  "The pick of the act that one yes writes, made from her root and the
+  sign-in that the yes begins: her page posted twice, and a copy of the
+  runtime that was cut off, send the same act. No client makes it: a
+  program finds what it holds by asking (the store's read of `:held`). The
+  first 16 bytes of a SHA-256, marked as a UUID of version 8."
   [root sign-in]
   (let [id (fn [kind]
              (let [digest (.digest (MessageDigest/getInstance "SHA-256")
@@ -306,39 +324,36 @@
                    high (-> (.getLong buffer) (bit-and (unchecked-long 0xFFFFFFFFFFFF0FFF)) (bit-or 0x8000))
                    low (-> (.getLong buffer) (bit-and 0x3FFFFFFFFFFFFFFF) (bit-or (unchecked-long 0x8000000000000000)))]
                (UUID. high low)))]
-    {:permission (id "permission") :act (id "act")}))
+    (id "act")))
+
+(defn lent-at-yes
+  "The pick of the act that her yes writes, and the id of the permission
+  that it lends: the item at the act's index 0, in her own lane."
+  [caller standing]
+  (let [pick (pick-of-a-yes (:root standing) (:sign-in standing))]
+    {:pick pick
+     :permission (ids/item-id (ids/act-id (seam/who-of caller) (seam/own-lane-of caller) pick) 0)}))
 
 (defn lend!
   "What her yes lends to the agent that it signed in: her own act, sent for
-  her as she posts the page, under ids made from the yes (`ids-of-a-yes`),
-  so that a page posted twice is one act. Its one fact is a
-  permission in her own lane, held by the agent, that allows `allows`,
-  covers her lane's default group, is given by her, and is under and lent
-  from her first permission there. No program writes it. `standing` is
-  what Auth's answer gave, `{:root :actor :sign-in}`. Gives what the send
-  gave."
-  [the-seam caller standing allows]
-  (let [who (seam/who-of caller)
-        lane (seam/own-lane-of caller)
-        first-id (first-act/first-permission-id lane)
-        agent (agent-party (:actor standing))
-        ids (ids-of-a-yes (:root standing) (:sign-in standing))]
-    (m/? (seam/call the-seam caller
-                    {:word :send
-                     :act {:version 1
-                           :who who
-                           :lane lane
-                           :permission first-id
-                           :facts [{:e (:permission ids)
-                                    :k declaration/permission-key
-                                    :v {:holder agent
-                                        :allows allows
-                                        :covers [:default-group lane]
-                                        :given-by who
-                                        :under first-id
-                                        :lent-from first-id}}]}
-                     :act-id (:act ids)
-                     :wait-ms answer-wait-ms}))))
+  her as she posts the page, under the pick of the yes (`lent-at-yes`), so
+  that a page posted twice is one act. Its one fact lends the agent
+  `rights`, a set of `:see`, `:write` and `:give`, on the tools' default
+  part of her own lane, from her ownership there, on which the act stands:
+  it falls with what it was lent from (law 26). No program writes it.
+  `standing` is what Auth's answer gave, `{:root :actor :sign-in}`. Gives
+  what the send gave."
+  [the-seam caller standing rights]
+  (m/? (seam/call the-seam caller
+                  {:word :send
+                   :act (acts/permission {:who (seam/who-of caller)
+                                          :lane (seam/own-lane-of caller)
+                                          :pick (:pick (lent-at-yes caller standing))
+                                          :holder (agent-party (:actor standing))
+                                          :from (seam/ownership-of caller)
+                                          :rights rights
+                                          :lent? true})
+                   :wait-ms answer-wait-ms})))
 
 (defn held-now
   "What the agent that `standing` signed in holds in her own lane as it
@@ -350,109 +365,90 @@
                   {:word :read
                    :query {:asks [:held (agent-party (:actor standing))]
                            :asker (seam/who-of caller)
-                           :lanes [(seam/own-lane-of caller)]}})))
+                           :lane (seam/own-lane-of caller)}})))
 
 ;; ------------------------------------------------------- a deployment's birth
 
-(defn- not-made?
-  [answer]
-  (boolean (some (fn [left] (= :not-made (:why left))) (:left-out answer))))
-
 (defn born?
-  "Whether this deployment is born: the base is made. Gives true, false, or
-  a word of the read path when the read failed."
+  "Whether this deployment is born: the base has its owner, as her seat at
+  deploy gives it (road (b)). Gives true, false, or a word of the read path
+  when the read failed. One read of the base's lane."
   [the-seam]
-  (let [answer (seam/read-as-system the-seam {:asks [:place first-act/base :softland.store/depot]
-                                              :asker first-act/system
-                                              :lanes [first-act/base]
-                                              :stores-own-facts true})]
+  (let [answer (seam/read-as-system the-seam {:asks [:lane] :lane ids/base-lane :asker :system})]
     (cond
       (:could-not answer) answer
-      (not-made? answer) false
-      :else true)))
+      :else (boolean (and (:made answer) (seq (get-in answer [:owners :seats])))))))
+
+(defn way-in
+  "Nil when this runtime lets callers in: the base has its owner and a live
+  sign-in way of this runtime's word (`softland.runtime.seam/live-way`).
+  Else a word, `:find-a-way-in` with `:why` `:no-owner` or `:no-way`, or
+  the word of a read that failed: no sign-in is then taken from anyone, and
+  the seam sends no act (brief C, part C2; Sid, sitting 3). One read of the
+  base's lane and one door's read on the base's task."
+  [the-seam]
+  (let [born (born? the-seam)]
+    (cond
+      (map? born) born
+      (not born) (words/could-not :find-a-way-in {:why :no-owner})
+      :else (let [[outcome way] (seam/live-way the-seam)]
+              (cond
+                (= :no outcome) way
+                way nil
+                :else (words/could-not :find-a-way-in {:why :no-way}))))))
 
 (defn setup!
-  "A deployment's birth, and the first person. `:email` is the address of
-  the first person's account, as her provider vouches for it; `:person` is
-  the id that an earlier run of this call printed, or nil for a new one.
+  "A deployment's birth: the base's first acts, sent by its first owner at
+  deploy, then her invitation in Auth, under her person id.
 
-  Auth first: the first person waits under her email, until `:ends`, the
-  seam's `:invitation-ms` from now, as every invitation does; then the base
-  is made, when it is not; then the system gives her a permission in the
-  base, beneath its own, to see and to act. Each step holds when it is done
-  twice. A run that was cut off is run again with the same `:person`: while
-  her invitation waits, or once she has entered, a new id is refused
-  `:claim-in-use`, since the claim names the first.
+  `:person` is her id, made before any sign-in: her account links to it at
+  her first sign-in. `:keys` are hers (`softland.runtime.first-acts`): the
+  active one whole, with which the acts are signed, and the spare's public
+  half. `:way` is the word of the first sign-in way, this runtime's. Her
+  five first acts are sent in their order, each after the answer of the one
+  before, with `:deploy` as the verifier of their sign-in
+  (`softland.runtime.seam/send-at-deploy`); the same person and keys make
+  the same acts, so a run that was cut off sends them again and the store
+  takes each once. The system sends nothing (law 22).
 
-  Each run is a new invite, with an op of its own, so that a run after her
-  invitation is over invites her anew. When she comes late, her sign-in is
-  turned away as one that no invitation lets in, with the page that says
-  so; the owner runs the setup again with `:person` and she has as long
-  again. A run then with no `:person` would make another person, given a
-  permission in the base too, and the first id would stay a holder whom
-  nobody becomes. A run with her id after she has entered writes no
-  invitation: the system's invite is not her own, and Auth writes only
-  hers beside her links. A run after she unlinked every account invites her
-  anew, which is the owner's way back in. Her own lane is made at her first
-  sign-in, as everybody's is.
+  Then Auth. `:email` is the address of her account, as her provider
+  vouches for it. She waits under her email until `:ends`, the seam's
+  `:invitation-ms` from now, as every invitation does. While her invitation
+  waits, or once she has entered, another id is refused `:claim-in-use`,
+  since the claim names the first. Each run is a new invite, with an op of
+  its own, so that a run after her invitation is over invites her anew. A
+  run after she has entered writes no invitation: the system's invite is
+  not her own, and Auth writes only hers beside her links. Her own lane is
+  made at her first sign-in, as everybody's is.
 
-  Gives `{:person :ends :entered? :base :gave}`: `:ends` is the end of the
-  invitation that waits under her email after the run, nil when none does
-  or when the read failed; `:entered?` is true when none waits and a link
-  of hers stands under her email."
-  [the-seam {:keys [email person]}]
+  Gives `{:person :acts :ends :entered? :base}`: `:acts`, the answer of
+  each act sent; `:ends`, the end of the invitation that waits under her
+  email after the run, nil when none does or when the read failed;
+  `:entered?`, true when none waits and a link of hers stands under her
+  email; `:base`, `:born` once the base has its owner. When an act is not
+  accepted, nothing is written to Auth and the word says which."
+  [the-seam {:keys [email person keys way]}]
   (let [client (seam/auth-of the-seam)
-        person (or person (UUID/randomUUID))
-        now (seam/now-ms)
-        ends (+ now (long (:invitation-ms (seam/numbers-of the-seam))))
-        claim {:by :email :hash (seam/hash-of-email the-seam email)}
-        invited (auth/invite client {:person person :claim claim
-                                     :invited-by :system :at now :ends ends :op-id (UUID/randomUUID)})]
-    (cond
-      (:could-not invited) (words/could-not :reach-auth {:got invited})
-      (:refused invited) (words/could-not :take-that {:why (:refused invited) :person person})
-      :else
-      (let [base first-act/base
-            system first-act/system
-            base-act-id (id-from-text "softland/setup-base-act")
-            give-act-id (id-from-text (str "softland/setup-give-act/" person))
-            give-perm-id (id-from-text (str "softland/setup-give-permission/" person))
-            born (born? the-seam)
-            made (cond
-                   (true? born) :was-made
-                   (false? born) (seam/send-as-system the-seam (making-act base system)
-                                                      base-act-id answer-wait-ms)
-                   :else born)]
+        sent (seam/send-at-deploy the-seam (first-acts/acts person keys way) answer-wait-ms)
+        answers (if (map? sent) [sent] (mapv (fn [r] (or (:could-not r) (get-in r [:answer :answer]) (:could-not (:answer r)))) sent))]
+    (if-not (and (vector? sent) (= 5 (count sent)) (every? accepted? sent))
+      (assoc (could-not :make-the-base (if (map? sent) sent (peek sent))) :person person :acts answers)
+      (let [now (seam/now-ms)
+            ends (+ now (long (:invitation-ms (seam/numbers-of the-seam))))
+            claim {:by :email :hash (seam/hash-of-email the-seam email)}
+            invited (auth/invite client {:person person :claim claim
+                                         :invited-by :system :at now :ends ends :op-id (UUID/randomUUID)})]
         (cond
-          (and (map? made) (:could-not made)) made
-          (and (map? made) (not (accepted? made)) (not (true? (born? the-seam)))) (could-not :make-the-base made)
+          (:could-not invited) (words/could-not :reach-auth {:got invited})
+          (:refused invited) (words/could-not :take-that {:why (:refused invited) :person person})
           :else
-          (let [above (permission-id (first-permission system base))
-                her-party (person-party person)
-                given (seam/send-as-system
-                       the-seam
-                       {:version 1
-                        :who system
-                        :lane base
-                        :permission above
-                        :facts [{:e give-perm-id
-                                 :k declaration/permission-key
-                                 :v {:holder her-party
-                                     :allows {:see true :write :all :give #{:see :write :give}}
-                                     :covers [:default-group base]
-                                     :given-by system
-                                     :under above}}]}
-                       give-act-id
-                       answer-wait-ms)]
-            (if (:could-not given)
-              given
-              ;; Not `ends`: a run while her invitation waits changes
-              ;; nothing, and the end that stands is the first run's.
-              (let [stands (auth/invitation-of client claim)
-                    read? (and (map? stands) (not (:could-not stands)))
-                    waits (when read? (:invitation stands))]
-                {:person person
-                 :ends (:ends waits)
-                 :entered? (boolean (and read? (nil? waits) (pos? (long (or (:links stands) 0)))))
-                 :base (if (= :was-made made) :was-made :made)
-                 :gave (:answer given)}))))))))
+          ;; Not `ends`: a run while her invitation waits changes nothing, and
+          ;; the end that stands is the first run's.
+          (let [stands (auth/invitation-of client claim)
+                read? (and (map? stands) (not (:could-not stands)))
+                waits (when read? (:invitation stands))]
+            {:person person
+             :acts answers
+             :ends (:ends waits)
+             :entered? (boolean (and read? (nil? waits) (pos? (long (or (:links stands) 0)))))
+             :base (if (true? (born? the-seam)) :born :not-born)}))))))

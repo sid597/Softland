@@ -40,6 +40,7 @@
             [softland.command.main]
             [softland.runtime.drive :as drive]
             [softland.runtime.permissions :as perm]
+            [softland.store.door.ids :as ids]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame]
             [softland.wire.proof :refer [check]]
@@ -112,17 +113,25 @@
   (.join ^CompletableFuture (.sendText ^WebSocket (:socket line) text true)))
 
 (defn- act-of
-  "Builds one act of one fact. Takes a hello, the lane, the permission
-  that the act names, and the fact's three parts."
-  [hello lane permission e k v]
-  {:version 1 :who (:who hello) :lane lane :permission (perm/permission-id permission)
-   :facts [{:e e :k k :v v}]})
+  "Builds one act of one fact in the store's form. Takes a hello, the lane,
+  the permission or ownership id that the act stands on, and the fact's
+  three parts (plus an optional `:pick` UUID)."
+  ([hello lane permission e k v] (act-of hello lane permission e k v nil))
+  ([hello lane permission e k v pick]
+   (perm/rows-act {:who (:who hello) :lane lane :pick pick :stands-on permission
+                   :facts [{:e e :k k :v v}]})))
 
 (defn- place
-  "Reads one place as the line's caller. Gives the read's answer."
+  "Reads one place as the line's caller, in the tools' default part. Gives
+  the read's answer."
   [opened lane e k]
-  (say opened {:word :read :query {:asks [:place e k] :asker (:who (:hello opened)) :lanes [lane]
-                                   :with #{:writer}}}))
+  (say opened {:word :read :query {:asks [:place e k] :asker (:who (:hello opened))
+                                   :through [[lane lane]]}}))
+
+(defn- her-ownership
+  "Reads her ownership id in `lane` from `:held`."
+  [her her-who lane]
+  (perm/ownership-of-held (say her {:word :read :query {:asks [:held her-who] :asker her-who :lane lane}})))
 
 (defn- watching
   "Opens a watch of one place on a line. Gives {:id the watch's number
@@ -130,7 +139,7 @@
   [{:keys [line hello]} lane e k]
   (let [seen (atom [])]
     {:seen seen
-     :id (client/watch line {:asks [:place e k] :asker (:who hello) :lanes [lane]}
+     :id (client/watch line {:asks [:place e k] :asker (:who hello) :through [[lane lane]]}
                        (fn [message] (swap! seen conj message)))}))
 
 (defn- value-seen
@@ -237,7 +246,8 @@
         (let [her (drive/browser-line a cookie)
               her-who (:who (:hello her))
               her-lane (:own-lane (:hello her))
-              lend-of (fn [p] (perm/permission-id (perm/lent-at-yes p her-lane)))
+              her-own (her-ownership her her-who her-lane)
+              lend-of (fn [p] (perm/lent-at-yes p her-lane))
               post-yes (fn [code answer] (drive/request :post (str a "/yes")
                                                         {:cookie cookie :origin a :form (drive/yes-form code answer)}))
               pages (atom {})
@@ -273,15 +283,13 @@
               try-it (fn try-it
                        ([p n] (try-it p n (lend-of p)))
                        ([p n lend]
-                       (let [opened (line a (:credential p) nil)
-                             hello (:hello opened)
-                             wrote (say opened {:word :send :act (act-of hello her-lane lend (keyword (str "lent-" n)) :v n)
-                                                :act-id (UUID/randomUUID)})
-                             seen (:value (:place (place opened her-lane :lend-shelf :colour)))]
-                         (close-line! opened)
-                         {:who (:who hello) :wrote (get-in wrote [:answer :answer]) :seen seen})))
-              _ (say her {:word :send :act (act-of (:hello her) her-lane (perm/first-permission her-who her-lane) :lend-shelf :colour :green)
-                          :act-id (UUID/randomUUID)})
+                        (let [opened (line a (:credential p) nil)
+                              hello (:hello opened)
+                              wrote (say opened {:word :send :act (act-of hello her-lane lend (keyword (str "lent-" n)) :v n)})
+                              seen (:value (:place (place opened her-lane :lend-shelf :colour)))]
+                          (close-line! opened)
+                          {:who (:who hello) :wrote (get-in wrote [:answer :answer]) :seen seen})))
+              _ (say her {:word :send :act (act-of (:hello her) her-lane her-own :lend-shelf :colour :green)})
               tried (into {} (map (fn [[k p n]] [k (try-it p n)])) [[:both both 1] [:looker looker 2] [:writer writer 3] [:idle idle 4]])
               body (fn [asks] (:body (get @pages asks)))]
           (check "A program that she approves as a new agent, with both boxes ticked as the page offers them, writes in her own lane under the agent's own who and the permission that her yes lent it, and sees her lane; the page says what it holds."
@@ -296,17 +304,16 @@
                       (= [:refused nil] ((juxt :wrote :seen) (:idle tried)))
                       (str/includes? (body "a program lent nothing") "holds nothing"))
                  [tried (body "a program lent nothing")])
-          (check "The lend is her own act: the permission that a program reads under its lend's id is held by its agent, allows what she ticked, covers her lane, is given by her and lent from her first permission, and she is its writer."
-                 (let [read-it (fn [p] (say her {:word :read :query {:asks [:place (lend-of p) :softland.store/permission]
-                                                                      :asker her-who :lanes [her-lane]
-                                                                      :stores-own-facts true :with #{:writer}}}))
-                       first-id (perm/permission-id (perm/first-permission her-who her-lane))
-                       of-looker (:place (read-it looker))]
-                   (and (= {:holder (perm/agent (:actor looker)) :allows {:see true} :covers [:default-group her-lane]
-                            :given-by her-who :under first-id :lent-from first-id}
-                           (:value of-looker))
-                        (= her-who (:writer of-looker))
-                        (nil? (:value (:place (read-it idle)))))))
+          (check "The lend is her own act: what `:held` reads for the agent under its lend's id is held by its agent, lent from her ownership, on the lane's default part, with exactly the rights she ticked; an agent lent nothing holds nothing."
+                 (let [held-of (fn [p] (:held (say her {:word :read :query {:asks [:held (perm/agent (:actor p))]
+                                                                            :asker her-who :lane her-lane}})))
+                       of-looker (first (held-of looker))]
+                   (and (= {:id (lend-of looker) :kind :lent :holder (perm/agent (:actor looker))
+                            :lent-from her-own :part her-lane :see true :write false :give false}
+                           of-looker)
+                        (empty? (held-of idle))))
+                 [(say her {:word :read :query {:asks [:held (perm/agent (:actor looker))] :asker her-who :lane her-lane}})
+                  (say her {:word :read :query {:asks [:held (perm/agent (:actor idle))] :asker her-who :lane her-lane}})])
           (check "Her page posted twice lends once: both posts say that the program holds what she ticked, and the program writes under that one lend."
                  (let [[one two] (:twice @pages)]
                    (and (= [200 200] [(:status one) (:status two)])
@@ -317,9 +324,7 @@
                 [_ from-elsewhere] (:elsewhere @pages)
                 tried-changed (try-it changed 7)
                 _ended (say her {:word :send
-                                 :act (act-of (:hello her) her-lane (perm/first-permission her-who her-lane)
-                                              (lend-of changed) :softland.store/permission nil)
-                                 :act-id (UUID/randomUUID)})
+                                 :act (perm/end-act {:who her-who :lane her-lane :from her-own :ends [(lend-of changed)]})})
                 after-end (post-yes @changed-code {:agent "changed" :write false})
                 bodies (map :body [posted-again from-elsewhere after-end])]
             (check "After her yes the page says what the agent holds as it stands, whatever the send answered: the same page posted again with another box ticked is answered 409, with what the agent holds, to see, and that signed in again as this agent it is lent nothing, and its write is still refused; posted again from her other browser sign-in, 200, to see and to write; posted again after she ended the lend, 409, nothing. No answer says to lend it later."
@@ -340,20 +345,19 @@
                 again (signed "the agent that was lent both, again" {:mine (:actor both)})
                 ;; Signed in again from a file of its own, as a program that
                 ;; knows no permission's id: the command line's `write` with
-                ;; no --permission, run in this process.
+                ;; no --stands-on, run in this process.
                 again-file (io/file (str (Files/createTempDirectory "softland-checks-again" (make-array FileAttribute 0)))
                                     "sign-in.edn")
                 _ (spit again-file (str (frame/write {:url a :credential (:credential again)}) "\n"))
                 wrote-again (#'softland.command.main/run "write" [":again-shelf" ":colour" ":blue"
-                                                               "--lane" (str her-lane) "--as" (.getPath again-file)])
-                written-again (:place (say her {:word :read :query {:asks [:place :again-shelf :colour] :asker her-who
-                                                                     :lanes [her-lane] :with #{:writer :permission}}}))
+                                                                  "--lane" (str her-lane) "--as" (.getPath again-file)])
+                written-again (:place (place her her-lane :again-shelf :colour))
                 third (signed "the agent that was lent both, a third time, with both boxes ticked by hand"
                               {:mine (:actor both) :see true :write true})
                 fourth (signed "the agent that was lent both, a fourth time, with a box ticked by hand"
                                {:mine (:actor both) :see true})
                 held-by-both (say her {:word :read :query {:asks [:held (perm/agent (:actor both))] :asker her-who
-                                                           :lanes [her-lane]}})
+                                                           :lane her-lane}})
                 first-stands (line a (:credential both) nil)
                 named-lent-both (fn [] (count (filter #(= "lent both" (:label %)) (:actors (say her {:word :under})))))
                 before (named-lent-both)
@@ -370,13 +374,13 @@
             (close-line! first-stands)
             (check "A yes is judged by the actor that it named, not by a name: on one page, a yes as an agent of hers with no box ticked, then the form of a new agent of that agent's name with both boxes, is answered 409, answered before; it makes no agent and lends nothing."
                    (let [[as-mine as-new] (:answered-as-mine @pages)
-                         lend (say her {:word :read :query {:asks [:place (lend-of answered-as-mine) :softland.store/permission]
-                                                            :asker her-who :lanes [her-lane] :stores-own-facts true}})]
+                         now-held (:held (say her {:word :read :query {:asks [:held (perm/agent (:actor both))]
+                                                                       :asker her-who :lane her-lane}}))]
                      (and (= [200 409] (mapv :status [as-mine as-new]))
                           (str/includes? (:body as-new) "already answered before")
                           (= (:actor both) (:actor answered-as-mine))
                           (= before (named-lent-both))
-                          (nil? (:value (:place lend)))))
+                          (= [(lend-of both)] (mapv :id now-held))))
                    (mapv #(select-keys % [:status :body]) (:answered-as-mine @pages)))
             (check "A yes by hand as an agent of hers that ended, or as an agent that is not hers, is answered 409: that agent cannot be signed in, and she can choose again; the program still waits."
                    (and (= [409 409] (mapv :status (:cannot @pages)))
@@ -392,17 +396,16 @@
                         (= 2 (count (re-seq #"type=\"checkbox\"" page)))
                         (= 2 (count (re-seq #"value=\"yes\" checked>" page))))
                    page)
-            (check "An agent signed in again with no box, from a new credential file, writes with no --permission and is accepted under the give of its first yes: it is a new sign-in of the same agent, the page says that it keeps what it holds, and the first sign-in stands."
+            (check "An agent signed in again with no box, from a new credential file, writes with no --stands-on and is accepted under the give of its first yes: it is a new sign-in of the same agent, the page says that it keeps what it holds, and the first sign-in stands."
                    (and (= (:actor both) (:actor again)) (not= (:sign-in both) (:sign-in again))
                         (= :accepted (get-in wrote-again [:answer :answer]))
-                        (= [:blue (:who (:both tried)) (lend-of both)]
-                           ((juxt :value :writer :permission) written-again))
+                        (= [:blue (:who (:both tried))] ((juxt :value :writer) written-again))
                         (str/includes? (body "the agent that was lent both, again") "keeps what it holds")
                         (uuid? (:session (:hello first-stands))))
                    [wrote-again written-again (body "the agent that was lent both, again") (:hello first-stands)])
             (check "Three yeses as one existing agent leave one key in its run: signed in again three times, twice with boxes ticked by hand, the agent holds one permission, its first yes's, and each page says that it keeps what it holds."
                    (and (= #{(:actor both)} (set (map :actor [again third fourth])))
-                        (= [(lend-of both)] (mapv :permission (:held held-by-both)))
+                        (= [(lend-of both)] (mapv :id (:held held-by-both)))
                         (every? #(str/includes? (body %) "keeps what it holds")
                                 ["the agent that was lent both, again"
                                  "the agent that was lent both, a third time, with both boxes ticked by hand"
@@ -426,19 +429,24 @@
                  (place me lane she :person/name))
 
           ;; ------------------------------------------------------- an act
-          (let [uuid (UUID/randomUUID)
-                act (act-of hello lane own :chair-7 :colour :green)
-                sent (say me {:word :send :act act :act-id uuid})
+          (let [pick (UUID/randomUUID)
+                act (act-of hello lane own :chair-7 :colour :green pick)
+                sent (say me {:word :send :act act})
                 other (line b (:credential mine) (:session hello))
-                again (say other {:word :send :act act :act-id uuid})
-                another (say other {:word :send :act (act-of hello lane own :chair-7 :colour :red) :act-id uuid})]
-            (check "A send is one round trip: the whole act goes in with the maker's UUID, and the door's receipt comes back with the answer that a gate gave, accepted. Its act-id is the act's lane and the maker's UUID, and names no depot."
-                   (and (= :accepted (get-in sent [:answer :answer])) (= [lane uuid] (:act-id sent)) (string? (:digest sent)))
-                   sent)
-            (check "The same act sent again under the same UUID, through another copy of the runtime and in the same session, has the same digest and reads the one answer: it is taken once."
+                again (say other {:word :send :act act})
+                readback (say other {:word :answer :lane (:lane sent) :act-id (:act-id sent) :digest (:digest sent)})
+                another (say other {:word :send :act (act-of hello lane own :chair-7 :colour :red pick)})]
+            (check "A send is one round trip: the whole act goes in with its pick, and the door's receipt comes back with the answer that a gate gave, accepted. Its act-id is made from who, lane and pick (a UUID, naming no depot), and `:answer` by lane and act-id reads the same answer back."
+                   (and (= :accepted (get-in sent [:answer :answer]))
+                        (= lane (:lane sent))
+                        (= (ids/act-id who lane pick) (:act-id sent))
+                        (string? (:digest sent))
+                        (= (:answer sent) readback))
+                   [sent readback])
+            (check "The same act sent again under the same pick, through another copy of the runtime and in the same session, has the same digest and reads the one answer: it is taken once."
                    (and (= (:digest sent) (:digest again)) (= (:answer sent) (:answer again)))
                    [sent again])
-            (check "Another act under the used UUID is not hers to read: the answer says not mine, and the place holds what the first act wrote."
+            (check "Another act under the used pick is not hers to read: the answer says not mine, and the place holds what the first act wrote."
                    (and (= :not-mine (get-in another [:answer :answer]))
                         (= :green (:value (:place (place me lane :chair-7 :colour)))))
                    another)
@@ -448,17 +456,15 @@
                    (:hello other)))
 
           ;; --------------------------------------------- nobody acts for another
-          (let [uuid (UUID/randomUUID)
-                as-system (say me {:word :send :act (assoc (act-of hello lane own :chair-7 :colour :blue) :who :system)
-                                   :act-id uuid})
-                unsent (say me {:word :answer :act-id [lane uuid] :digest (apply str (repeat 64 "0"))})
-                with-its-session (say me {:word :send :act (assoc (act-of hello lane own :chair-7 :colour :blue) :session (:session hello))
-                                          :act-id (UUID/randomUUID)})
-                as-asker (say me {:word :read :query {:asks [:place :chair-7 :colour] :asker :system :lanes [lane]}})
-                asked-with-its-session (say me {:word :read :query {:asks [:place :chair-7 :colour] :asker who :lanes [lane]
+          (let [pick (UUID/randomUUID)
+                as-system (say me {:word :send :act (assoc (act-of hello lane own :chair-7 :colour :blue pick) :who :system)})
+                unsent (say me {:word :answer :lane lane :act-id (ids/act-id :system lane pick) :digest (apply str (repeat 64 "0"))})
+                with-its-session (say me {:word :send :act (assoc (act-of hello lane own :chair-7 :colour :blue) :session (:session hello))})
+                as-asker (say me {:word :read :query {:asks [:place :chair-7 :colour] :asker :system :through [[lane lane]]}})
+                asked-with-its-session (say me {:word :read :query {:asks [:place :chair-7 :colour] :asker who :through [[lane lane]]
                                                                     :session (:session hello)}})
                 visitor (line a nil nil)]
-            (check "An act that names another who than its sender is refused by the runtime, and nothing is sent for it: nothing is under its UUID."
+            (check "An act that names another who than its sender is refused by the runtime, and nothing is sent for it: nothing is under its act-id."
                    (= [{:could-not :send-as-another :at :who} {:answer :nothing-yet}]
                       [as-system unsent])
                    [as-system unsent])
@@ -468,38 +474,41 @@
                    with-its-session)
             (check "A query that names another asker than its sender is refused, and a visitor's query that names any asker is refused. A query that carries `:session`, even the session that it is asked in, is handed to the read path, which refuses it `:part-not-known`."
                    (and (= [{:could-not :send-as-another :at :asker} {:could-not :send-as-another :at :asker}]
-                           [as-asker (say visitor {:word :read :query {:asks [:place :chair-7 :colour] :asker who :lanes [lane]}})])
+                           [as-asker (say visitor {:word :read :query {:asks [:place :chair-7 :colour] :asker who :through [[lane lane]]}})])
                         (= {:could-not :read-the-query :why :part-not-known :at :session}
                            (select-keys asked-with-its-session [:could-not :why :at])))
                    [as-asker asked-with-its-session])
             (check "A visitor sends no act, and reads her lane as somebody who may not see it."
-                   (and (= :find-her-sign-in (:could-not (say visitor {:word :send :act (act-of hello lane own :a :b 1)
-                                                                       :act-id (UUID/randomUUID)})))
+                   (and (= :find-her-sign-in (:could-not (say visitor {:word :send :act (act-of hello lane own :a :b 1)})))
                         (nil? (:value (:place (say visitor {:word :read :query {:asks [:place :chair-7 :colour]
-                                                                                :not-signed-in true :lanes [lane]}}))))))
+                                                                                :not-signed-in true :through [[lane lane]]}}))))))
             (check "An act of a wrong form is sent all the same, and a gate refuses it under its act-id: the log keeps it."
-                   (= :refused (get-in (say me {:word :send :act (assoc (act-of hello lane own :a :b 1) :version 99)
-                                                :act-id (UUID/randomUUID)})
+                   (= :refused (get-in (say me {:word :send :act (assoc (act-of hello lane own :a :b 1) :version 99)})
                                        [:answer :answer]))))
 
           ;; ------------------------------------------- the run of a connection
-          ;; The program gives the run of its session, `:run.<session>`, a
-          ;; permission lent from what her yes lent the program; the run then
-          ;; acts as itself under that give.
-          (let [run (perm/run (:session hello))
-                to-the-run (perm/given-permission run lane own :see-and-act)
-                gave (say me {:word :send
-                              :act {:version 1 :who who :lane lane :permission (perm/permission-id own)
-                                    :facts [(perm/permission-fact to-the-run)]}
-                              :act-id (UUID/randomUUID)})
-                as-the-run (say me {:word :send :act (assoc (act-of hello lane to-the-run :run-shelf :colour :teal) :who run)
-                                    :act-id (UUID/randomUUID)})
-                another-uuid (UUID/randomUUID)
+          ;; Under laws 24 and 60, a borrower needs `:give` to lend on to a
+          ;; run; she lends `me` `:give` first, then `me` lends to `:run.<session>`.
+          (let [her (drive/browser-line a cookie)
+                her-own (her-ownership her she lane)
+                me-give-act (perm/permission-act {:who she :lane lane :holder who :from her-own
+                                                  :rights :see-write-give :lent? true})
+                _ (say her {:word :send :act me-give-act})
+                me-give (perm/item-id-of me-give-act)
+                _ (close-line! her)
+                run (perm/run (:session hello))
+                to-the-run-act (perm/permission-act {:who who :lane lane :holder run :from me-give
+                                                     :rights :see-and-act :lent? true})
+                to-the-run (perm/item-id-of to-the-run-act)
+                gave (say me {:word :send :act to-the-run-act})
+                as-the-run (say me {:word :send :act (assoc (act-of hello lane to-the-run :run-shelf :colour :teal) :who run)})
+                another-pick (UUID/randomUUID)
+                other-run (perm/run (UUID/randomUUID))
                 as-another-run (say me {:word :send
-                                        :act (assoc (act-of hello lane to-the-run :run-shelf :colour :grey)
-                                                    :who (perm/run (UUID/randomUUID)))
-                                        :act-id another-uuid})
-                unsent (say me {:word :answer :act-id [lane another-uuid] :digest (apply str (repeat 64 "0"))})
+                                        :act (assoc (act-of hello lane to-the-run :run-shelf :colour :grey another-pick)
+                                                    :who other-run)})
+                unsent (say me {:word :answer :lane lane :act-id (ids/act-id other-run lane another-pick)
+                                :digest (apply str (repeat 64 "0"))})
                 written (:place (place me lane :run-shelf :colour))]
             (check "A connection sends as :run.<its session> and it is taken; as another run, :send-as-another."
                    (and (= :accepted (get-in gave [:answer :answer]))
@@ -510,7 +519,7 @@
                    [gave as-the-run as-another-run unsent written]))
 
           ;; ------------------------------------------------------- a series
-          (let [acts (mapv (fn [n] {:act (act-of hello lane own :counter :n n) :act-id (UUID/randomUUID)}) (range 5))
+          (let [acts (mapv (fn [n] (act-of hello lane own :counter :n n)) (range 5))
                 sent (say me {:word :send-all :acts acts})]
             (check "A series of acts is sent in order and gives a result for each, and the last of them is what a read gives."
                    (and (= 5 (count (:results sent)))
@@ -522,8 +531,8 @@
           (let [one (watching me lane :chair-7 :colour)
                 two (watching me lane :lamp-2 :lit)
                 first-colour (wait-for (fn [] (value-seen @(:seen one))) 10000)]
-            (say me {:word :send :act (act-of hello lane own :lamp-2 :lit true) :act-id (UUID/randomUUID)})
-            (say me {:word :send :act (act-of hello lane own :chair-7 :colour :amber) :act-id (UUID/randomUUID)})
+            (say me {:word :send :act (act-of hello lane own :lamp-2 :lit true)})
+            (say me {:word :send :act (act-of hello lane own :chair-7 :colour :amber)})
             (check "Two watches on one connection each give the whole answer first and then the change of their own place, while words go on being answered on the same connection."
                    (and (= :green first-colour)
                         (wait-for (fn [] (= :amber (value-seen @(:seen one)))) 10000)
@@ -534,7 +543,7 @@
             (check "A watch that is left is told nothing more, and its number is free: a leave of it a second time finds no watch."
                    (let [seen-before (count @(:seen two))]
                      (and (= {:left (:id two)} (client/leave (:line me) (:id two)))
-                          (do (say me {:word :send :act (act-of hello lane own :lamp-2 :lit false) :act-id (UUID/randomUUID)})
+                          (do (say me {:word :send :act (act-of hello lane own :lamp-2 :lit false)})
                               (Thread/sleep 500)
                               (= seen-before (count @(:seen two))))
                           (= :find-the-watch (:could-not (client/leave (:line me) (:id two)))))))
@@ -551,9 +560,8 @@
                      (and (= 401 (:status (line a (:credential mine) (:session hello))))
                           (uuid? (:session (:hello (line a (:credential mine) nil))))))
               (check "No live read and no watched root is left behind by connections that ended."
-                     (let [nothing {:live-reads 0 :watched 0}]
-                       (or (nil? (left))
-                           (wait-for (fn [] (let [now (left)] (when (= 0 (:live-reads now)) true))) 10000)))
+                     (or (nil? (left))
+                         (wait-for (fn [] (let [now (left)] (when (= 0 (:live-reads now)) true))) 10000))
                      (left))))
 
           ;; ------------------------------------------------------- an agent
@@ -561,6 +569,11 @@
           ;; may say is said at her browser, `her`.
           (let [me (line a (:credential mine) nil)
                 her (drive/browser-line a cookie)
+                her-own (her-ownership her she lane)
+                me-give-act (perm/permission-act {:who she :lane lane :holder who :from her-own
+                                                  :rights :see-write-give :lent? true})
+                _ (say her {:word :send :act me-give-act})
+                me-give (perm/item-id-of me-give-act)
                 hello (:hello me)
                 secret (credential/make-secret)
                 uuid (UUID/randomUUID)
@@ -569,16 +582,12 @@
                 agent-credential (credential/text (:root made) (:sign-in made) secret)
                 agent (line b agent-credential nil)
                 agent-hello (:hello agent)
-                agent-own (perm/first-permission (:who agent-hello) lane {:id (UUID/randomUUID)})
-                before (say agent {:word :send :act (act-of agent-hello lane agent-own :crate-1 :packed true)
-                                   :act-id (UUID/randomUUID)})
-                given (perm/given-permission (:who agent-hello) lane own :see-and-act)
-                gave (say me {:word :send
-                              :act {:version 1 :who who :lane lane :permission (perm/permission-id own)
-                                    :facts [(perm/permission-fact given)]}
-                              :act-id (UUID/randomUUID)})
-                after (say agent {:word :send :act (act-of agent-hello lane given :crate-1 :packed true)
-                                  :act-id (UUID/randomUUID)})]
+                before (say agent {:word :send :act (act-of agent-hello lane (UUID/randomUUID) :crate-1 :packed true)})
+                given-act (perm/permission-act {:who who :lane lane :holder (:who agent-hello) :from me-give
+                                                :rights :see-and-act :lent? true})
+                given (perm/item-id-of given-act)
+                gave (say me {:word :send :act given-act})
+                after (say agent {:word :send :act (act-of agent-hello lane given :crate-1 :packed true)})]
             (check "An agent that her program makes has a who of its own, which is neither her id, nor the program's, nor the UUID that her program sent, and the same UUID again makes the same agent."
                    (and (uuid? (:made made)) (not= (:root hello) (:made made)) (not= (:actor mine) (:made made)) (not= uuid (:made made))
                         (= (:made made) (:made made-again)) (= (:root hello) (:root made)))
@@ -586,7 +595,7 @@
             (check "The agent signs in as a program with its own credential: the line says that it is the agent, beneath her as its root, and gives it her own lane's id."
                    (and (= (perm/agent (:made made)) (:who agent-hello)) (= (:root hello) (:root agent-hello)) (= lane (:own-lane agent-hello)))
                    agent-hello)
-            (check "An agent acts only under what it was given: before her program lends it a permission, from what her yes lent the program, a gate refuses its act, and after, a gate accepts it and the fact names the agent as its writer."
+            (check "An agent acts only under what it was given: before her program lends it a permission (from what she lent the program with :give), a gate refuses its act, and after, a gate accepts it and the fact names the agent as its writer."
                    (and (= :refused (get-in before [:answer :answer]))
                         (= :accepted (get-in gave [:answer :answer]))
                         (= :accepted (get-in after [:answer :answer]))
@@ -846,7 +855,7 @@
             (let [visitor (line a nil nil)
                   long-number (bigint (apply str (repeat 70000 "7")))]
               (check "The library sends no frame that the runtime could not read: a word whose one token is longer than any value that the store takes gives `:read-the-frame` with `:a-token-too-long` at once, as a watch of it does, and the runtime is sent nothing and says nothing."
-                     (let [query {:asks [:place :n long-number] :asker who :lanes [lane]}
+                     (let [query {:asks [:place :n long-number] :asker who :through [[lane lane]]}
                            held-before (count (:watches @(:state (:line me))))
                            started (System/nanoTime)
                            word (client/say (:line me) {:word :read :query query} 30000)
@@ -859,26 +868,25 @@
                             (= held-before (count (:watches @(:state (:line me)))))))
                      (client/said (:line me)))
               (check "A frame whose one token is longer than any value that the store takes is turned away before it is read as EDN: the runtime says that it could not read the frame, in a word that names no number, and the connection goes on. The frame is sent here past the library, which would not send it."
-                     (do (raw-frame! me {:id 900000 :word :read :query {:asks [:place :n long-number] :asker who :lanes [lane]}})
+                     (do (raw-frame! me {:id 900000 :word :read :query {:asks [:place :n long-number] :asker who :through [[lane lane]]}})
                          (and (wait-for (fn [] (= {:could-not :read-the-frame :why :a-token-too-long} (client/said (:line me)))) 10000)
                               (= who (:who (say me {:word :who-am-i})))))
                      (client/said (:line me)))
               (check "The library sends no frame that holds half of a surrogate pair alone, which the JDK's line would refuse to send: an act whose value holds one gives `:read-the-frame` with `:an-unpaired-surrogate` at once, the runtime is sent nothing, and the connection goes on."
-                     (let [word (client/say (:line me) {:word :send :act-id (UUID/randomUUID)
-                                                        :act {:version 1 :who who :lane lane
-                                                              :facts [{:e :n :k :text :v "a\ud834"}]}} 30000)]
+                     (let [word (client/say (:line me) {:word :send
+                                                        :act (act-of hello lane own :n :text "a\ud834")} 30000)]
                        (and (= {:could-not :read-the-frame :why :an-unpaired-surrogate} word)
                             (= who (:who (say me {:word :who-am-i}))))))
               (check "A frame that is whole UTF-8 but holds an escape of half of a surrogate pair is turned away before its word is read: the runtime says that it could not read the frame, in a word that names no number, and the connection goes on. The frame is sent here past the library."
                      (do (raw-text! me (str/replace (frame/write {:id 900001 :word :read
-                                                                  :query {:asks [:points-at :k "the-half"] :asker who :lanes [lane]}})
+                                                                  :query {:asks [:place :k "the-half"] :asker who :through [[lane lane]]}})
                                                     "the-half" "a\\ud834"))
                          (and (wait-for (fn [] (= {:could-not :read-the-frame :why :an-unpaired-surrogate} (client/said (:line me)))) 10000)
                               (= who (:who (say me {:word :who-am-i})))))
                      (client/said (:line me)))
               (check "A visitor's frame over the small bound is not taken into memory: the connection is closed. The frame is sent here past the library."
                      (do (raw-frame! visitor {:id 900000 :word :read :query {:asks [:place :x (apply str (repeat 70000 "x"))]
-                                                                             :not-signed-in true :lanes [lane]}})
+                                                                             :not-signed-in true :through [[lane lane]]}})
                          (wait-for (fn [] (:gone @(:state (:line visitor)))) 5000))))
 
             (close-line! her)

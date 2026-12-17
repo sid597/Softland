@@ -95,6 +95,16 @@ the one id, in place of the two of `:making`. The name is a session's. A log
 from before holds events of the older form, which Auth does not take: such
 an Auth is thrown away, and none that is kept exists.
 
+**16 December 2026, one pick in place of two ids** (brief C of run 5,
+`src/proposal/waist1-machine-2026-12-15/run-5/C-callers.md`: "Auth keeps
+picks where it kept a lane's and a making act's UUIDs"). The store makes an
+act's id from who, lane and pick, and a lane's id from its maker and the
+pick of its making act (`R4/shapes.md`, line 7): one pick gives both. So
+`enter` takes and gives `:own-lane-pick`, a UUID, in place of `:own-lane`
+and `:making-uuid`, and Auth keeps no id of a lane or of an act. The making
+act is hers, not the system's (laws 22 and 55). The name is a session's. As
+on 15 December, an Auth with events of the older form is thrown away.
+
 **15 December 2026, what Auth is handed of a human being.** The hash of an
 email was made with no key, so whoever held the log could test an address
 that they guessed (B3a of `src/proposal/OPEN-FOR-SID.md`); and beside it the
@@ -233,8 +243,7 @@ Rules for every call:
   write as `:at`, milliseconds since 1970. Where a rule below depends on a
   time, it names the time in the event that it is held against.
 - Times are fixed-width integers. Ids of persons, actors, sign-ins and
-  sessions are UUIDs, and so are `:own-lane` and
-  `:making-uuid`. A hash is 64 lower-case hex
+  sessions are UUIDs, and so is `:own-lane-pick`. A hash is 64 lower-case hex
   characters. A code is a string of 8 characters, compared exactly. A text
   (`:label`, `:asks`, a provider's subject, a `:driven-by`
   `:model`) is a string of at most 256 characters, a character being one
@@ -246,7 +255,7 @@ Rules for every call:
 - What fits (a session's default of 22 November, Sid's to turn): every part that the contract
   names is there, a part written `-or-nil` as nil when it holds nothing,
   each in its stated form, and nothing that the contract does not name.
-  `:driven-by` alone may be left out. A provider's name and `:own-lane`
+  `:driven-by` alone may be left out. A provider's name and `:own-lane-pick`
   are forms like the others, and Auth checks them. The parts of a write
   that it does not judge, as those of a no, must fit all the same. A write
   or a read whose input does not fit gives `{:could-not :read-the-event}`,
@@ -293,8 +302,8 @@ take-back         {:person P :claim C :invite I :at t}
                                                     does not wait under C
 
 enter             {:account [provider subject] :says {...} :email-hash H-or-nil
-                   :code-hash H-or-nil :own-lane L :making-uuid U :at t}
-                  -> {:person P :own-lane L' :making-uuid U'
+                   :code-hash H-or-nil :own-lane-pick K :at t}
+                  -> {:person P :own-lane-pick K'
                       :own-lane-made? bool}
                      {:refused :not-invited}
 
@@ -306,6 +315,12 @@ unlink            {:account [provider subject] :link L :person P :at t}
 
 own-lane-made     {:person P :at t}
                   -> {:made P}   {:refused :no-such-person}
+
+own-lane-refused  {:person P :refused K :pick K' :at t}
+                  -> {:turned P}                    K is not hers: K' in its
+                                                    place, now or before
+                     {:refused :own-lane-made}      her lane was made under K
+                     {:refused :no-such-person}
 
 begin-sign-in     {:root P :actor A :sign-in G :kind K :hash H :until t1
                    :label text-or-nil :at t}
@@ -366,7 +381,7 @@ reads
                                 :ended? bool :actor-ended? bool}-or-nil
                       :session {:sign-in G' :until t3 :closed? bool
                                 :driven-by D-or-nil}-or-nil
-                      :own-lane L-or-nil :own-lane-made? bool}
+                      :own-lane-pick K-or-nil :own-lane-made? bool}
                      :ended? and :closed? say that someone ended the
                      thing, never that its time has passed: the caller
                      holds t1 and t3 against its own clock
@@ -486,7 +501,7 @@ checked the provider's token before it calls; Auth takes the account as
 proven.
 
 - An account that has a link gives its person, whatever claim came with it,
-  with the own lane and the `:making-uuid` that were fixed, and
+  with the pick of her own lane that was fixed, and
   `:own-lane-made?` as it stands at that enter (a session's default of 22 November, Sid's to turn). An enter that is sent again while its link stands is
   answered so like any other: Auth keeps no memory of what an enter gave.
   An enter that is sent again after its link was removed is judged afresh,
@@ -502,10 +517,10 @@ proven.
   she is, and the account becomes one more of hers.
 - An account that has none and proves no claim is refused, and nothing of it
   is kept but the event.
-- `:own-lane` and `:making-uuid` are what the runtime offers for a person who
-  has none yet. The first enter that makes her an actor fixes them; every
-  later enter gives the ones that were fixed, its own offer dropped, an
-  enter of another of her accounts among them.
+- `:own-lane-pick` is what the runtime offers for a person who has no lane
+  yet. The first enter that makes her an actor fixes it; every later enter
+  gives the one that was fixed, its own offer dropped, an enter of another
+  of her accounts among them.
 - `:says` is kept with the link from the enter with the latest `:at`, with
   that `:at`: an enter whose `:at` is not later than the kept one's leaves
   it (a session's default of 22 November, Sid's to turn). What other enters said is in the events
@@ -513,12 +528,11 @@ proven.
   grow with every sign-in.
 
 What must hold: two enters of one new account at the same moment, through
-two copies of the runtime, give one person, one own lane and one
-`:making-uuid`.
+two copies of the runtime, give one person and one pick of her own lane.
 Two accounts that prove one invitation at the same moment: one becomes the
 person and the other is refused. An enter that is run again after a failure,
-while its link stands, gives the person, the own lane and the
-`:making-uuid` that it gave, and `:own-lane-made?` as it stands. **An enter that runs again
+while its link stands, gives the person and the pick of her own lane that
+it gave, and `:own-lane-made?` as it stands. **An enter that runs again
 after its account was unlinked is judged as a new enter at its old `:at`:
 only an invitation made at or before it, that still waits, lets it in** (a
 session's reading, QUESTIONS.md, 42). So an enter that the module runs
@@ -559,15 +573,15 @@ after the account was linked anew removes nothing. It is refused with
 show a moment before the link stands: the caller says it again. It ends no
 sign-in and no session: those are the person's, not the account's. A person
 whose last account is unlinked keeps what she has until it ends, and cannot
-enter again until an invitation names her; her own lane and `:making-uuid` stay,
-and her next enter gives them.
+enter again until an invitation names her; the pick of her own lane stays,
+and her next enter gives it.
 
-`:own-lane` and `:making-uuid` are how a break between Auth and the store is
-met. The runtime writes Auth first (a session's default, Sid's to turn: his
-go of 21 November did not answer it). Then it sends the act that makes her own
-lane. That act is the system's: its who is the store's `system`, and
-`:making-uuid` is its UUID. Auth keeps it and gives it back, and nothing
-more. The act is built from nothing but what the enter gave, so that any
+`:own-lane-pick` is how a break between Auth and the store is met. The
+runtime writes Auth first (a session's default, Sid's to turn: his go of 21
+November did not answer it). Then it sends the act that makes her own lane.
+That act is hers (laws 22 and 55): its who is her, and its pick is
+`:own-lane-pick`, from which the store makes the lane's id and the act's id.
+Auth keeps the pick and gives it back, and nothing more. The act is built from nothing but what the enter gave, so that any
 copy sends the same act with the same digest. Then the runtime calls
 `own-lane-made`. Until that call every enter says `:own-lane-made? false`,
 and the copy that made that enter sends the act again. From that call on,
@@ -575,6 +589,20 @@ every enter says true, one that is sent again among them. Only an enter does:
 no sign-in of hers begins before her lane is made, so the flag of `who-is`
 informs and nothing acts on it. `own-lane-made` of a person who waits is
 refused with `:no-such-person`: she has no lane yet.
+
+**own-lane-refused** (Sid, 17 December 2026). A making act that the store's
+gate refuses for good is refused again each time it is sent, so a pick that
+never turned would shut her out for ever. When the runtime has her making
+act's answer and it is `:refused`, it calls `own-lane-refused` with the pick
+it sent, `K`, and a new one, `K'`. While `K` is the pick she holds and her
+lane is not marked as made, `K'` takes its place, and every enter after it
+gives `K'`, a copy of her first enter too. A crash, a timeout or an answer
+that waits turns nothing: the same act is sent again under `K`. `{:turned
+P}` says that `K` is no longer hers, turned by this call or before; a pick
+that was turned never comes back, so the call sent again gives the same.
+Once her lane is made its pick is hers for good: a call that names it is
+refused with `:own-lane-made`. An enter gives the pick as it stands at that
+enter, as it gives `:own-lane-made?`.
 
 **begin-sign-in.** From now on the secret whose hash is `H` stands for the
 actor `A`, until `t1`. `A` is under the root `P` and is live. A sign-in id is

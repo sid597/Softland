@@ -69,10 +69,8 @@
                 (let [ended-in-time? (h/wait-for (fn [] (= :find-her-session (:could-not (client/bye (:line held)))))
                                                  1800)
                       act-after (h/say held {:word :send
-                                             :act {:version 1 :who who
-                                                   :lane lane :permission (perm/permission-id own)
-                                                   :facts [{:e :after-close :k :v :v :took}]}
-                                             :act-id (UUID/randomUUID)}
+                                             :act (perm/rows-act {:who who :lane lane :stands-on own
+                                                                  :facts [{:e :after-close :k :v :v :took}]})}
                                        3000)
                       bye-now (client/bye (:line held))]
                   (check "A session that is closed is not kept in use by the copy that holds it, past its next check."

@@ -4,12 +4,14 @@
   and opening lines. It holds no check of its own."
   (:require [softland.command.client :as client]
             [softland.runtime.drive :as drive]
+            [softland.runtime.first-acts :as first-acts]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.jetty :as jetty]
             [softland.runtime.main :as main]
             [softland.runtime.sign-in :as sign-in])
   (:import [java.io Closeable]
-           [java.net ServerSocket]))
+           [java.net ServerSocket]
+           [java.util UUID]))
 
 (def first-person
   "The account of the first person, whom `setup!` makes."
@@ -72,9 +74,21 @@
         (try (.close ^Closeable cluster) (catch Throwable _ nil))))))
 
 (defn setup-first-person!
-  "Runs `sign-in/setup!` on `copy` for `first-person`."
-  [copy]
-  (sign-in/setup! (:the-seam copy) {:email (:email first-person)}))
+  "Runs `sign-in/setup!` on `copy` for `first-person`, with fresh road (b)
+  first-owner keys and `:google` as the sign-in way. Returns what `setup!`
+  gave, with `:keys` and `:way` attached so a caller can re-run setup with
+  the same owner."
+  ([copy] (setup-first-person! copy {}))
+  ([copy {:keys [email person keys way]}]
+   (let [person (or person (UUID/randomUUID))
+         keys (or keys (first-acts/new-keys))
+         way (or way :google)
+         done (sign-in/setup! (:the-seam copy)
+                              {:email (or email (:email first-person))
+                               :person person
+                               :keys keys
+                               :way way})]
+     (assoc done :keys keys :way way))))
 
 (defn line
   "Opens the line at `url` with `credential` and `session` (each optional).

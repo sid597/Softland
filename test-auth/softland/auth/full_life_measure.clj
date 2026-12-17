@@ -174,7 +174,6 @@
             c (client/open ipc mod-name)
             P (UUID/randomUUID)
             L (UUID/randomUUID)
-            M (UUID/randomUUID)
             G-live (UUID/randomUUID)
             S-live (UUID/randomUUID)
             A-end (UUID/randomUUID)
@@ -182,7 +181,7 @@
             S-end (UUID/randomUUID)
             _ (client/invite c {:person P :claim {:by :email :hash (eh "m1@example.com")} :invited-by :system :at 10 :ends 1000000000 :op-id (UUID/randomUUID)})
             _ (client/enter c {:account [:google "m1-user"] :says {} :email-hash (eh "m1@example.com")
-                               :code-hash nil :own-lane L :making-uuid M :at 20})
+                               :code-hash nil :own-lane-pick L :at 20})
             _ (client/own-lane-made c {:person P :at 25})
             _ (client/begin-sign-in c {:root P :actor P :sign-in G-live :kind :browser :hash (h-of 1)
                                        :until 1000000 :label "live" :at 30})
@@ -333,8 +332,7 @@
           _ (do (client/invite c {:person P-w :claim {:by :email :hash (eh "writer@example.com")}
                                   :invited-by :system :at 10 :ends 1000000000 :op-id (UUID/randomUUID)})
                 (client/enter c {:account [:google "writer"] :says {} :email-hash (eh "writer@example.com")
-                                 :code-hash nil :own-lane (UUID/randomUUID)
-                                 :making-uuid (UUID/randomUUID) :at 20})
+                                 :code-hash nil :own-lane-pick (UUID/randomUUID) :at 20})
                 (client/own-lane-made c {:person P-w :at 25})
                 (client/begin-sign-in c {:root P-w :actor P-w :sign-in G-w :kind :browser :hash (h-of 8999)
                                          :until 999999999 :label "writer" :at 30}))
@@ -384,8 +382,7 @@
               (client/invite c {:person p :claim {:by :email :hash (eh (str "w20k-" idx "@example.com"))}
                                 :invited-by :system :at 10 :ends 1000000000 :op-id (UUID/randomUUID)})
               (client/enter c {:account [:google (str "w20k-" idx)] :says {} :email-hash (eh (str "w20k-" idx "@example.com"))
-                               :code-hash nil :own-lane (UUID/randomUUID)
-                               :making-uuid (UUID/randomUUID) :at 20})
+                               :code-hash nil :own-lane-pick (UUID/randomUUID) :at 20})
               (client/own-lane-made c {:person p :at 25})
               (client/begin-sign-in c {:root p :actor p :sign-in g :kind :browser :hash (h-of (+ 9000 idx))
                                        :until 999999 :label "live" :at 30}))
@@ -433,8 +430,7 @@
           _ (doseq [[p em sub] [[P-heavy "heavy@example.com" "heavy"] [P-sib "sib@example.com" "sib"]]]
               (client/invite c1 {:person p :claim {:by :email :hash (eh em)} :invited-by :system :at 10 :ends 1000000000 :op-id (UUID/randomUUID)})
               (client/enter c1 {:account [:google sub] :says {} :email-hash (eh em) :code-hash nil
-                                :own-lane (UUID/randomUUID)
-                                :making-uuid (UUID/randomUUID) :at 20})
+                                :own-lane-pick (UUID/randomUUID) :at 20})
               (client/own-lane-made c1 {:person p :at 25}))
           _ (client/begin-sign-in c1 {:root P-sib :actor P-sib :sign-in G-sib :kind :browser
                                       :hash (h-of 777) :until 999999 :label "sib" :at 30})
@@ -545,8 +541,7 @@
   (let [P (UUID/randomUUID)]
     (client/invite c {:person P :claim {:by :email :hash (eh (str tag "@example.com"))} :invited-by :system :at 10 :ends 1000000000 :op-id (UUID/randomUUID)})
     (client/enter c {:account [:google tag] :says {} :email-hash (eh (str tag "@example.com")) :code-hash nil
-                     :own-lane (UUID/randomUUID)
-                     :making-uuid (UUID/randomUUID) :at 20})
+                     :own-lane-pick (UUID/randomUUID) :at 20})
     (client/own-lane-made c {:person P :at 25})
     P))
 
@@ -659,7 +654,6 @@
             (fn [idx]
               (let [P (UUID/randomUUID)
                     L (UUID/randomUUID)
-                    M (UUID/randomUUID)
                     A (UUID/randomUUID)
                     G (UUID/randomUUID)
                     G2 (UUID/randomUUID)
@@ -668,7 +662,7 @@
                     em (str "m4-" idx "@example.com")]
                 (client/invite c {:person P :claim {:by :email :hash (eh em)} :invited-by :system :at 10 :ends 1000000000 :op-id (UUID/randomUUID)})
                 (client/enter c {:account [:google (str "m4-" idx)] :says {} :email-hash (eh em) :code-hash nil
-                                 :own-lane L :making-uuid M :at 20})
+                                 :own-lane-pick L :at 20})
                 (client/own-lane-made c {:person P :at 25})
                 (client/make-actor c {:root P :actor A :made-by P :label "a" :at 30})
                 (client/begin-sign-in c {:root P :actor A :sign-in G :kind :program :hash (h-of (+ 1 idx))
