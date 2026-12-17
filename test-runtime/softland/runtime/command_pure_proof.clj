@@ -515,18 +515,19 @@
                               (= journal (:journal got)))))
                      journals)
              (update-vals seen (juxt told :journal))))
-    (let [bad {"a decimal with more zeros than the door's ceiling" [(with-v (str "1" (times 65 "0") "M")) :a-decimal-with-too-many-zeros]
-               "a number too long" [(with-v (times 301 "7")) :a-number-too-long]
-               "a ratio" [(with-v "1/2") :a-ratio]
-               "half of a surrogate pair" [(with-v "\"\\ud834\"") :an-unpaired-surrogate]
-               "a map left open" ["{:version 1" :not-edn]
-               "a number short enough in base 16 and too long once it is written in base 10" [(with-v (str "0x" (times 296 "f"))) :a-number-too-long]}
+    (let [bad {"a decimal with more zeros than the door's ceiling" [(with-v (str "1" (times 65 "0") "M")) :a-decimal-with-too-many-zeros 1]
+               "a number too long" [(with-v (times 301 "7")) :a-number-too-long 1]
+               "a ratio" [(with-v "1/2") :a-ratio 1]
+               "half of a surrogate pair" [(with-v "\"\\ud834\"") :an-unpaired-surrogate 1]
+               "an instant, which the wire does not write" [(with-v "#inst \"2026-12-17\"") :a-form-the-wire-does-not-write 1]
+               "a map left open" ["{:version 1" :not-edn nil]
+               "a number short enough in base 16 and too long once it is written in base 10" [(with-v (str "0x" (times 296 "f"))) :a-number-too-long 1]}
           seen (update-vals bad (fn [[text _]] {:fresh (sending nil [(str good "\n" text) good good])
                                                 :held (first (sending a-journal [(str good "\n" text)]))}))]
-      (check (str "A file of acts that no journal and no frame could hold is not sent, and its journal is not touched: none is made, and one that is there stays as it was. So the file, mended, is sent, and sent again under the same picks. Such a file has, after an act that is whole, one with " (str/join ", " (keys bad)) ".")
-             (every? (fn [[named [_ why]]]
+      (check (str "A file of acts that no journal and no frame could hold is not sent, and its journal is not touched: none is made, and one that is there stays as it was; the result names the act, where the file reads. So the file, mended, is sent, and sent again under the same picks. Such a file has, after an act that is whole, one with " (str/join ", " (keys bad)) ".")
+             (every? (fn [[named [_ why at]]]
                        (let [{[first-time mended again] :fresh held :held} (get seen named)]
-                         (and (= [:run-the-command why nil 0] (told first-time) (told held))
+                         (and (= [:run-the-command why at 0] (told first-time) (told held))
                               (nil? (:journal first-time))
                               (= a-journal (:journal held))
                               (= [{:answer :accepted :taken-as 1}] (mapv :answer (:results (:result mended))) (mapv :answer (:results (:result again))))
@@ -550,6 +551,57 @@
       (check "A file that holds no act is not sent, and the picks that its journal keeps stay: a file that is empty, one of blank space, one of a comment and one whose act is thrown away by a `#_`."
              (every? (fn [got] (and (= [:run-the-command :no-acts nil 0] (told got)) (= a-journal (:journal got)))) seen)
              (mapv (juxt told :journal) seen)))))
+
+;; -------------------------------------------- a file typed by hand, as sent
+
+(defn- told
+  [{:keys [result said]}]
+  [(:could-not result) (:why result) (:at result) said])
+
+(defn- head
+  "The text of an act as a person types one, with one row whose value is
+  the text `v`."
+  [v]
+  (str "{:version 1 :lane #uuid \"" a-lane "\" :place [:part #uuid \"" a-lane "\"] "
+       ":stands-on [#uuid \"00000000-0000-4000-8000-000000000100\"] :facts [{:e :shelf :k :slot :v " v "}]}"))
+
+(defn- typed-file-checks
+  "RC1b, the second and the fourth break: a file that a person typed is no
+  frame, and what the journal keeps and what is sent is the act as she
+  typed it, told apart from another as the store tells it."
+  []
+  (let [changed {"a keyword whose namespace a `#:` takes away, `#:a{:_/a/b 1}`" "#:a{:_/a/b 1}"
+                 "a symbol nil that a `#:` makes, `#:a{_/nil 1}`" "#:a{_/nil 1}"
+                 "a symbol true, `#:a{_/true 1}`" "#:a{_/true 1}"
+                 "a symbol -1, `#:a{_/-1 1}`" "#:a{_/-1 1}"
+                 "a symbol -1.5M, `#:a{_/-1.5M 1}`" "#:a{_/-1.5M 1}"}
+        seen (update-vals changed (fn [v] (sending nil [(str (head 0) "\n" (head v)) (str (head 0) "\n" (head v))])))]
+    (check (str "What the journal keeps, read back, is what was read from the file, or nothing is written and nothing is sent: a file whose second act holds " (str/join "; " (keys changed)) ", each of which EDN reads as a value that is written as another, is not sent, twice, its journal is not made, and the result names the act. On C1b's code each was sent as the other value, and sent again under a new pick: two acts taken.")
+           (every? (fn [[first-time again]]
+                     (and (= [:run-the-command :changes-when-written 1 0] (told first-time) (told again))
+                          (nil? (:journal first-time)) (nil? (:journal again))))
+                   (vals seen))
+           (update-vals seen (fn [runs] (mapv (fn [r] [(told r) (some-> (:result r) :results (->> (mapv :answer)))]) runs)))))
+  (let [freely (sending nil [(str "#_" (head 9) "\n" (str/replace (head 1) "{:e :shelf :k :slot :v 1}" "#:softland{:e :shelf :k :slot :v 1}")
+                                  " ; a note\n" (head 2))])
+        [_ kept] (frame/read-one (or (:journal (first freely)) ""))]
+    (check "A file that a person typed is read more freely than a frame, and sent as the wire writes it: an act after a `#_`, which is thrown away, a row typed in a map whose keys share a namespace, and a comment. Two acts are sent, and the journal holds each as it was read."
+           (and (= [nil nil nil 1] (told (first freely)))
+                (= [{:answer :accepted :taken-as 1} {:answer :accepted :taken-as 2}] (mapv :answer (:results (:result (first freely)))))
+                (= [{:softland/e :shelf :softland/k :slot :softland/v 1} {:e :shelf :k :slot :v 2}]
+                   (mapv (comp first :facts :act) (:sent kept))))
+           [(told (first freely)) kept]))
+  (let [runs (sending nil [(head "1") (head "1N") (head "1N")])
+        journal (fn [acts] (command 'journal-of :person.asha nil acts (fn [] (UUID/randomUUID))))
+        kept (journal [{:v 1} {:v [1 2]}])
+        edited (command 'journal-of :person.asha (:sent kept) [{:v 1N} {:v '(1 2)}] (fn [] (UUID/randomUUID)))
+        same (command 'journal-of :person.asha (:sent kept) [{:v 1} {:v [1 2]}] (fn [] (UUID/randomUUID)))]
+    (check "The journal tells two acts apart as the store does, by the text of which the door takes its digest, and not by Clojure's equality: an act edited from `1` to `1N` is another act, gets a new pick and is taken, where C1b's journal sent it under the old pick and the store said `:not-mine`; sent again after a crash, it is the same act and gets its first answer. `[1 2]` and `(1 2)` are two acts too; the same acts keep their picks."
+           (and (= [{:answer :accepted :taken-as 1} {:answer :accepted :taken-as 2} {:answer :accepted :taken-as 2}]
+                   (mapv (comp :answer first :results :result) runs))
+                (not-any? (set (:picks kept)) (:picks edited))
+                (= (:picks kept) (:picks same)))
+           [(mapv (comp :answer first :results :result) runs) (:picks kept) (:picks edited)])))
 
 (defn- kept-on-disk-checks []
   (let [[write names] (map (partial ns-resolve 'softland.command.main) ['write-through! 'hold-names!])
@@ -789,6 +841,7 @@
   (journal-checks)
   (crash-checks)
   (not-sent-checks)
+  (typed-file-checks)
   (kept-on-disk-checks)
   (write-checks)
   (before-checks)

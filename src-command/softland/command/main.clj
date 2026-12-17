@@ -101,14 +101,17 @@
   `:find-a-permission` names
   the lane in which no permission that this program holds allows the act,
   under `:lane`, and what it holds there, under `:held`."
-  (:require [clojure.java.io :as io]
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [softland.command.client :as client]
             [softland.store.act :as act]
+            [softland.store.door.digest :as digest]
+            [softland.store.door.text :as text]
             [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame])
-  (:import [java.io File IOException]
+  (:import [java.io File IOException PushbackReader StringReader]
            [java.nio ByteBuffer]
            [java.nio.channels FileChannel]
            [java.nio.charset StandardCharsets]
@@ -533,13 +536,36 @@
 
               :else got)))))))
 
+(defn- same-thing?
+  "Whether two things are one: equal as Clojure says, and of one text as the
+  door writes it (`softland.store.door.text`). Clojure's equality alone
+  holds `1` and `1N`, and `[1 2]` and `(1 2)`, to be one, which the door
+  digests as two; the door's text alone holds a keyword `:a/b` and one whose
+  name is `a/b` with no namespace to be one, which Clojure tells apart."
+  [a b]
+  (and (= a b) (= (text/text a) (text/text b))))
+
+(defn- act-key
+  "What tells one act of a file from another, as the store tells them: law
+  54's digest of the act as the file holds it, which is the text the door
+  takes its digest of, without the door's stamps and a signature
+  (`softland.store.door.digest/hex-of`). The who and the pick that the
+  command line adds to it are the same for both of two acts that one entry
+  could serve."
+  [act]
+  (digest/hex-of act))
+
 (defn- journal-of
   "A pick belongs to its act and not to the act's place in the file: an act
   takes the pick of a kept entry of the same who and the same act that no
   act before it took in this run, so two equal acts of one file are two
-  acts. An act of the file that holds its own `:pick`, which must be a UUID
-  (`acts-of-file`), keeps it. Entries of another who stay as they were. Gives {:picks, in the file's order, :sent,
-  the entries to keep}.
+  acts. Two acts are the same when the store would take them as one: of one
+  digest (`act-key`), so an act edited from `1` to `1N` is another act and
+  gets a pick of its own (RC1b, the fourth break). The entry that an act
+  takes holds the act as this file holds it. An act of the file that holds
+  its own `:pick`, which must be a UUID (`acts-of-file`), keeps it. Entries
+  of another who stay as they were. Gives {:picks, in the file's order,
+  :sent, the entries to keep}.
 
   The door makes an act's id from who, lane and pick, so the same pick is
   the same act. No session is part of it, since an act names none: a
@@ -548,11 +574,14 @@
   the store takes no act twice, and the answers are the first."
   [who entries acts make-pick]
   (let [mine (first (reduce (fn [[sent free] act]
-                              (let [[entry & others] (get free [who act])]
-                                [(conj sent (or entry {:who who :act act
-                                                       :pick (if (contains? act :pick) (:pick act) (make-pick))}))
-                                 (assoc free [who act] others)]))
-                            [[] (group-by (juxt :who :act) entries)]
+                              (let [k [who (act-key act)]
+                                    [entry & others] (get free k)]
+                                [(conj sent {:who who :act act
+                                             :pick (cond entry (:pick entry)
+                                                         (contains? act :pick) (:pick act)
+                                                         :else (make-pick))})
+                                 (assoc free k others)]))
+                            [[] (group-by (juxt :who (comp act-key :act)) entries)]
                             acts))
         others (filterv (fn [entry] (not= who (:who entry))) entries)]
     {:picks (mapv :pick mine) :sent (into others mine)}))
@@ -570,24 +599,63 @@
   (cond-> {:could-not :run-the-command :why why :said said}
     (some? at) (assoc :at at)))
 
+(defn- forms-typed
+  "Every form of a text that a person typed: [:ok forms] or [:no :not-edn].
+  Read by `clojure.edn` with its own tags, and so more freely than a frame
+  (`softland.wire.frame`): a `#_`, a map whose keys share a namespace and a
+  comment are hers to type. A file is hers and on her own disk, so what the
+  reader costs is hers too. No code is evaluated."
+  [^String text]
+  (try
+    (let [reader (PushbackReader. (StringReader. text))
+          end (Object.)]
+      (loop [forms []]
+        (let [form (edn/read {:eof end} reader)]
+          (if (identical? end form) [:ok forms] (recur (conj forms form))))))
+    (catch Throwable _ [:no :not-edn])))
+
+(defn- as-the-wire-reads
+  "The form as the wire carries it: written as the wire writes it, and read
+  back under the rules of a frame. [:ok form], the form read back, which is
+  the same thing (`same-thing?`); [:no why], why being one of
+  `softland.wire.frame/faults` for a form that no frame could carry, or
+  `:changes-when-written` for one that is read back as another thing
+  (RC1b, the second break: `#:a{_/nil 1}` is read as a map whose key is the
+  symbol `nil`, which is written `{nil 1}`, and read back with the key nil)."
+  [form]
+  (let [[outcome back] (frame/read-one (frame/write form))]
+    (cond
+      (= :no outcome) [:no back]
+      (same-thing? form back) [:ok back]
+      :else [:no :changes-when-written])))
+
 (defn- acts-of-file
   "The acts that a file holds: [:ok acts], one or more, each a map, whose
-  `:pick` is a UUID when it names one; or [:no result]. The file is read as
-  the wire reads a frame (`softland.wire.frame/read-each`), so an act that
-  no frame could carry is found here."
+  `:pick` is a UUID when it names one, each as the wire reads it; or [:no
+  result]. A file that a person typed is no frame: it is read more freely
+  (`forms-typed`), and then each act is written as the wire writes it and
+  held to a frame's rules, and is the same thing read back
+  (`as-the-wire-reads`), or nothing is sent and the result gives the act's
+  place in the file."
   [^File file]
-  (let [[outcome got] (frame/read-each (slurp file))
+  (let [[outcome got] (forms-typed (slurp file))
         at-fault (fn [bad?] (first (keep-indexed (fn [i act] (when (bad? act) i)) got)))
         said (fn [text] (str text ": " (.getPath file)))]
     (if (= :no outcome)
       [:no (not-sent got nil (said "The file of acts could not be read"))]
       (let [no-map (at-fault (complement map?))
+            carried (when-not no-map (mapv as-the-wire-reads got))
+            not-carried (first (keep-indexed (fn [i [outcome why]] (when (= :no outcome) [i why])) carried))
             no-pick (at-fault (fn [act] (and (map? act) (contains? act :pick) (not (uuid? (:pick act))))))]
         (cond
           (empty? got) [:no (not-sent :no-acts nil (said "The file holds no act"))]
           no-map [:no (not-sent :not-a-plain-map no-map (said "A thing in the file is no act, which is a map"))]
+          not-carried (let [[i why] not-carried]
+                        [:no (not-sent why i (said (if (= :changes-when-written why)
+                                                     "An act of the file is another thing once it is written as the wire writes it"
+                                                     "An act of the file is one that no frame could carry")))])
           no-pick [:no (not-sent :pick-is-no-uuid no-pick (said "An act of the file names a :pick that is no UUID"))]
-          :else [:ok got])))))
+          :else [:ok (mapv second carried)])))))
 
 (defn- sent-before
   "What a journal holds: [:ok entries], none when there is no such file; or
@@ -605,18 +673,23 @@
 
 (defn- keep-sent!
   "Keeps the entries in the journal, when they are not what it holds. Nil,
-  or a result with nothing written when the journal would not read once it
-  is written: a whole number that the file holds in base 16 can be one whose
-  digits in base 10 are too many to read."
+  or a result with nothing written when the journal, written and read back,
+  is not what it was to keep (`same-thing?`): a whole number that the file
+  holds in base 16 can be one whose digits in base 10 are too many to read,
+  and a value can be read back as another (RC1b, the second break). Each
+  act is held to this before (`acts-of-file`); this holds the journal whole."
   [^File journal held sent]
   (let [[outcome got] (frame/read-one (frame/write {:sent sent}))]
     (cond
       (= :no outcome) (not-sent got nil "An act of the file does not read once it is written")
-      (not= sent held) (keep! journal {:sent sent}))))
+      (not (same-thing? {:sent sent} got)) (not-sent :changes-when-written nil "The journal is another thing once it is written")
+      (not (same-thing? sent held)) (keep! journal {:sent sent}))))
 
 (defn- send-file!
   "The file holds EDN maps, one after another; each is an act without its
-  `:who`, which is this program's, or its run's with `--run`. The pick of
+  `:who`, which is this program's, or its run's with `--run`. The file is
+  hers and no frame: it is read more freely, and each act is sent as the
+  wire writes it, the same thing (`acts-of-file`). The pick of
   each act is kept in
   `<file>.sent.edn`, with the act and who sent it, before anything is sent,
   so a run that was cut off sends the same acts again under the same picks,
