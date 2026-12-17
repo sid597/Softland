@@ -91,7 +91,37 @@ Sid's machine):
 | An agent's id is made as law 60 says | C1, RC1 9 | 1 |
 | The rest of the callers' second part as `R5/C-callers.md` has it: `setup`, `serve`, the sign-in, `run end` | the build itself | 5 |
 
-Still to be sorted by the same tests when they report: `RH4a`, `RD1`.
+In the callers, on a cluster (`R5/C2b-callers-on-a-cluster.md`, on
+Sid's machine):
+
+| What | From | Test |
+|---|---|---|
+| The callers' proofs on a cluster do not load against the store, so part C2's sentences 5 and 7 have not run | C2a, owed | 5 |
+
+On the deploy, one session (`R5/D1m-deploy-mend-act-1.md`), from `RD1`
+(`R5/reviews/rd1/RD1-report.md` on `cloud/rd1`), sorted on the evening
+of 17 December (the last section says by whom):
+
+| What | From | Test |
+|---|---|---|
+| `bin/store-node`, given a second root, acts on whichever cluster holds this machine's ports: `up` joins it and `destroy` destroys its module. Steps 5, 9 and 11 start a second root beside the live one | RD1 1 | 2, 5 |
+| A copy of the depots holds no list of what it should hold. One that was cut off, lacks its first file or a partition, mixes two stores, or is not at the folder named, is put back with no word | RD1 2 | 2 |
+| The copy holds up to 20,000 things of each of 32 partitions in memory at once, so it cannot be taken or put back once acts are large | RD1 3 | 2 |
+| `put-back` writes the base's depot before it looks at the lanes', and ends before the gates have judged what it put back | RD1 5 | 2 for the first; 5 for the second, as a check the step ends on |
+| The worker's options name no stack size, where `act.clj` says the deepest act the door lets in needs one | RD1 8 | 2 |
+| The steps do not run on a new machine: the limit on open files, tools that are not installed, the Rama zip not copied, a command with a placeholder where its class path goes | RD1 4 | 5 |
+
+On the rehearsal's second half (`D2`, no prompt yet; it waits on `C2b`,
+`D1m` and Sid's merges):
+
+| What | From | Test |
+|---|---|---|
+| Store, Auth and the runtime together under an update were never measured, and 16 GB with no swap is not shown to hold. The size of the machine is Sid's | RD1 7 | 5 |
+| Auth's module has no memory setting of its own | RD1 8 | 2 |
+| One act at each of the door's ceilings through a real node, the deepest on a task's own thread | H4m, owed | 1, 2 |
+
+Nothing of `RH4a` meets a test: its eight findings are in the list
+below.
 
 ## After act 1
 
@@ -100,7 +130,7 @@ unless its row says otherwise. None changes a kept act.
 
 | What | From | Due |
 |---|---|---|
-| A level-0 end reads up to 256 chains of lends and can be refused | RH2 2 | before the second person |
+| A level-0 end reads up to 256 chains of lends and can be refused. Since the chain's ceiling is 16 again, 256 chains of 11 refuse it today | RH2 2, RH4a 1 | before the second person |
 | One act with 1,024 permissions takes over 3 s | RH2 3 | before the second person |
 | More than 256 fallen lends stay counted against a person | RH2 5 | before the second person |
 | One slow lane starves the other waiting lanes; a waiting act is read again each look | RH2 6, 13 | before the second person |
@@ -126,6 +156,23 @@ unless its row says otherwise. None changes a kept act.
 | Gaps in the callers' proofs | RC1b 7 | with the callers' next mend |
 | A set or a map whose members share one hash costs the reader the square of their count | C1b | before the second person |
 | A thing of a wrong form holds no act id, where the Lean holds one | RH1 9 | accepted for act 1 on 17 December; the Lean's next edition |
+| An act with thousands of seats, unsigned and from someone with no standing, costs the base's task up to 8,192 reads before it is refused; the end of any key reads every owner's keys | RH4a 2 | before the second person |
+| A cover of one exact act that gives no write is used up by a write that stands beside it; a right narrowed to nothing keeps its old cover | RH4a 3 | before the second person |
+| A voice is taken as given from the first of her ownerships that the act names, seated or not | RH4a 4 | before the second person; until then her act names the seated one alone |
+| The harness, under a rule of the store alone: a wrong refusal word or a judge that throws passes; one rule's check takes every refusal of the code for its own, and fails on another seed with the store right; a row beside another right is left out too widely, and a voice that names no source is not left out | RH4a 4 to 7 | with the harness's next mend, before the second rules edition |
+| The drawn histories and the pin of edition 1 do not reach the base's key rule or a chain longer than 8 | RH4a 8 | before the judge's code is next changed after act 1 |
+| The verdict's own writes count against the act's ceiling of reads | H4m, the other half of RH2 1 | before the second person |
+| `store-node`: an update can be reported done when it did not run; `stop` waits its whole time when the log was rotated; a backup whose copy fails leaves the node down; the memory setting is checked by its name, not its number | RD1 6 | before the second person |
+| A second run started with another number of tasks than the store's sends acts to the wrong tasks | RD1 9 | before the first second run on the real node; the steps say so from `D1m` on |
+| The rehearsal's report gives numbers that its logs do not hold, and counts one worker too many | RD1 10 | with `D2`'s report; the steps' own numbers are corrected in `D1m` |
+| `node-hand hold` holds the tables to the cluster's own depots and to nothing outside; `node-hand ahead` cannot fail; smaller faults of `store-node` and of the copy | RD1 11 | before the second person |
+| Nothing starts the node again after the machine restarts | RD1 4 | before the second person |
+| The callers do not pace the making of lanes against the base's policy | C2a | before the second person |
+| No flow lends an agent the right to make lanes, so an agent's `lane new` is refused | C2a | before an agent is to make a lane; Sid's to turn if that is on act 1's road |
+| `seam/ownership-of` gives her ownership from birth, not the one that lives | C2a | before an ownership is replaced |
+| The Node command line passes a frame as it was typed, so a `#:` typed there is refused by the wire | C2a | before that program is given to anyone |
+| A `BigInteger` that fits a long is read back as a long | C2a | before a caller written in Java sends a number |
+| Those of the callers' cluster proofs that hold only what is in this list | `C2b` names them | with the callers' next mend |
 
 ## What this moves, of what Sid had already said
 
@@ -145,3 +192,48 @@ The cut changes when these are built, not whether. Each is his to turn.
   under 32,768 is forced by Rama's writer. The number itself is his:
   two sessions have put 1,024 to him and he has not typed it. `H4m`
   builds 1,024 as one named number and says so first.
+
+## The evening of 17 December: four reports sorted
+
+Sid pasted the last replies of `H4m`, `C2a`, `RH4a` and `RD1` into a
+session (Fable) with no word of his own. That session sorted them by
+the five tests and wrote the rows marked `RH4a`, `RD1`, `H4m` and `C2a`
+above. The sort is the session's, and each row is his to turn.
+
+- **`RH4a`** (Gemini; `cloud/RH4a`, `7c027621`) gave "merge after named
+  changes" and eight breaks, two of them marked P0. None meets a test.
+  Breaks 1 and 2 need hundreds of lends or a sender other than Sid.
+  Breaks 3 and 4 are rules of the judge, which a rules edition
+  replaces; neither needs a change to the act's form, since law 59 has
+  an act name what it stands on and leaves which right to use to her.
+  Breaks 5 to 8 are gaps in the harness and the pin. The two rules that
+  `H4a` added held against its attacks.
+- **`RD1`** (Gemini; `cloud/rd1`, `25a256dc`) gave "deploy after named
+  changes" and eleven findings. Two were read again in the code by the
+  sorting session and stand: `store-node`'s `destroy` never asks whose
+  conductor it speaks to, and `put-back` of a folder that is not there
+  appends nothing and ends well. One row was pulled forward on
+  judgement: `RD1` 3 is a copy that fails aloud, not a loss, but the
+  loop it sits in is rewritten for `RD1` 2, and with one node the copy
+  is the store's only second copy.
+- **`H4m`** (`claude/sweet-newton-ai4ieo`, `03a31dad`) built the five
+  rows of the store. By "Where the reviews end" it gets no review of
+  its own. What it left owed was run on Sid's machine by the sorting
+  session, from a copy of `03a31dad`, and all of it passed: the eleven
+  pure proofs (`door-proof` 49 of 49, its 250 ms among them); the
+  reviews' cases, whose output is line for line the one the build kept
+  as green; the harness against the Lean (sentence 15, 724 histories,
+  and both rules of the store alone); and behind the cluster lock
+  `gates-proof` (14 sentences, the new one on `:ways` among them),
+  `second-run-proof`, `weight-proof` (sentence 20) and
+  `read-path-proof`. Outputs and the script:
+  `/mnt/data/projects/research/softland/path2-module/h4m-check/`.
+  Still owed, and `D2`'s: one act at each of the door's ceilings
+  through a real node.
+- **`C2a`** (`cloud/c2a-callers-act-1`, `ca21bf99`) built the callers'
+  rows as far as Clojure alone goes. Its review is the one this page
+  names: `R5/RC2a-review-C2a.md`.
+
+What is left before act 1, in order: `RC2a` (cloud) beside `D1m` and
+`C2b` (Sid's machine); what `RC2a` finds that meets a test, mended
+once; `D2`; the attack on the outer boundary and its mend; act 1.
