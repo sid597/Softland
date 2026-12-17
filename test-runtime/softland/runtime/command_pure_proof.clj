@@ -1,8 +1,11 @@
 (ns softland.runtime.command-pure-proof
   "The proof of the command line's parts that need no runtime: how each
   command is typed, which plain arguments and flags it takes, under which
-  pick an act of a file is sent, and that a file sent again after a crash of
-  the command line gets its first answers, what an act stands on when
+  pick an act of a file is sent, that a file sent again after a crash of
+  the command line gets its first answers, which files and which journals
+  are not sent and stay as they were, that the disk holds a kept file
+  before it takes the old one's name, the row that a retract writes, what
+  an act stands on when
   nothing is named, that no caller writes or reads an act id of the form
   before, the exit status of a result, and what the
   library posts while a program waits to be signed in. One command, from
@@ -17,9 +20,9 @@
   every body that is posted to it.
 
   State. A port of this machine's loopback address, for the stand-in, until
-  the check of the sign-in is done; and a directory of the system's
-  temporary files, with a file of acts and its journal, which the process
-  removes when it ends."
+  the check of the sign-in is done; and directories of the system's
+  temporary files, each with a file of acts and its journal, which the
+  process removes when it ends."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [softland.command.client :as client]
@@ -367,11 +370,6 @@
                   (= #{her agent} (set (map :who (:sent as-agent))))
                   (= picks (:picks her-again)))
              [as-agent her-again]))
-    (let [earlier {:uuids picks :session (UUID/randomUUID)}
-          got (journal her (:sent earlier) acts)]
-      (check "A journal in the earlier form, `{:uuids [...] :session s}`, holds no entry under `:sent`, so nothing of it is matched: each act gets a new pick."
-             (and (whole? got 3) (empty? (filter (set picks) (:picks got))))
-             got))
     (let [own (UUID/randomUUID)
           got (journal her nil [(assoc (act 0) :pick own) (act 1)])
           again (journal her (:sent got) [(assoc (act 0) :pick own) (act 1)])]
@@ -428,8 +426,9 @@
     (.deleteOnExit dir)
     (.deleteOnExit path)
     (.deleteOnExit journal)
-    (spit path (str/join "\n" (map (fn [n] (pr-str (acts/rows {:lane lane :stands-on [(UUID/fromString (format "00000000-0000-4000-8000-%012x" (+ 0x100 n)))]
-                                                                 :facts [{:e :shelf :k (keyword (str "slot-" n)) :v n}]})))
+    (spit path (str/join "\n" (map (fn [n] (pr-str (dissoc (acts/rows {:lane lane :stands-on [(UUID/fromString (format "00000000-0000-4000-8000-%012x" (+ 0x100 n)))]
+                                                                         :facts [{:e :shelf :k (keyword (str "slot-" n)) :v n}]})
+                                                              :who :pick)))
                                     (range 3))))
     (with-redefs [client/say (a-store log crash)]
       (try (command 'send-file! nil hello {} (.getPath path)) (catch RuntimeException _ :ended)))
@@ -448,6 +447,153 @@
                 (= first-answers (mapv :answer (:results before)))
                 (= 3 (:taken before)))
            [after before])))
+
+;; --------------------------------- a file that is not sent, and its journal
+
+(def ^:private a-lane
+  (UUID/fromString "00000000-0000-4000-8000-000000000017"))
+
+(defn- an-act-of-a-file
+  "An act as a file holds one, with no who and no pick, and one row with the
+  value `v`."
+  [v]
+  (dissoc (acts/rows {:lane a-lane :stands-on [(UUID/fromString "00000000-0000-4000-8000-000000000100")]
+                      :facts [{:e :shelf :k :slot :v v}]})
+          :who :pick))
+
+(defn- sending
+  "Sends files of acts, one after another under one name, by the command
+  line's `send` (`send-file!`) through `a-store`. `journal` is the text of
+  the journal that is there before, or nil. Gives, for each of `texts`,
+  {:result :said :journal}: what the command gave, how many words it said
+  to the runtime, and the journal's text after, nil when there is none."
+  [journal texts]
+  (let [dir (.toFile (java.nio.file.Files/createTempDirectory "softland-send" (make-array java.nio.file.attribute.FileAttribute 0)))
+        path (io/file dir "acts.edn")
+        kept (io/file dir "acts.edn.sent.edn")
+        hello {:who :agent.00000000-0000-4000-8000-000000000018 :root (UUID/randomUUID) :session (UUID/randomUUID) :own-lane a-lane}
+        store (a-store (atom {}) nil)
+        said (atom 0)]
+    (doseq [^java.io.File file [dir path kept (io/file dir "acts.edn.sent.edn.lock")]] (.deleteOnExit file))
+    (when journal (spit kept journal))
+    (mapv (fn [text]
+            (reset! said 0)
+            (spit path text)
+            (let [result (with-redefs [client/say (fn [connection word] (swap! said inc) (store connection word))]
+                           (try (command 'send-file! nil hello {} (.getPath path))
+                                (catch Throwable t {:threw (.getName (class t))})))]
+              {:result result :said @said :journal (when (.isFile kept) (slurp kept))}))
+          texts)))
+
+(defn- not-sent-checks []
+  (let [good (pr-str (an-act-of-a-file 1))
+        with-v (fn [written] (str/replace (pr-str (an-act-of-a-file :here)) ":here" written))
+        times (fn [n piece] (apply str (repeat n piece)))
+        pick (UUID/randomUUID)
+        entry {:who :agent.00000000-0000-4000-8000-000000000018 :act (an-act-of-a-file 0) :pick pick}
+        of-another (assoc entry :who :agent.00000000-0000-4000-8000-000000000019)
+        a-journal (str (frame/write {:sent [entry of-another]}) "\n")
+        told (fn [{:keys [result said]}] [(:could-not result) (:why result) (:at result) said])]
+    (let [journals {"one of the form before, `{:uuids [...] :session s}`" (pr-str {:uuids [pick] :session (UUID/randomUUID)})
+                    "entries with a UUID in place of a pick" (pr-str {:sent [(-> entry (dissoc :pick) (assoc :uuid pick))]})
+                    "a pick that is no UUID" (pr-str {:sent [(assoc entry :pick "one")]})
+                    "one entry of two that is none" (pr-str {:sent [entry 7]})
+                    "an entry with no act" (pr-str {:sent [(dissoc entry :act)]})
+                    "an entry that says no who" (pr-str {:sent [(dissoc entry :who)]})
+                    "nothing under `:sent`" (pr-str {:sent nil})
+                    "a map in place of the entries" (pr-str {:sent {}})
+                    "a map without `:sent`" "{}"
+                    "a thing that is no map" "[1 2]"
+                    "a text that is no EDN" "{:sent [{:who"
+                    "an empty file" ""}
+          seen (update-vals journals (fn [journal] (first (sending journal [good]))))]
+      (check (str "A journal that is on disk and does not hold, whole, who sent each act, the act and its pick is not written over: nothing is sent, the result says that the journal could not be read, and the file holds what it held. Such is " (str/join ", " (keys journals)) ".")
+             (every? (fn [[named journal]]
+                       (let [got (get seen named)]
+                         (and (= [:run-the-command :journal-does-not-read nil 0] (told got))
+                              (str/starts-with? (str (:said (:result got))) "The journal could not be read")
+                              (= journal (:journal got)))))
+                     journals)
+             (update-vals seen (juxt told :journal))))
+    (let [bad {"a decimal with more zeros than the door's ceiling" [(with-v (str "1" (times 65 "0") "M")) :a-decimal-with-too-many-zeros]
+               "a number too long" [(with-v (times 301 "7")) :a-number-too-long]
+               "a ratio" [(with-v "1/2") :a-ratio]
+               "half of a surrogate pair" [(with-v "\"\\ud834\"") :an-unpaired-surrogate]
+               "a map left open" ["{:version 1" :not-edn]
+               "a number short enough in base 16 and too long once it is written in base 10" [(with-v (str "0x" (times 296 "f"))) :a-number-too-long]}
+          seen (update-vals bad (fn [[text _]] {:fresh (sending nil [(str good "\n" text) good good])
+                                                :held (first (sending a-journal [(str good "\n" text)]))}))]
+      (check (str "A file of acts that no journal and no frame could hold is not sent, and its journal is not touched: none is made, and one that is there stays as it was. So the file, mended, is sent, and sent again under the same picks. Such a file has, after an act that is whole, one with " (str/join ", " (keys bad)) ".")
+             (every? (fn [[named [_ why]]]
+                       (let [{[first-time mended again] :fresh held :held} (get seen named)]
+                         (and (= [:run-the-command why nil 0] (told first-time) (told held))
+                              (nil? (:journal first-time))
+                              (= a-journal (:journal held))
+                              (= [{:answer :accepted :taken-as 1}] (mapv :answer (:results (:result mended))) (mapv :answer (:results (:result again))))
+                              (= (:journal mended) (:journal again)))))
+                     bad)
+             (update-vals seen (fn [{:keys [fresh held]}] [(mapv told fresh) (told held)]))))
+    (let [one (an-act-of-a-file 1)
+          picks ["one" nil 7 :a-pick (str pick)]
+          no-maps ["7" "[1]" ":a" "\"an act\"" "nil" "#{}"]
+          with-picks (mapv (fn [p] (first (sending a-journal [(str good "\n" (pr-str (assoc one :pick p)))]))) picks)
+          with-no-maps (mapv (fn [text] (first (sending a-journal [(str good " " good " " text)]))) no-maps)
+          own (first (sending nil [(str good "\n" (pr-str (assoc one :pick pick)))]))]
+      (check "An act of a file that names a `:pick` that is no UUID, nil and a UUID's text among them, is not given another in its place: nothing is sent, the journal stays as it was, and the result gives the act's place in the file. A thing in the file that is no map gets the same. An act that names a UUID is sent under it."
+             (and (every? (fn [got] (and (= [:run-the-command :pick-is-no-uuid 1 0] (told got)) (= a-journal (:journal got)))) with-picks)
+                  (every? (fn [got] (and (= [:run-the-command :not-a-plain-map 2 0] (told got)) (= a-journal (:journal got)))) with-no-maps)
+                  (= 1 (:said own))
+                  (= pick (:pick (second (:sent (second (frame/read-one (:journal own))))))))
+             [(mapv told with-picks) (mapv told with-no-maps) own]))
+    (let [texts ["" " \n" "; nothing yet\n" "#_{:version 1}"]
+          seen (mapv (fn [text] (first (sending a-journal [text]))) texts)]
+      (check "A file that holds no act is not sent, and the picks that its journal keeps stay: a file that is empty, one of blank space, one of a comment and one whose act is thrown away by a `#_`."
+             (every? (fn [got] (and (= [:run-the-command :no-acts nil 0] (told got)) (= a-journal (:journal got)))) seen)
+             (mapv (juxt told :journal) seen)))))
+
+(defn- kept-on-disk-checks []
+  (let [[write names] (map (partial ns-resolve 'softland.command.main) ['write-through! 'hold-names!])
+        dir (.toFile (java.nio.file.Files/createTempDirectory "softland-keep" (make-array java.nio.file.attribute.FileAttribute 0)))
+        target (io/file dir "kept.edn")
+        calls (atom [])
+        before (str (frame/write {:n 1}) "\n")
+        after (str (frame/write {:n 2}) "\n")
+        noting (fn [named f]
+                 (fn [^java.nio.file.Path path & more]
+                   (let [gave (apply f path more)]
+                     (swap! calls conj {:named named :path (.toFile path) :target (slurp target)
+                                        :holds (when (.isFile (.toFile path)) (slurp (.toFile path)))})
+                     gave)))]
+    (.deleteOnExit dir)
+    (.deleteOnExit target)
+    (spit target before)
+    (when (and write names)
+      (with-redefs-fn {write (noting :write-through @write) names (noting :hold-names @names)}
+        (fn [] (command 'keep! target {:n 2}))))
+    (let [[written held] @calls]
+      (check "A file that the command line keeps is on the disk before it takes the name of the one that was there, and its name is on the disk before the command goes on: the bytes are forced while the new file has a name of its own and the old one is whole, then it is moved, then the directory is forced. A directory that cannot be opened as a file is passed over."
+             (and (= [:write-through :hold-names] (mapv :named @calls))
+                  (= [before after] [(:target written) (:holds written)])
+                  (not= target (:path written)) (= dir (.getParentFile ^java.io.File (:path written)))
+                  (= [after dir] [(:target held) (:path held)])
+                  (= [target] (vec (.listFiles dir)))
+                  (nil? (command 'hold-names! (.toPath (io/file dir "no-such-directory")))))
+             @calls))))
+
+;; ------------------------------------------------------ the row of a `write`
+
+(defn- write-checks []
+  (let [hello {:who (keyword (str "agent." (UUID/randomUUID))) :root (UUID/randomUUID) :session (UUID/randomUUID) :own-lane (UUID/randomUUID)}
+        stands-on (str (UUID/randomUUID))
+        sent (fn [typed] (let [{[word & others] :said} (on-a-stand-in-line hello (fn [_] {}) ["write" ":chair-7" ":colour" typed "--stands-on" stands-on])]
+                           (when (nil? others) (:act word))))
+        rows (fn [typed] (:facts (sent typed)))]
+    (check "`write e k nil` sends a retract that the store's form takes: a row that says `:is :hide` and holds no value, since a row says its state by a slot of its own (law 38). Any other value is sent as the row's value, `false`, an empty text and a map of nothing among them."
+           (and (= [{:e :chair-7 :k :colour :is :hide}] (rows "nil"))
+                (= [[{:e :chair-7 :k :colour :v :green}] [{:e :chair-7 :k :colour :v false}] [{:e :chair-7 :k :colour :v ""}] [{:e :chair-7 :k :colour :v {}}]]
+                   (mapv rows [":green" "false" "\"\"" "{}"]))
+                (every? (fn [typed] (contains? (act/parse (sent typed)) :ok)) ["nil" ":green" "false" "\"\"" "{}"]))
+           [(rows "nil") (act/parse (sent "nil"))])))
 
 ;; ------------------------------------------- no act id of the form before
 
@@ -642,6 +788,9 @@
   (read-checks)
   (journal-checks)
   (crash-checks)
+  (not-sent-checks)
+  (kept-on-disk-checks)
+  (write-checks)
   (before-checks)
   (permission-checks)
   (status-checks)

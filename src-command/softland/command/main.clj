@@ -95,21 +95,24 @@
   `:wrong-number-of-arguments`, `:argument-not-known`, `:flag-not-known`,
   `:flag-with-no-value`, `:flag-given-twice`, `:flags-not-together`,
   `:flag-not-given` or `:value-does-not-read`, with the argument or the
-  flag under `:at`. `:find-a-permission` names
+  flag under `:at`. `:run-the-command` says why under `:said`, and of a
+  file that `send` did not send also under `:why`, with the place of the act
+  in the file, from 0, under `:at` where one act is at fault.
+  `:find-a-permission` names
   the lane in which no permission that this program holds allows the act,
   under `:lane`, and what it holds there, under `:held`."
-  (:require [clojure.edn :as edn]
-            [clojure.java.io :as io]
+  (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [softland.command.client :as client]
             [softland.store.act :as act]
             [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame])
-  (:import [java.io File PushbackReader]
+  (:import [java.io File IOException]
+           [java.nio ByteBuffer]
            [java.nio.channels FileChannel]
            [java.nio.charset StandardCharsets]
-           [java.nio.file CopyOption Files OpenOption StandardCopyOption StandardOpenOption]
+           [java.nio.file CopyOption Files OpenOption Path StandardCopyOption StandardOpenOption]
            [java.nio.file.attribute FileAttribute PosixFilePermissions]
            [java.util UUID]))
 
@@ -146,9 +149,30 @@
                                    (PosixFilePermissions/fromString "rw-------"))])
        (catch Throwable _ (make-array FileAttribute 0))))
 
+(defn- write-through!
+  "Writes the bytes into a file that exists, and returns when the disk holds
+  them."
+  [^Path path ^bytes bytes]
+  (with-open [channel (FileChannel/open path (into-array OpenOption [StandardOpenOption/WRITE]))]
+    (let [buffer (ByteBuffer/wrap bytes)]
+      (while (.hasRemaining buffer) (.write channel buffer)))
+    (.force channel true)))
+
+(defn- hold-names!
+  "Returns when the disk holds the names in a directory, so that a file that
+  was moved into it is still there after the machine stops. Nothing on a
+  system that opens no directory as a file."
+  [^Path directory]
+  (try
+    (with-open [channel (FileChannel/open directory (into-array OpenOption [StandardOpenOption/READ]))]
+      (.force channel true))
+    (catch IOException _ nil)))
+
 (defn- keep!
   "The file is `rw-------` from birth: there is no window in which another
-  user reads it. It takes no lock: the caller holds the file
+  user reads it. When this returns, the disk holds it: a machine that stops
+  right after finds the file whole, and one that stops before finds the one
+  that was there. It takes no lock: the caller holds the file
   (`with-file-lock`), or goes through `update-kept!`."
   [^File file thing]
   (let [parent (or (.getParentFile (.getAbsoluteFile file)) (io/file "."))
@@ -157,13 +181,14 @@
         bytes (.getBytes (str (frame/write thing) "\n") StandardCharsets/UTF_8)
         tmp (Files/createTempFile (.toPath parent) ".softland-" ".tmp" (owner-only))]
     (try
-      (Files/write tmp bytes (make-array java.nio.file.OpenOption 0))
+      (write-through! tmp bytes)
       (try (Files/move tmp target
                        (into-array CopyOption [StandardCopyOption/REPLACE_EXISTING
                                                StandardCopyOption/ATOMIC_MOVE]))
            (catch Throwable _
              (Files/move tmp target
                          (into-array CopyOption [StandardCopyOption/REPLACE_EXISTING]))))
+      (hold-names! (.getParent target))
       (catch Throwable t
         (try (Files/deleteIfExists tmp) (catch Throwable _ nil))
         (throw t))))
@@ -512,8 +537,8 @@
   "A pick belongs to its act and not to the act's place in the file: an act
   takes the pick of a kept entry of the same who and the same act that no
   act before it took in this run, so two equal acts of one file are two
-  acts. An act of the file that holds its own `:pick` keeps it. Entries of
-  another who stay as they were. Gives {:picks, in the file's order, :sent,
+  acts. An act of the file that holds its own `:pick`, which must be a UUID
+  (`acts-of-file`), keeps it. Entries of another who stay as they were. Gives {:picks, in the file's order, :sent,
   the entries to keep}.
 
   The door makes an act's id from who, lane and pick, so the same pick is
@@ -525,8 +550,7 @@
   (let [mine (first (reduce (fn [[sent free] act]
                               (let [[entry & others] (get free [who act])]
                                 [(conj sent (or entry {:who who :act act
-                                                       :pick (let [own (get act :pick)]
-                                                               (if (uuid? own) own (make-pick)))}))
+                                                       :pick (if (contains? act :pick) (:pick act) (make-pick))}))
                                  (assoc free [who act] others)]))
                             [[] (group-by (juxt :who :act) entries)]
                             acts))
@@ -539,50 +563,94 @@
   [who acts picks]
   (mapv (fn [act pick] (assoc act :who who :pick pick)) acts picks))
 
+(defn- not-sent
+  "Why a file was not sent, with nothing sent and no journal written. `at`
+  is the place of the act in the file, from 0, or nil."
+  [why at said]
+  (cond-> {:could-not :run-the-command :why why :said said}
+    (some? at) (assoc :at at)))
+
+(defn- acts-of-file
+  "The acts that a file holds: [:ok acts], one or more, each a map, whose
+  `:pick` is a UUID when it names one; or [:no result]. The file is read as
+  the wire reads a frame (`softland.wire.frame/read-each`), so an act that
+  no frame could carry is found here."
+  [^File file]
+  (let [[outcome got] (frame/read-each (slurp file))
+        at-fault (fn [bad?] (first (keep-indexed (fn [i act] (when (bad? act) i)) got)))
+        said (fn [text] (str text ": " (.getPath file)))]
+    (if (= :no outcome)
+      [:no (not-sent got nil (said "The file of acts could not be read"))]
+      (let [no-map (at-fault (complement map?))
+            no-pick (at-fault (fn [act] (and (map? act) (contains? act :pick) (not (uuid? (:pick act))))))]
+        (cond
+          (empty? got) [:no (not-sent :no-acts nil (said "The file holds no act"))]
+          no-map [:no (not-sent :not-a-plain-map no-map (said "A thing in the file is no act, which is a map"))]
+          no-pick [:no (not-sent :pick-is-no-uuid no-pick (said "An act of the file names a :pick that is no UUID"))]
+          :else [:ok got])))))
+
+(defn- sent-before
+  "What a journal holds: [:ok entries], none when there is no such file; or
+  [:no result] for a file that is there and is not a journal of this form,
+  whole: not readable, empty, of another form, the one before among them,
+  whose entries held a UUID in place of a pick, or with an entry that does
+  not hold who sent the act, the act and its pick."
+  [^File journal]
+  (let [held (kept journal)
+        entry? (fn [e] (and (map? e) (contains? e :who) (map? (:act e)) (uuid? (:pick e))))]
+    (cond
+      (not (.exists journal)) [:ok []]
+      (and (sequential? (:sent held)) (every? entry? (:sent held))) [:ok (vec (:sent held))]
+      :else [:no (not-sent :journal-does-not-read nil (str "The journal could not be read: " (.getPath journal)))])))
+
+(defn- keep-sent!
+  "Keeps the entries in the journal, when they are not what it holds. Nil,
+  or a result with nothing written when the journal would not read once it
+  is written: a whole number that the file holds in base 16 can be one whose
+  digits in base 10 are too many to read."
+  [^File journal held sent]
+  (let [[outcome got] (frame/read-one (frame/write {:sent sent}))]
+    (cond
+      (= :no outcome) (not-sent got nil "An act of the file does not read once it is written")
+      (not= sent held) (keep! journal {:sent sent}))))
+
 (defn- send-file!
   "The file holds EDN maps, one after another; each is an act without its
   `:who`, which is this program's, or its run's with `--run`. The pick of
   each act is kept in
   `<file>.sent.edn`, with the act and who sent it, before anything is sent,
   so a run that was cut off sends the same acts again under the same picks,
-  and the store takes each once. A journal that is on disk and cannot be
-  read, one of the form before among them, whose entries held a UUID in
-  place of a pick, is not written over."
+  and the store takes each once. A file that does not hold acts, and a
+  journal that is on disk and does not read as one, end the command with
+  nothing sent, and the journal stays as it was."
   [connection hello flags path]
   (let [who (who-of hello flags)
-        file (io/file path)
-        acts (with-open [reader (PushbackReader. (io/reader file))]
-               (doall (take-while (fn [form] (not= ::end form))
-                                  (repeatedly (fn [] (edn/read {:eof ::end} reader))))))
-        journal (io/file (str path ".sent.edn"))
-        outcome (with-file-lock journal
-                  (fn []
-                    (let [exists? (.isFile journal)
-                          held-map (kept journal)
-                          raw-sent (:sent held-map)]
-                      (if (and exists?
-                               (or (nil? held-map)
-                                   (and (contains? held-map :sent)
-                                        (not (and (sequential? raw-sent)
-                                                  (every? (fn [e] (and (map? e) (uuid? (:pick e)))) raw-sent))))))
-                        {:could-not :run-the-command
-                         :said (str "The journal could not be read: " (.getPath journal))}
-                        (let [held (vec raw-sent)
-                              {:keys [picks sent]} (journal-of who held acts (fn [] (UUID/randomUUID)))]
-                          (when (not= sent held)
-                            (keep! journal {:sent sent}))
-                          {:picks picks})))))]
-    (if (:could-not outcome)
-      outcome
-      (client/say connection
-                  {:word :send-all
-                   :acts (sent-of who acts (:picks outcome))}))))
+        [read? acts] (acts-of-file (io/file path))]
+    (if (= :no read?)
+      acts
+      (let [journal (io/file (str path ".sent.edn"))
+            outcome (with-file-lock journal
+                      (fn []
+                        (let [[readable? held] (sent-before journal)]
+                          (if (= :no readable?)
+                            held
+                            (let [{:keys [picks sent]} (journal-of who held acts (fn [] (UUID/randomUUID)))]
+                              (or (keep-sent! journal held sent) {:picks picks}))))))]
+        (if (:could-not outcome)
+          outcome
+          (client/say connection
+                      {:word :send-all
+                       :acts (sent-of who acts (:picks outcome))}))))))
 
 (defn- who!
   [flags _]
   (with-line flags (fn [_ hello] hello)))
 
 (defn- write!
+  "One row. The value nil is a retract: the row says `:is :hide` and holds
+  no value, since a row of the store says its state by a slot of its own and
+  never by a missing value (law 38). The third state, `:is :inherit`, has no
+  command of its own: an act in a file that `send` takes says it."
   [flags [e k v]]
   (with-line flags
     (fn [connection hello]
@@ -590,7 +658,7 @@
         (if (= :no outcome)
           got
           (client/say connection {:word :send
-                                  :act (act-of hello flags got [{:e e :k k :v v}])}))))))
+                                  :act (act-of hello flags got [(if (nil? v) {:e e :k k :is :hide} {:e e :k k :v v})])}))))))
 
 (defn- held!
   [flags _]

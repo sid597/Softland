@@ -49,7 +49,15 @@ Each is a session's, kept and not decided.
   judges. No flow writes such a lend yet (`run-5/callers-report.md`).
 - **`send` keeps the picks of a file's acts before it sends any,** so that
   a run that was cut off, by a crash of the command line too, is sent again
-  as the same acts and gets their first answers.
+  as the same acts and gets their first answers. The journal is on the disk
+  before the first act goes. A file that is no list of acts (one that no
+  frame could carry, an empty one, a thing in it that is no map, a `:pick`
+  that is no UUID) is not sent and leaves the journal as it was; a journal
+  that does not read as one, whole, is not written over, and the command
+  ends with 1.
+- **`write e k nil` is a retract:** the row says `:is :hide` and holds no
+  value (law 38). `:is :inherit` is said by an act in a file that `send`
+  takes.
 - **An act that the store answers `:not-mine` ends the command with 1,**
   one of `send` too: the store took it from no sending of this one. A file
   sent again after `new-session` gets its first answers, since an act names
