@@ -50,8 +50,7 @@ Sid's to approve, so the design ends in a page for him.
 - Before a new rules edition is deployed, the kept depots are run again
   on a copy and every old answer is compared
   (`R5/H-design-note.md`). First due at the second rules edition.
-- The memory outside the heap is set at the launch and at every update
-  (`R4/night/two-nodes.md`). Due at the rehearsal.
+- ~~The memory outside the heap is set at the launch and at every update (`R4/night/two-nodes.md`). Due at the rehearsal.~~ **Done in `D1`/`D2` (18 Dec):** Store `2048m` (`ops/store-worker.yaml`), Auth `1024m` (`ops/auth-worker.yaml`), enforced by `bin/store-node` and rehearsed in `R5/deploy-steps.md`.
 
 ## What the reviews found and the cut left for after act 1
 

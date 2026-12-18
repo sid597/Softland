@@ -4,22 +4,20 @@ Written 15 December 2026, updated as each sitting and run landed. Every
 line is a session's but for Sid's words, which are quoted. **Read the
 newest dated section first — it supersedes the older sections below.**
 
-## 18 December: all four reviews done, final parallel wave before act 1
+## 18 December: ALL pre-act-1 engineering DONE — merged, jars built, ready to deploy
 
-`R5/ACT-1-CUT.md` is the canonical live checklist for Act 1. Everything
-below summarizes where the road stands as of 18 December 2026:
+`R5/ACT-1-CUT.md` is the canonical live checklist for Act 1. Every build,
+mend, review, and full-stack rehearsal before Act 1 is now **complete**:
 
 - **Completed (16–18 December):**
   - **Brief A + door (`path2/act-door`):** `A2a`, `A2b`, `RA2`, `A2c` done and merged onto `path2/store`.
-  - **Store (`path2/module` at `03a31dad`):** `H1`–`H3`, `H4a`, `H4m` done; reviewed by `RH1`, `RH2`, `RH3`, `RH4a` (`RH4a`: 0 before Act 1); all 11 pure proofs, `step-conform` (3 modes), and all 4 cluster proofs passed locally (`/mnt/data/projects/research/softland/path2-module/h4m-check/`). Only 1 act per door ceiling on a real node remains (inside `D2`).
-  - **Callers (`path2/callers` at `1636ff6f`):** `C1`, `C1b`, `C2a`, `C2b` done (Sentences 1–7 passed, Auth IPC 200 histories + all 9 harness modes passed, 7/10 runtime proofs moved & passed, 2 moved for `D2`, 1 waiting after Act 1); reviewed by `RC1`, `RC1b`, `RC2a` (4.5 items left after `C2b`).
-  - **Deploy (`path2/deploy` at `0ad2aef9`):** `D1`, `RD1`, `D1m` done (all 6 `RD1` items red → green, bare `ubuntu:24.04` cold walk at `nofile=65536`, 2.4 GiB 160×16 MiB copy/restore).
-  - **Outer-boundary attack (`ROB`, Claude Fable 5.2):** done — **all 4 reviews before Act 1 are finished.** Sign-in, cookies, CSRF, Origin, CSWSH, and JWT all held; 5 small DoS fixes go to `C2m`, deploy-perimeter checks go to `D2`.
-  - **Sid's decisions locked (17 Dec):** B8 (`run end` ends run lends), 1 node + daily off-machine backups, Day-1 root-only/USB Ed25519 key + offline spare → WebAuthn Passkeys after Act 1, Act-1 cut five tests (`R5/ACT-1-CUT.md`), 1,024-byte UTF-8 keyword ceiling (`yes`), agent `lane new` after Act 1.
-- **Final parallel wave before Act 1 (prompts on disk in `run-5/`, zero reviews after):**
-  1. **`launch C2m`** (`R5/C2m-callers-mend-act-1.md`, `path2/callers`, unblocked now): mends the 4.5 `RC2a` + 5 `ROB` code items in one pass.
-  2. **`launch D2`** (`R5/D2-rehearsal-full.md`, `path2/deploy`, after Sid merges `path2/module` + `path2/callers` into `path2/deploy`): full Store + Auth + Runtime bare-Ubuntu rehearsal, Auth overrides & backup, RocksDB/swap/RAM sizing for Sid's VM pick, `H4m` ceiling acts, `C2b` live kill proofs, and `ROB`'s firewall/proxy runbook.
-- **Then → Act 1:** Sid merges `C2m`, picks/rents the VM sized by `D2`, follows `R5/deploy-steps.md` → **first kept act**.
+  - **Store (`path2/module` at `03a31dad`):** `H1`–`H3`, `H4a`, `H4m` done; reviewed by `RH1`–`RH4a` (`RH4a`: 0 before Act 1); all 11 pure proofs, `step-conform` (3 modes), all 4 cluster proofs, and all 11 door ceilings on a real 32-task node (41/41 + restored `HELD`) passed.
+  - **Callers & outer boundary (`path2/callers` at `a0806a63`):** `C1`, `C1b`, `C2a`, `C2b`, `C2m` done; reviewed by `RC1`, `RC1b`, `RC2a`, and `ROB` (outer-boundary attack, Claude Fable 5.2 — final review before Act 1). All 10 `RC2a` + `ROB` pre-Act-1 mends green; all 5 pure proofs + 16 IPC cluster proofs + real-node `cluster-proof` (84/84) & `worker-kill-proof` (7/7) passed.
+  - **Deploy (`path2/deploy` at `487e5933`, with `path2/module` + `path2/callers` merged):** `D1`, `RD1`, `D1m`, `D2` done — bare `ubuntu:24.04` full-stack cold walk (Store + Auth + Runtime + Nginx TLS + `nftables` IPv4/IPv6 firewall + systemd + Store & Auth streaming backup/restore), `SoftlandRocksDBOptionsBuilder` (6.1 GiB restore RSS), Auth `1024m` / Store `2048m` direct-memory overrides, complete `R5/deploy-steps.md`.
+  - **Final Act-1 jars built & verified on disk** (`/mnt/data/projects/Softland-path2-deploy/target/`): `softland-modules.jar` (252 KB) and `softland-runtime.jar` (243 MB, verified to include `C2m`'s fixes).
+  - **Sid's decisions locked (17 Dec):** B8 (`run end`), 1 node + daily off-machine backups, Day-1 root-only/USB Ed25519 key + offline spare → WebAuthn Passkeys after Act 1, Act-1 cut (`R5/ACT-1-CUT.md`), 1,024-byte UTF-8 keyword ceiling (`yes`), agent `lane new` after Act 1.
+- **Only thing left before Act 1 (human-only deploy):**
+  - Pick VM size from `D2`'s measurements (4 vCPU, 100 GB NVMe, 8 GB swap: **16 GB** min viable vs **32 GB** recommended), provision Ubuntu 24.04 VM + DNS + Google OAuth Client ID (Testing mode, Sid only) + off-machine backup target, follow `R5/deploy-steps.md` → **first kept act** (and merge `path2/deploy` onto `main` + push when ready).
 - **After Act 1 (parked cleanly in `R5/ACT-1-CUT.md` & `R5/later.md`, none blocks Act 1):**
   - Early: WebAuthn Passkeys (retire Day-1 keyfile), act readback (`raised` / `:based-on`), shift back to building Softland's medium/UI on the live store.
   - Before 2nd person (or public part / un-firewalling): rules edition 2 + index rebuild (`RH2`/`RH3`/`RH4a`), callers/deploy polish (pacing, `RD1 #6`, `make_lane_proof`, agent `lane new`), Lean core edition 5 (`run-5/next-edition.md`) + fusion proof, scale to 3 nodes/3 copies.

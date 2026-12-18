@@ -324,14 +324,35 @@ now done**:
   OAuth in "Testing" mode, `--key-out` absent before first `setup` and
   unredirected terminal for spare key). Findings 8–18 are `"later"`.
 
-**Final parallel wave before act 1 (prompts on disk, no review after):**
-1. **`launch C2m`** (`R5/C2m-callers-mend-act-1.md`, on `path2/callers`,
-   unblocked now): mends the 4.5 `RC2a` + 5 `ROB` code items in one pass.
-2. **`launch D2`** (`R5/D2-rehearsal-full.md`, on `path2/deploy`, after
-   Sid merges `path2/module` and `path2/callers` into `path2/deploy`):
-   full Store + Auth + Runtime bare-Ubuntu rehearsal, Auth overrides,
-   RocksDB/swap/RAM sizing, `H4m` ceiling acts, `C2b` live kill proofs,
-   and `ROB`'s firewall/proxy runbook.
+**Final parallel wave before act 1 — DONE (18 December):**
+1. **`C2m`** (`a0806a63` on `path2/callers`, Gemini): all 10 mend items
+   (4.5 `RC2a` + 5 `ROB`) shown red against `1636ff6f` and green against
+   `03a31dad`'s `src-store`; all `RC2a` probes, all `ROB` attack scripts,
+   all 5 pure proofs (`wire` 70, `command` 71, `runtime` 72,
+   `auth.reference` 243, `auth.module-check` 51), and all 16 cluster
+   proofs passed (`R5/callers-report.md`, "C2m").
+2. **`D2`** (`06d6f4d5` on `path2/deploy`, Gemini): all 7 items passed
+   on bare `ubuntu:24.04` (zero `.m2`, zero `clojure`) — `softland-modules.jar`
+   (250 KB) + `runtime-jar` (243 MB), `ops/auth-worker.yaml` (`1024m`,
+   after Auth NMT hit 451 MiB on update) + streaming Auth backup/restore,
+   `SoftlandRocksDBOptionsBuilder` cutting 2.4 GiB restore worker RSS
+   9.0→6.1 GiB (Store direct cap `2048m`), all 11 `H4m` door ceilings
+   41/41 + restored `HELD`, real-node `cluster-proof` 84/84 &
+   `worker-kill-proof` 7/7, `nftables` IPv4/IPv6 default-deny + external
+   scan, Nginx TLS + two-IP rate test, systemd units, complete
+   `R5/deploy-steps.md`, and Test-2 fix in `depots_copy.clj` for
+   trailing `refused-unheld` ceiling acts (`R5/deploy-report.md`, "D2").
+   VM sizing for Sid (4 vCPU, 100 GB NVMe, 8 GB swap, `nofile=65536`):
+   **16 GB + 8 GB swap** minimum viable (12.7 GiB worst-case anon);
+   **32 GB + 8 GB swap** recommended.
 
-After `C2m` and `D2` finish: Sid merges `C2m`, rents the VM sized by
-`D2`, follows `R5/deploy-steps.md` → **act 1**.
+**Merged & built (`487e5933` on `path2/deploy`):** `C2m` (`path2/callers`)
+is merged into `path2/deploy`, and both final jars
+(`target/softland-modules.jar` 252 KB, `target/softland-runtime.jar`
+243 MB, verified to carry `C2m`'s fixes) are built on disk.
+
+**All engineering before act 1 is complete.** What remains is purely the
+live deploy: Sid picks/rents the VM, sets up DNS + Google OAuth (Testing
+mode, his email only) + off-machine backup target, follows
+`R5/deploy-steps.md` → **act 1** (and merges `path2/deploy` onto `main`
++ pushes whenever he likes).
