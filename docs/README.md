@@ -9,6 +9,7 @@ Choose the entrypoint for the question:
 | Why did our understanding and implementation change? | [How we got here](how-we-got-here.md), with links to the original attempts. |
 | How do I run and use the current Inland build? | [Inland guide](builds/inland/README.md) and its scoped [intended design](builds/inland/intended-design.md). |
 | What settled for the Inland integration, and what is its first workpiece? | [Inland integration starter](builds/inland/integration.md). |
+| What is the verified Waist 1 / Act-1-ready release checkpoint? | [Waist 1 Act-1 Ready Checkpoint (18 Dec 2026)](checkpoints/2026-12-18-waist-1-act-1-ready.md) (git tag `waist-1-act-1-ready-2026-12-18` at `487e5933`). |
 | How does the implementation work? | The source-local maps: [client](../src/app/client/README.md), [server](../src/app/server/README.md), and [Inland](../src-inland/README.md). Each describes its own scope and callers. |
 | How do I use our browser verification setup? | [Browser verification guide](guides/browser-verification.md). |
 | What do our dependencies provide? | [Dependency references](../reference/README.md), separated into documentation and source snapshots. |
