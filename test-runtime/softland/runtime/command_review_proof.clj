@@ -57,12 +57,12 @@
            {:before before :slip (seen slip) :after after})
     (let [no-lane (soft home "write" ":chair-7" ":colour" ":red" "--lane")
           no-such-flag (soft home "write" ":chair-7" ":colour" ":red" "--lain" ":another-lane")
-          not-its-flag (soft home "read" ":chair-7" ":colour" "--permission" (str (java.util.UUID/randomUUID)))
+          not-its-flag (soft home "read" ":chair-7" ":colour" "--stands-on" (str (java.util.UUID/randomUUID)))
           still (value-at home ":chair-7" ":colour")]
-      (check "`write e k v --lane` with the lane left out, and `write e k v --lain l` with a flag that no command takes, each end with 2 and say that the command could not be read, with the flag: neither is written into her own lane, and the place still reads as it did. `read e k --permission p`, a flag that `read` does not take, ends with 2 too."
+      (check "`write e k v --lane` with the lane left out, and `write e k v --lain l` with a flag that no command takes, each end with 2 and say that the command could not be read, with the flag: neither is written into her own lane, and the place still reads as it did. `read e k --stands-on p`, a flag that `read` does not take, ends with 2 too."
              (and (= [2 2 2] (mapv :exit [no-lane no-such-flag not-its-flag]))
                   (= [[:read-the-command :flag-with-no-value "--lane"] [:read-the-command :flag-not-known "--lain"]
-                      [:read-the-command :flag-not-known "--permission"]]
+                      [:read-the-command :flag-not-known "--stands-on"]]
                      (mapv (fn [run] ((juxt :could-not :why :at) (:out run))) [no-lane no-such-flag not-its-flag]))
                   (= :green still))
              {:no-lane (seen no-lane) :no-such-flag (seen no-such-flag) :not-its-flag (seen not-its-flag) :still still}))
@@ -91,30 +91,32 @@
 (defn- a-file-edited-and-sent-again
   [{:keys [home hello lane]}]
   (let [file (io/file home "review-acts.edn")
-        perm-id (perm/permission-id (perm/lent-at-yes hello lane))
-        act (fn [n v] (pr-str {:version 1 :lane lane :permission perm-id
+        perm-id (perm/lent-at-yes hello lane)
+        act (fn [n v] (pr-str {:version 1 :lane lane :place [:part lane] :stands-on [perm-id]
                                :facts [{:e :review-shelf :k (keyword (str "slot-" n)) :v v}]}))
         _ (spit file (str/join "\n" [(act 0 0) (act 1 1) (act 2 2)]))
         first-run (soft home "send" (.getPath file))
         _ (spit file (str/join "\n" [(act 0 0) (act 1 :edited) (act 2 2)]))
         second-run (soft home "send" (.getPath file))
-        answers (fn [run] (mapv :answer (:results (:out run))))
+        results (fn [run] (:results (:out run)))
+        answers (fn [run] (mapv :answer (results run)))
+        triples (fn [run] (mapv (juxt :act-id :digest :answer) (results run)))
         slot-1 (value-at home ":review-shelf" ":slot-1")]
     (check "A file of three acts is sent, one act of it is edited so that the count stays, and it is sent again: the edited act is written, and reads back."
            (and (= 0 (:exit first-run)) (= 0 (:exit second-run))
                 (every? (fn [answer] (= :accepted (:answer answer))) (answers second-run))
                 (= :edited slot-1))
            {:first (:out first-run) :second (:out second-run) :slot-1 slot-1})
-    (check "The two acts that were not edited are sent under the UUIDs that they had: each gets in the second run the answer that it got in the first, so the store took neither twice."
-           (and (= 3 (count (answers first-run)) (count (answers second-run)))
-                (= (get (answers first-run) 0) (get (answers second-run) 0))
-                (= (get (answers first-run) 2) (get (answers second-run) 2))
-                (not= (get (answers first-run) 1) (get (answers second-run) 1)))
-           {:first (answers first-run) :second (answers second-run)})
+    (check "The two acts that were not edited are sent under the picks that they had: each gets in the second run the act-id, digest and answer that it got in the first, so the store took neither twice, while the edited act gets a new pick and act-id."
+           (and (= 3 (count (triples first-run)) (count (triples second-run)))
+                (= (get (triples first-run) 0) (get (triples second-run) 0))
+                (= (get (triples first-run) 2) (get (triples second-run) 2))
+                (not= (get (triples first-run) 1) (get (triples second-run) 1)))
+           {:first (triples first-run) :second (triples second-run)})
     (let [journal (io/file (str (.getPath file) ".sent.edn"))
           _ (spit journal "{:sent [broken")
           broken-run (soft home "send" (.getPath file))]
-      (check "A journal on disk that cannot be read ends `send` with 1, leaves the journal untouched, and sends no act under fresh UUIDs."
+      (check "A journal on disk that cannot be read ends `send` with 1, leaves the journal untouched, and sends no act under fresh picks."
              (and (= 1 (:exit broken-run))
                   (= :run-the-command (:could-not (:out broken-run)))
                   (= "{:sent [broken" (slurp journal)))
@@ -123,15 +125,15 @@
 (defn- a-file-sent-again-in-another-session
   [{:keys [home hello lane]}]
   (let [file (io/file home "review-acts-two.edn")
-        perm-id (perm/permission-id (perm/lent-at-yes hello lane))
+        perm-id (perm/lent-at-yes hello lane)
         _ (spit file (str/join "\n" (for [n (range 2)]
-                                      (pr-str {:version 1 :lane lane :permission perm-id
+                                      (pr-str {:version 1 :lane lane :place [:part lane] :stands-on [perm-id]
                                                :facts [{:e :review-crate :k (keyword (str "slot-" n)) :v n}]}))))
         first-run (soft home "send" (.getPath file))
         fresh (soft home "new-session")
         second-run (soft home "send" (.getPath file))
         results (fn [run] (:results (:out run)))]
-    (check "A file that is sent, and sent again after `new-session`, goes under the same UUIDs and gets its first answers: an act names no session, so the acts of the second run are the acts that the store took in the first, each result carries the act-id and the digest of the first run and the answer that it had, with its stamp, and the run ends with 0."
+    (check "A file that is sent, and sent again after `new-session`, goes under the same picks and gets its first answers: an act names no session, so the acts of the second run are the acts that the store took in the first, each result carries the act-id and the digest of the first run and the answer that it had, and the run ends with 0."
            (and (= 0 (:exit first-run)) (= 0 (:exit fresh)) (= 0 (:exit second-run))
                 (not= (:session (:out fresh)) (:session hello))
                 (= 2 (count (results first-run)) (count (results second-run)))

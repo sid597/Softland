@@ -1,0 +1,17 @@
+[Unit]
+Description=Softland Rama Conductor
+After=softland-zookeeper.service
+Requires=softland-zookeeper.service
+
+[Service]
+Type=simple
+User=softland
+Group=softland
+WorkingDirectory=/srv/softland/node/release
+LimitNOFILE=65536
+ExecStart=/srv/softland/node/release/rama conductor
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

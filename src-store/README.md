@@ -1,85 +1,41 @@
 # The store — source entry
 
-This tree holds the code of the store that is built to stay. The implementation
-lives beneath [softland/](softland/README.md). It holds the act: the one form of
-what a maker gives to the store, and the check of that form. And it holds the
-store's Rama module: the two depots of acts, the streaming gate and the
-microbatch gate, the one walk by which both decide a thing, the record that each
-gate keeps, and the reads by act-id. The module has those two depots and no
-other. And it holds the door: the client code that takes a maker's act into a
-depot, with the time written on it, and reads its answer back. And it holds the
-read path: the client code by which a fact comes back out to a caller, once or
-kept live.
-The pure code owns no state. The module's state, the two depots and the records,
-is durable in the cluster that runs it. The door owns no state: it borrows four
-handles of Rama's client and holds one number, fixed at its opening. The read
-path's state is the memory of one process: who looks at what, and the pushes
-that they share.
+This tree holds the store that is built to stay: the act, the Rama module that
+judges acts and keeps them, the door by which an act goes in, and the read path by
+which a fact comes out. The code is in
+[softland/store/](softland/store/README.md).
 
-The store comes out the same when its gates are run again over its two depots:
-a gate reads no clock and no table of the other gate, and the acts of a lane
-are one line in one depot partition. The
-[decisions of 13 October 2026](#decisions-of-13-october-2026--the-store-comes-out-the-same-when-it-is-run-again)
-say why, and the [verification map](../test-store/README.md) names the proof.
+It is built to the laws of Waist 1, [proofs/LAWS.md](../proofs/LAWS.md). Where a
+decision below and a law differ, the law is the later word.
 
-The rig (`src/proposal/rig-2026-09-25/`) is an example build, not a source: no
-namespace of this tree requires it.
-
-The store as a model, what it keeps, what can be asked of it, what it promises
-and what cannot be got back from it, is in [MODEL.md](MODEL.md). Read it before
-the parts.
-
-Start with the question you are carrying:
-
-| Question | Enter here |
+| Question | Where |
 |---|---|
 | What does the store keep, what can I ask of it, and what does it promise? | [MODEL.md](MODEL.md) |
-| What can I read back of an act, and what can I not get back? | [MODEL.md](MODEL.md), "What cannot be got back, said plainly" |
-| Which of the store's answers can nobody forge? | [MODEL.md](MODEL.md), "What nobody can forge" |
-| What is in this tree, and what state does each part own? | [softland/](softland/README.md), then [store/](softland/store/README.md) |
-| What is an act, and why is a thing refused as one? | The namespace docstring of [act.clj](softland/store/act.clj), then its two declarations, the shape and the rules |
-| What happens to a thing that arrives on the streaming depot, and why is it refused? | [store/](softland/store/README.md), "How the parts relate"; then the namespace docstring of [streaming_gate.clj](softland/store/module/streaming_gate.clj) |
-| What happens to a thing that arrives on the microbatch depot, and when is its answer readable? | [store/](softland/store/README.md), "How the parts relate"; then the namespace docstrings of [microbatch_gate.clj](softland/store/module/microbatch_gate.clj) and of the walk that both gates call, [walk.clj](softland/store/module/walk.clj) |
-| How does a maker's act get into the store, and how is its answer read? | The namespace docstring of [door.clj](softland/store/door.clj), then [door/](softland/store/door/README.md) for its choices and its words |
-| How does a fact come back out to a tool, once or kept live, and what is it told of a lane that it may not see? | The namespace docstring of [read_path.clj](softland/store/read_path.clj), then [read_path/](softland/store/read_path/README.md) for its choices and its words |
-| How are the tables made again, and how do I know that a second run gives the same? | A second module that mirrors the two depots and calls `add-gates-and-reads` of [module.clj](softland/store/module.clj) runs the store's own gates over them from their beginning. The [verification map](../test-store/README.md) names the proof that does it and compares every table |
-| What does the gate not check? Which choices are the builder's, and which words did a session make? | [store/](softland/store/README.md): "What the gate does not check", "Engineering choices", "Words a session made" |
-| What did Sid decide about the form of an act? | [Decisions of 6 October 2026](#decisions-of-6-october-2026), below |
-| What did Sid decide about ending a permission, giving it again, and what a permission covers? | [Decisions of 20 and 21 November 2026](#decisions-of-20-and-21-november-2026--a-permission-ends-and-what-a-permission-covers), below |
-| Why is a 33rd permission to one holder in a lane refused, and whose call is it? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 1, below |
-| Which letters can an id hold, and why not every letter? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 2, below |
-| Why is a string with half of a surrogate pair alone refused, by a gate, the door and the wire? | [Mends and a decision of 7 December 2026](#mends-and-a-decision-of-7-december-2026--a-holders-permissions-the-letters-of-an-id-and-strings), entry 3, below |
-| Who writes a lane's limits, and why is its owner refused? | [Decisions of 8 December 2026](#decisions-of-8-december-2026--only-the-system-writes-a-lanes-limits), below |
-| What is a stamp, and where is the time on an act? | The namespace docstring of [stamp.clj](softland/store/gate/stamp.clj); [Decisions of 14 October 2026](#decisions-of-14-october-2026--order-and-time-apart), below |
-| Where can I challenge a behavior with an existing check? | [Verification map](../test-store/README.md) |
-| What does the store rest on in Rama and not know? | [Open questions about Rama](OPEN-QUESTIONS-rama.md) |
+| How do the parts meet, and what does the store not check? | [softland/store/README.md](softland/store/README.md) |
+| What is an act, and why is a thing refused as one? | [act.clj](softland/store/act.clj): its docstring, `shapes`, `kinds` and `rules` |
+| How does an act go in, and how is its answer read? | [door.clj](softland/store/door.clj), then [door/](softland/store/door/README.md) |
+| How is an act judged? | [gate/](softland/store/gate/README.md) |
+| What runs in Rama, what fails how, and how is a module launched or run a second time? | [module/](softland/store/module/README.md) |
+| How is a fact read, once or kept live, and who is shown it? | [read_path/](softland/store/read_path/README.md) |
+| What is checked, and by which command? | [test-store/](../test-store/README.md) |
+| What does the store rest on in Rama and not know? | [OPEN-QUESTIONS-rama.md](OPEN-QUESTIONS-rama.md) |
+| What did Sid decide, and when? | The dated sections below |
+| How is this tree's prose kept? | [CLAUDE.md](CLAUDE.md) |
 
-"Act" is the word in this tree. The rig's code says "offer" for the same thing.
+**Two aliases** of the root `deps.edn`, each with a classpath of its own, so no code
+of the app or the rig can be required from here. `:store` holds Clojure alone: a
+pure file that came to need Rama would fail to load there. `:store-module` adds
+Rama 1.6.0.
 
-This tree has its own classpath, in two aliases of the root `deps.edn`. Both hold
-`src-store` and `test-store` as `:replace-paths`. So the root `src` and
-`resources`, the rig and the root's other dependencies are on neither, and a
-require of any of them from here fails at load.
+**JDK 21 or later** on every JVM that runs a door or a gate. The one text of a
+double is the JDK's own, which changed in JDK 19, so two JVMs could take two
+digests of one act. [door/text.clj](softland/store/door/text.clj) asks for `2.0E23`
+as it loads and throws when it gets anything else.
 
-- `:store` holds Clojure alone as `:replace-deps`. The pure code and its three
-  proofs run on it, the read path's five pure namespaces with their proof among
-  them. It is the guard that the pure code
-  needs nothing else: a pure namespace that came to require Rama would fail to
-  load here.
-- `:store-module` holds Clojure and Rama (`com.rpl/rama` 1.6.0), and the same JVM
-  options. The module and its proof run on it, and so do the door and its proof,
-  the read path with its proof and its measures, the proof that runs the gates
-  again over the depots, and the measures of the gates. It is a whole alias and not an
-  addition to `:store`: with Rama in `:store`, the guard above would be gone.
-  Rama's helper library is left out; the module uses none of it.
-
-Follow folder map → namespace docstring → function docstring, and read only the
-branch that the question needs. A folder map explains its immediate children.
-What a function takes, gives and does not handle is in its docstring. The
-[rules for explanations](CLAUDE.md) of this tree govern this hierarchy: update a
-function's docstring and the affected parent map in the same change as the code.
-A source description is not a run; what a check observed belongs to the
-verification tree.
+**The sections below are a dated record.** They stand as they were written. The
+store of before 15 December 2026 is what most of them speak of: its act had six
+fields, its permissions another form, and some files that they name are now in
+`src/proposal/waist1-machine-2026-12-15/run-5/superseded/`.
 
 ## Decisions of 6 October 2026
 
@@ -2255,3 +2211,167 @@ his line is the go to build what the reply put (‹92da6315›, 18:01 UTC, answe
   47 s and the weighing 48 s for the one act. The store's page already says
   that each thing pays the strip, a stranger's too
   (`softland/store/README.md`, "One cost is in the digest's walk itself").
+
+## Mends of 13 December 2026 — a number as it arrives, the order of two checks, a holder's run, and the other gate
+
+Four changes of one day, on the branch `fix/store-confirmed-bugs`. None is a
+decision of Sid's. He pasted a prompt that asked for them, a session's text
+with no line of his own, which named four faults of the store as built and
+called them independent of the choices that wait for him; the record holds
+its words in no line of his and in no session's text. Each rule below is the building session's, and his to
+turn. No act is kept for good yet, so no rule here changes the answer of a
+kept act. `softland.store.mends-proof` holds each, by the walk in memory, and
+the checks of the other proofs that said the earlier behaviour say the new
+one.
+
+### 1. A number is held as it arrived, and a decimal's zeros go out without the JDK's strip
+
+**The finding** is the last line of the section above: the JDK strips a
+decimal's trailing zeros in time that grows with their square, and each walk
+that makes a decimal's text or its normal form paid it, for a stranger's
+thing too. The prompt named it by the 47 seconds and by the decimal of 65,533
+zeros; those are two measures of 8 December. The 47 seconds were one act of
+2,383 decimals of 10,000 zeros each, and one strip of 65,533 zeros took
+0.89 s.
+
+**What is built.**
+
+- `stripped` in [act.clj](softland/store/act.clj) gives what the JDK's
+  `stripTrailingZeros` gives, unscaled value and scale, by powers of ten that
+  double. The normal form of a value, the one text and the check of a token
+  call it. 65,533 zeros: 4 ms where the JDK's took 949. The act of 8 December
+  is decided whole in 1.1 s, where its check took 47.4 s and its weighing
+  47.6 s (Sid's desktop, JDK 21).
+- `max-number-bits`, 217,706: the bits of a number of 65,536 digits, which is
+  `max-token-text`. A big whole number or a decimal over it, as it arrived,
+  makes its value no value: the shape refuses the act
+  `:number-or-keyword-too-long`, from the length of the number's bits, and the
+  one text writes the number `#number-too-long`. `1` and a million zeros with
+  an `M` is decided, digest and answer, in under 0.1 ms.
+- A key of a thing that is no keyword is no part and is not looked up.
+
+**What it narrows.** A decimal whose unscaled value as it arrived is over the
+bound, and whose text in its normal form is within `max-token-text`, was
+taken and is refused: `1` and 70,000 zeros with an `M`. The wire carries no
+such number, since it holds each token of a frame to `max-token-text`; only an
+appender other than the door's road could send one. The maker's `parse` gives
+the word too, so `softland.store.act/reasons` holds seven words.
+
+**What the prompt asked and is not built.** It asked for a bound on "raw act
+byte size before EDN/BigDecimal parsing". The store parses no text of an act:
+a thing arrives as a value, from the wire's reader or from Rama's reading of a
+depot's record, and the wire holds its own frame and tokens to bounds
+(`softland.wire.frame`), outside the three trees that the prompt allowed. A
+gate's work on a thing is now of the order of its bytes, and "the door bounds
+nothing" stands as it did.
+
+**Found beside it, not mended.** Clojure's own hash of a decimal strips its
+zeros with the JDK. A map of more than eight keys and every set take that hash
+of each key or part as they are built. So a decimal of 65,533 zeros as a key
+or as a part of a set costs 0.87 s where the collection is built: in the
+wire's reader, in the runtime, and in Rama's reading of the depot's record on
+the gate's task, before any code of the store runs. The mend would be at the
+wire or at the door, a rule on a decimal that is a key or a part of a set; it
+is a choice, and Sid's.
+
+### 2. What an author may do is asked before what a fact replaces
+
+**The finding.** `places` asked first whether each fact that an act names to
+replace is current, and then what the act's author may do. So an act of one
+who may not write was refused `:replaced-fact-not-current` when the fact that
+it named was stale, and `:permission-does-not-allow-writing` when it was
+current: anyone with standing in the lane, a stranger who sees through
+everyone's permission among them, learned from the word whether a fact was
+still the one at its place.
+
+**What is built.** The order of `fault-before-the-bound` in
+[gate/decision.clj](softland/store/gate/decision.clj): a setting that is not
+on the lane; what the author may do with each fact; each fact that names
+something to replace; the result as a whole.
+
+**What it changes beside.** Of an act with two faults the first word in the
+order is given, so three pairs changed their word. A stale fact beside a
+setting on another entity: now `:setting-not-on-the-lane`. A stale fact by one
+who may not do what the fact asks: now the word of that. And in "Decisions of
+8 December 2026 — only the system writes a lane's limits", "What it narrows",
+the sentence "Three words come before it" holds for two of the three: a
+limits fact that names a stale fact, from one who is not the system, is now
+`:only-the-system-writes-limits`.
+
+**Not mended.** One who may write and not see is still told whether the fact
+that she names is current: that is the answer to her own act. The checks of a
+change of a permission compare what the act says with what the permission
+says before they ask who may change it, so their words tell one with standing
+who names a permission's id what it says; the words of `standing` tell anyone
+whether an id was given, ended or used, as "Decisions of 26 to 28 November
+2026" has them. Neither was in the prompt, and neither is changed.
+
+### 3. A holder's run: a permission that fell holds no give back, and a lend through everyone that gives nothing more is refused
+
+It changes entry 1 of "Mends and a decision of 7 December 2026", a session's
+rules: there a permission that fell with one above it "counts, until its
+holder or an owner of the lane ends it".
+
+**The findings.** Two, of one bound. A person whose permission was ended and
+given again could lend her own agent nothing, when she had lent it 32 before:
+those fell, kept their keys and counted, and she could not end them, her own
+having ended. And one who holds a permission only through everyone may lend
+what it allows to any agent or run, her own or another's, with no right to
+give, which is how an agent comes into an open lane: so one stranger lent
+another person's agent 32 permissions to see, in one act, and from then on no
+give to that agent was taken.
+
+**What is built.**
+
+- A gate reads the keys of a holder's run where it read their count
+  (`[:holder-run from to limit]`): the same one read of the table.
+- When the count alone would refuse an act, the gate reads the row of each
+  permission of the run and the rows above it, and those that fell do not
+  count. An accept takes their keys out of the order by holder. A fallen
+  permission never stands again, since an end is for good, so no read misses
+  the key; its row stays, and it is ended as before.
+- An act under a permission that everyone holds, or under one lent from such
+  a one, is refused `:lend-through-everyone-gives-nothing-more` when a lend of
+  it gives its holder nothing that the holder does not already borrow, at
+  this moment, from the same permission of everyone's. So through one such
+  permission a run takes a key for each right that it allows, two at most.
+
+**What it costs.** A run that is examined costs a row for each permission of
+the chain of each of its keys: 1,056 rows at most for one holder, at the
+bound, with every permission lent 32 deep, which only one who may give in the
+lane can build. An act through everyone pays the examination at each lend; an
+act of anyone else only where the count would refuse it.
+
+**What it does not hold, and what it takes.** A lane with sixteen permissions
+that everyone holds lets 32 keys of strangers into one run; only one who may
+give to everyone makes those. A lend that is refused so stands on another's
+lend: when that one ends, the holder is lent to again. And one who holds a
+named permission with no right to give can still lend a borrower 32 times.
+Whose agent an agent is, the store does not know (B5a and B8 of
+`src/proposal/OPEN-FOR-SID.md`); a rule on who may lend to whose agent is
+Sid's, and this entry makes none.
+
+### 4. A thing for a lane of the other gate is a stray
+
+**The finding** is B7a of `src/proposal/OPEN-FOR-SID.md`: both gates keep an
+answer under one key, so the same thing on both depots, which an appender
+other than the door can put there, had an accept and a refusal
+`:lane-belongs-to-the-other-gate` under one act-id with one digest; and the
+wrong gate kept a line and a count of stamps for a lane that it never had.
+
+**What is built.** `begin` in [gate/walk.clj](softland/store/gate/walk.clj):
+for a thing whose lane starts with the other gate's depot, the gate reads the
+row of the lane's depot from its own record with the answer's read, and where
+it holds none, the thing is a stray, `:lane-of-the-other-gate`: its digest is
+kept under the word and nothing under the lane's keys. The test is the one
+that `standing` made, moved before every write. `standing` still gives its
+word when asked.
+
+**What it takes.** The maker of such a thing reads no answer. The door sends
+nothing to the gate that does not have the lane, so she is an appender other
+than the door. Entry 6 of "Decisions of 2 December 2026" names B7a among what
+a freeze of the gate's rules holds back after the first kept act; no act is
+kept yet. What a change of a lane's depot would still have to build, in
+"Decisions of 28 November 2026 — the form of an act", is one item shorter:
+the other gate holds no stale answer for the lane.
+

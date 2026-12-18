@@ -1,88 +1,77 @@
-;; Before changing this file, read the plans of the parts again:
-;; src/proposal/backend-on-rama-2026-10-02/store-module/PLAN-streaming-gate-and-record.md
-;; src/proposal/backend-on-rama-2026-10-02/run-again/PLAN-the-bases-gate.md
-;; src/proposal/backend-on-rama-2026-10-02/run-again/PART-A.md
-;; src/proposal/backend-on-rama-2026-10-02/reads/PLAN-what-the-gates-keep.md
-;; src/proposal/backend-on-rama-2026-10-02/reads/PLAN-base-for-a-reader.md
-;; src/proposal/backend-on-rama-2026-10-02/reads/PLAN-read-path.md
-
 (ns softland.store.module
-  "The Rama module `Store`: its two depots of acts, and the call that adds
-  the two gates and the three query reads. It requires Rama. For a client,
-  the name of the module is `(get-module-name Store)`.
+  "The Rama module `Store`: its two depots of acts, the two gates, the door's
+  reads and the readers'. It requires Rama. For a client the module's name is
+  `(get-module-name Store)`.
 
-  `add-gates-and-reads` adds everything but the two depots, so a second
-  module that has a depot, or a mirror of one, under each of the two names
-  runs the same gates and reads by this one definition.
+  The depots hold every thing sent, as it was sent, with the door's five
+  stamps; what a gate decided is in the gate's tables and in no depot. No
+  topology appends to a depot and none is trimmed. Both partition by the
+  hash of the thing's `:lane`, so a lane's acts are in one partition, in the
+  order they were appended, on the task where its gate judges them.
 
-  For an operator, the strays: a select of
-  `[:strays (keypath word) (view count)]` on `$$streaming-task` or
-  `$$microbatch-task`, with a lane as the partitioning key, gives the
-  number of different strays of that word on that lane's task.
+  Every table is a function of the two depots and the code: a second module
+  over the same depots makes the same tables (law 4; `module/README.md` says
+  how to start one).
 
-  The depots. Each holds every thing sent for a lane whose depot it is, as
-  it was sent, with the time that the door wrote on it. What a gate decided
-  of a thing is in the gate's tables and in no depot. No topology appends
-  to a depot, and no depot is trimmed: the module sets no trimming option,
-  and Rama keeps every record by default. A gate decides from the thing and
-  from its own rows, so a second module over the two depots, read from
-  their beginning, makes the same tables; each gate's namespace says how
-  far that holds. Every value is plain on a depot: a client of the cluster
-  that reads one, or a copy of its log taken alone, holds every value that
-  was sent.
+  The number of tasks is the launch's to give and stands nowhere here. Rama
+  cannot change it for a module that runs.
 
-  Both depots partition by the hash of the thing's `:lane`. The acts of one
-  lane depend on each other's order (a give and the first act under it,
-  two acts that replace one fact), and one partition for a lane gives them
-  the depot's order: a lane is one line, the base too. The partition's task
-  is the lane's task.
-
-  The partitioner applies the keyword `:lane` to the thing. On a thing that
-  is no map a keyword gives nil and does not throw. A sorted map whose keys
-  do not compare with a keyword, one with string keys for one, throws when
-  a keyword is looked up in it. The partitioner runs on the appending
-  client, so that throw is the client's, and no thing can stop a partition
-  through it. No run here made such an append.
-
-  What an ack says. An append to the streaming depot with the ack level
-  :ack returns when the gate has processed the thing, and the ack can fail
-  for an act that the gate accepted. An ack of the microbatch depot says
-  that the depot holds the thing and nothing about the decision. So an ack
-  is a signal, and the sender reads the answer by act-id; each gate's
-  namespace says when the answer is there."
+  An operator counts strays, the things with no line at a gate, by task:
+  `strays no-lane` and `strays lane-of-the-other-gate` in `$$streaming-entries`
+  and `$$microbatch-entries`. The lanes' gate's count is \"at least\": after a
+  worker went down Rama runs again what it had not checkpointed, and a stray
+  among it is counted twice. It is the one number of the tables that a second
+  run can give otherwise."
   (:require [com.rpl.rama :refer :all]
+            [softland.store.gate.rules :as rules]
             [softland.store.module.door-reads :as door-reads]
+            [softland.store.module.lane-reads :as lane-reads]
             [softland.store.module.microbatch-gate :as microbatch-gate]
             [softland.store.module.streaming-gate :as streaming-gate]))
 
 (def pushes-on-one-table
-  "What the module sets Rama's dynamic option `pstate.proxy.limit` to, for
-  each of its tables: how many pushes Rama opens on one table on one task
-  before it refuses the next (its default is 1,000). The read path holds
-  fewer than this, counting every routing id of a table as on one task
-  (`:max-pushes-on-one-table` in `softland.store.read-path.query`).
-
-  The option is set once for the module, and Rama takes it for each table
-  that names none of its own, so no table of a gate is left at the
-  default. A deployment can set another value at deploy, or later on the
-  Cluster UI. `src-store/OPEN-QUESTIONS-rama.md`, section 4, says what was
-  seen of what it bounds and of what open pushes cost an act."
+  "How many pushes Rama opens on one table on one task before it refuses the
+  next; its own default is 1,000. Every table of the gates gets it, as none
+  names its own. A deployment can set another. The read path opens fewer
+  (`softland.store.read-path.query/default-numbers`)."
   20000)
 
-(defn add-gates-and-reads
-  "Takes the module's `setup` for one option of the gates' tables, the
-  number of pushes that Rama opens on one (`pushes-on-one-table`), and no
-  part that it adds declares a depot or a mirror. What must hold: the
-  module has a depot, or a mirror of one, under each of the names
-  `*streaming-depot` and `*microbatch-depot`, each partitioned by the
-  thing's `:lane`. A module that mirrors those two depots, with the same
-  number of tasks, and calls it runs the same gates over them from their
-  beginning, into tables of its own."
-  [setup topologies]
+(def given
+  "What a module is made with. `:rules` names the table of rules editions.
+  `:hop?` is true only for a second run on another number of tasks."
+  {:rules rules/editions-name :hop? false})
+
+(defn add-base-gate
+  "The base's gate, with the copy on every task. A table of editions with a
+  gap throws here, so the launch ends before a task runs."
+  [setup topologies given]
+  (rules/checked (:rules given))
   (set-launch-module-dynamic-option! setup "pstate.proxy.limit" pushes-on-one-table)
-  (streaming-gate/add-to topologies)
-  (microbatch-gate/add-to topologies)
-  (door-reads/add-to topologies))
+  (microbatch-gate/add-to topologies given))
+
+(defn add-lanes-gate
+  "The lanes' gate and what the door reads. It needs the base's gate. On a
+  second run it can be added later, when the base's gate has read its depot to
+  the end; started at once, its acts wait for the base's points."
+  [setup topologies given]
+  (rules/checked (:rules given))
+  (streaming-gate/add-to setup topologies given)
+  (door-reads/add-to topologies given))
+
+(defn add-the-reads
+  "What a reader asks of a lane. It needs both gates."
+  [topologies given]
+  (lane-reads/add-to topologies given))
+
+(defn add-gates-and-reads
+  "Everything but the depots. What must hold: the module has a depot, or a
+  mirror of one, under each of the names `*streaming-depot` and
+  `*microbatch-depot`, partitioned by the thing's `:lane`."
+  ([setup topologies] (add-gates-and-reads setup topologies given))
+  ([setup topologies given]
+   (add-base-gate setup topologies given)
+   (add-lanes-gate setup topologies given)
+   (add-the-reads topologies given)))
 
 ;; `defmodule` takes no docstring; it is set below.
 (defmodule Store [setup topologies]
@@ -91,5 +80,5 @@
   (add-gates-and-reads setup topologies))
 
 (alter-meta! #'Store assoc
-             :doc "The store's module: the two depots of acts, the two gates and the
-  three query reads.")
+             :doc "The store's module: the two depots of acts, the two gates, the
+  door's reads and the readers'.")

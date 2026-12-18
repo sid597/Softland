@@ -1,145 +1,107 @@
-;; Before changing this file, read the plans of the two parts again:
-;; src/proposal/backend-on-rama-2026-10-02/store-module/PLAN-streaming-gate-and-record.md
-;; src/proposal/backend-on-rama-2026-10-02/run-again/PLAN-the-bases-gate.md
-;; src/proposal/backend-on-rama-2026-10-02/reads/PLAN-what-the-gates-keep.md
-;; src/proposal/backend-on-rama-2026-10-02/reads/PLAN-base-for-a-reader.md
-;; src/proposal/backend-on-rama-2026-10-02/reads/PLAN-read-path.md
-
 (ns softland.store.module.door-reads
-  "The query topologies of the module: the two by which the door reads an
-  answer and a lane's depot, and `lane-rights`, by which the read path reads
-  an asker's rights in one atomic turn on the task. It requires Rama.
+  "What the door reads of the store: three query topologies. It requires
+  Rama. Each is one turn on the lane's task, so all that one of them gives
+  stood there together.
 
-    answer-by-act-id  [routing-id act-id] -> the recorded answer, or nil
-    depot-of-lane     [lane] -> what the lane's depot fact says, or nil for
-                      a lane that is not made
-    lane-rights       [routing-id lane question asker] ->
-                      {:standing (:yes | :may-not-see | :holder | :visitor |
-                                  :outside | :too-many-permissions)
-                       :read-set {read-key expected-stamp-or-run-stamps ...}}
-                      and for the question [:held holder], what that holder
-                      holds in the lane:
-                      {:standing (:held | :may-not-see | :not-made |
-                                  :too-many-permissions)
-                       :held [{:permission :allows :given-by :stamp ...} ...]
-                       :read-set {...}}
+    door-read         [lane] -> {:depot :base-point :rules-edition
+                                 :pace-of-making-lanes :door-distances
+                                 :ways}
+    depot-of-lane     [lane] -> the word of the lane's depot
+    answer-by-act-id  [lane act-id] -> nil, or {:verdict :reason :stamp
+                                                :time :digest}
 
-  Each query begins with `(|hash ...)` on its first argument, holds zero
-  intermediate partitioners and zero yields, and ends with `(|origin)`. So
-  every read inside one invocation runs in one single-threaded turn on the
-  target task against committed state.
+  `door-read` is the door's one read before a send (`R4/H-design.md`, 4.3).
+  `:base-point` is how far that task's copy of the base is whole: an act
+  stamped with it can be judged there at once. The read has to be made on the
+  task of the act's own lane: another task can be ahead. The two numbers of
+  the policy that a door paces by (laws 49, 55, 58) are as of that point,
+  nil while the base has set none. So are `:ways`, the base's live sign-in
+  ways, in the order they were added, each `{:id <the way's id> :word <the
+  value its piece of the policy was given>}`, and none while it has none
+  (17 December, `R5/H-design-note.md`; H4m). A copy of the base made before
+  H4m holds no such entry and gives none: such a store is made again from
+  its depots.
 
-  Where a lane's depot is found. An act-id names no depot. The one home of
-  a lane's depot is the lane's own fact, at `[lane :softland.store/depot]`,
-  which its making act writes into the record of the gate that makes it
-  (`softland.store.gate.first-act/depot-at-making`). `depot-of-lane` gives
-  that fact's value to the door, which then knows where to append; and
-  `answer-by-act-id` reads it in the same turn, before the answer, to know
-  which gate's answers to read: one seek more on the lane's task and no
-  round trip more. A thing that was appended to the depot of the gate that
-  does not have its lane is refused there, in that gate's own answers,
-  which this read never reads for the lane."
+  `answer-by-act-id` reads the record of ids. It gives nil for an act that is
+  not judged: none has come, or it waits in its lane
+  (`softland.store.module.waiting`). The digest is of what was
+  sent, so the door tells the same act from another thing under its id. A
+  thing that the gate refused for its form holds no id; its sender reads the
+  word from the entry that the gate keeps beside, which another thing under
+  that id, once judged, stands before. `:stamp` is the point the act was
+  judged at. It says no position in the line (law 36: a writer who cannot see
+  a part learns what judged her and no more)."
   (:require [com.rpl.rama :refer :all]
             [com.rpl.rama.path :refer :all]
-            [softland.store.gate.first-act :as first-act]
-            [softland.store.module.walk :as walk]
-            [softland.store.read-path.lanes :as lanes]
-            [softland.store.record.rows :as record]))
+            [softland.store.door.additions :as additions]
+            [softland.store.gate.rules :as rules]
+            [softland.store.record.keys :as keys]))
 
-(deframafn read-lane-rights
-  "Drives `softland.store.read-path.lanes` (`rights-begin`, `rights-reads`,
-  `rights-resume`, `rights-snapshot`) on one task with zero partitioners and
-  zero yields. Holder scans are bounded at `max-holder-permissions + 1` so a
-  planted flood of permissions never scans unbounded keys on the task."
-  [$$facts $$permissions-by-holder *lane *question *asker]
-  (inc record/max-holder-permissions :> *scan-limit)
-  (lanes/rights-begin *lane *question *asker :> *state0)
-  (loop<- [*state *state0
-           :> *done-state]
-    (lanes/rights-reads *state :> *wanted)
-    (<<if (empty? *wanted)
-      (:> *state)
-     (else>)
-      (loop<- [*todo *wanted
-               *got {}
-               :> *round-got]
-        (<<if (empty? *todo)
-          (:> *got)
-         (else>)
-          (first *todo :> *read)
-          (nth *read 0 :> *which)
-          (nth *read 1 :> *a)
-          (<<cond
-            (case> (= *which :fact))
-            (local-select> (keypath *a) $$facts :> *val)
+(defn depot-word
+  "The depot of a lane, from its id; nil for what is no lane. No act
+  changes a lane's depot in this build."
+  [lane]
+  (when (uuid? lane) (additions/depot-at-making lane)))
 
-            (case> (= *which :holders))
-            (nth *read 2 :> *b)
-            (walk/holder-run $$permissions-by-holder *a *b *scan-limit :> *val)
+(defn on-base-gate? [lane] (= :microbatch (depot-word lane)))
 
-            (default>)
-            (identity nil :> *val))
-          (continue> (rest *todo) (assoc *got *read *val))))
-      (lanes/rights-resume *state *round-got :> *next-state)
-      (continue> *next-state)))
-  (lanes/rights-snapshot *done-state :> *snapshot)
-  (:> *snapshot))
+(defn- edition-in [named] (rules/newest (rules/table named)))
 
-(deframafn depot-said
-  "What the lane's depot fact says, read on the lane's task from the record
-  of the gate that makes the lane; nil for a lane that is not made, and for
-  a thing that is no usable id. A microbatch lane's facts are on every
-  task, the lane's own among them."
-  [$$streaming-facts $$microbatch-facts *lane]
-  (record/depot-read *lane :> *key)
-  (<<cond
-    (case> (nil? *key))
-    (identity nil :> *row)
+(defn- read-of [lane base-point edition pace distances ways]
+  {:depot (depot-word lane) :base-point base-point :rules-edition edition
+   :pace-of-making-lanes pace :door-distances distances :ways (vec ways)})
 
-    (case> (= :microbatch (first-act/depot-at-making *lane)))
-    (local-select> (keypath *key) $$microbatch-facts :> *row)
+(defn- answer-of
+  "The answer in the form that the door compares (`softland.store.door.words/
+  answer`), from the entry of the record of ids or, with none, from the
+  entry of a thing refused for its form."
+  [held form]
+  (cond
+    held (let [v (:verdict held)]
+           (merge {:verdict (if (= :taken v) :accepted :refused) :stamp (:point held) :time (:time held) :digest (:digest held)}
+                  (when-not (= :taken v) {:reason (second v)})
+                  (select-keys held [:limit])))
+    form {:verdict :refused :reason (:word form) :time (:time form) :digest (:digest form)}))
 
-    (default>)
-    (local-select> (keypath *key) $$streaming-facts :> *row))
-  (record/value-of *row :> *said)
-  (:> *said))
+(defn- form-key [lane act-id] (keys/under-lane lane [:form act-id]))
 
 (defn add-to
-  "What must hold: the module has the two gates, which declare the PStates
-  that these read, and each of its two depots of acts partitions by the
-  thing's `:lane`."
-  [topologies]
-  (<<query-topology topologies "answer-by-act-id" [*routing-id *act-id :> *answer]
-    (|hash *routing-id)
-    (record/answer-read-by-routing-id *routing-id *act-id :> *key)
-    (<<if (nil? *key)
-      (identity nil :> *answer)
-     (else>)
-      (depot-said $$streaming-facts $$microbatch-facts *routing-id :> *said)
-      (first-act/depot-as-said *routing-id *said :> *depot)
-      (<<if (= :microbatch *depot)
-        (local-select> (keypath *key) $$microbatch-answers :> *row)
-       (else>)
-        (local-select> (keypath *key) $$streaming-answers :> *row))
-      (record/answer-of *row :> *answer))
+  "What must hold: the module has both gates, whose tables these read, and
+  `rules` is the name that the lanes' gate was given."
+  [topologies {:keys [rules]}]
+  (<<query-topology topologies "door-read" [*lane :> *read]
+    (|hash *lane)
+    (local-select> [(keypath keys/point-key) (sorted-map-range-to-end 1)] $$copy :> *last)
+    (keys/last-number *last :> *point)
+    (local-select> [(keypath (keys/copy-key [:pace])) (sorted-map-range-to *point {:max-amt 1 :inclusive? true})] $$copy :> *pace)
+    (local-select> [(keypath (keys/copy-key [:distances])) (sorted-map-range-to *point {:max-amt 1 :inclusive? true})] $$copy :> *distances)
+    (local-select> [(keypath (keys/copy-key [:ways-with-words])) (sorted-map-range-to *point {:max-amt 1 :inclusive? true})] $$copy :> *ways)
+    (edition-in rules :> *edition)
+    (read-of *lane *point *edition (keys/one-value *pace) (keys/one-value *distances) (keys/one-value *ways) :> *read)
     (|origin))
 
   (<<query-topology topologies "depot-of-lane" [*lane :> *depot]
     (|hash *lane)
-    (depot-said $$streaming-facts $$microbatch-facts *lane :> *depot)
+    (depot-word *lane :> *depot)
     (|origin))
 
-  (<<query-topology topologies "lane-rights" [*routing-id *lane *question *asker :> *snapshot]
-    (|hash *routing-id)
-    (<<cond
-      (case> (not (lanes/valid-rights-query? *routing-id *lane *question *asker)))
-      (identity nil :> *snapshot)
-
-      (case> (= :microbatch (first-act/depot-at-making *lane)))
-      (read-lane-rights $$microbatch-facts $$microbatch-permissions-by-holder
-                        *lane *question *asker :> *snapshot)
-
-      (default>)
-      (read-lane-rights $$streaming-facts $$streaming-permissions-by-holder
-                        *lane *question *asker :> *snapshot))
+  (<<query-topology topologies "answer-by-act-id" [*lane *act-id :> *answer]
+    (|hash *lane)
+    (keys/act-key *lane *act-id :> *id-key)
+    (form-key *lane *act-id :> *form-key)
+    (<<if (on-base-gate? *lane)
+      (local-select> (keypath *id-key) $$microbatch-ids :> *held)
+      (local-select> (keypath *form-key) $$microbatch-entries :> *form)
+     (else>)
+      (local-select> (keypath *id-key) $$streaming-ids :> *held)
+      (local-select> (keypath *form-key) $$streaming-entries :> *form))
+    (answer-of *held *form :> *answer)
     (|origin)))
+
+(defn base-point-reader
+  "What a door is opened with as `:base-point` (`softland.store.door/open`):
+  a function from a lane to the base point that the lane's own task holds.
+  One round trip."
+  [cluster module-name]
+  (let [read (foreign-query cluster module-name "door-read")]
+    (fn [lane] (:base-point (foreign-invoke-query read lane)))))

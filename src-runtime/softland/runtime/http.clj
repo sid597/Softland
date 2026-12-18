@@ -113,8 +113,8 @@
 (defn- carried
   "Cuts a text to at most `most` characters, never between the two halves
   of a surrogate pair, and writes a surrogate that has no other half as
-  U+FFFD: Auth does not take a text that UTF-8 cannot carry, and a
-  provider's claim, read from JSON, can hold one."
+  U+FFFD: UTF-8 cannot carry one, and a provider's claim, read from JSON,
+  can hold one."
   [text most]
   (let [text (str text)
         n (count text)
@@ -258,28 +258,16 @@
   [{:keys [origins]} request]
   (contains? origins (get-in request [:headers "origin"])))
 
-(defn- cookie-caller
-  "As `of-cookie`, with the runtime's word in place of nil when the cookie
-  stands for nobody or the session could not be opened; nil when the
-  request carries no cookie."
-  [{:keys [the-seam] :as options} request act]
-  (when-let [text (credential/of-cookie (get-in request [:headers "cookie"]))]
-    (m/? (seam/caller the-seam (cond-> {:credential text
-                                        :carrier :cookie
-                                        :from (from options :pages request)}
-                                 (uuid? act) (assoc :session-for act
-                                                    :driven-by {:kind :person}))))))
-
 (defn- of-cookie
-  "The caller that the request's cookie stands for, or nil. `act` is the
-  UUID of the one act that a page will send: the caller is then in the
-  session that the seam derives from it, opened when it is not open yet. A
-  page opens a session only when it sends, and a form that is posted twice
-  is in one session."
-  ([options request] (of-cookie options request nil))
-  ([options request act]
-   (let [caller (cookie-caller options request act)]
-     (when (seam/caller? caller) caller))))
+  "The caller that the request's cookie stands for, or nil. It is in no
+  session: a page sends as the person herself, and a form that is posted
+  twice is one act by the act's UUID alone."
+  [{:keys [the-seam] :as options} request]
+  (when-let [text (credential/of-cookie (get-in request [:headers "cookie"]))]
+    (let [caller (m/? (seam/caller the-seam {:credential text
+                                             :carrier :cookie
+                                             :from (from options :pages request)}))]
+      (when (seam/caller? caller) caller))))
 
 ;; -------------------------------------------------------------------- the pages
 
@@ -335,15 +323,8 @@
           (page 401 (str "<p>The sign-in was not taken: <code>" (escaped (name why)) "</code>.</p>"
                          "<p><a href=\"/\">Back</a></p>"))
           (let [fields (query-of request)
-                says (into {}
-                           (comp (keep (fn [[k v]]
-                                         (when (and (string? k) (or (string? v) (number? v) (boolean? v)))
-                                           [(carried k words/max-text) (carried v 2048)])))
-                                 (take 32))
-                           claims)
                 person (sign-in/enter! the-seam
                                        {:account [:google (get claims "sub")]
-                                        :says says
                                         :email (when (true? (get claims "email_verified"))
                                                  (let [email (get claims "email")]
                                                    (when (words/text? email) email)))
@@ -369,8 +350,10 @@
                     (redirect (if named?
                                 next
                                 (str "/sign-in/name?next=" (codec/url-encode next)
-                                     (when-let [offer (get says "name")]
-                                       (str "&offer=" (codec/url-encode offer)))))
+                                     ;; From the provider's token to her own
+                                     ;; box alone: Auth is not given it.
+                                     (when (string? (get claims "name"))
+                                       (str "&offer=" (codec/url-encode (carried (get claims "name") words/max-text))))))
                               (cookie-text options (:credential begun)
                                            (quot (- (:until begun) (System/currentTimeMillis)) 1000)))))))))))))
 
@@ -404,9 +387,8 @@
 (defn- name-page
   "GET /sign-in/name. The offered name comes in the address, from the
   sign-in that sent her here: it is her own, in her own browser, and Auth
-  is not read for it. The page opens no session: it carries the UUID of the
-  one act that the box sends, and the post opens the session that the seam
-  derives from it."
+  is not read for it. The page carries the UUID of the one act that the box
+  sends, so that a form that is posted twice is one act."
   [{:keys [the-seam] :as options} request]
   (if-let [caller (of-cookie options request)]
     (let [fields (query-of request)
@@ -427,9 +409,8 @@
         act (uuid-of (get form "act"))
         name (str/trim (str (get form "name")))
         next (way-on (get (query-of request) "next"))
-        ;; The session is opened only for a post that will send its act.
         caller (when (and form act (own-origin? options request) (words/text? name))
-                 (of-cookie options request act))]
+                 (of-cookie options request))]
     (cond
       (not (and form act (own-origin? options request)))
       (page 400 "<p>That was not taken.</p>")
@@ -443,8 +424,7 @@
       :else
       (let [sent (sign-in/name! the-seam caller name act)]
         (if (= :accepted (get-in sent [:answer :answer]))
-          (do (m/? (seam/call the-seam caller {:word :close-session}))
-              (redirect next))
+          (redirect next)
           (page 503 "<p>The name could not be written. Try again.</p>"))))))
 
 (defn- live-agents
@@ -518,15 +498,22 @@
                    "<button name=\"say\" value=\"no\">No</button></form>"))))))
 
 (defn- lent
-  "What the two boxes of a post ask to lend: an `:allows` of the store's, or
-  nil when neither is ticked."
+  "What the two boxes of a post ask to lend: a set of the store's rights,
+  `:see` and `:write`, or nil when neither is ticked."
   [form]
   (let [see? (= "yes" (get form "see"))
         write? (= "yes" (get form "write"))]
     (when (or see? write?)
-      (cond-> {}
-        see? (assoc :see true)
-        write? (assoc :write :all)))))
+      (cond-> #{}
+        see? (conj :see)
+        write? (conj :write)))))
+
+(defn- rights-of
+  "The rights that one entry of the store's read of `:held` says it holds
+  now: each of `:see`, `:write` and `:give` that is true in it, in the
+  read path's form (`{:id :kind :holder :part :see :write :give}`)."
+  [entry]
+  (into #{} (filter (fn [right] (true? (get entry right)))) [:see :write :give]))
 
 (defn- holds-words
   "What an agent holds in her own lane, said from the store's read of what
@@ -535,11 +522,11 @@
   [held]
   (if (or (:could-not held) (not (sequential? (:held held))))
     "what it holds in your own lane could not be read"
-    (let [allows (map :allows (:held held))
+    (let [rights (into #{} (mapcat rights-of) (:held held))
           may (cond-> []
-                (some :see allows) (conj "see")
-                (some :write allows) (conj "write")
-                (some :give allows) (conj "give"))]
+                (rights :see) (conj "see")
+                (rights :write) (conj "write")
+                (rights :give) (conj "give"))]
       (if (empty? may)
         "it holds nothing in your own lane"
         (str "in your own lane it may " (str/join " and " may))))))
@@ -596,30 +583,22 @@
             actor-matches? (and mine? yes? (= (:actor-named got) (:actor standing)))]
         (cond
           (and actor-matches? new? allows)
-          (let [ids (sign-in/ids-of-a-yes (:root standing) (:sign-in standing))
-                ;; The session is left open: the same post again must find it,
-                ;; to send the same act. It ends when its time passes.
-                in-session (cookie-caller options request (:act ids))
-                sent (if (seam/caller? in-session)
-                       (sign-in/lend! the-seam in-session standing allows)
-                       in-session)
+          (let [ids (sign-in/lent-at-yes caller standing)
+                sent (sign-in/lend! the-seam caller standing allows)
                 ;; What stands, whatever the send answered: a post again of
                 ;; a page that was lent before is answered from the first
-                ;; act, and one from her other browser is in a session that
-                ;; is not its own.
+                ;; act.
                 held (sign-in/held-now the-seam caller standing)
-                at-this-yes (some (fn [entry] (when (= (:permission ids) (:permission entry)) entry))
+                at-this-yes (some (fn [entry] (when (= (:permission ids) (:id entry)) entry))
                                   (when (sequential? (:held held)) (:held held)))
                 holds (holds-words held)
                 ;; A send that was answered cannot lend it when it is sent
                 ;; again: the same act is answered as it was first, after an
-                ;; end too, another content under its UUID is not this act,
-                ;; and a session that is not this sign-in's, or is closed,
-                ;; stays so.
-                for-good? (or (contains? #{:accepted :refused :not-mine} (get-in sent [:answer :answer]))
-                              (= :find-her-session (:could-not sent)))]
+                ;; end too, and another content under its UUID is not this
+                ;; act.
+                for-good? (contains? #{:accepted :refused :not-mine} (get-in sent [:answer :answer]))]
             (cond
-              (= allows (:allows at-this-yes))
+              (and at-this-yes (= allows (rights-of at-this-yes)))
               (page 200 (str "<p>Done. The program is signed in as " (escaped named) ": " holds "; go back to it.</p>"))
 
               for-good?
@@ -698,13 +677,14 @@
       (answered (words/could-not :read-the-word {:why :part-has-no-form :at nil}))
 
       :else
-      (let [got (sign-in/ask! the-seam form)]
-        (answered (if (:could-not got)
-                    got
-                    {:code (:code got)
-                     :shown (credential/shown (:code got))
-                     :link (str origin "/yes?code=" (:code got))
-                     :ends (:ends got)}))))))
+      (or (some-> (seam/ration-program-ask! the-seam) answered)
+          (let [got (sign-in/ask! the-seam form)]
+            (answered (if (:could-not got)
+                        got
+                        {:code (:code got)
+                         :shown (credential/shown (:code got))
+                         :link (str origin "/yes?code=" (:code got))
+                         :ends (:ends got)})))))))
 
 (defn- program-waits!
   "POST /sign-in/program/poll. The polls of one code are paced before Auth
@@ -771,7 +751,11 @@
           (taken cookie :cookie)
           {:status 403 :headers {"Content-Type" "text/plain; charset=utf-8"} :body "Not from this origin\n"}))
 
-      :else {:caller (seam/visitor about) :max-frame-bytes words/max-visitor-frame-bytes})))
+      (:allow-visitors? options)
+      {:caller (seam/visitor about) :max-frame-bytes words/max-visitor-frame-bytes}
+
+      :else
+      (answered (words/could-not :find-her-sign-in {:why :no-credential})))))
 
 ;; --------------------------------------------------------------- the handler
 
@@ -790,9 +774,15 @@
                invited
     :trusted-proxies
                the addresses of the proxies in front of this runtime whose
-               `X-Forwarded-For` is believed; left out, none"
-  [{:keys [origin origins stand-in google trusted-proxies] :as options}]
+               `X-Forwarded-For` is believed; left out, none
+    :allow-visitors?
+               whether `/line` accepts upgrades with no credential as
+               `seam/visitor`; `false` by default (returns HTTP 401
+               `:find-her-sign-in` `:no-credential`) until a part is given
+               to everyone"
+  [{:keys [origin origins stand-in google trusted-proxies allow-visitors?] :as options}]
   (assoc options
+         :allow-visitors? (boolean allow-visitors?)
          :trusted-proxies (set trusted-proxies)
          :origins (or origins #{origin})
          :google (if stand-in

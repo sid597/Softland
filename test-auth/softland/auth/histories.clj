@@ -1,6 +1,6 @@
 (ns softland.auth.histories
   "The generator of the histories that the checks of Auth send: random
-  sequences of calls of the fourteen writes, made to meet the state often,
+  sequences of calls of the fifteen writes, made to meet the state often,
   with repeats of calls that were taken, inputs that do not fit, and a
   clock that moves on and now and then goes back, as a slower copy of the
   runtime would; and now and then one write whose `:at` is far ahead, as a
@@ -31,14 +31,14 @@
   (apply str (repeat n "x")))
 
 (def write-kinds
-  "The fourteen writes."
-  [:invite :enter :take-back :unlink :own-lane-made :begin-sign-in :replace-secret :end-sign-in :make-actor
+  "The fifteen writes."
+  [:invite :enter :take-back :unlink :own-lane-made :own-lane-refused :begin-sign-in :replace-secret :end-sign-in :make-actor
    :end-actor :open-session :close-session :ask :answer-ask])
 
 (def weighted-kinds
   "The writes that a history makes, each as many times as its weight."
   (vec (mapcat (fn [[k n]] (repeat n k))
-               [[:invite 6] [:enter 8] [:take-back 3] [:unlink 3] [:own-lane-made 3] [:begin-sign-in 12] [:replace-secret 8]
+               [[:invite 6] [:enter 8] [:take-back 3] [:unlink 3] [:own-lane-made 3] [:own-lane-refused 2] [:begin-sign-in 12] [:replace-secret 8]
                 [:end-sign-in 5] [:make-actor 10] [:end-actor 6] [:open-session 14] [:close-session 4]
                 [:ask 5] [:answer-ask 9]])))
 
@@ -206,8 +206,7 @@
                                              (chance? rnd 0.6) (pick rnd (:email-hashes w)))
                            :code-hash (cond (= :code (:by proving)) (:hash proving)
                                             (chance? rnd 0.6) (pick rnd (:code-hashes w)))
-                           :own-lane (uuid-of rnd)
-                           :making {:uuid (uuid-of rnd) :session (uuid-of rnd)}
+                           :own-lane-pick (uuid-of rnd)
                            :at now}]])
       :take-back (let [waiting (vec (sort-by str (keep (fn [[claim c]] (when (:waiting c) [claim c])) (:claims state))))
                        ops (vec (keep (fn [{[k x] :call}] (when (= k :invite) x)) (:taken w)))
@@ -230,6 +229,11 @@
                                     :else [(pick rnd (:accounts w)) (uuid-of rnd) (a-root w state)])]
                 [w [:unlink {:account account :link L :person P :at now}]])
       :own-lane-made [w [:own-lane-made {:person (a-root w state) :at now}]]
+      ;; mostly of the pick that she holds, now and then of another
+      :own-lane-refused (let [P (a-root w state)
+                              held (get-in state [:persons P :own-lane-pick])]
+                          [w [:own-lane-refused {:person P :refused (if (and held (chance? rnd 0.8)) held (uuid-of rnd))
+                                                 :pick (uuid-of rnd) :at now}]])
       :begin-sign-in (let [P (a-root w state)
                            [w H] (fresh-hash w)
                            A (one-of w (conj (agents-of state P) P) 0.9 (:agents w))]
@@ -319,8 +323,7 @@
   (let [rnd (:rnd w)]
     (case kind
       :invite (assoc input :invited-by (uuid-of rnd) :ends (invitation-end w))
-      :enter (assoc input :says {"name" "Another"} :own-lane (uuid-of rnd)
-                    :making {:uuid (uuid-of rnd) :session (uuid-of rnd)}
+      :enter (assoc input :says {"name" "Another"} :own-lane-pick (uuid-of rnd)
                     :email-hash (pick rnd (:email-hashes w)) :code-hash (pick rnd (:code-hashes w)))
       :begin-sign-in (assoc input :until (end-after w) :label "another")
       :replace-secret (assoc input :until (end-after w) :previous-until (end-after w))
@@ -386,11 +389,13 @@
              {:account [:google long-text]} {:says {"k" (text-of 2049)}}
              {:says (into {} (map (fn [i] [(str i) "v"])) (range 33))} {:says {:k "v"}} {:says nil}
              {:email "a@x.org"} {:email-hash 7} {:email-hash "a@x.org"} {:code-hash (apply str (repeat 64 "A"))}
-             {:making {:uuid (uuid-of rnd)}} {:account [(keyword long-text) "1"]} {:own-lane "a lane"}
-             {:own-lane nil} {:account [:google (str lone "1")]} {:account [:google (str "1" lone-low)]}
+             {:own-lane-pick (str (uuid-of rnd))} {:making-uuid (uuid-of rnd)} {:own-lane (uuid-of rnd)}
+             {:making {:uuid (uuid-of rnd) :session (uuid-of rnd)}} {:account [(keyword long-text) "1"]} {:own-lane-pick "a lane"}
+             {:own-lane-pick nil} {:account [:google (str lone "1")]} {:account [:google (str "1" lone-low)]}
              {:account [(keyword (str "goo" lone "gle")) "1"]} {:says {"name" (str "A" lone "sha")}}
              {:says {(str "na" lone-low "me") "Asha"}}]
      :own-lane-made [{:person "a person"}]
+     :own-lane-refused [{:refused "a pick"} {:pick nil}]
      :begin-sign-in [{:kind :robot} {:hash (apply str (repeat 64 "A"))} {:hash (apply str (repeat 63 "a"))}
                      {:label long-text} {:until "5"} {:root "a root"} {:label (str "lap" lone "top")}]
      :replace-secret [{:old-hash nil} {:new-hash "x"} {:previous-until 1.5}]

@@ -6,14 +6,14 @@
 
   What it gives:
 
-  - `step`, the fourteen writes as a pure state machine: `(step state call)`
+  - `step`, the fifteen writes as a pure state machine: `(step state call)`
     gives `[state' result]`, where a call is `[:invite {...}]`,
     `[:enter {...}]` and so on. `empty-state` is where it starts.
   - The pure reads of a state: `who-is`, `ask-of`, `under`,
     `invitation-of`, `accounts-of`, and `live-under`, which is what is
     watched under a root: the value that `watch-root` hands to its function.
   - `cluster`, a thing that stands for a cluster in which Auth is launched
-    under the names that it is given; and the twenty-two functions of the
+    under the names that it is given; and the twenty-three functions of the
     contract under their own names, `open` among them, which takes such a
     thing and a module's name, so that a program can stand on it. The reads
     take a client or a state.
@@ -21,7 +21,7 @@
   The state is one map:
 
     :persons  person -> from her first enter {:invited-by :invited-at
-                         :own-lane :making :own-lane-made? :entered-at}, who
+                         :own-lane-pick :own-lane-made? :entered-at}, who
                          first invited her and when
     :claims   claim -> {:person :waiting :links}: whom it names, the
                        invitation that waits under it, {:invite :invited-by
@@ -231,13 +231,6 @@
   [x]
   (or (= :browser x) (= :program x)))
 
-(defn- making?
-  "Whether `x` is a `:making`: the UUID of the act that makes an own lane,
-  and the id that the act names as its session, a UUID too (QUESTIONS.md,
-  4)."
-  [x]
-  (shaped? x {:uuid id? :session id?} {}))
-
 (defn- new-agent?
   "Whether `x` is the `:new-agent` of an answer: nil, or `{:label text}`."
   [x]
@@ -259,13 +252,14 @@
 (def ^:private forms
   "The form of each write's map: every part, with its test. A part that the
   contract writes `-or-nil` must be there, and may be nil; a part that the
-  contract does not name does not fit; `:own-lane` is a UUID (a session's default of 22 November, Sid's to turn)."
+  contract does not name does not fit; `:own-lane-pick` is a UUID (a session's default of 22 November, Sid's to turn, for the own lane that it stands in for)."
   {:invite {:person id? :claim claim? :invited-by maker-or-system? :at time? :ends time? :op-id id?}
    :enter {:account account? :says says? :email-hash (or-nil hash?) :code-hash (or-nil hash?)
-           :own-lane id? :making making? :at time?}
+           :own-lane-pick id? :at time?}
    :take-back {:person id? :claim claim? :invite id? :at time?}
    :unlink {:account account? :link id? :person id? :at time?}
    :own-lane-made {:person id? :at time?}
+   :own-lane-refused {:person id? :refused id? :pick id? :at time?}
    :begin-sign-in {:root id? :actor id? :sign-in id? :kind kind? :hash hash? :until time?
                    :label (or-nil text?) :at time?}
    :replace-secret {:root id? :sign-in id? :old-hash hash? :new-hash hash? :until time?
@@ -292,7 +286,7 @@
                         (assoc-in [:make-actor :label] string?))
    :provider-and-lane-unchecked (-> forms
                                      (assoc-in [:enter :account] #(account? % keyword?))
-                                     (assoc-in [:enter :own-lane] any?))})
+                                     (assoc-in [:enter :own-lane-pick] any?))})
 
 (defn- form-of
   "The form by which the input of the write `kind` is judged in the copy
@@ -582,11 +576,11 @@
 
 (defn- entered
   "What an enter of an account that is linked to the person `P` gives: her
-  id, the own lane and the `:making` that her first enter fixed, and
+  id, the pick of her own lane that her first enter fixed, and
   whether her lane is marked as made, as it stands at that enter (a session's default of 22 November, Sid's to turn)."
   [state P]
   (let [p (get-in state [:persons P])]
-    {:person P :own-lane (:own-lane p) :making (:making p) :own-lane-made? (boolean (:own-lane-made? p))}))
+    {:person P :own-lane-pick (:own-lane-pick p) :own-lane-made? (boolean (:own-lane-made? p))}))
 
 (defn- link-id
   "The id of the `n`th link that the state makes."
@@ -595,7 +589,7 @@
 
 (defn- write-enter
   "enter: an account that has a link gives its person, whatever claim came
-  with it, with the own lane and the `:making` that were fixed, and
+  with it, with the pick of the own lane that was fixed, and
   `:own-lane-made?` as it stands. One that has none takes the person of
   the claim that it proves, the code's when `:code-hash` names an
   invitation that lets it in, else the email's (`:email-hash`): one that
@@ -603,7 +597,7 @@
   after it. The link is written, with its id, the claim that it was made
   by and its `:at`; the invitation no longer waits, and the link stands
   under the claim. A person who has not entered becomes an actor, her own
-  root, with the offered own lane and `:making` fixed, and who invited her
+  root, with the offered pick of her own lane fixed, and who invited her
   by that claim; one who has entered is left as she is, and the account
   becomes one more of hers. One that proves no claim is `:not-invited`,
   and nothing of it is kept. The link keeps the `:says` of the enter with
@@ -614,7 +608,7 @@
   memory, under `:decided`, as the reading that the call set aside did;
   `:one-account-a-person` refuses an account that proves an invitation of
   a person who has entered."
-  [state {:keys [account says email-hash code-hash own-lane making at] :as input} broken]
+  [state {:keys [account says email-hash code-hash own-lane-pick at] :as input} broken]
   (let [link (get-in state [:links account])
         proving (fn [claim] (when (lets-in? (get-in state [:claims claim :waiting]) at broken) claim))
         proven (or (when code-hash (proving {:by :code :hash code-hash}))
@@ -643,7 +637,7 @@
                                (assoc-in [:claims proven :links L] (select-keys w [:invited-by :invited-at])))
                      (not (entered? state P))
                      (-> (assoc-in [:persons P] {:invited-by (:invited-by w) :invited-at (:invited-at w)
-                                                 :own-lane own-lane :making making :own-lane-made? false
+                                                 :own-lane-pick own-lane-pick :own-lane-made? false
                                                  :entered-at at})
                          (assoc-in [:roots P] empty-root)))
             result (entered state' P)]
@@ -657,6 +651,24 @@
   (if (entered? state person)
     [(assoc-in state [:persons person :own-lane-made?] true) {:made person}]
     (refuse state :no-such-person)))
+
+(defn- write-own-lane-refused
+  "own-lane-refused: her own lane's making act, sent under the pick
+  `refused`, was refused for good by the store's gate. While `refused` is
+  the pick she holds and her lane is not marked as made, the pick becomes
+  `pick`, which every enter after gives. `{:turned P}` says that `refused`
+  is no longer hers: this call turned it, or it was turned before, and then
+  nothing changes. Since a pick that was turned never comes back, the same
+  call sent again gives the same. Her lane made under `refused` keeps it for
+  good: `:own-lane-made`. A person who waits, or no person, is
+  `:no-such-person` (Sid, 17 December)."
+  [state {:keys [person refused pick]} _]
+  (let [p (get-in state [:persons person])]
+    (cond
+      (not (entered? state person)) (refuse state :no-such-person)
+      (not= refused (:own-lane-pick p)) [state {:turned person}]
+      (:own-lane-made? p) (refuse state :own-lane-made)
+      :else [(assoc-in state [:persons person :own-lane-pick] pick) {:turned person}])))
 
 (defn- begin
   "Begins the sign-in `G` of the root `P` from `g`, which holds its actor,
@@ -996,6 +1008,7 @@
    :take-back write-take-back
    :unlink write-unlink
    :own-lane-made write-own-lane-made
+   :own-lane-refused write-own-lane-refused
    :begin-sign-in write-begin-sign-in
    :replace-secret write-replace-secret
    :end-sign-in write-end-sign-in
@@ -1094,7 +1107,7 @@
    :loose-form
    "a part that the contract names may be left out, and reads as nil, and a part that it does not name is dropped"
    :provider-and-lane-unchecked
-   "a provider's name of more than 256 characters, and an :own-lane that is no UUID, fit"
+   "a provider's name of more than 256 characters, and an :own-lane-pick that is no UUID, fit"
    :no-takes-any-parts
    "the parts of a no that it does not judge may be anything"
    :enter-repeats-what-it-gave
@@ -1159,7 +1172,7 @@
        :session (when s
                   {:sign-in (:sign-in s) :until (:until s) :closed? (boolean (:closed? s))
                    :driven-by (:driven-by s)})
-       :own-lane (:own-lane p)
+       :own-lane-pick (:own-lane-pick p)
        :own-lane-made? (boolean (:own-lane-made? p))})))
 
 (defn- ask-of-in
@@ -1392,7 +1405,7 @@
 
 (defn enter
   "enter through the client: `{:account :says :email-hash :code-hash
-  :own-lane :making :at}`."
+  :own-lane-pick :at}`."
   [client input]
   (write! client :enter input))
 
@@ -1411,6 +1424,11 @@
   "own-lane-made through the client: `{:person P :at t}`."
   [client input]
   (write! client :own-lane-made input))
+
+(defn own-lane-refused
+  "own-lane-refused through the client: `{:person P :refused K :pick K' :at t}`."
+  [client input]
+  (write! client :own-lane-refused input))
 
 (defn begin-sign-in
   "begin-sign-in through the client: `{:root :actor :sign-in :kind :hash
@@ -1465,7 +1483,7 @@
   "Takes a client or a state, and `{:root P :sign-in G :session S-or-nil}`.
   Gives `{:sign-in {:actor :kind :hash :until :previous :ended?
   :actor-ended?}-or-nil :session {:sign-in :until :closed? :driven-by}-or-nil
-  :own-lane :own-lane-made?}`. It judges no time: the caller holds each
+  :own-lane-pick :own-lane-made?}`. It judges no time: the caller holds each
   time against its clock."
   [client-or-state query]
   (read-with client-or-state #(who-is-in % query)))

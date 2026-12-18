@@ -8,6 +8,7 @@
             [softland.auth.client :as auth]
             [softland.command.client :as client]
             [softland.runtime.drive :as drive]
+            [softland.runtime.first-acts :as first-acts]
             [softland.runtime.google-stand-in :as stand-in]
             [softland.runtime.jetty :as jetty]
             [softland.runtime.main :as main]
@@ -113,13 +114,16 @@
         port-b (free-port)
         url-a (str "http://localhost:" port-a)
         url-b (str "http://localhost:" port-b)
-        copy-a (main/start {:cluster cluster :origin url-a :stand-in stand-in})
-        copy-b (main/start {:cluster cluster :origin url-b :stand-in stand-in})
+        copy-a (main/start {:cluster cluster :email-key drive/email-key :origin url-a :stand-in stand-in :allow-visitors? true})
+        copy-b (main/start {:cluster cluster :email-key drive/email-key :origin url-b :stand-in stand-in})
         served-a (main/serve! copy-a "127.0.0.1" port-a)
         served-b (main/serve! copy-b "127.0.0.1" port-b)
         first-person {:sub "os-1" :email "os1@example.com" :name "Session Person"}]
     (try
-      (sign-in/setup! (:the-seam copy-a) {:email (:email first-person)})
+      (sign-in/setup! (:the-seam copy-a) {:email (:email first-person)
+                                          :person (UUID/randomUUID)
+                                          :keys (first-acts/new-keys)
+                                          :way :google})
       ;; Sign in without completing the name box first, so we can inspect GET /sign-in/name
       (let [signed-raw (drive/request :post (str url-a "/sign-in/stand-in?next=%2F")
                                       {:origin url-a
@@ -130,8 +134,8 @@
             {:keys [root sign-in]} (credential/parts cookie)
             name-box (drive/request :get (str url-a (:location signed-raw)) {:cookie cookie})
             box-act (second (re-find #"name=\"act\" value=\"([^\"]*)\"" (:body name-box)))
-            ;; The box's post is in the session that the seam derives from the
-            ;; act's UUID; the proof derives it the same way to read it.
+            ;; Until 15 December 2026 the box's post opened a session whose id
+            ;; was derived from the act's UUID: no such session is opened now.
             box-session (some->> box-act UUID/fromString (@#'seam/derived :session root))
             the-auth (seam/auth-of (:the-seam copy-a))
             before-post (when box-session
@@ -145,27 +149,29 @@
             ws-hello (browser-ws-hello url-a cookie)
             ws-who-is (when (uuid? (:session ws-hello))
                         (auth/who-is the-auth {:root root :sign-in sign-in :session (:session ws-hello)}))]
-        (check "The browser's faces open sessions with :driven-by {:kind :person}, readable from who-is and reported in hello: the name box opens none when it is shown, and its post opens one for its act and closes it after; a cookie connection to /line opens one."
+        (check "A browser's connection to /line opens a session with :driven-by {:kind :person}, readable from who-is and reported in hello. The name box opens none, not when it is shown and not when its act is posted and taken."
                (and (uuid? box-session)
                     (not (re-find #"name=\"session\"" (str (:body name-box))))
                     (nil? (:session before-post))
                     (= 303 (:status posted))
-                    (= {:kind :person} (get-in box-who-is [:session :driven-by]))
-                    (true? (get-in box-who-is [:session :closed?]))
+                    (some? (:sign-in box-who-is)) (nil? (:session box-who-is))
                     (uuid? (:session ws-hello))
                     (= {:kind :person} (:driven-by ws-hello))
                     (= {:kind :person} (get-in ws-who-is [:session :driven-by])))
                {:before-post before-post :posted (:status posted) :box-who-is box-who-is
                 :ws-hello ws-hello :ws-who-is ws-who-is})
 
-        ;; Visitor refused :open-session
+        ;; Visitor refused :open-session (on copy-a with :allow-visitors? true),
+        ;; while default copy-b rejects unauthenticated /line upgrades with 401.
         (let [vis (client/connect {:url url-a})
               _ (client/hello vis)
-              vis-res (client/say vis {:word :open-session :driven-by {:kind :person}})]
+              vis-res (client/say vis {:word :open-session :driven-by {:kind :person}})
+              vis-b (client/connect {:url url-b})]
           (client/close! vis)
-          (check "A visitor cannot open a session with :open-session and is refused with :find-her-sign-in."
-                 (= :find-her-sign-in (:could-not vis-res))
-                 vis-res))
+          (check "A visitor cannot open a session with :open-session and is refused with :find-her-sign-in; on a default runtime without `:allow-visitors?`, unauthenticated `/line` upgrades are refused with HTTP 401 `:find-her-sign-in` `:no-credential`."
+                 (and (= :find-her-sign-in (:could-not vis-res))
+                      (= {:could-not :find-her-sign-in :why :no-credential :status 401} vis-b))
+                 {:vis-res vis-res :vis-b vis-b}))
 
         ;; Signed-in program opens sessions with :open-session (model, person, omitted),
         ;; reads :driven-by from who-is across copies, and verifies immutability.

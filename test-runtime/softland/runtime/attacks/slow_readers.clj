@@ -124,14 +124,12 @@
                 own (perm/lent-at-yes hello lane)
                 chunk (apply str (repeat 60000 "s"))
                 wrote (h/say healthy {:word :send
-                                      :act {:version 1 :who who
-                                            :lane lane :permission (perm/permission-id own)
-                                            :facts (mapv (fn [i] {:e :blob :k (keyword (str "p" i)) :v chunk})
-                                                         (range 20))}
-                                      :act-id (UUID/randomUUID)})
+                                      :act (perm/rows-act {:who who :lane lane :stands-on own
+                                                           :facts (mapv (fn [i] {:e :blob :k (keyword (str "p" i)) :v chunk})
+                                                                        (range 20))})})
                 _ (assert (= :accepted (get-in wrote [:answer :answer]))
                           (str "setup write must be accepted, got: " (pr-str wrote)))
-                query {:asks [:entity :blob] :asker who :lanes [lane]}
+                query {:asks [:entity :blob] :asker who :through [[lane lane]]}
                 cores (.availableProcessors (Runtime/getRuntime))
                 ;; Upgrade `cores + 2` connections up front while carriers are
                 ;; free, then stall all of them on unread large answers across

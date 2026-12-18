@@ -26,7 +26,7 @@
   each step it compares the module's result with the reference's, each read
   with the reference's read, and what each watch came to with what is
   watched under its root in the reference. It reads nothing of the module but what
-  the twenty-two functions give.
+  the twenty-three functions give.
 
   What a real module needs of it:
   - A watch's calls come later, on another thread. After a write that
@@ -98,14 +98,14 @@
 ;; -------------------------------------------------------- what is checked
 
 (def contract-names
-  "The twenty-two functions of the contract, by their names in
+  "The twenty-three functions of the contract, by their names in
   `softland.auth.client`."
-  '[open close! invite enter take-back unlink own-lane-made begin-sign-in replace-secret end-sign-in
+  '[open close! invite enter take-back unlink own-lane-made own-lane-refused begin-sign-in replace-secret end-sign-in
     make-actor end-actor open-session close-session ask answer-ask who-is ask-of under invitation-of
     accounts-of watch-root])
 
 (defn calls-of
-  "The twenty-two functions of the contract as the namespace `ns-sym` gives them,
+  "The twenty-three functions of the contract as the namespace `ns-sym` gives them,
   the namespace loaded first: a map from each name of the contract to its
   function, or nil when one is missing."
   [ns-sym]
@@ -121,7 +121,7 @@
   {:watch-bound-ms 10000 :settle-ms 200 :tries 8 :retry-pause-ms 100})
 
 (defn implementation
-  "What the run holds against the reference: `calls`, the twenty-two functions
+  "What the run holds against the reference: `calls`, the twenty-three functions
   as `calls-of` gives them; `cluster`, what stands for the cluster that the
   module runs in, as `open` takes it; and `module-name`. Options: `:name`,
   `:watch-bound-ms`, `:settle-ms`, `:tries`, `:retry-pause-ms`, and `:close`,
@@ -172,7 +172,7 @@
   '[who-is ask-of under invitation-of accounts-of])
 
 (def ^:private write-calls
-  "The names in the contract of the fourteen writes."
+  "The names in the contract of the fifteen writes."
   (mapv (fn [k] (symbol (name k))) hs/write-kinds))
 
 (defn lossy
@@ -669,7 +669,7 @@
     {:person P :sign-in G
      :invite {:person P :claim {:by :code :hash code-hash} :invited-by :system :at 100 :ends 100000 :op-id (id)}
      :enter {:account [:google (str "close." seed)] :says {} :email-hash nil :code-hash code-hash
-             :own-lane (id) :making {:uuid (id) :session (id)} :at 110}
+             :own-lane-pick (id) :at 110}
      :take-back {:person P :claim {:by :code :hash code-hash} :invite (id) :at 120}
      :unlink {:account [:google (str "close." seed)] :link (id) :person P :at 120}
      :own-lane-made {:person P :at 120}
@@ -715,11 +715,11 @@
           [later _] (send! impl (get calls 'begin-sign-in) a (:begin-sign-in fx))
           _ (Thread/sleep (long (max 200 (:settle-ms impl))))
           seen @rec]
-      (check "After close!, each of the twenty calls on that client gives {:could-not :closed}, watch-root's in place of the function; close! gives nil, also again; no function that it watched with is called again; and the other client goes on."
+      (check "After close!, each of the twenty-one calls on that client gives {:could-not :closed}, watch-root's in place of the function; close! gives nil, also again; no function that it watched with is called again; and the other client goes on."
              (and (= (:person fx) (:person entered))
                   (stops? stop)
                   (nil? closed) (nil? again)
-                  (= 20 (count on-closed))
+                  (= 21 (count on-closed))
                   (every? #(= {:could-not :closed} %) on-closed)
                   (= {:begun (:sign-in fx)} (comparable later))
                   (= ::none (:last seen)) (zero? (:calls seen)))

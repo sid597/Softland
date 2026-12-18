@@ -35,6 +35,20 @@
            [java.time Duration]
            [java.util.concurrent CompletableFuture]))
 
+(def email-key
+  "The key under which the copies that a proof opens hash an address
+  (`softland.runtime.seam/email-hash`). Every copy on one cluster needs the
+  same one. It is written here for all to read, so it is for a store that is
+  thrown away and for nothing else."
+  "proofs-only-proofs-only-proofs-only-proofs0")
+
+(defn with-email-key
+  "Gives a process that a proof will start the proofs' key in its
+  environment, as the runtime takes it. Gives the builder."
+  ^ProcessBuilder [^ProcessBuilder builder]
+  (.put (.environment builder) "SOFTLAND_EMAIL_KEY" email-key)
+  builder)
+
 (defn- encoded
   "Takes a map of fields. Gives the body of a form's post."
   [fields]

@@ -43,8 +43,8 @@
     (fn [{:keys [cluster stand-in]}]
       (let [copy-default (h/start-copy! {:cluster cluster :stand-in stand-in})
             caps {:max-watches-per-root 4 :max-visitor-watches 3}
-            copy-a (h/start-copy! {:cluster cluster :stand-in stand-in :numbers caps})
-            copy-b (h/start-copy! {:cluster cluster :stand-in stand-in :numbers caps})]
+            copy-a (h/start-copy! {:cluster cluster :stand-in stand-in :numbers caps :allow-visitors? true})
+            copy-b (h/start-copy! {:cluster cluster :stand-in stand-in :numbers caps :allow-visitors? true})]
         (try
           (h/setup-first-person! copy-default)
           (let [defaults (seam/numbers-of (:the-seam copy-default))
@@ -79,24 +79,24 @@
                 p2-who (:who (:hello p2-conn-a))
                 p2-lane (:own-lane (:hello p2-conn-a))
                 ;; Root 1 opens 2 watches as her program + 2 watches as its agent on copy-a (= 4).
-                r1-w1 (open-watch! p1-conn-a {:asks [:place :e1 :k] :asker p1-who :lanes [p1-lane]})
-                r1-w2 (open-watch! p1-conn-a {:asks [:place :e2 :k] :asker p1-who :lanes [p1-lane]})
-                r1-w3 (open-watch! agent-conn-a {:asks [:place :e3 :k] :asker (:who (:hello agent-conn-a)) :lanes [p1-lane]})
-                r1-w4 (open-watch! agent-conn-a {:asks [:place :e4 :k] :asker (:who (:hello agent-conn-a)) :lanes [p1-lane]})
+                r1-w1 (open-watch! p1-conn-a {:asks [:place :e1 :k] :asker p1-who :through [[p1-lane p1-lane]]})
+                r1-w2 (open-watch! p1-conn-a {:asks [:place :e2 :k] :asker p1-who :through [[p1-lane p1-lane]]})
+                r1-w3 (open-watch! agent-conn-a {:asks [:place :e3 :k] :asker (:who (:hello agent-conn-a)) :through [[p1-lane p1-lane]]})
+                r1-w4 (open-watch! agent-conn-a {:asks [:place :e4 :k] :asker (:who (:hello agent-conn-a)) :through [[p1-lane p1-lane]]})
                 ;; 5th watch under Root 1 on copy-a must be capped.
-                r1-w5-over (open-watch! p1-conn-a {:asks [:place :e5 :k] :asker p1-who :lanes [p1-lane]})
+                r1-w5-over (open-watch! p1-conn-a {:asks [:place :e5 :k] :asker p1-who :through [[p1-lane p1-lane]]})
                 ;; Root 2 on copy-a and Root 1 on copy-b must still succeed.
-                r2-on-a (open-watch! p2-conn-a {:asks [:place :e1 :k] :asker p2-who :lanes [p2-lane]})
-                r1-on-b (open-watch! p1-conn-b {:asks [:place :e6 :k] :asker p1-who :lanes [p1-lane]})
+                r2-on-a (open-watch! p2-conn-a {:asks [:place :e1 :k] :asker p2-who :through [[p2-lane p2-lane]]})
+                r1-on-b (open-watch! p1-conn-b {:asks [:place :e6 :k] :asker p1-who :through [[p1-lane p1-lane]]})
                 ;; Leaving one watch of Root 1 on copy-a frees a slot.
                 _ (client/leave (:line p1-conn-a) (:id r1-w1))
-                r1-after-leave (open-watch! p1-conn-a {:asks [:place :e7 :k] :asker p1-who :lanes [p1-lane]})
+                r1-after-leave (open-watch! p1-conn-a {:asks [:place :e7 :k] :asker p1-who :through [[p1-lane p1-lane]]})
                 ;; Visitors: 2 watches on vis-a1 + 1 watch on vis-a2 (= 3) on copy-a.
                 vis-a1 (h/line url-a nil nil)
                 vis-a2 (h/line url-a nil nil)
                 vis-a3 (h/line url-a nil nil)
                 vis-b1 (h/line url-b nil nil)
-                vq (fn [e] {:asks [:place e :k] :not-signed-in true :lanes [p1-lane]})
+                vq (fn [e] {:asks [:place e :k] :not-signed-in true :through [[p1-lane p1-lane]]})
                 v-w1 (open-watch! vis-a1 (vq :v1))
                 v-w2 (open-watch! vis-a1 (vq :v2))
                 v-w3 (open-watch! vis-a2 (vq :v3))

@@ -28,6 +28,7 @@
             [softland.runtime.line :as line]
             [softland.runtime.permissions :as perm]
             [softland.runtime.seam :as seam]
+            [softland.store.door.ids :as ids]
             [softland.wire.credential :as credential]
             [softland.wire.frame :as frame]
             [softland.wire.proof :refer [check finish]]
@@ -87,16 +88,14 @@
 
 (defn- watch-frame
   [id who lane e]
-  {:id id :word :watch :query {:asks [:place e :k] :asker who :lanes [lane]}})
+  {:id id :word :watch :query {:asks [:place e :k] :asker who :through [[lane lane]]}})
 
 (defn- write-word
-  "A write in the hello's own lane, under what her yes lent the program."
+  "A write in the hello's own lane, standing on what her yes lent the program."
   [{:keys [who own-lane] :as hello} e v]
   {:word :send
-   :act {:version 1 :who who :lane own-lane
-         :permission (perm/permission-id (perm/lent-at-yes hello own-lane))
-         :facts [{:e e :k :k :v v}]}
-   :act-id (UUID/randomUUID)})
+   :act (perm/rows-act {:who who :lane own-lane :stands-on (perm/lent-at-yes hello own-lane)
+                        :facts [{:e e :k :k :v v}]})})
 
 (defn- shows?
   "Whether a frame is a change under the number that holds the value."
@@ -222,7 +221,8 @@
                                                  {:send! (fn [frame-text] (swap! seen conj (second (frame/read-one frame-text))))
                                                   :close! (fn [status reason] (deliver closed [status reason]))})]
                        (line/text! connection (frame/write {:id 0 :word :watch
-                                                            :query {:asks [:place :x :k] :not-signed-in true :lanes [:base]}}))
+                                                            :query {:asks [:place :x :k] :not-signed-in true
+                                                                    :through [[ids/base-lane ids/base-lane]]}}))
                        (h/wait-for (fn [] (some :anew @seen)) 10000)
                        (line/text! connection (frame/write (assoc word :id 1)))
                        (let [close (deref closed 10000 :still-open)]
@@ -251,7 +251,7 @@
   [{:keys [small credential]}]
   (let [opened (h/line small credential nil)
         {:keys [who own-lane]} (:hello opened)
-        query (fn [e] {:asks [:place e :k] :asker who :lanes [own-lane]})
+        query (fn [e] {:asks [:place e :k] :asker who :through [[own-lane own-lane]]})
         held (atom [])
         seen (atom [])
         _ (client/watch (:line opened) (query :desk-1) (fn [message] (swap! held conj message)))
@@ -283,7 +283,7 @@
         opened (h/line url (:credential resting) nil)
         {:keys [who own-lane]} (:hello opened)
         seen (atom [])
-        _ (client/watch (:line opened) {:asks [:place :shelf-1 :k] :asker who :lanes [own-lane]}
+        _ (client/watch (:line opened) {:asks [:place :shelf-1 :k] :asker who :through [[own-lane own-lane]]}
                         (fn [message] (swap! seen conj message)))
         watching? (h/wait-for (fn [] (some :anew @seen)) 15000)
         ended (h/say me {:word :end-sign-in :sign-in (:sign-in resting)})
@@ -309,7 +309,7 @@
         after-hello (vec (rest @(:frames raw)))
         read-after (h/say me {:word :read :query {:asks [:place :after-sign-out :k]
                                                   :asker (:who (:hello me))
-                                                  :lanes [(:own-lane hello)]}})]
+                                                  :through [[(:own-lane hello) (:own-lane hello)]]}})]
     (check "After `:sign-out` succeeds, words sent behind it on the same connection are not done: `:sign-out` gets its result, then `{:bye ...}` once, and neither `:who-am-i` nor `:send` behind it runs or writes."
            (and bye
                 (= [{:id 1 :gives {:ended (:sign-in leaving)}}

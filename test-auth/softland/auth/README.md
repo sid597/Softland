@@ -221,7 +221,7 @@ PASSED Through the contract alone, the run catches the copy of the rules in whic
 PASSED Through the contract alone, the run catches the copy of the rules in which a label of more than 256 characters fits: history 0, step 13, a-result-is-not-the-reference's.
 PASSED Through the contract alone, the run catches the copy of the rules in which a part that the contract names may be left out, and reads as nil, and a part that it does not name is dropped: history 2, step 13, a-result-is-not-the-reference's.
 PASSED Through the contract alone, the run catches the copy of the rules in which the parts of a no that it does not judge may be anything: history 20, step 85, a-result-is-not-the-reference's.
-PASSED Through the contract alone, the run catches the copy of the rules in which a provider's name of more than 256 characters, and an :own-lane that is no UUID, fit: history 6, step 12, a-result-is-not-the-reference's.
+PASSED Through the contract alone, the run catches the copy of the rules in which a provider's name of more than 256 characters, and an :own-lane-pick that is no UUID, fit: history 6, step 12, a-result-is-not-the-reference's.
 PASSED Through the contract alone, the run catches the copy of the rules in which a write that is refused takes nothing out of what is live: history 0, step 21, a-watch-came-to-another-value.
 PASSED Through the contract alone, the run catches the copy of the rules in which a repeat of begin-sign-in takes its own until and label in place of the first ones: history 0, step 26, a-read-is-not-the-reference's.
 PASSED Through the contract alone, the run catches the copy of the rules in which a repeat of open-session takes its own driven-by: history 43, step 63, a-read-is-not-the-reference's.

@@ -1,0 +1,19 @@
+[Unit]
+Description=Softland off-machine daily/hourly depots backup (Store + Auth)
+After=softland-conductor.service network-online.target
+
+[Service]
+Type=oneshot
+User=softland
+Group=softland
+WorkingDirectory=/srv/softland
+# /etc/softland/backup.conf (chmod 0600) holds:
+#   SOFTLAND_BACKUP_REMOTE=backup@offsite.example.com:/backups/softland
+EnvironmentFile=/etc/softland/backup.conf
+ExecStart=/usr/bin/flock /srv/softland/backups/backup.lock /usr/bin/bash -euo pipefail -c '\
+  /srv/softland/bin/store-node /srv/softland/node copy /srv/softland/target/softland-modules.jar /srv/softland/backups/store; \
+  /srv/softland/bin/store-node /srv/softland/node copy-auth /srv/softland/target/softland-modules.jar /srv/softland/backups/auth; \
+  rsync -a --exclude="*.part" --exclude="manifest.edn" --exclude="manifest.edn.tmp" /srv/softland/backups/store/ "${SOFTLAND_BACKUP_REMOTE}/store/"; \
+  rsync -a /srv/softland/backups/store/manifest.edn "${SOFTLAND_BACKUP_REMOTE}/store/manifest.edn"; \
+  rsync -a --exclude="*.part" --exclude="manifest.edn" --exclude="manifest.edn.tmp" /srv/softland/backups/auth/ "${SOFTLAND_BACKUP_REMOTE}/auth/"; \
+  rsync -a /srv/softland/backups/auth/manifest.edn "${SOFTLAND_BACKUP_REMOTE}/auth/manifest.edn"'

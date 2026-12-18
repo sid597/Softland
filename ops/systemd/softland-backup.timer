@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Softland off-machine depots backup every hour (Store + Auth)
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target

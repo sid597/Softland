@@ -1,0 +1,3 @@
+# Rama's own defaults, with native memory tracking on so that a worker's
+# memory outside its heap can be read (500 MB is the limit Rama then sets).
+worker.child.opts: "-Xmx4096m -XX:NativeMemoryTracking=summary"

@@ -1,86 +1,116 @@
 (ns softland.store.record.in-memory
-  "The record as one map, in the memory of one process: what each table
-  holds, how each read of a walk is answered from it, and how each row of a
-  decision changes it. Pure code. No gate uses it: a gate's record is its
-  PStates (`softland.store.record.tables`), and a gate answers the same
-  reads from them and writes the same rows to them. A proof and a judge
-  decide against this map, with no cluster.
+  "The record of the store as maps in the memory of one process: the tables
+  of brief H's design (`R4/H-design.md`, sections 2.2 and 2.3), each a map,
+  and the three reads and one write the topology knows (section 3.1). Pure
+  code: a proof and the seam's step (`softland.store.gate.seam`) run
+  against it with no cluster, and the gates of the module answer the same
+  reads from their tables and apply the same puts to them.
 
-  It is one lane's task: a thing is decided against whatever the map holds.
+  The tables, each keyed by the lane first, as a gate keeps them on the
+  lane's task:
 
-    :answers     the answer under each act-id's key
-    :facts       the row of each place
-    :by-value    the rows of the facts by value
-    :by-holder   the permissions by holder, key to stamp, in the order of
-                 the keys as Java compares Strings; that is the table's
-                 own order for every key with no letter from U+D800 on
-                 (`softland.store.record.rows/before?`)
-    :owners      for each lane's text, the ids of its owner permissions
-                 that stand on their own
-    :last-stamp  the last stamp of each lane, by the lane's text
-    :line :things :by-who   the lane's line, as a gate keeps it
-    :strays      the digests of the strays, by word"
-  (:require [softland.store.door.declaration :as declaration]
-            [softland.store.gate.walk :as walk]
-            [softland.store.read-path.lanes :as lanes]))
+    :ids      [lane act-id]           -> the act's entry in the record of ids
+    :line     lane -> position        -> one row for each act judged
+    :things   lane -> position        -> the act as it arrived, a taken one whole
+    :entries  [lane key]              -> the judge's value under one key
+    :runs     [lane key] -> number    -> the judge's values in a run
+    :index    [lane key] -> text      -> what a reader is served from (law 14)
+    :copy     key -> base point       -> the base's copy on this task (2.3)
+
+  A run is a sorted map from a whole number to a value, in the index from a
+  text. No read takes a
+  whole run: `at-or-below` takes one entry, `first-n` and `last-n` take at
+  most n, and n is the caller's, under a ceiling of the code.")
 
 (def empty-record
-  {:answers {} :facts {} :by-value {} :by-holder (sorted-map) :owners {}
-   :last-stamp {} :line {} :things {} :by-who {} :strays {}})
+  {:ids {} :line {} :things {} :entries {} :runs {} :index {} :copy {}})
 
-(defn read-one
-  "What one read of a walk, or of an asker's rights, gives from the record.
-  A count of a holder's run counts its first `limit` keys, as a gate's
-  bounded read of the run does."
-  [record [which k to limit]]
-  (case which
-    :answer (get (:answers record) k)
-    :fact (get (:facts record) k)
-    :owners (count (get (:owners record) k))
-    :last-stamp (get (:last-stamp record) k)
-    :holder-count (count (take limit (subseq (:by-holder record) >= k < to)))
-    :holders (into {} (subseq (:by-holder record) >= k < to))))
+;; ---------------------------------------------------------------- the reads
 
-(defn write-one
-  "The record after one row of a decision. `lane-text` is the text of the
-  lane of the thing that was decided: a last stamp and an owner are
-  written for it."
-  [record lane-text [which k row]]
-  (let [put-or-take (fn [table] (if (some? row)
-                                  (assoc-in record [table k] row)
-                                  (update record table dissoc k)))]
-    (case which
-      :fact (assoc-in record [:facts k] row)
-      :by-value (put-or-take :by-value)
-      :holder-permission (put-or-take :by-holder)
-      :owner (update-in record [:owners lane-text] (fnil (if row conj disj) #{}) k)
-      :answer (assoc-in record [:answers k] row)
-      :last-stamp (assoc-in record [:last-stamp lane-text] row)
-      :line (assoc-in record [:line k] row)
-      :thing (assoc-in record [:things k] row)
-      :by-who (assoc-in record [:by-who k] row)
-      :stray (update-in record [:strays k] (fnil conj #{}) row))))
+(defn entry
+  "The value under one key, or nil."
+  [record lane key]
+  (get-in record [:entries [lane key]]))
 
-(defn decide
-  "Decides one thing against the record. Takes the record, the gate's depot
-  word and a thing as it arrived on that gate's depot. Gives
-  `{:record :outcome}`: the record after, and what
-  `softland.store.gate.walk/outcome` says."
-  [record gate-depot thing]
-  (loop [state (walk/begin gate-depot thing)]
-    (if-let [reads (seq (walk/reads state))]
-      (recur (walk/resume state (into {} (map (fn [read] [read (read-one record read)])) reads)))
-      (let [outcome (walk/outcome state)
-            lane-text (when-not (:stray outcome) (declaration/id-text (nth (:act-id thing) 0)))]
-        {:record (reduce #(write-one %1 lane-text %2) record (:writes outcome))
-         :outcome outcome}))))
+(defn at-or-below
+  "The entry of a run at the greatest number not above `n`: [number value],
+  or nil."
+  [run n]
+  (when (and run (some? n))
+    (first (rsubseq run <= n))))
 
-(defn may-see
-  "Whether an asker may see a lane, read once from the record: what
-  `softland.store.read-path.lanes/standing` says of her rights. `asker` is
-  nil for one who is not signed in."
-  [record lane asker]
-  (loop [state (lanes/rights-begin lane asker)]
-    (if-let [reads (seq (lanes/rights-reads state))]
-      (recur (lanes/rights-resume state (into {} (map (fn [read] [read (read-one record read)])) reads)))
-      (lanes/standing (lanes/rights state)))))
+(defn first-n
+  "The first `n` entries of a run, as [number value] pairs."
+  [run n]
+  (vec (take n (seq run))))
+
+(defn last-n
+  "The last `n` entries of a run, the last first, as [number value] pairs."
+  [run n]
+  (vec (take n (rseq (or run (sorted-map))))))
+
+(defn run-of [record lane key] (get-in record [:runs [lane key]]))
+
+(defn index-from
+  "The first `n` entries of a run of the index from `from` on and before
+  `to`, as `[text value]` pairs."
+  [record lane key from to n]
+  (vec (take n (some-> (get-in record [:index [lane key]]) (subseq >= from < to)))))
+
+(defn index-back
+  "The last `n` of them, the last first."
+  [record lane key from to n]
+  (vec (take n (some-> (get-in record [:index [lane key]]) (rsubseq >= from < to)))))
+
+(defn copy-at
+  "The base's copy under `key` as of base point `p`: the value at the
+  greatest point not above p, or nil. \"gone\" is the value `:gone`."
+  [record key p]
+  (some-> (at-or-below (get-in record [:copy key]) p) second))
+
+(defn copy-whole-to
+  "How far this task's copy of the base is whole: the last point it holds."
+  [record]
+  (or (some-> (get-in record [:copy :point]) rseq first first) 0))
+
+(defn held
+  "The entry of the record of ids for an act id, or nil."
+  [record lane act-id]
+  (get-in record [:ids [lane act-id]]))
+
+(defn line-length [record lane] (count (get-in record [:line lane])))
+
+;; ---------------------------------------------------------------- the write
+
+(defn put
+  "One put. Its first element names the table:
+
+    [:ids lane act-id value]
+    [:line lane position row]
+    [:things lane position thing]
+    [:entry lane key value]
+    [:run lane key number value]
+    [:index lane key text value]
+    [:copy key point value]
+    [:stray word]                 one more of them on this task
+
+  A nil under a key or a number of a run takes it out, as the gates' tables
+  do."
+  [record [table & args]]
+  (case table
+    :stray (let [[word] args] (update-in record [:strays word] (fnil inc 0)))
+    :ids (let [[lane id v] args] (assoc-in record [:ids [lane id]] v))
+    :line (let [[lane pos row] args] (update-in record [:line lane] (fnil assoc (sorted-map)) pos row))
+    :things (let [[lane pos x] args] (update-in record [:things lane] (fnil assoc (sorted-map)) pos x))
+    :entry (let [[lane k v] args] (if (nil? v) (update record :entries dissoc [lane k]) (assoc-in record [:entries [lane k]] v)))
+    :run (let [[lane k n v] args]
+           (if (nil? v)
+             (update-in record [:runs [lane k]] (fnil dissoc (sorted-map)) n)
+             (update-in record [:runs [lane k]] (fnil assoc (sorted-map)) n v)))
+    :index (let [[lane k at v] args]
+             (if (nil? v)
+               (update-in record [:index [lane k]] (fnil dissoc (sorted-map)) at)
+               (update-in record [:index [lane k]] (fnil assoc (sorted-map)) at v)))
+    :copy (let [[k p v] args] (update-in record [:copy k] (fnil assoc (sorted-map)) p v))))
+
+(defn apply-puts [record puts] (reduce put record puts))
