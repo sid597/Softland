@@ -1,6 +1,15 @@
 ---
 name: rama-pitfalls
-description: Use as a Rama failure-shield when designing, reviewing, or implementing Rama modules, depots, topologies, PStates, TaskGlobal/executor integrations, foreign clients, ack flows, partitioning, policy placement, or replay/idempotency logic. Complements $rama: $rama provides Rama's API, schema, and cost rules; this skill falsifies a concrete design or diff against recurring Rama and Softland foot-guns (event boundaries, partial hop retries, PState/module ownership, back-arrow violations, termval lifecycle resets, duplicate/conflict replay, out-of-order poison records, ack visibility, bounds, entity locality, and weak product-path tests).
+description: >-
+  Use as a Rama failure-shield when designing, reviewing, or implementing Rama
+  modules, depots, topologies, PStates, TaskGlobal/executor integrations,
+  foreign clients, ack flows, partitioning, policy placement, or
+  replay/idempotency logic. Complements $rama: $rama provides Rama's API,
+  schema, and cost rules; this skill falsifies a concrete design or diff against
+  recurring Rama and Softland foot-guns (event boundaries, partial hop retries,
+  PState/module ownership, back-arrow violations, termval lifecycle resets,
+  duplicate/conflict replay, out-of-order poison records, ack visibility,
+  bounds, entity locality, and weak product-path tests).
 allowed-tools: Read, Grep, Glob, Bash
 ---
 

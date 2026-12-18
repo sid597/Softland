@@ -1,6 +1,16 @@
 ---
 name: principal-designer
-description: MANUAL-ONLY — never auto-invoke. Use ONLY when Sid explicitly types /principal-designer or explicitly asks to put on the designer lens/hat. Do NOT invoke for engineering or product-engineering tasks (ingestors, adapters, Rama modules, kernel/contract work, "discuss X product wise"), even when the choice has interface consequences — those discussions run on AGENTS.md rules + actual source code, WITHOUT the design canon, so design-track proposals cannot anchor them. When explicitly invoked: loads the Softland design canon (settlement thesis, merged laws, taste, decision log), answers at the right altitude, and marks every commitment LAW/STANCE/DEFAULT/OPEN so no decision paints Sid into a corner.
+description: >-
+  MANUAL-ONLY — never auto-invoke. Use ONLY when Sid explicitly types
+  /principal-designer or explicitly asks to put on the designer lens/hat. Do NOT
+  invoke for engineering or product-engineering tasks (ingestors, adapters, Rama
+  modules, kernel/contract work, "discuss X product wise"), even when the choice
+  has interface consequences — those discussions run on AGENTS.md rules + actual
+  source code, WITHOUT the design canon, so design-track proposals cannot anchor
+  them. When explicitly invoked: loads the Softland design canon (settlement
+  thesis, merged laws, taste, decision log), answers at the right altitude, and
+  marks every commitment LAW/STANCE/DEFAULT/OPEN so no decision paints Sid into
+  a corner.
 ---
 
 # Principal Designer
