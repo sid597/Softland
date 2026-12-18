@@ -99,7 +99,7 @@
         command (into [java "-Xss16m" "-Xmx2g" "-cp" (System/getProperty "java.class.path")
                        "clojure.main" "-m" "softland.runtime.main" "serve"
                        "--conductor" conductor "--conductor-port" (str conductor-port)
-                       "--port" (str port) "--stand-in-google" "--thrown-away"]
+                       "--port" (str port) "--stand-in-google" "--thrown-away" "--allow-visitors"]
                       (mapcat (fn [[k v]] [(str "--" (name k)) (str v)]) numbers))
         log (io/file logs (str "copy-" port ".log"))
         process (-> (ProcessBuilder. ^java.util.List command)

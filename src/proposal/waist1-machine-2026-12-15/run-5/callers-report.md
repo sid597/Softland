@@ -905,3 +905,311 @@ README):
   `worker_kill_proof.clj` are moved and loaded with their live real-node
   kill run deferred to `D2`. Both readings are Sid's to turn.
 
+## C2m: the callers and outer-boundary mend before act 1 (18 December 2026)
+
+Model: `Gemini 4 Neon` (`gemini-4-neon`, provider: `google-ai-ultra`).
+Built on `path2/callers` from `1636ff6f` ("C2 done:"), in
+`/mnt/data/projects/Softland-path2-callers`, against
+`/mnt/data/projects/Softland-path2-module/src-store` at `03a31dad`
+("H4m done", read only; untouched). Every cluster proof ran behind
+`flock /mnt/data/projects/Softland/src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock`
+with ephemeral loopback ports (`ServerSocket. 0`) and no real Rama node
+touched (`D2` ran beside this session). Kept red/green outputs and
+helper runners live under
+`/mnt/data/projects/research/softland/path2-callers/c2m/`. Nothing merged,
+nothing pushed.
+
+### The 10 items: red then green
+
+All 10 items from `R5/C2m-callers-mend-act-1.md` (4.5 remaining `RC2a`
+findings + 5 `ROB` outer-boundary code findings) were reproduced red
+against `1636ff6f` using `RC2a`'s and `ROB`'s own kept scripts (plus
+supplemental checks in `c2m/scripts/`), mended cleanly, and re-run green:
+
+1. **`run end` retry, exit status, and answer projection (`RC2a` Finding 1, plus Finding 5 re-verified; `src-command/softland/command/main.clj`):**
+   - **Red (`c2m/red/rc2a-probe-command.txt`):** on `:nothing-yet`,
+     `:refused :live`, `{:answer {:could-not :read-the-answer}}`,
+     `{:could-not :reach-the-store}`, and cross-run `:send-as-another`,
+     1st `run end` closed the session unconditionally and exited `0`,
+     printed `{:answer nil}` for `{:answer {:could-not :read-the-answer}}`,
+     left `:refused :live` stuck in `:lent-to-runs`, returned `status-of
+     {:ended [] :closed {:could-not :reach-auth}} -> 0`, and left 2nd
+     `run end` (retry) dead behind `{:could-not :find-her-session :why
+     :closed}`.
+   - **Green (`c2m/green/rc2a-probe-command.txt`):** `run-end!` closes
+     the run's session only when every kept lend's ending act is
+     `:accepted`; cross-run lends (`:who :run.<other>`) connect in
+     `<other>`'s session; if the run's session was already closed
+     out-of-band while kept lends remain, program-owned ending acts still
+     go out on the program's own session; `end-entry` projects
+     `(:could-not (:answer sent))` beside `(:could-not sent)` and
+     `(get-in sent [:answer :answer])` plus `:reason`; `:refused :live`
+     (already-gone lend) is pruned from `:lent-to-runs`, reported with
+     `:reason :live` and exit `1` without silently closing, so retrying
+     `run end` closes the session with exit `0`; `status-of` checks every
+     entry of `:ended` and `:closed` (`status-of {:ended [] :closed
+     {:could-not :reach-auth}} -> 1`). All failure cases stay retryable
+     with `closed?= false` and `status= 1`. `RC2a` Finding 5 (`give!`
+     Cases A–D2 against `03a31dad`'s real gate) stayed green.
+2. **`send` journal `act-key` & `as-the-wire-reads` (`RC2a` Finding 2; `src-command/softland/command/main.clj`):**
+   - **Red (`c2m/red/rc2a-probe-command.txt`):** `act-key(unsigned) ==
+     act-key(signed)? true` (reused dead refused pick `same-pick?= true`),
+     `no :who vs :who <other>` / `:who <self> vs no :who` gave
+     `same-act-key=false same-sent-digest=true`, and `symbol foo`,
+     `char \a`, `100E2147483647M`, and 270-deep vectors passed
+     `acts-of-file` as `:ok` and collided in `act-key`.
+   - **Green (`c2m/green/rc2a-probe-command.txt`):** `act-key` hashes
+     `(dissoc act :who)` and includes `(text/text (:signature bare))`
+     when present (`act-key(unsigned) == act-key(signed)?: false`,
+     `same-pick?= false`; `no :who` vs `:who <other>` / `:who <self>`
+     both `same-act-key=true same-sent-digest=true`); `as-the-wire-reads`
+     checks `door-readable?` (`digest/readable-hex-of` non-nil and no
+     `#other` / `#too-deep` in `text/feed`), refusing `100E2147483647M`,
+     `symbol foo`, `char \a`, and 270-deep nested vectors with
+     `[:no :not-door-readable]` before writing any journal or sending.
+3. **Per-lane `door-read` in `send-all-now`, non-UUID `:lane` guard, and single atomic `door-read` per send (`RC2a` Finding 3; `src-runtime/softland/runtime/{seam,main}.clj`):**
+   - **Red (`c2m/red/rc2a-probe-seam-serve.txt`):** `send-all` across
+     `[lane1(bp=5,w2) lane2(bp=3,w1)]` and reverse order both refused act
+     2 with `:refused :backed`; `send-now` with `:lane nil` / `:not-a-uuid`
+     called `door-read` (`[nil :not-a-uuid]`) and returned `:reach-the-store`;
+     1 `send-act` made 2 `door-read` calls and stamped mismatched
+     `{:base-point 5 :signed-in {:at 4}}`.
+   - **Green (`c2m/green/rc2a-probe-seam-serve.txt`, `c2m/green/c2m-rc2a-extra.txt`):**
+     `outcomes-for-series` resolves `outcome-of` once per distinct UUID
+     lane and groups by `:signed-in`, so both `[lane1 lane2]` and
+     `[lane2 lane1]` returned `[{:answer :accepted} {:answer :accepted}]`
+     with each act stamped from its own lane's task; non-UUID `:lane`
+     skips `door-read` (`door-read called with: []`) and returns
+     `{:at :lane :could-not :make-an-act-id :appended :nothing}`;
+     `seam/base-point-reader` wired in `main/start` reuses the single
+     `door-read`'s `:base-point` via dynamic `*base-points*`
+     (`door-read call count for 1 send-act (via main/start): 1`,
+     `{:base-point 4 :signed-in {:at 4}}`). *(Note: unmodified
+     `probe_seam_serve.clj` §3 hardcodes `(fn [lane] (:base-point (door-read lane)))`
+     directly on `#'door/->Door` bypassing `main/start`, so §3 is verified
+     through `main/start` in `c2m-rc2a-extra.txt` and `pure_proof.clj`.)*
+4. **`--sign-in-way` validation & durable `--key-out` (`RC2a` Finding 4; `src-runtime/softland/runtime/{main,first_acts,sign_in}.clj`):**
+   - **Red (`c2m/red/rc2a-probe-first-acts.txt`):** `(keyword ":google")`
+     produced `::google`, `write-keys!` returned `[:ok]` writing an
+     unreadable `--key-out`, acts 1–3 were taken before 4–5 failed, and
+     `read-keys` loaded a `0644` world-readable key file as `:ok`.
+   - **Green (`c2m/green/c2m-rc2a-extra.txt`, `c2m/green/rc2a-probe-first-acts.txt`):**
+     `first-acts/valid-way?` enforces `act/id-keyword?` within
+     `:keyword-bytes`; `main/way-word-of` strips at most one leading `:`
+     (`":google"` → `:google`) and rejects invalid words (`"::google"`,
+     `""`, `"bad way"`, emoji, >1024 B) with exit `2` before opening the
+     cluster, touching `--key-out`, or sending any act; `write-keys!`
+     refuses invalid `:way` with `[:no :bad-way]` without creating a file
+     (unmodified `probe_first_acts.clj` §8 now throws `FileNotFoundException`
+     when trying to `slurp` the non-existent file); `sign-in/setup!` also
+     refuses invalid `:way` before `send-at-deploy`; `write-keys!` writes
+     through a single exclusive `0600` `FileChannel` handle + `.force true`
+     + atomic non-overwriting publish (hard-link + unlink on POSIX with
+     `ATOMIC_MOVE` fallback without `REPLACE_EXISTING` for FAT32 USB
+     sticks) + parent directory `fsync`, preserving `:file-is-there` on
+     existing files and dangling symlinks; `read-keys` fails closed with
+     `[:no :unsafe-file-permissions]` on `0644` files and `main/hers`
+     exits `2` telling the operator to `chmod 600`.
+5. **`main/start` fail-fast on `"door-read"` open (`RC2a` Finding 6, first half; `src-runtime/softland/runtime/main.clj`):**
+   - **Red (`c2m/red/c2m-extra.txt`):** throwing from `(rama/foreign-query
+     cluster module "door-read")` was swallowed; `main/start` returned a
+     degraded runtime with `door-read = nil`.
+   - **Green (`c2m/green/c2m-extra.txt`, `c2m/green/c2m-rc2a-extra.txt`):**
+     `main/start` returns `{:could-not :find-the-module :module … :query
+     "door-read" :threw … :said …}` immediately without opening `door`,
+     `read-path`, or `auth` (preserving thread interrupt status).
+6. **Bound pending WebSocket pongs (`ROB` Finding 1; `src-runtime/softland/runtime/jetty.clj`):**
+   - **Red (`c2m/red/rob-a04-line-reach-binary-pings.txt`):** unread ping
+     flood climbed heap from `130 MiB` to `1241 MiB` (`+1111 MiB`).
+   - **Green (`c2m/green/rob-ws-attacks-visitors-on.txt`):** `AtomicLong`
+     + `WriteCallback` disconnects when in-flight pongs exceed
+     `:max-pongs-waiting` (default `16`); even with `:allow-visitors? true`,
+     `rob.a04-line/pings` immediately hit `Connection reset by peer` with
+     heap flat at `129 MiB` (`+0 MiB`).
+7. **Disable WebSocket `permessage-deflate` (`ROB` Finding 5; `src-runtime/softland/runtime/jetty.clj`):**
+   - **Red (`c2m/red/rob-a07-deflate-ratio.txt`):** `101,
+     Sec-WebSocket-Extensions: permessage-deflate;client_no_context_takeover`;
+     65,431 B packed to 121 B and accepted.
+   - **Green (`c2m/green/rob-ws-attacks-visitors-on.txt`):**
+     `createWebSocket` calls `(.setExtensions resp (Collections/emptyList))`;
+     `Sec-WebSocket-Extensions` is empty and a compressed RSV1 frame closes
+     the socket with `opcode 8`.
+8. **Bound concurrent connections & shorten HTTP idle timeout (`ROB` Finding 7; `src-runtime/softland/runtime/{jetty,main}.clj`):**
+   - **Red (`c2m/red/rob-a06-sockets-limit.txt`, `c2m/red/c2m-extra.txt`):**
+     connector `idleTimeout = 200000` ms, no `ConnectionLimit`; under
+     `ulimit -n 700`, 509 silent sockets exhausted FDs (`open files 0`).
+   - **Green (`c2m/green/rob-a06-sockets-stalled.txt`, `c2m/green/rob-a06-sockets-limit.txt`, `c2m/green/c2m-extra.txt`):**
+     `ConnectionLimit` attached (default `2000`, configurable via
+     `:max-connections` / `--max-connections`); connector HTTP idle
+     timeout lowered to `30000` ms (configurable via `:http-idle-ms` /
+     `--http-idle-ms`; WebSocket `idle-ms` stays `60000` ms). Stalled HTTP
+     POST ended in `30 s` (down from `200 s`); under `ulimit -n 700` with
+     `:max-connections 50`, server FDs stayed bounded at `295` (returning
+     to `243`), never exhausting FDs.
+9. **Reject unauthenticated `/line` upgrades by default (`ROB` Finding 4; `src-runtime/softland/runtime/{http,main}.clj`):**
+   - **Red (`c2m/red/rob-a04-line-reach-binary-pings.txt`):** upgrade with
+     no cookie/header returned `101 {:hello {:visitor true}}` and 2,001
+     reads reached the read path.
+   - **Green (`c2m/green/rob-a04-line-reach.txt`, `c2m/green/c2m-extra.txt`):**
+     `:allow-visitors?` defaults to `false` (CLI flag `--allow-visitors`
+     off by default); `http/accept` returns HTTP `401`
+     `{:could-not :find-her-sign-in :why :no-credential}` with zero
+     upgrades and zero reads reaching the read path. Existing visitor
+     tests (`proof.clj`, `cluster_proof.clj`, `open_session_proof.clj`,
+     `attacks/watch_caps.clj`) explicitly pass `:allow-visitors? true` /
+     `--allow-visitors`, and `pure_proof.clj`, `road_proof.clj`, and
+     `open_session_proof.clj` assert default `401` rejection.
+10. **Global window cap on unauthenticated `POST /sign-in/program` asks (`ROB` Finding 2) + `--trusted-proxy` warning (`ROB` Finding 6) (`src-runtime/softland/runtime/{seam,http,main}.clj`, `src-wire/softland/wire/words.clj`):**
+    - **Red (`c2m/red/rob-a01-surface.txt`):** 300 posts from 300 `/64`s
+      of one IPv6 `/48` produced `{200 299, 429 1}` (`389` Auth asks kept,
+      `415,229` bytes); no startup warning for HTTPS without
+      `--trusted-proxy`.
+    - **Green (`c2m/green/rob-a01-surface.txt`, `c2m/green/c2m-rc2a-extra.txt`):**
+      `seam/ration-program-ask!` enforces a global cross-address sliding
+      window cap (`:max-program-asks 30` per `:program-ask-window-ms
+      600000` ms) checked in `http/program-asks!` **before** `way-in` and
+      Auth, returning HTTP `429` `{:could-not :take-more :why
+      :program-asks-paced :most 30}`. In `rob.a01-surface` §3, all 300
+      posts across 300 IPv6 `/64`s returned `{429 300}` and total Auth
+      asks stayed capped at `30`. **Tradeoff (plainly noted in docstrings):**
+      exhausting this cap blocks new program sign-in asks until the window
+      moves on, while browser sign-in stays completely unaffected.
+      `main/proxy-warning` prints a loud `WARNING:` at `serve` startup
+      whenever `--origin` starts with `"https://"` and `--trusted-proxy`
+      is empty.
+
+### All proofs and kept review scripts green
+
+**Pure proofs (against `03a31dad`'s `src-store`):**
+
+| Proof | Result |
+|---|---|
+| `softland.wire.pure-proof` | 70 passed, 0 failed |
+| `softland.runtime.command-pure-proof` | 71 passed, 0 failed |
+| `softland.runtime.pure-proof` | 72 passed, 0 failed |
+| `softland.auth.reference-proof 7` | 243 passed, 0 failed |
+| `softland.auth.module-check` | 51 passed, 0 failed |
+
+**`ROB` & `RC2a` kept scripts (`c2m/green/`):** `rob.a01-surface`,
+`rob.a02-csrf`, `rob.a03-jwt`, `rob.a04-line reach`, `rob.a06-sockets
+stalled`, `rob.a06-sockets limit` (with `:max-connections 50`),
+`rob.a07-deflate ratio` (default 401 and `:allow-visitors? true`),
+`rob.a08-rest`, `c2m-rob-ws ws-attacks` (`pings`, `binary`, `ratio` with
+`:allow-visitors? true`), `probe-command`, `probe-seam-serve`,
+`probe-first-acts`, `probe-auth`, `probe-wire`, `probe-misc`,
+`probe-cluster`, and `c2m-rc2a-extra` / `c2m-extra` — all green.
+
+**Cluster proofs behind `cluster.lock` (against `03a31dad`'s `src-store`,
+`-Dsoftland.store.path` set for subprocess CLI proofs):**
+
+| Proof | Result |
+|---|---|
+| `softland.runtime.road-proof` | 6 passed, 0 failed |
+| `softland.runtime.proof` | 80 passed, 0 failed |
+| `softland.runtime.command-proof` | 22 passed, 0 failed |
+| `softland.runtime.command-review-proof` | 12 passed, 0 failed |
+| `softland.runtime.line-review-proof` | 15 passed, 0 failed |
+| `softland.runtime.review-faults-proof` | 6 passed, 0 failed |
+| `softland.runtime.two-lines-proof` | 3 passed, 0 failed |
+| `softland.runtime.open-session-proof` | 5 passed, 0 failed |
+| `softland.runtime.clock-ahead-proof` | 4 passed, 0 failed |
+| `softland.runtime.attacks.slow-readers` | 1 passed, 0 failed |
+| `softland.runtime.attacks.yes-page` | 1 passed, 0 failed |
+| `softland.runtime.attacks.closed-session` | 1 passed, 0 failed |
+| `softland.runtime.attacks.unwatched-standing` | 1 passed, 0 failed |
+| `softland.runtime.attacks.lost-replacement` | 1 passed, 0 failed |
+| `softland.runtime.attacks.sign-in-pace` | 1 passed, 0 failed |
+| `softland.runtime.attacks.watch-caps` | 1 passed, 0 failed |
+| `probe-cluster` (`RC2a`) | green (all 7 sections) |
+| `cluster-proof`, `worker-kill-proof` | load cleanly (`:loaded-ok`; live node run is `D2`'s) |
+
+### Changes beyond this page
+
+- `src-runtime/softland/runtime/sign_in.clj` (`setup!`): also checks
+  `(first-acts/valid-way? way)` before `send-at-deploy` so programmatic
+  callers (not only CLI `main/-main`) cannot commit acts 1–3 with an
+  invalid `:way`.
+- `src-wire/softland/wire/words.clj`: added `:program-asks-paced` to the
+  docstring of `:take-more` in `could-nots`.
+- `src-command/softland/command/main.clj` (`run-end!`): added out-of-band
+  closed-session fallback so if a run's Auth session already expired or
+  closed while program-owned lends remain in `:lent-to-runs`, `run end`
+  still sends those program-owned ending acts on the program's own
+  session (and still exits `1` reporting the closed-session error under
+  `:closed`).
+- `src-command/softland/command/main.clj` (`as-the-wire-reads`): in
+  addition to `(nil? (digest/readable-hex-of back))` (which catches
+  `#unreadable` such as `100E2147483647M`), also walks `text/feed`'s
+  held callback to refuse `#other` (symbols, characters, records) and
+  `#too-deep` (vectors nested >260 deep), because `text/feed` renders
+  those without throwing.
+
+`git diff --stat 1636ff6f..HEAD` (before this report commit):
+
+```
+ src-command/softland/command/main.clj              | 171 ++++++++---
+ src-runtime/softland/runtime/first_acts.clj        | 142 +++++++--
+ src-runtime/softland/runtime/http.clj              |  31 +-
+ src-runtime/softland/runtime/jetty.clj             |  84 ++++--
+ src-runtime/softland/runtime/main.clj              | 167 +++++++---
+ src-runtime/softland/runtime/seam.clj              | 149 +++++++--
+ src-runtime/softland/runtime/sign_in.clj           |  50 +--
+ src-wire/softland/wire/words.clj                   |   2 +-
+ test-runtime/softland/runtime/attacks/harness.clj  |   8 +-
+ .../softland/runtime/attacks/watch_caps.clj        |   4 +-
+ test-runtime/softland/runtime/cluster_proof.clj    |   2 +-
+ .../softland/runtime/command_pure_proof.clj        | 136 +++++++--
+ .../softland/runtime/open_session_proof.clj        |  15 +-
+ test-runtime/softland/runtime/proof.clj            |   3 +-
+ test-runtime/softland/runtime/pure_proof.clj       | 336 ++++++++++++++++++++-
+ test-runtime/softland/runtime/road_proof.clj       |   4 +
+ 16 files changed, 1074 insertions(+), 230 deletions(-)
+```
+
+### Defaults chosen for operators/users and where they live
+
+- **`--sign-in-way` parsing (`src-runtime/softland/runtime/main.clj`,
+  `way-word-of`; `first_acts.clj`, `valid-way?`):** default `:google`;
+  strips at most one leading `:` (`:google` → `:google`), and rejects
+  anything that is not `act/id-keyword?` within the door's 1,024-byte
+  keyword ceiling.
+- **Unauthenticated `/line` upgrades (`src-runtime/softland/runtime/http.clj`,
+  `options-of`/`accept`; `main.clj`, `--allow-visitors`):** `:allow-visitors?`
+  defaults to `false` (returns HTTP `401` `:find-her-sign-in`
+  `:no-credential`); opt-in via `:allow-visitors? true` or
+  `--allow-visitors` once a part is given to everyone.
+- **Pending WebSocket pong cap (`src-runtime/softland/runtime/jetty.clj`,
+  `default-max-pongs-waiting`; `main.clj`, `--max-pongs-waiting`):**
+  default `16` waiting pongs per connection before disconnecting.
+- **Concurrent Jetty connections (`src-runtime/softland/runtime/jetty.clj`,
+  `default-max-connections`; `main.clj`, `--max-connections`):** default
+  `2000` via Jetty's `ConnectionLimit`.
+- **Plain HTTP connector idle timeout (`src-runtime/softland/runtime/jetty.clj`,
+  `default-http-idle-ms`; `main.clj`, `--http-idle-ms`):** default
+  `30000` ms (30 s; WebSocket `idle-ms` stays `60000` ms).
+- **Global unauthenticated `POST /sign-in/program` window cap
+  (`src-runtime/softland/runtime/seam.clj`, `default-numbers`):**
+  `:max-program-asks 30` across all addresses per
+  `:program-ask-window-ms 600000` (10 minutes); overridable via
+  `--max-program-asks` and `--program-ask-window-ms`. Tradeoff:
+  exhausting it blocks new program asks until the window slides, while
+  browser sign-in is unaffected.
+- **Already-gone lends on `run end` (`src-command/softland/command/main.clj`,
+  `run-end!`, `end-prunable?`):** `:refused :live` is pruned from
+  `:lent-to-runs`, reported with `:reason :live` and exit `1` without
+  closing the session on that run, so a retry closes cleanly with exit
+  `0`.
+
+### Found and not mended (sorted by `R5/ACT-1-CUT.md`)
+
+- **Unchanged `"later"` items (not touched per `ACT-1-CUT.md`):** `RC2a`
+  Findings 7, 8, 9 and the HTTP `200` status half of Finding 6; `ROB`
+  Findings 8–18 and deploy-only items (`ROB` Findings 3, 6 proxy setup,
+  `-XX:+ExitOnOutOfMemoryError`, Google OAuth Testing mode — `D2`'s).
+- **Observed while running `probe_seam_serve.clj` §3:** direct callers
+  constructing `door/open` manually outside `main/start` must wrap their
+  `door-read` with `seam/base-point-reader` to share the seam's atomic
+  `door-read` turn (`main/start` does this automatically). Not a fault
+  in the callers; sorted **later** (only affects custom in-JVM callers).
+
+

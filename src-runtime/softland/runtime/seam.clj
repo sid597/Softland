@@ -126,6 +126,14 @@
     :max-sign-in-posts-per-address
                   beyond it a post is refused with 429 before it reaches
                   Google or Auth
+    :program-ask-window-ms, :max-program-asks
+                  global (cross-address) sliding window cap on
+                  unauthenticated `POST /sign-in/program` asks, checked
+                  before `way-in` and Auth so requests spread across many
+                  addresses (e.g. an IPv6 /48) cannot grow Auth's `*asks`
+                  depot without bound. Tradeoff: exhausting this cap blocks
+                  new program sign-in asks until the window moves on, while
+                  browser sign-in is unaffected
     :max-watches-per-root
                   live watches of one root, a person and every agent
                   beneath her, across all connections, in one copy
@@ -145,6 +153,8 @@
    :invitation-ms (* 7 24 60 60 1000)
    :sign-in-window-ms 10000
    :max-sign-in-posts-per-address 30
+   :program-ask-window-ms 600000
+   :max-program-asks 30
    :max-watches-per-root 256
    :max-visitor-watches 64
    :max-watches-per-connection 128
@@ -319,7 +329,7 @@
     no-email-key
     (->Seam door read-path auth standing email-key
             (merge default-numbers (select-keys numbers (keys default-numbers)))
-            {:sign-in (atom {}) :polls (atom {}) :sessions (atom {}) :watches (atom {})}
+            {:sign-in (atom {}) :program-asks (atom {}) :polls (atom {}) :sessions (atom {}) :watches (atom {})}
             (Executors/newVirtualThreadPerTaskExecutor)
             ;; A timer that is cancelled leaves the queue at once: a timer of a
             ;; standing can be set hours ahead, and a cancelled one that stayed
@@ -643,6 +653,18 @@
   [^Seam seam address]
   (given-back! (:sign-in (.-ration-state seam)) (let [s (str address)] (if (seq s) s "unknown"))))
 
+(defn ration-program-ask!
+  "Global (cross-address) sliding window cap on unauthenticated
+  `POST /sign-in/program` asks, checked before `way-in` and Auth.
+  Exhausting this cap returns 429 `:take-more` (`:why :program-asks-paced`)
+  and blocks new program asks until the window moves on; browser sign-in
+  stays unaffected."
+  [^Seam seam]
+  (let [numbers (.-numbers seam)
+        limit (long (:max-program-asks numbers))]
+    (when-not (paced! (:program-asks (.-ration-state seam)) :all limit (:program-ask-window-ms numbers))
+      (words/could-not :take-more {:why :program-asks-paced :most limit}))))
+
 (defn ration-poll!
   "Paces the polls of one ask that proved it. `code` is the ask's code."
   [^Seam seam code]
@@ -703,6 +725,24 @@
   [_seam _caller _doing]
   nil)
 
+(def ^:private ^:dynamic *base-points*
+  "Per-send map of `{lane base-point}` captured from `door-read` when making
+  `:signed-in`, so the door's `:base-point` stamp in that send comes from the
+  same atomic `door-read` turn."
+  nil)
+
+(defn base-point-reader
+  "Wraps `door-read` for `softland.store.door/open`'s `:base-point` option.
+  Inside a seam send, returns the `:base-point` already read alongside
+  `:signed-in` in the same atomic `door-read` turn (1 `door-read` per send,
+  not 2); outside a seam send, calls `door-read` directly."
+  [door-read]
+  (when (fn? door-read)
+    (fn [lane]
+      (if (contains? *base-points* lane)
+        (get *base-points* lane)
+        (:base-point (door-read lane))))))
+
 (defn- door-read-of
   "The door's read on `lane`'s task: [:ok read], or [:no word] when it
   threw, `:reach-the-store` with the name of what threw. An interrupt keeps
@@ -724,19 +764,20 @@
 (defn- outcome-of
   "The outcome of the sign-in under which `who`'s acts in `lane` go out:
   [:ok {:who who :verifier <the id of the live way of this runtime's word>
-  :at <the base point of the read>}], from the door's read on the lane's own
-  task, where the act is judged; [:ok nil] when the seam was opened with no
-  door's read; or [:no word]: the read threw, or the base holds no live way
-  of this runtime's word, `:find-a-way-in`. Nothing is swallowed: what threw
-  is named."
+  :at <the base point of the read>} base-point], from the door's read on the
+  lane's own task, where the act is judged; [:ok nil nil] when the seam was
+  opened with no door's read; or [:no word]: the read threw, or the base
+  holds no live way of this runtime's word, `:find-a-way-in`. Nothing is
+  swallowed: what threw is named."
   [^Seam seam who lane]
   (if (nil? (.-door-read seam))
-    [:ok nil]
+    [:ok nil nil]
     (let [[outcome read] (door-read-of seam lane)]
       (if (= :no outcome)
         [:no read]
         (if-let [way (live-way-in read (.-way-word seam))]
-          [:ok {:who who :verifier (:id way) :at (:base-point read)}]
+          (let [bp (:base-point read)]
+            [:ok {:who who :verifier (:id way) :at bp} bp])
           [:no (words/could-not :find-a-way-in {:why :no-way})])))))
 
 (defn live-way
@@ -760,18 +801,26 @@
 
 (defn- sent-under
   "The one place that hands one act to the door: under the outcome of its
-  sign-in, which `sent` and `send-at-deploy` make."
-  [^Seam seam act signed-in ends]
-  (answered seam (door/send-act (.-door seam) act signed-in) ends))
+  sign-in, which `sent` and `send-at-deploy` make. `base-points` is a map of
+  `{lane base-point}` from the same `door-read` turn, bound for
+  `base-point-reader` so `:signed-in` and `:base-point` share one atomic
+  read."
+  [^Seam seam act signed-in base-points ends]
+  (binding [*base-points* base-points]
+    (answered seam (door/send-act (.-door seam) act signed-in) ends)))
 
 (defn- sent
   "The act must already be held against its sender. `ends` is a moment of
-  `System/nanoTime`."
+  `System/nanoTime`. A non-UUID `:lane` skips `door-read` so it fails
+  cleanly at the door (`:make-an-act-id`) without querying task 0."
   [^Seam seam act ends]
-  (let [[outcome signed-in] (outcome-of seam (get act :who) (get act :lane))]
-    (if (= :no outcome)
-      signed-in
-      (sent-under seam act signed-in ends))))
+  (let [lane (get act :lane)]
+    (if-not (uuid? lane)
+      (sent-under seam act nil nil ends)
+      (let [[outcome signed-in bp] (outcome-of seam (get act :who) lane)]
+        (if (= :no outcome)
+          signed-in
+          (sent-under seam act signed-in (when (some? (.-door-read seam)) {lane bp}) ends))))))
 
 (defn- ends-after
   [wait-ms]
@@ -783,15 +832,47 @@
       (ration seam caller :act)
       (sent seam act (ends-after wait-ms))))
 
+(defn- outcomes-for-series
+  "Resolves `outcome-of` once per distinct UUID lane in `held`. Stops
+  querying once a non-UUID `:lane` is seen (the door rejects it at
+  `:make-an-act-id` and ends the series there, without querying task 0).
+  Gives `[:ok [{:act :signed-in :base-points} ...]]` or `[:no word]`."
+  [^Seam seam who held]
+  (let [has-dr? (some? (.-door-read seam))]
+    (loop [left held seen {} out []]
+      (if-let [[act & more] (seq left)]
+        (let [lane (get act :lane)]
+          (cond
+            (not (uuid? lane))
+            [:ok (into (conj out {:act act :signed-in nil :base-points nil})
+                       (map (fn [a] {:act a :signed-in nil :base-points nil}))
+                       more)]
+
+            (contains? seen lane)
+            (let [{:keys [signed-in base-points]} (get seen lane)]
+              (recur more seen (conj out {:act act :signed-in signed-in :base-points base-points})))
+
+            :else
+            (let [[outcome signed-in bp] (outcome-of seam who lane)]
+              (if (= :no outcome)
+                [:no signed-in]
+                (let [bps (when has-dr? {lane bp})
+                      entry {:signed-in signed-in :base-points bps}]
+                  (recur more
+                         (assoc seen lane entry)
+                         (conj out (assoc entry :act act))))))))
+        [:ok out]))))
+
 (defn- send-all-now
   "One result for each act that was tried. The series is sent under one
-  sign-in, its first act's who's. Every act is held against the caller, and
-  against that one who, before anything is done for the series: when one is
-  another's, or of the caller's other who, its word is the one result,
-  nothing of the series is sent, and no sign-in is asked for. After that it
-  stops at the first act that ends with a word, since a later act of a
-  series can rest on an earlier one; the maker sends the rest again under
-  the same picks.
+  sign-in, its first act's who's, with each distinct UUID lane stamped from
+  its own task's atomic `door-read` (`outcome-of` and `:base-point` from the
+  same turn). Every act is held against the caller, and against that one
+  who, before anything is done for the series: when one is another's, or of
+  the caller's other who, its word is the one result, nothing of the series
+  is sent, and no sign-in is asked for. After that it stops at the first act
+  that ends with a word, since a later act of a series can rest on an
+  earlier one; the maker sends the rest again under the same picks.
   An interrupt that comes while the series is being sent is met by the
   door, not by the seam's `:find-her-sign-in`: one act more is handed to
   Rama's client, whose append throws, so its send ends `:append-cleanly`;
@@ -816,11 +897,21 @@
                                     [(conj held act) nil]))
                                 [[] nil]
                                 acts)
-            [outcome signed-in] (if (seq held) (outcome-of seam who (get (first held) :lane)) [:ok nil])]
+            [outcome items] (if (seq held) (outcomes-for-series seam who held) [:ok []])]
         (if (= :no outcome)
-          {:results [signed-in]}
-          (let [receipts (when (seq held)
-                           (door/send-acts (.-door seam) held signed-in))
+          {:results [items]}
+          (let [receipts (loop [groups (partition-by :signed-in items)
+                                out []]
+                           (if-let [[grp & more] (seq groups)]
+                             (let [signed-in (:signed-in (first grp))
+                                   bps (apply merge (keep :base-points grp))
+                                   got (binding [*base-points* bps]
+                                         (door/send-acts (.-door seam) (mapv :act grp) signed-in))
+                                   out' (into out got)]
+                               (if (some :could-not got)
+                                 out'
+                                 (recur more out')))
+                             out))
                 results (mapv #(answered seam % ends) receipts)]
             {:results (if (and stop (not-any? :could-not receipts)) (conj results stop) results)}))))))
 
@@ -842,7 +933,9 @@
         (let [[outcome read] (door-read-of seam ids/base-lane)]
           (if (= :no outcome)
             (conj got read)
-            (let [r (sent-under seam act {:who (get act :who) :verifier :deploy :at (:base-point read)}
+            (let [bp (:base-point read)
+                  r (sent-under seam act {:who (get act :who) :verifier :deploy :at bp}
+                                {ids/base-lane bp}
                                 (ends-after wait-ms))]
               (if (= :accepted (get-in r [:answer :answer]))
                 (recur more (conj got r))

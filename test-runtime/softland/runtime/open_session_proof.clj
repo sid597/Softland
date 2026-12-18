@@ -114,7 +114,7 @@
         port-b (free-port)
         url-a (str "http://localhost:" port-a)
         url-b (str "http://localhost:" port-b)
-        copy-a (main/start {:cluster cluster :email-key drive/email-key :origin url-a :stand-in stand-in})
+        copy-a (main/start {:cluster cluster :email-key drive/email-key :origin url-a :stand-in stand-in :allow-visitors? true})
         copy-b (main/start {:cluster cluster :email-key drive/email-key :origin url-b :stand-in stand-in})
         served-a (main/serve! copy-a "127.0.0.1" port-a)
         served-b (main/serve! copy-b "127.0.0.1" port-b)
@@ -161,14 +161,17 @@
                {:before-post before-post :posted (:status posted) :box-who-is box-who-is
                 :ws-hello ws-hello :ws-who-is ws-who-is})
 
-        ;; Visitor refused :open-session
+        ;; Visitor refused :open-session (on copy-a with :allow-visitors? true),
+        ;; while default copy-b rejects unauthenticated /line upgrades with 401.
         (let [vis (client/connect {:url url-a})
               _ (client/hello vis)
-              vis-res (client/say vis {:word :open-session :driven-by {:kind :person}})]
+              vis-res (client/say vis {:word :open-session :driven-by {:kind :person}})
+              vis-b (client/connect {:url url-b})]
           (client/close! vis)
-          (check "A visitor cannot open a session with :open-session and is refused with :find-her-sign-in."
-                 (= :find-her-sign-in (:could-not vis-res))
-                 vis-res))
+          (check "A visitor cannot open a session with :open-session and is refused with :find-her-sign-in; on a default runtime without `:allow-visitors?`, unauthenticated `/line` upgrades are refused with HTTP 401 `:find-her-sign-in` `:no-credential`."
+                 (and (= :find-her-sign-in (:could-not vis-res))
+                      (= {:could-not :find-her-sign-in :why :no-credential :status 401} vis-b))
+                 {:vis-res vis-res :vis-b vis-b}))
 
         ;; Signed-in program opens sessions with :open-session (model, person, omitted),
         ;; reads :driven-by from who-is across copies, and verifies immutability.

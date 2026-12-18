@@ -677,13 +677,14 @@
       (answered (words/could-not :read-the-word {:why :part-has-no-form :at nil}))
 
       :else
-      (let [got (sign-in/ask! the-seam form)]
-        (answered (if (:could-not got)
-                    got
-                    {:code (:code got)
-                     :shown (credential/shown (:code got))
-                     :link (str origin "/yes?code=" (:code got))
-                     :ends (:ends got)}))))))
+      (or (some-> (seam/ration-program-ask! the-seam) answered)
+          (let [got (sign-in/ask! the-seam form)]
+            (answered (if (:could-not got)
+                        got
+                        {:code (:code got)
+                         :shown (credential/shown (:code got))
+                         :link (str origin "/yes?code=" (:code got))
+                         :ends (:ends got)})))))))
 
 (defn- program-waits!
   "POST /sign-in/program/poll. The polls of one code are paced before Auth
@@ -750,7 +751,11 @@
           (taken cookie :cookie)
           {:status 403 :headers {"Content-Type" "text/plain; charset=utf-8"} :body "Not from this origin\n"}))
 
-      :else {:caller (seam/visitor about) :max-frame-bytes words/max-visitor-frame-bytes})))
+      (:allow-visitors? options)
+      {:caller (seam/visitor about) :max-frame-bytes words/max-visitor-frame-bytes}
+
+      :else
+      (answered (words/could-not :find-her-sign-in {:why :no-credential})))))
 
 ;; --------------------------------------------------------------- the handler
 
@@ -769,9 +774,15 @@
                invited
     :trusted-proxies
                the addresses of the proxies in front of this runtime whose
-               `X-Forwarded-For` is believed; left out, none"
-  [{:keys [origin origins stand-in google trusted-proxies] :as options}]
+               `X-Forwarded-For` is believed; left out, none
+    :allow-visitors?
+               whether `/line` accepts upgrades with no credential as
+               `seam/visitor`; `false` by default (returns HTTP 401
+               `:find-her-sign-in` `:no-credential`) until a part is given
+               to everyone"
+  [{:keys [origin origins stand-in google trusted-proxies allow-visitors?] :as options}]
   (assoc options
+         :allow-visitors? (boolean allow-visitors?)
          :trusted-proxies (set trusted-proxies)
          :origins (or origins #{origin})
          :google (if stand-in

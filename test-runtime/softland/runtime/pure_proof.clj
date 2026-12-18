@@ -54,6 +54,8 @@
             [softland.runtime.first-acts :as first-acts]
             [softland.runtime.google :as google]
             [softland.runtime.google-stand-in :as stand-in]
+            [softland.runtime.http :as http]
+            [softland.runtime.jetty :as jetty]
             [softland.runtime.main :as main]
             [softland.runtime.seam :as seam]
             [softland.runtime.sign-in :as sign-in]
@@ -67,11 +69,17 @@
             [softland.store.record.in-memory :as mem]
             [softland.wire.acts :as acts]
             [softland.wire.credential :as credential]
+            [softland.wire.frame :as frame]
             [softland.wire.proof :refer [check finish]]
             [softland.wire.words :as words])
-  (:import [java.nio.charset StandardCharsets]
+  (:import [java.io BufferedInputStream ByteArrayInputStream ByteArrayOutputStream]
+           [java.net InetSocketAddress Socket]
+           [java.nio.charset StandardCharsets]
+           [java.nio.file Files LinkOption]
+           [java.nio.file.attribute FileAttribute PosixFilePermissions]
            [java.security MessageDigest]
-           [java.util HexFormat UUID]))
+           [java.util Base64 HexFormat UUID]
+           [org.eclipse.jetty.server ConnectionLimit Server ServerConnector]))
 
 ;; -------------------------------------------------------- the check of an ID token
 
@@ -343,6 +351,7 @@
   (let [calls (atom [])
         asked (atom [])
         stamps (atom [])
+        base-points (atom [])
         digests (atom {})
         query (fn [_query & args]
                 (when (Thread/interrupted) (throw (InterruptedException. "the proof's query")))
@@ -355,17 +364,18 @@
                  (let [n (count (filter #(= :append (first %)) @calls))]
                    (swap! calls conj [:append (:lane thing)])
                    (swap! stamps conj (:signed-in thing))
+                   (swap! base-points conj (:base-point thing))
                    (when (Thread/interrupted) (throw (InterruptedException. "the proof's append")))
                    (when (= n (:throw-at plan)) (throw (RuntimeException. "the proof's append throws")))
                    (swap! digests assoc (:act-id thing) (digest/readable-hex-of thing))
                    (when (= n (:interrupt-after plan)) (.interrupt (Thread/currentThread)))
                    nil))
+        door-read-fn (fn [lane]
+                       (swap! asked conj lane)
+                       ((or (:door-read plan) (fn [_] {:base-point 0 :ways [{:id a-way :word :google}]})) lane))
         a-door (#'door/->Door "the proof's module" :streaming-depot :microbatch-depot :answer-query :depot-query
-                              {:read-every-ms 1} (fn [_lane] 0))
-        a-seam (#'seam/->Seam a-door nil nil nil nil {} nil nil nil
-                              (fn [lane] (swap! asked conj lane)
-                                ((or (:door-read plan) (fn [_] {:base-point 0 :ways [{:id a-way :word :google}]})) lane))
-                              :google)
+                              {:read-every-ms 1} (seam/base-point-reader door-read-fn))
+        a-seam (#'seam/->Seam a-door nil nil nil nil {} nil nil nil door-read-fn :google)
         caller (#'seam/->Caller asha nil nil nil sitting nil nil nil nil nil nil)
         out (promise)
         thread (Thread. (fn []
@@ -377,7 +387,7 @@
     (.start thread)
     (.join thread 60000)
     (let [[sent mark] (deref out 0 [{:no-return true} nil])]
-      {:sent sent :calls @calls :asked @asked :stamps @stamps :mark mark})))
+      {:sent sent :calls @calls :asked @asked :stamps @stamps :base-points @base-points :mark mark})))
 
 (defn- series-run
   "Sends `acts`, each an act with its pick, through the seam's
@@ -637,7 +647,67 @@
                   (every? #(= :accepted (get-in % [:answer :answer])) (:sent five))
                   (= (repeat 5 ids/base-lane) (:asked five))
                   (= (repeat 5 {:who asha :verifier :deploy :at 0}) (:stamps five)))
-             (select-keys five [:asked :stamps])))))
+             (select-keys five [:asked :stamps])))
+    ;; RC2a Finding 3: per-lane door-read in send-all-now, non-UUID :lane guard,
+    ;; and single atomic door-read per send (1 call, not 2).
+    (let [lane-2 (UUID/fromString "00000000-0000-4000-8000-000000000002")
+          w1 (UUID/randomUUID)
+          w2 (UUID/randomUUID)
+          per-lane-dr (fn [lane]
+                        (if (= lane lane-1)
+                          {:base-point 5 :ways [{:id w2 :word :google}]}
+                          {:base-point 3 :ways [{:id w1 :word :google}]}))
+          mk (fn [l] (acts/rows {:who asha :lane l :pick (UUID/randomUUID) :stands-on [(UUID/randomUUID)]
+                                 :facts [{:e :note :k :text :v 1}]}))
+          fwd (series-run {:door-read per-lane-dr} [(mk lane-1) (mk lane-2)] false)
+          rev (series-run {:door-read per-lane-dr} [(mk lane-2) (mk lane-1)] false)]
+      (check "A multi-lane `:send-all` computes `outcome-of` and `:base-point` per distinct lane from one atomic `door-read` per lane, in either order: each act carries its own lane's `:verifier`, `:at` and `:base-point`."
+             (and (= [[:receipt :accepted] [:receipt :accepted]] (told (:results fwd)) (told (:results rev)))
+                  (= [lane-1 lane-2] (:asked fwd))
+                  (= [lane-2 lane-1] (:asked rev))
+                  (= [5 3] (:base-points fwd))
+                  (= [3 5] (:base-points rev))
+                  (= [{:who asha :verifier w2 :at 5} {:who asha :verifier w1 :at 3}] (:stamps fwd))
+                  (= [{:who asha :verifier w1 :at 3} {:who asha :verifier w2 :at 5}] (:stamps rev)))
+             {:fwd (select-keys fwd [:results :asked :stamps :base-points])
+              :rev (select-keys rev [:results :asked :stamps :base-points])}))
+    (let [bad-dr (fn [lane]
+                   (when-not (uuid? lane) (throw (IllegalArgumentException. "non-uuid lane")))
+                   {:base-point 0 :ways [{:id a-way :word :google}]})
+          nil-one (on-a-seam {:door-read bad-dr} false
+                             (fn [a-seam caller] (#'seam/send-now a-seam caller {:act {:who asha :lane nil :pick (UUID/randomUUID)} :wait-ms 0})))
+          kw-one (on-a-seam {:door-read bad-dr} false
+                            (fn [a-seam caller] (#'seam/send-now a-seam caller {:act {:who asha :lane :not-a-uuid :pick (UUID/randomUUID)} :wait-ms 0})))
+          in-series (series-run {:door-read bad-dr}
+                                [(acts/rows {:who asha :lane lane-1 :pick (UUID/randomUUID) :stands-on [(UUID/randomUUID)]
+                                             :facts [{:e :note :k :text :v 1}]})
+                                 {:who asha :lane :not-a-uuid :pick (UUID/randomUUID)}
+                                 (acts/rows {:who asha :lane ids/base-lane :pick (UUID/randomUUID) :stands-on [(UUID/randomUUID)]
+                                             :facts [{:e :note :k :text :v 2}]})]
+                                false)]
+      (check "Non-UUID `:lane` acts skip `door-read` and fail cleanly at the door (`:make-an-act-id` at `:lane`) without querying task 0, both in `:send` and in `:send-all`."
+             (and (= [] (:asked nil-one) (:asked kw-one))
+                  (= {:could-not :make-an-act-id :at :lane :appended :nothing} (:sent nil-one) (:sent kw-one))
+                  (= [lane-1] (:asked in-series))
+                  (= [[:receipt :accepted] [:make-an-act-id :nothing]] (told (:results in-series))))
+             {:nil-one (select-keys nil-one [:sent :asked])
+              :kw-one (select-keys kw-one [:sent :asked])
+              :in-series (select-keys in-series [:results :asked])}))
+    (let [n (atom 0)
+          w1 (UUID/randomUUID)
+          w2 (UUID/randomUUID)
+          racing-dr (fn [_lane]
+                      (if (= 1 (swap! n inc))
+                        {:base-point 4 :ways [{:id w1 :word :google}]}
+                        {:base-point 5 :ways [{:id w2 :word :google}]}))
+          raced (on-a-seam {:door-read racing-dr} false
+                           (fn [a-seam caller] (#'seam/send-now a-seam caller {:act act :wait-ms 0})))]
+      (check "One send executes one atomic `door-read` (not two): `:signed-in` and the door's `:base-point` stamp always come from the same `door-read` turn."
+             (and (= 1 @n)
+                  (= [lane-1] (:asked raced))
+                  (= [4] (:base-points raced))
+                  (= [{:who asha :verifier w1 :at 4}] (:stamps raced)))
+             {:calls @n :asked (:asked raced) :base-points (:base-points raced) :stamps (:stamps raced)}))))
 
 (defn- way-in-checks
   "Against stand-ins for the read path's one read and for Auth's writes."
@@ -811,7 +881,251 @@
                 (= [:judged :taken] (nth lent 2))
                 (= :taken (last (nth lent 3)))
                 (= [:judged [:refused :live]] (nth bare 2)))
-           [lent bare])))
+           [lent bare])
+    ;; RC2a Finding 4: --sign-in-way validation, durable 0600 write-keys!, and
+    ;; fail-closed read-keys permission check.
+    (let [ok-ways [nil "google" ":google" "auth/google" ":auth/google"]
+          bad-ways ["::google" "" ":" "bad way" "a/b/c" "/b" "a/" "\uD83D\uDE00" (apply str (repeat 1100 "a"))]
+          dir (.toFile (Files/createTempDirectory "softland-keys-proof" (make-array FileAttribute 0)))
+          bad-file (io/file dir "bad-way.edn")
+          good-file (io/file dir "good.edn")
+          sym-file (io/file dir "sym.edn")
+          open-file (io/file dir "open-0644.edn")
+          order (atom [])
+          w-bad (first-acts/write-keys! (.getPath bad-file) person keys (keyword ":google"))
+          w-good (let [orig-w @#'first-acts/write-new-durable!
+                       orig-p @#'first-acts/publish-without-overwrite!
+                       orig-h @#'first-acts/hold-names!]
+                   (with-redefs-fn {#'first-acts/write-new-durable! (fn [& a] (swap! order conj :write-force) (apply orig-w a))
+                                    #'first-acts/publish-without-overwrite! (fn [& a] (swap! order conj :publish) (apply orig-p a))
+                                    #'first-acts/hold-names! (fn [& a] (swap! order conj :fsync-dir) (apply orig-h a))}
+                     #(first-acts/write-keys! (.getPath good-file) person keys :google)))
+          w-again (first-acts/write-keys! (.getPath good-file) (UUID/randomUUID) (first-acts/new-keys) :google)
+          _ (Files/createSymbolicLink (.toPath sym-file) (.toPath (io/file dir "nowhere.edn")) (make-array FileAttribute 0))
+          w-sym (first-acts/write-keys! (.getPath sym-file) person keys :google)
+          r-good (first-acts/read-keys (.getPath good-file))
+          mode-good (PosixFilePermissions/toString (Files/getPosixFilePermissions (.toPath good-file) (make-array LinkOption 0)))
+          _ (spit open-file (slurp good-file))
+          _ (Files/setPosixFilePermissions (.toPath open-file) (PosixFilePermissions/fromString "rw-r--r--"))
+          r-open (first-acts/read-keys (.getPath open-file))
+          setup-bad (let [sent-any? (atom false)
+                          the-seam (seam/open {:door nil :read-path nil :auth :a-stand-in :standing nil :email-key drive/email-key
+                                               :door-read (fn [_] (reset! sent-any? true) {:base-point 0 :ways []})})]
+                      (try [(sign-in/setup! the-seam {:email "a@b.c" :person person :keys keys :way (keyword ":google")}) @sent-any?]
+                           (finally (seam/close! the-seam))))]
+      (doseq [f [bad-file good-file sym-file open-file dir]] (.deleteOnExit ^java.io.File f))
+      (check "`main/way-word-of` strips at most one leading `:` and accepts only valid `act/id-keyword?` values within the keyword ceiling; `write-keys!` and `sign-in/setup!` refuse invalid `:way` values before touching `--key-out` or sending any act."
+             (and (= [:google :google :google :auth/google :auth/google] (mapv (comp :way main/way-word-of) ok-ways))
+                  (every? #(and (nil? (:way %)) (string? (:end %))) (map main/way-word-of bad-ways))
+                  (= [:no :bad-way] w-bad)
+                  (not (.exists bad-file))
+                  (= :make-the-base (:at (first setup-bad)))
+                  (= [] (:acts (first setup-bad)))
+                  (false? (second setup-bad)))
+             {:ok (mapv main/way-word-of ok-ways) :bad (mapv main/way-word-of bad-ways) :w-bad w-bad :setup-bad setup-bad})
+      (check "`first-acts/write-keys!` writes durably (single 0600 handle + force, atomic non-overwriting publish, directory force), never overwrites an existing file or dangling symlink (`:file-is-there`), leaves no temp file behind, and `read-keys` refuses group/other-readable files (`:unsafe-file-permissions`)."
+             (and (= [:ok] w-good)
+                  (= [:write-force :publish :fsync-dir] @order)
+                  (= "rw-------" mode-good)
+                  (= [:no :file-is-there] w-again w-sym)
+                  (= :ok (first r-good))
+                  (= person (:person (second r-good)))
+                  (= :google (:way (second r-good)))
+                  (= [:no :unsafe-file-permissions] r-open)
+                  (not-any? #(str/starts-with? (.getName ^java.io.File %) ".softland-keys-") (.listFiles dir)))
+             {:w-good w-good :order @order :mode mode-good :w-again w-again :w-sym w-sym :r-open r-open}))))
+
+(defn- start-checks
+  "RC2a Finding 6 (first half): `main/start` must fail fast when opening
+  `door-read` throws instead of swallowing `Throwable`."
+  []
+  (let [opened (atom [])
+        res (with-redefs [rama/foreign-query (fn [_ _ q]
+                                               (if (= "door-read" q)
+                                                 (throw (RuntimeException. "door-read missing"))
+                                                 :q))
+                          door/open (fn [& _] (swap! opened conj :door) :d)
+                          read-path/open (fn [& _] (swap! opened conj :rp) :r)
+                          auth/open (fn [& _] (swap! opened conj :auth) :a)]
+              (main/start {:cluster :fake :origin "http://localhost:0" :email-key drive/email-key}))]
+    (check "`main/start` fails fast with `:find-the-module` when opening `door-read` throws, leaving nothing opened."
+           (and (= :find-the-module (:could-not res))
+                (= "door-read" (:query res))
+                (= "java.lang.RuntimeException" (:threw res))
+                (empty? @opened))
+           {:res res :opened @opened})))
+
+(defn- raw-ws-handshake
+  [port extra-headers]
+  (let [sock (doto (Socket.) (.connect (InetSocketAddress. "127.0.0.1" (int port)) 5000) (.setSoTimeout 5000))
+        out (.getOutputStream sock)
+        in (BufferedInputStream. (.getInputStream sock))
+        key (.encodeToString (Base64/getEncoder) (.getBytes "pure-proof-wskey" StandardCharsets/US_ASCII))
+        req (str "GET /line HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                 "Sec-WebSocket-Key: " key "\r\nSec-WebSocket-Version: 13\r\n"
+                 (apply str (map (fn [[k v]] (str k ": " v "\r\n")) extra-headers))
+                 "\r\n")]
+    (.write out (.getBytes req StandardCharsets/ISO_8859_1))
+    (.flush out)
+    (let [buf (ByteArrayOutputStream.)
+          head (loop [state 0]
+                 (let [b (.read in)]
+                   (if (neg? b)
+                     (String. (.toByteArray buf) StandardCharsets/ISO_8859_1)
+                     (do (.write buf b)
+                         (let [state (cond (and (= b 13) (or (= state 0) (= state 2))) (inc state)
+                                           (and (= b 10) (or (= state 1) (= state 3))) (inc state)
+                                           :else 0)]
+                           (if (= state 4)
+                             (String. (.toByteArray buf) StandardCharsets/ISO_8859_1)
+                             (recur state)))))))]
+      {:sock sock :in in :out out :head head})))
+
+(defn- outer-boundary-checks
+  "ROB Findings 1, 2, 4, 5, 6, 7: unauthenticated /line rejection by default,
+  global window cap on POST /sign-in/program asks, --trusted-proxy warning,
+  ConnectionLimit & shorter HTTP idle timeout, disabled permessage-deflate,
+  and pending WebSocket pong bound."
+  []
+  ;; 1. Default http/accept rejects unauthenticated /line upgrades with 401.
+  (let [the-seam (seam/open {:door nil :read-path nil :auth nil :standing nil :email-key drive/email-key})
+        default-opts (http/options-of {:the-seam the-seam :origin "https://softland.test"})
+        visitor-opts (http/options-of {:the-seam the-seam :origin "https://softland.test" :allow-visitors? true})
+        req {:remote-addr "127.0.0.1" :headers {}}
+        rej (http/accept default-opts req)
+        [_ rej-body] (frame/read-one (:body rej))
+        ok (http/accept visitor-opts req)]
+    (seam/close! the-seam)
+    (check "By default (`:allow-visitors?` false), `http/accept` rejects unauthenticated `/line` upgrades with HTTP 401 `{:could-not :find-her-sign-in :why :no-credential}`; with `:allow-visitors? true`, it upgrades as `seam/visitor`."
+           (and (= 401 (:status rej))
+                (= {:could-not :find-her-sign-in :why :no-credential} rej-body)
+                (nil? (:caller rej))
+                (seam/caller? (:caller ok))
+                (= {:visitor true} (seam/about (:caller ok)))
+                (= words/max-visitor-frame-bytes (:max-frame-bytes ok)))
+           {:rej rej :rej-body rej-body :ok ok}))
+
+  ;; 2. Global window cap on POST /sign-in/program asks across distinct addresses,
+  ;;    checked before way-in / Auth, leaving browser sign-in unaffected.
+  (let [the-seam (seam/open {:door nil :read-path :rp :auth :au :standing nil :email-key drive/email-key
+                             :door-read (fn [_] {:base-point 1 :ways [{:id a-way :word :google}]})
+                             :numbers {:max-program-asks 3 :program-ask-window-ms 600000}})
+        si (stand-in/make)
+        opts (http/options-of {:the-seam the-seam :origin "https://softland.test"
+                               :stand-in si :trusted-proxies #{"127.0.0.1"}})
+        h (http/handler opts)
+        way-in-calls (atom 0)
+        auth-ask-calls (atom 0)
+        browser-enter-calls (atom 0)
+        ask-body (fn [] (ByteArrayInputStream.
+                         (.getBytes (frame/write {:hash (credential/hash-of (credential/make-secret))
+                                                  :asking-hash (credential/hash-of (credential/make-secret))
+                                                  :asks "bot"})
+                                    StandardCharsets/UTF_8)))]
+    (try
+      (with-redefs [read-path/read-once (fn [_ _] (swap! way-in-calls inc) {:made true :owners {:seats [{:seat 1}]}})
+                    auth/ask (fn [_ {:keys [code]}] (swap! auth-ask-calls inc) {:asked code})
+                    auth/enter (fn [_ _] (swap! browser-enter-calls inc) {:refused :not-invited})]
+        (let [resps (mapv (fn [i]
+                            (h {:request-method :post :uri "/sign-in/program" :remote-addr "127.0.0.1"
+                                :headers {"x-forwarded-for" (format "2001:db8:1:%x::1" i)}
+                                :body (ask-body)}))
+                          (range 5))
+              way-in-before-browser @way-in-calls
+              statuses (mapv :status resps)
+              [_ fourth] (frame/read-one (:body (nth resps 3)))
+              browser (h {:request-method :post :uri "/sign-in/stand-in" :remote-addr "127.0.0.1"
+                          :headers {"origin" "https://softland.test" "x-forwarded-for" "203.0.113.55"}
+                          :body (ByteArrayInputStream. (.getBytes "sub=1&email=a%40b.c&name=A" StandardCharsets/UTF_8))})]
+          (check "Global cross-address window cap on unauthenticated `POST /sign-in/program` asks stops requests across distinct IPv6 /64s at `:max-program-asks` with HTTP 429 `:take-more` (`:program-asks-paced`) before calling `way-in` or Auth, while browser sign-in stays unaffected."
+                 (and (= 30 (:max-program-asks seam/default-numbers))
+                      (= 600000 (:program-ask-window-ms seam/default-numbers))
+                      (= [200 200 200 429 429] statuses)
+                      (= {:could-not :take-more :why :program-asks-paced :most 3} fourth)
+                      (= 3 way-in-before-browser @auth-ask-calls)
+                      (= 4 @way-in-calls)
+                      (= 403 (:status browser))
+                      (= 1 @browser-enter-calls))
+                 {:statuses statuses :fourth fourth :way-in-before way-in-before-browser
+                  :way-in-after @way-in-calls :auth-ask @auth-ask-calls
+                  :browser (:status browser) :browser-enter @browser-enter-calls})))
+      (finally (seam/close! the-seam))))
+
+  ;; 3. --trusted-proxy startup warning on https:// origin.
+  (check "`main/proxy-warning` warns loudly when `--origin` starts with `https://` and `--trusted-proxy` is empty, and returns nil when a trusted proxy is given or the origin is HTTP."
+         (and (string? (main/proxy-warning "https://softland.example" nil))
+              (string? (main/proxy-warning "https://softland.example" #{}))
+              (str/includes? (main/proxy-warning "https://softland.example" nil) "--trusted-proxy")
+              (nil? (main/proxy-warning "https://softland.example" #{"127.0.0.1"}))
+              (nil? (main/proxy-warning "http://localhost:8500" nil))))
+
+  ;; 4. Jetty ConnectionLimit, HTTP idle timeout, no permessage-deflate, and pong cap.
+  (let [the-seam (seam/open {:door nil :read-path nil :auth nil :standing nil :email-key drive/email-key})
+        opts-default (http/options-of {:the-seam the-seam :origin "https://softland.test"})
+        srv-default (jetty/serve {:the-seam the-seam :handler (http/handler opts-default)
+                                  :line-path "/line" :accept #(http/accept opts-default %)
+                                  :host "127.0.0.1" :port 0})
+        opts-vis (http/options-of {:the-seam the-seam :origin "https://softland.test" :allow-visitors? true})
+        srv-tight (jetty/serve {:the-seam the-seam :handler (http/handler opts-vis)
+                                :line-path "/line" :accept #(http/accept opts-vis %)
+                                :host "127.0.0.1" :port 0
+                                :max-connections 8 :http-idle-ms 600 :max-pongs-waiting 4})]
+    (try
+      (let [^Server s-def (:server srv-default)
+            ^ServerConnector c-def (first (.getConnectors s-def))
+            ^ConnectionLimit lim-def (.getBean s-def ConnectionLimit)
+            ^Server s-t (:server srv-tight)
+            ^ServerConnector c-t (first (.getConnectors s-t))
+            ^ConnectionLimit lim-t (.getBean s-t ConnectionLimit)
+            ;; permessage-deflate offered on srv-tight: must NOT be negotiated!
+            ws-def (raw-ws-handshake (:port srv-tight) [["Sec-WebSocket-Extensions" "permessage-deflate; client_no_context_takeover"]])
+            _ (try (.close ^Socket (:sock ws-def)) (catch Throwable _ nil))
+            ;; Stalled HTTP body on srv-tight (http-idle-ms = 600): must finish quickly!
+            t0 (System/currentTimeMillis)
+            stalled-ms (with-open [sock (doto (Socket.) (.connect (InetSocketAddress. "127.0.0.1" (int (:port srv-tight))) 5000)
+                                          (.setSoTimeout 5000))]
+                         (let [out (.getOutputStream sock)]
+                           (.write out (.getBytes "POST /sign-in/program HTTP/1.1\r\nHost: x\r\nContent-Length: 60000\r\n\r\n{" StandardCharsets/ISO_8859_1))
+                           (.flush out)
+                           (.read (.getInputStream sock))
+                           (- (System/currentTimeMillis) t0)))
+            ;; Unread ping flood on srv-tight (max-pongs-waiting = 4): server must disconnect!
+            ;; Use 125-byte ping payloads so loopback TCP send buffer fills fast and pongs queue up.
+            ws-ping (raw-ws-handshake (:port srv-tight) [])
+            ping-closed? (try
+                           (let [out (:out ws-ping)
+                                 payload (byte-array 125 (byte 65))
+                                 ping (let [b (byte-array (+ 6 125))]
+                                        (aset b 0 (unchecked-byte 0x89))
+                                        (aset b 1 (unchecked-byte (bit-or 0x80 125)))
+                                        (System/arraycopy payload 0 b 6 125)
+                                        b)
+                                 chunk (let [b (byte-array (* 200 (alength ping)))]
+                                         (dotimes [i 200] (System/arraycopy ping 0 b (* i (alength ping)) (alength ping)))
+                                         b)]
+                             (loop [i 0]
+                               (if (< i 800)
+                                 (do (.write out chunk) (.flush out) (recur (inc i)))
+                                 false)))
+                           (catch Throwable _ true)
+                           (finally (try (.close ^Socket (:sock ws-ping)) (catch Throwable _ nil))))]
+        (check "Jetty attaches `ConnectionLimit` (default 2000, configurable), lowers plain HTTP idle timeout to 30 s (configurable, while WebSocket idle stays 60 s), disables `permessage-deflate`, and disconnects WebSockets whose unread pings exceed `:max-pongs-waiting` (default 16, configurable)."
+               (and (= 2000 (.getMaxConnections lim-def))
+                    (= 30000 (.getIdleTimeout c-def))
+                    (= 60000 jetty/idle-ms)
+                    (= 16 jetty/default-max-pongs-waiting)
+                    (= 8 (.getMaxConnections lim-t))
+                    (= 600 (.getIdleTimeout c-t))
+                    (str/includes? (:head ws-def) "101 Switching Protocols")
+                    (not (str/includes? (str/lower-case (:head ws-def)) "permessage-deflate"))
+                    (< stalled-ms 4000)
+                    (true? ping-closed?))
+               {:lim-def (.getMaxConnections lim-def) :idle-def (.getIdleTimeout c-def)
+                :head (:head ws-def) :stalled-ms stalled-ms :ping-closed? ping-closed?}))
+      (finally
+        (jetty/stop! srv-tight)
+        (jetty/stop! srv-default)
+        (seam/close! the-seam)))))
 
 (defn -main
   "Runs every check, prints the counts, and ends the process with a status."
@@ -830,4 +1144,6 @@
   (pick-turns-checks)
   (agent-id-checks)
   (first-acts-checks)
+  (start-checks)
+  (outer-boundary-checks)
   (finish))

@@ -435,7 +435,7 @@
    {:says "Auth refused the thing; `:why` is Auth's word"
     :status 409}
    :take-more
-   {:says "a limit was reached, and the same thing can be done later; `:why` is `:sign-in-paced`, `:polls-paced`, `:sessions-paced`, `:too-many-watches`, `:too-many-watches-on-a-connection` or `:too-many-waiting`, and `:most` is the limit"
+   {:says "a limit was reached, and the same thing can be done later; `:why` is `:sign-in-paced`, `:program-asks-paced`, `:polls-paced`, `:sessions-paced`, `:too-many-watches`, `:too-many-watches-on-a-connection` or `:too-many-waiting`, and `:most` is the limit"
     :status 429}
    :reach-auth
    {:says "a call of Auth threw, or Auth's watch was lost; a read that failed has not said that there is no sign-in"

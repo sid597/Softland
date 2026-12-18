@@ -37,15 +37,17 @@
 (defn start-copy!
   "Starts and serves one copy of the runtime on `cluster`. Takes a map:
   `:cluster`, `:stand-in` (optional), `:google` (optional), `:numbers`
-  (optional). Gives the started map with `:port`, `:url` and `:served`."
-  [{:keys [cluster stand-in google numbers]}]
+  (optional), `:allow-visitors?` (optional). Gives the started map with
+  `:port`, `:url` and `:served`."
+  [{:keys [cluster stand-in google numbers allow-visitors?]}]
   (let [port (free-port)
         url (str "http://localhost:" port)
         started (main/start {:cluster cluster :email-key drive/email-key
                              :origin url
                              :stand-in stand-in
                              :google google
-                             :numbers numbers})]
+                             :numbers numbers
+                             :allow-visitors? allow-visitors?})]
     (if (:could-not started)
       started
       (assoc started

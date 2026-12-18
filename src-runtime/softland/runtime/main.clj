@@ -49,10 +49,21 @@
     --sign-in-way word     the word of the base's sign-in way that this
                            runtime is: `setup` adds the way under it, and
                            `serve` stamps each act with the id of the live
-                           way of that word. `google` when left out
+                           way of that word. `google` when left out; one
+                           leading `:` (e.g. `:google`) is stripped, and
+                           any value that is not a valid store id keyword
+                           is refused before opening `--key-out` or sending
+                           any act
     --trusted-proxy a,b    the addresses of the proxies in front of the
                            runtime whose `X-Forwarded-For` is believed for
                            the pace of sign-ins
+    --allow-visitors       a flag: accept unauthenticated `/line` upgrades
+                           as visitors. Off by default (returns HTTP 401)
+                           until a part is given to everyone
+    --max-connections n    Jetty concurrent connection limit (default 2000)
+    --http-idle-ms n       plain HTTP connector idle timeout in ms (default
+                           30000; WebSocket idle stays 60000)
+    --max-pongs-waiting n  in-flight WebSocket pong cap per socket (default 16)
     --<number> n           any of the seam's numbers by its name, such as
                            --secret-ms or --max-watches-per-connection
                            (`softland.runtime.seam/default-numbers`), for a
@@ -108,7 +119,8 @@
 
 (def ^:private takes-a-value
   (into #{"--port" "--host" "--origin" "--conductor" "--conductor-port" "--google-client-id"
-          "--first-person-email" "--person" "--trusted-proxy" "--key-out" "--sign-in-way"}
+          "--first-person-email" "--person" "--trusted-proxy" "--key-out" "--sign-in-way"
+          "--max-connections" "--http-idle-ms" "--max-pongs-waiting"}
         (map (fn [k] (str "--" (name k))))
         (keys seam/default-numbers)))
 
@@ -117,7 +129,7 @@
   (loop [args args got {}]
     (if-let [[flag & more] (seq args)]
       (cond
-        (contains? #{"--stand-in-google" "--thrown-away"} flag)
+        (contains? #{"--stand-in-google" "--thrown-away" "--allow-visitors"} flag)
         (recur more (assoc got (keyword (subs flag 2)) true))
 
         (contains? takes-a-value flag)
@@ -133,46 +145,57 @@
   part could not be opened, or `:email-key` is no key for addresses, it
   gives a map that holds `:could-not`, and nothing is left open. It writes
   nothing."
-  [{:keys [cluster origin google stand-in trusted-proxies email-key numbers way-word]}]
+  [{:keys [cluster origin google stand-in trusted-proxies email-key numbers way-word allow-visitors?]}]
   (if-not (seam/email-key? email-key)
     seam/no-email-key
     (let [module (rama/get-module-name store/Store)
           ;; the door's one read on a lane's task: the base point a send is
           ;; stamped with, and the base's live ways, from which the seam
           ;; makes each send's sign-in outcome
-          door-query (try (rama/foreign-query cluster module "door-read") (catch Throwable _ nil))
-          door-read (when door-query (fn [lane] (rama/foreign-invoke-query door-query lane)))
-          the-door (door/open cluster module {:base-point (when door-read (fn [lane] (:base-point (door-read lane))))})
-          the-read-path (read-path/open cluster (rama/get-module-name store/Store))
-          the-auth (auth/open cluster (rama/get-module-name auth-module/Auth))
-          word (some (fn [x] (when (and (map? x) (:could-not x)) x)) [the-door the-read-path the-auth])]
-      (if word
-        (do (when-not (and (map? the-auth) (:could-not the-auth)) (auth/close! the-auth))
-            word)
-        (let [the-standing (standing/open the-auth)
-              the-seam (seam/open {:door the-door :read-path the-read-path :auth the-auth
-                                   :standing the-standing :email-key email-key :numbers numbers
-                                   :door-read door-read :way-word way-word})
-              options (http/options-of
-                       {:the-seam the-seam
-                        :origin origin
-                        :stand-in stand-in
-                        :trusted-proxies trusted-proxies
-                        :google (when (and google (not stand-in))
-                                  {:client-id (:client-id google)
-                                   :issuers google/issuers
-                                   :keys-fn (fn [] (google/fetch-keys google/keys-url))})})]
-          {:the-seam the-seam
-           :read-path the-read-path
-           :standing the-standing
-           :options options
-           :handler (http/handler options)
-           :accept (fn [request] (http/accept options request))
-           :stop (fn []
-                   (seam/close! the-seam)
-                   (standing/close! the-standing)
-                   (auth/close! the-auth)
-                   nil)})))))
+          door-query (try (rama/foreign-query cluster module "door-read")
+                          (catch Throwable t
+                            (when (instance? InterruptedException t)
+                              (.interrupt (Thread/currentThread)))
+                            {:could-not :find-the-module
+                             :module module
+                             :query "door-read"
+                             :threw (.getName (class t))
+                             :said (.getMessage t)}))]
+      (if (and (map? door-query) (:could-not door-query))
+        door-query
+        (let [door-read (fn [lane] (rama/foreign-invoke-query door-query lane))
+              the-door (door/open cluster module {:base-point (seam/base-point-reader door-read)})
+              the-read-path (read-path/open cluster (rama/get-module-name store/Store))
+              the-auth (auth/open cluster (rama/get-module-name auth-module/Auth))
+              word (some (fn [x] (when (and (map? x) (:could-not x)) x)) [the-door the-read-path the-auth])]
+          (if word
+            (do (when-not (and (map? the-auth) (:could-not the-auth)) (auth/close! the-auth))
+                word)
+            (let [the-standing (standing/open the-auth)
+                  the-seam (seam/open {:door the-door :read-path the-read-path :auth the-auth
+                                       :standing the-standing :email-key email-key :numbers numbers
+                                       :door-read door-read :way-word way-word})
+                  options (http/options-of
+                           {:the-seam the-seam
+                            :origin origin
+                            :stand-in stand-in
+                            :trusted-proxies trusted-proxies
+                            :allow-visitors? allow-visitors?
+                            :google (when (and google (not stand-in))
+                                      {:client-id (:client-id google)
+                                       :issuers google/issuers
+                                       :keys-fn (fn [] (google/fetch-keys google/keys-url))})})]
+              {:the-seam the-seam
+               :read-path the-read-path
+               :standing the-standing
+               :options options
+               :handler (http/handler options)
+               :accept (fn [request] (http/accept options request))
+               :stop (fn []
+                       (seam/close! the-seam)
+                       (standing/close! the-standing)
+                       (auth/close! the-auth)
+                       nil)})))))))
 
 (defn in-process-cluster
   "The store's module and Auth, each with four tasks on two threads. The
@@ -184,9 +207,25 @@
     cluster))
 
 (defn serve!
-  [{:keys [the-seam handler accept]} host port]
-  (jetty/serve {:the-seam the-seam :handler handler :line-path "/line" :accept accept
-                :host host :port port}))
+  ([started host port] (serve! started host port nil))
+  ([{:keys [the-seam handler accept]} host port opts]
+   (jetty/serve (merge {:the-seam the-seam :handler handler :line-path "/line" :accept accept
+                        :host host :port port}
+                       opts))))
+
+(defn proxy-warning
+  "When `origin` starts with `https://` and `trusted-proxies` is empty,
+  returns a loud warning line; nil otherwise. The runtime speaks plain HTTP
+  itself, so an `https://` origin means a reverse proxy sits in front;
+  without `--trusted-proxy`, every client shares the proxy's address and 30
+  posts in 10 s from any stranger lock everyone out of signing in."
+  [origin trusted-proxies]
+  (when (and (str/starts-with? (str origin) "https://")
+             (empty? trusted-proxies))
+    (str "WARNING: --origin is " origin " (HTTPS) with no --trusted-proxy set. "
+         "Behind a reverse proxy, every request appears from the proxy's address, so 30 posts in 10 s "
+         "from any stranger will lock everyone out of signing in (HTTP 429). "
+         "Pass --trusted-proxy <proxy-address> (e.g. 127.0.0.1) and configure the proxy to set X-Forwarded-For.")))
 
 (defn- end!
   [status line]
@@ -210,14 +249,41 @@
                          "`openssl rand -base64 32 | tr '+/' '-_' | tr -d '='` and keep apart from the backups of its data.")}
     :else {:email-key (credential/make-secret)}))
 
+(defn way-word-of
+  "Parses `--sign-in-way` into a valid store id keyword
+  (`first-acts/valid-way?`), stripping at most one leading `:` so both
+  `google` and `:google` become `:google`. Gives `{:way kw}` or `{:end line}`."
+  [given]
+  (if (nil? given)
+    {:way :google}
+    (let [raw (str given)
+          stripped (if (str/starts-with? raw ":") (subs raw 1) raw)
+          kw (when (seq stripped)
+               (let [slash (.indexOf stripped "/")]
+                 (if (neg? slash)
+                   (keyword stripped)
+                   (let [ns-part (subs stripped 0 slash)
+                         nm-part (subs stripped (inc slash))]
+                     (when (and (seq ns-part) (seq nm-part))
+                       (keyword ns-part nm-part))))))]
+      (if (first-acts/valid-way? kw)
+        {:way kw}
+        {:end (str "Invalid --sign-in-way " (pr-str raw)
+                   ": must be a valid Softland id keyword (for example `google` or `:google`).")}))))
+
 (defn -main
   [& args]
   (let [[command & more] args
         {:keys [port host origin conductor conductor-port google-client-id stand-in-google thrown-away
-                first-person-email person trusted-proxy key-out sign-in-way] :as given} (arguments more)
-        way-word (keyword (or sign-in-way "google"))
+                first-person-email person trusted-proxy key-out sign-in-way allow-visitors
+                max-connections http-idle-ms max-pongs-waiting] :as given} (arguments more)
+        {way-word :way way-end :end} (way-word-of sign-in-way)
         numbers (into {} (keep (fn [k] (when-let [n (some-> (get given k) parse-long)] [k n])))
                       (keys seam/default-numbers))
+        jetty-opts (cond-> {}
+                     (some-> max-connections parse-long) (assoc :max-connections (parse-long max-connections))
+                     (some-> http-idle-ms parse-long) (assoc :http-idle-ms (parse-long http-idle-ms))
+                     (some-> max-pongs-waiting parse-long) (assoc :max-pongs-waiting (parse-long max-pongs-waiting)))
         trusted-proxies (when (seq trusted-proxy)
                           (set (remove str/blank? (map str/trim (str/split trusted-proxy #",")))))
         port (or (some-> port parse-long) 8500)
@@ -226,6 +292,8 @@
         {:keys [email-key end]} (email-key-for (System/getenv "SOFTLAND_EMAIL_KEY") conductor)]
     (when-not (contains? #{"serve" "setup"} command)
       (end! 2 "Say what to do: serve, or setup."))
+    (when way-end
+      (end! 2 way-end))
     (when (and stand-in-google conductor (not thrown-away))
       (end! 2 (str "The stand-in for Google signs anybody in as any account that is invited. It starts on a "
                    "conductor's cluster only when you say that nothing there is kept: add --thrown-away, "
@@ -241,6 +309,7 @@
                           :google (when (seq client-id) {:client-id client-id})
                           :stand-in (when stand-in-google (stand-in/make))
                           :trusted-proxies trusted-proxies
+                          :allow-visitors? allow-visitors
                           :email-key email-key
                           :numbers numbers
                           :way-word way-word})
@@ -272,10 +341,13 @@
                                                      (name (:way got)) "; run setup again with those, or with another file.")))
                            got)
 
+                         (= :unsafe-file-permissions got)
+                         (do (close!) (end! 2 "The file at --key-out has group or other permission bits set; fix its mode (chmod 600) before running setup."))
+
                          (= :not-a-file-of-her-keys got)
                          (do (close!) (end! 2 "The file at --key-out is there and holds no keys of a first owner; nothing was written."))
 
-                         :else
+                         (= :no-file got)
                          (let [p (or (uuid-of person) (UUID/randomUUID))
                                ks (first-acts/new-keys)
                                [written why] (first-acts/write-keys! key-out p ks way-word)]
@@ -284,7 +356,10 @@
                                                "put it away apart, on paper or a USB stick, before anything else."))
                                  (println (str "  spare private key (PKCS#8, hex): " (first-acts/private-text (:private (:spare ks)))))
                                  {:person p :keys ks :way way-word})
-                             (do (close!) (end! 1 (str "Her keys could not be written to --key-out: " (name why) "; nothing was sent.")))))))))
+                             (do (close!) (end! 1 (str "Her keys could not be written to --key-out: " (name why) "; nothing was sent.")))))
+
+                         :else
+                         (do (close!) (end! 2 (str "The file at --key-out could not be read: " (name got) "; nothing was written.")))))))
             setup! (fn []
                      (when-not (and first-person-email (str/includes? first-person-email "@"))
                        (close!)
@@ -325,7 +400,9 @@
             (when-let [shut (sign-in/way-in the-seam)]
               (println (str "Nobody signs in and no act is taken until the base has its owner and a live sign-in way "
                             "of the word " (name way-word) ": " (pr-str shut))))
-            (let [{:keys [^Server server]} (serve! started host port)]
+            (let [{:keys [^Server server]} (serve! started host port jetty-opts)]
+              (when-let [warn (proxy-warning origin trusted-proxies)]
+                (println warn))
               (println (str "Softland's runtime listens on " origin
                             (if conductor
                               (str ", on the cluster whose conductor is at " conductor ".")

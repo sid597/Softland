@@ -34,16 +34,30 @@
   acts."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
+            [softland.store.act :as act]
+            [softland.store.door.ceilings :as ceilings]
             [softland.store.door.digest :as digest]
             [softland.store.door.ids :as ids]
             [softland.store.door.signature :as signature]
             [softland.wire.acts :as acts])
-  (:import [java.nio.charset StandardCharsets]
-           [java.nio.file Files OpenOption StandardOpenOption]
-           [java.nio.file.attribute FileAttribute PosixFilePermissions]
+  (:import [java.io IOException]
+           [java.nio ByteBuffer]
+           [java.nio.channels FileChannel]
+           [java.nio.charset StandardCharsets]
+           [java.nio.file AtomicMoveNotSupportedException CopyOption FileAlreadyExistsException
+            Files LinkOption Path StandardCopyOption StandardOpenOption]
+           [java.nio.file.attribute FileAttribute PosixFilePermission PosixFilePermissions]
            [java.security KeyFactory KeyPairGenerator PrivateKey Signature]
            [java.security.spec PKCS8EncodedKeySpec]
            [java.util HexFormat UUID]))
+
+(defn valid-way?
+  "True when `way` is a valid store id keyword (`softland.store.act/id-keyword?`)
+  within the door's `:keyword-bytes` ceiling."
+  [way]
+  (boolean (and (act/id-keyword? way)
+                (<= (alength (.getBytes (str way) StandardCharsets/UTF_8))
+                    (long (:keyword-bytes ceilings/ceilings))))))
 
 (defn person-party
   "The store's party of a person id: `:person.<id>`."
@@ -84,35 +98,121 @@
    :spare {:public (:public spare)}
    :way way})
 
-(defn write-keys!
-  "Writes `kept-form` to a new file at `path`, readable and writable by its
-  owner alone. [:ok] or [:no why]: `:file-is-there` when a file is at the
-  path, which this never writes over, or `:could-not-write` with what threw."
-  [path person keys way]
-  (let [p (.toPath (io/file path))
-        text (pr-str (kept-form person keys way))]
+(defn- owner-only-attrs
+  "POSIX `rw-------` file attributes when supported; empty array otherwise."
+  []
+  (try (into-array FileAttribute [(PosixFilePermissions/asFileAttribute
+                                   (PosixFilePermissions/fromString "rw-------"))])
+       (catch Throwable _ (make-array FileAttribute 0))))
+
+(defn- write-new-durable!
+  "Creates `path` exclusively (0600 on POSIX), writes `bytes` through that
+  one open handle, and forces both data and metadata to disk."
+  [^Path path ^bytes bytes]
+  (let [opts #{StandardOpenOption/CREATE_NEW StandardOpenOption/WRITE}
+        attrs (owner-only-attrs)
+        open-ch (fn []
+                  (try
+                    (FileChannel/open path opts attrs)
+                    (catch UnsupportedOperationException _
+                      (FileChannel/open path opts (make-array FileAttribute 0)))))]
+    (with-open [ch ^FileChannel (open-ch)]
+      (let [buf (ByteBuffer/wrap bytes)]
+        (while (.hasRemaining buf) (.write ch buf)))
+      (.force ch true))))
+
+(defn- hold-names!
+  "Forces the parent directory so a newly published entry survives power
+  loss. No-op on file systems that do not open directories."
+  [^Path directory]
+  (when directory
     (try
-      (Files/createFile p (into-array FileAttribute [(PosixFilePermissions/asFileAttribute
-                                                       (PosixFilePermissions/fromString "rw-------"))]))
-      (Files/write p (.getBytes text StandardCharsets/UTF_8)
-                   ^"[Ljava.nio.file.OpenOption;" (into-array OpenOption [StandardOpenOption/WRITE StandardOpenOption/TRUNCATE_EXISTING]))
-      [:ok]
-      (catch java.nio.file.FileAlreadyExistsException _ [:no :file-is-there])
-      (catch Throwable t [:no :could-not-write (.getName (class t))]))))
+      (with-open [ch (FileChannel/open directory (into-array java.nio.file.OpenOption [StandardOpenOption/READ]))]
+        (.force ch true))
+      (catch IOException _ nil))))
+
+(defn- publish-without-overwrite!
+  "Atomically publishes `tmp` at `target` without ever overwriting an
+  existing file or symlink. Uses kernel-atomic hard-link + unlink on POSIX
+  file systems, falling back to `ATOMIC_MOVE` (without `REPLACE_EXISTING`)
+  on file systems that do not support hard links (e.g. FAT32 USB sticks)."
+  [^Path tmp ^Path target]
+  (try
+    (Files/createLink target tmp)
+    (try (Files/deleteIfExists tmp) (catch Throwable _ nil))
+    (catch FileAlreadyExistsException e (throw e))
+    (catch UnsupportedOperationException _
+      (try
+        (Files/move tmp target (into-array CopyOption [StandardCopyOption/ATOMIC_MOVE]))
+        (catch AtomicMoveNotSupportedException _
+          (Files/move tmp target (make-array CopyOption 0)))))
+    (catch IOException _
+      (try
+        (Files/move tmp target (into-array CopyOption [StandardCopyOption/ATOMIC_MOVE]))
+        (catch AtomicMoveNotSupportedException _
+          (Files/move tmp target (make-array CopyOption 0)))))))
+
+(def ^:private group-or-other-perms
+  #{PosixFilePermission/GROUP_READ PosixFilePermission/GROUP_WRITE PosixFilePermission/GROUP_EXECUTE
+    PosixFilePermission/OTHERS_READ PosixFilePermission/OTHERS_WRITE PosixFilePermission/OTHERS_EXECUTE})
+
+(defn- unsafe-permissions?
+  "True on POSIX file systems when `path` has any group or other permission
+  bit set (e.g. 0644). False on non-POSIX file systems."
+  [^Path path]
+  (try
+    (let [perms (Files/getPosixFilePermissions path (make-array LinkOption 0))]
+      (boolean (some group-or-other-perms perms)))
+    (catch UnsupportedOperationException _ false)))
+
+(defn write-keys!
+  "Writes `kept-form` durably to a new file at `path`, readable and writable
+  by its owner alone (`0600` on POSIX). Writes through a single handle to a
+  temp file in the target directory, calls `FileChannel/force`, atomically
+  publishes it without overwriting an existing target, and forces the parent
+  directory. Gives `[:ok]` or `[:no why]`: `:bad-way` when `way` is not a
+  valid id keyword (`valid-way?`), `:file-is-there` when a file or symlink
+  is already at `path` (never overwritten), or `:could-not-write` with what
+  threw."
+  [path person keys way]
+  (if-not (valid-way? way)
+    [:no :bad-way]
+    (let [target (.toPath (.getAbsoluteFile (io/file path)))
+          parent (.getParent target)]
+      (if (Files/exists target (into-array LinkOption [LinkOption/NOFOLLOW_LINKS]))
+        [:no :file-is-there]
+        (let [tmp (.resolve parent (str ".softland-keys-" (UUID/randomUUID) ".tmp"))
+              bytes (.getBytes (str (pr-str (kept-form person keys way)) "\n") StandardCharsets/UTF_8)]
+          (try
+            (write-new-durable! tmp bytes)
+            (publish-without-overwrite! tmp target)
+            (hold-names! parent)
+            [:ok]
+            (catch FileAlreadyExistsException _
+              (try (Files/deleteIfExists tmp) (catch Throwable _ nil))
+              [:no :file-is-there])
+            (catch Throwable t
+              (try (Files/deleteIfExists tmp) (catch Throwable _ nil))
+              [:no :could-not-write (.getName (class t))])))))))
 
 (defn read-keys
   "The file of her keys at `path`: [:ok {:person :keys :way}], `:keys`
   holding the active key whole and the spare's public half; or [:no why]:
-  `:no-file`, or `:not-a-file-of-her-keys`."
+  `:no-file`, `:unsafe-file-permissions` (group or other permission bits set
+  on POSIX), or `:not-a-file-of-her-keys`."
   [path]
-  (let [f (io/file path)]
-    (if-not (.exists f)
-      [:no :no-file]
+  (let [f (.getAbsoluteFile (io/file path))
+        p (.toPath f)]
+    (cond
+      (not (Files/exists p (make-array LinkOption 0))) [:no :no-file]
+      (not (Files/isRegularFile p (make-array LinkOption 0))) [:no :not-a-file-of-her-keys]
+      (unsafe-permissions? p) [:no :unsafe-file-permissions]
+      :else
       (let [held (try (edn/read-string (slurp f)) (catch Throwable _ nil))
             k (some-> held :active :private private-of)]
         (if (and (map? held) (= 1 (:softland/first-owner held)) (uuid? (:person held)) k
                  (string? (get-in held [:active :public])) (string? (get-in held [:spare :public]))
-                 (keyword? (:way held)))
+                 (valid-way? (:way held)))
           [:ok {:person (:person held)
                 :keys {:active {:private k :public (get-in held [:active :public])}
                        :spare {:public (get-in held [:spare :public])}}

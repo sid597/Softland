@@ -330,6 +330,10 @@
                             (nil? (get-in kept-after-refused [:lent-to-runs run2-session])))
                        {:refused-give refused-give :kept-after-refused kept-after-refused})))
 
+            (check "On the in-process cluster: by default (`:allow-visitors?` false), an unauthenticated `/line` upgrade is refused with HTTP 401 `:find-her-sign-in` `:no-credential`."
+                   (= {:could-not :find-her-sign-in :why :no-credential :status 401} (h/line url nil nil))
+                   (h/line url nil nil))
+
             (h/close-line! other-line)
             (h/close-line! her))
           (catch Throwable t

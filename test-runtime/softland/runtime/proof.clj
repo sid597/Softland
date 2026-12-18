@@ -209,7 +209,8 @@
         copy (fn [numbers]
                (let [port (free-port)
                      url (str "http://localhost:" port)
-                     started (main/start {:cluster cluster :email-key drive/email-key :origin url :stand-in the-stand-in :numbers numbers})]
+                     started (main/start {:cluster cluster :email-key drive/email-key :origin url
+                                          :stand-in the-stand-in :numbers numbers :allow-visitors? true})]
                  (assoc started :url url :served (main/serve! started "127.0.0.1" port))))
         a (copy nil)
         b (copy nil)
