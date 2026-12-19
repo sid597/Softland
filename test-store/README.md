@@ -20,7 +20,7 @@ clojure -M:store -m softland.store.act-proof          # and door, stands, voices
 On Rama's in-process cluster, one at a time on a machine, behind one lock:
 
 ```sh
-flock src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock \
+flock target/cluster.lock \
   clojure -M:store-module -m softland.store.gates-proof   # and second-run, weight, read-path
 ```
 

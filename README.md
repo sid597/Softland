@@ -105,7 +105,7 @@ The range it has to hold in one frame: tldraw-like drawing, Figma-like design an
 
 > I don't have to be hunter and gatherer of context only verifier
 
-**Humans** point, write, draw, and decide. The current build is Inland, under `src-inland/`: authored instruments on Electric and Rama, drawn with the engine above. You point at a thing, open the definition behind it, change it, keep it, and the next click uses it.
+**Humans** point, write, draw, and decide. You point at a thing, open the definition behind it, change it, keep it, and the next click uses it.
 
 ## Where it goes
 
@@ -125,7 +125,7 @@ The first subject is Softland's own codebase: understand it from inside, then ch
 
 > maybe the best thing we can do is have like all the affordances to be able to run all of these in context nd we don't have to pre bake anything ui is used according to the nature of chat
 
-The conceptual model being thought through right now is in [src/proposal/frame-2026-09-15/](src/proposal/frame-2026-09-15/): everything is a fact about a thing with provenance, consumers are found by matching, one gate writes, and a person's walk through a question is traced fact by fact.
+The laws of Waist 1 are in [proofs/LAWS.md](proofs/LAWS.md).
 
 Then the same machine on science:
 
@@ -135,20 +135,23 @@ Then the same machine on science:
 
 ## Run it
 
+Start the runtime on an in-process Rama cluster (with a stand-in for Google sign-in):
+
 ```sh
-bin/inland up
+clojure -M:runtime -m softland.runtime.main serve --stand-in-google
 ```
 
-Then open http://localhost:8127. Needs Java and Clojure, Node, a Rama distribution, and a WebGPU browser. `bin/inland status` and `bin/inland down` do what they say. What to try once it is up is in [docs/builds/inland/README.md](docs/builds/inland/README.md).
+Then open http://localhost:8500. For a bare-VM deployment of Store, Auth and Runtime, follow [deploy-steps.md](src/proposal/waist1-machine-2026-12-15/run-5/deploy-steps.md).
 
 ## Reading the repo
 
 - [vision/LOG.md](vision/LOG.md) is the source. My words, never edited.
-- [docs/how-we-got-here.md](docs/how-we-got-here.md) is why the build changed.
-- [src/app/](src/app/) is the canonical client and server: [client map](src/app/client/README.md) for rendering, [server map](src/app/server/README.md) for Rama, ingest and material.
-- [src-inland/](src-inland/README.md) is the current build.
-- [src/proposal/](src/proposal/) holds fact bases and proposals for the next session.
-- [history/](history/README.md) keeps earlier attempts with their reasoning. [reference/](reference/README.md) keeps dependency docs and source snapshots.
+- [NOW.md](NOW.md) is the live project tracker; [docs/checkpoints/2026-12-18-waist-1-act-1-ready.md](docs/checkpoints/2026-12-18-waist-1-act-1-ready.md) marks the verified Waist 1 / Act-1 release checkpoint.
+- [proofs/LAWS.md](proofs/LAWS.md) holds the 60 laws of Waist 1, with the Lean core and conformance harness under `proofs/`.
+- [src-store/](src-store/README.md), [src-auth/](src-auth/README.md), [src-wire/](src-wire/README.md), [src-runtime/](src-runtime/README.md), and [src-command/](src-command/README.md) form the server, wire, and CLI stack.
+- [src/app/client/](src/app/client/README.md) is the WebGPU/WebGL2 rendering and spatial engine.
+- [src/proposal/](src/proposal/) holds active runbooks, specs, and [OPEN-FOR-SID.md](src/proposal/OPEN-FOR-SID.md).
+- [docs/how-we-got-here.md](docs/how-we-got-here.md) and [history/](history/README.md) keep earlier attempts with their reasoning. [reference/](reference/README.md) keeps dependency docs and source snapshots.
 - [CLAUDE.md](CLAUDE.md) is where an agent starts. `AGENTS.md` points to it.
 
 Research code. It breaks.
