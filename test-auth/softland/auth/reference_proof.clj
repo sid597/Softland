@@ -1,7 +1,7 @@
 (ns softland.auth.reference-proof
   "The proof that holds the reference of Auth's contract
   (`softland.auth.reference`) to its spec,
-  `src/proposal/runtime-2026-11-21/spine/auth/SPEC.md`. It needs no cluster.
+  `src-auth/SPEC.md`. It needs no cluster.
   One command, from the repository root:
 
     clojure -M:auth -m softland.auth.reference-proof [seed]

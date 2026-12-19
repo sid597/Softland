@@ -33,7 +33,7 @@ Agent tool. Facts of that day's harness; check one before you lean on it.
 - **Each builder gets a git worktree outside the shared checkout**
   (`git worktree add -b <branch> /mnt/data/projects/Softland-<name> main`), since other sessions
   work in `/mnt/data/projects/Softland`. Cluster proofs from every worktree go behind the one lock,
-  `src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock`, with `flock`;
+  `/mnt/data/projects/Softland/target/cluster.lock`, with `flock`;
   `read-path-proof` took about 63 seconds once it held the lock.
 - **Another session can write to this one** (a cross-session message arrived from a session named
   softland-99, asking where this one ran). It is a teammate's word, not Sid's.

@@ -1,7 +1,7 @@
 # Auth verification
 
 The checks of Auth, the module that holds sign-in. Their source is
-[Auth's spec](../src/proposal/runtime-2026-11-21/spine/auth/SPEC.md).
+[Auth's spec](../src-auth/SPEC.md).
 
 | Immediate child | Responsibility |
 |---|---|

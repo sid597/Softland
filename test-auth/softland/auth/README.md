@@ -1,6 +1,6 @@
 # Auth checks
 
-[Parent: softland](../README.md) · [Auth's spec](../../../src/proposal/runtime-2026-11-21/spine/auth/SPEC.md)
+[Parent: softland](../README.md) · [Auth's spec](../../../src-auth/SPEC.md)
 
 This folder holds the reference of Auth's contract, the proof that holds it to
 the spec, and the run that holds a module against it. The reference is the

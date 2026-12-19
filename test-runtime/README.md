@@ -23,7 +23,7 @@ its own JVM, with the store's module and Auth, and three copies of the runtime
 on free ports of the loopback address. The third needs a Rama cluster that is
 up, with the two modules launched, and that holds nothing that is kept; how
 the proof cluster of 21 November was set up is on
-[the spine's page](../src/proposal/runtime-2026-11-21/spine/BUILD.md).
+[the spine's page](../history/proposals/runtime-2026-11-21/spine/BUILD.md).
 
 Each prints the sentence of each check after `PASSED` or `FAILED`, with what it
 saw for a failure, then the counts, and exits with a status that is not zero

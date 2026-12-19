@@ -1,6 +1,6 @@
 (ns softland.auth.reference
   "Auth's contract written a second time, as plain Clojure, from its spec
-  alone: `src/proposal/runtime-2026-11-21/spine/auth/SPEC.md`. No Rama, no
+  alone: `src-auth/SPEC.md`. No Rama, no
   cluster, no module. It is what the module, and the runtime that calls it,
   can be held against.
 

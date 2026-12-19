@@ -21,7 +21,7 @@
   What holds of those steps, and what does not. The protocol of `enter` and
   `answer-ask` was model-checked as another writing of it, not as these
   functions: carbon's checker
-  (`src/proposal/runtime-2026-11-21/overnight-audit/auth-concurrent`) ran
+  (`history/proposals/runtime-2026-11-21/overnight-audit/auth-concurrent`) ran
   `spine/auth/agreement/src/auth_concurrent/plan_steps.clj`, under faults and
   retries of every mode. Since 28 November the steps of `invite`,
   `take-back`, `enter` and `unlink` are new (a claim that comes back, an

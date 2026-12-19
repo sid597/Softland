@@ -4,7 +4,7 @@ Kept here because Antigravity and Codex do not auto-load `.claude/memory/`, and 
 
 ## Repo, Locks & Classpaths
 - **Shared working tree:** Run `git log -3` and `git status -sb` before staging; stage **only** owned paths by name (never `git add -A`). Retry after ~2s if `.git/index.lock` is held.
-- **Same-inode `flock`:** Always pass the full absolute lock path (`/mnt/data/projects/Softland/src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock`) — relative paths across git worktrees lock distinct inodes.
+- **Same-inode `flock`:** Always pass the full absolute lock path (`/mnt/data/projects/Softland/target/cluster.lock`) — relative paths across git worktrees lock distinct inodes.
 - **Frozen classpath override:** Top-level `-Sdeps '{:paths [...]}'` does **not** override `:replace-paths` in `deps.edn`; use `-Sdeps '{:aliases {:<alias> {:replace-paths [...]}}}'` against a clean `git archive` snapshot outside the repo.
 - **Scratch paths:** Put temporary worktrees/snapshots under `/mnt/data/projects/research/softland/` (never `/tmp`, which wipes on reboot) and `git worktree remove` when done.
 

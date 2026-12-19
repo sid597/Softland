@@ -1048,14 +1048,14 @@ Sid made these on 20 and 21 November 2026, on sheets that sessions put to him
 while the runtime was planned: carbon, at the Antigravity terminal and on the
 phone, and two Claude sessions. The page that gathers them, with the entries
 that are not the store's, is
-`src/proposal/runtime-2026-11-21/PROPOSAL.md`; its section "Where his words
+`history/proposals/runtime-2026-11-21/PROPOSAL.md`; its section "Where his words
 are" says which of his lines the record holds. Words in quotation marks with
 an id of the record are lines that he typed. A box that he ticked is given in
 the words of the session that wrote it, and marked so. What a session drew
 from an answer is marked as a session's, and what is not built is named.
 Entries 1 to 3 are built (`softland/store/gate/chain.clj`,
 `softland/store/gate/decision.clj`; what was run is in
-`src/proposal/runtime-2026-11-21/BUILD-store-piece-1.md`). He said on 21
+`history/proposals/runtime-2026-11-21/BUILD-store-piece-1.md`). He said on 21
 November that this section may be written: "3.yes" (‹95754ddf›), to a
 session's question whether his decisions of these two days go on this page.
 
@@ -1149,7 +1149,7 @@ session's question whether his decisions of these two days go on this page.
    refused. He agreed on the phone, in a line that the record does not hold:
    "We agree on 1,4,5,6,7". It serves his three uses of 12 October (entry 7
    of that day). Not built; the spec of the build is
-   `src/proposal/runtime-2026-11-21/store-piece-3/SPEC.md`.
+   `history/proposals/runtime-2026-11-21/store-piece-3/SPEC.md`.
 
 ## Decisions of 25 November 2026 — the lane
 

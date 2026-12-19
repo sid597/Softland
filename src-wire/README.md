@@ -6,7 +6,7 @@ It is pure code. The runtime requires it to read what arrives, and the command
 line requires the same files to write it, so the two cannot drift apart.
 
 It was built on 21 November 2026 as part of the spine of
-[the runtime's page](../src/proposal/runtime-2026-11-21/PROPOSAL.md). That the
+[the runtime's page](../history/proposals/runtime-2026-11-21/PROPOSAL.md). That the
 whole act goes on the wire is Sid's decision (entry 7 of that page). The words
 themselves, the form of a credential and each number here are a session's, and
 his to turn. Two of its files, `frame.clj` and `watching.clj`, came over from

@@ -12,7 +12,7 @@
   is, so the runtime reads it with one round trip to one task and needs no
   table from a secret to its holder. They are no proof of anything: the
   proof is the secret, whose SHA-256 the record holds
-  (src/proposal/runtime-2026-11-21/spine/auth/SPEC.md). The runtime keeps
+  (src-auth/SPEC.md). The runtime keeps
   no secret.
 
   Whoever is signed in makes the secret. A program that asks to be signed

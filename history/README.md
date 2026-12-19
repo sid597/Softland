@@ -19,8 +19,12 @@ revisit an assumption, or understand recorded evidence.
 | Three Rama skills from `.agents/skills/`, folded into `rama-pitfalls` and retired 22 November 2026: `think-in-rama`, `rama-retro` and `rama-retro-lens` | [skills/](skills/) |
 | Persona self-check skills (`am-i-losing-myself`, `second-order-mirror`, both lanes) and superseded `.claude/skills/reactive_master.md`, retired 22 November 2026 | [skills/](skills/) |
 | `src/proposal/due-diligence-lens-2026-11-30/`, Carbon's proposal to add four axes, an assumption-breaker and a closing demand to `design-pitfalls`, retired 30 November 2026 | [The proposal](proposals/due-diligence-lens-2026-11-30/PROPOSAL.md); what was landed in its place is in [design-pitfalls](../.agents/skills/design-pitfalls/SKILL.md) (commits `e524be09` and `936def69`). |
+| `docs/how-we-got-here.md`, selective account of the path from the rendering work to the Inland build, retired 19 December 2026 | [docs/how-we-got-here.md](docs/how-we-got-here.md) |
+| `src/proposal/runtime-2026-11-21/`, the 21 November runtime & store spine proposal and build records, retired 19 December 2026 | [proposals/runtime-2026-11-21/](proposals/runtime-2026-11-21/); Auth's live contract continues as [src-auth/SPEC.md](../src-auth/SPEC.md). |
+| `src/proposal/waist1-laws-graph-2026-12-16/`, the 16 December ontology and Mira JSON-LD canvas graph of the 60 Waist-1 laws, retired 19 December 2026 | [proposals/waist1-laws-graph-2026-12-16/](proposals/waist1-laws-graph-2026-12-16/) |
+| Answered/superseded December 2026 proof files (`PASS-3.md`, `PATH2-BUILD-SPEC.md`, `waist1-abstraction/`, `third-run-for-sid.md`, `softland-decisions/`, and Dec 10 pre-Waist-2 `gemini` files), retired 19 December 2026 | [proofs-2026-12/](proofs-2026-12/); live laws, Lean machine, Waist-2 designs, and unanswered choices remain in [proofs/](../proofs/). |
 
-[How we got here](../docs/how-we-got-here.md) provides a selective account of the
+[How we got here](docs/how-we-got-here.md) provides a selective account of the
 questions and changes leading to Inland. The workflow experiment is preserved
 for examination; it is not a standing procedure or a required session boot.
 

@@ -59,9 +59,9 @@ npm ([package.json](package.json)): `bidi-js` MIT, `harfbuzzjs` MIT,
 `shadow-cljs` ISC; development only: `karma`, `karma-chrome-launcher`,
 `karma-cljs-test` MIT, `puppeteer` Apache-2.0.
 
-## The deployable jar
+## The deployable jars
 
-The [Dockerfile](Dockerfile) builds `app.jar` from the top-level dependencies,
-which include Rama and the Roam backend SDK. That jar runs Softland's own
-instance. It is not published, because Rama's licence does not allow
-distributing it.
+[src-build/build.clj](src-build/build.clj) builds `target/softland-modules.jar`
+and `target/softland-runtime.jar` (which bundles Rama's client dependencies for
+running `setup`, `serve`, and the CLI on a bare server). Neither jar is
+published, because Rama's licence does not allow distributing it.

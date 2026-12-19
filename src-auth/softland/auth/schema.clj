@@ -30,7 +30,7 @@
 
   The pure transition functions for `enter` and `answer-ask` were first
   written from the step specification that was model-checked in
-  `src/proposal/runtime-2026-11-21/spine/auth/agreement/`, step for step. They
+  `history/proposals/runtime-2026-11-21/spine/auth/agreement/`, step for step. They
   are not that code, and no model check has run them; since 28 November the
   steps of `enter`, `invite`, `take-back` and `unlink` are not even that
   specification (`softland.auth.module` says which checks hold them)."

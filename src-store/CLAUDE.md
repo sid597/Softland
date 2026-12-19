@@ -52,8 +52,8 @@ encryption key. Never one word for both.
 
 ## The rig, Rama, and environment files
 
-The rig (`src/proposal/rig-2026-09-25/`) is an example build. This tree takes no
-form, no name and no call shape from its code; a finding of the rig is cited as a
-finding. Load the repository's Rama skill before you read or explain Rama code.
+The September 2026 rig (retired from HEAD; see `history/README.md`) was an example
+build. This tree takes no form, no name and no call shape from its code; a finding
+of the rig is cited as a finding. Load the repository's Rama skill before you read or explain Rama code.
 Never read `env.clj` or a `.env` file. Refer to an environment symbol by its name
 only.

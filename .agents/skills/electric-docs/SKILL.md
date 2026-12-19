@@ -57,16 +57,15 @@ editable behaviour, collaboration, durable truth, or self-hosting.
 
 ## Read the version that will run
 
-The configuration checked on 2026-09-12 has Missionary `b.46` in the base
-`deps.edn` dependencies and actual Electric `v3-alpha-20260519.115706-45` in the
-`:inland` alias. `shadow-cljs.edn` contains the `:inland` browser build. Verify the
-relevant alias when working; these are checkout facts, not permanent choices.
+The base `deps.edn` dependencies include Missionary `b.46`. Verify the relevant
+alias in `deps.edn` and build in `shadow-cljs.edn` when working; these are
+checkout facts, not permanent choices.
 
 `/mnt/data/projects/research/softland/electric-reference/source/` and `reference/` are searchable reference material. The
 copies of `electric3.cljc`, `electric_dom3.cljc`, and `incseq.cljc` were **not byte
-identical** to the resolved `-45` JAR in that check. Use them for orientation;
+identical** to the resolved `-45` JAR in an earlier check. Use them for orientation;
 verify version-sensitive claims against the resolved dependency source. Obtain
-the relevant classpath, for example with `clj -Spath -A:inland`, and read the
+the relevant classpath with `clj -Spath` on the active client alias and read the
 matching JAR entry. Electric source entries start at `hyperfiddle/`; Missionary's
 public operators are in `missionary/core.cljc` in its own JAR.
 
@@ -86,15 +85,12 @@ version, or licensing affects a decision.
 | What are the Missionary operators and practical traps? | [Missionary reference notes](references/missionary.md), then `reference/missionary/docs/collected-reference.txt` or the resolved `missionary/core.cljc`. |
 | How do the compiler and runtime fit together? | `/mnt/data/projects/research/softland/electric-reference/source/codebase-snapshot.txt`, then the relevant `hyperfiddle/electric/impl/` entry in the resolved artifact. Internal implementation is evidence, not automatically a supported extension API. |
 
-For present Softland usage, enter through `src/app/client/AGENTS.md`,
-`src/app/client/README.md`, and `src-inland/README.md`. Follow their folder maps
-and docstrings into the relevant code. A useful current connection to inspect is
-`app/Views` → `paint/Items` → `nodes` → `render` under
-`src-inland/softland/inland/`. `nodes` wraps renderer acquisition and updates in
-Electric computations; `render` and `reactive` expose resource acquisition and
-disposal. Trace input in the other direction when the question concerns UI
-behaviour. This is a source example, not proof that every needed capability is
-implemented or that this is the best boundary.
+For present Softland client rendering and spatial machinery, enter through
+`src/app/client/AGENTS.md`, `src/app/client/README.md`, and
+`src/app/client/intended-design.md`. Follow their folder maps and docstrings
+into the relevant code. (The retired September `src-inland` experiment remains
+available in git history up to commit `269393cf` if an earlier Electric-to-renderer
+adapter example is ever needed.)
 
 ## Distinctions that matter in use
 

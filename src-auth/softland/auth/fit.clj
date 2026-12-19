@@ -1,6 +1,6 @@
 (ns softland.auth.fit
   "Input-form checks for `softland.auth.client`, matching Auth's contract
-  (`src/proposal/runtime-2026-11-21/spine/auth/SPEC.md`). Pure code.
+  (`src-auth/SPEC.md`). Pure code.
 
   An argument that does not fit gives nil here, and the client answers
   `{:could-not :read-the-event}` without appending any depot record. Every

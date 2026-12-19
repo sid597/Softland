@@ -1,7 +1,7 @@
 (ns softland.auth.module-check
   "The run that holds a module of Auth against the reference of its contract,
   through the contract alone. The contract is Auth's spec,
-  `src/proposal/runtime-2026-11-21/spine/auth/SPEC.md`; the reference,
+  `src-auth/SPEC.md`; the reference,
   `softland.auth.reference`, is that contract written a second time. One
   command, from the repository root:
 

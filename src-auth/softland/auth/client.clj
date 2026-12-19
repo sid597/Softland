@@ -1,6 +1,6 @@
 (ns softland.auth.client
   "Foreign client for the Rama module `Auth`: the 22 functions of Auth's
-  contract (`src/proposal/runtime-2026-11-21/spine/auth/SPEC.md`). A client
+  contract (`src-auth/SPEC.md`). A client
   holds no Auth truth.
 
   No public function throws. Arguments that do not fit

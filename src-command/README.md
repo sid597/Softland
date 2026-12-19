@@ -7,7 +7,7 @@ runtime. It is Clojure on the JVM. It shares the wire's forms with the runtime
 as the same files, and it keeps a number of any width as itself.
 
 It was built on 21 November 2026 as part of the spine of
-[the runtime's page](../src/proposal/runtime-2026-11-21/PROPOSAL.md). That the
+[the runtime's page](../history/proposals/runtime-2026-11-21/PROPOSAL.md). That the
 command line is Clojure is entry 10 of that page. It took the place of the
 Node program of 20 November (`src-cli`, retired on 19 December 2026).
 

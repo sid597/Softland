@@ -1,6 +1,6 @@
 # Auth (`src-auth`)
 
-The Rama module `Auth` and its foreign client namespace `softland.auth.client`, implementing all 18 calls of Auth's contract (`src/proposal/runtime-2026-11-21/spine/auth/SPEC.md` and `PLAN.md`). Auth holds who has been invited, which account is linked to which person, each person's agents, sign-ins, sessions, and device-grant asks, and pushes live sign-in/session changes to runtime copies.
+The Rama module `Auth` and its foreign client namespace `softland.auth.client`, implementing all 18 calls of Auth's contract ([SPEC.md](SPEC.md); build notes in `history/proposals/runtime-2026-11-21/spine/auth/PLAN.md`). Auth holds who has been invited, which account is linked to which person, each person's agents, sign-ins, sessions, and device-grant asks, and pushes live sign-in/session changes to runtime copies.
 
 ## Classpath
 

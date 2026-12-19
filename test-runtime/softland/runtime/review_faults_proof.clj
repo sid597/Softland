@@ -1,6 +1,6 @@
 (ns softland.runtime.review-faults-proof
   "Checks as sentences for the five runtime and command-line faults named in
-  `src/proposal/runtime-2026-11-21/overnight-audit/REVIEW-runtime-spine.md`.
+  `history/proposals/runtime-2026-11-21/overnight-audit/REVIEW-runtime-spine.md`.
   Each check is written to fail before its fix and pass after."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]

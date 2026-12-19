@@ -8,11 +8,11 @@ sign-in keeps to Auth. Nothing true is kept in the runtime: many copies of it
 run at once and share nothing but Rama.
 
 It was built on 21 November 2026, at Sid's go, as the spine of
-[the runtime's page](../src/proposal/runtime-2026-11-21/PROPOSAL.md) ("The
+[the runtime's page](../history/proposals/runtime-2026-11-21/PROPOSAL.md) ("The
 spine, to start from"). His decisions that it stands on are entries 1, 2, 5, 7,
 8 and 12 of that page, and his go to the sheet for sign-in. What was built,
 each fork that the build took, and what was run are on
-[the spine's page](../src/proposal/runtime-2026-11-21/spine/BUILD.md). It took
+[the spine's page](../history/proposals/runtime-2026-11-21/spine/BUILD.md). It took
 the place of the server of 20 November (`src-server`, retired on 19 December
 2026).
 
