@@ -1,7 +1,7 @@
 # Auth: the spec of the module
 
 **21 November 2026.** Written by the session that builds the spine of
-[the runtime's page](../../PROPOSAL.md), after Sid's go. It is the
+[the runtime's page](../history/proposals/runtime-2026-11-21/PROPOSAL.md), after Sid's go. It is the
 user-facing spec that the Rama skill's phases start from. It says what Auth
 must do and what must hold. It names no depot, no table and no topology: the
 plan does.
@@ -31,7 +31,7 @@ stay as they are built.
 
 **28 November 2026.** Sid said yes to three changes of what Auth stores, as a
 session put them to him (the review of 26 November, rows F6, F17 and F30:
-`src/proposal/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md`). His
+`history/proposals/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md`). His
 yes covers each change; the names and shapes are a session's, and his to
 turn. Each is written below where it belongs, marked "28 November".
 

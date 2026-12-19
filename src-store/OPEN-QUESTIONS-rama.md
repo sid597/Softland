@@ -3,7 +3,7 @@
 Things that the store rests on and does not know: how Rama behaves in fourteen places. They are kept
 here as the store's own open questions; nothing was sent to Rama's team (Sid, 12 October 2026). This
 is not the queue of what Sid has not decided. That queue is
-`src/proposal/backend-on-rama-2026-10-02/decisions/OPEN-QUESTIONS.md`, and its answers are in the
+`history/proposals/backend-on-rama-2026-10-02/decisions/OPEN-QUESTIONS.md`, and its answers are in the
 decisions of the [source entry](README.md).
 
 Each entry says what is still open, what Rama's public sources already say, what the store's runs
@@ -18,8 +18,8 @@ that says why the store no longer rests on it. Questions 11 to 14 are of that bu
 
 **What the store saw.** Every run was on Rama 1.6.0, on the in-process cluster, on one machine;
 nothing here was seen on a real cluster. The working of questions 1 to 10 is in
-`src/proposal/backend-on-rama-2026-10-02/reads/`, written `reads/` below. The working of questions
-11 to 14 is in `src/proposal/backend-on-rama-2026-10-02/run-again/`, written `run-again/` below;
+`history/proposals/backend-on-rama-2026-10-02/reads/`, written `reads/` below. The working of questions
+11 to 14 is in `history/proposals/backend-on-rama-2026-10-02/run-again/`, written `run-again/` below;
 its probes ran stand-in gates on modules of their own, and an entry that names a run on the
 store's own module says so. Never open a file under a `runs/` folder whose name begins `raw-`.
 

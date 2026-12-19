@@ -10,8 +10,8 @@ revisit an assumption, or understand recorded evidence.
 | `OLD DOCS/` | [old-docs/](old-docs/) |
 | `docs/below-the-waist/` | [Rendering and authored-material exploration](docs/below-the-waist/) |
 | `docs/meta/` | [Parallel build-and-review workflow experiment](workflow-experiments/parallel-build-review/README.md) |
-| Original `docs/build-softland-in-softland/` records | [Inland build history](docs/build-softland-in-softland/); use [the maintained guide](../docs/builds/inland/README.md) to run the build. |
-| `src/proposal/first-record-2026-09-20/` research files, pilot, first handoff and Codex line-range mechanics | [First-record research](proposals/first-record-2026-09-20/README.md); what is passed on from it is [CORNERS.md](../src/proposal/first-record-2026-09-20/CORNERS.md). |
+| Original `docs/build-softland-in-softland/` records | [Inland build history](docs/build-softland-in-softland/) (Inland tree retired in commit `82ad683f`, preserved in git history at `269393cf`). |
+| `src/proposal/first-record-2026-09-20/` research files, pilot, first handoff and Codex line-range mechanics | [First-record research](proposals/first-record-2026-09-20/README.md) and [corners/](proposals/first-record-2026-09-20/corners/). |
 | `docs/decisions.md`, retired 18 November 2026 | [docs/decisions.md](docs/decisions.md). Its render-boundary section continues as [the client's intended design](../src/app/client/intended-design.md); what Sid decided, and why, is read from the record. |
 | `docs/carry-on.md`, a session's reading of the vision log through 7 September 2026, retired 18 November 2026 | [docs/carry-on.md](docs/carry-on.md) |
 | Seventeen notes from `.claude/memory/` on how Sid works and on earlier cases, retired 18 November 2026 | [memory-notes/](memory-notes/) |
@@ -23,6 +23,7 @@ revisit an assumption, or understand recorded evidence.
 | `src/proposal/runtime-2026-11-21/`, the 21 November runtime & store spine proposal and build records, retired 19 December 2026 | [proposals/runtime-2026-11-21/](proposals/runtime-2026-11-21/); Auth's live contract continues as [src-auth/SPEC.md](../src-auth/SPEC.md). |
 | `src/proposal/waist1-laws-graph-2026-12-16/`, the 16 December ontology and Mira JSON-LD canvas graph of the 60 Waist-1 laws, retired 19 December 2026 | [proposals/waist1-laws-graph-2026-12-16/](proposals/waist1-laws-graph-2026-12-16/) |
 | Answered/superseded December 2026 proof files (`PASS-3.md`, `PATH2-BUILD-SPEC.md`, `waist1-abstraction/`, `third-run-for-sid.md`, `softland-decisions/`, and Dec 10 pre-Waist-2 `gemini` files), retired 19 December 2026 | [proofs-2026-12/](proofs-2026-12/); live laws, Lean machine, Waist-2 designs, and unanswered choices remain in [proofs/](../proofs/). |
+| Five October–November 2026 proposal directories (`backend-on-rama-2026-10-02/`, `first-maker-2026-10-14/`, `levels-2026-10-21/`, `design-pitfalls-review-2026-11-26/`, `permissions-2026-11-27/`), archived 20 December 2026 after extracting all remaining unanswered post-Act-1 questions | [proposals/](proposals/); remaining open questions continue in [POST-ACT-1.md](../src/proposal/POST-ACT-1.md), [OPEN-FOR-SID.md](../src/proposal/OPEN-FOR-SID.md), and [src-store/OPEN-QUESTIONS-rama.md](../src-store/OPEN-QUESTIONS-rama.md). (Eighteen finished Sep–Nov proposal builds such as `rig-2026-09-25` and `frame-2026-09-15` were removed in commit `4e4d8996` and remain in git history at `269393cf`.) |
 
 [How we got here](docs/how-we-got-here.md) provides a selective account of the
 questions and changes leading to Inland. The workflow experiment is preserved

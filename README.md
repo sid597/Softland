@@ -150,7 +150,7 @@ Then open http://localhost:8500. For a bare-VM deployment of Store, Auth and Run
 - [proofs/LAWS.md](proofs/LAWS.md) holds the 60 laws of Waist 1, with the Lean core and conformance harness under `proofs/`.
 - [src-store/](src-store/README.md), [src-auth/](src-auth/README.md), [src-wire/](src-wire/README.md), [src-runtime/](src-runtime/README.md), and [src-command/](src-command/README.md) form the server, wire, and CLI stack.
 - [src/app/client/](src/app/client/README.md) is the WebGPU/WebGL2 rendering and spatial engine.
-- [src/proposal/](src/proposal/) holds active runbooks, specs, and [OPEN-FOR-SID.md](src/proposal/OPEN-FOR-SID.md).
+- [src/proposal/](src/proposal/) holds the Act-1 deploy runbook, [POST-ACT-1.md](src/proposal/POST-ACT-1.md), and [OPEN-FOR-SID.md](src/proposal/OPEN-FOR-SID.md).
 - [history/docs/how-we-got-here.md](history/docs/how-we-got-here.md) and [history/](history/README.md) keep earlier attempts with their reasoning. [reference/](reference/README.md) keeps dependency docs and source snapshots.
 - [CLAUDE.md](CLAUDE.md) is where an agent starts. `AGENTS.md` points to it.
 

@@ -77,7 +77,7 @@ session read the photographs and wrote down a mark for each question
    his says it. It is a session's reading of his tick on the photographs
    («3d4ee664»). The picks of a session's that he had been shown that day
    said of the version the opposite: "version marker … the door adds it,
-   not the maker" («a78296bc»; `src/proposal/design-pitfalls-review-2026-11-26/run-5-pages-that-say-decided.md`, break 4). The version is the edition of this
+   not the maker" («a78296bc»; `history/proposals/design-pitfalls-review-2026-11-26/run-5-pages-that-say-decided.md`, break 4). The version is the edition of this
    list of parts, and the code knows 1. `:because-of` is an act-id.
    `:claimed-when` is an integer, the maker's own clock, a claim. Expected
    versions are not a part: `:based-on` and `:replaces` carry them. On
@@ -186,7 +186,7 @@ next: the
 depots, the gates and the record. As each part is built, its folder's README
 carries the decision that shapes it and this section points there. What is not
 yet decided is queued in
-`src/proposal/backend-on-rama-2026-10-02/decisions/OPEN-QUESTIONS.md`; answers
+`history/proposals/backend-on-rama-2026-10-02/decisions/OPEN-QUESTIONS.md`; answers
 never live there.
 
 1. **Two depots, one for each gate: the streaming depot and the microbatch
@@ -496,14 +496,14 @@ Open, and built to a working answer until Sid decides:
 
 Sid answered these in chat on 11 and 12 October 2026, on the sheet "Reading back
 out, second sheet — what the read build needs from you"
-(`src/proposal/backend-on-rama-2026-10-02/decisions/groups/g-reads.txt`). Words
+(`history/proposals/backend-on-rama-2026-10-02/decisions/groups/g-reads.txt`). Words
 in quotation marks are his, of those two days unless a date is given, as he
 typed them. The record holds his lines as ‹601c6793› and ‹cad7d6b5› (11
 October) and ‹191d9442› (12 October), and one "yes" after them. Where a session
 read his answer onto a box, the entry says so. What a session drew from an
 answer is marked as a session's, and what stays not decided is named. No code
 changes with them. They shape the read build, whose starter is
-`src/proposal/backend-on-rama-2026-10-02/BUILD-reads.md`.
+`history/proposals/backend-on-rama-2026-10-02/BUILD-reads.md`.
 
 1. **Who may see a layer: a setting on the layer, and a permission that says
    what it allows.** Sid decided (W1 C). On 10 October: "The owner of the layer
@@ -606,7 +606,7 @@ changes with them. They shape the read build, whose starter is
    The run: one push can watch a run of neighbouring places in a table of the
    facts table's shape, and it sends only the changed, new or removed place.
    It cannot watch a whole table. In-process, one machine, Rama 1.6.0:
-   `src/proposal/backend-on-rama-2026-10-02/reads/push-probe/RESULTS.md`.
+   `history/proposals/backend-on-rama-2026-10-02/reads/push-probe/RESULTS.md`.
    Not designed, and the builder's to propose: the form of the fact that marks
    a key, and who may write it; the facts of a key that were written before it
    was marked; the form of the new table; what it costs each write.
@@ -642,7 +642,7 @@ changes with them. They shape the read build, whose starter is
 
 Sid answered these in chat on 11 and 12 October 2026, on the sheet "Before
 real data is kept — what the check of 10 October leaves to settle"
-(`src/proposal/backend-on-rama-2026-10-02/decisions/groups/g-check.txt`),
+(`history/proposals/backend-on-rama-2026-10-02/decisions/groups/g-check.txt`),
 questions Z1 to Z6. Words in quotation marks are his, with their day; some
 are dictated, and are given as the dictation has them. The record holds his
 lines as ‹727f622d› and ‹cad7d6b5› (11 October) and ‹149ad161›, ‹9ba38b70›,
@@ -652,7 +652,7 @@ read build's session found it. Where a session read his
 answer onto a box, the entry says so. What a session drew from an answer is
 marked as a session's, and what stays not decided is named. No code changes
 with them. They shape the build whose starter is
-`src/proposal/backend-on-rama-2026-10-02/BUILD-before-real-data.md`.
+`history/proposals/backend-on-rama-2026-10-02/BUILD-before-real-data.md`.
 
 1. **Every table can be made again from the logs, and a lost machine is met
    by copies and backups.** Sid decided (Z1). **On 13 October he set aside
@@ -834,9 +834,9 @@ with them. They shape the build whose starter is
 
 Sid made these on 13 October 2026, in chat, after he went through the receipt
 of the build before real data
-(`src/proposal/backend-on-rama-2026-10-02/before-real-data/RECEIPT.md`). That
+(`history/proposals/backend-on-rama-2026-10-02/before-real-data/RECEIPT.md`). That
 night he sent them as eight numbered decisions in the prompt of the build "run
-again" (`src/proposal/backend-on-rama-2026-10-02/run-again/`). A session wrote
+again" (`history/proposals/backend-on-rama-2026-10-02/run-again/`). A session wrote
 the prompt's text at his word, from his lines of the day, and he sent it; where
 an entry gives a sentence as "the prompt's", it is in those words. Words in
 quotation marks with an id of the record are lines that he typed or dictated;
@@ -958,7 +958,7 @@ everything is partitioned by the layer key."
    version." A session proposed the rule to him that day, as the answer to
    what a second run does with an old act when a rule of a gate has changed
    since («3a711556»), and the rule is in the prompt that he pasted, as its
-   decision 6. A session's default, Sid's to turn: no line of his says it (`src/proposal/design-pitfalls-review-2026-11-26/run-5-pages-that-say-decided.md`, its inventory of 13
+   decision 6. A session's default, Sid's to turn: no line of his says it (`history/proposals/design-pitfalls-review-2026-11-26/run-5-pages-that-say-decided.md`, its inventory of 13
    October). What comes with it,
    a session's: a second run decides an act under the rules of the act's own
    version, so a fault in an old rule stays the answer of the acts that it
@@ -999,7 +999,7 @@ failing."
 
 Sid made these on 14 October 2026, in chat, from a page of his refinements
 that a session wrote at his word
-(`src/proposal/backend-on-rama-2026-10-02/order-and-time/REFINEMENTS.md`), and
+(`history/proposals/backend-on-rama-2026-10-02/order-and-time/REFINEMENTS.md`), and
 from a session's questions on it. Words in quotation marks with an id of the
 record are lines that he typed. Where he answered with a session's wording,
 it says so.
@@ -1174,10 +1174,10 @@ permissions working session, in the design-pitfalls review session of the same
 night, and in the permissions build orchestrator session on 27 and 28 November
 (where he approved landing this section: "yes tighten anyone signed in and land
 readme", item 27). The page that holds his words and the session readings built
-on them is `src/proposal/permissions-2026-11-27/PERMISSIONS.md` (section 6,
+on them is `history/proposals/permissions-2026-11-27/PERMISSIONS.md` (section 6,
 items 1 to 27; section 12), with its four-batch build sheet in
-`src/proposal/permissions-2026-11-27/BUILD.md` and its frozen stored shapes in
-`src/proposal/permissions-2026-11-27/CONTRACT.md`. Words in quotation marks
+`history/proposals/permissions-2026-11-27/BUILD.md` and its frozen stored shapes in
+`history/proposals/permissions-2026-11-27/CONTRACT.md`. Words in quotation marks
 with an id of the record are lines that he typed; replies from the working and
 orchestrator sessions whose record ids had not yet been indexed when
 `PERMISSIONS.md` was written are given word for word as recorded there. What a
@@ -1531,7 +1531,7 @@ the same morning for A2 (`e6f756ae`, `a0040f4f`), is not in this section.
    28 November." and "The who: `{:who :run.r7}`, with no part in the place
    of `:session`." His answer (‹cb89b70c›): "1. the who". It builds item 8
    of the permissions page
-   (`src/proposal/permissions-2026-11-27/PERMISSIONS.md`), asked as
+   (`history/proposals/permissions-2026-11-27/PERMISSIONS.md`), asked as
    "Decision 8, restated: is a run a party of its own, declared by a start
    act and closed by an end act, with whom it acts for answered per give? I
    say yes." and answered "yes to 8 as you say the decision." (‹d0f62e81›).

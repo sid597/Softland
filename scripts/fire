@@ -29,17 +29,18 @@ for t in tracks:
 
 sdir = PROP / "permissions-2026-11-27" / "state"
 active_next = None
-for lid in LOOPS:
-    f = sdir / f"loop-{lid}.md"
-    if f.exists():
-        kv = parse_kv(f)
-        st_val = kv.get("status", "?")
-        st_short = "DONE" if st_val.startswith("DONE") else st_val
-        print(f"  loop-{lid:<2}  {st_short:<22} commit={kv.get('commit','none')[:18]:<18} verified={kv.get('verified','not run')[:72]}")
-        if not st_val.startswith("DONE") and not active_next:
-            active_next = kv.get("next")
-    else:
-        print(f"  loop-{lid:<2}  PENDING")
+if sdir.is_dir():
+    for lid in LOOPS:
+        f = sdir / f"loop-{lid}.md"
+        if f.exists():
+            kv = parse_kv(f)
+            st_val = kv.get("status", "?")
+            st_short = "DONE" if st_val.startswith("DONE") else st_val
+            print(f"  loop-{lid:<2}  {st_short:<22} commit={kv.get('commit','none')[:18]:<18} verified={kv.get('verified','not run')[:72]}")
+            if not st_val.startswith("DONE") and not active_next:
+                active_next = kv.get("next")
+        else:
+            print(f"  loop-{lid:<2}  PENDING")
 # What each track waits on and does next is its own FIRE.edn's to say: no line
 # of this script names a fix or a loop, so none goes stale here.
 if active_next:
@@ -47,6 +48,12 @@ if active_next:
 for t in tracks:
     if t.get("next"):
         print(f"NEXT   {t['track']}: {t['next']}")
+post_file = PROP / "POST-ACT-1.md"
+if post_file.exists():
+    ptxt = post_file.read_text()
+    buckets = re.findall(r"^## Bucket \d+ — ([^\n]+)", ptxt, re.M)
+    extracted = re.findall(r"^\s*- \*\*([^*]+?)\s+·", ptxt, re.M)
+    print(f"POST   src/proposal/POST-ACT-1.md: {len(buckets)} buckets, {len(extracted)} extracted items ({', '.join(extracted)})")
 open_file = PROP / "OPEN-FOR-SID.md"
 if open_file.exists():
     sheet = open_file.read_text()

@@ -4,7 +4,7 @@
 #
 #   step.sh <log name> <command...>
 set -uo pipefail
-LOCK=/mnt/data/projects/Softland/src/proposal/backend-on-rama-2026-10-02/before-real-data/runs/cluster.lock
+LOCK=/mnt/data/projects/Softland/target/cluster.lock
 LOGS=/mnt/data/projects/research/softland/deploy-rehearsal/logs
 name="$1"; shift
 asked=$(date +%s)
