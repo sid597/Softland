@@ -1,26 +1,7 @@
 {:nrepl {:port 9002}
  :dependencies [[cider/cider-nrepl "0.24.0"]]
  :builds
- {:inland
-  {:target :browser :output-dir "target/inland/public/js" :asset-path "/js"
-   :build-hooks [(hyperfiddle.electric.shadow-cljs.hooks3/reload-clj)]
-   :compiler-options {:optimizations :simple}
-   :modules {:main {:entries [softland.inland.boot] :init-fn softland.inland.boot/start!}}}
-  :softland-cli
-  ;; The command-line program and MCP adapter of the server (src-cli): one
-  ;; script for Node, run by bin/softland. Built on the :cli alias.
-  {:target :node-script
-   :main softland.cli.main/-main
-   :output-to "target/softland-cli/softland.js"
-   :compiler-options {:optimizations :simple}}
-  :softland-browser
-  ;; The browser half of the server's Electric program (src-server-browser).
-  ;; Built on the :server-browser alias.
-  {:target :browser :output-dir "target/softland-browser/public/js" :asset-path "/js"
-   :build-hooks [(hyperfiddle.electric.shadow-cljs.hooks3/reload-clj)]
-   :compiler-options {:optimizations :simple}
-   :modules {:main {:entries [softland.browser.boot] :init-fn softland.browser.boot/start!}}}
-  :render-verifier
+ {:render-verifier
   ;; Permanent W0-A render-engine harness. The Puppeteer runner serves this
   ;; release build from a synthetic secure origin and drives the REAL renderer
   ;; pipelines; no product server or product surface participates.

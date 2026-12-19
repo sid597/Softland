@@ -8,9 +8,8 @@ as the same files, and it keeps a number of any width as itself.
 
 It was built on 21 November 2026 as part of the spine of
 [the runtime's page](../src/proposal/runtime-2026-11-21/PROPOSAL.md). That the
-command line is Clojure is entry 10 of that page. It takes the place of the
-Node program of 20 November ([src-cli](../src-cli/README.md)), which stays
-where it is until Sid names where it goes.
+command line is Clojure is entry 10 of that page. It took the place of the
+Node program of 20 November (`src-cli`, retired on 19 December 2026).
 
 The implementation is beneath [softland/](softland/README.md).
 

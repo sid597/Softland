@@ -12,9 +12,9 @@ It was built on 21 November 2026, at Sid's go, as the spine of
 spine, to start from"). His decisions that it stands on are entries 1, 2, 5, 7,
 8 and 12 of that page, and his go to the sheet for sign-in. What was built,
 each fork that the build took, and what was run are on
-[the spine's page](../src/proposal/runtime-2026-11-21/spine/BUILD.md). It takes
-the place of the server of 20 November ([src-server](../src-server/README.md)),
-which stays where it is until Sid names where it goes.
+[the spine's page](../src/proposal/runtime-2026-11-21/spine/BUILD.md). It took
+the place of the server of 20 November (`src-server`, retired on 19 December
+2026).
 
 The implementation is beneath [softland/](softland/README.md).
 
