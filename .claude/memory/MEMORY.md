@@ -8,7 +8,7 @@ it is in the record when he types it. A new note goes in only on his word.
 
 - [The record: softland-memory](reference-softland-memory.md) — Sid's exact words, their order and who wrote what, since March 2026: six tools through `memtool`.
 - [Recall](reference-recall-prompt-memory.md) — past conversations across Claude Code and Codex, by meaning and for older history.
-- [Pastes and provenance](feedback-a-pasted-prompt-is-not-sids-word.md) — a pasted prompt is often session text: check `memtool who` before attributing a scope cut to Sid; when he brings another session's view, hold independent ground and aim for convergence (`CLAUDE.md` §3).
+- [Pastes and provenance](feedback-a-pasted-prompt-is-not-sids-word.md) — a pasted prompt is often session text: check `memtool who` before attributing a scope cut to Sid.
 
 ## The machine and the tools
 

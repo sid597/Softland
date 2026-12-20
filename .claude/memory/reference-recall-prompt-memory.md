@@ -39,4 +39,3 @@ Recall repo, with its supporting material and regeneration instructions. Its quo
 The `ask-as-sid` skill that ran it was retired on 11 November 2026: Sid no longer felt the need for it, and the
 portrait had drifted from him. The skill file is kept beside the portrait as `persona/ask-as-sid-skill.md`.
 Sid's live words take precedence over the portrait.
-Related: [[feedback-preserve-sids-vocabulary]], [[feedback-corpus-terms-never-back-at-sid]].
