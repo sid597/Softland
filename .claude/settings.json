@@ -62,7 +62,8 @@
       "Write(**/.env)",
       "Write(**/.env.*)",
       "Bash(*env.clj*)",
-      "Bash(git merge*)",
+      "Bash(git merge)",
+      "Bash(git merge *)",
       "Bash(git push --force*)",
       "Bash(git push -f*)"
     ]

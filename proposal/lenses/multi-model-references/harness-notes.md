@@ -10,7 +10,7 @@ Kept here because Antigravity and Codex do not auto-load `.claude/memory/`, and 
 
 ## Brief Mechanics by Harness
 - **Claude Code (`Fable` / `Opus`):**
-  - *Unattended builds:* Launch with `claude --settings '{"outputStyle":"Build"}'` (do not use `/output-style Build`, which writes `.claude/settings.local.json` for all windows) and bypass permission prompts. `.claude/output-styles/build.md` proceeds without pausing unless the prompt and target page conflict.
+  - *Unattended builds:* `CLAUDE.md` is loaded in every session and proceeds without pausing unless the prompt and target contract page conflict. Pass explicit non-interactive/permission flags when running unattended.
   - *Safeguard stops (`reasoning_extraction`):* Never ask for first-person "thinking", "reasoning", "working", or a "design difficulty log"; for long plans, create the target file first and write section-by-section.
   - *Subagents & shell:* `CLAUDE_CODE_SUBAGENT_MODEL` defaults subagents to `opus` (set `model:` explicitly when needed); shell is `zsh` (wrap multi-word loops in `bash -c`).
 - **Antigravity (`Neon` / `Carbon`):**
