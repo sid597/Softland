@@ -15,13 +15,11 @@ CONTRACT_PAGES = [
     ROOT / "proofs" / "LAWS.md",
     ROOT / "proofs" / "MACHINE.md",
     ROOT / "src-store" / "MODEL.md",
-    ROOT / "src-store" / "CLAUDE.md",
     ROOT / "src-store" / "OPEN-QUESTIONS-rama.md",
     ROOT / "src-auth" / "SPEC.md",
     ROOT / "test-auth" / "softland" / "auth" / "QUESTIONS.md",
     ROOT / "src-runtime" / "MODEL.md",
     ROOT / "src" / "app" / "client" / "intended-design.md",
-    ROOT / "src" / "app" / "client" / "CLAUDE.md",
     ROOT / "reference" / "README.md",
     ROOT / ".claude" / "memory" / "MEMORY.md",
     PROP / "POST-ACT-1.md",
@@ -59,14 +57,12 @@ for page in CONTRACT_PAGES:
             broken.append(f"{page.relative_to(ROOT)} -> {target}")
 
 claude_txt = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-if "## 4. Active homes" in claude_txt:
-    homes_sec = claude_txt.split("## 4. Active homes", 1)[1]
-    for m in re.finditer(r"`([A-Za-z0-9_./-]+)`", homes_sec):
-        tok = m.group(1)
-        if "/" in tok and not tok.startswith(("/mnt/", "./scripts/")):
-            checked_links += 1
-            if not (ROOT / tok).exists():
-                broken.append(f"CLAUDE.md §4 home missing: {tok}")
+for m in re.finditer(r"`([A-Za-z0-9_./-]+)`", claude_txt):
+    tok = m.group(1)
+    if "/" in tok and "*" not in tok and "<" not in tok and not tok.startswith(("/mnt/", "./scripts/")):
+        checked_links += 1
+        if not (ROOT / tok).exists():
+            broken.append(f"CLAUDE.md path missing: {tok}")
 
 print(f"HOMES  {len(CONTRACT_PAGES)} contract pages, {checked_links} live & tag pointers verified, {len(broken)} broken")
 for b in broken:

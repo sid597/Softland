@@ -4,8 +4,10 @@
 
 What the store keeps, what can be asked of it, what it promises, what it does not
 check, and what cannot be got back from it. The rules behind it are the laws,
-[proofs/LAWS.md](../proofs/LAWS.md); a number in brackets is a law's. This page
-changes in the same commit as the code that it is about ([CLAUDE.md](CLAUDE.md)).
+[proofs/LAWS.md](../proofs/LAWS.md); a number in brackets is a law's. Load
+`.agents/skills/rama/SKILL.md` and `rama-pitfalls` before changing Rama module or
+read-path code, and update this page in the same commit when a boundary, limit or
+check changes.
 
 ## In one breath
 

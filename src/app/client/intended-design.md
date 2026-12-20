@@ -10,10 +10,10 @@ there, with its dates. Archived references sit under the tag
 The code and tests say what exists; this page says what is
 intended, plus the verification commands and unimplemented edges at the bottom.
 Where intended and built differ, state the difference: it is a fact about the
-code or about the design, and neither is a bug by itself
-([upkeep rules](CLAUDE.md)). What this page says does or does not exist was
+code or about the design, and neither is a bug by itself.
+What this page says does or does not exist was
 true on its dates, so check it against the code. A ruling has no authority of
-its own (root `CLAUDE.md`, "What we are building"): when the problem
+its own ([CLAUDE.md](../../../CLAUDE.md)): when the problem
 gives a better design, make the case to Sid.
 
 ## The render boundary — how frames get computed (settled 2026-08-03, amended 2026-09-02)
