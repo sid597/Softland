@@ -1,68 +1,93 @@
 #!/usr/bin/env python3
-"""Read-only 1-screen dashboard of active Softland proposal tracks and loop state."""
-import pathlib, re, subprocess
+"""Read-only 1-screen dashboard + mechanical link/home/archive-tag verifier for Softland."""
+import pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PROP = ROOT / "src" / "proposal"
-LOOPS = ["0a", "0b", "0c", "0d", "1", "2a", "2b", "3", "4", "5"]
-
-def parse_edn(path: pathlib.Path) -> dict:
-    txt = path.read_text()
-    return {k: v for k, v in re.findall(r':([a-z-]+)\s+"([^"]*)"', txt)}
-
-def parse_kv(path: pathlib.Path) -> dict:
-    out = {}
-    for line in path.read_text().splitlines():
-        if m := re.match(r"^([a-z]+):\s*(.+)$", line.strip()):
-            out[m.group(1)] = m.group(2).strip()
-    return out
+PROP = ROOT / "proposal"
 
 head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
                       capture_output=True, text=True).stdout.strip()
 print(f"=== SOFTLAND FIRE (HEAD {head}) ===")
-tracks = [parse_edn(p) | {"_dir": p.parent} for p in sorted(PROP.glob("*/FIRE.edn"))]
-for t in tracks:
-    st = f"dir:{t['status-dir']}/" if "status-dir" in t else t.get("status", "?")
-    print(f"TRACK  {t['track']:<34} [{st}] {t.get('summary', '')}")
-    if t.get("waiting-on"):
-        print(f"       waiting on: {t['waiting-on']}")
 
-sdir = PROP / "permissions-2026-11-27" / "state"
-active_next = None
-if sdir.is_dir():
-    for lid in LOOPS:
-        f = sdir / f"loop-{lid}.md"
-        if f.exists():
-            kv = parse_kv(f)
-            st_val = kv.get("status", "?")
-            st_short = "DONE" if st_val.startswith("DONE") else st_val
-            print(f"  loop-{lid:<2}  {st_short:<22} commit={kv.get('commit','none')[:18]:<18} verified={kv.get('verified','not run')[:72]}")
-            if not st_val.startswith("DONE") and not active_next:
-                active_next = kv.get("next")
-        else:
-            print(f"  loop-{lid:<2}  PENDING")
-# What each track waits on and does next is its own FIRE.edn's to say: no line
-# of this script names a fix or a loop, so none goes stale here.
-if active_next:
-    print(f"NEXT   permissions-2026-11-27: {active_next}")
-for t in tracks:
-    if t.get("next"):
-        print(f"NEXT   {t['track']}: {t['next']}")
+CONTRACT_PAGES = [
+    ROOT / "CLAUDE.md",
+    ROOT / "README.md",
+    ROOT / "proofs" / "LAWS.md",
+    ROOT / "proofs" / "MACHINE.md",
+    ROOT / "src-store" / "MODEL.md",
+    ROOT / "src-store" / "CLAUDE.md",
+    ROOT / "src-store" / "OPEN-QUESTIONS-rama.md",
+    ROOT / "src-auth" / "SPEC.md",
+    ROOT / "test-auth" / "softland" / "auth" / "QUESTIONS.md",
+    ROOT / "src-runtime" / "MODEL.md",
+    ROOT / "src" / "app" / "client" / "intended-design.md",
+    ROOT / "src" / "app" / "client" / "CLAUDE.md",
+    ROOT / "reference" / "README.md",
+    ROOT / ".claude" / "memory" / "MEMORY.md",
+    PROP / "POST-ACT-1.md",
+    PROP / "OPEN-FOR-SID.md",
+]
+
+def git_tag_has(spec: str) -> bool:
+    tag_path = spec.split("#")[0].rstrip("/")
+    res = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", tag_path],
+                         capture_output=True)
+    return res.returncode == 0
+
+broken = []
+checked_links = 0
+
+for page in CONTRACT_PAGES:
+    if not page.exists():
+        broken.append(f"MISSING CONTRACT PAGE: {page.relative_to(ROOT)}")
+        continue
+    txt = page.read_text(encoding="utf-8")
+    for m in re.finditer(r"\[([^\]]+)\]\(([^)]+)\)", txt):
+        target = m.group(2).strip()
+        if target.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        checked_links += 1
+        if target.startswith("archive-2026-12-20:"):
+            if not git_tag_has(target):
+                broken.append(f"{page.relative_to(ROOT)} -> missing in tag: {target}")
+            continue
+        rel_path = target.split("#")[0]
+        if not rel_path:
+            continue
+        resolved = (page.parent / rel_path).resolve()
+        if not resolved.exists():
+            broken.append(f"{page.relative_to(ROOT)} -> {target}")
+
+claude_txt = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+if "## 4. Active homes" in claude_txt:
+    homes_sec = claude_txt.split("## 4. Active homes", 1)[1]
+    for m in re.finditer(r"`([A-Za-z0-9_./-]+)`", homes_sec):
+        tok = m.group(1)
+        if "/" in tok and not tok.startswith(("/mnt/", "./scripts/")):
+            checked_links += 1
+            if not (ROOT / tok).exists():
+                broken.append(f"CLAUDE.md §4 home missing: {tok}")
+
+print(f"HOMES  {len(CONTRACT_PAGES)} contract pages, {checked_links} live & tag pointers verified, {len(broken)} broken")
+for b in broken:
+    print(f"  BROKEN: {b}")
+
 post_file = PROP / "POST-ACT-1.md"
 if post_file.exists():
-    ptxt = post_file.read_text()
+    ptxt = post_file.read_text(encoding="utf-8")
     buckets = re.findall(r"^## Bucket \d+ — ([^\n]+)", ptxt, re.M)
     extracted = re.findall(r"^\s*- \*\*([^*]+?)\s+·", ptxt, re.M)
-    print(f"POST   src/proposal/POST-ACT-1.md: {len(buckets)} buckets, {len(extracted)} extracted items ({', '.join(extracted)})")
+    print(f"POST   proposal/POST-ACT-1.md: {len(buckets)} buckets, {len(extracted)} extracted items")
+
 open_file = PROP / "OPEN-FOR-SID.md"
 if open_file.exists():
-    sheet = open_file.read_text()
-    ids = re.findall(r"^- \*\*([A-Z]\d+)\s+·", sheet, re.M)
-    print(f"OPEN   src/proposal/OPEN-FOR-SID.md: {len(ids)} items ({', '.join(ids)})" if ids else "OPEN   src/proposal/OPEN-FOR-SID.md: 0 items")
-    # An entry carries its finding and no options (the sheet's header says why). An
-    # entry runs from its first line to the next entry's first line or the next
-    # heading; the header above the first entry is none.
-    entries = re.findall(r"^- \*\*([A-Z]\d+)\s+·(.*?)(?=^- \*\*[A-Z]\d+\s+·|^#|\Z)", sheet, re.M | re.S)
+    sheet = open_file.read_text(encoding="utf-8")
+    ids = re.findall(r"^- \*\*([A-Z]\d+[a-z]?)\s+·", sheet, re.M)
+    print(f"OPEN   proposal/OPEN-FOR-SID.md: {len(ids)} items ({', '.join(ids)})" if ids else "OPEN   proposal/OPEN-FOR-SID.md: 0 items")
+    entries = re.findall(r"^- \*\*([A-Z]\d+[a-z]?)\s+·(.*?)(?=^- \*\*[A-Z]\d+[a-z]?\s+·|^#|\Z)", sheet, re.M | re.S)
     with_options = [i for i, body in entries if re.search(r"\bOptions\b|\(1\).*\(2\)", body, re.S)]
     if with_options:
         print(f"       entries with options: {', '.join(with_options)}")
+
+if broken:
+    sys.exit(1)

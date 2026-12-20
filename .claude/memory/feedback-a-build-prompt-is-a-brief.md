@@ -32,8 +32,8 @@ in front of you):
   goal, what done is, what exists with its paths, what comes to him first, what not to touch. No
   first person, no state of mind, no lines to append.
 - prompt-maker fits the case that he named: carrying this session's thread to another session.
-  Its description was changed the same day, on his word, so that a request for a prompt alone does
-  not start it (`.claude/skills/prompt-maker/SKILL.md`).
+  It now lives outside the auto-loaded skills folder at `proposal/lenses/prompt-maker.md` so a
+  request for a prompt never triggers it unless Sid explicitly names it.
 - He was not sure that he needs the skill at all ("maybe should be a one off"). That is open, and
   his.
 - A skill's trigger line is a session's wording. That a request matches the line does not show

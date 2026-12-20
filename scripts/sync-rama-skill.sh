@@ -6,11 +6,12 @@
 #   scripts/sync-rama-skill.sh update [REF]   vendor REF (default origin/HEAD), re-apply overlay, rewrite pin
 #
 # Layout
-#   .claude/skills/rama/   upstream plugins/rama-skill/skills/rama
-#                          + Softland overlay in SKILL.md & artifact-plan.md   (Claude Code lane)
-#   .agents/skills/rama/   same + Codex paragraph in SKILL.md
-#                          + agents/openai.yaml (Codex-only metadata, local)   (Codex lane)
-#   <lane>/UPSTREAM        the pin: repo / path / sha / date. Written by `update`, read by `check`.
+#   .agents/skills/rama/   upstream plugins/rama-skill/skills/rama
+#                          + Softland overlay in SKILL.md & artifact-plan.md
+#                          + $rama-pitfalls paragraph in SKILL.md
+#                          + agents/openai.yaml (local metadata)
+#   .claude/skills/rama    symlink -> ../../.agents/skills/rama
+#   .agents/skills/rama/UPSTREAM   the pin: repo / path / sha / date.
 #
 # The overlay's text is kept in this script and update writes it into the
 # lanes, so it is edited here, never there. In both lanes it inserts the
@@ -30,9 +31,9 @@ set -euo pipefail
 REPO=https://github.com/redplanetlabs/rama-ai-learn
 SKILL_PATH=plugins/rama-skill/skills/rama
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-CLAUDE_LANE=$ROOT/.claude/skills/rama
-CODEX_LANE=$ROOT/.agents/skills/rama
-PIN=$CLAUDE_LANE/UPSTREAM
+CLAUDE_LINK=$ROOT/.claude/skills/rama
+CANONICAL_LANE=$ROOT/.agents/skills/rama
+PIN=$CANONICAL_LANE/UPSTREAM
 
 # --- The overlay -------------------------------------------------------------
 # Both lanes: this section, inserted immediately before SECTION_ANCHOR.
@@ -144,12 +145,11 @@ replace_once() {
 # $WORK/expected-claude and $WORK/expected-codex. update copies them into the
 # lanes and check diffs the lanes against them, so the two cannot disagree.
 build_expected() {
-  cp -Rp "$WORK/$SKILL_PATH" "$WORK/expected-claude"
-  insert_before          "$WORK/expected-claude/SKILL.md"                    "$SECTION_ANCHOR"        "$SECTION"
-  replace_in_description "$WORK/expected-claude/SKILL.md"                    "$DESC_OLD"              "$DESC_NEW"
-  replace_once           "$WORK/expected-claude/references/artifact-plan.md" "Design difficulty log"  "$DIFF_LOG_OLD" "$DIFF_LOG_NEW"
-  cp -Rp "$WORK/expected-claude" "$WORK/expected-codex"
-  insert_before          "$WORK/expected-codex/SKILL.md"                     "$CODEX_ANCHOR"          "$CODEX_PARAGRAPH"
+  cp -Rp "$WORK/$SKILL_PATH" "$WORK/expected"
+  insert_before          "$WORK/expected/SKILL.md"                    "$SECTION_ANCHOR"        "$SECTION"
+  replace_in_description "$WORK/expected/SKILL.md"                    "$DESC_OLD"              "$DESC_NEW"
+  replace_once           "$WORK/expected/references/artifact-plan.md" "Design difficulty log"  "$DIFF_LOG_OLD" "$DIFF_LOG_NEW"
+  insert_before          "$WORK/expected/SKILL.md"                    "$CODEX_ANCHOR"          "$CODEX_PARAGRAPH"
 }
 
 write_pin() {
@@ -172,9 +172,9 @@ cmd_update() {
   old=$( [ -f "$PIN" ] && sed -n 's/^sha=//p' "$PIN" || echo none )
   fetch_upstream "$ref"
   build_expected
-  rsync -a --delete --exclude=UPSTREAM                   "$WORK/expected-claude/" "$CLAUDE_LANE/"
-  rsync -a --delete --exclude=UPSTREAM --exclude=agents/ "$WORK/expected-codex/"  "$CODEX_LANE/"
-  write_pin "$CLAUDE_LANE"; write_pin "$CODEX_LANE"
+  rsync -a --delete --exclude=UPSTREAM --exclude=agents/ "$WORK/expected/" "$CANONICAL_LANE/"
+  ln -sfn ../../.agents/skills/rama "$CLAUDE_LINK"
+  write_pin "$CANONICAL_LANE"
   echo "pin: ${old:0:7} -> ${SHA:0:7} ($SHA_DATE)   upstream tip: ${TIP:0:7}"
   git -C "$ROOT" diff --stat -- .claude/skills/rama .agents/skills/rama | tail -1
 }
@@ -185,17 +185,15 @@ cmd_check() {
   fetch_upstream "$pinned"
   echo "pin ${pinned:0:7} ($SHA_DATE)"
   build_expected
-  # `|| true` on each listing: under pipefail a diff that finds drift would
-  # otherwise end the script here, before the other lane and the tip are shown.
-  if diff -r --exclude=UPSTREAM "$WORK/expected-claude" "$CLAUDE_LANE" >/dev/null; then
-    echo "  .claude/skills/rama  == upstream + overlay"
+  if [ -L "$CLAUDE_LINK" ] && [ "$(readlink "$CLAUDE_LINK")" = "../../.agents/skills/rama" ]; then
+    echo "  .claude/skills/rama  -> ../../.agents/skills/rama"
   else
-    drift=1; echo "  .claude/skills/rama  DRIFT:"; { diff -rq --exclude=UPSTREAM "$WORK/expected-claude" "$CLAUDE_LANE" || true; } | sed 's/^/    /'
+    drift=1; echo "  .claude/skills/rama  DRIFT: expected symlink to ../../.agents/skills/rama"
   fi
-  if diff -r --exclude=UPSTREAM --exclude=agents "$WORK/expected-codex" "$CODEX_LANE" >/dev/null; then
-    echo "  .agents/skills/rama  == upstream + overlay + Codex paragraph"
+  if diff -r --exclude=UPSTREAM --exclude=agents "$WORK/expected" "$CANONICAL_LANE" >/dev/null; then
+    echo "  .agents/skills/rama  == upstream + Softland overlay"
   else
-    drift=1; echo "  .agents/skills/rama  DRIFT:"; { diff -rq --exclude=UPSTREAM --exclude=agents "$WORK/expected-codex" "$CODEX_LANE" || true; } | sed 's/^/    /'
+    drift=1; echo "  .agents/skills/rama  DRIFT:"; { diff -rq --exclude=UPSTREAM --exclude=agents "$WORK/expected" "$CANONICAL_LANE" || true; } | sed 's/^/    /'
   fi
   behind=$(git -C "$WORK" log --oneline "$pinned..origin/HEAD" -- "$SKILL_PATH" | wc -l)
   if [ "$behind" = 0 ]; then

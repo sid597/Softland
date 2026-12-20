@@ -1,23 +1,19 @@
-# Keep explanations with the client code
+# What is written beside the client's code
 
-Read the containing folder's README and the relevant namespace/function docstrings when entering a scope. Use parent maps to understand its architectural role; descend into child files for implementation detail.
+Applies to `src/app/client/` and `test/app/client/`. `AGENTS.md` points here.
 
-Keep each map focused on the files and child folders beneath it. Introduce an outside dependency or caller at the specific boundary where it explains that code. Leave separate-build overviews and prospective integrations out of these source maps.
+Code is the truth of what happens. Pure tests and browser/JVM golden verifiers
+are the truth of what holds. Prose beside the code stays only where it is the
+one home of something; no folder-map `README.md` ladder is kept beside the code.
 
-Each level has one home:
-
-- `client/README.md`: client responsibility and relationships among immediate folders.
-- Each folder's `README.md`: its responsibility, boundaries, state ownership and relationships among immediate files or subfolders.
-- Namespace docstring: the file's computational role, inputs, outputs, owned/borrowed state and approach.
-- Function docstring: input → output/effects and relevant preconditions. Keep non-obvious implementation reasoning and limitations with the function; put shader/representation notes beside their declarations.
-
-Maintain these explanations in the same change as the code they describe:
-
-- A function change updates its contract or reasoning when either changes. An internal algorithm change does not automatically change the file or folder's responsibility.
-- A responsibility, dataflow or ownership change updates the affected scope and its immediate parent map. Continue upward only when the enclosing responsibility or relationship changes.
-- A decision made at a higher level must be reflected in the affected child contracts and implementation. Check both directions before finishing: does the code fulfill the description, and does the description still explain the code?
-- If intended behavior and actual behavior disagree, state that difference explicitly. Do not silently rewrite the intended contract to bless a bug, or present a proposed behavior as implemented. Documentation does not authorize unrelated code changes.
-- Add, move or remove explanations with their code. Repair parent links and ownership descriptions. Rewrite obsolete wording rather than append correction history.
-- Keep maps limited to their level. Link to child source; do not duplicate function catalogs, source listings or descendant contracts in READMEs or a parallel docs tree.
-
-Prefer durable constraints and reasons over review grades, broad claims of optimality, snapshot counts, dated inventories or guessed runtime results. Small functions need small docstrings. Existing useful detail should be preserved or relocated when rewriting documentation.
+- **Intended render boundary, verifier commands & unimplemented edges:**
+  `src/app/client/intended-design.md`. Update it in the same commit when a
+  supported boundary, verifier command, or unimplemented edge changes. Where
+  intended and built differ, state both explicitly — neither silently blesses a
+  bug nor presents a proposal as built.
+- **Namespace & function docstrings:** State computational role, owned vs.
+  borrowed state (input values vs. reconstructible derived values vs. physical
+  GPU resource ownership), and non-obvious shader/representation constraints.
+  Small functions need small docstrings.
+- **Vocabulary:** Standard graphics/ECS terms are canonical (`intended-design.md`,
+  "One vocabulary").

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Mechanical floor fence across Claude Code, Codex, Antigravity, and all worktrees.
+set -euo pipefail
+
+staged=$(git diff --cached --name-only)
+if [ -z "$staged" ]; then
+  exit 0
+fi
+
+while IFS= read -r f; do
+  case "$f" in
+    *env.clj|.env|.env.*|*/.env|*/.env.*)
+      echo "ERROR (.githooks/pre-commit): refusing to stage secret/environment file '$f'." >&2
+      exit 1
+      ;;
+  esac
+done <<< "$staged"

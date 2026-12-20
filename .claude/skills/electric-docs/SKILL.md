@@ -1,1 +1,0 @@
-../../../.agents/skills/electric-docs/SKILL.md

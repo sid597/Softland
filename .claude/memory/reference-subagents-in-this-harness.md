@@ -19,9 +19,10 @@ Agent tool. Facts of that day's harness; check one before you lean on it.
   refused when it tried to write its findings to a file in the scratch folder. Save a report that
   matters yourself, as soon as it arrives.
 - **A brief can be a file.** "Your whole brief is this file: read it from top to bottom" worked,
-  and the orchestrator does not write the brief out a second time. The session's scratch folder is
-  under `/tmp` and is lost at a restart, so a brief that a later session needs is copied into
-  `src/proposal/<work>/` before the handoff.
+  and the orchestrator does not write the brief out a second time. `/tmp` is lost at a restart,
+  so put subagent briefs, step reports, and agent-to-agent handoffs in gitignored
+  `target/scratch/<work>/` (survives restarts without flooding tracked `proposal/`; only final
+  pages meant for a person to read land in `proposal/`).
 - **Every notification wakes the orchestrator over its whole context.** A subagent that waits on
   its own background run notifies each time it stops to wait: a runner of eight proof runs woke
   the orchestrator seven times before it reported. With a long context that is the larger cost of
@@ -29,7 +30,7 @@ Agent tool. Facts of that day's harness; check one before you lean on it.
   cost less.
 - **Model and effort are set on the Agent call** (`model`, `effort`). A subagent loads the root
   `CLAUDE.md` and no memory, so a brief carries the rules it needs: the cluster lock, zsh, no
-  attribution line, no push, never `env.clj`.
+  attribution line, no merge, never `env.clj`, and drafts in `target/scratch/`.
 - **Each builder gets a git worktree outside the shared checkout**
   (`git worktree add -b <branch> /mnt/data/projects/Softland-<name> main`), since other sessions
   work in `/mnt/data/projects/Softland`. Cluster proofs from every worktree go behind the one lock,

@@ -86,7 +86,7 @@ If the design needs cross-PState atomicity, redesign so all writes share a parti
 
 Also trace **partial retry across partitioner hops**: if event 1 commits a state/idempotency marker on partition A and hops (`|hash`) to partition B where event 2 fails, a naive retry of the depot record that short-circuits on partition A's marker will skip partition B's write forever, leaving split brain (grant without inbox entry, claim without account). Either collapse into one partition or make hop-1 forward idempotently until hop-2 confirms.
 
-Citation: `history/docs/rama-retro-review/META_LEARNINGS.md` (invariants spanning partitioner hops); `history/old-docs/retros/rama/`.
+Citation: `archive-2026-12-20:history/docs/rama-retro-review/META_LEARNINGS.md` (invariants spanning partitioner hops); `archive-2026-12-20:history/old-docs/retros/rama/`.
 
 ---
 
@@ -131,7 +131,7 @@ If two source flows need to write the same PState, they must live in the same to
 
 Across modules, verify **dependency and mirror direction**: a lower/common module must never depend upward on a source-specific or adapter module, adapters must emit into common contracts rather than creating private truth islands unreadable through common APIs, and operational cursor/test helpers must not collapse into domain ownership boundaries.
 
-Citation: `history/docs/rama-retro-review/ARCHITECTURE_VERDICT.md`; `history/docs/rama-retro-review/META_LEARNINGS.md` (wrong depot/PState ownership, truth islands, collapsed boundaries).
+Citation: `archive-2026-12-20:history/docs/rama-retro-review/ARCHITECTURE_VERDICT.md`; `archive-2026-12-20:history/docs/rama-retro-review/META_LEARNINGS.md` (wrong depot/PState ownership, truth islands, collapsed boundaries).
 
 ---
 
@@ -145,7 +145,7 @@ For each non-Rama actor in the design (executor, agent CLI, browser), verify:
 - The actor reads Rama as its source of truth (committed intent), not the topology calling it inline. ✓
 - Observations from the actor flow into a depot; topology materializes; UI sees results. ✓
 
-Citation: `history/old-docs/architecture/dogfood-runtime/README.md` L84-90; `history/docs/rama-retro-review/META_LEARNINGS.md` (compat/in-memory mirrors becoming truth).
+Citation: `archive-2026-12-20:history/old-docs/architecture/dogfood-runtime/README.md` L84-90; `archive-2026-12-20:history/docs/rama-retro-review/META_LEARNINGS.md` (compat/in-memory mirrors becoming truth).
 
 ---
 
@@ -173,7 +173,7 @@ A high-volume appender using `:ack` will hit throttle and throw. A confirmation-
 
 Even with `:ack`, **completion is only local to colocated stream events**: if the topology repartitions (`|hash` to another key), feeds a microbatch, or mirrors across modules, `:ack` returns *before* those downstream PStates update. Verify no public helper returns synchronous success or marks `:complete` before the product-readable PStates are actually queryable (unless explicitly returning an async handle).
 
-Citation: `/mnt/data/projects/research/softland/rama-reference/docs/14-depots.md` L198-218; `/mnt/data/projects/research/softland/rama-reference/docs/11-stream-topologies.md` L292-299 (throttling); `history/docs/rama-retro-review/META_LEARNINGS.md` (helper completion before durable truth).
+Citation: `/mnt/data/projects/research/softland/rama-reference/docs/14-depots.md` L198-218; `/mnt/data/projects/research/softland/rama-reference/docs/11-stream-topologies.md` L292-299 (throttling); `archive-2026-12-20:history/docs/rama-retro-review/META_LEARNINGS.md` (helper completion before durable truth).
 
 ---
 
@@ -213,7 +213,7 @@ For every nested `map-schema` / `set-schema` / `list-schema` the design declares
 
 Slice A example: `$$compute-log-by-run` inner `{Long → chunk}` can grow to thousands of chunks per run. MUST be subindexed.
 
-Citation: `/mnt/data/projects/research/softland/rama-reference/docs/15-pstates.md` L92-178; `history/docs/rama-retro-review/META_LEARNINGS.md` (unbounded non-subindexed collections & `{String Object}` hot rows).
+Citation: `/mnt/data/projects/research/softland/rama-reference/docs/15-pstates.md` L92-178; `archive-2026-12-20:history/docs/rama-retro-review/META_LEARNINGS.md` (unbounded non-subindexed collections & `{String Object}` hot rows).
 
 ---
 
@@ -227,7 +227,7 @@ For each `(declare-depot setup *depot (hash-by …))`, verify both **determinism
 
 Right patterns: keyword extractor on the stable entity/locality field (e.g. `:run/id` when run is the entity, or a top-level deterministic `defn` on the classpath extracting the target entity key).
 
-Citation: `/mnt/data/projects/research/softland/rama-reference/docs/14-depots.md` L37-65; `/mnt/data/projects/research/softland/rama-reference/docs/28-clj-defining-modules.md` L78-83; `history/old-docs/architecture/think-in-rama.md` (throughput & entity-locality rubric).
+Citation: `/mnt/data/projects/research/softland/rama-reference/docs/14-depots.md` L37-65; `/mnt/data/projects/research/softland/rama-reference/docs/28-clj-defining-modules.md` L78-83; `archive-2026-12-20:history/old-docs/architecture/think-in-rama.md` (throughput & entity-locality rubric).
 
 ---
 
@@ -275,7 +275,7 @@ Separate pre-append edge hygiene from authoritative world decisions:
 - **Authoritative decisions (inside Rama, post-depot):** target existence, permission/standing checks, and state transition validity must execute inside the topology against durable PStates, never by appending pre-blessed "accepted" events built in a helper.
 - **Durable outcomes & derived depots:** rejected requests/refusals that callers or audits observe must be durable/queryable rather than silently dropped; projections that filter visibility should preserve why; topology-owned derived depots should reject direct external client appends.
 
-Citation: `history/old-docs/architecture/think-in-rama.md`; `history/old-docs/architecture/action-request-kernel-routing.md`; `history/old-docs/architecture/rama-policy-throughput-post.md`; `history/docs/rama-retro-review/META_LEARNINGS.md` (feature-slice helpers).
+Citation: `archive-2026-12-20:history/old-docs/architecture/think-in-rama.md`; `archive-2026-12-20:history/old-docs/architecture/action-request-kernel-routing.md`; `archive-2026-12-20:history/old-docs/architecture/rama-policy-throughput-post.md`; `archive-2026-12-20:history/docs/rama-retro-review/META_LEARNINGS.md` (feature-slice helpers).
 
 ---
 
@@ -287,7 +287,7 @@ Stream topologies are at-least-once, and clients retry appends. Verify:
 - **Same-payload replay vs. conflict:** a duplicate idempotency/act ID with the **same** payload must no-op and return the standing outcome; the same ID with a **different** payload must conflict-reject rather than silently alias or overwrite.
 - **Operational cursor/offset ordering:** file offsets, stream cursors, or resume checkpoints advance *only after* the durable PState truth they represent has committed.
 
-Citation: `history/docs/rama-retro-review/META_LEARNINGS.md` (unguarded `termval` — single most repeated retro defect; monotonic terminals; cursor advance); `history/old-docs/retros/rama/`.
+Citation: `archive-2026-12-20:history/docs/rama-retro-review/META_LEARNINGS.md` (unguarded `termval` — single most repeated retro defect; monotonic terminals; cursor advance); `archive-2026-12-20:history/old-docs/retros/rama/`.
 
 ---
 
@@ -298,7 +298,7 @@ Topologies must treat every depot record as potentially out-of-order, unauthoriz
 - **Poison-record NPEs before guards:** eager `let`-bindings, destructuring, or type casts placed *before* nil/validity guards throw uncaught exceptions in a stream topology, turning one malformed record into an infinite retry poison loop.
 - **Identity normalization & secret redaction:** check non-ASCII / multi-byte UTF-8 inputs wherever identity, hashing, or slicing uses byte offsets (and use locale-independent `Locale/ROOT` when case-folding identifiers such as emails); verify malformed inputs carrying secrets do not leak raw secrets into durable error/refusal rows or logs.
 
-Citation: `history/docs/rama-retro-review/META_LEARNINGS.md` & `history/old-docs/retros/rama/` (R5 depot-adversary probes, poison-record NPE, UTF-8 byte corruption, secret redaction); commit `d8ee975c` (`Locale/ROOT` email case-folding).
+Citation: `archive-2026-12-20:history/docs/rama-retro-review/META_LEARNINGS.md` & `archive-2026-12-20:history/old-docs/retros/rama/` (R5 depot-adversary probes, poison-record NPE, UTF-8 byte corruption, secret redaction); commit `d8ee975c` (`Locale/ROOT` email case-folding).
 
 ---
 
@@ -310,7 +310,7 @@ Static reading proposes; execution disposes. Before calling a module or review d
 - **Adversarial matrix:** tests cover rejection paths, duplicate ID (same vs. different payload), post-terminal writes, unknown-ID/stale-token observations, and pushing a bounded collection past its cap.
 - **Named invariant = proven invariant:** every invariant claimed in docs/plans names its enforcing mechanism and has a check proven to fail red when that mechanism is broken.
 
-Citation: `history/old-docs/retros/rama/` & `history/docs/rama-retro-review/META_LEARNINGS.md` (R5 runtime probes, spine-only green tests, named vs. proven invariants).
+Citation: `archive-2026-12-20:history/old-docs/retros/rama/` & `archive-2026-12-20:history/docs/rama-retro-review/META_LEARNINGS.md` (R5 runtime probes, spine-only green tests, named vs. proven invariants).
 
 ---
 
