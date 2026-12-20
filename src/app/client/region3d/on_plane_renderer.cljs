@@ -12,9 +12,7 @@
    its local position as a perspective-correct varying.
 
    Resolved ink is the supported GPU placement kind. Resolved text and other
-   kinds receive :unsupported-kind.
-
-   Folder map: README.md."
+   kinds receive :unsupported-kind."
   (:require [app.client.engine.buffer-pool :as buffer-pool]
             [app.client.engine.coverage :as coverage]
             [app.client.region3d.on-plane :as on-plane]

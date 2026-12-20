@@ -5,9 +5,7 @@
    fixture records, hashes, readback bytes and measurements. Constants
    define the 128×128 canvas, color format, glyph position, seven zooms and
    eight image-fixture identities/digests. These are harness conventions,
-   not renderer-wide limits.
-
-   Folder map: README.md."
+   not renderer-wide limits."
   (:require [app.client.engine.color :as color]
             [app.client.engine.compositor :as compositor]
             [app.client.engine.device :as device]

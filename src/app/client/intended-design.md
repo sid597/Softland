@@ -4,15 +4,16 @@ What the client is meant to become, where that runs ahead of the code in this
 tree: Sid's rulings of 3 August and 2 September 2026 on how frames get
 computed, and the Electric question as it stood on 12 September. The text was
 kept in `docs/decisions.md` until 18 November 2026 and is here as it stood
-there, with its dates. The citations that had been cut out of it are restored,
-pointing to where their targets now are under `history/`.
+there, with its dates. Archived references sit under the tag
+`archive-2026-12-20` (`git show archive-2026-12-20:history/...`).
 
-The source maps beside this file say what exists; this page says what is
-intended. Where the two differ, state the difference: it is a fact about the
+The code and tests say what exists; this page says what is
+intended, plus the verification commands and unimplemented edges at the bottom.
+Where intended and built differ, state the difference: it is a fact about the
 code or about the design, and neither is a bug by itself
 ([upkeep rules](CLAUDE.md)). What this page says does or does not exist was
 true on its dates, so check it against the code. A ruling has no authority of
-its own (root `CLAUDE.md`, "What we are committed to"): when the problem
+its own (root `CLAUDE.md`, "What we are building"): when the problem
 gives a better design, make the case to Sid.
 
 ## The render boundary — how frames get computed (settled 2026-08-03, amended 2026-09-02)
@@ -27,7 +28,7 @@ governs any path that feeds frames and extends the one-render-substrate
 ruling. The 2026-09-02 amendment carries the waist, round two: two
 maps drawn from code alone, merged in chat, settled by Sid's word
 (`land it · A: data · B: GPU`; the contract that holds the cut is
-`history/docs/seam-cuts/CONTRACT.md`).
+`archive-2026-12-20:history/docs/seam-cuts/CONTRACT.md`).
 
 **Where a thing lives — the two axes.** Two questions decide residency:
 its **granularity** (per pixel is the engine; per vertex or per entity is the ECS
@@ -44,7 +45,7 @@ converted through the world-transform scale · the runtime and its builtins. Sid
 older criterion still names it: description in, geometry out, or geometry
 in, pixels out, without knowing what the thing is or what a gesture means,
 plus ownership of GPU memory and order
-(`history/docs/below-the-waist/INSTANCE-CUT-NOW.md`). The pointer, uncommitted store,
+(`archive-2026-12-20:history/docs/below-the-waist/INSTANCE-CUT-NOW.md`). The pointer, uncommitted store,
 wire, clock and culling are engine code that does not exist yet; they land in
 that order, the order a canvas needs them.
 
@@ -86,7 +87,7 @@ and are implemented in the form that they should be". And the order of work:
 "first make the existing code how it should be and only then fold the other
 things in … we are going to remove now". Restated 2026-09-03: "any code that
 survies should be there only if its in the form as it should be". The path
-boundary is the template (`history/docs/seam-cuts/`); the same removals repeat on image, text and region.
+boundary is the template (`archive-2026-12-20:history/docs/seam-cuts/`); the same removals repeat on image, text and region.
 
 **One vocabulary (Sid, 2026-09-02).** His rule, verbatim: "The standard
 graphics or ECS term is canonical in every doc. A Softland word survives
@@ -124,9 +125,49 @@ create and change inside the medium. Which host executes that material is an
 implementation choice; choosing a reactive host does not itself satisfy the
 authorship requirement.
 
-**Implementation observed 2026-09-12:** `deps.edn` pins Missionary directly and
-adds actual Electric in the `:inland` alias. `src-inland/README.md` maps the
-current product caller of Softland's renderers. This describes the checkout;
-it does not settle how far to adopt that implementation. Use `electric-docs`
-for source lookup and the language/target distinctions, checking the version
-and source path relevant to the work.
+## Implemented floor, verification commands, and unimplemented boundaries
+
+`src/app/client/` contains the pure/WebGPU rendering floor (`engine/`, `text/`,
+`image/`, `path/`, `region3d/`, and browser/JVM test drivers in `harness/`). No
+product server or interactive editor UI is wired to it yet; for Electric/Missionary
+reference notes when client host work resumes, see `proposal/lenses/electric-docs.md`
+and `reference/README.md`.
+
+### Verification commands
+
+```sh
+# Focused pure JVM suites & cross-process continuation round-trips
+clojure -M:test -i test/app/client/path/run_pure.clj
+clojure -M:test -i test/app/client/region3d/run_pure.clj
+clojure -M:test -m app.client.region3d.brush-wire save /tmp/softland-coating
+clojure -M:test -m app.client.region3d.brush-wire resume /tmp/softland-coating
+
+# Headless browser WebGPU/SwiftShader verifier against checked-in goldens
+clojure -Sdeps '{:deps {thheller/shadow-cljs {:mvn/version "2.28.23"}}}' -M -m shadow.cljs.devtools.cli release render-verifier
+node test/render_engine/run_verifier.mjs
+node test/render_engine/dump_result.mjs /tmp/render-dump
+```
+
+### Non-derivable boundaries and unimplemented / untested edges
+
+- **Executor & continuations (`engine/executor.cljc`, `executor_read.cljc`):**
+  Stateless and clockless. Paused continuations belong in caller/session
+  uncommitted storage, never as store rows (Sid, 2026-09-07;
+  `git show archive-2026-12-20:history/docs/below-the-waist/production/DESIGN-1.md`).
+  Store/session/frame scheduler integration and cross-JVM-to-browser
+  continuation exchange are **unimplemented and untested**.
+- **Compositor (`engine/surface.cljc`, `compositor.cljs`):** CPU runner implements
+  RGBA32F color/source-over paint and nearest sampling; texture paint, GPU brush
+  execution, and displaying CPU-painted surfaces (`path` pickup or `region3d`
+  sphere coating) inside a live GPU scene are **unimplemented and untested**.
+- **Path & text (`path/`, `text/`):** Renderers never execute authored source
+  recipes (callers run `construction` at edit boundaries and push `:path/value`).
+  The broad client pure suite has a known pre-existing placed-text provider
+  failure (`run_pure.clj` suites above run green). Nonuniform scale, rotated or
+  sheared group snapping, perspective pixel-width, arbitrary width-formula
+  oscillation between samples, and exact external-boundary SDF on overlapping
+  unions/clips are **untested**.
+- **Region3D (`region3d/`):** GPU placement lane currently supports placed ink
+  only (not placed text). Coating implements the sphere on periodic branches
+  `(-1, 0, 1)`; general smooth/trimmed supports, region algebra, clip-on-read,
+  and material/SDF slots are **unimplemented and untested**.

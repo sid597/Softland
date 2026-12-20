@@ -221,7 +221,7 @@
      "c5be17bbdaed0d44f20bd2bab7f0fc9dbc6954b7fc9fcb439b79f1112678360c"
      {:could-not :read-the-act}]]
 
-   ["The text of a double is the JVM's Double/toString, which since JDK 19 is the shortest text that reads back as the same double; the store requires JDK 21 or later (src-store/README.md), this JVM is one, and these texts are pinned (sitting 3, A2's line 8): 2.0E23, which a JDK before 19 writes 1.9999999999999998E23; 8.41E21; the least double and the least normal one; the greatest; 2^63 and 2^53 + 1, which reads as 2^53; and negative zero, which the text writes as 0.0."
+   ["The text of a double is the JVM's Double/toString, which since JDK 19 is the shortest text that reads back as the same double; the store requires JDK 21 or later (src-store/MODEL.md), this JVM is one, and these texts are pinned (sitting 3, A2's line 8): 2.0E23, which a JDK before 19 writes 1.9999999999999998E23; 8.41E21; the least double and the least normal one; the greatest; 2^63 and 2^53 + 1, which reads as 2^53; and negative zero, which the text writes as 0.0."
     (fn []
       [(<= 21 (.feature (Runtime/version)))
        (mapv text/text [2.0E23 1.0E23 8.41E21 0.1 (/ 1.0 3) 1.0E-7 1.0E7 123456.789 -1.5E-300 4.9E-324

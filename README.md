@@ -141,17 +141,16 @@ Start the runtime on an in-process Rama cluster (with a stand-in for Google sign
 clojure -M:runtime -m softland.runtime.main serve --stand-in-google
 ```
 
-Then open http://localhost:8500. For a bare-VM deployment of Store, Auth and Runtime, follow [deploy-steps.md](src/proposal/waist1-machine-2026-12-15/run-5/deploy-steps.md).
+Then open http://localhost:8500. For a bare-VM deployment of Store, Auth and Runtime, follow [deploy-steps.md](proposal/waist1-machine-2026-12-15/run-5/deploy-steps.md).
 
 ## Reading the repo
 
 - [vision/LOG.md](vision/LOG.md) is the source. My words, never edited.
-- [NOW.md](NOW.md) is the live project tracker; [docs/checkpoints/2026-12-18-waist-1-act-1-ready.md](docs/checkpoints/2026-12-18-waist-1-act-1-ready.md) marks the verified Waist 1 / Act-1 release checkpoint.
-- [proofs/LAWS.md](proofs/LAWS.md) holds the 60 laws of Waist 1, with the Lean core and conformance harness under `proofs/`.
-- [src-store/](src-store/README.md), [src-auth/](src-auth/README.md), [src-wire/](src-wire/README.md), [src-runtime/](src-runtime/README.md), and [src-command/](src-command/README.md) form the server, wire, and CLI stack.
-- [src/app/client/](src/app/client/README.md) is the WebGPU/WebGL2 rendering and spatial engine.
-- [src/proposal/](src/proposal/) holds the Act-1 deploy runbook, [POST-ACT-1.md](src/proposal/POST-ACT-1.md), and [OPEN-FOR-SID.md](src/proposal/OPEN-FOR-SID.md).
-- [history/docs/how-we-got-here.md](history/docs/how-we-got-here.md) and [history/](history/README.md) keep earlier attempts with their reasoning. [reference/](reference/README.md) keeps dependency docs and source snapshots.
+- [proofs/LAWS.md](proofs/LAWS.md) holds the 60 laws of Waist 1, with the Lean core (`proofs/Machine/`) and conformance harness under `proofs/`.
+- [src-store/MODEL.md](src-store/MODEL.md), [src-auth/SPEC.md](src-auth/SPEC.md), and [src-runtime/MODEL.md](src-runtime/MODEL.md) specify the store, Auth, wire, runtime, and CLI stack.
+- [src/app/client/intended-design.md](src/app/client/intended-design.md) specifies the WebGPU/WebGL2 rendering boundary and spatial engine.
+- [proposal/](proposal/) holds the [Act-1 release checkpoint](proposal/checkpoints/2026-12-18-waist-1-act-1-ready.md), [deploy-steps.md](proposal/waist1-machine-2026-12-15/run-5/deploy-steps.md), [POST-ACT-1.md](proposal/POST-ACT-1.md), and [OPEN-FOR-SID.md](proposal/OPEN-FOR-SID.md).
+- [reference/README.md](reference/README.md) documents third-party dependency references. Earlier builds and archived proposals sit in git under the tag `archive-2026-12-20`.
 - [CLAUDE.md](CLAUDE.md) is where an agent starts. `AGENTS.md` points to it.
 
 Research code. It breaks.

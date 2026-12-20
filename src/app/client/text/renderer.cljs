@@ -6,9 +6,7 @@
    packed instance uploads and quad draws. Text system maps carry ownership
    flags for shared font and sizing resources; functions return replacement
    maps when handles change. There is no automatic per-frame equality cache
-   in update-text-data: each call packs and uploads.
-
-   Folder map: README.md."
+   in update-text-data: each call packs and uploads."
   (:require [clojure.string :as str]
             [app.client.engine.color :as scene-color]
             [app.client.engine.compositor :as compositor-gpu]

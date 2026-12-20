@@ -1,7 +1,0 @@
-QuorumPeerMain pid 18: resident 257 MiB, heap in use 71 MiB, started Thu Dec 17 09:25:15 2026
-daemon.conductor pid 63: resident 861 MiB, heap in use 217 MiB, started Thu Dec 17 09:25:16 2026
-daemon.supervisor pid 346: resident 798 MiB, heap in use 170 MiB, started Thu Dec 17 09:25:26 2026
-daemon.worker pid 11021: resident 2260 MiB, heap in use 277 MiB, started Thu Dec 17 09:27:26 2026
--Xmx2048m -XX:MaxDirectMemorySize=1536m 
-QuorumPeerMain pid 35594: resident 4 MiB, heap in use 0 MiB, started Thu Dec 17 09:28:10 2026
-the whole machine: 4249 MiB with the page cache, 4059 MiB without; at its most 6902 MiB

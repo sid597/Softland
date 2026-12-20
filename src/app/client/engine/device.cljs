@@ -4,9 +4,7 @@
    Input: an already-acquired WebGPU device, camera values, composed groups,
    and color configuration. Output: buffers, uploaded bytes, shader text, or
    blend descriptors. Resource lifetime belongs to the caller. It does not
-   acquire the browser device or project clips.
-
-   Folder map: README.md."
+   acquire the browser device or project clips."
   (:require [clojure.string :as str]
             [app.client.engine.color :as scene-color]))
 

@@ -1,3 +1,0 @@
-$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/box.sh on node-2 bin/store-node /mnt/data/projects/research/softland/deploy-rehearsal/node-2 destroy softland.store.second-run/SecondRun
-Destroying softland.store.second-run/SecondRun ...
-WARNING This will remove all module data. Enter the module name to confirm: == exit 0, 3 s, after 0 s for the lock, 09:31:53 UTC

@@ -14,9 +14,7 @@
                   :knots [{:id any :width n? :pressure n? :time n?}]}]}
    Knot i sits at the end of segment i-1; knot 0 at the start; a subpath may
    omit knots (an outline the geometry made). Local units: one unit is one
-   CSS pixel at zoom 1, Y down. Cubics are stored; the packer lowers them.
-
-   Folder map: README.md."
+   CSS pixel at zoom 1, Y down. Cubics are stored; the packer lowers them."
   (:require [app.client.engine.schema :as schema]))
 
 ;; ---- 2D vectors, shared by the path family ----

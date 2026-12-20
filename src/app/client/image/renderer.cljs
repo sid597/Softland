@@ -12,9 +12,7 @@
    checks decoded dimensions, plans atlas/dedicated placement, uploads and
    generates mips. Frame preparation reads residency; unresolved sources
    receive a visible placeholder rather than triggering decode in the frame
-   path.
-
-   Folder map: README.md."
+   path."
   (:require [app.client.engine.buffer-pool :as buffer-pool]
             [app.client.engine.color :as scene-color]
             [app.client.engine.device :as device]

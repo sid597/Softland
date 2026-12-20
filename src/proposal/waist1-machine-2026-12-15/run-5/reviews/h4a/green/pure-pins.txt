@@ -1,4 +1,0 @@
-    edition 1 : {"[:again :taken]" 10, "[:judged :taken]" 125, "[:judged [:refused :backed]]" 17, "[:judged [:refused :close]]" 1, "[:judged [:refused :code]]" 1, "[:judged [:refused :limit]]" 10, "[:judged [:refused :live]]" 32, "[:refused-unheld :payload-not-of-its-kind]" 2, "[:used]" 10}
-PASSED 17. The fixture of each edition gives its pinned digest, and a change to the first edition's code turns its pin red.
-   shown red: FAILED with its rule broken
-exit 0

@@ -5,9 +5,7 @@
    vectors. Output: an atom-owned pool and a reported update count. State
    retains the GPU buffer, capacity, preceding items and active length. Vector callers compare rows by index; direct-range callers name changed
    rows and the active count, with no population comparison. Evidence:
-   harness/path_push.cljs counts actual queue writes and prior-row comparisons.
-
-   Folder map: README.md.")
+   harness/path_push.cljs counts actual queue writes and prior-row comparisons.")
 
 (defn- make-buffer
   "Device, row capacity, bytes per row → vertex/copy buffer.

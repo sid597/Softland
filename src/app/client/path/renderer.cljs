@@ -4,7 +4,7 @@
    resources. Gives draws and counted work. Owns current placements, atlas
    and instance storage; placements.cljc owns pure preparation and push.cljs
    applies its affected sets. Evidence: frame_test.clj, harness/path_push.cljs
-   and the repo verifier's path/plane pixels. Folder map: README.md."
+   and the repo verifier's path/plane pixels."
   (:require [app.client.engine.buffer-pool :as buffer-pool]
             [app.client.engine.color :as scene-color]
             [app.client.engine.coverage :as coverage]

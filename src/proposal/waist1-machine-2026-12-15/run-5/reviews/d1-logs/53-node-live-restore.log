@@ -1,6 +1,0 @@
-$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/restore.sh copies/live node-live
-a node at /mnt/data/projects/research/softland/deploy-rehearsal/node-live, its data in /mnt/data/projects/research/softland/deploy-rehearsal/node-live/data
-copied back in 0 s
-09:48:13 the node is up: /mnt/data/projects/research/softland/deploy-rehearsal/node-live
-== answers  at 09:48:18.855
-== exit 143, 119 s, after 0 s for the lock, 09:49:53 UTC

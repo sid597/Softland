@@ -39,7 +39,7 @@
   a part the check tests only that it is a plain map. The store judges the
   rest: the door turns away a thing over a ceiling of the code, an act whose
   form is wrong goes to its depot and a gate refuses it under its act id, as
-  for a maker who may not act (src-store/README.md, 12 October 2026, entry
+  for a maker who may not act (archive-2026-12-20:src-store/README.md, 12 October 2026, entry
   7); a query is checked by the read path.
 
   `check` never throws."

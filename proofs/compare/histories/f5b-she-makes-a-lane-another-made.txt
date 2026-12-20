@@ -1,6 +1,0 @@
-# Run 1, page 6, with f5a. The second person has made u101; the first person
-# may see nothing of it, before or after. Her same making act is refused: the
-# verdict on her own act tells her the lane is made.
-start birth
-x10 person.2 u101 - | u101 depot streaming | u6 permission P(h=person.2,a=all,c=dg:u101,by=person.2)
-x11 person.1 u101 - | u101 depot streaming | u6 permission P(h=person.1,a=all,c=dg:u101,by=person.1)

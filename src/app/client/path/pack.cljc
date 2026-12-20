@@ -16,9 +16,7 @@
    every reader shares; pixel coverage is the filler's estimate of it, and
    the twin here computes that estimate with the same root code, the same
    solver and the same combine, so the harness can compare a GPU pixel to
-   it.
-
-   Folder map: README.md."
+   it."
   (:require [app.client.path.value :as v]))
 
 ;; ---- tolerance from the device scale ----

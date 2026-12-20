@@ -6,7 +6,7 @@
     c′·(v′ − v) + (c′ − c)·v
 
   over rows weighted +1 (now shown) and −1 (taken back): `gated_change` of
-  `proofs/sketch-2026-12-13/Math.lean`. A new right to see pushes the whole
+  `archive-2026-12-20:proofs/sketch-2026-12-13/Math.lean`. A new right to see pushes the whole
   view, an end of it pushes the taking back of the old view and nothing
   written with or after the end, and while `c′` is 0 nothing is pushed. A read
   through a stack is fenced at each layer, and the read through the stack is

@@ -1,9 +1,0 @@
-# The same with no other owner: the agent cannot end her permission, since
-# the lane would have no owner. It can still lower her, as an end needs.
-start birth
-x10 system u100 - | u100 depot streaming | u3 permission P(h=person.1,a=all,c=dg:u100,by=system)
-x12 person.1 u100 u3 | u22 permission P(h=agent.1,a=all,c=dg:u100,by=person.1,under=u3,lent=u3)
-x13 agent.1 u100 u22 | u3 permission -
-# A lowering is not an end, but it takes away her owning: the lane would have
-# no owner, and the rule refuses it too.
-x14 agent.1 u100 u22 | u3 permission P(h=person.1,a=see+write,c=dg:u100,by=system)

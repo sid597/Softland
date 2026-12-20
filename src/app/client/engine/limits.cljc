@@ -4,9 +4,7 @@
    Input: adapter/device or format/dimensions. Output: selected limits or
    nominal byte cost. There is no state. format-bytes is a deliberately
    finite pricing table; unknown formats throw rather than being assigned an
-   invented cost.
-
-   Folder map: README.md.")
+   invented cost.")
 
 #?(:clj
    (defn adapter-limits

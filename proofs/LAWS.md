@@ -5,17 +5,17 @@ questions (13–14 December). Changed the same day in a second pass: two Lean
 sessions tested the 51 laws for contradictions, and Sid went through what they
 found. Changed on 15 December in a third pass: five sessions had read one
 machine out of these laws ([MACHINE.md](MACHINE.md)), what it needed from Sid
-was put to him ([PASS-3.md](PASS-3.md)) with the four Path-2 calls that were
+was put to him ([PASS-3.md](archive-2026-12-20:history/proofs-2026-12/PASS-3.md)) with the four Path-2 calls that were
 still open, and he answered fifteen questions; four more lines (P1, P4, P8 and
 P13) were stated to him, and he answered them by not stopping them. Changed
 again on 15 December in a fourth pass, from his answers at a second sitting
-([sitting-2.md](../src/proposal/waist1-machine-2026-12-15/run-3/sitting-2.md)),
+([sitting-2.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/sitting-2.md)),
 which sorted every point that run 2 left for him into fifteen questions.
 Changed once more on 15 December in a fifth pass, from his replies to the
 two points that run 3 left for him
-([replies-after-run-3.md](../src/proposal/waist1-machine-2026-12-15/run-3/replies-after-run-3.md)).
+([replies-after-run-3.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/replies-after-run-3.md)).
 Changed on 16 December in a sixth pass, from his answers at a third sitting
-([sitting-3-answers.md](../src/proposal/waist1-machine-2026-12-15/run-5/sitting-3-answers.md)),
+([sitting-3-answers.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-5/sitting-3-answers.md)),
 on the stored form before the first kept act.
 Waist 1 is what the compiled code holds whatever any data says. Waist 2, what the base holds on day one as data, is not
 on this page: Sid deferred it on 14 December.
@@ -24,7 +24,7 @@ on this page: Sid deferred it on 14 December.
 on each law names what stands behind it:
 
 - an **S** or **F** number is a statement he approved on 11 December
-  ([pages/3-statements.md](pages/3-statements.md));
+  ([pages/3-statements.md](archive-2026-12-20:proofs/pages/3-statements.md));
 - **lock n** is one of his eleven decisions of 13–14 December, listed at the
   end;
 - **call n** is one of his eight choices in the second pass, listed at the end
@@ -39,7 +39,7 @@ on each law names what stands behind it:
   make, as forced by other laws or as a default. He stopped none. These lines
   are his to turn;
 - **Nov n** is entry n of his decisions of 26–28 November
-  ([../src-store/README.md](../src-store/README.md)), which the first writing
+  ([archive-2026-12-20:src-store/README.md](archive-2026-12-20:src-store/README.md)), which the first writing
   of this page had shortened;
 - **FP** is one of nine lines of the first writing's final pass. He said "yes
   to all" to them on 14 December and said that he did not look them over.
@@ -537,7 +537,7 @@ Added in the third pass:
   passing to a person needs the right to give; four parties may end a
   permission (entries 1, 3, 4 and 5).
 - 27 Nov: two writes to one place are both kept, and the conflict is raised
-  ([../src/proposal/OPEN-FOR-SID.md](../src/proposal/OPEN-FOR-SID.md), C3).
+  ([proposal/OPEN-FOR-SID.md](../proposal/OPEN-FOR-SID.md), C3).
 - 2 Dec: a run is the who, a person's act carries no `:because-of`, and logs
   are kept for good.
 - 7 Dec: "any owner and owner is who has all the permissions access". By
@@ -613,7 +613,7 @@ Added in the third pass:
 
 - **Waist 2.**
 - **Inside the Path-2 calls, which are answered** (answers 8 to 11,
-  [../NOW.md](../NOW.md)):
+  [../NOW.md](archive-2026-12-20:NOW.md)):
   - the number of tasks: 32, as a setting of the launch (3rd C1). Rama cannot
     change it after launch; the road to another number is a second run into
     a new module;
@@ -664,7 +664,7 @@ Added in the third pass:
     for an agent's count and refusals, and 3rd A for an agent's bytes).
 - **Later, from the sixth pass.** Each is due before a second person, can be
   designed now, and is listed with what it waits on in
-  [later.md](../src/proposal/waist1-machine-2026-12-15/run-5/later.md):
+  [later.md](../proposal/waist1-machine-2026-12-15/run-5/later.md):
   - the size of one act as a number of the base and of a lane (laws 9, 49,
     50). The first list of fields has one word for what a limit counts,
     items started. When the numbers arrive, the code's ceiling is raised in
@@ -680,7 +680,7 @@ Added in the third pass:
     appends to a depot (law 58).
 - **Not proved yet:** weights, the two after-state rules, parts, and every
   change of the second pass. The math so far covers equal voices and removal
-  only, on toy models ([MATH-ARC.md](MATH-ARC.md), T11). In the second pass
+  only, on toy models ([MATH-ARC.md](archive-2026-12-20:proofs/MATH-ARC.md), T11). In the second pass
   one session swept laws 17, 18 and 21 by script, over two to five owners
   with weights of one to five: every removal under law 21 left a state that
   meets law 18, and none let one remaining owner act alone while two or more
@@ -691,8 +691,8 @@ Added in the third pass:
   in Lean (`proofs/Machine/`) and proved 46 statements about it, on these
   laws as they stood before the third pass. Nothing of the third pass is
   proved. The session that wrote the third pass read their two reports
-  ([the core](../src/proposal/waist1-machine-2026-12-15/core-report.md),
-  [the proofs](../src/proposal/waist1-machine-2026-12-15/proofs-report.md))
+  ([the core](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/core-report.md),
+  [the proofs](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/proofs-report.md))
   and none of the Lean. Three holes that the proofs report found in that
   core were mended the same day, and eleven statements added, all proved,
   again on the laws before the third pass (the proofs report, section 9).
@@ -701,7 +701,7 @@ Added in the third pass:
   comes.
 
   Nothing of the fourth pass is proved: run 3 holds the Lean against it
-  ([OPENER.md](../src/proposal/waist1-machine-2026-12-15/run-3/OPENER.md)).
+  ([OPENER.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/OPENER.md)).
 - **Unverified:** that the door's stamp costs no extra hop, that an
   overnight Lean tree models several keys as one voice, and that each task
   can hold the people's standing and keys by base point at the size of a
@@ -763,7 +763,7 @@ His words are as he typed them.
 ## The third pass, 15 December
 
 His words are as he typed them. The questions, with their traces, are in
-[PASS-3.md](PASS-3.md).
+[PASS-3.md](archive-2026-12-20:history/proofs-2026-12/PASS-3.md).
 
 | Answer | What he chose | His words | Laws |
 |---|---|---|---|
@@ -859,11 +859,11 @@ His words are as he typed them. The questions, with their traces, are in
 ## The fourth pass, 15 December
 
 Every point that run 2 left for him (248, in twelve files) was put in one
-ledger ([ledger.md](../src/proposal/waist1-machine-2026-12-15/run-3/ledger.md))
+ledger ([ledger.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/ledger.md))
 and sorted into questions
-([sitting-2.md](../src/proposal/waist1-machine-2026-12-15/run-3/sitting-2.md)).
+([sitting-2.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/sitting-2.md)).
 His words are kept beside what he was shown in
-[sitting-2-answers.md](../src/proposal/waist1-machine-2026-12-15/run-3/sitting-2-answers.md).
+[sitting-2-answers.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/sitting-2-answers.md).
 
 | Q | What he chose | His words | Laws |
 |---|---|---|---|
@@ -910,11 +910,11 @@ His words are kept beside what he was shown in
 ## The fifth pass, 15 December
 
 Run 3 left two points for him, rows K253 (with K315) and K283 of the
-[ledger](../src/proposal/waist1-machine-2026-12-15/run-3/ledger.md), on
+[ledger](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/ledger.md), on
 its page for him
-([MORNING.md](../src/proposal/waist1-machine-2026-12-15/run-3/MORNING.md)),
+([MORNING.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/MORNING.md)),
 and one wording that held no pick (K250). His replies are kept whole in
-[replies-after-run-3.md](../src/proposal/waist1-machine-2026-12-15/run-3/replies-after-run-3.md).
+[replies-after-run-3.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/replies-after-run-3.md).
 
 | R | What he chose | His words | Laws |
 |---|---|---|---|
@@ -938,14 +938,14 @@ and one wording that held no pick (K250). His replies are kept whole in
   frozen at `d7a609cc`) do not hold this pass: ids there are plain numbers,
   and the policy can hold two persons for one agent. Both are on the list
   for the core's next edition
-  ([next-edition.md](../src/proposal/waist1-machine-2026-12-15/run-3/next-edition.md)).
+  ([next-edition.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/next-edition.md)).
 
 ## The sixth pass, 16 December
 
 Eleven questions on the stored form stood before the first kept act
-([START-sitting-3.md](../src/proposal/waist1-machine-2026-12-15/run-5/START-sitting-3.md)).
+([START-sitting-3.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-5/START-sitting-3.md)).
 His words are kept beside what he was shown in
-[sitting-3-answers.md](../src/proposal/waist1-machine-2026-12-15/run-5/sitting-3-answers.md).
+[sitting-3-answers.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-5/sitting-3-answers.md).
 
 | | What he chose, or let stand | His words | Laws |
 |---|---|---|---|

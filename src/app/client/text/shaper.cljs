@@ -9,9 +9,7 @@
 
    Splits by bidi level, face and tab status, shapes runs, reads WASM glyph
    columns and writes the provider result. Per-glyph extents queries still
-   cross into WASM.
-
-   Folder map: README.md."
+   cross into WASM."
   (:require [clojure.string :as str]
             ["harfbuzzjs/hb.js" :as hb-module]
             ["harfbuzzjs/hbjs.js" :as hbjs-module]

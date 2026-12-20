@@ -1,7 +1,7 @@
 # Auth: the spec of the module
 
 **21 November 2026.** Written by the session that builds the spine of
-[the runtime's page](../history/proposals/runtime-2026-11-21/PROPOSAL.md), after Sid's go. It is the
+the runtime's page (`archive-2026-12-20:history/proposals/runtime-2026-11-21/PROPOSAL.md`), after Sid's go. It is the
 user-facing spec that the Rama skill's phases start from. It says what Auth
 must do and what must hold. It names no depot, no table and no topology: the
 plan does.
@@ -31,7 +31,7 @@ stay as they are built.
 
 **28 November 2026.** Sid said yes to three changes of what Auth stores, as a
 session put them to him (the review of 26 November, rows F6, F17 and F30:
-`history/proposals/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md`). His
+`archive-2026-12-20:history/proposals/design-pitfalls-review-2026-11-26/DECISIONS-AND-FIXES.md`). His
 yes covers each change; the names and shapes are a session's, and his to
 turn. Each is written below where it belongs, marked "28 November".
 
@@ -57,7 +57,7 @@ to all that i dont explicitly comment below", with no comment on these. So a
 person can have several accounts; an erased or unlinked email is free again;
 an invitation has an end and can be taken back. The third goes with the
 second: otherwise whoever later holds a freed address enters as the person
-who was invited. His decision of 9 October, entry 1 (`src-store/README.md`),
+who was invited. His decision of 9 October, entry 1 (`archive-2026-12-20:src-store/README.md`),
 stands under this: an account "is added, replaced or removed by its link".
 What it takes for an email to be erasable from what Auth keeps was a
 session's to work out, and is in "What can be erased later". Every rule,
@@ -84,11 +84,11 @@ ended. To end such sign-ins in Auth itself is a step for a store that holds
 one, and is not built: nothing is deployed.
 
 **15 December 2026, what held a session with no reason.** Since 2 December
-an act names no session (`src-store/README.md`, Decisions of 2 December 2026,
+an act names no session (`archive-2026-12-20:src-store/README.md`, Decisions of 2 December 2026,
 entry 2), and three things still asked for one: the making act's session,
 which Auth kept for good and nothing read; a session that each page post
 opened; and one that an agent had to be in to send as itself (A9 of
-`src/proposal/OPEN-FOR-SID.md`). A session put to Sid that all three go, so
+`proposal/OPEN-FOR-SID.md`). A session put to Sid that all three go, so
 that only a run needs a session, since its id is the session's. His answer:
 "both A ... a9 -> A". In Auth, `enter` now takes and gives `:making-uuid`,
 the one id, in place of the two of `:making`. The name is a session's. A log
@@ -96,7 +96,7 @@ from before holds events of the older form, which Auth does not take: such
 an Auth is thrown away, and none that is kept exists.
 
 **16 December 2026, one pick in place of two ids** (brief C of run 5,
-`src/proposal/waist1-machine-2026-12-15/run-5/C-callers.md`: "Auth keeps
+`archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-5/C-callers.md`: "Auth keeps
 picks where it kept a lane's and a making act's UUIDs"). The store makes an
 act's id from who, lane and pick, and a lane's id from its maker and the
 pick of its making act (`R4/shapes.md`, line 7): one pick gives both. So
@@ -107,7 +107,7 @@ on 15 December, an Auth with events of the older form is thrown away.
 
 **15 December 2026, what Auth is handed of a human being.** The hash of an
 email was made with no key, so whoever held the log could test an address
-that they guessed (B3a of `src/proposal/OPEN-FOR-SID.md`); and beside it the
+that they guessed (B3a of `proposal/OPEN-FOR-SID.md`); and beside it the
 runtime handed what the provider said, whole, her address, her name and the
 link to her picture among it, at every sign-in, one that was turned away
 too. Nothing read it back, and `unlink` takes it out of the tables and not
@@ -659,7 +659,7 @@ with the session and can be read through `who-is` after the session closes.
 A repeat of `open-session` does not change it. When `:driven-by` is absent
 (or nil), it means not said, and the runtime then keeps that session's
 reads. This addition is a session's default and Sid's to turn; it rests on
-Sid's decision of 12 October, entry 4, in `src-store/README.md` (a model's
+Sid's decision of 12 October, entry 4, in `archive-2026-12-20:src-store/README.md` (a model's
 reads are kept always, a person's until she turns it off) and on entry 8 of
 the runtime's page. The same id under the same sign-in again gives `{:open S}`, the result of
 the first, whatever it changes. It moves the session's time to the `:until`
@@ -953,8 +953,9 @@ Judge each of these against many writers, many readers and years of data.
   ended actor live again. That is said of an end that someone wrote, and
   there is no other: a time that passed is no end.
 - **Who appends.** Rama asks no name. Only programs on machines that Sid
-  runs may reach Rama's ports (`src-store/README.md`, 11 and 12 October,
-  entry 4), and the runtime is the one program that is meant to append here.
+  runs may reach Rama's ports (`src-store/MODEL.md`, "What the store does not
+  check"; `git show archive-2026-12-20:src-store/README.md`, 11–12 October
+  entry 4), and the runtime is the one program meant to append here.
 
 ## Not in this build
 
@@ -964,12 +965,43 @@ answers that invites keep. The migration of the depots that clears what an
 unlinked account's events hold. A block on a person. Counts for pacing. A person's name, which is a
 fact in the store. Permissions, which are the store's.
 
-## Where it goes
+## Implementation boundaries and state
 
-- Source: `src-auth/softland/auth/`, with the module in `module.clj` and the
-  client in `client.clj`. Checks: `test-auth/softland/auth/`.
-- The explanations follow the store's rules (`src-store/CLAUDE.md`): a
-  README for each folder, a docstring for each namespace and each function,
-  and checks that say what they check in one sentence each, in the form of
-  `test-server/softland/server/proof.clj`.
-- The artifacts of the skill's phases stay in this folder.
+- **Contract edge (`softland.auth.client` + `fit.clj`):** External callers
+  depend only on `softland.auth.client` (22 public functions) and, at cluster
+  launch, `softland.auth.module/Auth`. No public function throws; malformed
+  inputs fail in `fit.clj` with `{:could-not :read-the-event}` before touching
+  Rama. Any record reaching a depot without `client.clj` is validated against
+  the same form in `schema.clj` at topology entry and refused without stalling
+  its partition.
+- **No wall clock or globals inside `Auth`:** Every timestamp comes from the
+  caller's `:at` (or stored `:until` / `:ends`). Zero `TaskGlobal`s, zero
+  global depots or PStates, and zero cross-module dependencies.
+- **Durable state vs. client memory:** `module.clj` owns 4 partitioned depots
+  (`*root-events`, `*asks`, `*invites`, `*enters`) and 7 partitioned PStates
+  (`$$root-data`, `$$live` with `pstate.proxy.limit = 20000` nested by root so
+  each watcher proxies one root's submap alone, `$$accounts`, `$$claims`,
+  `$$invite-ops`, `$$asks`, `$$enter-ops`) in stream topology `"auth"`. Each
+  `Client` borrows foreign handles (caller owns cluster lifecycle) and keeps
+  only process-local shared `foreign-proxy` projections and `"ping-task"`
+  keepalives.
+
+## Verification and what no check reaches
+
+Checks live in `test-auth/softland/auth/`, paired with spec-ambiguity rulings
+in `test-auth/softland/auth/QUESTIONS.md` (cited by `reference.clj` and
+`reference_proof.clj`; update all three together when turning a question):
+
+```sh
+clojure -M:auth -m softland.auth.reference-proof
+flock /mnt/data/projects/Softland/target/cluster.lock clojure -M:auth -m softland.auth.module-check
+```
+
+What no automated check reaches:
+
+- Multi-machine network/worker latency (retry and watch waits are single-host defaults).
+- A link's stored `:says` field through the public contract alone (no contract
+  read returns `:says`; `module_harness.clj` checks it directly on module tables).
+- Simultaneous non-turn-taking calls in `module_check.clj` (concurrent races run
+  in `reference_proof.clj` and `module_harness.clj`).
+- Operator depot migration to scrub unlinked-account history (not built).

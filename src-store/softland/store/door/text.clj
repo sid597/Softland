@@ -122,7 +122,7 @@
 (defn- double-text
   "The JDK's `Double/toString`, which since JDK 19 is the shortest text
   that reads back as the same double: the store requires JDK 21 or later
-  (`src-store/README.md`), this namespace does not load where 2e23 is
+  (`src-store/MODEL.md`), this namespace does not load where 2e23 is
   written otherwise (`check-double-text!`), and the door's proof pins the
   texts of fifteen doubles, 2e23 among them. Zero of either sign is `0.0`."
   [x]
@@ -146,7 +146,7 @@
     (when-not (= "2.0E23" written)
       (throw (ex-info (str "This JVM writes the double 2e23 as " written ", not 2.0E23: the store's one text of "
                            "a double is the JVM's Double/toString as JDK 19 and later write it, and the store "
-                           "requires JDK 21 or later (src-store/README.md).")
+                           "requires JDK 21 or later (src-store/MODEL.md).")
                       {:written written :java-version (System/getProperty "java.version")})))))
 
 (check-double-text! (fn [d] (Double/toString (double d))))

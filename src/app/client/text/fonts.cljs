@@ -5,9 +5,7 @@
    manifest/config/assets, including a synchronous layout provider and
    optional complete Slug metadata/curve/band bundle. No persistent state in
    this file. It delegates provider loading to the shaper and joins
-   independent asset requests.
-
-   Folder map: README.md."
+   independent asset requests."
   (:require [app.client.text.shaper :as text-shaper]))
 
 (def ^:private base-path "/fonts/")

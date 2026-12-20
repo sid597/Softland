@@ -6,9 +6,7 @@
    dispatches among predicates, sets, nested maps, vectors, and maps of
    entries; then checks whole-form invariants. There is no retained state.
    Family schemas supply vocabulary; this file supplies validation
-   mechanics.
-
-   Folder map: README.md."
+   mechanics."
   (:refer-clojure :exclude [check]))
 
 (defn finite-number?

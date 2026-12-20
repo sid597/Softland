@@ -7,9 +7,7 @@
    free/pending index sets, and references to physical leases. It does not
    allocate textures. Closed indexes become reusable after submitted GPU
    work completes; compositor replacement increments an epoch and resets
-   physical associations.
-
-   Folder map: README.md."
+   physical associations."
   (:require [clojure.set :as set]))
 
 (defn create-owner

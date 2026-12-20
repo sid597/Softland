@@ -4,9 +4,7 @@
    Takes a path value, paint declarations, numeric parameters, and explicit
    geometry view inputs. Gives regions and CPU answers. Holds no state and
    executes no source recipe. Caller-side recipes live in construction.cljc.
-   Evidence: component_test.clj, frame_test.clj and construction_test.clj.
-
-   Folder map: README.md."
+   Evidence: component_test.clj, frame_test.clj and construction_test.clj."
   (:require [app.client.engine.schema :as schema]
             [app.client.path.pack :as pack]
             [app.client.path.width :as width]

@@ -1,3 +1,0 @@
-      4 java.lang.OutOfMemoryError: Cannot reserve 1048576 bytes of direct buffer memory (allocated: 524182791, limit: 524288000)
-      4 java.lang.OutOfMemoryError: Cannot reserve 1048576 bytes of direct buffer memory (allocated: 523658503, limit: 524288000)
-      2 java.lang.OutOfMemoryError: Cannot reserve 1048576 bytes of direct buffer memory (allocated: 523393287, limit: 524288000)

@@ -7,9 +7,7 @@
    state. It calls the existing text/path computations; it does not resolve
    external content addresses or allocate GPU resources. placement-zoom is
    fixed at 1: placed ink is packed for one local unit per device pixel and
-   the projection reads it at whatever scale it lands.
-
-   Folder map: README.md."
+   the projection reads it at whatever scale it lands."
   (:require [app.client.path.component :as path-component]
             [app.client.path.pack :as path-pack]
             [app.client.region3d.scene :as region3d-scene]

@@ -1,8 +1,0 @@
-$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/hand.sh node-2 softland.store.node-hand hold
-== hold  at 09:28:22.430
-   the base's depot makes 892 base points; acts of lanes that name a later one: 0 
-   32 tasks; 15232 things in the lanes' depot, 469 to 482 on a task; 128 lanes; 1675 things in the base's
-   verdicts in the lanes: {:taken 4405, :live 5168, :limit 2775, :backed 452}
-   rows read: {:lanes {:ids 12800, :line 12800, :things 12800, :entries 7866, :runs 3275, :index 19711}, :base {:ids 1675, :line 1675, :things 1675, :entries 2607, :runs 1676, :index 0}} in 532 ms; the pure step took 4894 ms
-HELD softland.store.module/Store - every table on every task against the pure step over the two depots: no difference
-== exit 0, 14 s, after 0 s for the lock, 09:28:31 UTC

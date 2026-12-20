@@ -1,6 +1,6 @@
 # Questions of Auth's spec
 
-[Parent: Auth checks](README.md) · [The spec](../../../src-auth/SPEC.md)
+[Auth's spec](../../../src-auth/SPEC.md)
 
 The places where the spec does not say what happens, or says two things, as the
 reference (`reference.clj`) met them, against the spec as of commit `37bc0e01`.

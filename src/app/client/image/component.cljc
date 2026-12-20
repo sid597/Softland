@@ -4,9 +4,7 @@
    This file accepts source/component maps, rectangles, atlas values and
    stamped image items. It returns validated maps, source registries,
    crop/UV geometry, atlas plans, 13-word instance values and adjacent
-   binding runs. It owns no mutable state or GPU handles.
-
-   Folder map: README.md."
+   binding runs. It owns no mutable state or GPU handles."
   (:require [app.client.engine.color :as color]
             [app.client.engine.schema :as schema]))
 

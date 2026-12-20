@@ -13,9 +13,7 @@
    A target is one texture; a region lease bundles color, depth, resolve and
    optional shadow targets. leases.cljs owns logical region associations;
    this file owns physical allocation and destruction. GPU texture readback
-   is driven by the harness.
-
-   Folder map: README.md."
+   is driven by the harness."
   (:require [app.client.engine.color :as color]
             [app.client.engine.limits :as limits]
             [app.client.engine.rungs :as region-rungs]

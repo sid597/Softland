@@ -8,9 +8,7 @@
       observable state.
 
       The browser render-verifier build enters here. Results retain separate
-      subordinate checks rather than one universal pass assertion.
-
-      Folder map: README.md."
+      subordinate checks rather than one universal pass assertion."
      (:require [app.client.engine.device :as device]
                [app.client.engine.limits :as limits]
                [app.client.text.fonts :as fonts]

@@ -1,7 +1,0 @@
-$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/hand.sh node-red softland.store.node-hand acts a 4000
-== acts a 4000 at 10:06:40.369
-   4788 acts acked from 10:06:43.771 to 10:07:06.420 = 211 a second
-   base : 692 acts; one waited 20 ms at the median, 335 ms for 99 in 100, 361 ms at most; no append acked for 362 ms at most, from 10:06:45.867 to 10:06:46.229
-   lanes : 4096 acts; one waited 26 ms at the median, 364 ms for 99 in 100, 429 ms at most; no append acked for 330 ms at most, from 10:06:50.702 to 10:06:51.032
-   every lane's last act and the base's last were answered 959 ms after the last append
-== exit 0, 32 s, after 0 s for the lock, 10:07:07 UTC

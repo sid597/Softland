@@ -12,9 +12,7 @@
    width expression per sample (data, run by path/width through engine/executor), tapers, a
    fit at tolerance τ (decimation), then the interpolating spline through the
    knots, or a polyline when asked. Samples are the event truth; the path is
-   derived from them at a declared tolerance.
-
-   Folder map: README.md."
+   derived from them at a declared tolerance."
   (:require [app.client.path.width :as width]
             [app.client.engine.schema :as schema]
             [app.client.path.value :as v]))

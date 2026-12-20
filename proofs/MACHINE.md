@@ -8,12 +8,12 @@ Nothing on this page is Sid's decision. `LAWS.md` stays the authority. Where
 the machine rests on something that is not decided, the line carries a mark
 and the matter is in one of three places:
 
-- **(P15), (P16), (L20) to (L26)**: a question of [PASS-3.md](PASS-3.md),
+- **(P15), (P16), (L20) to (L26)**: a question of [PASS-3.md](archive-2026-12-20:history/proofs-2026-12/PASS-3.md),
   "After the third pass". None is answered.
 - **(section L)**: a line that `LAWS.md` lists as open.
 - **(step 0: law n)**: a law that the check of the laws against Sid's words
   failed
-  ([check-laws-v3.md](../src/proposal/waist1-machine-2026-12-15/run-2/check-laws-v3.md)).
+  ([check-laws-v3.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-2/check-laws-v3.md)).
   The machine follows the law as written.
 
 **How it was made.** Four blind math papers on `LAWS.md`; five syntheses of
@@ -26,12 +26,12 @@ one in this session's own fix.
 **Changed 15 December 2026 by the session that built the Lean core.**
 `proofs/Machine/` holds §3 to §9 as computable Lean, the statements of §16,
 and a test pair for each, checked by evaluation.
-[The report](../src/proposal/waist1-machine-2026-12-15/core-report.md) lists
+[The report](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/core-report.md) lists
 each place where the page was changed to follow a definition.
 
 **Proved later the same day, by another session:** 57 statements, against the
 laws as they stood before the third pass
-([its report](../src/proposal/waist1-machine-2026-12-15/proofs-report.md)).
+([its report](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/proofs-report.md)).
 Three places where the core broke a clear law were mended the same day: §11
 has a column for where a kind sits.
 
@@ -59,11 +59,11 @@ was: it is the record of those laws and of their checked clashes (§16, items
 - §13 is law 58's four assumptions;
 - the last section, "In symbols", is new.
 
-[The report of this change](../src/proposal/waist1-machine-2026-12-15/run-2/mend-core-report.md)
+[The report of this change](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-2/mend-core-report.md)
 says what was done for each item, what the machine could not follow, and
 which questions it found. **Nothing of the third pass is proved.** The
 statements were restated where the laws asked
-([statements.md](../src/proposal/waist1-machine-2026-12-15/statements.md)),
+([statements.md](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/statements.md)),
 each has a test pair that runs, and the proofs have to be found again.
 
 **Brought in line with the core's edition 2, 15 December 2026 (run 3, frozen
@@ -71,7 +71,7 @@ at `d7a609cc`).** The core was mended for the fourth pass of `LAWS.md` (laws
 59 and 60 among it). The new behaviour sits behind six table flags, on in
 `Table.v3` and off in `Table.page`, and in new fields of the owner state.
 Only the passages that edition 2 made wrong were changed;
-[the mend report](../src/proposal/waist1-machine-2026-12-15/run-3/mend-report.md)
+[the mend report](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-3/mend-report.md)
 goes law by law. In one line each:
 
 - a picked act id holds the lane (law 54);
@@ -100,8 +100,8 @@ pass.
 
 **Brought in line with the core's edition 3, 15 December 2026 (run 4, frozen
 at `af839ec6`).** The causes of
-[the cause map](../src/proposal/waist1-machine-2026-12-15/run-4/cause-map.md)
-were mended; [the mend report](../src/proposal/waist1-machine-2026-12-15/run-4/mend-report.md)
+[the cause map](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-4/cause-map.md)
+were mended; [the mend report](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-4/mend-report.md)
 goes cause by cause. Only the passages that edition 3 made wrong were changed.
 In one line each:
 
@@ -141,9 +141,9 @@ Nothing of edition 3 is proved; the judge's build and the guards of
 
 **Brought in line with the core's edition 4, 16 December 2026 (run 5, frozen
 at `28c5f962`).** The fifteen causes of
-[the cause map](../src/proposal/waist1-machine-2026-12-15/run-5/cause-map.md)
+[the cause map](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-5/cause-map.md)
 and the readers' sixteen checked breaks were mended;
-[the mend report](../src/proposal/waist1-machine-2026-12-15/run-5/mend-report.md)
+[the mend report](archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-5/mend-report.md)
 goes cause by cause. Only the passages that edition 4 made wrong were changed.
 In one line each:
 

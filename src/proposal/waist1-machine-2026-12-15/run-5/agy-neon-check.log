@@ -1,8 +1,0 @@
-Done. Report written to [check-neon-4.md](file:///mnt/data/projects/Softland/src/proposal/waist1-machine-2026-12-15/run-5/check-neon-4.md) (no other repository file changed; scratch files under `proofs/.lake/scratch/neon-4/`).
-
-- **Statements read:** 54 `Prop` statements (59 names on [neon-4-list.md](file:///mnt/data/projects/Softland/src/proposal/waist1-machine-2026-12-15/run-5/neon-4-list.md), including 5 helper definitions).
-- **The statement is weak:** **22** of 54 (**22 checked in Lean**, 0 worked by hand; 17 of the 22 were already proved in stage 3, including `D_Owners.aVoiceIsUsedUpByTheActItLetsThrough`, which is provably vacuous at the base for every `.policy`/`.person p` act).
-- **The core is wrong (unsettled):** **2** of 54 (**2 checked in Lean**, 0 worked by hand) — `U_NonInterference.nonInterference` and `U_NonInterference.nonInterferenceForNamesNotHidden`, broken by **2 new unsettled core bugs** (`countFor`/`liveRows` leaking hidden `:replaces` writes to a blind writer, and `actRoot` reading `(stood a started).head?` across unrelated parts to hijack/drain another party's limit), both with all reads identical and independent of the settled D6 `rightsSeenBy` bug.
-- **Settled (not counted):** **5** statements (`E_Permissions.aPermissionIsEndedByOneOfFour`, `E_Permissions.aPermissionIsSeenByTheSameFour`, `E_Permissions.whoMaySee`, `F_Identity.theDeployIsTakenOnlyFromTheFirstOwnerBeforeAWay`, `J.aRaisedCeilingChangesNoVerdictUnderTheOld`), plus the settled D6 `rightsSeenBy` cause on U and settled map/section-L notes on H/I.
-- **Holds:** **25** of 54 (worked by hand).
-- **What stopped me:** Nothing.

@@ -4,9 +4,7 @@
    Input: desired region size, held lease, reserved/cap bytes, and injected
    quantization/pricing functions. Output: admission result with selected
    size, divisor, and accounting. No GPU work or retained state. It tries
-   divisors [1 2 4 8] in order. This file chooses; the compositor allocates.
-
-   Folder map: README.md.")
+   divisors [1 2 4 8] in order. This file chooses; the compositor allocates.")
 
 (def admission-divisors [1 2 4 8])
 

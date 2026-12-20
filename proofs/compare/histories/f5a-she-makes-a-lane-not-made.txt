@@ -1,4 +1,0 @@
-# Run 1, page 6, with f5b. In the empty history, the lane u101 is not made,
-# and her making act is accepted.
-start birth
-x10 person.1 u101 - | u101 depot streaming | u6 permission P(h=person.1,a=all,c=dg:u101,by=person.1)

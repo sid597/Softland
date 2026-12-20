@@ -1,3 +1,0 @@
-$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/box.sh on node-live env STORE_NODE_STOP_WAIT_SECS=180 bin/store-node /mnt/data/projects/research/softland/deploy-rehearsal/node-live stop
-no CLUSTER-SHUTDOWN-COMPLETE in 180 s. Nothing was killed: see /mnt/data/projects/research/softland/deploy-rehearsal/node-live/release/logs/conductor.log
-== exit 1, 183 s, after 0 s for the lock, 09:52:56 UTC

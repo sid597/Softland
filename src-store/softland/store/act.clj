@@ -94,7 +94,7 @@
   "The name, and the namespace, of a keyword whose printed form reads back as
   the same keyword: letters, digits and a few signs. It takes no mark, so a
   keyword in a script that is written with marks, as Devanagari is, does not
-  pass, though EDN's reader reads it back (src-store/README.md, 7 December
+  pass, though EDN's reader reads it back (archive-2026-12-20:src-store/README.md, 7 December
   2026, entry 2)."
   #"[\p{L}*+!_?$%&=<>.\-][\p{L}\p{N}*+!_?$%&=<>.\-'#]*")
 
@@ -167,7 +167,7 @@
   cut a range of keys by Java's order of Strings, which compares UTF-16
   units, and the two orders differ only where a text holds such a unit.
   So every id can be an end of a range, as it can be written and read
-  (src-store/README.md, 7 December 2026). A keyword in a value is held to
+  (archive-2026-12-20:src-store/README.md, 7 December 2026). A keyword in a value is held to
   `readable-keyword?` alone: no key is made of a value."
   [x]
   (boolean (and (readable-keyword? x)

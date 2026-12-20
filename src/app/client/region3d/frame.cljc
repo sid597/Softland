@@ -2,9 +2,7 @@
   "Gate entry to region preparation.
 
    Input: region draw rows and engine/session stamps. Output: pure keys. No
-   retained state.
-
-   Folder map: README.md.")
+   retained state.")
 
 (defn region-key
   "Draw item, zoom, DPR, session revision →

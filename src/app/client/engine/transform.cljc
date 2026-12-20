@@ -6,9 +6,7 @@
    registry owns group identities and stable compact GPU indexes; this
    namespace does not retain it globally. It normalizes convenience
    transforms to six-number affines, composes parent chains, and uses the
-   same affine representation for projections and upload.
-
-   Folder map: README.md."
+   same affine representation for projections and upload."
   (:require [app.client.engine.schema :as schema]))
 
 ;; Semantic group IDs and compact GPU buffer indexes are distinct domains.

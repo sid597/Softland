@@ -1,4 +1,0 @@
-item 5: the cell's text
-  the fixture keeps         dcbee26a0ddb23dcf30dd15fb9991bf04d43ba6be11aff8235d50e613c1d2362
-  as built now              c277a34b768ccae564a852a02271ebec924d25c40a21ad816d52526ff399f917
-  with the old cell's text  dcbee26a0ddb23dcf30dd15fb9991bf04d43ba6be11aff8235d50e613c1d2362 = the pin: nothing but the cell's text moved it

@@ -6,9 +6,7 @@
    Output: plane-backed results, rich views, selected glyph indexes, packing
    callbacks and comparisons. Arrays are reachable from the returned result
    and its lines; this namespace exposes access operations rather than
-   requiring renderer code to know column addresses.
-
-   Folder map: README.md."
+   requiring renderer code to know column addresses."
   )
 
 ;; Positioned geometry uses float32 columns. Glyph IDs occupy 30 bits with

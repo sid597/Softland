@@ -20,7 +20,7 @@ import Machine.Laws.U_NonInterference
 of a law that `Machine/Statements.lean` did not state, and that can be said of
 the machine of `Machine/Core.lean`, is a named `Prop` here. None is proved
 here. `Machine/LawsPairs.lean` holds a test pair for each;
-`src/proposal/waist1-machine-2026-12-15/run-2/gate-1-report.md` has a row for
+`archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-2/gate-1-report.md` has a row for
 every law, with the old statements beside the new.
 
 Every line is a session's. `proofs/LAWS.md` is the authority.

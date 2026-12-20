@@ -11,9 +11,7 @@
 
    Preparation compares scene, view, background and placements. Dirty roles
    encode to offscreen leases; clean content is retained. Composition
-   selects content, reduced-resolution marking or rejection fill.
-
-   Folder map: README.md."
+   selects content, reduced-resolution marking or rejection fill."
   (:require [app.client.region3d.frame :as frame]
             [app.client.region3d.component :as component]
             [app.client.region3d.on-plane :as on-plane]

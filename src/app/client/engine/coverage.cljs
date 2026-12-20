@@ -15,9 +15,7 @@
    offline-built font atlas; paths pack into this atlas at edit time. Both
    address bands the same way: a header per band at the region's base, then
    lists of the curves' texel coordinates, wrapping at a power-of-two width
-   the caller names. Even-odd is the parity of the same crossings.
-
-   Folder map: README.md.")
+   the caller names. Even-odd is the parity of the same crossings.")
 
 ;; ---- the program ----
 

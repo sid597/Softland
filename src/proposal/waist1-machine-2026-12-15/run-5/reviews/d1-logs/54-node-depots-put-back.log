@@ -1,3 +1,0 @@
-$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/hand.sh node-depots softland.store.depots-copy put-back /mnt/data/projects/research/softland/deploy-rehearsal/node-depots/copied-back
-put-back 9182 things of *microbatch-depot, 86752 things of *streaming-depot in 229574 ms
-== exit 0, 235 s, after 0 s for the lock, 09:57:45 UTC

@@ -10,9 +10,7 @@
 
       The frame sequence is prepare desired regions, reconcile leases,
       encode shadow/interior passes, composite into linear scene color,
-      present, submit and read back.
-
-      Folder map: README.md."
+      present, submit and read back."
      (:require [app.client.engine.color :as scene-color]
                [app.client.engine.compositor :as compositor-gpu]
                [app.client.engine.device :as device]

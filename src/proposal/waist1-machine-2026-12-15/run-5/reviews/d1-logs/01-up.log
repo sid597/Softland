@@ -1,3 +1,0 @@
-$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/box.sh on node-1 bin/store-node /mnt/data/projects/research/softland/deploy-rehearsal/node-1 up
-09:10:34 the node is up: /mnt/data/projects/research/softland/deploy-rehearsal/node-1
-== exit 0, 18 s, after 116 s for the lock, 09:10:36 UTC

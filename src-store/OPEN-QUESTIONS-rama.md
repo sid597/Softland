@@ -3,23 +3,23 @@
 Things that the store rests on and does not know: how Rama behaves in fourteen places. They are kept
 here as the store's own open questions; nothing was sent to Rama's team (Sid, 12 October 2026). This
 is not the queue of what Sid has not decided. That queue is
-`history/proposals/backend-on-rama-2026-10-02/decisions/OPEN-QUESTIONS.md`, and its answers are in the
-decisions of the [source entry](README.md).
+`archive-2026-12-20:history/proposals/backend-on-rama-2026-10-02/decisions/OPEN-QUESTIONS.md`, and its answers are in the
+decisions of the [source entry](archive-2026-12-20:src-store/README.md).
 
 Each entry says what is still open, what Rama's public sources already say, what the store's runs
 saw, and what the store does meanwhile and where. When a question closes, its answer goes into the
 docstring or the decision that it changes, and the entry leaves this page.
 
 The store rests on three of the first ten no more, since the build of 13 and 14 October 2026 that
-followed Sid's decisions of 13 October (the [source entry](README.md), "Decisions of 13 October
+followed Sid's decisions of 13 October (the [source entry](archive-2026-12-20:src-store/README.md), "Decisions of 13 October
 2026 — the store comes out the same when it is run again"): questions 3, 8 and 9. None of the
 three is answered. Each keeps its text, as the record of what was asked, under one line at its head
 that says why the store no longer rests on it. Questions 11 to 14 are of that build.
 
 **What the store saw.** Every run was on Rama 1.6.0, on the in-process cluster, on one machine;
 nothing here was seen on a real cluster. The working of questions 1 to 10 is in
-`history/proposals/backend-on-rama-2026-10-02/reads/`, written `reads/` below. The working of questions
-11 to 14 is in `history/proposals/backend-on-rama-2026-10-02/run-again/`, written `run-again/` below;
+`archive-2026-12-20:history/proposals/backend-on-rama-2026-10-02/reads/`, written `reads/` below. The working of questions
+11 to 14 is in `archive-2026-12-20:history/proposals/backend-on-rama-2026-10-02/run-again/`, written `run-again/` below;
 its probes ran stand-in gates on modules of their own, and an entry that names a run on the
 store's own module says so. Never open a file under a `runs/` folder whose name begins `raw-`.
 
@@ -192,7 +192,7 @@ probe and its output are in `/mnt/data/projects/research/softland/pushes-2026-12
 **Meanwhile.** The read path holds 18,000 on one table, counting every routing id of the table as on
 one task, and turns a read away itself, at once (`:max-pushes-on-one-table` in
 [read_path/query.clj](softland/store/read_path/query.clj); the read path's
-[page](softland/store/read_path/README.md), "The read path bounds its own pushes"). The 20,000 and
+[page](MODEL.md), "The read path bounds its own pushes"). The 20,000 and
 the 18,000 are the numbers of the build of 8 December 2026, which followed Sid's answers of that
 day. So no task can be asked by one process for more than 18,000 on one table, whatever the routing
 ids; and one process holds 18,000 on one table in all, whatever the number of tasks. A second
@@ -225,7 +225,7 @@ ruling 88).
 [act.clj](softland/store/act.clj)), so no key that a gate makes holds one, and every id can be an
 end of a range. The readers' guards stay: those that test a run's ends cannot fire while ids hold
 that bound, and a lookup can still meet a key of another hand (the docstrings of
-`first-read-holds?`, `keys-of-run` and `row-in` in [sources.clj](softland/store/read_path/sources.clj),
+`first-read-holds?`, `keys-of-run` and `row-in` in `sources.clj` (pre-15-Dec read path),
 and `before?` in [rows.clj](softland/store/record/rows.clj)). The question stays open; it matters
 again if a key comes to hold a text that is no id.
 
@@ -282,7 +282,7 @@ and never asks for a whole table or a whole collection.
 **14 October 2026: the store no longer rests on this, because no topology of the store appends to
 a depot.** The depot of batch clocks, its topology and the throw `clock-must-be-kept` are out of the
 store: the door writes the time on the act, and no gate reads a clock (the
-[source entry](README.md), decisions of 13 October 2026, entries 1 and 5; `run-again/PART-B.md`,
+[source entry](archive-2026-12-20:src-store/README.md), decisions of 13 October 2026, entries 1 and 5; `run-again/PART-B.md`,
 sections 1 and 4). The file that "Meanwhile" names is written again and holds no such step.
 
 **Rama's sources.** What `:ack` waits for: all colocated stream topologies "to process the data,
@@ -315,7 +315,7 @@ attempt waited until Rama's phase timeout, about 30 s. More than one copy was no
 **14 October 2026: the store no longer rests on this, because it keeps no row by the id of a
 batch.** The table `batch-clock` is out of the store, and nothing of a batch is in a decision: not
 its id, not its size, not where it is cut (the docstring of
-[microbatch_gate.clj](softland/store/module/microbatch_gate.clj); the [source entry](README.md),
+[microbatch_gate.clj](softland/store/module/microbatch_gate.clj); the [source entry](archive-2026-12-20:src-store/README.md),
 decisions of 13 October 2026, entry 5).
 
 **Answered for an attempt and a restart.** "The microbatch ID is a 64 bit value that increments by
@@ -407,8 +407,8 @@ and a second run the other way.
 **Meanwhile.** An event of the streaming gate holds no partitioner, no append and no wait, and its
 source retries all after: [streaming_gate.clj](softland/store/module/streaming_gate.clj). The
 module leaves `topology.stream.max.executing.per.task` at Rama's default; Sid is against that
-setting (the [source entry](README.md), decisions of 13 October 2026, entry 7). What the store says
-of this case is on the [store's page](softland/store/README.md), under the order of a lane's acts
+setting (the [source entry](archive-2026-12-20:src-store/README.md), decisions of 13 October 2026, entry 7). What the store says
+of this case is on the [store's page](MODEL.md), under the order of a lane's acts
 after a failure. It is row V47 of the queue.
 
 ## 12. The order in which a microbatch runs the records of one partition

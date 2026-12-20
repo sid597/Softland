@@ -9,9 +9,7 @@
 
    Full derivation builds transforms, instances, world triangles and a BVH.
    Transform-only changes update dependents and refit retained topology;
-   static component changes rebuild it.
-
-   Folder map: README.md."
+   static component changes rebuild it."
   (:require [clojure.set :as set]
             [app.client.region3d.component :as component]))
 

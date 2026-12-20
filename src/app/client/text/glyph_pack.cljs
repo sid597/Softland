@@ -5,9 +5,7 @@
    transforms and Slug glyph metadata. Output: instance counts and writes
    into caller-owned float/uint views. A WeakMap holds one derived lookup
    table per glyph-list object. It does not shape text or create GPU
-   buffers.
-
-   Folder map: README.md."
+   buffers."
   (:require [app.client.engine.transform :as transform]
             [app.client.text.layout :as tl]))
 

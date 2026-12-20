@@ -6,9 +6,7 @@
    straight-sRGB schema, and two immutable mode descriptions. The legacy
    direct mode is selected for nil/false; linear premultiplied mode is
    explicitly selected with a truthy argument. Declaring both modes here is
-   different from activating either in a renderer.
-
-   Folder map: README.md."
+   different from activating either in a renderer."
   (:require [app.client.engine.schema :as schema]))
 
 (defn- pow

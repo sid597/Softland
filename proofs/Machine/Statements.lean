@@ -15,7 +15,7 @@ same history on `Table.v3` beside each. Item 10 is what the third pass adds.
 
 **Changed 15 December 2026 for the third pass.** Each of the 57 statements was
 held against `Table.v3`. Above a statement that changed: **Restated**, with
-what changed. `src/proposal/waist1-machine-2026-12-15/statements.md` has a row
+what changed. `archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/statements.md` has a row
 for each, the one that was retired among them.
 
 **Pending** marks a statement that rests on a matter that is not decided, and

@@ -13,9 +13,7 @@
    and the ribbon, retain the policy tracer. Both sample the radius while
    flattening; dash walks those points by arc length. The local tolerance
    is an approximation request, not a device-wide error guarantee.
-   Evidence: test/app/client/path/nib_test.clj and stroke_test.clj.
-
-   Folder map: README.md."
+   Evidence: test/app/client/path/nib_test.clj and stroke_test.clj."
   (:require [app.client.path.nib :as nib]
             [app.client.path.value :as v]))
 

@@ -1,5 +1,5 @@
 (ns softland.compare.conform.main
-  "The harness of brief G of run 2 (`src/proposal/waist1-machine-2026-12-15/run-2/builds/G.md`):
+  "The harness of brief G of run 2 (`archive-2026-12-20:src/proposal/waist1-machine-2026-12-15/run-2/builds/G.md`):
   the store's builds B to F, copied from their branches, held against the
   machine of `proofs/Machine/Core.lean` on `Table.v3`, in three levels.
 

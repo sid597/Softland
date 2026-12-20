@@ -10,9 +10,7 @@
 
    Shapes source lines, chooses cluster-safe wraps, reshapes final segments
    and fills retained planes. Wrapping preserves source ownership for
-   consumed but unpainted whitespace.
-
-   Folder map: README.md."
+   consumed but unpainted whitespace."
   (:require [clojure.string :as str]
             [app.client.text.layout-planes :as planes]
             [app.client.text.shaped-line :as sl]

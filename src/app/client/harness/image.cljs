@@ -4,9 +4,7 @@
       Input: eight static image sources, device/shared resources and image
       components. Output: 22 image records, 14 geometry-parity rows,
       color/ICC checks, dirty-upload results and residency/rebuild evidence.
-      It creates both candidate linear-color and legacy systems.
-
-      Folder map: README.md."
+      It creates both candidate linear-color and legacy systems."
      (:require [app.client.engine.color :as scene-color]
                [app.client.engine.device :as device]
                [app.client.engine.transform :as transform]

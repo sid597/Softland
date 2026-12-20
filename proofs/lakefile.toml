@@ -1,23 +1,12 @@
 name = "softland"
 version = "0.1.0"
-defaultTargets = ["Softland"]
-
-[[lean_lib]]
-name = "Softland"
+defaultTargets = ["Machine", "machine"]
 
 [[lean_lib]]
 name = "Machine"
 
 [[lean_lib]]
 name = "Fusion"
-
-[[lean_exe]]
-name = "m0"
-root = "Softland.M0.Main"
-
-[[lean_exe]]
-name = "m1"
-root = "Softland.M1.Main"
 
 [[lean_lib]]
 name = "Conform"

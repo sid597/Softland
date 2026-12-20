@@ -6,9 +6,7 @@
    define version 2; object kinds mesh/light/empty/text/ink; six primitive
    kinds; perspective/orthographic lenses; directional/point/spot lights;
    source references and provenance. :empty is a legal transform-bearing
-   object kind in this source.
-
-   Folder map: README.md."
+   object kind in this source."
   (:require [app.client.engine.color :as color]
             [app.client.engine.schema :as schema]))
 

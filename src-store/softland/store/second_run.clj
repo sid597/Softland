@@ -1,6 +1,6 @@
 (ns softland.store.second-run
   "The Rama module `SecondRun`: the two gates once more over the depots of a
-  `Store` that runs, with tables of their own (law 4; `module/README.md`,
+  `Store` that runs, with tables of their own (law 4; `src-store/MODEL.md`,
   \"Starting a second run\"). It requires Rama. Launch it with the store's
   number of tasks. It writes nothing into the store, and while it runs Rama
   refuses to destroy `Store`."

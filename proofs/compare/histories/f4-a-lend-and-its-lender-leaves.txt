@@ -1,9 +1,0 @@
-# Run 1, page 6. She lends her agent seeing in the base from her own
-# permission, then ends her own. The lend has fallen (its lender's permission
-# is ended), and the agent may still end it, as its holder: a "may" that no
-# one lends.
-start birth
-x10 person.1 base u2 | u4 permission P(h=agent.1,a=see,c=dg:base,by=person.1,under=u2,lent=u2)
-x11 person.1 base - | u2 permission -
-x12 agent.1 base u4 | n9 n10 v1
-x13 agent.1 base - | u4 permission -

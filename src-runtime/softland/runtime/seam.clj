@@ -62,7 +62,7 @@
   UUID gives the same id, so a word said twice is one making, and no UUID
   that a system can pick gives the id of a thing that is not its own. The
   op of an invite is fresh at each word, and Auth judges the invite again
-  by what stands. A person's id says nothing (src-store/README.md,
+  by what stands. A person's id says nothing (archive-2026-12-20:src-store/README.md,
   9 October 2026, entry 1), and neither does an id made from it. Auth
   trusts the runtime for that (its spec, \"The client's contract\"): an
   actor's id is the who of its acts, so a system that could choose one

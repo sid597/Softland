@@ -3,11 +3,9 @@
    by, as data.
 
    Input: none. Output: authored records for path/construction, the
-   same ones the bench ran (history/docs/below-the-waist/path-kind/bench-9/, with
+   same ones the bench ran (archive-2026-12-20:history/docs/below-the-waist/path-kind/bench-9/, with
    the measured numbers in its HANDOVER.md). The JVM tests and the browser
-   harness read them from here so a record means one thing in both.
-
-   Folder map: README.md.")
+   harness read them from here so a record means one thing in both.")
 
 (def z-samples
   "The harness's translucent self-crossing Z: four samples with pressure."

@@ -2,7 +2,7 @@
 
 These collections describe dependencies or preserve copies of their source.
 They are reference material, not Softland's design decisions or implementation
-guides. Use [docs/](../docs/README.md) for those project explanations. Each
+guides (see [CLAUDE.md](../CLAUDE.md) for the domain contract pages). Each
 collection keeps its owner's terms, not Softland's licence; see
 [THIRD-PARTY.md](../THIRD-PARTY.md). Check a collection's provenance and
 version before applying it.
@@ -32,7 +32,7 @@ hold the copies.
 
 [deps.edn](../deps.edn) records the project's dependency pins. A local reference's
 presence does not establish that it matches the resolved dependency. Follow the
-[Electric/Missionary guidance](../.agents/skills/electric-docs/SKILL.md) or
+[Electric/Missionary notes](../proposal/lenses/electric-docs.md) or
 [Rama guidance](../.agents/skills/rama/SKILL.md) for source lookup and relevant
 checks. No dependency was upgraded or fetched as part of this reorganization.
 

@@ -4,9 +4,7 @@
    Input: maintained scenes, rays, material/light parameters and sample
    geometry. Output: equivalence predicates, shading values and occlusion
    decisions. No retained state. This reference shares the production
-   scene/vector/color helpers, while evaluating lighting on the CPU.
-
-   Folder map: README.md."
+   scene/vector/color helpers, while evaluating lighting on the CPU."
   (:require [app.client.engine.color :as color]
             [app.client.region3d.scene :as scene]))
 

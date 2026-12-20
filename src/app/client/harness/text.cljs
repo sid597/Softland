@@ -5,9 +5,7 @@
       zoom goldens, decoded-curve parity, fallback-face evidence and
       group/layout checks. Temporary render targets/readback buffers belong
       to individual captures. Renderer systems and their font bindings are
-      retained through the run.
-
-      Folder map: README.md."
+      retained through the run."
      (:require [clojure.string :as str]
                [app.client.engine.device :as device]
                [app.client.engine.transform :as transform]

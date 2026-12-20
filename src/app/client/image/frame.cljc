@@ -2,9 +2,7 @@
   "Key the image frame by content and residency changes.
 
    Input: ordered image items plus residency revision. Output: a pure key.
-   It owns no state.
-
-   Folder map: README.md.")
+   It owns no state.")
 
 (defn frame-key
   "Items and residency revision → ordered component-ID/revision/container

@@ -10,7 +10,7 @@
   order they were appended, on the task where its gate judges them.
 
   Every table is a function of the two depots and the code: a second module
-  over the same depots makes the same tables (law 4; `module/README.md` says
+  over the same depots makes the same tables (law 4; `src-store/MODEL.md` says
   how to start one).
 
   The number of tasks is the launch's to give and stands nowhere here. Rama

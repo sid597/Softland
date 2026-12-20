@@ -1,7 +1,0 @@
-$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/restore.sh copies/frozen node-frozen
-a node at /mnt/data/projects/research/softland/deploy-rehearsal/node-frozen, its data in /mnt/data/projects/research/softland/deploy-rehearsal/node-frozen/data
-copied back in 0 s
-09:46:00 the node is up: /mnt/data/projects/research/softland/deploy-rehearsal/node-frozen
-== answers  at 09:46:06.622
-restored: the store answers 33 s after the copy back began
-== exit 0, 34 s, after 0 s for the lock, 09:46:17 UTC

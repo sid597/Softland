@@ -1,7 +1,0 @@
-$ /mnt/data/projects/Softland-path2-deploy/src/proposal/waist1-machine-2026-12-15/run-5/rehearsal/restore.sh node-2/copies/cold node-cold
-a node at /mnt/data/projects/research/softland/deploy-rehearsal/node-cold, its data in /mnt/data/projects/research/softland/deploy-rehearsal/node-cold/data
-copied back in 0 s
-09:43:58 the node is up: /mnt/data/projects/research/softland/deploy-rehearsal/node-cold
-== answers  at 09:44:04.126
-restored: the store answers 46 s after the copy back began
-== exit 0, 47 s, after 0 s for the lock, 09:44:04 UTC

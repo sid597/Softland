@@ -6,9 +6,7 @@
    compatibility/oracles. No global retained state. Fourteen glyph columns
    and four run columns carry font-unit integers and source/run identities;
    :ink-w = -1 means no ink. The map's columns remain mutable while being
-   built.
-
-   Folder map: README.md.")
+   built.")
 
 ;; ---------------------------------------------------------------------------
 ;; Typed columns, cross-platform. HarfBuzz gives int32 font units; cluster
