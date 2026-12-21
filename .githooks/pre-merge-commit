@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Mechanical floor fence: merging is Sid's alone (CLAUDE.md §2).
+# Mechanical floor fence: merging is Sid's alone (CLAUDE.md).
 # Sid can run: SOFTLAND_SID_MERGE=1 git merge ...
 set -euo pipefail
 
 if [ "${SOFTLAND_SID_MERGE:-0}" != "1" ]; then
-  echo "ERROR (.githooks/pre-merge-commit): merging is Sid's alone (CLAUDE.md §2). Set SOFTLAND_SID_MERGE=1 when merging intentionally." >&2
+  echo "ERROR (.githooks/pre-merge-commit): merging is Sid's alone (CLAUDE.md). Set SOFTLAND_SID_MERGE=1 when merging intentionally." >&2
   exit 1
 fi

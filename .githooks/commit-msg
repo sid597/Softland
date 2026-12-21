@@ -4,6 +4,6 @@ set -euo pipefail
 
 msg_file="$1"
 if grep -iE '^(Co-Authored-By:|Generated with \[?(Claude|Codex|Antigravity)|🤖 Generated)' "$msg_file" >/dev/null; then
-  echo "ERROR (.githooks/commit-msg): commit messages carry no Co-Authored-By or attribution lines (CLAUDE.md §2)." >&2
+  echo "ERROR (.githooks/commit-msg): commit messages carry no Co-Authored-By or attribution lines." >&2
   exit 1
 fi
