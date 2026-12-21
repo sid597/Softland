@@ -61,5 +61,6 @@ List plainly from the target under review:
 - **When settling or presenting a pick:** walk the leading option step-by-step
   through one hostile case (retry, out-of-order push, untrusted party — does it
   fail closed or leak?), and state the exact case where the neighboring option
-  wins. *"Wrong question"*, *"not due yet"*, *"ours, not Sid's"*, and
-  *"inhabitants' choice as data"* are valid outcomes.
+  wins. Never withhold a cleaner boundary in private reasoning as *"too big"* —
+  show it with its concrete cost. *"Wrong question"*, *"not due yet"*,
+  *"ours, not Sid's"*, and *"inhabitants' choice as data"* are valid outcomes.

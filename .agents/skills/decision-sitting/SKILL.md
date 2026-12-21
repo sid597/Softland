@@ -19,7 +19,9 @@ Report the re-sort (which test moved which row) before asking Sid question #1.
 
 Every row lands in one of five buckets:
 - **Forced:** Existing laws or rulings leave one sound answer (cite them; Sid
-  can still override).
+  can still override) — **unless** that governing law line itself fuses `O(1)`
+  floor state with `O(N)` user/agent/lane state or forces `O(tasks)` fan-out,
+  in which case re-bucket to **Wrong premise**.
 - **Theirs (inhabitants' data):** Users/lanes could rightly want different
   answers (`CLAUDE.md`, §2). State the spectrum, default, where it lives, and
   what is unbuilt — do not ask Sid to pick for them.
@@ -66,6 +68,14 @@ Every row lands in one of five buckets:
 - If Sid asks a clarifying question back, a test was missed: re-audit remaining
   rows before continuing. If run across parallel sessions, finish your own sort
   before reading another session's.
+- **No private effort-censoring:** Never silently drop a cleaner architectural
+  option in private reasoning because it looks like *"a bigger design"*; show it
+  in the visible options with its concrete diff/time cost.
+- **Fatigue & opacity brake:** If Sid says he is sleepy/tired, asks to bundle
+  all remaining questions at once, replies `"yes to all"`, or says the options
+  aren't clear yet, **stop or record `[unreviewed default]`** — never stamp
+  `[Sid decided]` or lock a one-way contract/stored shape on a bundled or opaque
+  answer.
 - **Record verbatim:** Keep his exact typed words beside what he was shown. Mark
   forced items and session defaults explicitly — never label session inferences
   as Sid's decision. Show the final answer table before writing the contract.
