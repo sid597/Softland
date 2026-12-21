@@ -13,6 +13,13 @@ description: >-
 
 The design rules in this file and everything under `references/` on Rama's API, costs and failure cases apply to all Rama work here. The phased process described next (one phase per session, a required page per phase) is not the default in Softland; Sid asks for it when he wants it. What we keep from it is the idea under it: a different session checks a module's design, and what counts in that check is a run: a model of a cross-task protocol that runs, a probe on a real cluster, a proof against a reference.
 
+### Cross-entity stream handoffs (`:disallow` internal depots)
+
+When an authoritative decision or entity write lives on partition A and must feed downstream work on partition B (or across modules) with deterministic replay and no polling/parking tables, use Red Planet Labs' 2-stage commit-ordered stream handoff (`twitter-scale-mastodon` `Core.java`):
+- **Event 1 (partition A):** check idempotency and commit authoritative PState truth inline.
+- **Commit-boundary hop:** execute a partitioner hop so Event 1 finishes and its PState writes are durably visible before any downstream reader can observe the published record (an inline un-hopped `depot-partition-append!` survives an Event-1 throw/rollback).
+- **Event 2 (post-hop):** call `depot-partition-append!` into an internal depot declared with `:disallow` (`Depot.disallow()` blocks external client `foreign-append!` only; topology appends and cross-module `mirror-depot` reads work normally). Client `:ack` composes safely across separate stream topologies without deadlocking task threads, and transient intake or PII-lookup depots can be trimmed independently of permanent standing logs.
+
 ## How to Build a Rama Module
 
 Read `references/phases.md` for the overview of the multi-phase process. Each phase has a dedicated doc under `references/phase-N-*.md` with the full instructions for that phase, including which artifact template to copy and what to fill in.

@@ -84,7 +84,7 @@ WRITES:
 
 If the design needs cross-PState atomicity, redesign so all writes share a partitioner — same key value (one task one event) or `(|global)` (all writes on task 0).
 
-Also trace **partial retry across partitioner hops**: if event 1 commits a state/idempotency marker on partition A and hops (`|hash`) to partition B where event 2 fails, a naive retry of the depot record that short-circuits on partition A's marker will skip partition B's write forever, leaving split brain (grant without inbox entry, claim without account). Either collapse into one partition or make hop-1 forward idempotently until hop-2 confirms.
+Also trace **partial retry across partitioner hops**: if event 1 commits a state/idempotency marker on partition A and hops (`|hash`) to partition B where event 2 fails, a naive retry of the depot record that short-circuits on partition A's marker will skip partition B's write forever, leaving split brain (grant without inbox entry, claim without account). Either collapse into one partition or make hop-1 forward idempotently until hop-2 confirms. When Event 1 must publish a decided stream after committing PState truth, commit Event 1's idempotent truth first, execute a partitioner hop so Event 1 commits, and `depot-partition-append!` into a `:disallow` internal depot in Event 2 (`twitter-scale-mastodon` `Core.java` pattern).
 
 ---
 
@@ -300,6 +300,15 @@ Static reading proposes; execution disposes. Before calling a module or review d
 
 ---
 
+### 16. FAN-OUT, SINGLE-TASK SERIALIZATION & WAITING-ROOM SMELLS
+
+Local correctness on 1 user can still cap cluster throughput or partition count:
+- **`O(tasks)` or single-task bottlenecks on `O(N)` churn:** Routing per-person, per-agent, or per-lane writes through one partition (`|global` or a single fixed key) or broadcasting `O(N)` state across all tasks via `|all` microbatch replication (`~20+ ms/task` per round, `O(N × tasks)` storage) is an automatic **FAIL**. Keep `|all` copies strictly `O(1)` in user/agent/lane count (rare cluster-wide floor/verifiers only); shard `O(N)` state by owner/lane key.
+- **Cross-topology waiting rooms & tick pollers:** Coupling a `stream-topology` to an asynchronous `microbatch-topology` via a version stamp, a parked-waiting PState, and a periodic `declare-tick-depot` / `|all` wake loop is an automatic **FAIL** (if a build seems to require one, halt and escalate the broken boundary). Pass cross-entity causal order through a 2-stage `:disallow` internal stream depot instead, or split current-state lookup depots (trimmable) from permanent PII-free standing depots.
+- **Partition explosion & `>2×` direct-RAM bumps:** If module launch or update crashes default direct memory (`500 MB`) at target task count (e.g. `15 tables × 32 tasks = 480 RocksDB partitions`), delete redundant tables/copies before tuning `worker.max.direct.memory.size`.
+
+---
+
 ## Common repairs
 
 ```text
@@ -335,6 +344,12 @@ depot hashed by :request/id before entity permission/state transition
 
 direct executor -> UI stream
   -> executor -> observation depot -> topology -> PState -> UI proxy
+
+cross-entity stream publish or stream waiting on microbatch copy + tick poller
+  -> Event 1 commits idempotent truth -> partitioner hop -> Event 2 depot-partition-append! to :disallow internal depot
+
+per-user / per-agent state copied to all tasks via |all microbatch
+  -> keep |all strictly O(1) cluster floor; shard O(N) records on personal/parent lanes or trimmed-vs-permanent Auth depots
 ```
 
 ---
@@ -361,6 +376,7 @@ RAMA-PITFALLS VERDICT for <design name>
  13. LIFECYCLE & DUPLICATE IDs  : ...
  14. UNTRUSTED OBS & POISON REC : ...
  15. RUNTIME PROBE & TEST BAR   : ...
+ 16. FAN-OUT & WAITING SMELLS   : ...
 
 OVERALL: READY-TO-CODE | NEEDS-REVISION | UNSAFE-AS-DESIGNED
 RESIDUAL RISKS (acknowledged, deferred): <list, each with which slice will close it>

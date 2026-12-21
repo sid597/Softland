@@ -211,4 +211,4 @@ Rama validates mirror dependencies at launch, update, and destroy:
 ## Declaration patterns
 
 - `mirror-depot`, `mirror-pstate`, `mirror-query`: first arg is `setup`
-- Only **public** entities can be mirrored. Private PStates and disallowed depots reject mirrors.
+- Only **public** entities can be mirrored. Private PStates reject mirrors; disallowed depots allow mirrors (`:disallow` blocks external client appends only).

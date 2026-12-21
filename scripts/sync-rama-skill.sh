@@ -7,7 +7,7 @@
 #
 # Layout
 #   .agents/skills/rama/   upstream plugins/rama-skill/skills/rama
-#                          + Softland overlay in SKILL.md & artifact-plan.md
+#                          + Softland overlay in SKILL.md, artifact-plan.md & mirrors.md
 #                          + $rama-pitfalls paragraph in SKILL.md
 #                          + agents/openai.yaml (local metadata)
 #   .claude/skills/rama    symlink -> ../../.agents/skills/rama
@@ -42,6 +42,13 @@ read -r -d '' SECTION <<'EOF' || true
 ## How Softland uses this skill
 
 The design rules in this file and everything under `references/` on Rama's API, costs and failure cases apply to all Rama work here. The phased process described next (one phase per session, a required page per phase) is not the default in Softland; Sid asks for it when he wants it. What we keep from it is the idea under it: a different session checks a module's design, and what counts in that check is a run: a model of a cross-task protocol that runs, a probe on a real cluster, a proof against a reference.
+
+### Cross-entity stream handoffs (`:disallow` internal depots)
+
+When an authoritative decision or entity write lives on partition A and must feed downstream work on partition B (or across modules) with deterministic replay and no polling/parking tables, use Red Planet Labs' 2-stage commit-ordered stream handoff (`twitter-scale-mastodon` `Core.java`):
+- **Event 1 (partition A):** check idempotency and commit authoritative PState truth inline.
+- **Commit-boundary hop:** execute a partitioner hop so Event 1 finishes and its PState writes are durably visible before any downstream reader can observe the published record (an inline un-hopped `depot-partition-append!` survives an Event-1 throw/rollback).
+- **Event 2 (post-hop):** call `depot-partition-append!` into an internal depot declared with `:disallow` (`Depot.disallow()` blocks external client `foreign-append!` only; topology appends and cross-module `mirror-depot` reads work normally). Client `:ack` composes safely across separate stream topologies without deadlocking task threads, and transient intake or PII-lookup depots can be trimmed independently of permanent standing logs.
 EOF
 
 # Both lanes: in the frontmatter description, DESC_OLD becomes DESC_NEW.
@@ -65,6 +72,11 @@ read -r -d '' DIFF_LOG_NEW <<'EOF' || true
 ## Design difficulty log
 <!-- The decisions in this design that had a competitive alternative. For each: the decision (PState schema, partitioning, placement, or topology), the alternative(s) considered with their costs against the requirements, and the requirement or cost that settled it. If every choice was forced by the requirements, say so in one line. -->
 EOF
+
+# Both lanes: in references/mirrors.md, fix upstream's false claim that
+# disallowed depots reject mirrors (:disallow only blocks external client appends).
+MIRRORS_OLD='- Only **public** entities can be mirrored. Private PStates and disallowed depots reject mirrors.'
+MIRRORS_NEW='- Only **public** entities can be mirrored. Private PStates reject mirrors; disallowed depots allow mirrors (`:disallow` blocks external client appends only).'
 
 # Codex lane only: this paragraph, inserted immediately before CODEX_ANCHOR.
 CODEX_ANCHOR='## Implementation Goals'
@@ -149,6 +161,7 @@ build_expected() {
   insert_before          "$WORK/expected/SKILL.md"                    "$SECTION_ANCHOR"        "$SECTION"
   replace_in_description "$WORK/expected/SKILL.md"                    "$DESC_OLD"              "$DESC_NEW"
   replace_once           "$WORK/expected/references/artifact-plan.md" "Design difficulty log"  "$DIFF_LOG_OLD" "$DIFF_LOG_NEW"
+  replace_once           "$WORK/expected/references/mirrors.md"       "Disallowed depots mirror rule" "$MIRRORS_OLD" "$MIRRORS_NEW"
   insert_before          "$WORK/expected/SKILL.md"                    "$CODEX_ANCHOR"          "$CODEX_PARAGRAPH"
 }
 
