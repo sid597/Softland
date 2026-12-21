@@ -1,43 +1,62 @@
-import Machine.LawsDefs
+import Lanes.Rule9
 
 /-!
 # Lanes under lanes: the model and the new judge (brief A, part A1)
 
-The specification is `proposal/LANES-UNDER-LANES.md` ("the page"). Every line
-here is a session's; the page, and `proofs/LAWS.md` where the page does not
-change it, are the authority. Nothing here changes `Machine/`: the new judge
-is built on the core's `judge`, and the flat case is proved to be it
-(`Lanes/Flat.lean`). The statements of theorems 2 to 11 are in
-`Lanes/Statements.lean`.
+The specification is `proposal/LANES-UNDER-LANES.md` ("the page"), as amended
+after A1. Every line here is a session's. The page, and `proofs/LAWS.md` where
+the page does not change it, are the authority. Nothing here changes
+`Machine/`: the new judge is built on the core's `judge`, read through rule 9's
+one added case (`Lanes/Rule9.lean`). The flat case is proved to be today's
+judge (`Lanes/Flat.lean`). The statements of theorems 2 to 12 and of rule 1's
+maker check are in `Lanes/Statements.lean`.
+
+Mended after the two checks of the statements (`S-check-read.md`,
+`S-check-break.md`); `A-report.md` says which finding each mend answers.
 
 ## What is modelled
 
-- A lane has facts on its fixed path (`LaneFacts`): its parents, its level,
-  its parents-epoch, whether it is made, the children it has dropped, the cap
-  it sets beneath it, and its door.
-- An act arrives at a door, and the door stamps four things (`Stamps`). The
-  base point is no longer a stamp: stage 1 reads the root policy.
+- A lane has facts on its fixed path (`LaneFacts`): its parents, the parents
+  and the rights it was made on, its level, its parents-epoch, whether it is
+  made, the children it has dropped, the cap it sets beneath it, and its door.
+- An act arrives at the door its lane's `:depot` picks. The door stamps four
+  things (`Stamps`). The base point is no longer a stamp: stage 1 reads the
+  root policy.
 - Stage 1 reads, each in a step of its own: the lane's parents-epoch, each
-  ancestor (`AncReading`), and the policy copy on the lane's task
-  (`PolicyReading`). Then the record lands in the lane's log (`LRecord`).
+  ancestor once (`AncReading`), and the policy copy on the lane's task
+  (`PolicyReading`). Of an ancestor it reads the standing items the act names
+  and those they hang on, each with the right it gives there now. Then the
+  record lands in the lane's log (`LRecord`).
 - Stage 2, the judge, reads the lane's own state and the record, and nothing
-  else (`LLine.step`). It is today's judge (`Machine.judge`) given:
-  - a base record made from the record's policy reading and from the policy
-    readings this lane has landed before (`LLine.baseFor`); law 7 judges an
-    act at the later of its own point and what its place has reached, and the
-    values at the reached point are in this lane's own log;
+  else (`LLine.step`). When the lane's epoch has moved, the record is not
+  judged and its id is not used (rule 4). Otherwise it is today's judge, with
+  rule 9's lend (`judge9`), given:
+  - a base record made from the record's policy reading and from the lane's
+    one more table: for each place, the policy reading it has reached
+    (`LLine.baseFor`, `LLine.pols`; law 7);
   - the policy with the lowest cap of the ancestors in force, whose agent an
-    agent is by its id (rule 9), and the rights to make lanes read at the
-    parents (rule 8) where the lane has parents (`LLine.policyFor`);
-  - its own state, with the `[:beneath]` permissions read at the ancestors in
-    force added as given permissions on the act's part
-    (`LLine.judgingState`).
-  Before that it refuses: with a word to send again when the lane's
-  parents-epoch has moved (rule 4); in the code's name when the reading misses
-  an ancestor; with `close` when an ancestor in force is closed (call d); with
-  `policy` when the maker of a lane does not hold a right to make lanes in
-  each parent it names (rule 1). A leave is judged without any ancestor
-  (rule 7).
+    agent is by its id (rule 9), and, in a lane made under parents, no right of
+    the base's to make lanes (rule 8); its making act reads the rights it names
+    in its parents in their place (rule 1, ruling 5) (`LLine.policyFor`);
+  - its own state, with the items read at the ancestors added
+    (`LLine.injected`): a `[:beneath]` permission of an ancestor reached by a
+    path no parent has dropped becomes the same permission on the act's part,
+    lent or given as it is, with its chain of lends; the right to make lanes
+    the lane was made on, read at a parent in `:made-on` that is still its
+    parent, gives its agent see and write (rule 8).
+  Before that it refuses: in the code's name a stamp of an agent with no pick,
+  a reading that names an ancestor twice or holds one id twice, a making act
+  that does not carry the make op or the other way round, a reading that misses
+  an ancestor, an act that ends what lives in an ancestor; with `close` an act
+  that does not only take away, under a closed ancestor in force (call d); with
+  `policy` a making act whose maker does not name a right to make lanes it
+  holds in each parent (rule 1).
+- A tree act (leave, drop, cap, door) starts and ends nothing in the core. It
+  is judged here: a person sends it on the lane's fixed path, as today's core
+  checks any sender (`Backed`), and the op is what the voices it stands on
+  agree to. A leave takes the owners (T, as an owner act; rule 7, call e) and
+  asks no ancestor; a drop, a cap and a door take one owner, as a limit and a
+  setting do today.
 - The system (`Sys`, `Ev`): doors, stage 1's steps, the logs and stage 2, as
   events in any order. An act may land twice; any act may land before any
   other. What a read at stage 1 returns is a parameter of its event, so that
@@ -46,11 +65,14 @@ is built on the core's `judge`, and the flat case is proved to be it
 
 ## Two devices of the model
 
-The core has no cover `[:beneath]` and no right to make lanes that sits in a
-lane (law 55 puts it in the base). So that today's core can give, lend,
-narrow and end both, the model writes each as a right on a part number set
-aside (`beneathPart`, `makerPart`). An ancestor's view (`LLine.view`) reads
-them back. A2, or the build, replaces the device with the shapes Sid freezes.
+The core has no cover `[:beneath]`, no right to make lanes that sits in a lane
+(law 55 puts it in the base), and no kind of item for a tree op. So that
+today's core can give, lend, narrow and end the first two, the model writes
+each as a right on a part number set aside (`beneathPart`, `makerPart`); an
+ownership gives every right on them, as on every part (law 28). A tree op is
+written, for what voices agree to and for law 54's digest, as one start of a
+setting on the fixed path (`opStart`). A2, or the build, replaces the devices
+with the shapes Sid freezes.
 -/
 
 namespace Lanes
@@ -77,9 +99,17 @@ structure SignedIn where
   pick : Option Nat := none
 deriving DecidableEq, Repr
 
+/-- The stamp says what the page says it holds: the pick, when the sender is
+an agent. -/
+def SignedIn.whole (si : SignedIn) : Bool :=
+  match si.who with
+  | .agent _ => si.pick.isSome
+  | _ => true
+
 /-- Rule 9: the sender is the hash of the stamp's person and pick. A person is
 `person p`; an agent or a run is the agent whose id is made from the stamp's
-person and pick (law 60's id, `AgentId`). Any other party is as stamped. -/
+person and pick (law 60's id, `AgentId`). Any other party is as stamped. A
+stamp that is not whole is refused before this is read. -/
 def SignedIn.sender (si : SignedIn) : Party :=
   match si.who with
   | .person _ => .person si.person
@@ -96,27 +126,16 @@ deriving DecidableEq, Repr
 
 /-! ## What stage 1 reads -/
 
-/-- A permission with the cover `[:beneath]`, as stage 1 reads it at an
-ancestor: its id, its holder, what is left of it there (narrowed, and capped
-by what it is lent from), and the person its act was counted to. -/
-structure Grant where
-  id : Id
-  holder : Party
-  see : Bool := false
-  write : Bool := false
-  give : Bool := false
-  root : Party := .system
-deriving DecidableEq, Repr
-
-/-- A right to make lanes as read at a parent: its id, its holder, and the
-person at its root. The same shape as `Policy.makers`. -/
+/-- A right to make lanes as the making act reads it in a parent: its id, its
+holder, and the person it is for. The same shape as `Policy.makers`. -/
 abbrev MakerRight := Id × Party × Nat
 
 /-- What stage 1 reads of one ancestor (the page's `:ancestors` entry).
-`dropped` is the page's `:dropped-this-child?`, written as the list of lanes
-the ancestor has dropped: with several parents and more than one level, one
-flag per ancestor cannot say which child it dropped (see the report).
-`grants` and `makers` are the page's `:items`. -/
+`dropped` is the page's list of the children it has dropped, here whole (the
+page keeps those among the lanes of this walk; the answers are the same).
+`items` is the page's `:items`: the standing items that live there that the
+act names, and those they hang on, each with the right it gives there now
+(narrowed, and capped by what it is lent from). -/
 structure AncReading where
   lane : LaneId
   /-- `:at`: how many records of the ancestor's log its stage 2 had judged. -/
@@ -127,8 +146,7 @@ structure AncReading where
   level : Nat
   parents : List LaneId
   cap : Option Nat
-  grants : List Grant
-  makers : List MakerRight
+  items : List Item
 deriving DecidableEq, Repr
 
 /-- The root policy as read on the lane's own task: its version and values. -/
@@ -159,6 +177,48 @@ inductive TreeOp where
   | setDepot (d : Door)
 deriving DecidableEq, Repr
 
+def TreeOp.isMake : TreeOp → Bool
+  | .make _ => true
+  | _ => false
+
+/-- The ops that are acts of their own on the lane's fixed path: they start and
+end nothing in the core. -/
+def TreeOp.isTreeAct : TreeOp → Bool
+  | .leave _ | .drop _ | .setCap _ | .setDepot _ => true
+  | _ => false
+
+/-- The level of a tree act (law 20): a drop only takes away (the parent's
+grants; its limits stay, `walk`); a leave lifts the parent's limits, and a cap
+or a door is a setting, so they are at level 1. -/
+def TreeOp.level : TreeOp → Nat
+  | .drop _ => 0
+  | _ => 1
+
+def TreeOp.code : TreeOp → List Nat
+  | .none => [0]
+  | .make ps => 1 :: ps
+  | .leave p => [2, p]
+  | .drop c => [3, c]
+  | .setCap c => [4] ++ (match c with
+                         | Option.some n => [1, n]
+                         | Option.none => [0])
+  | .setDepot d => [5, match d with
+                       | .fast => 0
+                       | .slow => 1]
+
+/-- The device for an op in what was sent: one start of a setting on the fixed
+path whose body is the op's code. Never started in a state. -/
+def opStart (op : TreeOp) : Start :=
+  { id := ⟨.picked .system 0 0, 0⟩, kind := .setting, holder := .system,
+    payload := .body (.voiceFor ⟨op.code⟩ Option.none) }
+
+/-- What an op adds to what was sent: nothing for an act with no op or a
+making act with no parents, which are today's acts. -/
+def opStarts : TreeOp → List Start
+  | .none => []
+  | .make [] => []
+  | op => [opStart op]
+
 /-- A record of the lane log: the act as sent, its tree op, the four stamps,
 her signature where one rides (the key it signs with), and what stage 1 read.
 `job` is where the act sits in the door's depot: the model's name for one
@@ -186,6 +246,25 @@ def LRecord.coreAct (r : LRecord) : Act :=
     stamp := { base := r.reading.policy.pos, edition := r.stamps.edition,
                time := r.stamps.doorTime } }
 
+/-- What was sent, op included: law 54's id and digest are of this, and the
+voices of a tree act agree to it. Today's act when it has no op. -/
+def LRecord.sentAct (r : LRecord) : Act :=
+  match opStarts r.op with
+  | [] => r.coreAct
+  | xs => { r.coreAct with starts := r.coreAct.starts ++ xs }
+
+/-- The act makes a lane: it starts the lane's "open" (law 55). -/
+def LRecord.startsLane (r : LRecord) : Bool :=
+  r.act.starts.any (·.kind == .lane)
+
+/-- The record's reading of one lane. -/
+def LRecord.entry (r : LRecord) (p : LaneId) : Option AncReading :=
+  r.reading.ancestors.find? (·.lane == p)
+
+/-- Every id the record read at an ancestor. -/
+def LRecord.readIds (r : LRecord) : List Id :=
+  r.reading.ancestors.flatMap (fun e => e.items.map (·.id))
+
 /-! ## A lane -/
 
 /-- The facts of the lane tree on a lane's fixed path. -/
@@ -195,9 +274,14 @@ structure LaneFacts where
   /-- The parents named at making, never changed: where the right the lane
   was made on sits (rule 8). Empty for a lane made under the root alone. -/
   madeOn : List LaneId := []
+  /-- The ids the making act named in its parents as its rights to make lanes:
+  "the right it made the lane on" (rule 8). The page keeps them in the making
+  act, which is in the lane's own record; the model copies them here. -/
+  madeWith : List Id := []
   /-- Written by the judge at making, never changed. 0 before making. -/
   level : Nat := 0
-  /-- How many times `parents` has changed (a leave). -/
+  /-- How many times `parents` has changed: a making act that names parents,
+  and each leave. -/
   epoch : Nat := 0
   /-- The children this lane has dropped, each named. It keeps no list of its
   children. -/
@@ -208,15 +292,14 @@ structure LaneFacts where
 deriving DecidableEq, Repr
 
 /-- A lane as stage 2 keeps it: today's line (its state and the record of
-every act it judged), the facts of the tree, the policy readings of the
-records it has landed (law 7's memory: the values at a point its places have
-reached), and how many records of its log it has judged (`pos`, what an
-ancestor's `:at` names). -/
+every act it judged), the facts of the tree, the one more table (for each
+place, the policy reading it has reached), and how many records of its log it
+has judged (`pos`, what an ancestor's `:at` names). -/
 structure LLine where
   id : LaneId
   line : Line
   facts : LaneFacts := {}
-  mem : List (Nat × Policy) := []
+  pols : List (Place × PolicyReading) := []
   pos : Nat := 0
 deriving DecidableEq, Repr
 
@@ -227,24 +310,35 @@ def LLine.empty (L : LaneId) : LLine :=
 /-! ## The ancestors in force -/
 
 /-- The ancestors in force, found by following parents from `child` through the
-reading: a parent that has dropped the child is not followed. `none` when the
-reading misses a parent it has to follow, or when the fuel runs out with
-parents left (a loop in the readings). -/
-def walk (anc : List AncReading) : Nat → LaneId → List LaneId → Option (List AncReading)
-  | 0, _, ps => if ps.isEmpty then some [] else none
-  | fuel + 1, child, ps =>
+reading, each with whether it gives: whether a path reaches it on which no
+parent has dropped its child. Limits come from every ancestor in force; grants
+only from those that give (rule 5; a drop takes the parent's grants, and the
+page lifts only a leave's limits, call e). `none` when the reading misses a
+parent it has to follow, or when the fuel runs out with parents left (a loop
+in the readings). -/
+def walk (anc : List AncReading) : Nat → LaneId → Bool → List LaneId →
+    Option (List (AncReading × Bool))
+  | 0, _, _, ps => if ps.isEmpty then some [] else none
+  | fuel + 1, child, live, ps =>
     ps.foldl (fun acc p => acc.bind (fun xs =>
       match anc.find? (·.lane == p) with
       | none => none
       | some e =>
-        if e.dropped.contains child then some xs
-        else (walk anc fuel p e.parents).map (fun ys => xs ++ e :: ys))) (some [])
+        let live' := live && !e.dropped.contains child
+        (walk anc fuel p live' e.parents).map (fun ys => xs ++ (e, live') :: ys))) (some [])
 
-/-- The parents the record is judged under: those its making act names, else
-the lane's. -/
+/-- Each ancestor once (rule 3), giving if any path to it gives. -/
+def merge (xs : List (AncReading × Bool)) : List (AncReading × Bool) :=
+  xs.foldl (fun acc x =>
+    if acc.any (·.1.lane == x.1.lane) then
+      acc.map (fun y => if y.1.lane == x.1.lane then (y.1, y.2 || x.2) else y)
+    else acc ++ [x]) []
+
+/-- The parents the record is judged under: those its making act names in a
+lane not made yet, else the lane's. -/
 def LLine.parentsFor (ll : LLine) (r : LRecord) : List LaneId :=
   match r.op with
-  | .make ps => ps
+  | .make ps => if ll.facts.made then ll.facts.parents else ps
   | _ => ll.facts.parents
 
 /-- The parents the lane was made on: those its making act names, else the
@@ -256,10 +350,11 @@ def LLine.madeOnFor (ll : LLine) (r : LRecord) : List LaneId :=
 
 /-- The ancestors in force for a record. A leave is judged without asking any
 parent (rule 7). -/
-def LLine.inForce (ll : LLine) (r : LRecord) : Option (List AncReading) :=
+def LLine.inForce (ll : LLine) (r : LRecord) : Option (List (AncReading × Bool)) :=
   match r.op with
   | .leave _ => some []
-  | _ => walk r.reading.ancestors (r.reading.ancestors.length + 1) ll.id (ll.parentsFor r)
+  | _ => (walk r.reading.ancestors (r.reading.ancestors.length + 1) ll.id true
+            (ll.parentsFor r)).map merge
 
 /-! ## What the judge gives today's core -/
 
@@ -270,30 +365,96 @@ def beneathPart : Nat := 1000001
 /-- The model's right to make lanes in a lane: write on this part. -/
 def makerPart : Nat := 1000002
 
-/-- A `[:beneath]` permission read at an ancestor, as today's core is given it
-in a lane beneath: a given permission on the act's part `n`, held by its
-holder, standing on its own. It is placed on the fixed path so that no limit
-of the part counts it. -/
-def Grant.toItem (g : Grant) (n : Nat) : Item :=
-  { id := g.id, kind := .given, holder := g.holder,
-    payload := .body (.right { covers := .part n, see := g.see, write := g.write, give := g.give }),
-    place := .fixed, root := g.root }
+/-- The two parts set aside. They stand for things on the fixed path, so no
+right read at an ancestor reaches them (law 56). -/
+def isReserved (n : Nat) : Bool := n == beneathPart || n == makerPart
 
-/-- The `[:beneath]` permissions of the ancestors in force, for an act on a
-part. No right reaches the fixed path (law 56). -/
-def LLine.grantsFor (ll : LLine) (r : LRecord) : List Item :=
-  match r.coreAct.place, ll.inForce r with
-  | .part n, some es => es.flatMap (fun e => e.grants.map (·.toItem n))
-  | _, _ => []
+/-- The same right on another part. -/
+def onPart (r : Right) (n : Nat) : Right :=
+  { r with covers := match r.covers with
+                     | .part _ => .part n
+                     | .exact _ d => .exact n d }
+
+/-- An item that holds what hangs on it up, and gives nothing on any part an
+act beneath can sit in: an ownership of an ancestor is never an ownership
+beneath. -/
+def anchorOf (it : Item) : Item :=
+  { it with kind := if it.kind == .ownership then .given else it.kind,
+            payload := .body (.right { covers := .part beneathPart }), place := .fixed }
+
+/-- An item read at an ancestor is a right to make lanes there: an ownership
+(law 28, on the device's part), or a permission with write on `makerPart`. -/
+def makesLanes (it : Item) : Bool :=
+  it.kind == .ownership ||
+    ((it.kind == .given || it.kind == .lent) &&
+      (match it.payload with
+       | .body (.right r) => r.part == makerPart && r.write
+       | _ => false))
+
+/-- The agent a lane's maker standing is for: an agent whose person (by its id,
+rule 9) is an owner of the lane, as today's draft standing asks
+(`draftPairs`). -/
+def LLine.makerHolder (ll : LLine) : Party → Bool
+  | .agent n => (ownerState ll.line.state.started).any (fun x => x.2.seats.any (·.person == n.person))
+  | _ => false
+
+/-- An ancestor where the lane's maker standing is read (rule 8): a parent in
+`:made-on` that is still its parent, and has not dropped it. -/
+def LLine.makerParent (ll : LLine) (e : AncReading) : Bool :=
+  ll.facts.made && ll.facts.parents.contains e.lane && ll.facts.madeOn.contains e.lane &&
+    !e.dropped.contains ll.id
+
+/-- An item read at an ancestor, as today's core is given it for an act on part
+`n`. A `[:beneath]` permission of an ancestor that gives becomes the same
+permission on `n`, lent or given as it is (laws 25, 44). The right the lane
+was made on, at a parent where the maker standing is read, gives its agent
+see and write on `n` (rule 8). Any other permission, and an ownership, only
+holds up what hangs on it. Items of other kinds are not given. Each is placed
+on the fixed path, so no limit of the part counts it. -/
+def LLine.liftItem (ll : LLine) (n : Nat) (gives mk : Bool) (it : Item) : Option Item :=
+  if it.kind == .ownership then some (anchorOf it)
+  else if it.kind == .given || it.kind == .lent then
+    match it.payload with
+    | .body (.right r) =>
+      if gives && r.part == beneathPart then
+        some { it with payload := .body (.right (onPart r n)), place := .fixed }
+      else if mk && r.part == makerPart && ll.facts.madeWith.contains it.id &&
+          ll.makerHolder it.holder then
+        some { it with payload := .body (.right { onPart r n with give := false }), place := .fixed }
+      else some (anchorOf it)
+    | _ => some (anchorOf it)
+  else none
+
+/-- What the judge adds to the lane's own state. For a making act: the items
+it names in the parents it names, so that it can name its right to make
+lanes there; none of them gives a right. For an act on a part that is not set
+aside: the items read at each ancestor in force that gives or where the
+maker standing is read. -/
+def LLine.injected (ll : LLine) (r : LRecord) : List Item :=
+  match r.op with
+  | .make ps =>
+    if ll.facts.made then []
+    else ps.flatMap (fun p =>
+      match r.entry p with
+      | some e => e.items.filterMap (ll.liftItem 0 false false)
+      | none => [])
+  | _ =>
+    match r.coreAct.place, ll.inForce r with
+    | .part n, some es =>
+      if isReserved n then []
+      else es.flatMap (fun x =>
+        if x.2 || ll.makerParent x.1 then x.1.items.filterMap (ll.liftItem n x.2 (ll.makerParent x.1))
+        else [])
+    | _, _ => []
 
 /-- A state with items added to what it has started. -/
 def inject (s : State) (xs : List Item) : State :=
   { s with started := s.started ++ xs }
 
-/-- The state today's core judges the act on: the lane's own, with the
-ancestors' grants (rule 5: "a grant from any one ancestor counts"). -/
+/-- The state today's core judges the act on: the lane's own, with what was
+read at the ancestors (rule 5: "a grant from any one ancestor counts"; rule 8). -/
 def LLine.judgingState (ll : LLine) (r : LRecord) : State :=
-  inject ll.line.state (ll.grantsFor r)
+  inject ll.line.state (ll.injected r)
 
 /-- The lowest of a cap and some caps. -/
 def capMin (c : Option Nat) (cs : List Nat) : Option Nat :=
@@ -306,27 +467,56 @@ No record of the base is read. -/
 def hashAgents (a : Act) : List (AgentId × Nat) :=
   (Act.agentsNamed a).map (fun n => (n, n.person))
 
+/-- The person a holder is for: a person, or an agent's person by its id. -/
+def personOf : Party → Nat
+  | .person p => p
+  | .agent n => n.person
+  | _ => 0
+
+/-- The rights to make lanes the making act names in the parents it names, in
+the shape of `Policy.makers`, for `mayMake` (rule 1, ruling 5). None for any
+other act. -/
+def LLine.makingRights (ll : LLine) (r : LRecord) : List MakerRight :=
+  match r.op with
+  | .make ps =>
+    if ll.facts.made then []
+    else ps.flatMap (fun p =>
+      match r.entry p with
+      | some e =>
+        (e.items.filter (fun it => makesLanes it && r.coreAct.standsOn.contains it.id)).map
+          (fun it => (it.id, it.holder, personOf it.holder))
+      | none => [])
+  | _ => []
+
 /-- The policy today's core is given, from a policy of the root: the lowest
-cap of the root and of the ancestors in force (rule 5); whose agent an agent
-is, by its id (rule 9); and, where the lane has parents, the rights to make
-lanes read at those parents in force that it was made on, in place of the
-base's (rules 1 and 8, ruling 5). A lane made under the root alone reads the
-base's, as today. A lane made under parents never falls back to the base's
-when it leaves them. -/
+cap of the root and of every ancestor in force (rule 5); whose agent an agent
+is, by its id (rule 9). In a lane made under parents, the base's rights to
+make lanes and its setting on them are not read (ruling 5): the making act
+reads in their place the rights it names in its parents (rule 1), and every
+later act none, so that nothing of the root's stands in for the maker's
+standing (rule 8). A lane made under the root alone reads the base's, as
+today. -/
 def LLine.policyFor (ll : LLine) (r : LRecord) (pol : Policy) : Policy :=
-  let es := (ll.inForce r).getD []
-  let ps := ll.madeOnFor r
-  { pol with
-    cap := capMin pol.cap (es.filterMap (·.cap)),
-    agents := hashAgents r.coreAct,
-    makers := if ps.isEmpty then pol.makers
-              else (es.filter (fun e => ps.contains e.lane)).flatMap (·.makers) }
+  let es := ((ll.inForce r).getD []).map (·.1)
+  if (ll.madeOnFor r).isEmpty then
+    { pol with cap := capMin pol.cap (es.filterMap (·.cap)), agents := hashAgents r.coreAct }
+  else
+    { pol with cap := capMin pol.cap (es.filterMap (·.cap)), agents := hashAgents r.coreAct,
+               makers := ll.makingRights r, lanesByRight := false }
+
+/-- The policy reading a place has reached, in the lane's one more table. -/
+def LLine.polOf (ll : LLine) (pl : Place) : Option PolicyReading :=
+  (ll.pols.find? (·.1 == pl)).map (·.2)
 
 /-- The root's policy at a point, as this lane knows it: the record's own
-reading at its point, else the first reading it landed at that point. -/
+reading at its point, else the reading the act's place has reached, at its
+point. -/
 def LLine.polAt (ll : LLine) (r : LRecord) (n : Nat) : Policy :=
   if n = r.reading.policy.pos then r.reading.policy.values
-  else ((ll.mem.find? (·.1 == n)).map (·.2)).getD {}
+  else
+    match ll.polOf r.coreAct.place with
+    | some p => if p.pos = n then p.values else {}
+    | none => {}
 
 /-- The highest point the judge can read for this record: the record's own, or
 what the act's place has reached (law 7). -/
@@ -348,76 +538,123 @@ inductive LAnswer where
   | sendAgain
 deriving DecidableEq, Repr
 
-/-- The ops that sit on the lane's fixed path (rules 5, 7, 10). -/
-def TreeOp.onFixedPath : TreeOp → Bool
-  | .leave _ | .drop _ | .setCap _ | .setDepot _ => true
-  | _ => false
-
-/-- What the tree refuses before today's core is asked. -/
-def LLine.treeRefusal (ll : LLine) (r : LRecord) : Option Why :=
-  let a := r.coreAct
-  match r.op with
-  | .leave p =>
-    -- rule 7: on its own fixed path, a parent it has; no parent is asked
-    if a.place != .fixed || !ll.facts.parents.contains p then some .code else none
-  | op =>
-    match ll.inForce r with
-    -- the reading misses an ancestor it has to follow
-    | none => some .code
-    | some es =>
-      if op.onFixedPath && a.place != .fixed then some .code
-      else if es.any (fun e => !e.made) then some .code
-      -- call d: a closed ancestor refuses every act beneath
-      else if es.any (·.closed) then some .close
-      -- rule 5, law 25: nothing beneath ends what lives in an ancestor
-      else if a.ends.any (fun x => (ll.grantsFor r).any (·.id == x)) then some .code
-      else
-        match op with
-        -- rule 1: the maker holds a right to make lanes in each parent
-        | .make ps =>
-          if ps.all (fun p => es.any (fun e => e.lane == p &&
-              e.makers.any (fun m => m.2.1 == a.sender.who))) then none
-          else some .policy
-        | _ => none
-
-/-- The judge, on a record whose id is new to the line. -/
-def LLine.judgeL (t : Table) (ll : LLine) (r : LRecord) : LAnswer :=
-  if r.reading.epoch ≠ ll.facts.epoch then .sendAgain
+/-- The level of the act, as the refusers are given it (law 20): today's, on
+the state it is judged on; a tree act's own. -/
+def LLine.levelFor (t : Table) (ll : LLine) (r : LRecord) : Nat :=
+  if r.op.isTreeAct then r.op.level
   else
-    match ll.treeRefusal r with
-    | some w => .core (.judged (.refused w))
-    | none => .core (.judged (judge t (ll.baseFor r) (ll.judgingState r) r.coreAct))
+    let s := ll.judgingState r
+    let a := t.idsOf r.coreAct
+    levelAt t s (judgingPoint t s a) a
 
-/-- Today's `Line.answer`, with what it says to an act whose id is new given
-as `fresh`. -/
-def answerWith (t : Table) (l : Line) (a : Act) (fresh : LAnswer) : LAnswer :=
-  if !t.idsOnce then fresh
-  else if !a.idOk then .core (.judged (.refused .code))
+/-- What the tree refuses before anything else is asked. -/
+def LLine.treeRefusal (t : Table) (ll : LLine) (r : LRecord) : Option Why :=
+  let a := r.coreAct
+  -- the stamp holds the pick of an agent (page, `:signed-in`)
+  if !r.stamps.signedIn.whole then some .code
+  -- rule 1: an act that makes a lane carries its parents, and no other does
+  else if r.startsLane != r.op.isMake then some .code
+  else
+    match r.op with
+    | .leave p =>
+      -- rule 7: no parent is asked; a parent it has
+      if !ll.facts.parents.contains p then some .code else none
+    | op =>
+      -- rule 3: each ancestor once; one id once; none of them the lane's own
+      if !distinct (r.reading.ancestors.map (·.lane)) || !distinct r.readIds ||
+          r.readIds.any (fun i => (find ll.line.state.started i).isSome) then some .code
+      else
+        match ll.inForce r with
+        -- the reading misses an ancestor it has to follow
+        | none => some .code
+        | some es =>
+          if es.any (fun e => !e.1.made) then some .code
+          -- call d: a closed ancestor refuses every act beneath but one that
+          -- only takes away (laws 19, 20, 58)
+          else if es.any (·.1.closed) && 1 ≤ ll.levelFor t r then some .close
+          -- rule 5, law 25: nothing beneath ends what lives in an ancestor
+          else if a.ends.any (fun x => r.readIds.contains x) then some .code
+          else
+            match op with
+            -- rule 1: no parent named twice; the maker names, in each parent, a
+            -- right to make lanes it holds there
+            | .make ps =>
+              if ll.facts.made then none
+              else if !distinct ps then some .code
+              else if ps.all (fun p => (r.entry p).any (fun e => e.items.any (fun it =>
+                  a.standsOn.contains it.id && it.heldBy a.sender.who && makesLanes it))) then none
+              else some .policy
+            | _ => none
+
+/-- A tree act: it sits on the lane's fixed path and starts and ends nothing in
+the core; a person sends it, as today's core checks any sender (`Backed` of
+the act with nothing in it); what it stands on stands and is hers, a voice or
+an owner state apart; the voices it stands on agree to the op (`sentAct`). A
+leave takes the owners: T, as an owner act (law 17; rule 7; call e: an agent
+cannot leave). A drop, a cap or a door takes one owner, as today's limit and
+setting do (the page does not say: `A-report.md`). The lane's own close
+refuses it unless it only takes away. -/
+def LLine.judgeTreeAct (t : Table) (ll : LLine) (r : LRecord) : Verdict :=
+  let s := ll.line.state
+  let a := t.idsOf r.coreAct
+  let opA := t.idsOf r.sentAct
+  let now := judgingPoint t s a
+  let base := ll.baseFor r
+  let si := (base.at (if t.signInAtJudging then now.base else a.stamp.base)).toSignIns.atDeploy s
+  if !a.starts.isEmpty || !a.ends.isEmpty || a.place != .fixed then .refused .code
+  else if !a.standsOn.all (fun i => stands s.started s.ended i &&
+      (find s.started i).all (fun it =>
+        it.holder == a.sender.who || it.kind == .voice || it.kind == .ownerState)) then
+    .refused .live
+  else if !a.sender.who.isPerson || !Backed a s.started s.sent s.ended now si t [] [] s.line then
+    .refused .backed
+  else if !(match r.op with
+            | .leave _ => tBacked t opA s.started s.sent now
+            | _ => ownsNow a s.started) then .refused .backed
+  else if openOf s == .closed && 1 ≤ r.op.level then .refused .close
+  else .taken
+
+/-- The judge, on a record whose id is new to the line and whose epoch is the
+lane's. -/
+def LLine.judgeL (t : Table) (ll : LLine) (r : LRecord) : Verdict :=
+  match ll.treeRefusal t r with
+  | some w => .refused w
+  | none =>
+    if r.op.isTreeAct then ll.judgeTreeAct t r
+    else judge9 t (ll.baseFor r) (ll.judgingState r) r.coreAct
+
+/-- Today's `Line.answer`, with the verdict on an act whose id is new given as
+`fresh`. -/
+def answerWith (t : Table) (l : Line) (a : Act) (fresh : Verdict) : Answer :=
+  if !t.idsOnce then .judged fresh
+  else if !a.idOk then .judged (.refused .code)
   else
     match l.held a.id with
-    | some j =>
-      if (t.idsOf j.act).sent == (t.idsOf a).sent then .core (.again j.verdict) else .core .used
+    | some j => if (t.idsOf j.act).sent == (t.idsOf a).sent then .again j.verdict else .used
     | none =>
       if (match a.id.lane?, l.state.line, l.laneOf with
           | some x, .base, _ => x != t.code.baseLane
           | some x, .lane n, _ => x != n
           | some x, .notSaid, some y => x != y
-          | _, _, _ => false) then .core (.judged (.refused .code))
-      else if t.causes && a.sender.who.isReaction && !l.causeOk a then
-        .core (.judged (.refused .code))
-      else fresh
+          | _, _, _ => false) then .judged (.refused .code)
+      else if t.causes && a.sender.who.isReaction && !l.causeOk a then .judged (.refused .code)
+      else .judged fresh
 
-/-- What the lane says to a record that lands (law 54 first, then the judge). -/
+/-- What the lane says to a record that lands. Rule 4 first: when the lane's
+epoch has moved, the record is not judged and its id is not used. Then law 54
+on what was sent, op included, and then the judge. -/
 def LLine.answer (t : Table) (ll : LLine) (r : LRecord) : LAnswer :=
-  answerWith t ll.line r.coreAct (ll.judgeL t r)
+  if r.reading.epoch ≠ ll.facts.epoch then .sendAgain
+  else .core (answerWith t ll.line r.sentAct (ll.judgeL t r))
 
 /-- The level a lane is made at (rule 2): 1 with no parents, else one more than
 the highest level read for its parents. -/
 def levelOf (anc : List AncReading) (ps : List LaneId) : Nat :=
   if ps.isEmpty then 1 else 1 + maxOf ((anc.filter (fun e => ps.contains e.lane)).map (·.level))
 
-/-- What a taken record does to the facts of the tree. The level is written
-once, at making. -/
+/-- What a taken record does to the facts of the tree. The level, the parents
+it was made on and the rights it was made on are written once, at making. A
+making act that names parents changes the parents, so it moves the epoch. -/
 def LLine.applyOp (ll : LLine) (r : LRecord) : LaneFacts :=
   let f := ll.facts
   match r.op with
@@ -425,31 +662,45 @@ def LLine.applyOp (ll : LLine) (r : LRecord) : LaneFacts :=
   | .make ps =>
     if f.made then f
     else { f with made := true, parents := ps, madeOn := ps,
-                  level := levelOf r.reading.ancestors ps }
+                  madeWith := r.coreAct.standsOn.filter (fun i => ps.any (fun p =>
+                    (r.entry p).any (fun e => e.items.any (fun it => it.id == i && makesLanes it)))),
+                  level := levelOf r.reading.ancestors ps,
+                  epoch := if ps.isEmpty then f.epoch else f.epoch + 1 }
   | .leave p => { f with parents := f.parents.erase p, epoch := f.epoch + 1 }
   | .drop c => { f with dropped := f.dropped ++ [c] }
   | .setCap c => { f with cap := c }
   | .setDepot d => { f with depot := d }
 
+/-- The one more table after a taken act: its place has reached the act's
+judging point, and the policy reading there is the record's own, or the one
+the place had reached. -/
+def LLine.newPols (ll : LLine) (r : LRecord) (now : Stamp) : List (Place × PolicyReading) :=
+  let pl := r.coreAct.place
+  let p := if now.base = r.reading.policy.pos then r.reading.policy
+           else (ll.polOf pl).getD r.reading.policy
+  (pl, p) :: ll.pols.filter (·.1 != pl)
+
 /-- Stage 2 on one record of the lane's log. A judged record is kept, taken or
-refused, as today (`Line.step`); a taken one changes the state and the facts.
-Every record moves `pos` and is remembered for its policy reading. -/
+refused, as today (`Line.step`): the record keeps what was sent, op
+included; the act is counted to its root on the state it was judged on
+(law 43); a taken one changes the state, the facts and the table. A record
+under a moved epoch changes nothing. Every record moves `pos`. -/
 def LLine.step (t : Table) (ll : LLine) (r : LRecord) : LLine :=
   let a := r.coreAct
   let base := ll.baseFor r
   let s' := ll.judgingState r
-  let mem := ll.mem ++ [(r.reading.policy.pos, r.reading.policy.values)]
   match ll.answer t r with
   | .core (.judged v) =>
     let now := judgingPoint t s' a
-    let root := actRoot a ll.line.state.started (base.at now.base).agents
+    let root := actRoot a s'.started (base.at now.base).agents
     { ll with
       line := { state := if v == .taken then ll.line.state.take (t.idsOf a) now root
                          else ll.line.state,
-                record := ll.line.record ++ [⟨t.idsOf a, v, now, root⟩] },
+                record := ll.line.record ++ [⟨t.idsOf r.sentAct, v, now, root⟩] },
       facts := if v == .taken then ll.applyOp r else ll.facts,
-      mem := mem, pos := ll.pos + 1 }
-  | _ => { ll with mem := mem, pos := ll.pos + 1 }
+      pols := if v == .taken then ll.newPols r now else ll.pols,
+      pos := ll.pos + 1 }
+  | _ => { ll with pos := ll.pos + 1 }
 
 /-- Stage 2 over a log. -/
 def LLine.run (t : Table) (ll : LLine) (rs : List LRecord) : LLine :=
@@ -457,39 +708,32 @@ def LLine.run (t : Table) (ll : LLine) (rs : List LRecord) : LLine :=
 
 /-! ## What a read of a lane returns -/
 
-/-- The standing `[:beneath]` permissions of a state, each with what is left of
-it. -/
-def beneathGrants (s : State) : List Grant :=
-  s.started.filterMap (fun it =>
-    if (it.kind == .given || it.kind == .lent) && stands s.started s.ended it.id then
-      (rightNow s.started it (.part beneathPart)).map (fun r =>
-        { id := it.id, holder := it.holder, see := r.see, write := r.write, give := r.give,
-          root := it.root })
-    else none)
+/-- An item with the right it gives now on the part its own right is on
+(narrowed, and capped by what it is lent from: laws 25, 26). -/
+def nowItem (s : State) (it : Item) : Item :=
+  if it.kind == .given || it.kind == .lent then
+    match it.payload with
+    | .body (.right r) =>
+      match rightNow s.started it (.part r.part) with
+      | some q => { it with payload := .body (.right q) }
+      | none => it
+    | _ => it
+  else it
 
-/-- The standing rights to make lanes of a state. -/
-def makerRights (s : State) : List MakerRight :=
-  s.started.filterMap (fun it =>
-    if (it.kind == .given || it.kind == .lent) && stands s.started s.ended it.id then
-      match rightNow s.started it (.part makerPart) with
-      | some r =>
-        if r.write then
-          some (it.id, it.holder,
-            match rootHolder s.started (s.started.length + 1) it.id with
-            | some (.person p) => p
-            | _ => 0)
-        else none
-      | none => none
-    else none)
+/-- The page's `:items` of a state for an act that names `ids`: the standing
+items it names, and those they hang on, each with the right it gives now. -/
+def itemsFor (s : State) (ids : List Id) : List Item :=
+  let named := s.started.filter (fun it => ids.contains it.id && stands s.started s.ended it.id)
+  let up := named.flatMap (fun it => ancestors s.started true (s.started.length + 1) it.id)
+  (s.started.filter (fun it => named.any (·.id == it.id) || up.contains it.id)).map (nowItem s)
 
-/-- What stage 1 reads of a lane when it visits it as an ancestor: everything
-kept there, at the position it has judged to. -/
-def LLine.view (ll : LLine) : AncReading :=
+/-- What stage 1 reads of a lane when it visits it as an ancestor for an act
+that names `ids`, at the position it has judged to. -/
+def LLine.viewFor (ll : LLine) (ids : List Id) : AncReading :=
   { lane := ll.id, pos := ll.pos, made := ll.facts.made,
     closed := openOf ll.line.state == .closed,
     dropped := ll.facts.dropped, level := ll.facts.level, parents := ll.facts.parents,
-    cap := ll.facts.cap, grants := beneathGrants ll.line.state,
-    makers := makerRights ll.line.state }
+    cap := ll.facts.cap, items := itemsFor ll.line.state ids }
 
 /-! ## The system: doors, stage 1, the logs, stage 2 -/
 
@@ -524,7 +768,8 @@ structure Sys where
 /-- One step of the machine. What a read returns is the event's parameter:
 which value it is, is an assumption (`M1`). -/
 inductive Ev where
-  /-- A door appends an act to its depot, as arrival `k`. -/
+  /-- An act comes to a door as arrival `k`. The door appends it only if it is
+  the door the lane's `:depot` picks (rule 10). -/
   | arrive (k : Nat) (j : Job)
   /-- Stage 1 of arrival `k` begins (again, after a failure): it reads the
   lane's parents-epoch. -/
@@ -565,7 +810,9 @@ def Sys.recordOf (σ : Sys) (k : Nat) : Option LRecord :=
   | _, _, _ => none
 
 def Sys.exec (t : Table) (σ : Sys) : Ev → Sys
-  | .arrive k j => if (σ.jobOf k).isSome then σ else { σ with jobs := σ.jobs ++ [(k, j)] }
+  | .arrive k j =>
+    if (σ.jobOf k).isSome || j.door != (σ.lanes j.lane).facts.depot then σ
+    else { σ with jobs := σ.jobs ++ [(k, j)] }
   | .begin k e => σ.setPending k { epoch := some e }
   | .visit k x =>
     let p := σ.pendingOf k
@@ -598,11 +845,13 @@ def Along (P : Sys → Ev → Prop) (t : Table) : Sys → List Ev → Prop
 
 /-! ## The machine's assumptions that the statements use (the page's names) -/
 
-/-- **M1.** A read at stage 1 sees only what was kept where it reads: a visit
-returns the ancestor's kept state at the position its stage 2 has judged to;
-the epoch is the lane's kept one; the policy is the copy on the lane's task. -/
+/-- **M1.** A read at stage 1 sees what is kept where it reads, at the moment
+it reads: a visit returns the ancestor's kept state, at the position its
+stage 2 has judged to, for the act being read; the epoch is the lane's kept
+one; the policy is the copy on the lane's task. This is stronger than the
+page's M1, which does not say "at the moment it reads" (`A-assumptions.md`). -/
 def M1 (σ : Sys) : Ev → Prop
-  | .visit _ x => x = (σ.lanes x.lane).view
+  | .visit k x => ∀ j, σ.jobOf k = some j → x = (σ.lanes x.lane).viewFor j.act.standsOn
   | .begin k e => ∀ j, σ.jobOf k = some j → e = (σ.lanes j.lane).facts.epoch
   | .readPolicy k p => ∀ j, σ.jobOf k = some j → p = σ.copy j.lane
   | _ => True
@@ -616,26 +865,18 @@ def M2 (σ : Sys) : Ev → Prop
 
 /-! ## Words the statements use -/
 
-/-- The ids an act's standing reads: those it names, and every id above them in
-their chains. -/
+/-- The ids an act's standing reads: those it names, and every id they hang on,
+through lends. A give does not hang on what it was given from (law 26). -/
 def standingOf (s : State) (a : Act) : List Id :=
-  a.standsOn ++ a.standsOn.flatMap (fun i => ancestors s.started false (s.started.length + 1) i)
-
-/-- The record is accepted on `x`: it is judged and taken, and `x` is part of
-its standing and stands in the state it was judged on. -/
-def LLine.acceptedOn (t : Table) (ll : LLine) (r : LRecord) (x : Id) : Prop :=
-  ll.answer t r = .core (.judged .taken) ∧
-  stands (ll.judgingState r).started (ll.judgingState r).ended x = true ∧
-  x ∈ standingOf (ll.judgingState r) r.coreAct
+  a.standsOn ++ a.standsOn.flatMap (fun i => ancestors s.started true (s.started.length + 1) i)
 
 /-- One lane lists another among its parents, through one parent or more. -/
 inductive ParentPath (σ : Sys) : LaneId → LaneId → Prop where
   | one {L p : LaneId} : p ∈ (σ.lanes L).facts.parents → ParentPath σ L p
   | more {L p q : LaneId} : p ∈ (σ.lanes L).facts.parents → ParentPath σ p q → ParentPath σ L q
 
-/-- The same events with every arrival sent through the door `f` picks. -/
-def Ev.viaDoor (f : Nat → Door) : Ev → Ev
-  | .arrive k j => .arrive k { j with door := f k }
-  | e => e
+/-- The machine with the door of one arrival changed. -/
+def Sys.withDoor (σ : Sys) (k : Nat) (d : Door) : Sys :=
+  { σ with jobs := σ.jobs.map (fun x => if x.1 = k then (x.1, { x.2 with door := d }) else x) }
 
 end Lanes
