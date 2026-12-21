@@ -1,6 +1,6 @@
 name = "softland"
 version = "0.1.0"
-defaultTargets = ["Machine", "machine"]
+defaultTargets = ["Machine", "machine", "Lanes"]
 
 [[lean_lib]]
 name = "Machine"
@@ -10,6 +10,9 @@ name = "Fusion"
 
 [[lean_lib]]
 name = "Conform"
+
+[[lean_lib]]
+name = "Lanes"
 
 [[lean_exe]]
 name = "machine"
