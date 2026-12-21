@@ -1,3 +1,5 @@
+**Scope guard:** manual-only — use ONLY when Sid explicitly invokes `prompt-maker` to carry an active exploration thread across chat sessions. Build, mend, and review handoffs use plain third-person briefs (never Sid's first-person voice or source allowlists that hide sibling modules; see [`multi-model.md`](multi-model.md)).
+
 Output the raw prompt and the flavorings. Sid decides what to append and to
 how many sessions.
 

@@ -1,6 +1,6 @@
 # Multi-Model Collaboration Lens
 
-**Scope guard:** manual-only. Load only when Sid types `/multi-model` or explicitly asks how to divide, check, or coordinate work across models or parallel sessions. For shaping exploratory prompts to get multiple views in chat, see [`prompt-maker`](../prompt-maker/SKILL.md).
+**Scope guard:** manual-only. Load only when Sid types `/multi-model` or explicitly asks how to divide, check, or coordinate work across models or parallel sessions. For shaping exploratory prompts to get multiple views in chat, see [`prompt-maker.md`](prompt-maker.md).
 
 ## Core Principle
 
@@ -22,8 +22,11 @@ No model is "the diligent one" — diligence comes from the arrangement. Never f
 
 ---
 
-## 2. Five Hard Traps (Prompt & Split Hygiene)
+## 2. Eight Hard Traps (Prompt, Pipeline & Split Hygiene)
 
+- **Cost the full physical boundary before formalizing or gating on Lean:** Across all involved modules (`Auth`, `Store`, `Runtime`), verify per-write fan-out at `10^6` users and `10^3` tasks (`0` `O(tasks)` broadcasts or single-task bottlenecks on user/agent/lane churn) *before* freezing Lean state types or `0-diff` binary conformance gates.
+- **Run one 0ft cross-module subtraction review before micro-breakers:** Before launching file-scoped `[run]` bug-hunters or single-user cuts, run one cross-module review with zero `"What not to touch"` fences asking only: *which tables, copies, stamps, or hops exist solely because a boundary is in the wrong place?* If a builder needs a waiting table, tick poller, or `>2×` direct-RAM bump, halt and escalate the boundary instead of pre-authorizing a workaround.
+- **Check `memtool` across all parallel windows before synthesizing briefs:** In multi-window comparisons, scan Sid's recent lines (`memtool`) across *every* open window so a call he approved in one window is never dropped when pasting others.
 - **Keep the judge uncontaminated:** A reference oracle or breaker works from `SPEC.md` + Sid's calls alone — never show it the builder's `PLAN.md`, and never let a builder edit the test file that gates its own diff.
 - **Verify disk and logs before attributing or building:** Check `git log`, file mtimes, and session records directly rather than trusting summaries. Open handoff/review pages with a header stating *who wrote it* and *what was run vs. only read*.
 - **Merge by receipt, never by vote or smoothing:** Models rank themselves first and smooth tensions when summarizing. Keep only claims backed by `file:line`, a record quote, or a runnable probe; surface genuine disagreements for Sid.
