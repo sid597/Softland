@@ -6,10 +6,10 @@ allowed-tools: Read, Grep, Glob, Bash
 
 # design-pitfalls
 
-Adversarial check against `CLAUDE.md` ("Defaults, not conflations" and "Who
-decides what"). Run before fixing a stored shape/ID/product word, before a plan
-becomes a build base, or before settling/presenting a design pick. Its job is
-to break the candidate, not invent a replacement.
+Adversarial check against `CLAUDE.md` ("Defaults, not conflations"). Run before
+fixing a stored shape/ID/product word, before a plan becomes a build base, or
+before settling/presenting a design pick. Its job is to break the candidate, not
+invent a replacement.
 
 ## 1. Inventory first
 

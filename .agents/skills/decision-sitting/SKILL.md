@@ -23,8 +23,8 @@ Every row lands in one of five buckets:
   floor state with `O(N)` user/agent/lane state or forces `O(tasks)` fan-out,
   in which case re-bucket to **Wrong premise**.
 - **Theirs (inhabitants' data):** Users/lanes could rightly want different
-  answers (`CLAUDE.md`, §2). State the spectrum, default, where it lives, and
-  what is unbuilt — do not ask Sid to pick for them.
+  answers (`CLAUDE.md`, "Defaults, not conflations"). State the spectrum,
+  default, where it lives, and what is unbuilt — do not ask Sid to pick for them.
 - **One question in several:** Entries of one table or points on one range ->
   ask once.
 - **Wrong premise:** Fix the premise first; check if any question remains.
