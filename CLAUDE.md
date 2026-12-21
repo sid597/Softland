@@ -41,5 +41,6 @@ Contracts & queues: `vision/LOG.md`, `proofs/LAWS.md`, `src-store/MODEL.md`,
 `proposal/POST-ACT-1.md`, `proposal/OPEN-FOR-SID.md`, `reference/README.md`.
 
 Sid's alone: spending money; changing `vision/LOG.md`, contracts, stored
-shapes, store laws or product words; deleting tracked files; changing this
-page or `.claude/memory/`; merging. Never read `*env.clj` or `.env*` files.
+shapes, store laws or product words; deleting any file except scratch you made
+in this session; changing this page or `.claude/memory/`; merging. Never read
+`*env.clj` or `.env*` files.
