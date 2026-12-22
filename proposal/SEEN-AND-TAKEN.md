@@ -1,9 +1,10 @@
 # Seen and taken: how lanes relate
 
-Status: a proposal for Sid to check, written 22 December 2026. He asked for the
-page to be landed; none of its calls is approved. It changes no law, contract or
-code. If he takes it, it replaces `LANES-UNDER-LANES.md` ("the parents page"),
-which stays as it is until then.
+Status: a proposal for Sid to check, written 22 December 2026. On 22 and 23
+December he agreed to the lines under "Agreed so far". The rest of the page, and
+its calls a to e, are not approved. It changes no law, contract or code. If he
+takes it, it replaces `LANES-UNDER-LANES.md` ("the parents page"), which stays as
+it is until then.
 
 Every line is a session's, except where a line of Sid's is quoted with its id.
 The page was put together from the answers of two sessions and two reviews of
@@ -19,6 +20,33 @@ them (21 and 22 December). `B-results.md`, `E-design.md` and `E-check.md` are in
 - Every act records what its maker had **in front of them**. That cannot be
   worked out later, and with it the way acts are split over tasks can change.
 - The key stays `hash-by :lane`.
+
+## Agreed so far
+
+| What | When |
+|---|---|
+| **One queue and one gate.** Every lane's acts go into one depot, the base's too, and one streaming gate judges them into one set of tables. The microbatch depot, its gate and its six tables go | 23 December (‹88dbc304›) |
+| **`$$copy` stays**, on every task, for the few rules that are the same for everyone. Facts about people leave it | 21 and 22 December (‹d9c4a074›, ‹19ea7850›) |
+| **The sign-in stamp names the person behind an agent**, and the value the agent's id was made from, so the gate checks by hash whose agent it is | 21 December (‹d9c4a074›, ‹cbb2763d›) |
+| **A person's lane has an id made from the person alone** | 21 December (‹d9c4a074›, ‹cbb2763d›) |
+| **What names a person in Auth can be made unreadable** without touching its log. How is not agreed: the vault and its shapes are brief E's, and 13 breaks in them are open | 21 December (‹d9c4a074›) |
+
+**What follows from one queue** (a session's reading): the door no longer asks
+which depot a lane uses, so `depot-of-lane` goes; a lane's `:depot` setting names
+nothing any more and leaves the stored shapes; a second run reads one depot.
+
+**The number of tasks is leaning to 64, not locked.** Sid said 128, then asked for
+less because he pays for the server (‹88dbc304›). With one gate a task holds about
+nine tables and not fifteen, so 64 tasks come to about 576 table pieces, against
+the 480 that were rehearsed on 16 GB. Rama fixes the number at launch.
+
+**To be shown before launch:**
+
+- One gate copies a changed rule to every task, keeps the older rules, and
+  finishes after a crash. A small test did it on 16 tasks for the newest rules
+  only (`B-results.md`, M6 and M9).
+- Launch, update and a killed worker, rehearsed with this number of tasks on the
+  machine that is picked.
 
 ## Why not parents
 
@@ -80,7 +108,7 @@ unknowns about xyz?" (`vision/LOG.md`, 3 July). Two facts answer it:
 
 ## The stored shapes
 
-Names are placeholders. All four are free to add until the first act is kept,
+Names are placeholders. All five are free to add until the first act is kept,
 since until then the act's list of fields is "number 1, made again" (law 5).
 
 1. **The pair, on every act:** `:trail [count n]`.
@@ -107,13 +135,23 @@ since until then the act's list of fields is "number 1, made again" (law 5).
 4. **A thing's id** holds 16 bytes: a uuid, or a party such as `:person.<uuid>`.
    Its readable name is a fact about it. A part's id can stay a word, since a
    part is always named with its lane.
+5. **The sign-in stamp** (agreed): `:signed-in` becomes
+   `{:who :verifier :person :pick}`. The pick is there for an agent, and the gate
+   checks that `who` is the hash of the two. In December the person was left out
+   because the gate would have had to believe the door (F3 of the archived
+   `run-4/shapes.md`); with the pick beside it, it does not. A run is known by
+   what its person lent it (law 43). Whether its stamp carries anything more is
+   open.
 
 ## The rules, one line each
 
 1. An ordinary write is judged by its own lane and the root policy, and reads no
    other lane.
-2. Three acts read one other lane, once, and record the point they read it at:
-   making a lane on someone else's, taking, and starting to spend a share.
+2. Four acts read one other lane, once, and record the point they read it at:
+   making a lane on someone else's, taking, starting to spend a share, and making
+   someone an owner. The last looks whether that person's own lane exists, since it
+   is made at their first sign-in (law 16). A lane once made stays made, so looking
+   early cannot be wrong.
 3. A missing number shows a lost act. A lower number after a higher one shows a
    swap.
 4. The door fills a trail entry from what it served. The tool says which answer
@@ -121,8 +159,13 @@ since until then the act's list of fields is "number 1, made again" (law 5).
 5. When the trail cannot be written, the act still goes in and its entry reads
    "not recorded". It never holds a guess.
 6. `:based-on` stays what the maker says the act stands on, and nothing fills it
-   by itself. Sid kept the two apart on 20 November: "general scrolling around is
-   recorded as reading not based on" (‹01146dbb›).
+   by itself. Sid kept the two apart on 20 November, and gave the reason: "general
+   scrolling around is recorded as reading not based on because we can also say if
+   things are recorded as read and then action happens like at Read-N Action-M
+   happens we can also say in based on the whole read session before Action-M and
+   that would be much more useful" (typed to another model; kept in the paste of
+   ‹d691ed5a›). The pair in `:trail` is that pointer to the whole reading before
+   the act.
 7. When a claim turns out wrong, a group that took it decides again, an act that
    stands on it is flagged, and a maker who only had it in front of them gets a
    quiet note.
@@ -137,9 +180,9 @@ and actually comes before act 1" (‹45fffd26›). Two more tests stand beside i
 
 | Test | What falls under it |
 |---|---|
-| Lost if it is not written | The four shapes above, and the trail for runs |
+| Lost if it is not written | The five shapes above, and the trail for runs |
 | Stuck once it is written | In Auth: Google's account number, guessable labels, free text (`E-design.md`, and the 13 breaks in `E-check.md`) |
-| Needs a stop and redeploy to change | The number of tasks; one judge and one set of tables; people out of the copy on every task |
+| Needs a stop and redeploy to change | The number of tasks; one queue, one gate and one set of tables; people out of the copy on every task |
 
 These pass all three and can wait:
 
@@ -149,6 +192,8 @@ These pass all three and can wait:
 | Takings, and groups that can be given sight | The first group |
 | Shares | The first budget split over many runs |
 | Published answers of the judge | An old edition is retired, or lanes are split anew |
+| A cap on how much a person's runs may store (law 49; `door/pacing.clj` is written and nothing calls it) | Any run works unattended |
+| Letting only a few of the runs' acts into the queue at once, so that a person's own act comes back quickly | A test with many runs shows that it helps |
 
 ## What was tested
 
@@ -197,23 +242,29 @@ speed.**
 
 ## Laws whose words would change
 
-- **3:** people leave the base's copy, and the three acts of rule 2 are named.
+- **3:** people leave the base's copy, and the four acts of rule 2 are named.
 - **5:** the act's list of fields gains the pair.
 - **55:** the lane it was made on, and call c.
+- **31:** the sign-in outcome names the person behind an agent.
 - **48:** the vault widens as brief E proposes. No third place that can erase is
   needed.
+- **Section K:** "two depots and two gates, and a lane's speed as its own choice"
+  is retired. **Section L:** the number of tasks.
 
 ## The order
 
 1. Sid turns or takes the calls.
 2. **Test one log against two.** The parents page writes every act twice, mainly
-   to record what was read from parents. Without that, the lane log only notes
-   the policy version and joins the two speeds. Brief B puts its ceiling, about
-   2,000 acts a second, down to "the two appends and the judge per act"
-   (`B-results.md`). The result decides the tables and the number of tasks, so it
-   comes before anything is built.
+   to record what was read from parents. Without parents and with one queue, the
+   lane log only notes the policy version and what the acts of rule 2 read. Brief B
+   puts its ceiling, about 2,000 acts a second, down to "the two appends and the
+   judge per act" (`B-results.md`). The result decides the tables, so it comes
+   before anything is built. On 21 December Sid said yes to a text that had the
+   second log in it (‹d9c4a074›); its reason was reading parents on every write,
+   which this page drops, so the question is open again. `:base-point`, the
+   waiting tables and their tick stay with one log and go with two.
 3. Move what names a person out of Auth's Rama records.
-4. Build the four shapes and the trail for runs, with their Lean and contracts.
+4. Build the five shapes and the trail for runs, with their Lean and contracts.
 5. Keep the first act.
 6. Takings by hand on real work, then sight for groups, then shares.
 
@@ -235,5 +286,4 @@ Until step 1 the parent proofs stay paused and gate 2 stays unfrozen.
 
 ## Not on this page
 
-The form of a taking and of a share, Auth's shapes, the number of tasks, and the
-wording of any law.
+The form of a taking and of a share, Auth's shapes, and the wording of any law.
